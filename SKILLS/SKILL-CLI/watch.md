@@ -1,4 +1,4 @@
-> _**CLI skill · `watch` namespace** · ~5,433 tokens · hoody-sdk v1.0.1_
+> _**CLI skill · `watch` namespace** · ~5,412 tokens · hoody-sdk v1.0.2_
 
 # `watch` — Linux inotify file-change streams with replay history
 
@@ -28,8 +28,8 @@ Per-computer filesystem-event service. Configure watchers (paths, globs, ignore-
 
 **Reaching a service you host on a computer port** (any port, any namespace):
 
-- `https://{projectId}-{computerId}-http-<port>.{node}.computers.hoody.com` — proxy speaks HTTP to `<port>` on the computer's network address. Bind `0.0.0.0:<port>`, which always works; a loopback-only listener is also reached on default computers.
-- `https://{projectId}-{computerId}-https-<port>.{node}.computers.hoody.com` — proxy speaks HTTPS to `<port>` on the computer's network address (target needs TLS, bound to `0.0.0.0:<port>` too).
+- `https://{projectId}-{computerId}-http-<port>.{server}.computers.hoody.com` — proxy speaks HTTP to `<port>` on the computer's network address. Bind `0.0.0.0:<port>`, which always works; a loopback-only listener is also reached on default computers.
+- `https://{projectId}-{computerId}-https-<port>.{server}.computers.hoody.com` — proxy speaks HTTPS to `<port>` on the computer's network address (target needs TLS, bound to `0.0.0.0:<port>` too).
 
 Edge is always `https://`. No alias, firewall edit, or proxy registration needed; capability-token gates still apply.
 
@@ -75,7 +75,7 @@ List with `hoody watch list`, inspect with `hoody watch get`, reconfigure in pla
 - Walking history page by page: pass `after_id` (the previous response's `next_after_id`; the response also carries `has_more`). If an event you have not read yet was evicted between two requests, the next one fails with 409 `HISTORY_GAP` instead of skipping it. A `page` walk counts from the oldest retained event, so an eviction between pages skips events silently. `since_id`, `since_timestamp` and `page` are ignored when `after_id` is set.
 - `since_timestamp` accepts RFC3339, unix seconds, or millis (switches to ms when `|n| >= 100_000_000_000`)
 - WS message cap 64 KiB by default; every data frame the server sends is JSON text (control frames aside: it pings every 20 s and disconnects on a missed pong); it ignores text and binary frames from the client
-- `kind` (wire field name): `created | modified | removed | renamed | metadata | overflow | other` (snake_case enum); `overflow` = events were lost, because the kernel event queue overflowed, because the kit's own internal event channel was saturated, or because work for a newly created directory was refused when the kit's deferred queue was full (it is also sent when the watcher's backend reports an error, which does not mean events were lost); `overflow` events are delivered even when `kinds` does not list them
+- `kind` (wire field name): `created | modified | removed | renamed | metadata | overflow | other` (snake_case enum); `overflow` = events were lost, for example when changes arrived faster than the kit could take them in or the kernel's event queue overflowed (it is also sent when the watcher's backend reports an error, which does not mean events were lost); `overflow` events are delivered even when `kinds` does not list them
 
 ## Common errors
 

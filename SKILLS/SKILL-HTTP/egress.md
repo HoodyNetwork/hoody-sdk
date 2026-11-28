@@ -1,4 +1,4 @@
-> _**HTTP skill · `egress` namespace** · ~6,774 tokens · hoody-sdk v1.0.1_
+> _**HTTP skill · `egress` namespace** · ~6,715 tokens · hoody-sdk v1.0.2_
 
 # `egress` — the computer's outbound HTTP proxy
 
@@ -20,7 +20,7 @@ Do not use it as a general ingress path: any request whose target begins with `/
 
 ## Prerequisites
 
-A running computer whose provision registered egress — the overwhelmingly common case, not something to arrange. Provisioning registers egress on a new computer by default, and computers created before egress existed are backfilled over time, so the gaps to expect are a computer whose host has it turned off and one that has not been backfilled yet. No kit program needs enabling first — where registered, hoody-egress is eager (`boot: true`, `lazy_load: false`, unlike lazily-loaded siblings such as `pipe` or `run`), so the endpoint answers as soon as the computer is up. To confirm before relying on it, probe the unauthenticated health route: a 200 with the standard JSON health blob from `GET /api/v1/egress/health` confirms egress is live; any other outcome does not establish that it is absent. A failed probe cannot separate an unregistered kit from an overloaded or unreachable one: the server checks its connection cap before reading the request, so it can answer 503 while alive, and an edge or transport failure looks the same from outside. Registration can also be read from the always-present daemon kit: look for a `hoody-egress` entry in `GET /api/v1/daemon/programs`. Setting an upstream needs nothing beyond the computer URL and whatever proxy permissions guard it.
+A running computer with egress registered — the usual case, not something to arrange, though a computer can lack it. No kit program needs enabling first — where registered, hoody-egress is eager (`boot: true`, `lazy_load: false`, unlike lazily-loaded siblings such as `pipe` or `run`), so the endpoint answers as soon as the computer is up. To confirm before relying on it, probe the unauthenticated health route: a 200 with the standard JSON health blob from `GET /api/v1/egress/health` confirms egress is live; any other outcome does not establish that it is absent. A failed probe cannot separate an unregistered kit from an overloaded or unreachable one: the server checks its connection cap before reading the request, so it can answer 503 while alive, and an edge or transport failure looks the same from outside. Registration can also be read from the always-present daemon kit: look for a `hoody-egress` entry in `GET /api/v1/daemon/programs`. Setting an upstream needs nothing beyond the computer URL and whatever proxy permissions guard it.
 
 ## Capability URL
 

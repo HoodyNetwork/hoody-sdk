@@ -1,4 +1,4 @@
-> _**CLI skill · `display` namespace** · ~7,641 tokens · hoody-sdk v1.0.1_
+> _**CLI skill · `display` namespace** · ~7,643 tokens · hoody-sdk v1.0.2_
 
 # `display` — programmatic GUI desktops with screenshots, input, and windows
 
@@ -18,7 +18,7 @@ Not for: shell → `terminal`/`exec`, files → `files`, headless web → `brows
 ## Prerequisites
 
 - Active X11 display (`DISPLAY=:N`). To render X apps from a terminal into display `:N`, create the terminal session with an explicit string `display: "N"`: the create call takes `display` from the request body only, and no `terminal_id` value ever implies a `DISPLAY`. (A session the terminal kit has to create on demand for a command is configured from the request URL instead, where a `terminal-N` host already supplies `display=N`.) On `hoody terminal sessions create` the flag is `--display N`.
-- Display ID resolution: `*-display-N.*` host (e.g. `https://{projectId}-{computerId}-display-1.{node}.computers.hoody.com` for display `1`) or query override `?displayId=N`.
+- Display ID resolution: `*-display-N.*` host (e.g. `https://{projectId}-{computerId}-display-1.{server}.computers.hoody.com` for display `1`) or query override `?displayId=N`.
 
 ## Capability URL
 
@@ -26,8 +26,8 @@ Not for: shell → `terminal`/`exec`, files → `files`, headless web → `brows
 
 **Reaching a service you host on a computer port** (any port, any namespace):
 
-- `https://{projectId}-{computerId}-http-<port>.{node}.computers.hoody.com` — proxy speaks HTTP to `<port>` on the computer's network address. Bind `0.0.0.0:<port>`, which always works; a loopback-only listener is also reached on default computers.
-- `https://{projectId}-{computerId}-https-<port>.{node}.computers.hoody.com` — proxy speaks HTTPS to `<port>` on the computer's network address (target needs TLS, bound to `0.0.0.0:<port>` too).
+- `https://{projectId}-{computerId}-http-<port>.{server}.computers.hoody.com` — proxy speaks HTTP to `<port>` on the computer's network address. Bind `0.0.0.0:<port>`, which always works; a loopback-only listener is also reached on default computers.
+- `https://{projectId}-{computerId}-https-<port>.{server}.computers.hoody.com` — proxy speaks HTTPS to `<port>` on the computer's network address (target needs TLS, bound to `0.0.0.0:<port>` too).
 
 Edge is always `https://`. No alias, firewall edit, or proxy registration needed; capability-token gates still apply.
 

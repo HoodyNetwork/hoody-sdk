@@ -1,4 +1,4 @@
-> _**HTTP skill · `api` namespace** · ~42,150 tokens · hoody-sdk v1.0.1_
+> _**HTTP skill · `api` namespace** · ~42,937 tokens · hoody-sdk v1.0.2_
 
 # `api` — Platform control plane: identity, projects, computers, billing, vault
 
@@ -25,8 +25,8 @@ Control plane outside computer kits. Owns identity (signup, login, OAuth, 2FA, a
 - Control plane at `https://api.hoody.com`.
 - Bearer token in `Authorization`. Get it from browser sign-in (`POST /api/v1/auth/device/code` + `POST /api/v1/auth/device/token`, see `SKILL-HTTP.md` § Login; 1d JWT / 7d refresh), or from `POST /api/v1/users/auth/login` when the user chooses a password login. `POST /api/v1/auth/tokens` (long-lived, scopable) is for unattended automation only. Starting and polling a browser sign-in needs no bearer token.
 - 2FA management (`POST /api/v1/users/auth/2fa/setup`, `POST /api/v1/users/auth/2fa/verify-setup`, `DELETE /api/v1/users/auth/2fa`, `POST /api/v1/users/auth/2fa/backup-codes/regenerate` and the status read) takes a login session JWT, or account-password HTTP Basic auth (which is subject to its own password and 2FA checks); a long-lived `POST /api/v1/auth/tokens` token is refused with 403 there. On top of that, the bodies differ: `POST /api/v1/users/auth/2fa/setup` needs the password; `POST /api/v1/users/auth/2fa/verify-setup` needs the OTP code; `POST /api/v1/users/auth/2fa/verify` needs the code plus the `temp_token` (in the body, or as the `Authorization: Bearer` header); `DELETE /api/v1/users/auth/2fa` needs password + OTP **or** backup code; `POST /api/v1/users/auth/2fa/backup-codes/regenerate` needs password + a **6-digit TOTP only** (`^\d{6}$` — a backup code fails schema validation with 422). Login-time `POST /api/v1/users/auth/2fa/verify` needs no session.
-- Project/computer writes: project owner or matching permission row. Creating a computer is narrower: an admin or the project owner (a permission row alone does not authorize it), and an auth token must also have `permissions.computers.create` set to true.
-- Billing: prerequisites depend on the operation. A hosted crypto invoice (`POST /api/v1/wallet/payments/crypto/invoice`) needs no saved payment method, only a login session (auth tokens are refused 403); server rentals and extensions spend Referral credit first, then the general wallet balance, so fund the general wallet when Referral credit does not cover the charge.
+- Project/computer writes: project owner or matching permission row. Creating a computer is narrower: the project owner only (a permission row alone does not authorize it), and an auth token must also have `permissions.computers.create` set to true.
+- Billing: prerequisites depend on the operation. A hosted crypto invoice (`POST /api/v1/wallet/payments/crypto/invoice`) needs only a login session (auth tokens are refused 403); server rentals and extensions spend Referral credit first, then the general wallet balance, so fund the general wallet when Referral credit does not cover the charge.
 
 ## Capability URL
 
@@ -34,8 +34,8 @@ Control plane outside computer kits. Owns identity (signup, login, OAuth, 2FA, a
 
 **Reaching a service you host on a computer port** (any port, any namespace):
 
-- `https://{projectId}-{computerId}-http-<port>.{node}.computers.hoody.com` — proxy speaks HTTP to `<port>` on the computer's network address. Bind `0.0.0.0:<port>`, which always works; a loopback-only listener is also reached on default computers.
-- `https://{projectId}-{computerId}-https-<port>.{node}.computers.hoody.com` — proxy speaks HTTPS to `<port>` on the computer's network address (target needs TLS, bound to `0.0.0.0:<port>` too).
+- `https://{projectId}-{computerId}-http-<port>.{server}.computers.hoody.com` — proxy speaks HTTP to `<port>` on the computer's network address. Bind `0.0.0.0:<port>`, which always works; a loopback-only listener is also reached on default computers.
+- `https://{projectId}-{computerId}-https-<port>.{server}.computers.hoody.com` — proxy speaks HTTPS to `<port>` on the computer's network address (target needs TLS, bound to `0.0.0.0:<port>` too).
 
 Edge is always `https://`. No alias, firewall edit, or proxy registration needed; capability-token gates still apply.
 
@@ -79,7 +79,7 @@ Existing account: always browser sign-in first; if it fails, stalls or is refuse
 6. `POST /api/v1/computers/{id}/start` (when the computer is not already running)
 7. `GET /api/v1/computers/{id}`
 
-An owner or administrator lists the computer's proxy aliases by getting it with `include_proxy_domains` set to `true`: `GET /api/v1/computers/{id}?include_proxy_domains=true`. The `proxy_domains` array is only populated when `include_proxy_domains` is true, and it holds the aliases created with `POST /api/v1/proxy/aliases` (each with its `url`), not the built-in kit URLs: for an owner or administrator, a computer with no aliases returns an empty array. A project member receives a reduced view without `proxy_domains`, even when `include_proxy_domains` is true. Build kit URLs from the pattern in § Proxy URLs.
+The computer's owner lists its proxy aliases by getting it with `include_proxy_domains` set to `true`: `GET /api/v1/computers/{id}?include_proxy_domains=true`. The `proxy_domains` array is only populated when `include_proxy_domains` is true, and it holds the aliases created with `POST /api/v1/proxy/aliases` (each with its `url`), not the built-in kit URLs: for the computer's owner, a computer with no aliases returns an empty array. A project member receives a reduced view without `proxy_domains`, even when `include_proxy_domains` is true. Build kit URLs from the pattern in § Proxy URLs.
 
 ### 5. Grant another user access
 
@@ -122,21 +122,19 @@ Project-scope analogues live under `* /api/v1/projects/{id}/proxy/permissions*`.
 
 ### 8. Billing: wallet → rent
 
-1. `POST /api/v1/wallet/payment-methods/`
-2. `PUT /api/v1/wallet/payment-methods/{id}/default`
-3. `POST /api/v1/wallet/payments/card/checkout` (crypto: `POST /api/v1/wallet/payments/crypto/invoice`)
-4. `GET /api/v1/wallet/payments/card/intents/{id}` (crypto: `GET /api/v1/wallet/payments/crypto/intents/{id}`)
-5. `GET /api/v1/wallet/balances`
-6. `GET /api/v1/wallet/transactions`
-7. `GET /api/v1/servers/available`
-8. `POST /api/v1/servers/{id}/rent`
-9. `GET /api/v1/rentals`
-10. `POST /api/v1/rentals/{id}/extend`
-11. `POST /api/v1/servers/{serverId}/execute-command`
+1. `POST /api/v1/wallet/payments/card/checkout` (crypto: `POST /api/v1/wallet/payments/crypto/invoice`)
+2. `GET /api/v1/wallet/payments/card/intents/{id}` (crypto: `GET /api/v1/wallet/payments/crypto/intents/{id}`)
+3. `GET /api/v1/wallet/balances`
+4. `GET /api/v1/wallet/transactions`
+5. `GET /api/v1/servers/available`
+6. `POST /api/v1/servers/{id}/rent`
+7. `GET /api/v1/rentals`
+8. `POST /api/v1/rentals/{id}/extend`
+9. `POST /api/v1/servers/{serverId}/execute-command`
 
 Rentals and extensions are charged to Referral credit first, then the general balance. Call `POST /api/v1/wallet/transfers` only to fund AI usage: it moves money out of that general balance into AI credits, minus a platform fee, so it leaves less for rentals.
 
-With an auth token limited to realms, steps 1, 2, 5 and 6 (payment methods, balances, transactions) are refused with 403 `REALM_TOKEN_ACCOUNT_MONEY`, and so are invoices; the money is the whole account's, not the realm's. Rent directly (steps 7-8 work, a shared server included) and handle `INSUFFICIENT_BALANCE`, whose `data` then carries no `available_cents`.
+With an auth token limited to realms, steps 3 and 4 (balances, transactions) are refused with 403 `REALM_TOKEN_ACCOUNT_MONEY`, and so are invoices; the money is the whole account's, not the realm's. Rent directly (steps 5-6 work, a shared server included) and handle `INSUFFICIENT_BALANCE`, whose `data` then carries no `available_cents`.
 
 Vault, pools (+ pool members + pool invitations), notifications/events/activity inbox are pure CRUD — see the auto-generated Reference for method signatures, services and the corresponding endpoints / commands. ONE exception worth reading before you call it: the notification inbox is NOT uniform CRUD. `GET /api/v1/notifications/` needs `resources.read_account` on the token (403 without it — the external_customer, dev_team, finance_team and read_only templates all deny it, and older tokens may lack it too unless their permissions were updated) and refuses a token restricted to realms even with it (403 `This token is restricted to realms and cannot read account-wide data`; a login session reads it), and `PUT /api/v1/notifications/{id}/read` / `PUT /api/v1/notifications/read-all` refuse EVERY auth token regardless of permissions, because acknowledging is how the record of an account event is dismissed. `GET /api/v1/notifications/summary` (unread count and newest position, no bodies) is gated the same way. `GET /api/v1/notifications/public` needs no auth, but it returns only public system announcements, not the account inbox, so it is not a substitute for `GET /api/v1/notifications/`.
 
@@ -176,7 +174,7 @@ Leave `region` out for Automatic: Hoody picks a region that has room. With `regi
 - `POST /api/v1/computers/{id}/start`, `POST /api/v1/computers/{id}/stop`, `POST /api/v1/computers/{id}/restart`, `POST /api/v1/computers/{id}/pause` and `POST /api/v1/computers/{id}/resume` all call `POST /api/v1/computers/{id}/{operation}`: the operation is the last PATH segment, never a body field, and each method fixes it for you.  The optional body field `timeout` (seconds, at most 600): for `stop` and `restart` it is the time the computer gets to shut down cleanly before it is stopped forcibly, so the operation may run up to 420 s longer; for the other operations it caps how long the operation may run on the host.
 - `POST /api/v1/projects/{id}/computers` needs a `server_id` in its body, and nothing else in workflow 4 produces one: take it from `GET /api/v1/rentals` (a server you rent). A `name` that another computer in the project already uses is refused with 409 `COMPUTER_NAME_IN_USE`, whose `data.computer_id` names that computer when you can read it. `computer_image` is optional (omitted, the default image is used); name a public image from `GET /api/v1/images/public`, since `GET /api/v1/images/user` lists only images your account owns and is empty on a new account. A bare `debian` resolves to the canonical base image.
 - Snapshots are addressed by `name`, never by alias: `PUT /api/v1/computers/{id}/snapshots/{name}`, `DELETE /api/v1/computers/{id}/snapshots/{name}` and `PUT /api/v1/computers/{id}/snapshots/{name}/alias` take the `name` that `GET /api/v1/computers/{id}/snapshots` returns. `POST /api/v1/computers/{id}/snapshots` derives it from `alias`: it keeps only letters, digits, `_` and `-`, drops any leading `-` and `_`, cuts the result to 64 characters, then drops any trailing `-` and `_`. A derived name shorter than 2 characters is refused with 400. An alias containing control or invisible characters is refused with 400 rather than sanitized. With no alias, or one with no usable characters, the name is `snap-YYYYMMDD-HHMMSS` (UTC).
-- `POST /api/v1/computers/{id}/snapshots` needs the computer `running` or `stopped` (another status is refused with 400). The snapshot cap depends on the server the computer runs on, and `GET /api/v1/computers/{id}/snapshots` returns it as `max_snapshots` (by default 2 on a pooled slice, free or paid, and 1000 on other servers; a server can set its own); one more is refused with 400 `COMPUTER_SNAPSHOT_LIMIT` until you delete one.
+- `POST /api/v1/computers/{id}/snapshots` needs the computer `running` or `stopped` (another status is refused with 400). The snapshot cap depends on the server the computer runs on, and `GET /api/v1/computers/{id}/snapshots` returns it as `max_snapshots` (by default 2 on a shared server and 1000 on other servers; a server can set its own); one more is refused with 400 `COMPUTER_SNAPSHOT_LIMIT` until you delete one.
 - `POST /api/v1/projects/` names the project with `alias` (required, at most 100 characters); there is no `name` field. An alias that one of your projects already uses is refused with 409.
 - Kit URL `<projectId>-<computerId>-<kit>-<n>.<server>.computers.hoody.com` (new terminal sessions use ids 1–9999; the proxy refuses any terminal index above 9999, so a session an older kit version created there cannot be reached through a kit URL): with the default proxy permissions, holding the URL is enough to use the kit. Treat it as a secret, since it also exposes the project and computer ids; restrict it with `* /api/v1/computers/{id}/proxy/permissions*` groups. A `POST /api/v1/proxy/aliases` alias gives a shorter URL without the ids, but it is not an access rule of its own: the computer's proxy permissions apply to the alias exactly as to the canonical URL (with the default permissions, anyone holding the alias can open the program), and the canonical URL keeps working.
 - `GET /api/v1/computers/{id}/proxy/services` lists only the services named in the computer's proxy permission rules or hooks, so a computer with no custom rules returns `services: []`; it is not a list of running kits. `POST /api/v1/proxy/aliases` takes the kit or protocol as `program` (e.g. `'exec'`, `'terminal'`, or `'http'` with `port`).
@@ -186,11 +184,11 @@ Leave `region` out for Automatic: Hoody picks a region that has room. With `regi
 - `GET /api/v1/computers/{id}/storage/incoming` is computer-scoped: its `id` is the receiving computer's id. For every incoming share across the account use `GET /api/v1/storage/incoming`.
 - `POST /api/v1/auth/verify-email` body has `token` + optional `response_mode`, `code_challenge` (required when `response_mode: 'intent'`) and `client` (analytics source channel) — there is no `email` field. With `response_mode: 'intent'` + PKCE, returns `auth_intent_token`; if 2FA is on, returns `requires_2fa: true` + `temp_token` for `POST /api/v1/users/auth/2fa/verify`.
 - KVM (`PUT /api/v1/computers/{id}/kvm`, field `kvm` on create/responses) works on dedicated (bare-metal) servers only: a computer on a free-tier server or on a paid subserver is refused with 403, and the computer must be STOPPED to toggle (409 `OPERATION_STATE_CONFLICT` otherwise). Canonical field is `kvm`; `dev_kvm` is an input-only alias (`kvm` wins; both present and disagreeing → 400). Default off.
-- Bot URLs are owner-only: the project owner (or an administrator) manages them, a project member gets `403 BOT_URL_OWNER_ONLY`, and a Bot URL that is not yours is `404 BOT_URL_NOT_FOUND`. An auth token needs the `resources.bot_urls` permission, and on a realm URL (`https://{realmId}.api.hoody.com`) the Bot's `realm` on create or `POST /api/v1/bot-urls/{id}/repoint` must be that realm (`BOT_REALM_INVALID` otherwise), and a Bot URL created in another realm answers `404 BOT_URL_NOT_FOUND` there; a `global` Bot is managed from the base host.
+- Bot URLs are owner-only: the project owner manages them, a project member gets `403 BOT_URL_OWNER_ONLY`, and a Bot URL that is not yours is `404 BOT_URL_NOT_FOUND`. An auth token needs the `resources.bot_urls` permission, and on a realm URL (`https://{realmId}.api.hoody.com`) the Bot's `realm` on create or `POST /api/v1/bot-urls/{id}/repoint` must be that realm (`BOT_REALM_INVALID` otherwise), and a Bot URL created in another realm answers `404 BOT_URL_NOT_FOUND` there; a `global` Bot is managed from the base host.
 - A Bot gets at most one Bot URL (`409 BOT_URL_EXISTS`: use or re-point the existing one), a Bot URL holds at most 20 live keys (`400 BOT_KEY_LIMIT`), an account creates at most 10 Bot URLs an hour (`429 BOT_LABEL_THROTTLED`), and a server hosts a limited number (`400 SERVER_BOT_URL_LIMIT` with `data.max` and `data.used`; the cap depends on the server and, on a paid subserver, on its plan's `max_bot_urls` (also shown on its subscription), so read it from the error rather than assuming a number). Bot URL writes share one per-caller budget, 30 a minute by default, answered with `429` and `Retry-After`.
 - A Bot URL label is 8 to 48 characters of `a-z`, `0-9` and single hyphens, starting with a letter and ending with a letter or digit, checked exactly as sent (nothing is lowercased or trimmed). Reserved words are refused (`409 BOT_LABEL_RESERVED`), and every label ever created stays taken for ever, even after its Bot URL is deleted (`409 BOT_LABEL_TAKEN`). `GET /api/v1/bot-urls/suggest-label` returns a free generated label and does not reserve it.
 - A key's secret (`hbk_…`) is returned only by `POST /api/v1/bot-urls/{id}/keys` and `POST /api/v1/bot-urls/{id}/keys/{keyId}/rotate` (as `data.secret`, with ready calls that use it: `curl` lists the models, `curl_chat` sends one chat message, `curl_mcp` lists the MCP tools) and can never be read again; every Bot URL view also has `connect`, the address for each kind of client (`chat_page`, `guide`, `openai_base_url`, `anthropic_base_url`, `mcp_url`) and the `key_header` that carries a key; `get` and `list` show only the key's 12-character `prefix`. `POST /api/v1/bot-urls/{id}/keys/{keyId}/rotate` keeps the id and settings and the old secret stops working for callers about 11 seconds after the change is `applied`; `revoke` and `POST /api/v1/bot-urls/{id}/keys/revoke-all` are permanent (a revoked key is gone and answers `404 BOT_KEY_NOT_FOUND`; pause a key with `PATCH /api/v1/bot-urls/{id}/keys/{keyId}` and `enabled: false` instead). Key names are 1 to 32 characters, unique per Bot URL ignoring case (`409 BOT_KEY_NAME_TAKEN`); `ipv4_allow` takes at most 32 IPv4 addresses or canonical CIDRs, never IPv6 (`400 BOT_IPV4_INVALID`).
-- Every Bot URL write returns `{ data, propagation }`: a change is live for callers only once `propagation.state` is `applied` on `GET /api/v1/bot-urls/{id}`, then about 11 seconds later. `POST /api/v1/bot-urls/{id}/panic` turns the URL off and revokes every key in one step, and work the Bot already started keeps running (stop it in the agent); to reopen, `PATCH /api/v1/bot-urls/{id}` with `enabled: true` and mint new keys. `status` is `active`, `disabled`, `detached` or `frozen` (a frozen URL, set by an administrator, cannot be turned on or re-pointed: `409 BOT_URL_FROZEN`); a caller holding a valid key on a URL that is not `active` gets `403 bot_disabled`; a missing, unknown or revoked key gets `401 key_invalid` first (so after `POST /api/v1/bot-urls/{id}/panic`, which revokes every key, expect `key_invalid`), and `GET /` and `GET /SKILL.md` keep answering while Bot URL serving is on (when it is switched off, a request to a Bot URL that is found and in a usable state, those two paths included, gets `403 bot_disabled`). A delete answers `{ data: { id, state: 'removed' }, propagation }`: read the propagation state from that response, because `GET /api/v1/bot-urls/{id}` on the deleted URL is a `404 BOT_URL_NOT_FOUND` from then on, and that 404 does not prove the removal has finished reaching callers. `applied` covers publication only: a newly created or re-pointed Bot URL can take a little longer before its address resolves for callers, so after minting the first key check that `GET /v1/models` with it answers before you hand it out, and retry if the name does not resolve yet.
+- Every Bot URL write returns `{ data, propagation }`: a change is live for callers only once `propagation.state` is `applied` on `GET /api/v1/bot-urls/{id}`, then about 11 seconds later. `POST /api/v1/bot-urls/{id}/panic` turns the URL off and revokes every key in one step, and work the Bot already started keeps running (stop it in the agent); to reopen, `PATCH /api/v1/bot-urls/{id}` with `enabled: true` and mint new keys. `status` is `active`, `disabled`, `detached` or `frozen` (a frozen URL cannot be turned on or re-pointed: `409 BOT_URL_FROZEN`); a caller holding a valid key on a URL that is not `active` gets `403 bot_disabled`; a missing, unknown or revoked key gets `401 key_invalid` first (so after `POST /api/v1/bot-urls/{id}/panic`, which revokes every key, expect `key_invalid`), and `GET /` and `GET /SKILL.md` keep answering while Bot URL serving is on (when it is switched off, a request to a Bot URL that is found and in a usable state, those two paths included, gets `403 bot_disabled`). A delete answers `{ data: { id, state: 'removed' }, propagation }`: read the propagation state from that response, because `GET /api/v1/bot-urls/{id}` on the deleted URL is a `404 BOT_URL_NOT_FOUND` from then on, and that 404 does not prove the removal has finished reaching callers. `applied` covers publication only: a newly created or re-pointed Bot URL can take a little longer before its address resolves for callers, so after minting the first key check that `GET /v1/models` with it answers before you hand it out, and retry if the name does not resolve yet.
 - Deleting a computer does not delete its Bot URL: it is detached (label, URL and keys kept, callers refused) until you `POST /api/v1/bot-urls/{id}/repoint` it at a Bot in another computer you own; deleting the project or the account removes it. While Bot URLs are unavailable on the platform (switched off, or no usable Bot zone), `POST /api/v1/bot-urls`, `GET /api/v1/bot-urls/suggest-label`, `PATCH /api/v1/bot-urls/{id}` that turns a switched-off URL on (`enabled: true`) and `POST /api/v1/bot-urls/{id}/repoint` answer `503 BOTS_DISABLED`; while the zone is missing, `url`, `test_curl`, `connect` and the key's `curl`, `curl_chat` and `curl_mcp` are `null`. Reads, settings, delete, keys and panic keep working.
 - Callers of a Bot URL are logged in the computer's proxy logs under `serviceName=bots` once the Bot URL is attached to a computer, a call refused before it is forwarded (an invalid key, say) included (path only, no bodies or keys, with the result code, and the key's id and name once a key matched; a detached URL, or a call refused before its Bot URL is found, leaves no row); read them with `proxyLogs` and find one call by its `X-Request-Id`, which is the row's `traceId`. Logging is best effort: a row can be missing after a platform fault, so a missing row does not prove that no request was made.
 - A paid subserver's region is chosen only at purchase. `region` is optional on `GET /api/v1/subserver-subscriptions/quote` and `POST /api/v1/subserver-subscriptions`; left out, Hoody picks a region that has room. The same `idempotency_key` with another `region`, or with `region` added or removed, is refused with 409 `IDEMPOTENCY_INTENT_MISMATCH`; after any refusal, retry with a new key; if an answer says the result is not known yet (a `500`), retry the unchanged request with the SAME key, never a new one. On `POST /api/v1/subserver-subscriptions/{id}/upgrade` and its quote, `region` is accepted only as a check: a value other than the subserver's own is refused with 409 `SUBSCRIPTION_REGION_FIXED`, nothing charged. In `GET /api/v1/subserver-subscriptions/regions`, a full region stays listed with `available: false`, and `available` does not count the account's paid subserver limit (the quote does).
@@ -198,7 +196,7 @@ Leave `region` out for Automatic: Hoody picks a region that has room. With `regi
 ## Common errors
 
 - 400 — explicit bad-request checks: an unknown signup `region`, a malformed `filter` (below), a password that fails the complexity rules, and an unsupported or unpriced `rental_days` on `POST /api/v1/servers/{id}/rent`. A login with missing credentials fails request-schema validation instead (422).
-- 400 `filter must be valid JSON` / `filter must be a JSON object` — a list's `filter` query parameter must be a JSON object; malformed JSON, `null`, an array or a scalar is refused (it used to be ignored). On lists that allow only some columns, such as `GET /api/v1/wallet/transactions` and `GET /api/v1/wallet/invoices/`, an unknown column or operator is also 400. An empty `filter=` means no filter.
+- 400 `filter must be valid JSON` / `filter must be a JSON object` — a list's `filter` query parameter must be a JSON object; malformed JSON, `null`, an array or a scalar is refused. On lists that allow only some columns, such as `GET /api/v1/wallet/transactions` and `GET /api/v1/wallet/invoices/`, an unknown column or operator is also 400. An empty `filter=` means no filter.
 - 401 — Bearer missing/malformed. JWTs require the literal `Bearer ` prefix; `hdy_…` auth tokens are also accepted bare (`Authorization: hdy_…`).
 - 403 — missing permission row or `resources.*` flag.
 - 404 — missing resource OR 403 masked.
@@ -244,11 +242,12 @@ Leave `region` out for Automatic: Hoody picks a region that has room. With `regi
 
 | Method | Summary | Params |
 |--------|---------|--------|
-| `GET /api/v1/users/auth/activity/stats` | Get activity stats |  |
+| `GET /api/v1/users/auth/activity/stats` | Get activity stats | `?realm_id` |
 | `GET /api/v1/users/auth/activity` | Get activity logs | `?page` `?limit` `?start_date` `?end_date` `?errors_only` `?min_status` `?max_status` `?method` `?realm_id` |
 
 **Param notes:**
 
+- `realm_id` — Filter by realm ID
 - `page` — Page number
 - `limit` — Results per page
 - `start_date` — Filter logs after this date
@@ -257,7 +256,6 @@ Leave `region` out for Automatic: Hoody picks a region that has room. With `regi
 - `min_status` — Minimum status code
 - `max_status` — Maximum status code
 - `method` — Filter by HTTP method
-- `realm_id` — Filter by realm ID
 
 ### `ai` (2) — Hoody AI catalog and models
 
@@ -266,7 +264,7 @@ Leave `region` out for Automatic: Hoody picks a region that has room. With `regi
 | `GET /api/v1/users/me/free-ai-usage` | Get free AI usage for your servers |  |
 | `GET /api/v1/ai/models` | List available AI models (Hoody catalog) |  |
 
-### `auth` (18) — Authentication, tokens, and 2FA
+### `auth` (16) — Authentication, tokens, and 2FA
 
 | Method | Summary | Params |
 |--------|---------|--------|
@@ -280,14 +278,12 @@ Leave `region` out for Automatic: Hoody picks a region that has room. With `regi
 | `POST /api/v1/auth/signup` | Sign up with email and password | `body*` |
 | `GET /api/v1/users/auth/me` | Get current user profile |  |
 | `GET /api/v1/users/me` | Get current user profile (alias of /api/v1/users/auth/me) |  |
-| `GET /api/v1/auth/github` | Redirect to GitHub OAuth | `?client` `?intent` `?redirect_uri*` `?code_challenge*` `?invite_code` `?ref` `?ref_source` |
+| `GET /api/v1/auth/github` | Redirect to GitHub OAuth | `?client` `?intent` `?redirect_uri*` `?code_challenge*` `?invite_code` `?ref` `?ref_source` `?od` |
 | `GET /api/v1/auth/github/callback` | GitHub OAuth callback | `?code` `?state*` `?error` `?error_description` `?error_uri` |
-| `GET /api/v1/auth/google` | Redirect to Google OAuth | `?client` `?redirect_uri*` `?code_challenge*` `?invite_code` `?ref` `?ref_source` |
+| `GET /api/v1/auth/google` | Redirect to Google OAuth | `?client` `?redirect_uri*` `?code_challenge*` `?invite_code` `?ref` `?ref_source` `?od` |
 | `GET /api/v1/auth/google/callback` | Google OAuth callback | `?code` `?state*` `?error` `?error_description` `?error_uri` |
 | `GET /api/v1/auth/launch/start` | Start OAuth popup-handoff via single-use ticket | `?ticket*` |
-| `GET /api/v1/auth/device/authorize` | Start the device-leg OAuth (cookie + ticket gated) | `?ticket*` `?provider*` |
-| `POST /api/v1/auth/oauth/continuation/resume` | Used by the waiting page of a browser sign-in | `body*` |
-| `POST /api/v1/auth/oauth/continuation/challenge` | Used by the waiting page of a browser sign-in | `body*` |
+| `GET /api/v1/auth/device/authorize` | Start the device-leg OAuth (cookie + ticket gated) | `?ticket*` `?provider*` `?od` |
 
 **Param notes:**
 
@@ -298,6 +294,7 @@ Leave `region` out for Automatic: Hoody picks a region that has room. With `regi
 - `invite_code` — Optional invite code ("coupon") captured from the signup link. Applied automatically if a NEW account is created; not validated here.
 - `ref` — Optional referral code from a referral link or typed at signup. Recorded only when this sign-in creates a new account. A sign-in that claims an unverified email signup for the same address records no code, whatever it carries, and voids that signup's referral (a referral that already has a purchase is kept). A sign-in to an existing verified account records nothing. An unknown or inactive code is ignored.
 - `ref_source` — How the referral code arrived: from a referral link, or typed by the person signing up. Defaults to link.
+- `od` — Optional id of the sign-in page that started this flow (32 lowercase hex characters). Any other value is ignored.
 - `error` — Provider-side failure code (e.g. access_denied). Present instead of `code` when the user declines.
 - `ticket` — One-shot ticket from /launch/initiate response
 
@@ -313,7 +310,7 @@ Leave `region` out for Automatic: Hoody picks a region that has room. With `regi
   - `response_mode` — Response shape. 'tokens' (default) returns access/refresh tokens. 'intent' returns an opaque auth_intent_token for PKCE exchange (hosted sign-in page only). A request from the hosted sign-in page that carries a code_challenge always gets the 'intent' shape, whatever this field says.
   - `client` — Optional client-declared source channel for analytics: web | ssh | webssh | cli | sdk | agent. Unrecognised values are recorded as "unknown"; never affects authentication.
   - `code_challenge` — PKCE code_challenge (base64url SHA-256 of the code_verifier). Required when response_mode=intent.
-  - `observation` — Optional observation token from the sign-in page (POST /api/v1/challenges/observe). Evidence only: an invalid or expired one is ignored; never affects authentication.
+  - `observation` — Optional observation token from the sign-in page. Evidence only: an invalid or expired one is ignored; never affects authentication.
 - `POST /api/v1/auth/forgot-password` body — `{ email*: string }`
   - `email` — Email address associated with the account
 - `POST /api/v1/users/auth/refresh` body — `{ refreshToken*: string }`
@@ -331,9 +328,6 @@ Leave `region` out for Automatic: Hoody picks a region that has room. With `regi
   - `client` — Optional client-declared source channel for analytics: web | ssh | webssh | cli | sdk | agent. Unrecognised values are recorded as "unknown"; never affects account behaviour.
   - `challenge` — From a CHALLENGE_REQUIRED answer, once the person finished the check
   - `observation` — Optional token from the sign-up page's browser check (web form only). Clients without a browser leave it out; an unreadable one is ignored.
-- `POST /api/v1/auth/oauth/continuation/resume` body — `{ continuation_id*: string }`
-  - `continuation_id` — The id named in the waiting page link.
-- `POST /api/v1/auth/oauth/continuation/challenge` body — `{ continuation_id*: string }`
 
 ### `auth.device` (5) — Device sign-in for headless terminals — start a code, poll for the session
 
@@ -353,21 +347,22 @@ Leave `region` out for Automatic: Hoody picks a region that has room. With `regi
   - `username` — Username (alternative to email)
   - `email` — Email address (alternative to username)
   - `password` — Account password
-  - `observation` — Optional observation token from the sign-in page (POST /api/v1/challenges/observe). Evidence only: an invalid or expired one is ignored; never affects authentication.
+  - `observation` — Optional observation token from the sign-in page. Evidence only: an invalid or expired one is ignored; never affects authentication.
 - `POST /api/v1/auth/device/token` body — `{ device_code*: string, code_verifier: string }`
 - `POST /api/v1/auth/device/code` body — `{ client_name: string, client: string, code_challenge: string }`
-  - `client_name` — Shown on the verification page as the name of the client requesting access, marked there as not verified by Hoody
+  - `client_name` — … Never refused: invisible, control and text-direction characters are removed, and a name that still mixes a look-alike script with Latin inside one word or reads as Hoody or an official channel is not shown (the request appears without a name).
   - `client` — Optional client-declared source channel for analytics: web | ssh | webssh | cli | sdk | agent. Unrecognised values are recorded as "unknown"; never affects authentication.
   - `code_challenge` — Optional PKCE on the device flow itself; if present the poll REQUIRES the verifier
 - `POST /api/v1/auth/device/verify_code` body — `{ user_code*: string }`
   - `user_code` — XXXX-XXXX user code (dashes optional)
 
-### `auth.email` (6) — Email verification flow
+### `auth.email` (7) — Email verification flow
 
 | Method | Summary | Params |
 |--------|---------|--------|
 | `DELETE /api/v1/users/me/email-change` | Cancel a pending email address change |  |
 | `POST /api/v1/auth/email-change/confirm` | Confirm an email address change | `body*` |
+| `POST /api/v1/auth/verify-email/disown` | Answer a verification email with "I didn't create this account" | `body*` |
 | `POST /api/v1/auth/resend-verification` | Resend verification email | `body*` |
 | `POST /api/v1/users/me/email-change` | Request an email address change | `body*` |
 | `POST /api/v1/auth/email-change/revert` | Undo an email address change | `body*` |
@@ -377,6 +372,8 @@ Leave `region` out for Automatic: Hoody picks a region that has room. With `regi
 
 - `POST /api/v1/auth/email-change/confirm` body — `{ token*: string }`
   - `token` — The token from the emailed link (the `token` query parameter)
+- `POST /api/v1/auth/verify-email/disown` body — `{ token*: string }`
+  - `token` — Verification token from the email link
 - `POST /api/v1/auth/resend-verification` body — `{ email*: string }`
   - `email` — Email address to resend verification to
 - `POST /api/v1/users/me/email-change` body — `{ new_email*: string, current_password*: string, otp_code: string }`
@@ -386,7 +383,6 @@ Leave `region` out for Automatic: Hoody picks a region that has room. With `regi
 - `POST /api/v1/auth/email-change/revert` body — `{ token*: string }`
 - `POST /api/v1/auth/verify-email` body — `{ client: string, token*: string, response_mode: "intent" | "tokens", code_challenge: string }`
   - `client` — Optional client-declared source channel for analytics: web | ssh | webssh | cli | sdk | agent. Unrecognised values are recorded as "unknown"; never affects verification.
-  - `token` — Verification token from the email link
   - `response_mode` — Response shape. 'tokens' (default) returns access/refresh tokens. 'intent' returns an opaque auth_intent_token for PKCE exchange.
   - `code_challenge` — PKCE code_challenge (base64url SHA-256 of code_verifier). Required when response_mode=intent.
 
@@ -406,7 +402,7 @@ Leave `region` out for Automatic: Hoody picks a region that has room. With `regi
 - `POST /api/v1/auth/exchange` body — `{ code*: string, code_verifier*: string, redirect_uri*: string }`
 - `POST /api/v1/auth/launch/initiate` body — `{ provider*: "github" | "google", client: string, code_challenge*: string, state_id*: string }`
   - `client` — Optional client-declared source channel for analytics: web | ssh | webssh | cli | sdk | agent. Unrecognised values are recorded as "unknown"; never affects authentication.
-  - `code_challenge` — PKCE code_challenge (base64url SHA-256 of code_verifier, exactly 43 chars)
+  - `code_challenge` — PKCE code_challenge (base64url SHA-256 of code_verifier)
   - `state_id` — Per-attempt UUID v4 identifying this sign-in attempt
 
 ### `auth.sessions` (3) — Your sign-in sessions: list them and end one or all others
@@ -449,19 +445,19 @@ Leave `region` out for Automatic: Hoody picks a region that has room. With `regi
 
 - `POST /api/v1/auth/tokens/{id}/add-realm` body — `{ realm_id*: string, otp_code: string }`
   - `realm_id` — Realm ID to add to the token
-  - `otp_code` — TOTP code (6 digits) or backup code (10 alphanumeric). Required for a signed-in session (JWT) caller when the account has 2FA enabled and its token gate is on. Create, copy and add-realm need an unused code; remove-realm does not consume one.
+  - `otp_code` — TOTP code (6 digits) or backup code (10 alphanumeric). Required for a signed-in session (JWT) caller when the account has 2FA enabled and its token gate is on. Create, copy and add-realm need an unused code. Remove-realm leaves a TOTP code reusable but consumes a backup code.
 - `POST /api/v1/auth/tokens/{id}/copy` body — `{ alias: string, expires_at: string|null | "today" | "tomorrow" | number, otp_code: string }`
   - `alias` — Optional alias for the copied token. If omitted, a deterministic alias like "<source> copy" is generated.
   - `expires_at` — Optional expiration override for the copied token. If omitted, the source expiration is copied when it is still in the future; a source that has expired is refused until you pass expires_at (null for a non-expiring copy). …
 - `POST /api/v1/auth/tokens` body — `{ alias: string, public_key: string|null, public_storage: object|null, ip_whitelist: string[] | string, permission_template: "full_access" | "external_customer" | "dev_team" | "finance_team" | "read_only"|null, permissions: { computers: object, projects: object, financial: object, resources: object }, realm_ids: string[], allow_no_realm: bool, vault_access: bool, event_access: bool, deny_reauthorization: bool, expires_at: string | "today" | "tomorrow" | number, otp_code: string }`
   - `alias` — User-friendly alias for the token. If not provided, a random animal name will be generated (e.g., "clever-dolphin").
   - `public_key` — Optional ED25519 public key used for client identity derivation
-  - `public_storage` — Public JSON object attached to the token public_key (at most 64 KB serialized), or null to clear it.
+  - `public_storage` — Public JSON object attached to the token public_key (at most 64 KB serialized; for an account without a server it can grow to at most 4 KiB until the account has a server), or null to clear it.
   - `ip_whitelist` — IP whitelist for this token. … At most 1000 entries, and at most 65536 characters as a string; larger values are refused with IP_WHITELIST_TOO_LARGE.
   - `permission_template` — Optional permission template to apply. If provided, it takes precedence over `permissions`; null is the same as leaving it out. Templates: full_access, external_customer, dev_team, finance_team, read_only.
   - `permissions` — Fine-grained permissions for this token. Inside a supplied permissions object, a missing path is denied. If neither permissions nor permission_template is sent, a token created from the account gets full access and a token created by another auth token inherits its parent's permissions.
   - `realm_ids` — List of realm IDs this token is restricted to: at most 500 for a token created from the account, and at most 100 for a token created by another auth token. …
-  - `allow_no_realm` — Whether this token can be used without a realm scope (e.g. on base domain). … A token limited to realms (this false, or any realm_ids) cannot read account money data: wallet balances, transactions, invoices and payment methods are refused (403); it can still spend, without seeing balances.
+  - `allow_no_realm` — Whether this token can be used without a realm scope (e.g. on base domain). … A token limited to realms (this false, or any realm_ids) cannot read account money data: wallet balances, transactions and invoices are refused (403); it can still spend, without seeing balances.
   - `vault_access` — Whether this token can access user vault endpoints. Defaults to false for a token created from the account; a token created by another auth token inherits its parent's value.
   - `event_access` — Whether this token can access real-time event streams and event history endpoints. Defaults to true for a token created from the account; a token created by another auth token inherits its parent's value.
   - `deny_reauthorization` — … When true, the token gets no `resources.create_tokens` or `resources.vault` permission, `vault_access` is forced to false, and the token must expire (no permanent token), so it can never create child tokens or reach the vault. Rejected (400) if combined with an explicit `create_tokens`/`resources.vault`/`vault_access` grant. …
@@ -520,7 +516,7 @@ Leave `region` out for Automatic: Hoody picks a region that has room. With `regi
   - `code` — 6-digit OTP code from authenticator app OR 10-character backup code
   - `response_mode` — Response shape. 'tokens' (default) returns access/refresh tokens. 'intent' returns an opaque auth_intent_token for PKCE exchange.
   - `client` — Optional client-declared source channel for analytics: web | ssh | webssh | cli | sdk | agent. Unrecognised values are recorded as "unknown"; never affects authentication.
-  - `observation` — Optional observation token from the sign-in page (POST /api/v1/challenges/observe). Evidence only: an invalid or expired one is ignored; never affects authentication.
+  - `observation` — Optional observation token from the sign-in page. Evidence only: an invalid or expired one is ignored; never affects authentication.
 
 ### `botUrls` (8) — Bot URLs
 
@@ -610,13 +606,14 @@ Leave `region` out for Automatic: Hoody picks a region that has room. With `regi
 
 **Body shapes:**
 
-- `POST /api/v1/computers/{id}/copy` body — `{ target_project_id*: string, target_server_id: string, name: string, ssh_public_key: string|null, source_snapshot: string, copy_firewall_rules: bool=false, copy_network_rules: bool=false, kvm: bool, dev_kvm: bool }`
+- `POST /api/v1/computers/{id}/copy` body — `{ target_project_id*: string, target_server_id: string, name: string, ssh_public_key: string|null, source_snapshot: string, source_snapshot_created_at: string, copy_firewall_rules: bool=false, copy_network_rules: bool=false, kvm: bool, dev_kvm: bool }`
   - `target_project_id` — ID of the project where the copy will be created
-  - `target_server_id` — ID of the server where the copy will be created (defaults to source server)
+  - `target_server_id` — … It must be on the same physical machine as the source: its own server, or another server of that machine. A server on another machine you may otherwise place on is answered 400 (`data.field`: `target_server_id`) and nothing is created.
   - `name` — Name for the copied computer (auto-generated if not provided)
   - `ssh_public_key` — SSH public key for the copied computer (must be unique, not inherited from source)
   - `source_snapshot` — Specific snapshot to copy from (copies latest state if not provided). An auth token needs `computers.features.snapshots` to use it.
-  - `copy_firewall_rules` — Whether to copy firewall rules from source computer to target computer
+  - `source_snapshot_created_at` — Copy only from the snapshot you chose: the `created_at` of `source_snapshot` as the snapshot list returned it. A name can be reused after a delete; when the snapshot now holding that name was created at another time, the answer is 412 SNAPSHOT_REPLACED and nothing is created. …
+  - `copy_firewall_rules` — Set to `true` to copy the source computer's firewall rules to the copy. Defaults to `false`.
   - `copy_network_rules` — Whether to copy network rules/settings from source computer to target computer
   - `kvm` — Grant the COPY /dev/kvm passthrough (run full VMs). The copy NEVER inherits the source's KVM grant, so this decides KVM for the copy independently, on the TARGET server. Available on rented / dedicated (bare-metal) targets ONLY (never free tier); rejected (403) otherwise. Defaults to false.
   - `dev_kvm` — Accepted alias of `kvm` on input (`kvm` wins if both are sent and they must agree).
@@ -639,18 +636,10 @@ Leave `region` out for Automatic: Hoody picks a region that has room. With `regi
 - `PATCH /api/v1/computers/{id}/kvm` body — `{ kvm: bool, dev_kvm: bool }`
 - `POST /api/v1/computers/{id}/{operation}` body — `{ timeout: int }|null`
   - `timeout` — For `stop` and `restart`: the time, in seconds, the computer is given to shut down cleanly; past it the computer is stopped forcibly (and, for `restart`, started again), so the operation itself may run up to 420 seconds longer. … At most 600. …
-- `PUT /api/v1/computers/{id}` body — `{ name: string, color: string, ai: bool, autostart: bool, ramdisk_scope: "computer" | "project", ramdisk: bool, environment_vars: { [key: string]: string }, ssh_public_key: string|null, comment: string|null, realm_ids: string[] }`
-  - `name` — Human-readable name for the computer - must be unique within the project
-  - `color` — HEX color for the computer (e.g., #FF0000 or FF0000). If omitted, the current color is preserved. The # prefix will be added automatically if missing, and the color will be converted to uppercase.
-  - `ai` — Whether AI features are enabled. If omitted, the current value is preserved.
-  - `autostart` — Whether the computer starts automatically on host boot. If omitted, the current value is preserved.
-  - `ramdisk_scope` — Sharing scope for /ramdisk. `computer` mounts only private storage. `project` is temporarily unavailable and is refused with 400; `/ramdisk` stays private to each computer.
-  - `ramdisk` — … Backed by a shared per-server memory pool (512 MiB by default, never more than 50% of the server memory) shared with your other computers on that server. Data survives computer restarts but is LOST on a host reboot, which is why it suits secrets and scratch data that must not persist to disk. …
-  - `environment_vars` — The computer's whole set of environment variables. … Keys must match `^[a-zA-Z_][a-zA-Z0-9_]*$` and be at most 128 characters long.
-  - `ssh_public_key` — SSH public key for direct SSH access to this computer. … An empty or whitespace-only string is rejected with 400 (send null to remove). Requires a token with the ssh-keys resource permission to set or replace; removal needs only computer update permission.
-  - `comment` — Optional comment for the computer (max 16000 characters). Set to null to clear existing comment.
-  - `realm_ids` — Update realm membership for this computer. Computers can have different realm membership than their parent project. A signed-in session (JWT) or an auth token without realm restrictions can modify realm_ids; realm-restricted tokens cannot change realm membership.
-- `PATCH /api/v1/computers/{id}` body — `{ name: string, color: string, ai: bool, autostart: bool, ramdisk_scope: "computer" | "project", ramdisk: bool, environment_vars: { [key: string]: string }, ssh_public_key: string|null, comment: string|null, realm_ids: string[] }`
+- `PUT /api/v1/computers/{id}` body — `{ name: string, color: string, ai: bool, autostart: bool, ramdisk_scope: "computer" | "project", ramdisk: bool, environment_vars: { [key: string]: string }, ssh_public_key: string|null, comment: string|null, realm_ids: string[], add_realm_ids: string[], remove_realm_ids: string[], expected_realm_ids: string[] }`
+  - _(13 fields carry longer docs — see the spec shipped as `hoody-sdk/openapi.json` for full field semantics)_
+- `PATCH /api/v1/computers/{id}` body — `{ name: string, color: string, ai: bool, autostart: bool, ramdisk_scope: "computer" | "project", ramdisk: bool, environment_vars: { [key: string]: string }, ssh_public_key: string|null, comment: string|null, realm_ids: string[], add_realm_ids: string[], remove_realm_ids: string[], expected_realm_ids: string[] }`
+  - _(13 fields carry longer docs — see the spec shipped as `hoody-sdk/openapi.json` for full field semantics)_
 
 ### `computers.env` (6) — Environment variable management
 
@@ -727,6 +716,7 @@ Leave `region` out for Automatic: Hoody picks a region that has room. With `regi
 - `service` — Service name _(on `GET /api/v1/computers/{id}/proxy/services/{service}`)_
 - `from` — First month, inclusive (YYYY-MM), from 2020-01.
 - `to` — Last month, inclusive (YYYY-MM), up to 2099-12 and not before `from`. At most 12 months.
+- `groupName` — A group of this computer's document or of its project. On a realm host only this document's groups and the names it already references are accepted (404 Group not found otherwise); add a new reference to a project group from the base domain. _(on `PUT /api/v1/computers/{id}/proxy/permissions/permissions/{groupName}`, `PATCH /api/v1/computers/{id}/proxy/permissions/permissions/{groupName}`)_
 
 **Body shapes:**
 
@@ -738,19 +728,19 @@ Leave `region` out for Automatic: Hoody picks a region that has room. With `regi
 - `PATCH /api/v1/computers/{id}/proxy/hooks/{service}/{hookId}/position` body — `{ position*: int }`
 - `PATCH /api/v1/computers/{id}/proxy/permissions/default` body — `{ default*: "allow" | "deny" | "inherit" }`
   - `default` — Default access policy for unmatched requests: allow or deny overrides the project default, inherit uses it
-- `PUT /api/v1/computers/{id}/proxy/permissions/permissions/{groupName}` body — `{ program*: string, access*: bool | number | number[] | string | "*" }`
+- `PUT /api/v1/computers/{id}/proxy/permissions/permissions/{groupName}` body — `{ program*: string, access*: bool | int | int[] | string | "*" }`
   - `program` — Program name to set access rule for (e.g., http, terminal, ssh, files, exec, services, notifications). Use "*" for all programs; it takes a boolean access only. Use the canonical program name: a short alias such as t or f is refused with 422 naming the canonical name.
   - `access` — Access control rule defining WHICH instances/ports are ALLOWED for this program. … For `http` and `https`, name the ports: a bare true, false or "*" is refused with 422, and one cell may open at most 16384 ports. …
-- `PATCH /api/v1/computers/{id}/proxy/permissions/permissions/{groupName}` body — `{ program*: string, access*: bool | number | number[] | string | "*" }`
+- `PATCH /api/v1/computers/{id}/proxy/permissions/permissions/{groupName}` body — `{ program*: string, access*: bool | int | int[] | string | "*" }`
 - `PUT /api/v1/computers/{id}/proxy/hooks/{service}/{hookId}` body — `{ match*: { method: string | string[], path: string, headers: object }, script*: { subdomain: string, execId: string, path*: string }, timeout: int, applies_to: { groups: string[] } }`
 - `PATCH /api/v1/computers/{id}/proxy/hooks/{service}/{hookId}` body — `{ match*: { method: string | string[], path: string, headers: object }, script*: { subdomain: string, execId: string, path*: string }, timeout: int, applies_to: { groups: string[] } }`
 - `PUT /api/v1/computers/{id}/proxy/permissions/groups/{groupName}/ip` body — `{ range*: string }`
-  - `range` — IPv4 CIDR range specifying allowed IP addresses. Format: "IP/mask" where mask is 0-32. Examples: "192.168.1.0/24" (subnet), "10.0.0.0/8" (class A), "203.0.113.5/32" (single IP).
+  - `range` — IPv4 CIDR range specifying allowed IP addresses. Format: "IP/mask" where mask is 0-32 and each octet is 0-255 written without leading zeros ("010.0.0.0/8" is refused). Examples: "192.168.1.0/24" (subnet), "10.0.0.0/8" (class A), "203.0.113.5/32" (single IP).
 - `PATCH /api/v1/computers/{id}/proxy/permissions/groups/{groupName}/ip` body — `{ range*: string }`
 - `PUT /api/v1/computers/{id}/proxy/permissions/groups/{groupName}/jwt` body — `{ secret*: string, algorithm*: "HS256" | "RS256" | "ES256", sources*: string[], claims: { [key: string]: string | number | bool }, header_authoritative: bool }`
   - `secret` — … HS256: a shared secret of at least 32 characters that is not a PEM key and does not contain secret, password, 123456, test, dev or default in any letter case. RS256: a PEM SPKI RSA public key of 2048 to 8192 bits with a public exponent of at most 65537. … A new or changed key that breaks these rules is refused with 422.
   - `algorithm` — JWT algorithm to use for signature verification. HS256 uses symmetric keys, RS256/ES256 use asymmetric keys.
-  - `sources` — Where to look for JWT tokens in incoming requests. Format: "header:Name" or "cookie:Name" ("param:Name" is no longer accepted). By default a valid token in any listed source counts (see header_authoritative). Name cookie sources with the __Host- prefix.
+  - `sources` — Where to look for JWT tokens in incoming requests. Format: "header:Name" or "cookie:Name" ("param:Name" is not accepted). By default a valid token in any listed source counts (see header_authoritative). Name cookie sources with the __Host- prefix.
   - `claims` — Optional JWT claims that must be present and match exactly. Values must be string, number, or boolean.
   - `header_authoritative` — When true and any configured header source is present in the request (any value, even empty), only header sources decide membership. When false or omitted, any configured source with a valid token counts.
 - `PATCH /api/v1/computers/{id}/proxy/permissions/groups/{groupName}/jwt` body — `{ secret*: string, algorithm*: "HS256" | "RS256" | "ES256", sources*: string[], claims: { [key: string]: string | number | bool }, header_authoritative: bool }`
@@ -760,15 +750,15 @@ Leave `region` out for Automatic: Hoody picks a region that has room. With `regi
   - `algorithm` — Hashing algorithm used for password verification. Currently only SHA256 is supported.
   - `salt` — Salt used for password hashing. Should be unique per user/group for security.
 - `PATCH /api/v1/computers/{id}/proxy/permissions/groups/{groupName}/password` body — `{ username*: string, password*: string, algorithm: "sha256", salt*: string }`
-- `PUT /api/v1/computers/{id}/proxy/permissions` body — `{ project*: string, computer*: string, groups*: { [key: string]: { type*: "jwt" | "password" | "ip" | "token" | "hoody-identity", secret: string, algorithm: "HS256" | "RS256" | "ES256" | "sha256", sources: string[], claims: object, username: string, password: string, salt: string, range: string, header: string, cookie: string, param: string, value: string, audience: string, allow_types: "user"[], users: string[], max_age_seconds: int, expose_type: bool, header_authoritative: bool } }, permissions*: { [key: string]: { [key: string]: bool | number | number[] | string | "*" } }, default: "allow" | "deny" | "inherit", enable_proxy: bool, hooks: { [key: string]: { id*: string, applies_to: object, match*: object, script*: object, timeout: int }[] } }`
+- `PUT /api/v1/computers/{id}/proxy/permissions` body — `{ project*: string, computer*: string, groups*: { [key: string]: { type*: "jwt" | "password" | "ip" | "token" | "hoody-identity", secret: string, algorithm: "HS256" | "RS256" | "ES256" | "sha256", sources: string[], claims: object, username: string, password: string, salt: string, range: string, header: string, cookie: string, param: string, value: string, audience: string, allow_types: "user"[], users: string[], max_age_seconds: int, expose_type: bool, header_authoritative: bool } }, permissions*: { [key: string]: { [key: string]: bool | int | int[] | string | "*" } }, default: "allow" | "deny" | "inherit", enable_proxy: bool, hooks: { [key: string]: { id*: string, applies_to: object, match*: object, script*: object, timeout: int }[] } }`
   - `project` — Project ID owning this computer
   - `computer` — Computer ID (must match path :id)
   - `groups` — Authentication groups. Key is group name, value is group config.
-  - `permissions` — Per-group program permissions. Key is group name, value is map of program→access-rule. These are ACCESS CONTROL rules defining WHAT IS ALLOWED, not inventory of what exists.
+  - `permissions` — Per-group program permissions. Key is group name, value is map of program→access-rule. These are ACCESS CONTROL rules defining WHAT IS ALLOWED, not inventory of what exists. A key names a group of this document or of the computer's project. …
   - `default` — What happens to a request matching no group. Defaults to deny if omitted. inherit follows the project default (allow when the project has no rules); allow or deny overrides the project. A computer with no document of its own reads as inherit, so sending a GET result back keeps following the project.
   - `enable_proxy` — Enable or disable the proxy for this computer. Omit it to use the project value (true when the project does not set it either); an explicit true or false overrides the project.
   - `hooks` — Per-service proxy hooks. Keys are service names; values are first-match-wins arrays of { id, match, script, timeout?, applies_to? } rules. Max 8 per service, 32 per computer in total. Reserved services (such as logs, egress and cdp) are rejected.
-- `PATCH /api/v1/computers/{id}/proxy/permissions` body — `{ project*: string, computer*: string, groups*: { [key: string]: { type*: "jwt" | "password" | "ip" | "token" | "hoody-identity", secret: string, algorithm: "HS256" | "RS256" | "ES256" | "sha256", sources: string[], claims: object, username: string, password: string, salt: string, range: string, header: string, cookie: string, param: string, value: string, audience: string, allow_types: "user"[], users: string[], max_age_seconds: int, expose_type: bool, header_authoritative: bool } }, permissions*: { [key: string]: { [key: string]: bool | number | number[] | string | "*" } }, default: "allow" | "deny" | "inherit", enable_proxy: bool, hooks: { [key: string]: { id*: string, applies_to: object, match*: object, script*: object, timeout: int }[] } }`
+- `PATCH /api/v1/computers/{id}/proxy/permissions` body — `{ project*: string, computer*: string, groups*: { [key: string]: { type*: "jwt" | "password" | "ip" | "token" | "hoody-identity", secret: string, algorithm: "HS256" | "RS256" | "ES256" | "sha256", sources: string[], claims: object, username: string, password: string, salt: string, range: string, header: string, cookie: string, param: string, value: string, audience: string, allow_types: "user"[], users: string[], max_age_seconds: int, expose_type: bool, header_authoritative: bool } }, permissions*: { [key: string]: { [key: string]: bool | int | int[] | string | "*" } }, default: "allow" | "deny" | "inherit", enable_proxy: bool, hooks: { [key: string]: { id*: string, applies_to: object, match*: object, script*: object, timeout: int }[] } }`
 - `PUT /api/v1/computers/{id}/proxy/permissions/groups/{groupName}/token` body — `{ header*: string, value*: string } | { cookie*: string, value*: string } | { param*: string, value*: string }` — Token authentication configuration. Exactly one location (header, cookie, or param) must be specified.
 - `PATCH /api/v1/computers/{id}/proxy/permissions/groups/{groupName}/token` body — `{ header*: string, value*: string } | { cookie*: string, value*: string } | { param*: string, value*: string }` — Token authentication configuration. Exactly one location (header, cookie, or param) must be specified.
 - `PUT /api/v1/computers/{id}/proxy/settings` body — `{ enable_proxy: bool|null, default: "allow" | "deny" | "inherit" }`
@@ -809,7 +799,7 @@ Leave `region` out for Automatic: Hoody picks a region that has room. With `regi
 
 **Body shapes:**
 
-- `DELETE /api/v1/events` body — `{ event_type: "computer.creating" | "computer.running" | "computer.stopped" | "computer.failed" | "computer.deleting" | "computer.deleted" | "computer.autostart_enabled" | "computer.autostart_disabled" | "computer.renamed" | "computer.resource_updated" | "computer.ssh_key.added" | "computer.ssh_key.removed" | "computer.snapshot.created" | "computer.snapshot.deleted" | "computer.snapshot.restored" | "computer.snapshot.renamed" | "computer.display.enabled" | "computer.paused" | "computer.copying" | "computer.updated" | "computer.env.updated" | "computer.env.applied" | "computer.env.failed" | "computer.network.created" | "computer.network.updated" | "computer.network.running" | "computer.network.stopped" | "computer.network.failed" | "computer.network.deleted" | "computer.access_suspended" | "computer.access_restored" | "computer.operation.completed" | "computer.operation.failed" | "storage.share.created" | "storage.share.updated" | "storage.share.deleted" | "storage.share.enabled" | "storage.share.disabled" | "storage.share.expiring_soon" | "storage.share.expired" | "storage.share.mount_changed" | "notification.created" | "notification.read" | "notification.deleted" | "notification.updated" | "project.created" | "project.updated" | "project.deleted" | "project.permission.granted" | "project.permission.updated" | "project.permission.revoked" | "server.created" | "server.updated" | "server.enabled" | "server.disabled" | "server.health_changed" | "server.rental_expiring" | "server.deleted" | "server.rental_started" | "server.rental_extended" | "server.rental_expired" | "server.rental_terminated" | "server.rental_hold_started" | "server.rental_updated" | "server.command.completed" | "server.command.failed" | "server.reservation.created" | "server.reservation.fulfilled" | "server.reservation.refunded" | "server.offer.published" | "server.offer.updated" | "server.offer.withdrawn" | "firewall.rule.added" | "firewall.rule.removed" | "firewall.rule.updated" | "firewall.rule.enabled" | "firewall.rule.disabled" | "proxy.alias.created" | "proxy.alias.updated" | "proxy.alias.deleted" | "proxy.alias.enabled" | "proxy.alias.disabled" | "proxy.alias.expiring_soon" | "proxy.alias.expired" | "proxy.permissions.updated" | "proxy.permissions.default_changed" | "proxy.permissions.group_added" | "proxy.permissions.group_updated" | "proxy.permissions.group_removed" | "auth.token.created" | "auth.token.updated" | "auth.token.deleted" | "auth.token.enabled" | "auth.token.disabled" | "pool.member.joined" | "pool.member.left" | "pool.member.role_changed" | "pool.invited" | "pool.invitation_revoked" | "pool.created" | "pool.updated" | "pool.deleted" | "activity.logged" | "vault.key.set" | "vault.key.deleted" | "vault.cleared" | "account.updated" | "billing.balance_changed" | "billing.payment.succeeded" | "billing.payment.failed" | "billing.payment.updated" | "billing.invoice.created" | "billing.payment_method.added" | "billing.payment_method.removed" | "billing.payment_method.default_changed" | "billing.payment_method.updated" | "image.library.added", resource_type: "computer" | "storage_share" | "notification" | "project" | "server" | "firewall" | "proxy_alias" | "proxy_permissions" | "auth_token" | "pool" | "activity_log" | "computer_network" | "project_permission" | "vault" | "account" | "wallet" | "payment" | "invoice" | "payment_method" | "user_image" | "reservation" | "server_offer", resource_id: string, before_date: string, realm_id: string, all: bool }`
+- `DELETE /api/v1/events` body — `{ event_type: "computer.creating" | "computer.running" | "computer.stopped" | "computer.failed" | "computer.deleting" | "computer.deleted" | "computer.autostart_enabled" | "computer.autostart_disabled" | "computer.renamed" | "computer.resource_updated" | "computer.ssh_key.added" | "computer.ssh_key.removed" | "computer.snapshot.created" | "computer.snapshot.deleted" | "computer.snapshot.restored" | "computer.snapshot.renamed" | "computer.display.enabled" | "computer.paused" | "computer.copying" | "computer.updated" | "computer.env.updated" | "computer.env.applied" | "computer.env.failed" | "computer.network.created" | "computer.network.updated" | "computer.network.running" | "computer.network.stopped" | "computer.network.failed" | "computer.network.deleted" | "computer.access_suspended" | "computer.access_restored" | "computer.operation.completed" | "computer.operation.failed" | "storage.share.created" | "storage.share.updated" | "storage.share.deleted" | "storage.share.enabled" | "storage.share.disabled" | "storage.share.expiring_soon" | "storage.share.expired" | "storage.share.mount_changed" | "notification.created" | "notification.read" | "notification.deleted" | "notification.updated" | "project.created" | "project.updated" | "project.deleted" | "project.permission.granted" | "project.permission.updated" | "project.permission.revoked" | "server.created" | "server.updated" | "server.enabled" | "server.disabled" | "server.health_changed" | "server.rental_expiring" | "server.deleted" | "server.rental_started" | "server.rental_extended" | "server.rental_expired" | "server.rental_terminated" | "server.rental_hold_started" | "server.rental_updated" | "server.command.completed" | "server.command.failed" | "server.reservation.created" | "server.reservation.fulfilled" | "server.reservation.refunded" | "server.offer.published" | "server.offer.updated" | "server.offer.withdrawn" | "firewall.rule.added" | "firewall.rule.removed" | "firewall.rule.updated" | "firewall.rule.enabled" | "firewall.rule.disabled" | "proxy.alias.created" | "proxy.alias.updated" | "proxy.alias.deleted" | "proxy.alias.enabled" | "proxy.alias.disabled" | "proxy.alias.expiring_soon" | "proxy.alias.expired" | "proxy.permissions.updated" | "proxy.permissions.default_changed" | "proxy.permissions.group_added" | "proxy.permissions.group_updated" | "proxy.permissions.group_removed" | "auth.token.created" | "auth.token.updated" | "auth.token.deleted" | "auth.token.enabled" | "auth.token.disabled" | "pool.member.joined" | "pool.member.left" | "pool.member.role_changed" | "pool.invited" | "pool.invitation_revoked" | "pool.created" | "pool.updated" | "pool.deleted" | "activity.logged" | "vault.key.set" | "vault.key.deleted" | "vault.cleared" | "account.updated" | "billing.balance_changed" | "billing.payment.succeeded" | "billing.payment.failed" | "billing.payment.updated" | "billing.invoice.created" | "image.library.added", resource_type: "computer" | "storage_share" | "notification" | "project" | "server" | "firewall" | "proxy_alias" | "proxy_permissions" | "auth_token" | "pool" | "activity_log" | "computer_network" | "project_permission" | "vault" | "account" | "wallet" | "payment" | "invoice" | "user_image" | "reservation" | "server_offer", resource_id: string, before_date: string, realm_id: string, all: bool }`
   - `event_type` — Delete all events of this type
   - `resource_type` — Delete all events for this resource type
   - `resource_id` — Delete all events for this resource
@@ -925,15 +915,18 @@ Leave `region` out for Automatic: Hoody picks a region that has room. With `regi
 - `POST /api/v1/images/rate/{id}` body — `{ rating*: int }`
   - `rating` — Rating for the image: a whole number of stars from 0 to 5.
 
-### `inbox` (7) — Platform account notification inbox
+### `inbox` (10) — Platform account notification inbox
 
 | Method | Summary | Params |
 |--------|---------|--------|
+| `PUT /api/v1/notifications/{id}/bar/dismiss` | Close an announcement bar | `body` |
+| `PATCH /api/v1/notifications/{id}/bar/dismiss` | Close an announcement bar | `body` |
 | `GET /api/v1/notifications/summary` | Unread notification count and newest position |  |
 | `GET /api/v1/notifications/` | List notifications for the authenticated user | `?page` `?limit` `?unread_only` `?read_only` `?before` |
-| `GET /api/v1/notifications/public` | Get all public notifications |  |
+| `GET /api/v1/notifications/public` | Get all public notifications | `?display` |
 | `PUT /api/v1/notifications/read-all` | Mark all notifications as read |  |
 | `PATCH /api/v1/notifications/read-all` | Mark all notifications as read |  |
+| `POST /api/v1/notifications/{id}/bar/seen` | Record a view of an announcement bar | `body` |
 | `PUT /api/v1/notifications/{id}/read` | Mark a notification as read |  |
 | `PATCH /api/v1/notifications/{id}/read` | Mark a notification as read |  |
 
@@ -944,6 +937,16 @@ Leave `region` out for Automatic: Hoody picks a region that has room. With `regi
 - `unread_only` — Return only notifications the user has not read. Mutually exclusive with read_only.
 - `read_only` — Return only notifications the user HAS read (the archive half of the inbox). `pagination.total` counts the same filtered set, so it can drive page numbers directly. Mutually exclusive with unread_only (sending both is a 400, not an empty page).
 - `before` — Keyset cursor from a previous response's pagination.next_cursor ("<created_at>,<id>"). Prefer this over `page` for an inbox: offset paging duplicates or skips rows when a new notification arrives mid-read.
+- `display` — Only rows shown on this surface: bar = announcement bars (bar or both), inbox = inbox rows (inbox or both), both = rows shown in both. Omit for every live public row.
+
+**Body shapes:**
+
+- `PUT /api/v1/notifications/{id}/bar/dismiss` body — `{ reason: "manual" | "auto_seconds" | "auto_views"="manual", rev: int }|null`
+  - `reason` — Why the bar closed.
+  - `rev` — The bar revision that was closed (default: the current one).
+- `PATCH /api/v1/notifications/{id}/bar/dismiss` body — `{ reason: "manual" | "auto_seconds" | "auto_views"="manual", rev: int }|null`
+- `POST /api/v1/notifications/{id}/bar/seen` body — `{ rev: int }|null`
+  - `rev` — The bar revision that was shown (default: the current one).
 
 ### `ip` (2) — IP address management
 
@@ -956,12 +959,13 @@ Leave `region` out for Automatic: Hoody picks a region that has room. With `regi
 
 - `ip` — Comma-separated public IPv4 addresses, at most 25
 
-### `meta` (5) — API metadata and signing keys
+### `meta` (6) — API metadata and signing keys
 
 | Method | Summary | Params |
 |--------|---------|--------|
 | `GET /api/v1/meta/public-key` | Get Hoody API Signing Public Key |  |
 | `GET /api/v1/hub/config` | Get the Hub Configuration |  |
+| `GET /api/v1/status` | Get the API Status |  |
 | `GET /api/v1/meta/social-stats` | Get Hoody Social Counters |  |
 | `GET /api/v1/meta/config` | Get Hoody Public Configuration |  |
 | `GET /api/v1/meta/config/{key}` | Get One Public Configuration Value |  |
@@ -1007,6 +1011,7 @@ Leave `region` out for Automatic: Hoody picks a region that has room. With `regi
 **Body shapes:**
 
 - `POST /api/v1/pools` body — `{ name*: string, description: string, settings: object }`
+  - `name` — … Refused with 400 NAME_NOT_ALLOWED when it contains invisible or text-direction characters, mixes a look-alike script with Latin inside one word, or spells Hoody in any form, or an authority word such as admin or support with digits or look-alike letters (plain words like "Security Team" are fine).
 - `PUT /api/v1/pools/{id}` body — `{ name: string, description: string, settings: object }`
 - `PATCH /api/v1/pools/{id}` body — `{ name: string, description: string, settings: object }`
 
@@ -1048,9 +1053,9 @@ Leave `region` out for Automatic: Hoody picks a region that has room. With `regi
 
 **Param notes:**
 
-- `include_deleted_items` — Include a short list of the deleted computer IDs and names in the response.
-- `delete_computers` — Also delete every computer in the project. Without it, a project that still holds computers is refused with 422 PROJECT_HAS_COMPUTERS and nothing is changed.
-- `include_permissions` — Include project permissions with user details in response. An auth token needs a projects.members capability (invite, remove or change_roles) to request it, as for the member list endpoint
+- `include_deleted_items` — Include a short list of the deleted computer IDs and names in the response. It lists only the computers you can read (an access token needs computers.read); the counts in `deleted` cover every computer deleted.
+- `delete_computers` — Also delete every computer in the project. Without it, a project that still holds computers is refused with 422 PROJECT_HAS_COMPUTERS and nothing is changed. An access token needs computers.delete as well as projects.delete for this, else 403.
+- `include_permissions` — Include project permissions with user details in response. An auth token needs a projects.members capability (invite, remove or change_roles) to request it, as for the member list endpoint; a token limited to realms gets 403 whatever its capabilities
 - `page` — Page number (1-based)
 - `limit` — Items per page (max 100)
 - `sort_by` — Field to sort by
@@ -1059,17 +1064,17 @@ Leave `region` out for Automatic: Hoody picks a region that has room. With `regi
 
 **Body shapes:**
 
-- `POST /api/v1/projects/` body — `{ alias*: string, color: string, max_computers: number|null, realm_ids: string[] }`
-  - `alias` — Human-readable project name. Must be unique across your projects (e.g., "Production", "Development", "Client-ABC").
+- `POST /api/v1/projects/` body — `{ alias*: string, color: string, max_computers: int|null, realm_ids: string[] }`
+  - `alias` — … Must be unique across your projects (e.g., "Production", "Development", "Client-ABC"). Refused with 400 NAME_NOT_ALLOWED when it contains invisible or text-direction characters, mixes a look-alike script (Cyrillic, Greek, Armenian, ...) with Latin inside one word, or spells Hoody in any form, or an authority word such as admin or support with digits or look-alike letters (plain words like "Billing Service" are fine).
   - `color` — HEX color code for visual organization in dashboards. Accepts 3-digit (#RGB) or 6-digit (#RRGGBB). The # prefix is auto-added if missing, and the value is auto-normalized to uppercase. If not provided, a random color is generated.
   - `max_computers` — Maximum number of computers allowed in this project. Set to null for unlimited. This quota is enforced during computer creation.
   - `realm_ids` — Realm IDs to assign this project to. If you are creating from a realm subdomain (a 24-character hex realm id, e.g., https://0123456789abcdef01234567.api.hoody.com), the subdomain realm is automatically included and merged with any explicitly provided realm_ids.
-- `PUT /api/v1/projects/{id}` body — `{ alias*: string, color: string, max_computers: number|null, realm_ids: string[] }`
-  - `alias` — New project name. Must be unique across your projects.
+- `PUT /api/v1/projects/{id}` body — `{ alias*: string, color: string, max_computers: int|null, realm_ids: string[] }`
+  - `alias` — … Must be unique across your projects. Checked only when it differs from the current name. Refused with 400 NAME_NOT_ALLOWED when it contains invisible or text-direction characters, mixes a look-alike script (Cyrillic, Greek, Armenian, ...) with Latin inside one word, or spells Hoody in any form, or an authority word such as admin or support with digits or look-alike letters (plain words like "Billing Service" are fine).
   - `color` — New HEX color code. Auto-normalized to uppercase with # prefix.
   - `max_computers` — Maximum number of computers allowed in this project. … A realm-restricted token may send the current value but cannot change it (the limit applies to every realm of the project).
-  - `realm_ids` — Update realm membership for this project. Only the project owner or an administrator can change realm_ids. A delegate who sends it, or a realm-restricted token that sends it, gets 403. When updating from a realm subdomain, that realm is preserved and merged.
-- `PATCH /api/v1/projects/{id}` body — `{ alias*: string, color: string, max_computers: number|null, realm_ids: string[] }`
+  - `realm_ids` — Update realm membership for this project. Only the project owner can change realm_ids. A delegate who sends it, or a realm-restricted token that sends it, gets 403. When updating from a realm subdomain, that realm is preserved and merged.
+- `PATCH /api/v1/projects/{id}` body — `{ alias*: string, color: string, max_computers: int|null, realm_ids: string[] }`
 
 ### `projects.permissions` (5) — Project access permissions
 
@@ -1136,17 +1141,17 @@ Leave `region` out for Automatic: Hoody picks a region that has room. With `regi
   - `enable_proxy` — Enable or disable the proxy entirely
 - `PATCH /api/v1/projects/{id}/proxy/permissions/default` body — `{ default*: "allow" | "deny" }`
   - `default` — Default access policy for unmatched requests
-- `PUT /api/v1/projects/{id}/proxy/permissions/permissions/{groupName}` body — `{ program*: string, access*: bool | number | number[] | string | "*" }`
+- `PUT /api/v1/projects/{id}/proxy/permissions/permissions/{groupName}` body — `{ program*: string, access*: bool | int | int[] | string | "*" }`
   - `program` — Program name to set access rule for (e.g., http, terminal, ssh, files, exec, services, notifications). Use "*" for all programs; it takes a boolean access only. Use the canonical program name: a short alias such as t or f is refused with 422 naming the canonical name.
   - `access` — Access control rule defining WHICH instances/ports are ALLOWED for this program. … For `http` and `https`, name the ports: a bare true, false or "*" is refused with 422, and one cell may open at most 16384 ports. …
-- `PATCH /api/v1/projects/{id}/proxy/permissions/permissions/{groupName}` body — `{ program*: string, access*: bool | number | number[] | string | "*" }`
+- `PATCH /api/v1/projects/{id}/proxy/permissions/permissions/{groupName}` body — `{ program*: string, access*: bool | int | int[] | string | "*" }`
 - `PUT /api/v1/projects/{id}/proxy/permissions/groups/{groupName}/ip` body — `{ range*: string }`
-  - `range` — IPv4 CIDR range specifying allowed IP addresses. Format: "IP/mask" where mask is 0-32. Examples: "192.168.1.0/24" (subnet), "10.0.0.0/8" (class A), "203.0.113.5/32" (single IP).
+  - `range` — IPv4 CIDR range specifying allowed IP addresses. Format: "IP/mask" where mask is 0-32 and each octet is 0-255 written without leading zeros ("010.0.0.0/8" is refused). Examples: "192.168.1.0/24" (subnet), "10.0.0.0/8" (class A), "203.0.113.5/32" (single IP).
 - `PATCH /api/v1/projects/{id}/proxy/permissions/groups/{groupName}/ip` body — `{ range*: string }`
 - `PUT /api/v1/projects/{id}/proxy/permissions/groups/{groupName}/jwt` body — `{ secret*: string, algorithm*: "HS256" | "RS256" | "ES256", sources*: string[], claims: { [key: string]: string | number | bool }, header_authoritative: bool }`
   - `secret` — … HS256: a shared secret of at least 32 characters that is not a PEM key and does not contain secret, password, 123456, test, dev or default in any letter case. RS256: a PEM SPKI RSA public key of 2048 to 8192 bits with a public exponent of at most 65537. … A new or changed key that breaks these rules is refused with 422.
   - `algorithm` — JWT algorithm to use for signature verification. HS256 uses symmetric keys, RS256/ES256 use asymmetric keys.
-  - `sources` — Where to look for JWT tokens in incoming requests. Format: "header:Name" or "cookie:Name" ("param:Name" is no longer accepted). By default a valid token in any listed source counts (see header_authoritative). Name cookie sources with the __Host- prefix.
+  - `sources` — Where to look for JWT tokens in incoming requests. Format: "header:Name" or "cookie:Name" ("param:Name" is not accepted). By default a valid token in any listed source counts (see header_authoritative). Name cookie sources with the __Host- prefix.
   - `claims` — Optional JWT claims that must be present and match exactly. Values must be string, number, or boolean.
   - `header_authoritative` — When true and any configured header source is present in the request (any value, even empty), only header sources decide membership. When false or omitted, any configured source with a valid token counts.
 - `PATCH /api/v1/projects/{id}/proxy/permissions/groups/{groupName}/jwt` body — `{ secret*: string, algorithm*: "HS256" | "RS256" | "ES256", sources*: string[], claims: { [key: string]: string | number | bool }, header_authoritative: bool }`
@@ -1156,14 +1161,14 @@ Leave `region` out for Automatic: Hoody picks a region that has room. With `regi
   - `algorithm` — Hashing algorithm used for password verification. Currently only SHA256 is supported.
   - `salt` — Salt used for password hashing. Should be unique per user/group for security.
 - `PATCH /api/v1/projects/{id}/proxy/permissions/groups/{groupName}/password` body — `{ username*: string, password*: string, algorithm: "sha256", salt*: string }`
-- `PUT /api/v1/projects/{id}/proxy/permissions` body — `{ project*: string, groups*: { [key: string]: { type*: "jwt" | "password" | "ip" | "token" | "hoody-identity", secret: string, algorithm: "HS256" | "RS256" | "ES256" | "sha256", sources: string[], claims: object, username: string, password: string, salt: string, range: string, header: string, cookie: string, param: string, value: string, audience: string, allow_types: "user"[], users: string[], max_age_seconds: int, expose_type: bool, header_authoritative: bool } }, permissions*: { [key: string]: { [key: string]: bool | number | number[] | string | "*" } }, default: "allow" | "deny", enable_proxy: bool, hooks: object }`
+- `PUT /api/v1/projects/{id}/proxy/permissions` body — `{ project*: string, groups*: { [key: string]: { type*: "jwt" | "password" | "ip" | "token" | "hoody-identity", secret: string, algorithm: "HS256" | "RS256" | "ES256" | "sha256", sources: string[], claims: object, username: string, password: string, salt: string, range: string, header: string, cookie: string, param: string, value: string, audience: string, allow_types: "user"[], users: string[], max_age_seconds: int, expose_type: bool, header_authoritative: bool } }, permissions*: { [key: string]: { [key: string]: bool | int | int[] | string | "*" } }, default: "allow" | "deny", enable_proxy: bool, hooks: object }`
   - `project` — Project ID (must match path :id)
   - `groups` — Authentication groups. Key is group name (^[A-Za-z0-9_-]{1,50}$), value is group config.
   - `permissions` — Per-group program permissions. Key is group name, value is map of program→access-rule. These are ACCESS CONTROL rules defining WHAT IS ALLOWED, not inventory of what exists.
   - `default` — Default access policy when no rules match (defaults to "deny" if omitted)
   - `enable_proxy` — Enable or disable the proxy. Defaults to true.
   - `hooks` — Not accepted: hooks are computer-level only. A project document that carries this field is refused with 422; set hooks on each computer instead.
-- `PATCH /api/v1/projects/{id}/proxy/permissions` body — `{ project*: string, groups*: { [key: string]: { type*: "jwt" | "password" | "ip" | "token" | "hoody-identity", secret: string, algorithm: "HS256" | "RS256" | "ES256" | "sha256", sources: string[], claims: object, username: string, password: string, salt: string, range: string, header: string, cookie: string, param: string, value: string, audience: string, allow_types: "user"[], users: string[], max_age_seconds: int, expose_type: bool, header_authoritative: bool } }, permissions*: { [key: string]: { [key: string]: bool | number | number[] | string | "*" } }, default: "allow" | "deny", enable_proxy: bool, hooks: object }`
+- `PATCH /api/v1/projects/{id}/proxy/permissions` body — `{ project*: string, groups*: { [key: string]: { type*: "jwt" | "password" | "ip" | "token" | "hoody-identity", secret: string, algorithm: "HS256" | "RS256" | "ES256" | "sha256", sources: string[], claims: object, username: string, password: string, salt: string, range: string, header: string, cookie: string, param: string, value: string, audience: string, allow_types: "user"[], users: string[], max_age_seconds: int, expose_type: bool, header_authoritative: bool } }, permissions*: { [key: string]: { [key: string]: bool | int | int[] | string | "*" } }, default: "allow" | "deny", enable_proxy: bool, hooks: object }`
 - `PUT /api/v1/projects/{id}/proxy/permissions/groups/{groupName}/token` body — `{ header*: string, value*: string } | { cookie*: string, value*: string } | { param*: string, value*: string }` — Token authentication configuration. Exactly one location (header, cookie, or param) must be specified.
 - `PATCH /api/v1/projects/{id}/proxy/permissions/groups/{groupName}/token` body — `{ header*: string, value*: string } | { cookie*: string, value*: string } | { param*: string, value*: string }` — Token authentication configuration. Exactly one location (header, cookie, or param) must be specified.
 
@@ -1192,13 +1197,13 @@ Leave `region` out for Automatic: Hoody picks a region that has room. With `regi
 - `PATCH /api/v1/proxy/aliases/{id}/state` body — `{ enabled*: bool }`
   - `enabled` — Set to true to enable, false to disable
 - `PATCH /api/v1/proxy/aliases/{id}` body — `{ alias: string, program: string, port: int, index: int, target_path: string|null, allow_path_override: bool, expires_at: string | number | null, enabled: bool }`
-  - `alias` — … Two independent uniqueness rules apply, either of which answers 409 ALIAS_IN_USE: the name must be free on the computer's physical server (across every tenant hosted there), AND your own account may hold a given name only once across all servers. Reserved and rejected: the exact label "computers" (an infrastructure label of the computer proxy domain), and anything equal to a reserved service name (such as "egress") or starting with that name followed by "-" (such as "egress-"). …
+  - `alias` — … Not allowed: "--" as the 3rd and 4th characters (the "xn--" punycode form), and names that read as Hoody or another reserved identity, also when spelled with look-alike letters or digits (such as "h0ody"); both are refused with 400. Two independent uniqueness rules apply, either of which answers 409 ALIAS_IN_USE: the name must be free on the computer's physical server (across every tenant hosted there), AND your own account may hold a given name only once across all servers. …
   - `program` — … Switching an alias from a built-in program to "http"/"https" needs a port in the same request (400 PORT_REQUIRED). Must be a known Hoody program name (or one of its aliases) or protocol.
   - `port` — Target port for the "http"/"https" protocol: the port your server listens on inside the computer (e.g. program "http" + port 3000). Preferred over "index"; takes precedence over "index" and over any port embedded in the program string. Ignored for built-in Hoody programs.
   - `index` — Instance index, or target port when program is "http"/"https". Prefer the dedicated "port" field; if "port" or a port embedded in the program ("http-3000") is also supplied, that wins over this index.
   - `target_path` — Landing path served for root requests, with its own query. With allow_path_override true, requests carrying their own path are forwarded as-sent (never a prefix); with false, it is the only path served. Set to null to remove it.
   - `allow_path_override` — When false, only the root, or target_path itself, is served, as target_path; other paths 404, and target_path's own parameters cannot be overridden. When true, a request that carries its own path is forwarded as sent.
-  - `expires_at` — Expiration date in the future: an ISO 8601 string or a Unix timestamp in seconds or milliseconds; null removes the expiration. A date that is not in the future is refused with 400.
+  - `expires_at` — Expiration date in the future: an ISO 8601 string or a Unix timestamp in seconds or milliseconds; null removes the expiration. A date that is not in the future, or later than the year 9999, is refused with 400.
   - `enabled` — Whether the alias is enabled
 
 ### `realms` (1) — Platform realms
@@ -1236,7 +1241,7 @@ Leave `region` out for Automatic: Hoody picks a region that has room. With `regi
 - `POST /api/v1/referrals/me/codes` body — `{ code*: string }`
   - `code` — The custom code to create: 4 to 20 lowercase letters or digits, single hyphens between them.
 
-### `servers` (17) — Server rental marketplace, rentals, and remote commands
+### `servers` (19) — Server rental marketplace, rentals, and remote commands
 
 | Method | Summary | Params |
 |--------|---------|--------|
@@ -1251,6 +1256,8 @@ Leave `region` out for Automatic: Hoody picks a region that has room. With `regi
 | `GET /api/v1/offers` | Browse machines available to order | `?discounted_only` `?locale` |
 | `GET /api/v1/auth/available-regions` | Get available server regions |  |
 | `GET /api/v1/reservations` | Your reservations | `?limit` `?offset` |
+| `POST /api/v1/servers/{serverId}/reboot/forced` | Reboot server (forced) |  |
+| `POST /api/v1/servers/{serverId}/reboot/graceful` | Reboot server (graceful) |  |
 | `POST /api/v1/servers/{id}/rent` | Rent server | `body*` |
 | `POST /api/v1/offers/{id}/reserve` | Reserve an offer (charges immediately) | `body*` |
 | `POST /api/v1/servers/{serverId}/execute-command` | Execute server command | `body*` |
@@ -1300,7 +1307,7 @@ Leave `region` out for Automatic: Hoody picks a region that has room. With `regi
   - `command_slug` — Command slug to execute (one of command_id or command_slug required)
   - `parameters` — Parameters for command template processing
   - `wait` — Wait for command completion before returning
-  - `timeout` — Command timeout in seconds (cannot exceed command max_timeout)
+  - `timeout` — Command timeout in seconds (cannot exceed command max_timeout). A waited command longer than 90 seconds also needs a longer client timeout.
   - `confirmation_token` — Accepted but not checked. When a command has requires_confirmation true, your client asks the user before sending the request.
 
 ### `servers.plans` (4) — Paid subserver plans you can buy (list)
@@ -1310,15 +1317,16 @@ Leave `region` out for Automatic: Hoody picks a region that has room. With `regi
 | `GET /api/v1/subserver-plans` | List subserver plans available to you | `?locale` |
 | `GET /api/v1/meta/subserver-plans` | List public subserver plans | `?locale` |
 | `GET /api/v1/subserver-subscriptions/regions` | List the regions a paid subserver plan is sold in | `?plan_id*` |
-| `GET /api/v1/subserver-subscriptions/quote` | Quote a paid subserver purchase | `?plan_id*` `?region` |
+| `GET /api/v1/subserver-subscriptions/quote` | Quote a paid subserver purchase | `?plan_id*` `?region` `?term_months` |
 
 **Param notes:**
 
 - `locale` — Language tag such as en, fr or pt-BR. Overrides Accept-Language. Unknown or invalid values are served as en.
 - `plan_id` — Plan version id from GET /api/v1/subserver-plans.
 - `region` — Region code from GET /api/v1/subserver-subscriptions/regions. Leave out to let Hoody choose.
+- `term_months` — Billing term in calendar months, one of the plan's billing_terms. Default 1 (monthly). A term the plan does not sell is refused with 409 BILLING_TERM_NOT_AVAILABLE.
 
-### `servers.subscriptions` (9) — Paid subservers
+### `servers.subscriptions` (13) — Paid subservers
 
 | Method | Summary | Params |
 |--------|---------|--------|
@@ -1328,26 +1336,37 @@ Leave `region` out for Automatic: Hoody picks a region that has room. With `regi
 | `PATCH /api/v1/subserver-subscriptions/{id}/auto-renew` | Turn auto-renew on or off | `body*` |
 | `GET /api/v1/subserver-subscriptions/{id}` | One of your paid subserver subscriptions | `?locale` |
 | `GET /api/v1/subserver-subscriptions` | List your paid subserver subscriptions | `?limit` `?offset` `?locale` |
-| `POST /api/v1/subserver-subscriptions/{id}/pay` | Pay a held subscription and resume it (charges one month) | `body*` |
-| `GET /api/v1/subserver-subscriptions/{id}/quote` | Quote an upgrade or a payment | `?action*` `?plan_id` `?region` |
+| `GET /api/v1/subserver-subscriptions/{id}/history` | History of one of your paid subserver subscriptions | `?limit` `?cursor` |
+| `GET /api/v1/subserver-subscriptions/{id}/periods` | Billed periods of one of your paid subserver subscriptions | `?limit` `?offset` |
+| `POST /api/v1/subserver-subscriptions/{id}/pay` | Pay a held subscription and resume it (charges one billing term, one month by default) | `body*` |
+| `GET /api/v1/subserver-subscriptions/{id}/quote` | Quote an upgrade, a payment or a billing term switch | `?action*` `?plan_id` `?region` `?term_months` |
+| `PUT /api/v1/subserver-subscriptions/{id}/billing-term` | Choose the billing term of the next renewal | `body*` |
+| `PATCH /api/v1/subserver-subscriptions/{id}/billing-term` | Choose the billing term of the next renewal | `body*` |
 | `POST /api/v1/subserver-subscriptions/{id}/upgrade` | Upgrade a paid subserver (charges the difference) | `body*` |
 
 **Param notes:**
 
 - `locale` — Language tag for plan.title and plan.type_label, such as en, fr or pt-BR. Overrides Accept-Language. Unknown or invalid values are served as en.
+- `cursor` — next_cursor of the previous page, unchanged. Leave out for the newest entries; an empty or malformed value is refused (422 INVALID_CURSOR).
 - `region` — upgrade only, optional: the region you expect the subserver to be in. An upgrade never moves it: another region is refused (409).
+- `term_months` — pay: the term to pay for (default 1 month). switch: required, the term for the next renewal. Monthly is always accepted; a longer term only while the plan sells it (else 409 BILLING_TERM_NOT_AVAILABLE).
 
 **Body shapes:**
 
-- `POST /api/v1/subserver-subscriptions` body — `{ plan_id*: string, region: string, idempotency_key*: string, max_charge_cents: int }`
+- `POST /api/v1/subserver-subscriptions` body — `{ plan_id*: string, region: string, term_months: int, idempotency_key*: string, max_charge_cents: int }`
   - `plan_id` — Plan version id from GET /api/v1/subserver-plans.
   - `region` — Region code from GET /api/v1/subserver-subscriptions/regions. The subserver is placed there or the purchase is refused; never elsewhere. Leave out to let Hoody choose.
-  - `idempotency_key` — … A refusal for a business reason (for example the region is full or a limit is reached) is remembered under the key and answered the same way every time: use a new key to try again. If an answer says the result is not known yet, retry with the SAME key, never a new one. The same key with a different request is refused with 409 `IDEMPOTENCY_INTENT_MISMATCH`.
+  - `term_months` — Billing term in calendar months, one of the plan's billing_terms. Default 1 (monthly). The subscription renews on this term. A term the plan does not sell is refused with 409 BILLING_TERM_NOT_AVAILABLE, nothing charged.
+  - `idempotency_key` — … A refusal for a business reason (for example the region is full or a limit is reached) is remembered under the key and answered the same way every time: use a new key to try again. If an answer says the result is not known yet, retry with the SAME key, never a new one. The same key with a different request is refused with 409 `IDEMPOTENCY_INTENT_MISMATCH`, and so is a key whose earlier result belongs to a subscription this realm cannot see: to check the result of an earlier request, keep its key and resend it from the base domain (or from the realm it was made in), never switch to a new key.
   - `max_charge_cents` — Ceiling on the debit, from the quote. Required whenever the charge is above 0.
 - `PUT /api/v1/subserver-subscriptions/{id}/auto-renew` body — `{ auto_renew*: bool }`
   - `auto_renew` — true renews the subscription from the wallet at the end of each paid period; false lets it stop when the current period ends. Only the account owner (signed in personally) or an auth token can turn it on.
 - `PATCH /api/v1/subserver-subscriptions/{id}/auto-renew` body — `{ auto_renew*: bool }`
-- `POST /api/v1/subserver-subscriptions/{id}/pay` body — `{ idempotency_key*: string, max_charge_cents: int }`
+- `POST /api/v1/subserver-subscriptions/{id}/pay` body — `{ term_months: int, idempotency_key*: string, max_charge_cents: int }`
+  - `term_months` — Optional billing term to pay for, in calendar months. Leave out for 1 month at the monthly price (always accepted); a longer term only while the plan sells it (else 409 BILLING_TERM_NOT_AVAILABLE, nothing charged). …
+- `PUT /api/v1/subserver-subscriptions/{id}/billing-term` body — `{ term_months*: int }`
+  - `term_months` — Billing term for the next renewal, in calendar months: one of plan.billing_terms, or 1.
+- `PATCH /api/v1/subserver-subscriptions/{id}/billing-term` body — `{ term_months*: int }`
 - `POST /api/v1/subserver-subscriptions/{id}/upgrade` body — `{ plan_id*: string, region: string, idempotency_key*: string, max_charge_cents: int }`
   - `region` — Optional: the region you expect the subserver to be in. An upgrade never moves it: another region is refused (409, nothing charged).
 
@@ -1358,22 +1377,25 @@ Leave `region` out for Automatic: Hoody picks a region that has room. With `regi
 | `POST /api/v1/computers/{id}/snapshots` | Create computer snapshot | `body*` |
 | `DELETE /api/v1/computers/{id}/snapshots/{name}` | Delete computer snapshot |  |
 | `GET /api/v1/computers/{id}/snapshots` | Get computer snapshots |  |
-| `PUT /api/v1/computers/{id}/snapshots/{name}` | Restore computer from snapshot |  |
-| `PATCH /api/v1/computers/{id}/snapshots/{name}` | Restore computer from snapshot |  |
-| `PUT /api/v1/computers/{id}/snapshots/{name}/alias` | Update snapshot alias | `body*` |
-| `PATCH /api/v1/computers/{id}/snapshots/{name}/alias` | Update snapshot alias | `body*` |
+| `PUT /api/v1/computers/{id}/snapshots/{name}` | Restore computer from snapshot | `?expected_created_at` `?request_id` |
+| `PATCH /api/v1/computers/{id}/snapshots/{name}` | Restore computer from snapshot | `?expected_created_at` `?request_id` |
+| `PUT /api/v1/computers/{id}/snapshots/{name}/alias` | Update snapshot alias | `?expected_created_at` `body*` |
+| `PATCH /api/v1/computers/{id}/snapshots/{name}/alias` | Update snapshot alias | `?expected_created_at` `body*` |
 
 **Param notes:**
 
-- `name` — The snapshot's canonical name as returned by the list endpoint. For a snapshot created with an alias this is the sanitized alias (letters, digits, underscore, hyphen; leading and trailing hyphens and underscores stripped; at most 64 characters); without an alias (or when sanitization leaves nothing), a timestamped snap-YYYYMMDD-HHMMSS.
+- `name` — The snapshot's canonical name as returned by the list endpoint. For a snapshot created with an alias this is the sanitized alias (letters, digits, underscore, hyphen; leading and trailing hyphens and underscores stripped; at most 64 characters); without an alias (or when sanitization leaves nothing), a timestamped snap-YYYYMMDD-HHMMSS. At most 64 characters: letters, digits, "_" and "-", not starting with "-". _(on `DELETE /api/v1/computers/{id}/snapshots/{name}`, `PUT /api/v1/computers/{id}/snapshots/{name}`, `PATCH /api/v1/computers/{id}/snapshots/{name}`)_
+- `expected_created_at` — Act only on the snapshot you chose: its `created_at` as the snapshot list returned it (URL-encode it). A name can be reused after a delete; when the snapshot now holding this name was created at another time, the answer is 412 SNAPSHOT_REPLACED and nothing is done. Without it the snapshot is taken by name alone.
+- `request_id` — Your own id for this restore (8 to 64 letters, digits, `_` or `-`; a UUID works). It is stored with the restore receipt when the server confirms the restore, so after a lost answer a computer read tells you whether the last restore recorded is this one (`last_restore_request_id`). Not checked for uniqueness. Without it the receipt carries none.
+- `name` — The snapshot's canonical name as returned by the list endpoint. For a snapshot created with an alias this is the sanitized alias (letters, digits, underscore, hyphen; leading and trailing hyphens and underscores stripped; at most 64 characters); without an alias (or when sanitization leaves nothing), a timestamped snap-YYYYMMDD-HHMMSS. At most 64 characters: letters, digits, "_", "-" and ".". _(on `PUT /api/v1/computers/{id}/snapshots/{name}/alias`, `PATCH /api/v1/computers/{id}/snapshots/{name}/alias`)_
 
 **Body shapes:**
 
-- `POST /api/v1/computers/{id}/snapshots` body — `{ alias: string, expiry: int }`
-  - `alias` — … It is kept as the alias and also becomes the snapshot name after sanitizing (letters, digits, underscore and hyphen kept; leading and trailing hyphens and underscores stripped; at most 64 characters). If sanitizing leaves exactly one character, the request is refused with 400; if it leaves nothing, a timestamped name is used. An alias with control or invisible characters is refused with 400.
+- `POST /api/v1/computers/{id}/snapshots` body — `{ alias: string|null, expiry: int }`
+  - `alias` — … Leading and trailing whitespace is trimmed and the alias is stored in Unicode NFC form; an alias of whitespace only is refused with 400. … It is kept as the alias and also becomes the snapshot name after sanitizing (letters, digits, underscore and hyphen kept; leading and trailing hyphens and underscores stripped; at most 64 characters). If sanitizing leaves exactly one character, the request is refused with 400; if it leaves nothing, a timestamped name is used. An alias with control or invisible characters, mixed look-alike scripts or a reserved name is refused with 400.
   - `expiry` — Expiry in days (1–3650). Values outside this range are rejected before the snapshot is created.
 - `PUT /api/v1/computers/{id}/snapshots/{name}/alias` body — `{ alias*: string|null }`
-  - `alias` — New alias for the snapshot (set to null to remove alias)
+  - `alias` — New alias for the snapshot; null or an empty string removes the alias. Trimmed and stored in Unicode NFC form; whitespace only, control or invisible characters, mixed look-alike scripts or a reserved name are refused with 400. …
 - `PATCH /api/v1/computers/{id}/snapshots/{name}/alias` body — `{ alias*: string|null }`
 
 ### `storage.incoming` (3) — Incoming shared files
@@ -1473,7 +1495,7 @@ Leave `region` out for Automatic: Hoody picks a region that has room. With `regi
 | `GET /api/v1/users/{id}` | Get user by ID |  |
 | `GET /api/v1/users/me/free-tier-status` | Get free-tier claim status |  |
 | `GET /api/v1/users/me/security-history` | Get your account security history | `?page` `?limit` `?include_failed` `?include_security` |
-| `POST /api/v1/users/me/redeem-invite` | Redeem a beta invite code | `body*` |
+| `POST /api/v1/users/me/redeem-invite` | Redeem an invite code | `body*` |
 | `POST /api/v1/users/me/retry-setup` | Retry free-tier account setup | `body*` |
 | `PUT /api/v1/users/{id}` | Update user profile | `body*` |
 | `PATCH /api/v1/users/{id}` | Update user profile | `body*` |
@@ -1493,13 +1515,14 @@ Leave `region` out for Automatic: Hoody picks a region that has room. With `regi
   - `code` — The invite code (case/format-insensitive).
 - `POST /api/v1/users/me/retry-setup` body — `{ region: string }`
   - `region` — Optional preferred region override
-- `PUT /api/v1/users/{id}` body — `{ alias: string, public_key: string, password: string, current_password: string, support_reply_email: bool|null }`
-  - `alias` — New display name/alias
+- `PUT /api/v1/users/{id}` body — `{ alias: string, public_key: string, password: string, current_password: string, support_reply_email: bool|null, updates_email: bool|null }`
+  - `alias` — … Refused with 400 NAME_NOT_ALLOWED when it contains invisible or text-direction characters, mixes a look-alike script (Cyrillic, Greek, Armenian, ...) with Latin inside one word, or reads as Hoody or an official channel (admin, support, billing, ...) in any spelling.
   - `public_key` — ED25519 public key (exactly 64 hexadecimal characters). Used for cryptographic identity and verification.
   - `password` — New password. Must be at least 12 characters, at most 72 UTF-8 bytes, 3 of 4 character classes. Requires current_password for verification.
   - `current_password` — Current password (REQUIRED when setting new password for verification)
-  - `support_reply_email` — Your "Support reply" email preference: true or false to choose, null to return to the default (on). … Only for your own account, and only from a signed-in session (JWT): a request carrying this field with an auth token, HTTP Basic or impersonation is refused whole.
-- `PATCH /api/v1/users/{id}` body — `{ alias: string, public_key: string, password: string, current_password: string, support_reply_email: bool|null }`
+  - `support_reply_email` — Your "Support reply" email preference: true or false to choose, null to return to the default (on). … Only for your own account, and only from a signed-in session (JWT): a request carrying this field with an auth token or HTTP Basic is refused whole.
+  - `updates_email` — Your preference for product update and announcement emails (guide emails included): false to unsubscribe, true to subscribe, null to return to the default (on). No other email is affected. Only for your own account.
+- `PATCH /api/v1/users/{id}` body — `{ alias: string, public_key: string, password: string, current_password: string, support_reply_email: bool|null, updates_email: bool|null }`
 
 ### `vault` (7) — Secure key-value vault
 
@@ -1507,7 +1530,7 @@ Leave `region` out for Automatic: Hoody picks a region that has room. With `regi
 |--------|---------|--------|
 | `DELETE /api/v1/vault` | Clear the vault of the current realm | `?realm_id` |
 | `DELETE /api/v1/vault/keys/{key}` | Delete vault key | `?realm_id` |
-| `GET /api/v1/vault/keys/{key}` | Get vault key | `?realm_id` |
+| `GET /api/v1/vault/keys/{key}` | Get vault key | `?realm_id` `?if_missing` |
 | `GET /api/v1/vault/stats` | Get vault statistics | `?realm_id` |
 | `GET /api/v1/vault/keys` | List vault keys | `?realm_id` |
 | `PUT /api/v1/vault/keys/{key}` | Set vault key | `?realm_id` `H:if-match` `H:if-none-match` `body*` |
@@ -1517,6 +1540,7 @@ Leave `region` out for Automatic: Hoody picks a region that has room. With `regi
 
 - `realm_id` — Target a specific realm (24-char hex). When omitted and not on a realm subdomain, defaults to global scope (realm_id = ""). Case-insensitive: uppercase is normalized to lowercase.
 - `key` — Vault key name (alphanumeric, dots, underscores, hyphens)
+- `if_missing` — Send `empty` to get a 200 answer with `value: null` and no ETag header, instead of a 404, when the key does not exist.
 - `if-match` — Save only over the version you read: the ETag from an earlier GET or PUT of this key. If the key as stored now no longer matches it (value, metadata or millisecond timestamps), or no longer exists, the answer is 412 PRECONDITION_FAILED and nothing is saved. `*` matches any existing version.
 - `if-none-match` — Send `*` to create the key only if it does not exist yet. If it exists, the answer is 412 PRECONDITION_FAILED and nothing is saved.
 
@@ -1573,30 +1597,17 @@ Leave `region` out for Automatic: Hoody picks a region that has room. With `regi
 - `sort_by` — Field to sort by. One of: id, invoice_number, status, amount, currency, issue_date, due_date, paid_date, created_at, updated_at, user_id, transaction_id. Unrecognised values fall back to created_at.
 - `filter` — JSON object string filtering by the sortable fields, e.g. {"status":"paid"} or {"amount":{"gte":10}}. Operators: eq, ne, gt, gte, lt, lte, like, in. Unknown fields or operators are rejected with 400.
 
-### `wallet.payments` (15) — Adding funds
+### `wallet.payments` (7) — Adding funds
 
 | Method | Summary | Params |
 |--------|---------|--------|
 | `POST /api/v1/wallet/payments/card/checkout` | Start a card payment (card checkout) | `body*` |
 | `POST /api/v1/wallet/payments/crypto/invoice` | Start a crypto payment (hosted invoice) | `body*` |
-| `POST /api/v1/wallet/payment-methods/` | Add a new payment method | `body*` |
-| `DELETE /api/v1/wallet/payment-methods/{id}` | Delete a payment method |  |
 | `GET /api/v1/wallet/payment-availability` | Get top-up payment availability (providers, bounds, AI transfer fee) |  |
 | `GET /api/v1/wallet/payments/card/intents/{id}` | Get a card payment intent |  |
 | `GET /api/v1/wallet/payments/crypto/intents/{id}` | Get a crypto payment intent |  |
-| `GET /api/v1/wallet/payment-methods/{id}` | Get payment method by ID |  |
 | `GET /api/v1/wallet/payments/card/intents` | List card payment intents | `?limit` `?offset` |
 | `GET /api/v1/wallet/payments/crypto/intents` | List crypto payment intents | `?limit` `?offset` |
-| `GET /api/v1/wallet/payment-methods/` | Get all payment methods | `?page` `?limit` |
-| `PUT /api/v1/wallet/payment-methods/{id}/default` | Set a payment method as default |  |
-| `PATCH /api/v1/wallet/payment-methods/{id}/default` | Set a payment method as default |  |
-| `PUT /api/v1/wallet/payment-methods/{id}` | Update a payment method | `body*` |
-| `PATCH /api/v1/wallet/payment-methods/{id}` | Update a payment method | `body*` |
-
-**Param notes:**
-
-- `page` — Page number, starting from 1.
-- `limit` — Results per page.
 
 **Body shapes:**
 
@@ -1604,48 +1615,6 @@ Leave `region` out for Automatic: Hoody picks a region that has room. With `regi
   - `amount` — USD amount as a strict decimal string (e.g., "25" or "25.00")
   - `idempotency_key` — Optional caller idempotency key (must contain a non-whitespace character); a repeat with the same amount and payment method returns the original intent, a different amount or payment method is refused with 409, and a repeat while the first call is still being set up is 409 too (retry); a creation that failed releases the key, so a retry with it starts again
 - `POST /api/v1/wallet/payments/crypto/invoice` body — `{ amount*: string, idempotency_key: string }`
-- `POST /api/v1/wallet/payment-methods/` body — `{ type*: "credit_card" | "crypto", name*: string, details: object, is_default: bool }`
-  - `name` — Display name, at most 100 characters.
-  - `details` — Provider references and masked fragments only (never a full card number or CVV). At most 4096 bytes as JSON.
-- `PUT /api/v1/wallet/payment-methods/{id}` body — `{ name: string, details: object, status: "active" | "inactive", is_default: bool }`
-- `PATCH /api/v1/wallet/payment-methods/{id}` body — `{ name: string, details: object, status: "active" | "inactive", is_default: bool }`
-
-### Other routes: Challenges (7)
-
-| Method | Summary | Params |
-|--------|---------|--------|
-| `POST /api/v1/challenges/observe` | Used by the sign-up and sign-in pages | `body*` |
-| `POST /api/v1/challenges/view` | Used by the check page | `body*` |
-| `POST /api/v1/challenges/begin` | Used by the check page | `body*` |
-| `POST /api/v1/challenges/pow` | Used by the check page | `body*` |
-| `POST /api/v1/challenges/game` | Used by the check page | `body*` |
-| `POST /api/v1/challenges/game/answer` | Used by the check page | `body*` |
-| `POST /api/v1/challenges/alt` | Used by the check page | `body*` |
-
-**Body shapes:**
-
-- `POST /api/v1/challenges/observe` body — `{ page*: "signup" | "login", report*: object }`
-  - `page` — The page that sent the report.
-  - `report` — The page report.
-- `POST /api/v1/challenges/view` body — `{ token: string, secret: string }`
-  - `token` — The token of the check page link.
-  - `secret` — The secret of the check page link. Never log it.
-- `POST /api/v1/challenges/begin` body — `{ token: string, secret: string, report: object, wait: string }`
-  - `wait` — The wait ticket of an earlier busy answer.
-- `POST /api/v1/challenges/pow` body — `{ token: string, secret: string, index: int, nonce: string, tag: string, salt: string, revision: int, build: string }`
-  - `index` — The piece answered.
-  - `nonce` — Part of the answer.
-  - `tag` — Part of the answer.
-  - `salt` — The piece the answer was computed for (optional).
-  - `revision` — Echoed from the previous answer (optional).
-  - `build` — The solver build that computed the answer (optional, statistics only).
-- `POST /api/v1/challenges/game` body — `{ token: string, secret: string, variant: object, refresh: bool }`
-  - `variant` — The page variant (optional).
-  - `refresh` — Ask for another one (optional).
-- `POST /api/v1/challenges/game/answer` body — `{ token: string, secret: string, answer: object, trace: object, revision: int }`
-  - `answer` — The answer.
-  - `trace` — The page input trace (optional).
-- `POST /api/v1/challenges/alt` body — `{ token: string, secret: string }`
 
 ### Other routes: Waitlist (2)
 

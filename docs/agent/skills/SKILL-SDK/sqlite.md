@@ -1,4 +1,4 @@
-> _**SDK skill · `sqlite` namespace** · ~18,327 tokens · hoody-sdk v1.0.1_
+> _**SDK skill · `sqlite` namespace** · ~18,546 tokens · hoody-sdk v1.0.2_
 
 # `sqlite` — SQLite HTTP API
 
@@ -26,8 +26,8 @@ Blobs → `files`, supervisors → `daemon`, notebooks → `notes`, control-plan
 
 **Reaching a service you host on a computer port** (any port, any namespace):
 
-- `https://{projectId}-{computerId}-http-<port>.{node}.computers.hoody.com` — proxy speaks HTTP to `<port>` on the computer's network address. Bind `0.0.0.0:<port>`, which always works; a loopback-only listener is also reached on default computers.
-- `https://{projectId}-{computerId}-https-<port>.{node}.computers.hoody.com` — proxy speaks HTTPS to `<port>` on the computer's network address (target needs TLS, bound to `0.0.0.0:<port>` too).
+- `https://{projectId}-{computerId}-http-<port>.{server}.computers.hoody.com` — proxy speaks HTTP to `<port>` on the computer's network address. Bind `0.0.0.0:<port>`, which always works; a loopback-only listener is also reached on default computers.
+- `https://{projectId}-{computerId}-https-<port>.{server}.computers.hoody.com` — proxy speaks HTTPS to `<port>` on the computer's network address (target needs TLS, bound to `0.0.0.0:<port>` too).
 
 Edge is always `https://`. No alias, firewall edit, or proxy registration needed; capability-token gates still apply.
 
@@ -477,7 +477,7 @@ client.sqlite.kv.exists(key: string, options: KvExistsOptions, templateVars?: Ex
 #### `get` — Get value by key
 
 ```typescript
-client.sqlite.kv.get(key: string, options: { db: string; table?: string; path?: string; at_timestamp?: number; rebuild?: boolean; timeout?: number; ifNoneMatch?: string })
+client.sqlite.kv.get(key: string, options: { db: string; table?: string; path?: string; at_timestamp?: number; rebuild?: boolean; timeout?: number; ifNoneMatch?: string; history?: string })
 ```
 
 | Parameter | Type | In | Required | Description |
@@ -488,6 +488,7 @@ client.sqlite.kv.get(key: string, options: { db: string; table?: string; path?: 
 | `at_timestamp` | `number` | query | No | Unix timestamp. Returns the value the key held at that moment, in a JSON envelope instead of the current value. The value is reconstructed from the key's recorded history. When no recorded write establishes it, the current value is returned if it was already in place at that moment: with op_number 0 when the key has recorded history, and without op_number or op_timestamp when it has none (for example, a key written through SQL). A write made with history=false that leaves the value at that moment unknown answers 409 TIME_TRAVEL_CHAIN_GAP. 0 or omitted reads the current value; a time in the future is rejected with 400. A directory (directory mode) is rejected with 400 in this mode. |
 | `rebuild` | `boolean` | query | No | Directory mode only: clear the directory's cached file information (this directory only, not its subdirectories), then read the key. Ignored with at_timestamp. |
 | `ifNoneMatch` | `string` | header `If-None-Match` | No | Answers 304 while the key's current ETag matches. |
+| `history` | `string` | header `X-Hoody-History` | No | skip: leave this read out of the query history. Writes are always recorded. |
 
 **Returns:** `Promise<ApiResponse<ArrayBuffer> | SqliteKvGetResponse>` — the response Content-Type picks the branch, always under `.data`: JSON gives the parsed value, a binary type (or a non-text body sent as an attachment) an `ArrayBuffer`, and any other type, such as an HTML or plain-text body, a string, which the declared type does not list (narrow it before use)  |  **HTTP:** `GET /api/v1/sqlite/kv/{key}`
 **CLI:** `hoody kv get <key> --db <db>`
@@ -497,13 +498,14 @@ client.sqlite.kv.get(key: string, options: { db: string; table?: string; path?: 
 #### `getEntry` — Get a key's entry
 
 ```typescript
-client.sqlite.kv.getEntry(key: string, options: { db: string; table?: string; timeout?: number; ifNoneMatch?: string })
+client.sqlite.kv.getEntry(key: string, options: { db: string; table?: string; timeout?: number; ifNoneMatch?: string; history?: string })
 ```
 
 | Parameter | Type | In | Required | Description |
 |-----------|------|------|----------|-------------|
 | `key` | `string` | path | Yes | Key name (supports / for hierarchical keys) |
 | `ifNoneMatch` | `string` | header `If-None-Match` | No | Answers 304 while the key's current ETag matches. |
+| `history` | `string` | header `X-Hoody-History` | No | skip: leave this read out of the query history. Writes are always recorded. |
 
 **HTTP:** `GET /api/v1/sqlite/kv/{key}/entry`
 **CLI:** `hoody kv entry get <key> --db <db>`
@@ -559,7 +561,7 @@ client.sqlite.kv.increment(key: string, options: { db: string; table?: string; d
 #### `list` — List keys
 
 ```typescript
-client.sqlite.kv.list(options: { db: string; table?: string; prefix?: string; limit?: number; offset?: number; after?: string; at_timestamp?: number; timeout?: number })
+client.sqlite.kv.list(options: { db: string; table?: string; prefix?: string; limit?: number; offset?: number; after?: string; at_timestamp?: number; timeout?: number; history?: string })
 ```
 
 | Parameter | Type | In | Required | Description |
@@ -570,6 +572,7 @@ client.sqlite.kv.list(options: { db: string; table?: string; prefix?: string; li
 | `offset` | `number` | query | No | Skip N results for pagination. Honoured for both the regular listing and the at_timestamp listing; results are ordered by key in both cases. A negative value is rejected with 400. Keys written or deleted between two requests shift later pages; use after to page without skipping or repeating keys (not available with at_timestamp) |
 | `after` | `string` | query | No | Cursor: list only keys that sort after this one (byte order, exclusive). Pass the previous page's next_after; a key written or deleted elsewhere between two pages never makes another key be skipped or repeated. The value is used as given, so any string works, including a key that no longer exists. Combined with offset greater than 0 or with at_timestamp it is rejected with 400 |
 | `at_timestamp` | `number` | query | No | Unix timestamp for time-travel LIST: returns the keys as they stood at that moment, in a different response envelope. 0 or omitted lists the current keys; a time in the future is rejected with 400. This listing pages by offset only: after is rejected with 400 and the response carries no next_after or has_more, so request limit and offset until an empty page, and check has_gaps and candidate_truncated. A directory (directory mode) is rejected with 400 in this mode |
+| `history` | `string` | header `X-Hoody-History` | No | skip: leave this read out of the query history. Writes are always recorded. |
 
 **HTTP:** `GET /api/v1/sqlite/kv`
 **CLI:** `hoody kv list --db <db>`
@@ -769,12 +772,13 @@ client.sqlite.kv.read<T = unknown>(args: KvReadArgs, templateVars?: GetTarget)
 #### `queryReadOnly` — Execute shareable SQL query
 
 ```typescript
-client.sqlite.sql.queryReadOnly(options: { db: string; sql: string; timeout?: number })
+client.sqlite.sql.queryReadOnly(options: { db: string; sql: string; timeout?: number; history?: string })
 ```
 
 | Parameter | Type | In | Required | Description |
 |-----------|------|------|----------|-------------|
 | `sql` | `string` | query | Yes | The SQL query, base64url-encoded (with or without = padding). Plain SQL text is also accepted |
+| `history` | `string` | header `X-Hoody-History` | No | skip: leave this query out of the query history. |
 
 **HTTP:** `GET /api/v1/sqlite/query`
 **CLI:** `hoody db readonly query --db <db> --sql <sql>`
@@ -784,12 +788,13 @@ client.sqlite.sql.queryReadOnly(options: { db: string; sql: string; timeout?: nu
 #### `runTransaction` — Execute SQL transaction
 
 ```typescript
-client.sqlite.sql.runTransaction(data: SqliteSqlRunTransactionRequest, options: { db: string; create_db_if_missing?: boolean; timeout?: number })
+client.sqlite.sql.runTransaction(data: SqliteSqlRunTransactionRequest, options: { db: string; create_db_if_missing?: boolean; timeout?: number; history?: string })
 ```
 
 | Parameter | Type | In | Required | Description |
 |-----------|------|------|----------|-------------|
 | `db` | `string` | query | Yes | Database path (absolute path, bare name, or ./name shorthand resolved to /hoody/databases/*.db) |
+| `history` | `string` | header `X-Hoody-History` | No | skip: leave this transaction out of the query history when every item is a single read (SELECT, WITH, VALUES or EXPLAIN without a write keyword, or a pragma read with no value). Any other transaction is recorded. |
 | `data` | `SqliteSqlRunTransactionRequest` | body | Yes | Shape: `request` under Body schemas. |
 
 **HTTP:** `POST /api/v1/sqlite/db`

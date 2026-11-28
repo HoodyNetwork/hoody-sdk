@@ -1,4 +1,4 @@
-> _**HTTP skill · `exec` namespace** · ~26,784 tokens · hoody-sdk v1.0.1_
+> _**HTTP skill · `exec` namespace** · ~27,273 tokens · hoody-sdk v1.0.2_
 
 # `exec` — micro-services: any script or API as an instant HTTP endpoint
 
@@ -40,8 +40,8 @@ To give a script a **public** address: create an alias with `POST /api/v1/proxy/
 
 **Reaching a service you host on a computer port** (any port, any namespace):
 
-- `https://{projectId}-{computerId}-http-<port>.{node}.computers.hoody.com` — proxy speaks HTTP to `<port>` on the computer's network address. Bind `0.0.0.0:<port>`, which always works; a loopback-only listener is also reached on default computers.
-- `https://{projectId}-{computerId}-https-<port>.{node}.computers.hoody.com` — proxy speaks HTTPS to `<port>` on the computer's network address (target needs TLS, bound to `0.0.0.0:<port>` too).
+- `https://{projectId}-{computerId}-http-<port>.{server}.computers.hoody.com` — proxy speaks HTTP to `<port>` on the computer's network address. Bind `0.0.0.0:<port>`, which always works; a loopback-only listener is also reached on default computers.
+- `https://{projectId}-{computerId}-https-<port>.{server}.computers.hoody.com` — proxy speaks HTTPS to `<port>` on the computer's network address (target needs TLS, bound to `0.0.0.0:<port>` too).
 
 Edge is always `https://`. No alias, firewall edit, or proxy registration needed; capability-token gates still apply.
 
@@ -565,7 +565,7 @@ return { title: req.body.title, filename: doc.filename, type: doc.type, size: do
 **Body shapes:**
 
 - `POST /api/v1/exec/system/restart` body — `{ graceful: bool=true, drainTimeoutMs: int=5000, reason: string="API restart request" }`
-  - `drainTimeoutMs` — Drain Timeout Ms
+  - `drainTimeoutMs` — How long a graceful restart waits for running scripts, in milliseconds. Default 5000. The handler uses any JSON number, 0 or more, as sent: a fraction is kept (`1500.5`). A negative number, null, or a value that is not a JSON number (a string such as `"1500"`, `true`) means the default.
 
 ### `logs` (6) — Script execution logs
 
@@ -582,7 +582,7 @@ return { title: req.body.title, filename: doc.filename, type: doc.type, size: do
 
 - `file` — File query parameter
 - `type` — Which logs to clear: `all`, `request`, `access`, `cron` or `other`. Any other value is refused with 400. _(on `DELETE /api/v1/exec/logs/clear`)_
-- `olderThanDays` — OlderThanDays query parameter
+- `olderThanDays` — Clear only the logs last written more than this many days ago: a number, 0 or more; a fraction is part of a day (`0.5` is 12 hours). `0` clears the logs last written before now (a file stamped in the future stays). Left out or empty, no age is checked. Write it as plain digits, like 25 or 0.5: no `+`, no extra leading zeros (`007`, `00.5`), no spaces, no `.5` or `5.`, no exponent (`1e3`), no hex. Any other value is refused with 400.
 - `confirm` — Safety confirmation; must be the literal `true` or the request is rejected with 400.
 - `type` — Which logs to list: `all`, `request` (execution files under `executions/`), `access`, `cron` or `other`. Any other value is refused with 400. _(on `GET /api/v1/exec/logs/list`)_
 - `limit` — Maximum number of log files to return, newest first, with no upper bound. Only the leading integer of the value is read, so `25abc` means 25 and `2.5` means 2 (a `0x` prefix is read as hexadecimal). When omitted, or when the value has no leading number, is zero or negative, up to 100 log files are returned. No value is refused. _(on `GET /api/v1/exec/logs/list`)_
@@ -590,7 +590,7 @@ return { title: req.body.title, filename: doc.filename, type: doc.type, size: do
 - `status` — `failed` lists only calls that failed. Default `all`.
 - `since` — ISO 8601 lower bound on `receivedAt`. Optional.
 - `until` — ISO 8601 upper bound on `receivedAt`. Optional.
-- `limit` — Calls per page, 1 to 100. Default 50. _(on `GET /api/v1/exec/logs/executions`)_
+- `limit` — Calls per page, 1 to 100. Default 50; empty is the same as left out. Write it as plain digits, like 25: no `+`, no leading zeros, no spaces, no fraction (`16.0`), no exponent (`1e3`), no hex. Any other value is refused with 400. _(on `GET /api/v1/exec/logs/executions`)_
 - `before` — The `next` value of the previous page.
 - `follow` — Keep the stream open and send new lines as they are written. Default `true`. Over raw HTTP the query value may also be `1` or `0`.
 
@@ -605,6 +605,7 @@ return { title: req.body.title, filename: doc.filename, type: doc.type, size: do
   - `query` — Literal text to search for. Send `query` or `regex`; with neither the call is refused with 400 `query or regex is required`.
   - `regex` — Regular expression to search for, at most 64 characters (a longer one is refused with 400 `Invalid regex: pattern exceeds 64 chars`). Shapes that can make matching slow are refused with 400 too: a brace count above 50, nested repetition such as `(a+)+`, quantified alternation such as `(a|b)*`, and more than eight unbounded quantifiers (`*`, `+`, `{n,}`). …
   - `files` — Log file names to search, as logs/list names them. When omitted or empty, every `.log` file plus the access and cron logs and their rotations are searched; execution and root JSON artifacts are excluded.
+  - `limit` — Most matches to return, with no maximum. … The value is read as a number and rounded down: `5.5` is 5, and a value between 0 and 1 (`0.5`) returns no match. …
   - `caseSensitive` — Case Sensitive
 
 ### `magicComments` (7) — API
@@ -789,7 +790,7 @@ return { title: req.body.title, filename: doc.filename, type: doc.type, size: do
 
 - `scriptPath` — Filter entries to one script. An absolute path must be inside scripts-dir. A relative path is scoped like scripts/read: on a host that names an execId (`-exec-<id>`) or a subdomain, it is read as `<subdomain|default>/<execId>/<path>` (`<subdomain>/<path>` when there is no execId) unless it already starts with that prefix; a `default.` subdomain counts as none. On any other host it is relative to scripts-dir. A path outside scripts-dir is 400. Optional.
 - `since` — ISO 8601 lower bound on `ts`. Optional.
-- `limit` — Max entries to return. Default 100, hard max 1000.
+- `limit` — Max entries to return. Default 100; empty or `0` is the same as left out. A negative value is raised to 1 and a value above 1000 is lowered to 1000. Write it as plain digits, like 25: no `+`, no leading zeros, no spaces, no fraction (`16.0`), no exponent (`1e3`), no hex. Over raw HTTP any other value is refused with 400.
 - `includeRotated` — When true, also scan rotated fires.log.* files (slower).
 - `cursor` — Continuation token from a previous truncated response; resumes the backward scan where it stopped. Optional.
 
@@ -848,9 +849,9 @@ return { title: req.body.title, filename: doc.filename, type: doc.type, size: do
 - `include_comments` — Include_comments query parameter
 - `exhaustive` — When true, list every entry below `dir` recursively with its `type` (file, directory, symlink, fifo, socket, block-device, character-device, unknown), in `entries` instead of `scripts`. Nothing is hidden (dot-files, node_modules, .git, .hoody-cache, _sdk, _hoody) and no symlink is followed. Combine only with `dir`, `execId`, `exec_id` and `subdomain` (other options are refused with 400). The answer is complete or an error, never partial: more than 10000 entries is 422 with `details.code` `TOO_MANY_ENTRIES`; a name or link target that is not valid UTF-8 is 422 with `details.code` `NAME_NOT_UTF8` (`details.parent`, and the raw name as `details.nameHex`); an entry or directory that disappears or is replaced during the scan, or a directory whose dev, inode, mtime or ctime changed after it was read (checked once the scan is done), restarts it, and a tree still changing after 3 restarts is 409 with `details.code` `TREE_CHANGED`. This is best effort, for a tree nobody mutates concurrently: a change undone within one timestamp tick, or on a filesystem without fine timestamps, can go unseen.
 - `path` — Path query parameter _(on `GET /api/v1/exec/scripts/history`, `GET /api/v1/exec/scripts/history/read`)_
-- `limit` — Versions per page, 1 to 50. Default 20. _(on `GET /api/v1/exec/scripts/history`)_
+- `limit` — Versions per page, 1 to 50. Default 20. Write it as plain digits, like 25: no `+`, no leading zeros, no spaces, no fraction (`16.0`), no exponent (`1e3`), no hex. Any other value is refused with 400. _(on `GET /api/v1/exec/scripts/history`)_
 - `cursor` — The `next` value of the previous page.
-- `limit` — Maximum number of scripts to return. Default 100. A value below 1 is raised to 1 and a value above 500 is lowered to 500. Over raw HTTP a value with no leading number means 100 and nothing is refused. _(on `GET /api/v1/exec/monitor/scripts`)_
+- `limit` — Maximum number of scripts to return. Default 100; empty is the same as left out. A value below 1 is raised to 1 and a value above 500 is lowered to 500. Write it as plain digits, like 25: no `+`, no leading zeros, no spaces, no fraction (`16.0`), no exponent (`1e3`), no hex. Over raw HTTP any other value is refused with 400. _(on `GET /api/v1/exec/monitor/scripts`)_
 - `sort` — Sort key: `lastActivity` (default), `requests`, `errors`, `p95` or `ws_active`. `lastActivity` puts the most recent activity first; each other key sorts descending by the matching metric. Any other value is not refused: it sorts by last activity, like `lastActivity`.
 - `version` — The version to read, from scripts/history or scripts/history/deleted. A version ID: `h-` (history) or `d-` (deleted copy), 1 to 12 lowercase letters or digits, `-`, then 8 hexadecimal digits, for example `h-mjuohs00-8d7c6b5a`. Use the ID the service returned. Unknown: 404 `VERSION_NOT_FOUND`.
 
@@ -860,7 +861,7 @@ return { title: req.body.title, filename: doc.filename, type: doc.type, size: do
   - `scriptPath` — Script to report on, as `/monitor/scripts` lists it (relative to the scripts directory) or as an absolute path. An unknown script returns `{"metrics": {}}`; a non-string value is refused with a 400.
 - `POST /api/v1/exec/scripts/tree` body — `{ baseDir: string="", maxDepth: int=10, includeMetadata: bool=false, execId: string, exec_id: string, subdomain: string }`
   - `baseDir` — Base Dir
-  - `maxDepth` — Max Depth
+  - `maxDepth` — … The handler also reads a string as a number: surrounding spaces and leading zeros are ignored (`" 002 "` is 2), an empty string returns no tree, and text that is not a number walks the whole tree. …
   - `includeMetadata` — Include Metadata
   - `execId` — Optional execution scope in request body. Query execId/exec_id takes precedence when both are provided. Lowercase alphanumeric, no hyphens: the `-exec-` part of a hostname cannot carry one, so a hyphenated execId names a tree no request could route to and is rejected with 400.
 - `POST /api/v1/exec/scripts/move` body — `{ from*: string, to*: string, overwrite: bool=false, execId: string, exec_id: string, subdomain: string }`
@@ -896,7 +897,7 @@ return { title: req.body.title, filename: doc.filename, type: doc.type, size: do
 
 - `kit` — Kit to list: a client property (`files`, `api`, `exec`, `sqlite`, …), or `client` for the client's own methods (`withComputer`, `login`, …). Any letter case. An unknown kit is a 404 with `details.kits`.
 - `q` — Words, all of which must appear in the method's path, name or summary (any letter case).
-- `limit` — Most methods to return, 1 to 100 (default 20). `total` counts every match.
+- `limit` — Most methods to return, 1 to 100 (default 20). `total` counts every match. Write it as plain digits, like 25: no `+`, no leading zeros, no spaces, no fraction (`16.0`), no exponent (`1e3`), no hex. Any other value is refused with 400.
 - `raw` — When true, also return the `.d.ts` text of the files declaring the returned methods (`dts`, at most 256 KB). Needs `kit` or `q`.
 
 ### `sdks` (4) — Imported SDK management

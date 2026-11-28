@@ -1,4 +1,4 @@
-> _**CLI skill · `vm` namespace** · ~5,288 tokens · hoody-sdk v1.0.1_
+> _**CLI skill · `vm` namespace** · ~5,403 tokens · hoody-sdk v1.0.2_
 
 # `vm` — virtual machines inside a computer: lifecycle, media, snapshots
 
@@ -32,8 +32,8 @@ Runs full virtual machines (QEMU with KVM) inside one computer. A VM is created 
 
 **Reaching a service you host on a computer port** (any port, any namespace):
 
-- `https://{projectId}-{computerId}-http-<port>.{node}.computers.hoody.com` — proxy speaks HTTP to `<port>` on the computer's network address. Bind `0.0.0.0:<port>`, which always works; a loopback-only listener is also reached on default computers.
-- `https://{projectId}-{computerId}-https-<port>.{node}.computers.hoody.com` — proxy speaks HTTPS to `<port>` on the computer's network address (target needs TLS, bound to `0.0.0.0:<port>` too).
+- `https://{projectId}-{computerId}-http-<port>.{server}.computers.hoody.com` — proxy speaks HTTP to `<port>` on the computer's network address. Bind `0.0.0.0:<port>`, which always works; a loopback-only listener is also reached on default computers.
+- `https://{projectId}-{computerId}-https-<port>.{server}.computers.hoody.com` — proxy speaks HTTPS to `<port>` on the computer's network address (target needs TLS, bound to `0.0.0.0:<port>` too).
 
 Edge is always `https://`. No alias, firewall edit, or proxy registration needed; capability-token gates still apply.
 
@@ -87,6 +87,7 @@ Steps:
 ## Quirks & gotchas
 
 - `os` fills the fields you leave out (an explicit value wins): `windows-11` turns on `secure_boot` and `tpm`, `windows-server` turns on `tpm`, `linux` neither. A `windows-*` preset also changes the default `bus` from `virtio` to `sata` when the computer has no virtio-win driver ISO (`capabilities.provisioning.virtio_win_iso` is `false`). `bus` and `secure_boot` cannot be changed after create.
+- `hoody vm console read` prints the console bytes alone on stdout, then `continue with --cursor <value>` on stderr; pass that value to `--cursor` on the next read. The line starts with `more output is waiting:` when more output was already waiting, and a note before it says when output was lost since the previous read (the log reached its size limit, or the VM restarted). With `--out-file <path> -o json` the summary carries `cursor`, `gap` and `more`.
 - A start refused while it is planned still answers 200: the refusal is the populated `error` field, with the code one level deeper than it reads, at `error.error.code`.
 - `KvmUnavailable` covers both a missing `/dev/kvm` and one the service cannot open; `kvm_present` is false in both cases.
 - A `Failed` VM with no `error` carries only the prose `reason`: a refusal with no typed code, or a guest that reached `Running` and later exited.

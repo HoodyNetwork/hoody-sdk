@@ -1,10 +1,10 @@
-> _**HTTP skill · `terminal` namespace** · ~18,293 tokens · hoody-sdk v1.0.1_
+> _**HTTP skill · `terminal` namespace** · ~17,952 tokens · hoody-sdk v1.0.2_
 
 # `terminal` — Persistent multiplayer PTY sessions over HTTP and WebSocket
 
 ## Purpose
 
-Real PTY per computer, numeric `terminal_id` (a new session needs 1–9999; ids up to 65535 only reach sessions an older version made). REST + WebSocket. Multiplayer; sessions persist.
+Real PTY per computer, numeric `terminal_id` (1–9999). REST + WebSocket. Multiplayer; sessions persist.
 
 ## When to use
 
@@ -33,8 +33,8 @@ Real PTY per computer, numeric `terminal_id` (a new session needs 1–9999; ids 
 
 **Reaching a service you host on a computer port** (any port, any namespace):
 
-- `https://{projectId}-{computerId}-http-<port>.{node}.computers.hoody.com` — proxy speaks HTTP to `<port>` on the computer's network address. Bind `0.0.0.0:<port>`, which always works; a loopback-only listener is also reached on default computers.
-- `https://{projectId}-{computerId}-https-<port>.{node}.computers.hoody.com` — proxy speaks HTTPS to `<port>` on the computer's network address (target needs TLS, bound to `0.0.0.0:<port>` too).
+- `https://{projectId}-{computerId}-http-<port>.{server}.computers.hoody.com` — proxy speaks HTTP to `<port>` on the computer's network address. Bind `0.0.0.0:<port>`, which always works; a loopback-only listener is also reached on default computers.
+- `https://{projectId}-{computerId}-https-<port>.{server}.computers.hoody.com` — proxy speaks HTTPS to `<port>` on the computer's network address (target needs TLS, bound to `0.0.0.0:<port>` too).
 
 Edge is always `https://`. No alias, firewall edit, or proxy registration needed; capability-token gates still apply.
 
@@ -78,7 +78,7 @@ Spin up a terminal, launch any X11 program, then drive it from the paired `displ
 
 1. `POST /api/v1/terminal/create` with a pinned `terminal_id` (e.g. `10`) AND a matching `display: "10"` field (string in the SDK type), so the kit exports `DISPLAY=:10` into the PTY.
 2. From that session: `POST /api/v1/terminal/execute` `command: 'xeyes &'` (or `firefox &`, `gimp &`, `chromium-browser &`, `code &`, `xterm &`, …). The `&` returns the PTY immediately so the shell stays interactive; the GUI continues under `display-10`.
-3. Open the matching display kit URL — `https://{projectId}-{computerId}-display-10.{node}.computers.hoody.com` (read `project_id`, `id` and `server_name` from `GET /api/v1/computers/{id}` for `{projectId}`, `{computerId}` and `{node}`).
+3. Open the matching display kit URL — `https://{projectId}-{computerId}-display-10.{server}.computers.hoody.com` (read `project_id`, `id` and `server_name` from `GET /api/v1/computers/{id}` for `{projectId}`, `{computerId}` and `{server}`).
 4. Drive the GUI via the `display` namespace:
    - `GET /api/v1/display/screenshot` — see what's on screen (turn `base64` on for vision agents).
    - `POST /api/v1/display/input/click-at` with `{ x, y, button }` — left/right click; `POST /api/v1/display/input/type-at` with `{ x, y, text }` — click at a point, then type.
@@ -104,7 +104,7 @@ A daemon program configured with `terminal_id: N` runs on terminal N's PTY, and 
 ## Quirks & gotchas
 
 - **Sharing a terminal URL = handing out a shell.** A `terminal-N` kit URL (or any alias pointed at it) lets anyone who can render it run arbitrary commands as the terminal's configured user, which may be root (a daemon program's terminal runs as that program's `user`): read env / tokens / vault, exfiltrate files, install backdoors, mutate state. Capability-token semantics treat the URL itself as the credential — there is no per-recipient gate beyond what's configured in `computers.proxy`. Share only with people you'd trust with a login as that user. For wider audiences, gate the computer (§ How to gate: an auth group via `PUT /api/v1/computers/{id}/proxy/permissions/groups/{groupName}/password`, `PUT /api/v1/computers/{id}/proxy/permissions/groups/{groupName}/token` or `PUT /api/v1/computers/{id}/proxy/permissions/groups/{groupName}/ip`, that group's access to `terminal`, and `default: 'deny'`; a group alone restricts nothing), set an alias `expires_at`, watch `proxyLogs`, and prefer a constrained `exec` script over a live PTY (a `display` URL is no read-only alternative: its readonly setting is client-side only, and its holder can still send input).
-- `terminal_id` is numeric; a new session needs **1–9999** (the kit still accepts ids up to 65535 for sessions an older version made, but the proxy refuses any terminal index above 9999, so those cannot be reached through a kit URL). With the proxy's default bands, **1601–4500 backs `desktop-N` (terminal 1600+N), 4501–5000 backs `agent-N` (4500+N, refused on a `terminal-N` host), 5001–7999 is the ephemeral band and 8001–9999 is where hoody-run and the Hub allocate program terminals**; the desktop and agent offsets are proxy defaults a deployment can change. Pin manual ids in 1–1600.
+- `terminal_id` is numeric, **1–9999**. By default, **1601–4500 backs `desktop-N` (terminal 1600+N), 4501–5000 backs `agent-N` (4500+N, refused on a `terminal-N` host), 5001–7999 is the ephemeral band and 8001–9999 holds the program terminals that hoody-run and the Hub open**; the desktop and agent bands are defaults. Pin manual ids in 1–1600.
 - `terminal_id=0` (the `terminal-0` host) only starts a new ephemeral session. A WebSocket connection naming zero without `ephemeral=true`, or in agent mode, is refused rather than attached to terminal 1, and `GET /api/v1/terminal/raw` on terminal zero answers `400 TERMINAL_ID_ZERO`: use the terminal id returned for the session and its `terminal-N` host.
 - **Display pairing.** `POST /api/v1/terminal/create` builds the session's `DISPLAY` from its `display` field and ignores any `display` in the request URL, so it has no automatic `terminal_id=N ⇒ DISPLAY=:N` mapping — pass `display` explicitly (either `"N"` or `":N"` — the kit normalises a bare number to `:N`). `POST /api/v1/terminal/execute` differs: a session it has to create is configured from the request URL, where `display=N` (or the `display_id=N` alias) sets `DISPLAY=:N` — and on a `terminal-N` host that parameter is supplied for you, so a session first created that way already renders on `:N`. `ephemeral=true` still strips it, and an already-running session keeps the `DISPLAY` it spawned with. The `display-N` kit URL surface is independent of session id.
 - `ephemeral=true` strips `DISPLAY`, skips display/dbus init — X11 won't render.
@@ -137,7 +137,7 @@ A daemon program configured with `terminal_id: N` runs on terminal N's PTY, and 
 
 Each step has a copy-pasteable code block in the mode you're reading (curl for HTTP, `hoody` for CLI, TypeScript for SDK). Set `P`, `C`, `N` (project id, computer id, server name) from `GET /api/v1/computers/{id}` first.
 
-Warning: Through the computers proxy, the **`terminal-N` hostname selects the terminal**: the proxy sets `terminal_id` from `N` and overwrites any value you send, so every example addresses the session's own host (`terminal-100` for session 100; `terminal-0` for ephemeral allocation). The short alias `t-<N>` (`<projectId>-<computerId>-t-<N>.<server>.computers.hoody.com`) selects the same terminal. The proxy refuses either form above 9999 (`404 SERVICE_INDEX_OUT_OF_RANGE`), so a session an older version made above 9999 cannot be reached through a kit URL.  When calling the kit directly, the HTTP routes take **`terminal_id` as a query parameter on `/execute`**, not in the body — a `terminal_id` field in the JSON body is silently ignored (the body carries `command`, `wait`, `mode` (`pty` by default, or `raw` for a one-shot process with no terminal session), `stdin_b64` and `user` (raw mode only), `id`, `timeout`, `cwd` and `env`); in PTY mode a missing query param returns 400 `terminal_id parameter required` unless `?ephemeral=true`; raw mode ignores `terminal_id`. Always pass `?terminal_id=N` in PTY mode. The `command` body field is **plain UTF-8**, not base64 (only the URL form `?cmd=<base64>` is base64-decoded); local PTY commands normally run from staged files through a short shell line; SSH commands, and eligible local commands when staging is unavailable, use typed framing, and commands requiring staging fail if it is unavailable. `wait=true` normally returns when the kit sees the completion marker; a non-ephemeral command with no `timeout` is also reported completed after 10 s (the default quiet timeout) without new output, also while it still waits in the queue (`completion: "output_quiet"`, `exit_code: null`; the program may still be running, and a command completed while still untyped in the queue never runs: check `completion` and `started`), and programs that swallow the marker or only background-fork can return `status:"completed"` with empty or partial stdout — re-check via `GET /api/v1/terminal/raw` if in doubt. 
+Warning: Through the computers proxy, the **`terminal-N` hostname selects the terminal**: the proxy sets `terminal_id` from `N` and overwrites any value you send, so every example addresses the session's own host (`terminal-100` for session 100; `terminal-0` for ephemeral allocation). An index above 9999 is refused with `404 SERVICE_INDEX_OUT_OF_RANGE`.  When calling the kit directly, the HTTP routes take **`terminal_id` as a query parameter on `/execute`**, not in the body — a `terminal_id` field in the JSON body is silently ignored (the body carries `command`, `wait`, `mode` (`pty` by default, or `raw` for a one-shot process with no terminal session), `stdin_b64` and `user` (raw mode only), `id`, `timeout`, `cwd` and `env`); in PTY mode a missing query param returns 400 `terminal_id parameter required` unless `?ephemeral=true`; raw mode ignores `terminal_id`. Always pass `?terminal_id=N` in PTY mode. The `command` body field is **plain UTF-8**, not base64 (only the URL form `?cmd=<base64>` is base64-decoded); local PTY commands normally run from staged files through a short shell line; SSH commands, and eligible local commands when staging is unavailable, use typed framing, and commands requiring staging fail if it is unavailable. `wait=true` normally returns when the kit sees the completion marker; a non-ephemeral command with no `timeout` is also reported completed after 10 s (the default quiet timeout) without new output, also while it still waits in the queue (`completion: "output_quiet"`, `exit_code: null`; the program may still be running, and a command completed while still untyped in the queue never runs: check `completion` and `started`), and programs that swallow the marker or only background-fork can return `status:"completed"` with empty or partial stdout — re-check via `GET /api/v1/terminal/raw` if in doubt. 
 
 ### 1. Persistent interactive session — create, run, capture, tear down
 
@@ -401,8 +401,8 @@ Cleanup: `DELETE /api/v1/terminal/{terminal_id}`. Warning: Never call `POST /api
 
 **Param notes:**
 
-- `terminal_id` — Terminal session ID (numeric; a new session needs 1-9999, an existing one up to 65535). Required unless ephemeral=true, in which case it is auto-generated if not provided. On calls routed through a terminal-N edge proxy hostname, the proxy sets this from the hostname label and OVERWRITES any value you send (a ?terminal_id=0 query sentinel never survives the proxy). Use the terminal-0 hostname as the "no terminal ID" sentinel so ephemeral=true can auto-generate; supply this parameter directly only when calling the terminal service without the proxy
-- `ephemeral` — When true, auto-generates a unique terminal_id (if not provided), skips display/dbus initialization, and applies aggressive cleanup. Designed for programmatic CLI command execution like a scripted command runner (default: false). WARNING: Do NOT use ephemeral=true for GUI applications that require a display. Ephemeral sessions strip the DISPLAY environment variable, which means X11/GUI applications will not work. Use a regular terminal session with an explicit terminal_id and display parameter instead for GUI workloads. A terminal_id that names a running terminal with a display is refused with 409 PERSISTENT_SESSION rather than turned ephemeral; on a terminal-N host the proxy sets terminal_id=N, so send ephemeral commands to the terminal-0 host
+- `terminal_id` — Terminal session ID (numeric; a new session needs 1-9999, an existing one up to 65535). Required unless ephemeral=true, in which case it is auto-generated if not provided. On a terminal-N service URL this is set from the hostname label and OVERWRITES any value you send (a ?terminal_id=0 query is overwritten too). Use the terminal-0 hostname as the "no terminal ID" sentinel so ephemeral=true can auto-generate; supply this parameter yourself only when calling the terminal service directly, not through its URL
+- `ephemeral` — When true, auto-generates a unique terminal_id (if not provided), skips display/dbus initialization, and applies aggressive cleanup. Designed for programmatic CLI command execution like a scripted command runner (default: false). WARNING: Do NOT use ephemeral=true for GUI applications that require a display. Ephemeral sessions strip the DISPLAY environment variable, which means X11/GUI applications will not work. Use a regular terminal session with an explicit terminal_id and display parameter instead for GUI workloads. A terminal_id that names a running terminal with a display is refused with 409 PERSISTENT_SESSION rather than turned ephemeral; on a terminal-N service URL terminal_id is set to N, so send ephemeral commands to the terminal-0 host
 - `defer_pid` — Defer command injection until this PID exits (TUI-safe). With defer_pid the response does not wait for completion even when wait=true (session setup and display readiness can still delay it)
 - `defer_start_time_ticks` — Optional /proc/<pid>/stat field 22 (starttime in clock ticks since boot) to avoid PID reuse bugs. If it mismatches, command executes immediately
 - `defer_timeout_ms` — Max time to wait for defer_pid exit before failing (default: 60000)
@@ -445,7 +445,7 @@ Cleanup: `DELETE /api/v1/terminal/{terminal_id}`. Warning: Never call `POST /api
 
 **Param notes:**
 
-- `terminal_id` — Terminal session ID (numeric 1-65535). On calls routed through a terminal-N edge proxy hostname, the proxy sets this from the hostname label and overwrites any value you send. Pick the terminal via the hostname; supply it directly only when calling the terminal service without the proxy. On a terminal-N edge proxy hostname, N must be at most 9999 and outside the numbers reserved for agent sessions; an existing id above that range (up to 65535) is reached only without the proxy.
+- `terminal_id` — Terminal session ID (numeric 1-65535). On a terminal-N service URL this is set from the hostname label and overwrites any value you send. Pick the terminal via the hostname; supply it yourself only when calling the terminal service directly, not through its URL. On a terminal-N service URL, N must be at most 9999 and outside the reserved numbers; an existing id above that range (up to 65535) is reached only by calling the terminal service directly, not through its URL.
 - `drop` — Drop id from /drop-begin
 - `token` — Drop token from /drop-begin
 - `path` — Relative path of the staged file: not empty, shorter than 1024 bytes, each component at most 255 bytes; absolute paths, `.` or `..` components, backslashes, control characters and DEL are refused with 400 DROP_INVALID_PATH
@@ -491,7 +491,7 @@ Cleanup: `DELETE /api/v1/terminal/{terminal_id}`. Warning: Never call `POST /api
 
 - `sort` — Sort by field: cpu, memory, pid, name (default: pid)
 - `limit` — Maximum number of processes to return (default: 1000)
-- `filter` — Keep processes whose name or command line contains this text (case-sensitive)
+- `filter` — Keep processes whose name or command line contains this text (case-sensitive, at most 255 bytes)
 
 **Body shapes:**
 
@@ -514,7 +514,7 @@ Cleanup: `DELETE /api/v1/terminal/{terminal_id}`. Warning: Never call `POST /api
 | Method | Summary | Params |
 |--------|---------|--------|
 | `GET /api/v1/terminal/screenshot` | Capture terminal screenshot | `?terminal_id` `?format` `?foreground` `?background` `?fontsize` `?save` |
-| `GET /api/v1/terminal/ws` | WebSocket terminal connection | `?terminal_id` `?readonly` `?cwd` `?cwd_auto_create` `?shell` `?user` `?cmd` `?env` `?display` `?pid` `?ssh_host` `?ssh_user` `?ssh_port` `?ssh_password` `?socks5_host` `?socks5_port` `?socks5_user` `?socks5_pass` `?ssh_key` `?display_id` `?ephemeral` `?reset` `?startup_script` `?env_inject` `?desktop` `?desktop_env` `?debug` `?welcome` `?agent` `?onboarding` `?arg` |
+| `GET /api/v1/terminal/ws` | WebSocket terminal connection | `?terminal_id` `?readonly` `?cwd` `?cwd_auto_create` `?shell` `?user` `?cmd` `?env` `?display` `?pid` `?ssh_host` `?ssh_user` `?ssh_port` `?ssh_password` `?socks5_host` `?socks5_port` `?socks5_user` `?socks5_pass` `?ssh_key` `?display_id` `?ephemeral` `?reset` `?startup_script` `?env_inject` `?desktop` `?desktop_env` `?debug` `?welcome` `?arg` |
 | `POST /api/v1/terminal/create` | Create a terminal session | `?terminal_id` `body*` |
 | `DELETE /api/v1/terminal/{terminal_id}` | Delete a terminal session | `?incarnation` |
 | `GET /api/v1/terminal/{terminal_id}/automation` | Get per-session automation state |  |
@@ -531,19 +531,19 @@ Cleanup: `DELETE /api/v1/terminal/{terminal_id}`. Warning: Never call `POST /api
 
 **Param notes:**
 
-- `terminal_id` — Terminal session ID (numeric 1-65535). On calls routed through a terminal-N edge proxy hostname, the proxy sets this from the hostname label and overwrites any value you send. Pick the terminal via the hostname; supply it directly only when calling the terminal service without the proxy. On a terminal-N edge proxy hostname, N must be at most 9999 and outside the numbers reserved for agent sessions; an existing id above that range (up to 65535) is reached only without the proxy. _(on `GET /api/v1/terminal/screenshot`, `GET /api/v1/terminal/snapshot`)_
+- `terminal_id` — Terminal session ID (numeric 1-65535). On a terminal-N service URL this is set from the hostname label and overwrites any value you send. Pick the terminal via the hostname; supply it yourself only when calling the terminal service directly, not through its URL. On a terminal-N service URL, N must be at most 9999 and outside the reserved numbers; an existing id above that range (up to 65535) is reached only by calling the terminal service directly, not through its URL. _(on `GET /api/v1/terminal/screenshot`, `GET /api/v1/terminal/snapshot`)_
 - `format` — Output format: png, jpeg, gif (default: png) _(on `GET /api/v1/terminal/screenshot`)_
 - `foreground` — Foreground color: black, red, green, yellow, blue, magenta, cyan, white, or RGB (R,G,B,A) (default: white)
 - `background` — Background color: same as foreground options (default: black)
 - `fontsize` — Font size in pixels (default: 20)
 - `save` — Save to storage directory (default: true)
-- `terminal_id` — Terminal session ID (numeric 1-65535; an id with no session yet must be 1-9999, a higher one is refused). Omitted, the connection joins the shared terminal "1" that every client without a terminal_id uses; with ephemeral=true it instead gets a fresh ID in 5001-7999, reported in the SET_TERMINAL_ID frame. A value that is present but malformed is refused, never mapped to "1". 0 (the terminal-0 host) only starts a fresh ephemeral session: without ephemeral=true (or in agent mode) the connection is refused, never mapped to "1". Multiple clients can share by using the same ID. On connections routed through a terminal-N edge proxy hostname, the proxy sets this from the hostname label and overwrites any value you send. On a terminal-N edge proxy hostname, N must be at most 9999 and outside the numbers reserved for agent sessions; an existing id above that range (up to 65535) is reached only without the proxy. _(on `GET /api/v1/terminal/ws`)_
+- `terminal_id` — Terminal session ID (numeric 1-65535; an id with no session yet must be 1-9999, a higher one is refused). Omitted, the connection joins the shared terminal "1" that every client without a terminal_id uses; with ephemeral=true it instead gets a fresh ID in 5001-7999, reported in the SET_TERMINAL_ID frame. A value that is present but malformed is refused, never mapped to "1". 0 (the terminal-0 host) only starts a fresh ephemeral session: without ephemeral=true the connection is refused, never mapped to "1". Multiple clients can share by using the same ID. On a terminal-N service URL this is set from the hostname label and overwrites any value you send. On a terminal-N service URL, N must be at most 9999 and outside the reserved numbers; an existing id above that range (up to 65535) is reached only by calling the terminal service directly, not through its URL. _(on `GET /api/v1/terminal/ws`)_
 - `readonly` — Enable read-only mode for this client (blocks keyboard input) - Use 'true', '1', or no value
 - `cwd` — Working directory for new sessions
 - `cwd_auto_create` — Auto-create cwd when the requested working directory does not exist yet. Only applies when cwd is explicitly provided for a new local session. Enable with 'true', '1', or no value (default: false)
 - `shell` — Shell to use (bash, zsh, fish, tmux, ssh, etc.)
 - `user` — System user to spawn shell as (requires permissions)
-- `cmd` — Base64-encoded command (ignored on a server without -W, by agent sessions and by daemon-program terminals). With no shell running yet it becomes the session's initial command, run once when the shell starts (the first connection that sets it wins); on a shell that already runs it is typed into that shell on every connection that carries it, except from a readonly client, whose cmd is then ignored
+- `cmd` — Base64-encoded command (ignored on a server without -W and by daemon-program terminals). With no shell running yet it becomes the session's initial command, run once when the shell starts (the first connection that sets it wins); on a shell that already runs it is typed into that shell on every connection that carries it, except from a readonly client, whose cmd is then ignored
 - `env` — Environment variable KEY=VALUE (repeatable)
 - `display` — DISPLAY variable for X11 apps (auto-formats :N)
 - `pid` — Attach to existing process PID for monitoring
@@ -557,26 +557,24 @@ Cleanup: `DELETE /api/v1/terminal/{terminal_id}`. Warning: Never call `POST /api
 - `socks5_pass` — SOCKS5 proxy password (shell-dangerous characters are refused)
 - `ssh_key` — Base64-encoded SSH private key for key authentication (alternative to ssh_password)
 - `display_id` — Alias of display; when both are sent, display wins
-- `ephemeral` — Throwaway session: without a terminal_id a fresh ID in 5001-7999 is allocated instead of joining shared terminal "1"; the display environment is not inherited, a cmd= command exits the shell when it finishes, and the idle session is cleaned up. Accepts true, 1 or yes (default: false). Ignored with agent=true
+- `ephemeral` — Throwaway session: without a terminal_id a fresh ID in 5001-7999 is allocated instead of joining shared terminal "1"; the display environment is not inherited, a cmd= command exits the shell when it finishes, and the idle session is cleaned up. Accepts true, 1 or yes (default: false)
 - `reset` — Tear down the session's running process (or SSH / PID attachment) and start a fresh one before this client joins. Accepts true, 1 or a bare flag (default: false)
-- `startup_script` — Absolute path of a script to run before the shell starts; relative paths and paths containing ".." are ignored. Ignored with agent=true
+- `startup_script` — Absolute path of a script to run before the shell starts; relative paths and paths containing ".." are ignored
 - `env_inject` — Inject the HOODY_* environment variables into the spawned shell (default: true; only false or 0 disables it)
-- `desktop` — Enable Hoody Display desktop mode: the viewer shows the whole display as one screen instead of each window on its own. It starts no window manager and no desktop environment; set `desktop_env` (xfce, mate, vm) for one with a window manager (default: false). Ignored with agent=true
+- `desktop` — Enable Hoody Display desktop mode: the viewer shows the whole display as one screen instead of each window on its own. It starts no window manager and no desktop environment; set `desktop_env` (xfce, mate, vm) for one with a window manager (default: false)
 - `desktop_env` — Desktop environment for desktop mode; implies desktop=true. `vm` is for a hoody-vm display: openbox with hoody-vm's configuration, which binds no keys or mouse buttons so every key and click reaches the VM, and keeps QEMU's window undecorated and maximised. Other values are ignored. Not started again when a window manager already runs on the display; it keeps running after the session is deleted (POST /api/v1/system/displays/{display}/stop ends it)
 - `debug` — Sets TTYD_DEBUG=true in the shell environment (default: false)
-- `welcome` — Show the Hoody welcome banner when the shell starts. Default: true on a connection through a terminal-N edge proxy hostname (the proxy adds welcome=true when you do not send it), false when calling the terminal service directly. Send welcome=false to turn it off
-- `agent` — Launch the server-configured Hoody Agent TUI instead of a shell. A locked-down mode: shell, cmd, user, ssh_*, pid, startup_script, desktop and ephemeral are ignored (default: false)
-- `onboarding` — With agent=true, start the agent's first-run onboarding (default: false)
+- `welcome` — Show the Hoody welcome banner when the shell starts. Default: true on a connection through a terminal-N service URL (welcome=true is added when you do not send it), false when calling the terminal service directly. Send welcome=false to turn it off
 - `arg` — Command-line argument for the shell, repeatable and kept in order. Accepted only when URL arguments are enabled on this server; ignored otherwise
-- `terminal_id` — Terminal session ID. On a terminal-N edge proxy hostname the proxy sets it to N; a different terminal_id in the body is refused with 400 TERMINAL_ID_MISMATCH. Terminal 0 (the terminal-0 hostname) only starts an ephemeral session with a generated id. _(on `POST /api/v1/terminal/create`)_
+- `terminal_id` — Terminal session ID. On a terminal-N service URL it is set to N; a different terminal_id in the body is refused with 400 TERMINAL_ID_MISMATCH. Terminal 0 (the terminal-0 hostname) only starts an ephemeral session with a generated id. _(on `POST /api/v1/terminal/create`)_
 - `incarnation` — Delete only while the session's shell has this incarnation (32 lowercase hex characters); otherwise 409 INCARNATION_MISMATCH and nothing is deleted. Pending tracked workloads of that incarnation are closed without starting; running ones keep running and stay readable and signallable
 - `include_colors` — Include ANSI SGR colored_lines array alongside plain text lines. Default: false
 - `include_highlights` — Include reverse-video highlight spans. Default: true
 - `scroll_offset` — Lines into scrollback (0 = live viewport). Default: 0 _(on `GET /api/v1/terminal/snapshot`)_
 - `history_limit` — Max command_history entries to include per session (default: 50, max: 1000)
 - `history_lines` — Alias of history_limit
-- `terminal_id` — Terminal session ID. On calls routed through a terminal-N edge proxy hostname, the proxy sets this from the hostname label and overwrites any value you send. Pick the terminal via the hostname; supply it directly only when calling the terminal service without the proxy _(on `POST /api/v1/terminal/paste`, `POST /api/v1/terminal/press`, `GET /api/v1/terminal/find` +2 more)_
-- `terminal_id` — Terminal session ID (numeric 1-65535, defaults to "1" if not provided). On calls routed through a terminal-N edge proxy hostname, the proxy sets this from the hostname label and overwrites any value you send. 0 (the terminal-0 host) names no terminal to read and is refused with 400 TERMINAL_ID_ZERO. On a terminal-N edge proxy hostname, N must be at most 9999 and outside the numbers reserved for agent sessions; an existing id above that range (up to 65535) is reached only without the proxy. _(on `GET /api/v1/terminal/raw`)_
+- `terminal_id` — Terminal session ID. On a terminal-N service URL this is set from the hostname label and overwrites any value you send. Pick the terminal via the hostname; supply it yourself only when calling the terminal service directly, not through its URL _(on `POST /api/v1/terminal/paste`, `POST /api/v1/terminal/press`, `GET /api/v1/terminal/find` +2 more)_
+- `terminal_id` — Terminal session ID (numeric 1-65535, defaults to "1" if not provided). On a terminal-N service URL this is set from the hostname label and overwrites any value you send. 0 (the terminal-0 host) names no terminal to read and is refused with 400 TERMINAL_ID_ZERO. On a terminal-N service URL, N must be at most 9999 and outside the reserved numbers; an existing id above that range (up to 65535) is reached only by calling the terminal service directly, not through its URL. _(on `GET /api/v1/terminal/raw`)_
 - `format` — Output format: download, text, or html (defaults to "download" if not provided) _(on `GET /api/v1/terminal/raw`)_
 - `tail` — Return only the last N lines of output
 - `pattern` — PCRE2 regex pattern to search for (max 1024 bytes)
@@ -584,7 +582,7 @@ Cleanup: `DELETE /api/v1/terminal/{terminal_id}`. Warning: Never call `POST /api
 - `limit` — Maximum number of hits to return, from 1 to 1000 (default 100). A value outside that range is refused with 400
 - `case_insensitive` — Case-insensitive matching. Default: false
 - `scroll_offset` — Scrollback offset for screen scope (0 = live viewport), from 0 to 2147483647. A value outside that range is refused with 400. Default: 0 _(on `GET /api/v1/terminal/find`)_
-- `terminal_id` — Terminal session ID to write to. On calls routed through a terminal-N edge proxy hostname, the proxy sets this from the hostname label and overwrites any value you send. Pick the terminal via the hostname; supply it directly only when calling the terminal service without the proxy _(on `POST /api/v1/terminal/write`)_
+- `terminal_id` — Terminal session ID to write to. On a terminal-N service URL this is set from the hostname label and overwrites any value you send. Pick the terminal via the hostname; supply it yourself only when calling the terminal service directly, not through its URL _(on `POST /api/v1/terminal/write`)_
 
 **Body shapes:**
 
@@ -599,7 +597,6 @@ Cleanup: `DELETE /api/v1/terminal/{terminal_id}`. Warning: Never call `POST /api
   - `startup_script` — Path to startup script to run
   - `welcome` — Show welcome message on startup (default: false)
   - `debug` — Enable debug output in wrapper script (default: false)
-  - `desktop` — Enable Hoody Display desktop mode: the viewer shows the whole display as one screen instead of each window on its own. It starts no window manager and no desktop environment; set `desktop_env` (xfce, mate, vm) for one with a window manager (default: false)
   - `desktop_env` — Desktop environment to launch (implies desktop=true). Valid values: xfce, mate, vm; `vm` is for a hoody-vm display: openbox with hoody-vm's configuration, which binds no keys or mouse buttons so every key and click reaches the VM, and keeps QEMU's window undecorated and maximised. …
   - `cols` — Terminal columns (default: 80)
   - `rows` — Terminal rows (default: 24)
@@ -672,7 +669,7 @@ Cleanup: `DELETE /api/v1/terminal/{terminal_id}`. Warning: Never call `POST /api
 
 **Param notes:**
 
-- `terminal_id` — Terminal session ID (numeric 1-65535). On a terminal-N edge proxy hostname, N must be at most 9999 and outside the numbers reserved for agent sessions; an existing id above that range (up to 65535) is reached only without the proxy.
+- `terminal_id` — Terminal session ID (numeric 1-65535). On a terminal-N service URL, N must be at most 9999 and outside the reserved numbers; an existing id above that range (up to 65535) is reached only by calling the terminal service directly, not through its URL.
 - `incarnation` — Only workloads of this shell incarnation (32 lowercase hex characters)
 - `command_id` — Only the workload with this command id (numeric 1-65535) _(on `GET /api/v1/terminal/workloads`)_
 - `command_id` — The workload's command id (numeric 1-65535) _(on `POST /api/v1/terminal/workloads/{command_id}/signal`)_

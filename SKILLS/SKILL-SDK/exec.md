@@ -1,4 +1,4 @@
-> _**SDK skill · `exec` namespace** · ~30,685 tokens · hoody-sdk v1.0.1_
+> _**SDK skill · `exec` namespace** · ~31,058 tokens · hoody-sdk v1.0.2_
 
 # `exec` — micro-services: any script or API as an instant HTTP endpoint
 
@@ -40,8 +40,8 @@ To give a script a **public** address: create an alias with `proxy.aliases.creat
 
 **Reaching a service you host on a computer port** (any port, any namespace):
 
-- `https://{projectId}-{computerId}-http-<port>.{node}.computers.hoody.com` — proxy speaks HTTP to `<port>` on the computer's network address. Bind `0.0.0.0:<port>`, which always works; a loopback-only listener is also reached on default computers.
-- `https://{projectId}-{computerId}-https-<port>.{node}.computers.hoody.com` — proxy speaks HTTPS to `<port>` on the computer's network address (target needs TLS, bound to `0.0.0.0:<port>` too).
+- `https://{projectId}-{computerId}-http-<port>.{server}.computers.hoody.com` — proxy speaks HTTP to `<port>` on the computer's network address. Bind `0.0.0.0:<port>`, which always works; a loopback-only listener is also reached on default computers.
+- `https://{projectId}-{computerId}-https-<port>.{server}.computers.hoody.com` — proxy speaks HTTPS to `<port>` on the computer's network address (target needs TLS, bound to `0.0.0.0:<port>` too).
 
 Edge is always `https://`. No alias, firewall edit, or proxy registration needed; capability-token gates still apply.
 
@@ -637,7 +637,7 @@ client.exec.scripts.listHistory(options: { path: string; limit?: number; cursor?
 | Parameter | Type | In | Required | Description |
 |-----------|------|------|----------|-------------|
 | `path` | `string` | query | Yes | Path query parameter |
-| `limit` | `number` | query | No | Versions per page, 1 to 50. Default 20. |
+| `limit` | `number` | query | No | Versions per page, 1 to 50. Default 20. Write it as plain digits, like 25: no `+`, no leading zeros, no spaces, no fraction (`16.0`), no exponent (`1e3`), no hex. Any other value is refused with 400. |
 | `cursor` | `string` | query | No | The `next` value of the previous page. |
 
 **HTTP:** `GET /api/v1/exec/scripts/history`
@@ -652,7 +652,7 @@ client.exec.scripts.listStats(options?: { limit?: number; sort?: string })
 
 | Parameter | Type | In | Required | Description |
 |-----------|------|------|----------|-------------|
-| `limit` | `number` | query | No | Maximum number of scripts to return. Default 100. A value below 1 is raised to 1 and a value above 500 is lowered to 500. Over raw HTTP a value with no leading number means 100 and nothing is refused. |
+| `limit` | `number` | query | No | Maximum number of scripts to return. Default 100; empty is the same as left out. A value below 1 is raised to 1 and a value above 500 is lowered to 500. Write it as plain digits, like 25: no `+`, no leading zeros, no spaces, no fraction (`16.0`), no exponent (`1e3`), no hex. Over raw HTTP any other value is refused with 400. |
 | `sort` | `string` | query | No | Sort key: `lastActivity` (default), `requests`, `errors`, `p95` or `ws_active`. `lastActivity` puts the most recent activity first; each other key sorts descending by the matching metric. Any other value is not refused: it sorts by last activity, like `lastActivity`. |
 
 **HTTP:** `GET /api/v1/exec/monitor/scripts`
@@ -889,7 +889,7 @@ client.exec.logs.clear(options: { confirm: "true"; file?: string; type?: "all" |
 |-----------|------|------|----------|-------------|
 | `file` | `string` | query | No | File query parameter |
 | `type` | `"all" \| "request" \| "access" \| "cron" \| "other"` | query | No | Which logs to clear: `all`, `request`, `access`, `cron` or `other`. Any other value is refused with 400. |
-| `olderThanDays` | `string` | query | No | OlderThanDays query parameter |
+| `olderThanDays` | `string` | query | No | Clear only the logs last written more than this many days ago: a number, 0 or more; a fraction is part of a day (`0.5` is 12 hours). `0` clears the logs last written before now (a file stamped in the future stays). Left out or empty, no age is checked. Write it as plain digits, like 25 or 0.5: no `+`, no extra leading zeros (`007`, `00.5`), no spaces, no `.5` or `5.`, no exponent (`1e3`), no hex. Any other value is refused with 400. |
 | `confirm` | `"true"` | query | Yes | Safety confirmation; must be the literal `true` or the request is rejected with 400. |
 
 **HTTP:** `DELETE /api/v1/exec/logs/clear`
@@ -940,7 +940,7 @@ client.exec.logs.listExecutions(options: { scriptPath: string; status?: "all" | 
 | `status` | `"all" \| "failed"` | query | No | `failed` lists only calls that failed. Default `all`. |
 | `since` | `string` | query | No | ISO 8601 lower bound on `receivedAt`. Optional. |
 | `until` | `string` | query | No | ISO 8601 upper bound on `receivedAt`. Optional. |
-| `limit` | `number` | query | No | Calls per page, 1 to 100. Default 50. |
+| `limit` | `number` | query | No | Calls per page, 1 to 100. Default 50; empty is the same as left out. Write it as plain digits, like 25: no `+`, no leading zeros, no spaces, no fraction (`16.0`), no exponent (`1e3`), no hex. Any other value is refused with 400. |
 | `before` | `string` | query | No | The `next` value of the previous page. |
 
 **HTTP:** `GET /api/v1/exec/logs/executions`
@@ -957,6 +957,7 @@ client.exec.logs.search(data: ExecLogsSearchRequest)
 
 - `query` — Literal text to search for. Send `query` or `regex`; with neither the call is refused with 400 `query or regex is required`.
 - `regex` — Regular expression to search for, at most 64 characters (a longer one is refused with 400 `Invalid regex: pattern exceeds 64 chars`). Shapes that can make matching slow are refused with 400 too: a brace count above 50, nested repetition such as `(a+)+`, quantified alternation such as `(a|b)*`, and more than eight unbounded quantifiers (`*`, `+`, `{n,}`). …
+- `limit` — Most matches to return, with no maximum. … The value is read as a number and rounded down: `5.5` is 5, and a value between 0 and 1 (`0.5`) returns no match. …
 
 **HTTP:** `POST /api/v1/exec/logs/search`
 **CLI:** `hoody exec logs search`
@@ -1113,7 +1114,7 @@ client.exec.schedules.listHistory(options?: { scriptPath?: string; since?: strin
 |-----------|------|------|----------|-------------|
 | `scriptPath` | `string` | query | No | Filter entries to one script. An absolute path must be inside scripts-dir. A relative path is scoped like scripts/read: on a host that names an execId (`-exec-<id>`) or a subdomain, it is read as `<subdomain\|default>/<execId>/<path>` (`<subdomain>/<path>` when there is no execId) unless it already starts with that prefix; a `default.` subdomain counts as none. On any other host it is relative to scripts-dir. A path outside scripts-dir is 400. Optional. |
 | `since` | `string` | query | No | ISO 8601 lower bound on `ts`. Optional. |
-| `limit` | `number` | query | No | Max entries to return. Default 100, hard max 1000. |
+| `limit` | `number` | query | No | Max entries to return. Default 100; empty or `0` is the same as left out. A negative value is raised to 1 and a value above 1000 is lowered to 1000. Write it as plain digits, like 25: no `+`, no leading zeros, no spaces, no fraction (`16.0`), no exponent (`1e3`), no hex. Over raw HTTP any other value is refused with 400. |
 | `includeRotated` | `boolean` | query | No | When true, also scan rotated fires.log.* files (slower). |
 | `cursor` | `string` | query | No | Continuation token from a previous truncated response; resumes the backward scan where it stopped. Optional. |
 
@@ -1624,7 +1625,7 @@ client.exec.sdkTypes.list(options?: { kit?: string; q?: string; limit?: number; 
 |-----------|------|------|----------|-------------|
 | `kit` | `string` | query | No | Kit to list: a client property (`files`, `api`, `exec`, `sqlite`, …), or `client` for the client's own methods (`withComputer`, `login`, …). Any letter case. An unknown kit is a 404 with `details.kits`. |
 | `q` | `string` | query | No | Words, all of which must appear in the method's path, name or summary (any letter case). |
-| `limit` | `number` | query | No | Most methods to return, 1 to 100 (default 20). `total` counts every match. |
+| `limit` | `number` | query | No | Most methods to return, 1 to 100 (default 20). `total` counts every match. Write it as plain digits, like 25: no `+`, no leading zeros, no spaces, no fraction (`16.0`), no exponent (`1e3`), no hex. Any other value is refused with 400. |
 | `raw` | `"true" \| "false" \| "1" \| "0"` | query | No | When true, also return the `.d.ts` text of the files declaring the returned methods (`dts`, at most 256 KB). Needs `kit` or `q`. |
 
 **HTTP:** `GET /api/v1/exec/sdk-types`

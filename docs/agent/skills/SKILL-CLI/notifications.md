@@ -1,4 +1,4 @@
-> _**CLI skill · `notifications` namespace** · ~9,791 tokens · hoody-sdk v1.0.1_
+> _**CLI skill · `notifications` namespace** · ~9,631 tokens · hoody-sdk v1.0.2_
 
 # `notifications` — Trigger and consume desktop notifications inside a computer
 
@@ -28,12 +28,12 @@ Two jobs in one namespace. First and most useful: **remotely inform the human op
 
 ## Capability URL
 
-Kit slug is `n` (the proxy parser also recognizes `notifications` and `notification`, but with 24-character project and computer ids those longer host labels exceed the 63-character DNS label limit): `https://{P}-{C}-n-1.{N}.computers.hoody.com`. The HTTP API lives under `/api/v1/notifications/...`. **The root of that URL is a user-facing web page**: open `https://{P}-{C}-n-1.{N}.computers.hoody.com/?displays=all` in any browser and tap **Enable** under "Alerts on this device": new entries then arrive as real OS alerts on that device even with the page closed (iPhone/iPad: Add to Home Screen first). Under the default allow policy, the kit URL is sufficient. No token goes in it — hand the human that exact URL with `{P}`/`{C}`/`{N}` filled in from `hoody computers get`. When proxy permissions protect a kit, supply the credential required by its authentication group; the browser must supply it too (a password group makes the browser ask for it). → See `SKILL-CLI.md § Proxy URLs` for the slug table and capability-token rules.
+Kit slug is `n`: `https://{P}-{C}-n-1.{N}.computers.hoody.com`. The HTTP API lives under `/api/v1/notifications/...`. **The root of that URL is a user-facing web page**: open `https://{P}-{C}-n-1.{N}.computers.hoody.com/?displays=all` in any browser and tap **Enable** under "Alerts on this device": new entries then arrive as real OS alerts on that device even with the page closed (iPhone/iPad: Add to Home Screen first). Under the default allow policy, the kit URL is sufficient. No token goes in it — hand the human that exact URL with `{P}`/`{C}`/`{N}` filled in from `hoody computers get`. When proxy permissions protect a kit, supply the credential required by its authentication group; the browser must supply it too (a password group makes the browser ask for it). → See `SKILL-CLI.md § Proxy URLs` for the slug table and capability-token rules.
 
 **Reaching a service you host on a computer port** (any port, any namespace):
 
-- `https://{projectId}-{computerId}-http-<port>.{node}.computers.hoody.com` — proxy speaks HTTP to `<port>` on the computer's network address. Bind `0.0.0.0:<port>`, which always works; a loopback-only listener is also reached on default computers.
-- `https://{projectId}-{computerId}-https-<port>.{node}.computers.hoody.com` — proxy speaks HTTPS to `<port>` on the computer's network address (target needs TLS, bound to `0.0.0.0:<port>` too).
+- `https://{projectId}-{computerId}-http-<port>.{server}.computers.hoody.com` — proxy speaks HTTP to `<port>` on the computer's network address. Bind `0.0.0.0:<port>`, which always works; a loopback-only listener is also reached on default computers.
+- `https://{projectId}-{computerId}-https-<port>.{server}.computers.hoody.com` — proxy speaks HTTPS to `<port>` on the computer's network address (target needs TLS, bound to `0.0.0.0:<port>` too).
 
 Edge is always `https://`. No alias, firewall edit, or proxy registration needed; capability-token gates still apply.
 
@@ -69,9 +69,9 @@ Check the enrolled devices with `hoody notifications push subscriptions list`: e
 
 ## Quirks & gotchas
 
-- Kit slug is `n`; use `n-N` in kit URLs. The proxy parser also recognizes `notifications` and `notification`, but with 24-character project and computer ids those longer indexed host labels exceed the 63-character DNS label limit.
+- Kit slug is `n`; use `n-N` in kit URLs.
 - `dismiss.notificationIds` must be a non-empty array; non-integer elements are silently dropped, and only when no integer remains does it return `400 "notificationIds must contain valid integer IDs"` (so `[12,"13"]` dismisses only `12`). `displayId` strips leading `:`.
-- `hoody notifications send` limits: `summary` ≤200 and `body` ≤1000 by default (a deployment can change them with `NOTIFY_SEND_MAX_SUMMARY_LENGTH` / `NOTIFY_SEND_MAX_BODY_LENGTH`), `category` ≤50, `expire_time` 0–300000; `urgency` ∈ `low|normal|critical`; `display` 1–40000 (display 0 and higher numbers are a `400`).
+- `hoody notifications send` limits: `summary` ≤200 and `body` ≤1000 by default, `category` ≤50, `expire_time` 0–300000; `urgency` ∈ `low|normal|critical`; `display` 1–40000 (display 0 and higher numbers are a `400`).
 - `list.display` is one display number, a comma list of them (`2,3`) or `all`; `connect.displays` accepts `all`, `*`, or a comma list of 1–5-digit IDs, each optionally `:`-prefixed (`1000` and `20001` are valid; 6+ digits rejected).
 - `--limit N` caps the total items returned; only a forward start (`--since`, `--after-id`, `--cursor`) walks pages (CLI ceiling 10,000, at most 1000 items per request), and without one a single request returns the newest `min(N, 1000)` entries; forward start points `since`/`after_id`, continuation `cursor` (a `next_cursor` value; not combinable with `since`/`after_id`); `username`/`session` 1–100 ASCII alnum.
 - `username`/`session` are owner filters, with specific displays and with `all`: only history files named for that owner are read (`<username>-<session>-notifications.json`, `<username>-display-<N>-notifications.json`), so the generic `display-<N>`/`user-<N>` history is excluded. A `session` filter also excludes the `<username>-display-<N>` files, which carry no session. The display selection still filters the rows read.
@@ -89,7 +89,7 @@ Check the enrolled devices with `hoody notifications push subscriptions list`: e
 ## Common errors
 
 - Invalid input on `hoody notifications send` (including text the dispatcher's sanitizer rejects) → `400` `error: "Validation Error"` with the reason in `details`. A failed dispatch carries a fixed `code` and one fixed `details` sentence: no display running and none can be started → `503` `error: "Display not available"`, `code: "DISPLAY_NOT_AVAILABLE"`; the display's notification session not up yet → `503` `error: "Display not ready"`, `code: "DISPLAY_NOT_READY"`, with `Retry-After` and `details: "The display's notification session is not available yet. Retry in a few seconds."`; it normally clears within seconds, but where the computer cannot look a display's session up at all (that lookup is switched off or its helper is not installed, and no session address is inherited) every retry gets the same 503; a timeout ("Sending the notification timed out. Retry later.") or any other failure ("The notification service failed to send the notification.") → `500` `error: "Notification dispatch failed"`, `code: "DISPATCH_FAILED"`.
-- WS origin-deny → `403` `Origin not allowed` before the upgrade; close `1008` on message rate limit; `1001` heartbeat timeout. `429` (with `Retry-After`, the whole seconds until the window resets) on any route that reaches the rate limiter: every request counts toward a shared per-IP limit of 60 per 60-second window by default (`RATE_LIMIT_MAX_REQUESTS`, `RATE_LIMIT_WINDOW_MS`), and `send`, `hoody notifications push test` and `hoody notifications icons get` also have separate per-IP limits of their own: 10, 10 and 100 per window by default (`RATE_LIMIT_NOTIFY_MAX` sets both of the first two, each with its own counter; `RATE_LIMIT_ICONS_MAX`). Each window starts at the first request and resets only when it ends. CORS preflights are answered before the limiter.
+- WS origin-deny → `403` `Origin not allowed` before the upgrade; close `1008` on message rate limit; `1001` heartbeat timeout. `429` (with `Retry-After`, the whole seconds until the window resets) on any route that reaches the rate limiter: every request counts toward a shared per-IP limit of 60 per 60-second window by default (the server sets both numbers), and `send`, `hoody notifications push test` and `hoody notifications icons get` also have separate per-IP limits of their own: 10, 10 and 100 per window by default (the server sets them; `send` and `hoody notifications push test` have one setting but each its own counter). Each window starts at the first request and resets only when it ends. CORS preflights are answered before the limiter.
 - `GET /api/v1/notifications/health` returning 200 does not establish that authorised endpoints are reachable.
 
 ## Related namespaces
@@ -98,7 +98,7 @@ Check the enrolled devices with `hoody notifications push subscriptions list`: e
 
 ## Examples
 
-Use the canonical kit slug `n` in URLs; the longer `notifications` and `notification` host labels exceed the 63-character DNS label limit with 24-character project and computer ids. Each step has a copy-pasteable code block in the mode you're reading (curl for HTTP, `hoody` for CLI, TypeScript for SDK). Set `P`, `C`, `N` (project id, computer id, server name) from `hoody computers get` first, and tag your test traffic with a distinctive `category` (the examples use `ci-build`, `maintenance`, `stream-demo` and `burst-demo`) so cleanup can find it.
+Use the kit slug `n` in URLs. Each step has a copy-pasteable code block in the mode you're reading (curl for HTTP, `hoody` for CLI, TypeScript for SDK). Set `P`, `C`, `N` (project id, computer id, server name) from `hoody computers get` first, and tag your test traffic with a distinctive `category` (the examples use `ci-build`, `maintenance`, `stream-demo` and `burst-demo`) so cleanup can find it.
 
 ### 1. Fire a notification on a display + read it back
 

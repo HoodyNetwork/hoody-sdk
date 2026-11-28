@@ -1,4 +1,4 @@
-> _**routing manifest (full INDEX with routing-hints appendix, on-demand)** · ~10,631 tokens · hoody-sdk v1.0.1_
+> _**routing manifest (full INDEX with routing-hints appendix, on-demand)** · ~10,634 tokens · hoody-sdk v1.0.2_
 
 # Hoody — surface index
 
@@ -508,8 +508,8 @@ await box.agent.sessions.turns.run(s.data!.session_id!, { text: 'Refactor src/pa
 - **`agent` namespace → slug `agent` (`-agent-{index}`)** — anything about
   the in-computer AI coding agent over HTTP (sessions, prompting,
   models/providers, MCP tool servers, skills, memory, workflows) routes to
-  `agent`. (The Hoody Agent browser GUI on the same `-agent-1` host is the
-  human-facing surface over this namespace.) Agent Bots (long-lived assistants
+  `agent`. (The Hub, `hoody hub` or hub.hoody.com, is the agent's interface
+  for a person; this namespace is the API beside it.) Agent Bots (long-lived assistants
   you create, message and follow) are `agent.bots.*` too: see the agent
   namespace notes, Bots section.
 

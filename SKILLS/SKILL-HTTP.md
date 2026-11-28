@@ -1,4 +1,4 @@
-> _**HTTP skill (basic)** · ~27,478 tokens · hoody-sdk v1.0.1_
+> _**HTTP skill (basic)** · ~27,433 tokens · hoody-sdk v1.0.2_
 
 # HTTP mode — drive Hoody with curl
 
@@ -8,7 +8,7 @@ Drive Hoody with `curl` or any HTTP client. No SDK or CLI.
 
 Hoody is a remote-first computing platform: every workflow — coding, browsing, scheduling, agent runtimes, file storage, GUI desktops, HTTP services, scripts, databases, displays — runs in account-owned cloud computers reachable by URL, with zero local setup. **Thesis: everything remote, no friction.** A computer is a **full Linux box (systemd + root, just like a VM — not a Docker-style minimal sandbox)** you can spin up, fill, and use from anywhere; ports are auto-published on `https://...computers.hoody.com`; GUIs render to browser tabs; one-shot scripts mount as HTTP endpoints; databases, terminals, file watchers, full XFCE/MATE desktops, and SSH are first-class kits. Standard distro tooling works as expected — `apt install nginx && systemctl enable --now nginx`, `journalctl`, `crontab`, etc. The CLI / SDK / HTTP surfaces are three skins on the same control + computer plane — drive whichever fits your runtime.
 
-**Prefer a GUI?** The **Hoody Agent** browser GUI runs at `https://{P}-{C}-agent-1.{N}.computers.hoody.com` — file browser, code editor, agent sessions, PR review, MCP, memory, image-gen, web search, all in a browser tab. It's the human-facing surface over the same `agent` kit these skills drive programmatically (same `-agent-1` host — the HTTP API lives under its `/api/v1/agent/` path). **Every kit UI is also iframable** (`code`, `files`, `terminal`, `display`, `desktop`, `notes`, `agent`, …; an exec script's response keeps the framing policy it sends) — you can compose a full HTML "operating system" out of kit iframes with no native code. Use whichever surface fits the moment.
+**Prefer a GUI?** The **Hub** is the Hoody Agent's interface: `https://hub.hoody.com` in a browser, `hoody hub` in a terminal where the terminal Hub is available (Linux; an npm install needs Node.js 26 or later), or, with nothing installed, `ssh hoody.com`: sign in from its welcome menu and the Hub opens when the account has a computer (without one, follow the action the welcome screen offers, which ends with **Open the Hub**). It talks to the same `agent` kit these skills drive programmatically (the HTTP API on the computer's `-agent-1` host, under `/api/v1/agent/`). **Every kit UI is also iframable** (`code`, `files`, `terminal`, `display`, `desktop`, `notes`, …; an exec script's response keeps the framing policy it sends) — you can compose a full HTML "operating system" out of kit iframes with no native code. Use whichever surface fits the moment.
 
 **Need a custom API, script-as-service, or multi-step workflow?** Default to `exec`. Drop a `.ts` / `.js` (or shell-out via Bun) into the scripts dir and it auto-mounts as an HTTP endpoint — no framework, no deploy, schema-validated, logged, metric-instrumented, alias-able to a public hostname. Each script is a micro-service (serverless: a fresh VM per request; `// @mode worker` keeps one VM per deployment); **multi-step workflows** (call agent A → check with agent B → trigger action C) are just one script orchestrating the steps. (Not a sandbox for untrusted code — see `exec` namespace.)
 
@@ -78,7 +78,7 @@ Per-namespace recipes in `SKILL-HTTP/<ns>.md`: `agent api browser code cron curl
 
 ## What it is
 
-`https://{projectId}-{computerId}-{kit_slug}-{n}.{node}.computers.hoody.com`
+`https://{projectId}-{computerId}-{kit_slug}-{n}.{server}.computers.hoody.com`
 
 - Proxy terminates TLS on `*.computers.hoody.com`, parses the hostname segments (project, computer, kit, index) and routes to that kit.
 - Hoody API: global `https://api.hoody.com`.
@@ -106,7 +106,6 @@ Each kit URL serves a regular HTML/JS page (or HTTP/WS API). Drop a UI page into
 <iframe src="https://{P}-{C}-display-1.{N}.computers.hoody.com"   ></iframe>  <!-- X11 desktop -->
 <iframe src="https://{P}-{C}-desktop-1.{N}.computers.hoody.com"   ></iframe>  <!-- XFCE/MATE in a tab -->
 <iframe src="https://{P}-{C}-notes-1.{N}.computers.hoody.com"     ></iframe>  <!-- notebooks -->
-<iframe src="https://{P}-{C}-agent-1.{N}.computers.hoody.com"></iframe>  <!-- Hoody Agent GUI -->
 ```
 
 You can compose a **full HTML "operating system" out of Hoody kit iframes** — no native code, no installer, just URLs.
@@ -118,9 +117,9 @@ Most modern collaboration tools accept iframes (or unfurl URLs into rich preview
 | Platform | Embed surface | Outcome |
 |---|---|---|
 | **Slack** | Canvas embed, custom unfurls, Slack apps | Drop a `terminal-1` URL into a channel canvas → live shell that everyone in the channel can see + drive. Pair with a Cline `?extension=…` `code-1` URL for "agent-in-the-channel" support. |
-| **Notion** | `/embed` block (paste URL → Embed) | Wiki page that contains the live editor / agent / file browser as part of the doc. |
+| **Notion** | `/embed` block (paste URL → Embed) | Wiki page that contains the live editor / coding-agent extension / file browser as part of the doc. |
 | **ClickUp** | Embed view in any list / dashboard | Project board with the relevant repo's `files-1` and `code-1` panes alongside tickets. |
-| **Matrix / Element** | `m.html` event, custom widgets | Same as Slack — live terminal / agent in a room. |
+| **Matrix / Element** | `m.html` event, custom widgets | Same as Slack — live terminal / coding-agent extension in a room. |
 | **Microsoft Teams / Zoom** | Apps that accept URL iframes | Shared workbench during calls. |
 | **Discord** | Activity URLs, link previews | Drop the URL; viewers click into the live surface. |
 | **Confluence / Jira** | "Smart Link" / iframe macro | Runbook page with the live tool baked in. |
@@ -128,11 +127,13 @@ Most modern collaboration tools accept iframes (or unfurl URLs into rich preview
 
 The point: **don't make people leave their chat.** When someone hits a bug, drop a `code-N` URL with `?extension=<publisher>.<name>` (focuses Cline / Continue) or a `terminal-N` URL into the thread — others can read, type, kibitz, take over, all without context-switching to a new tab. The computer's filesystem is shared across every embed (same kit URL = same shell), so collaborators land on the *same* state.
 
-> Warning: **Sharing a terminal / shell embed = giving root.** A `terminal`, `code`, `desktop`, `display`, or `agent` URL in a Slack channel, Notion page, or any other chat is effectively a root-shell credential. Anyone who can render the iframe can:
+> Warning: **Sharing a terminal / shell embed = giving root.** A `terminal`, `code`, `desktop` or `display` URL in a Slack channel, Notion page, or any other chat is effectively a root-shell credential. Anyone who can render the iframe can:
 > - read every file the computer can read (env vars, tokens, vault entries, source code, customer data),
 > - run any command (curl exfiltration, `rm -rf`, package installs, network scans, fork-bombs),
 > - leverage the computer's other kit URLs and SDK accessors,
 > - leave persistent footprints (cron jobs, daemons, snapshots, alias creations).
+>
+> The agent's `-agent-1` URL is no embed, but under the default allow policy it is a credential of the same weight: anyone who holds it can call the agent's HTTP API (`/api/v1/agent/`) and have the agent run commands in the computer. Never paste it into a chat or a page.
 >
 > An `<alias>.{N}.computers.hoody.com` does NOT add a security layer — it only hides `computerId`. **Share these URLs only with people you'd trust with `ssh root@…` access.** For broader audiences:
 > - Gate the computer (§ How to gate): an auth group, that group's access to the program, and `default: 'deny'` — so a recipient still has to authenticate.
@@ -143,9 +144,9 @@ The point: **don't make people leave their chat.** When someone hits a bug, drop
 
 ### Tips for embedders
 
-- The proxy sets sane cross-origin headers; iframe loading works out of the box for kits that need it (`files`, `code`, `terminal`, `display`, `desktop`, `notes`, `agent`, `browser` viewer surfaces).
+- The proxy sets sane cross-origin headers; iframe loading works out of the box for kits that need it (`files`, `code`, `terminal`, `display`, `desktop`, `notes`, `browser` viewer surfaces).
 - Capability-token gates apply per iframe — gate the kit URL with Password / Token / JWT / IP / Hoody identity via `* /api/v1/computers/{id}/proxy/permissions*` and the embedded surface inherits the gate (so a public Slack canvas embed can still require auth).
-- Use `POST /api/v1/proxy/aliases` with `{ computer_id, program: '<kit>', alias: 'repo-acme' }` to ship a brandable hostname (`https://repo-acme.{N}.computers.hoody.com`) into the iframe instead of the `{computerId}` URL. `agent` is the exception: an alias to it is accepted but never routes, so embed the agent by its kit URL.
+- Use `POST /api/v1/proxy/aliases` with `{ computer_id, program: '<kit>', alias: 'repo-acme' }` to ship a brandable hostname (`https://repo-acme.{N}.computers.hoody.com`) into the iframe instead of the `{computerId}` URL. `agent` is the exception: an alias to it is accepted but never routes, and the agent has no page to embed: a person uses the Hub, and HTTP callers use the `/api/v1/agent/` prefix on the `-agent-1` kit URL.
 - For `display` / `desktop`: clipboard, file-transfer, audio, and notification features are toggleable via query params (`?clipboard=true&sound=true` …) — see the `display` namespace. They apply on a `display-<N>` URL only: a `desktop-<N>` URL redirects to its display without its query, so open the display URL (or add the params to the URL you are redirected to).
 - For `code`: append `?extension=<publisher>.<name>` to embed a single extension (e.g. Cline) without the IDE chrome — perfect for chat-channel "agent" widgets.
 - Several API kits also serve a browser UI on their kit URL: `cron` (crontab manager) and `watch` at `/`, the `sqlite` studio at `/`, and the `pipe` send / receive / share pages — check a kit's own UI (and its embed views) before building a custom dashboard. `curl` renders no UI, and `http-<port>` shows whatever your app serves.
@@ -260,7 +261,6 @@ For project `65f1...c8a`, computer `65f2...41e`, server `node-example-1`:
 | Proxy logs | `https://65f1...c8a-65f2...41e-logs-1.node-example-1.computers.hoody.com/` |
 | Watch (file-events) | `https://65f1...c8a-65f2...41e-watch-1.node-example-1.computers.hoody.com/api/v1/watch/watchers/...` |
 | Coding agent HTTP API | `https://65f1...c8a-65f2...41e-agent-1.node-example-1.computers.hoody.com/api/v1/agent/...` |
-| Hoody Agent GUI (for humans) | `https://65f1...c8a-65f2...41e-agent-1.node-example-1.computers.hoody.com/` |
 | User HTTP server on `:8080` | `https://65f1...c8a-65f2...41e-http-8080.node-example-1.computers.hoody.com/` |
 
 ### Conventions
@@ -322,7 +322,7 @@ To compose a kit URL by hand, read `project_id`, `id` and `server_name` from `GE
 
 ### Hostname
 
-`ssh root@{projectId}-{computerId}-ssh.{node}.computers.hoody.com` (port `22`).
+`ssh root@{projectId}-{computerId}-ssh.{server}.computers.hoody.com` (port `22`).
 
 Note the `-ssh.` (no instance number, no kit-suffix). The connection ends at a host-side SSH proxy, not at a server inside the computer: the proxy looks up your public key, finds the one computer that key is registered to, and runs the shell, SFTP or SCP session in that computer through the host. No `sshd` runs in the computer. Port forwarding (`ssh -L`, `ssh -R`) is disabled.
 
@@ -338,7 +338,7 @@ SSH login is `root@…` automatically. No sudo prompts, no separate user account
 
 ### IP filtering
 
-The SSH endpoint accepts IPv4 connections only and any IPv4 address may connect; the registered key is the access control. SSH sessions reach the computer through the host-side proxy and the host, not through the computer's network interface, so computer firewall rules (`* /api/v1/computers/{id}/firewall/r*` ingress rules) and in-computer `iptables` / `nftables` rules do not filter them. To cut off a key, replace it with `PUT /api/v1/computers/{id}` (new `ssh_public_key`). For kit URLs, restrict source IPs with `PUT /api/v1/computers/{id}/proxy/permissions/groups/{groupName}/ip`.
+The SSH endpoint accepts IPv4 connections only and any IPv4 address may connect; the registered key is the access control. Computer firewall rules (`* /api/v1/computers/{id}/firewall/r*` ingress rules) and in-computer `iptables` / `nftables` rules do not filter SSH sessions. To cut off a key, replace it with `PUT /api/v1/computers/{id}` (new `ssh_public_key`). For kit URLs, restrict source IPs with `PUT /api/v1/computers/{id}/proxy/permissions/groups/{groupName}/ip`.
 
 ### When SSH vs kit URLs
 
@@ -358,8 +358,8 @@ The SSH endpoint accepts IPv4 connections only and any IPv4 address may connect;
 
 | Slug form | Inner protocol | Edge URL |
 |---|---|---|
-| `http-<port>` | proxy speaks **HTTP** to `<computer-network-ip>:<port>` inside the computer | `https://{projectId}-{computerId}-http-<port>.{node}.computers.hoody.com` |
-| `https-<port>` | proxy speaks **HTTPS** to `<computer-network-ip>:<port>` (target must terminate TLS) | `https://{projectId}-{computerId}-https-<port>.{node}.computers.hoody.com` |
+| `http-<port>` | proxy speaks **HTTP** to `<computer-network-ip>:<port>` inside the computer | `https://{projectId}-{computerId}-http-<port>.{server}.computers.hoody.com` |
+| `https-<port>` | proxy speaks **HTTPS** to `<computer-network-ip>:<port>` (target must terminate TLS) | `https://{projectId}-{computerId}-https-<port>.{server}.computers.hoody.com` |
 
 Edge is always `https://` regardless — TLS terminates at the proxy. The `http-` / `https-` slug only describes what the proxy talks on the inside.
 
@@ -384,7 +384,7 @@ A **proxy alias** is a custom hostname that points at one specific program insid
 
 ### Why use them
 
-- **Hide `computerId`**: shipping `https://my-api.{N}.computers.hoody.com` is fine; shipping `https://65f1...c8a-65f2...41e-http-8080.{node}.computers.hoody.com` leaks the computer identifier (which IS the credential of last resort). Not every program keeps it hidden: a `desktop` alias redirects the browser to the canonical `display` URL, which carries both ids. An alias is not an access rule either, and disabling or expiring it does not close the canonical URL: restrict who may open the program with `* /api/v1/computers/{id}/proxy/permissions*`.
+- **Hide `computerId`**: shipping `https://my-api.{server}.computers.hoody.com` is fine; shipping `https://65f1...c8a-65f2...41e-http-8080.{server}.computers.hoody.com` leaks the computer identifier (which IS the credential of last resort). Not every program keeps it hidden: a `desktop` alias redirects the browser to the canonical `display` URL, which carries both ids. An alias is not an access rule either, and disabling or expiring it does not close the canonical URL: restrict who may open the program with `* /api/v1/computers/{id}/proxy/permissions*`.
 - **Brandable**: short, memorable, copy-pasteable.
 - **Retargetable within its computer**: an update can change the alias's program, port, instance index or landing path while the public URL stays the same. It cannot move the alias to another computer (the update takes no `computer_id`); for a new computer, delete the alias and create it there.
 - **Same gate stack**: layer Password / Token / JWT / IP / Hoody identity via `* /api/v1/computers/{id}/proxy/permissions*` exactly as on the canonical URL.
@@ -435,7 +435,7 @@ Aliases inherit the computer's gate stack — gate the underlying computer (§ H
 ## Common pitfalls
 
 - For kit URL composition use `server_name` (parent physical, always routable). `subserver_name` is the slice display label and is not a routable DNS surface. Show it in UI as `subserver_name ?? server_name`, but never substitute it into a kit URL.
-- **After `POST /api/v1/projects/{id}/computers`, kit URLs may return `502`/`503` for a brief window even once `status === 'running'`** — provisioning continues asynchronously after the API flips status (kits attach, networking warms, dev_kit installers finish). Polling `status === 'running'` is necessary but not sufficient. Practical rule: retry the first kit call on transient 5xx with bounded backoff rather than a fixed sleep.
+- **After `POST /api/v1/projects/{id}/computers`, kit URLs may return `502`/`503` for a brief window even once `status === 'running'`**. Polling `status === 'running'` is necessary but not sufficient. Practical rule: retry the first kit call on transient 5xx with bounded backoff rather than a fixed sleep.
 - `http-<port>` reaches the service immediately after the listener is up — no alias needed unless you want a friendly hostname or want to hide the `computerId`.
 - **Default = open.** Treat any URL you publish (canonical or alias) as a public secret. Production exposure without a gate = leaked URL = full computer access.
 
@@ -549,7 +549,7 @@ A **realm** is a 24-hex-id namespace inside your account that walls off projects
 
 - **Blast-radius cap** — a leaked or buggy token restricted to one realm can affect only that realm's realm-scoped resources; a token allowed in several realms can affect each of them.
 - **Mistake-proof multi-project work** — the token can only see the realm whose subdomain it's invoked from; a computer delete aimed at the wrong id is refused (`403` or `404`) instead of destroying another realm's computer.
-- **Clean separation** — projects, computers, vault entries, snapshots and proxy aliases are realm-scoped. The wallet is not: balances belong to the whole account. A token restricted to realms is refused the wallet's balances and history, invoices and payment methods (`403 REALM_TOKEN_ACCOUNT_MONEY`) but can still spend (transfers, purchases), so restrict its `financial.*` permissions separately. The notification inbox is not either: it is account-wide, so a token restricted to realms is refused it (`403`), even with `resources.read_account`; an unrestricted token needs that permission, and a login session reads it.
+- **Clean separation** — projects, computers, vault entries, snapshots and proxy aliases are realm-scoped. The wallet is not: balances belong to the whole account. A token restricted to realms is refused the wallet's balances and history and invoices (`403 REALM_TOKEN_ACCOUNT_MONEY`) but can still spend (transfers, purchases), so restrict its `financial.*` permissions separately. The notification inbox is not either: it is account-wide, so a token restricted to realms is refused it (`403`), even with `resources.read_account`; an unrestricted token needs that permission, and a login session reads it.
 - **Cheap to spin up** — realms are free; create one per project rather than reusing.
 
 ### Realm-scoped URL
@@ -806,7 +806,7 @@ SERVER_ID="<server id from $API/rentals>"
 curl -X POST "$API/projects/${P}/computers" -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
   -d "$(jq -n --arg server_id "$SERVER_ID" '{server_id:$server_id,hoody_kit:true,dev_kit:true}')"
 ```
-Once the computer is `running`, give the user the clickable URLs of its main kits (each opens its web UI at `/`), built from the response's `project_id` (P), `id` (C) and `server_name` (N): `https://{P}-{C}-terminal-1.{N}.computers.hoody.com/`, then the same host with `n-1` for notifications (the slug is `n`; the proxy parser also recognizes `notifications`, but with 24-character project and computer ids that longer host label exceeds the 63-character DNS label limit, so use `n`), `desktop-1`, `browser-1`, `files-1` and `agent-1`.
+Once the computer is `running`, give the user the clickable URLs of its main kits (each opens its web UI at `/`), built from the response's `project_id` (P), `id` (C) and `server_name` (N): `https://{P}-{C}-terminal-1.{N}.computers.hoody.com/`, then the same host with `n-1` for notifications (the slug is `n`), `desktop-1`, `browser-1` and `files-1`. For the agent, point them to the Hub (`https://hub.hoody.com`), the agent's interface.
 
 ### 7. Lifecycle — start/stop/force-stop/restart/pause/resume; poll `GET $API/computers/${C}` until `status` is `running` (after start, restart or resume), `stopped` (after stop or force-stop) or `paused` (after pause)
 ```bash
@@ -960,7 +960,7 @@ Control-plane list routes: `?page=N&limit=M`. Shared fallback: `page=1`, `limit=
 
 WHATWG `field: value` + blank line. `id:` is per-endpoint: watch and proxy-logs send monotonic ids for resuming (proxy-logs also sends some id-less frames), pipe progress sends none. `:keepalive` interval is per-kit — observed: watch SSE 10s, pipe 15s, proxy-logs 5s — ignore the heartbeat lines. Reconnect mechanism is per-endpoint: `Last-Event-ID` header (proxy-logs — a server restart drops the stream; reconnecting with the saved id answers `event: gap` (`{after, resumedFrom}`) when the retained history no longer reaches it, so treat a `gap` as lost events. An `event: reset` you do receive means discard the saved id and reconnect fresh. It also sends `event: scope-destroyed` when the computer is destroyed, after which the stream closes); `?since_id=` / `?since_timestamp=` (watch — event ids are not contiguous, so a jump in `id` is normal; it sends `event: lag` and ends the stream only when a slow reader's missed events can no longer be replayed). Curl: `--no-buffer -N`.
 
-**WebSocket** — `GET /api/v1/notifications/stream` (`GET /api/v1/notifications/stream`, e.g. `wss://...-n-1.{N}.computers.hoody.com/api/v1/notifications/stream`; kit slug is `n`, so the host segment is `n-{serviceIndex}` (the proxy parser also recognizes `notifications-` and `notification-`, but with 24-character project and computer ids those longer host labels exceed the 63-character DNS label limit, so use `n`)) is a WebSocket when the request carries `Upgrade`, otherwise SSE (which requires `displays`); a heartbeat every 15 s on SSE, and every 30 s by default on a WebSocket.
+**WebSocket** — `GET /api/v1/notifications/stream` (`GET /api/v1/notifications/stream`, e.g. `wss://...-n-1.{N}.computers.hoody.com/api/v1/notifications/stream`; kit slug is `n`, so the host segment is `n-{serviceIndex}`) is a WebSocket when the request carries `Upgrade`, otherwise SSE (which requires `displays`); a heartbeat every 15 s on SSE, and every 30 s by default on a WebSocket.
 
 ## Rate limits
 

@@ -1,4 +1,4 @@
-> _**SDK skill · `api` namespace** · ~62,944 tokens · hoody-sdk v1.0.1_
+> _**SDK skill · `api` namespace** · ~64,607 tokens · hoody-sdk v1.0.2_
 
 # `api` — Platform control plane: identity, projects, computers, billing, vault
 
@@ -25,8 +25,8 @@ Control plane outside computer kits. Owns identity (signup, login, OAuth, 2FA, a
 - Control plane at `https://api.hoody.com`.
 - Bearer token in `Authorization`. Get it from browser sign-in (`auth.device.start` + `auth.device.poll`, see `SKILL-SDK.md` § Login; 1d JWT / 7d refresh), or from `auth.login` when the user chooses a password login. `auth.tokens.create` (long-lived, scopable) is for unattended automation only. Starting and polling a browser sign-in needs no bearer token.
 - 2FA management (`auth.twoFactor.startSetup`, `auth.twoFactor.confirmSetup`, `auth.twoFactor.disable`, `auth.twoFactor.rotateBackupCodes` and the status read) takes a login session JWT, or account-password HTTP Basic auth (which is subject to its own password and 2FA checks); a long-lived `auth.tokens.create` token is refused with 403 there. On top of that, the bodies differ: `auth.twoFactor.startSetup` needs the password; `auth.twoFactor.confirmSetup` needs the OTP code; `auth.twoFactor.verify` needs the code plus the `temp_token` (in the body, or as the `Authorization: Bearer` header); `auth.twoFactor.disable` needs password + OTP **or** backup code; `auth.twoFactor.rotateBackupCodes` needs password + a **6-digit TOTP only** (`^\d{6}$` — a backup code fails schema validation with 422). Login-time `auth.twoFactor.verify` needs no session.
-- Project/computer writes: project owner or matching permission row. Creating a computer is narrower: an admin or the project owner (a permission row alone does not authorize it), and an auth token must also have `permissions.computers.create` set to true.
-- Billing: prerequisites depend on the operation. A hosted crypto invoice (`wallet.payments.createCryptoInvoice`) needs no saved payment method, only a login session (auth tokens are refused 403); server rentals and extensions spend Referral credit first, then the general wallet balance, so fund the general wallet when Referral credit does not cover the charge.
+- Project/computer writes: project owner or matching permission row. Creating a computer is narrower: the project owner only (a permission row alone does not authorize it), and an auth token must also have `permissions.computers.create` set to true.
+- Billing: prerequisites depend on the operation. A hosted crypto invoice (`wallet.payments.createCryptoInvoice`) needs only a login session (auth tokens are refused 403); server rentals and extensions spend Referral credit first, then the general wallet balance, so fund the general wallet when Referral credit does not cover the charge.
 
 ## Capability URL
 
@@ -34,8 +34,8 @@ Control plane outside computer kits. Owns identity (signup, login, OAuth, 2FA, a
 
 **Reaching a service you host on a computer port** (any port, any namespace):
 
-- `https://{projectId}-{computerId}-http-<port>.{node}.computers.hoody.com` — proxy speaks HTTP to `<port>` on the computer's network address. Bind `0.0.0.0:<port>`, which always works; a loopback-only listener is also reached on default computers.
-- `https://{projectId}-{computerId}-https-<port>.{node}.computers.hoody.com` — proxy speaks HTTPS to `<port>` on the computer's network address (target needs TLS, bound to `0.0.0.0:<port>` too).
+- `https://{projectId}-{computerId}-http-<port>.{server}.computers.hoody.com` — proxy speaks HTTP to `<port>` on the computer's network address. Bind `0.0.0.0:<port>`, which always works; a loopback-only listener is also reached on default computers.
+- `https://{projectId}-{computerId}-https-<port>.{server}.computers.hoody.com` — proxy speaks HTTPS to `<port>` on the computer's network address (target needs TLS, bound to `0.0.0.0:<port>` too).
 
 Edge is always `https://`. No alias, firewall edit, or proxy registration needed; capability-token gates still apply.
 
@@ -79,7 +79,7 @@ Existing account: always browser sign-in first; if it fails, stalls or is refuse
 6. `client.api.computers.start` (when the computer is not already running)
 7. `client.api.computers.get`
 
-An owner or administrator lists the computer's proxy aliases by getting it with `include_proxy_domains` set to `true`: `client.api.computers.get(id, { include_proxy_domains: true })` (a boolean). The `proxy_domains` array is only populated when `include_proxy_domains` is true, and it holds the aliases created with `proxy.aliases.create` (each with its `url`), not the built-in kit URLs: for an owner or administrator, a computer with no aliases returns an empty array. A project member receives a reduced view without `proxy_domains`, even when `include_proxy_domains` is true. Build kit URLs from the pattern in § Proxy URLs.
+The computer's owner lists its proxy aliases by getting it with `include_proxy_domains` set to `true`: `client.api.computers.get(id, { include_proxy_domains: true })` (a boolean). The `proxy_domains` array is only populated when `include_proxy_domains` is true, and it holds the aliases created with `proxy.aliases.create` (each with its `url`), not the built-in kit URLs: for the computer's owner, a computer with no aliases returns an empty array. A project member receives a reduced view without `proxy_domains`, even when `include_proxy_domains` is true. Build kit URLs from the pattern in § Proxy URLs.
 
 ### 5. Grant another user access
 
@@ -122,21 +122,19 @@ Project-scope analogues live under `projects.proxy.*`. Project member changes (`
 
 ### 8. Billing: wallet → rent
 
-1. `client.api.wallet.payments.createMethod`
-2. `client.api.wallet.payments.setDefaultMethod`
-3. `client.api.wallet.payments.createCardCheckout` (crypto: `client.api.wallet.payments.createCryptoInvoice`)
-4. `client.api.wallet.payments.getCardIntent` (crypto: `client.api.wallet.payments.getCryptoIntent`)
-5. `client.api.wallet.getBalances`
-6. `client.api.wallet.listTransactions`
-7. `client.api.servers.listMarketplace`
-8. `client.api.servers.rent`
-9. `client.api.servers.list`
-10. `client.api.servers.extend`
-11. `client.api.servers.runCommand`
+1. `client.api.wallet.payments.createCardCheckout` (crypto: `client.api.wallet.payments.createCryptoInvoice`)
+2. `client.api.wallet.payments.getCardIntent` (crypto: `client.api.wallet.payments.getCryptoIntent`)
+3. `client.api.wallet.getBalances`
+4. `client.api.wallet.listTransactions`
+5. `client.api.servers.listMarketplace`
+6. `client.api.servers.rent`
+7. `client.api.servers.list`
+8. `client.api.servers.extend`
+9. `client.api.servers.runCommand`
 
 Rentals and extensions are charged to Referral credit first, then the general balance. Call `client.api.wallet.credits.transfer` only to fund AI usage: it moves money out of that general balance into AI credits, minus a platform fee, so it leaves less for rentals.
 
-With an auth token limited to realms, steps 1, 2, 5 and 6 (payment methods, balances, transactions) are refused with 403 `REALM_TOKEN_ACCOUNT_MONEY`, and so are invoices; the money is the whole account's, not the realm's. Rent directly (steps 7-8 work, a shared server included) and handle `INSUFFICIENT_BALANCE`, whose `data` then carries no `available_cents`.
+With an auth token limited to realms, steps 3 and 4 (balances, transactions) are refused with 403 `REALM_TOKEN_ACCOUNT_MONEY`, and so are invoices; the money is the whole account's, not the realm's. Rent directly (steps 5-6 work, a shared server included) and handle `INSUFFICIENT_BALANCE`, whose `data` then carries no `available_cents`.
 
 Vault, pools (+ pool members + pool invitations), notifications/events/activity inbox are pure CRUD — see the auto-generated Reference for method signatures, services and the corresponding endpoints / commands. ONE exception worth reading before you call it: the notification inbox is NOT uniform CRUD. `inbox.list` needs `resources.read_account` on the token (403 without it — the external_customer, dev_team, finance_team and read_only templates all deny it, and older tokens may lack it too unless their permissions were updated) and refuses a token restricted to realms even with it (403 `This token is restricted to realms and cannot read account-wide data`; a login session reads it), and `inbox.markRead` / `inbox.markAllRead` refuse EVERY auth token regardless of permissions, because acknowledging is how the record of an account event is dismissed. `inbox.getSummary` (unread count and newest position, no bodies) is gated the same way. `inbox.listAnnouncements` needs no auth, but it returns only public system announcements, not the account inbox, so it is not a substitute for `inbox.list`.
 
@@ -176,7 +174,7 @@ Leave `region` out for Automatic: Hoody picks a region that has room. With `regi
 - `computers.start`, `computers.stop`, `computers.restart`, `computers.pause` and `computers.resume` all call `POST /api/v1/computers/{id}/{operation}`: the operation is the last PATH segment, never a body field, and each method fixes it for you. `computers.stop(id, undefined, { force: true })` sends `force-stop`. The optional body field `timeout` (seconds, at most 600): for `stop` and `restart` it is the time the computer gets to shut down cleanly before it is stopped forcibly, so the operation may run up to 420 s longer; for the other operations it caps how long the operation may run on the host.
 - `computers.create` needs a `server_id` in its body, and nothing else in workflow 4 produces one: take it from `servers.list` (a server you rent). A `name` that another computer in the project already uses is refused with 409 `COMPUTER_NAME_IN_USE`, whose `data.computer_id` names that computer when you can read it. `computer_image` is optional (omitted, the default image is used); name a public image from `images.listPublic`, since `images.listMine` lists only images your account owns and is empty on a new account. A bare `debian` resolves to the canonical base image.
 - Snapshots are addressed by `name`, never by alias: `snapshots.restore`, `snapshots.delete` and `snapshots.setAlias` take the `name` that `snapshots.list` returns. `snapshots.create` derives it from `alias`: it keeps only letters, digits, `_` and `-`, drops any leading `-` and `_`, cuts the result to 64 characters, then drops any trailing `-` and `_`. A derived name shorter than 2 characters is refused with 400. An alias containing control or invisible characters is refused with 400 rather than sanitized. With no alias, or one with no usable characters, the name is `snap-YYYYMMDD-HHMMSS` (UTC).
-- `snapshots.create` needs the computer `running` or `stopped` (another status is refused with 400). The snapshot cap depends on the server the computer runs on, and `snapshots.list` returns it as `max_snapshots` (by default 2 on a pooled slice, free or paid, and 1000 on other servers; a server can set its own); one more is refused with 400 `COMPUTER_SNAPSHOT_LIMIT` until you delete one.
+- `snapshots.create` needs the computer `running` or `stopped` (another status is refused with 400). The snapshot cap depends on the server the computer runs on, and `snapshots.list` returns it as `max_snapshots` (by default 2 on a shared server and 1000 on other servers; a server can set its own); one more is refused with 400 `COMPUTER_SNAPSHOT_LIMIT` until you delete one.
 - `projects.create` names the project with `alias` (required, at most 100 characters); there is no `name` field. An alias that one of your projects already uses is refused with 409.
 - Kit URL `<projectId>-<computerId>-<kit>-<n>.<server>.computers.hoody.com` (new terminal sessions use ids 1–9999; the proxy refuses any terminal index above 9999, so a session an older kit version created there cannot be reached through a kit URL): with the default proxy permissions, holding the URL is enough to use the kit. Treat it as a secret, since it also exposes the project and computer ids; restrict it with `computers.proxy.*` groups. A `proxy.aliases.create` alias gives a shorter URL without the ids, but it is not an access rule of its own: the computer's proxy permissions apply to the alias exactly as to the canonical URL (with the default permissions, anyone holding the alias can open the program), and the canonical URL keeps working.
 - `computers.proxy.listServices` lists only the services named in the computer's proxy permission rules or hooks, so a computer with no custom rules returns `services: []`; it is not a list of running kits. `proxy.aliases.create` takes the kit or protocol as `program` (e.g. `'exec'`, `'terminal'`, or `'http'` with `port`).
@@ -186,11 +184,11 @@ Leave `region` out for Automatic: Hoody picks a region that has room. With `regi
 - `storage.incoming.listByComputer(id)` is computer-scoped: its `id` is the receiving computer's id. For every incoming share across the account use `storage.incoming.list`.
 - `auth.email.verify` body has `token` + optional `response_mode`, `code_challenge` (required when `response_mode: 'intent'`) and `client` (analytics source channel) — there is no `email` field. With `response_mode: 'intent'` + PKCE, returns `auth_intent_token`; if 2FA is on, returns `requires_2fa: true` + `temp_token` for `auth.twoFactor.verify`.
 - KVM (`PUT /api/v1/computers/{id}/kvm`, field `kvm` on create/responses) works on dedicated (bare-metal) servers only: a computer on a free-tier server or on a paid subserver is refused with 403, and the computer must be STOPPED to toggle (409 `OPERATION_STATE_CONFLICT` otherwise). Canonical field is `kvm`; `dev_kvm` is an input-only alias (`kvm` wins; both present and disagreeing → 400). Default off.
-- Bot URLs are owner-only: the project owner (or an administrator) manages them, a project member gets `403 BOT_URL_OWNER_ONLY`, and a Bot URL that is not yours is `404 BOT_URL_NOT_FOUND`. An auth token needs the `resources.bot_urls` permission, and on a realm URL (`https://{realmId}.api.hoody.com`) the Bot's `realm` on create or `botUrls.repoint` must be that realm (`BOT_REALM_INVALID` otherwise), and a Bot URL created in another realm answers `404 BOT_URL_NOT_FOUND` there; a `global` Bot is managed from the base host.
+- Bot URLs are owner-only: the project owner manages them, a project member gets `403 BOT_URL_OWNER_ONLY`, and a Bot URL that is not yours is `404 BOT_URL_NOT_FOUND`. An auth token needs the `resources.bot_urls` permission, and on a realm URL (`https://{realmId}.api.hoody.com`) the Bot's `realm` on create or `botUrls.repoint` must be that realm (`BOT_REALM_INVALID` otherwise), and a Bot URL created in another realm answers `404 BOT_URL_NOT_FOUND` there; a `global` Bot is managed from the base host.
 - A Bot gets at most one Bot URL (`409 BOT_URL_EXISTS`: use or re-point the existing one), a Bot URL holds at most 20 live keys (`400 BOT_KEY_LIMIT`), an account creates at most 10 Bot URLs an hour (`429 BOT_LABEL_THROTTLED`), and a server hosts a limited number (`400 SERVER_BOT_URL_LIMIT` with `data.max` and `data.used`; the cap depends on the server and, on a paid subserver, on its plan's `max_bot_urls` (also shown on its subscription), so read it from the error rather than assuming a number). Bot URL writes share one per-caller budget, 30 a minute by default, answered with `429` and `Retry-After`.
 - A Bot URL label is 8 to 48 characters of `a-z`, `0-9` and single hyphens, starting with a letter and ending with a letter or digit, checked exactly as sent (nothing is lowercased or trimmed). Reserved words are refused (`409 BOT_LABEL_RESERVED`), and every label ever created stays taken for ever, even after its Bot URL is deleted (`409 BOT_LABEL_TAKEN`). `botUrls.suggestLabel` returns a free generated label and does not reserve it.
 - A key's secret (`hbk_…`) is returned only by `botUrls.keys.create` and `botUrls.keys.rotate` (as `data.secret`, with ready calls that use it: `curl` lists the models, `curl_chat` sends one chat message, `curl_mcp` lists the MCP tools) and can never be read again; every Bot URL view also has `connect`, the address for each kind of client (`chat_page`, `guide`, `openai_base_url`, `anthropic_base_url`, `mcp_url`) and the `key_header` that carries a key; `get` and `list` show only the key's 12-character `prefix`. `botUrls.keys.rotate` keeps the id and settings and the old secret stops working for callers about 11 seconds after the change is `applied`; `revoke` and `botUrls.keys.revokeAll` are permanent (a revoked key is gone and answers `404 BOT_KEY_NOT_FOUND`; pause a key with `botUrls.keys.update` and `enabled: false` instead). Key names are 1 to 32 characters, unique per Bot URL ignoring case (`409 BOT_KEY_NAME_TAKEN`); `ipv4_allow` takes at most 32 IPv4 addresses or canonical CIDRs, never IPv6 (`400 BOT_IPV4_INVALID`).
-- Every Bot URL write returns `{ data, propagation }`: a change is live for callers only once `propagation.state` is `applied` on `botUrls.get`, then about 11 seconds later. `botUrls.panic` turns the URL off and revokes every key in one step, and work the Bot already started keeps running (stop it in the agent); to reopen, `botUrls.update` with `enabled: true` and mint new keys. `status` is `active`, `disabled`, `detached` or `frozen` (a frozen URL, set by an administrator, cannot be turned on or re-pointed: `409 BOT_URL_FROZEN`); a caller holding a valid key on a URL that is not `active` gets `403 bot_disabled`; a missing, unknown or revoked key gets `401 key_invalid` first (so after `botUrls.panic`, which revokes every key, expect `key_invalid`), and `GET /` and `GET /SKILL.md` keep answering while Bot URL serving is on (when it is switched off, a request to a Bot URL that is found and in a usable state, those two paths included, gets `403 bot_disabled`). A delete answers `{ data: { id, state: 'removed' }, propagation }`: read the propagation state from that response, because `botUrls.get` on the deleted URL is a `404 BOT_URL_NOT_FOUND` from then on, and that 404 does not prove the removal has finished reaching callers. `applied` covers publication only: a newly created or re-pointed Bot URL can take a little longer before its address resolves for callers, so after minting the first key check that `GET /v1/models` with it answers before you hand it out, and retry if the name does not resolve yet.
+- Every Bot URL write returns `{ data, propagation }`: a change is live for callers only once `propagation.state` is `applied` on `botUrls.get`, then about 11 seconds later. `botUrls.panic` turns the URL off and revokes every key in one step, and work the Bot already started keeps running (stop it in the agent); to reopen, `botUrls.update` with `enabled: true` and mint new keys. `status` is `active`, `disabled`, `detached` or `frozen` (a frozen URL cannot be turned on or re-pointed: `409 BOT_URL_FROZEN`); a caller holding a valid key on a URL that is not `active` gets `403 bot_disabled`; a missing, unknown or revoked key gets `401 key_invalid` first (so after `botUrls.panic`, which revokes every key, expect `key_invalid`), and `GET /` and `GET /SKILL.md` keep answering while Bot URL serving is on (when it is switched off, a request to a Bot URL that is found and in a usable state, those two paths included, gets `403 bot_disabled`). A delete answers `{ data: { id, state: 'removed' }, propagation }`: read the propagation state from that response, because `botUrls.get` on the deleted URL is a `404 BOT_URL_NOT_FOUND` from then on, and that 404 does not prove the removal has finished reaching callers. `applied` covers publication only: a newly created or re-pointed Bot URL can take a little longer before its address resolves for callers, so after minting the first key check that `GET /v1/models` with it answers before you hand it out, and retry if the name does not resolve yet.
 - Deleting a computer does not delete its Bot URL: it is detached (label, URL and keys kept, callers refused) until you `botUrls.repoint` it at a Bot in another computer you own; deleting the project or the account removes it. While Bot URLs are unavailable on the platform (switched off, or no usable Bot zone), `botUrls.create`, `botUrls.suggestLabel`, `botUrls.update` that turns a switched-off URL on (`enabled: true`) and `botUrls.repoint` answer `503 BOTS_DISABLED`; while the zone is missing, `url`, `test_curl`, `connect` and the key's `curl`, `curl_chat` and `curl_mcp` are `null`. Reads, settings, delete, keys and panic keep working.
 - Callers of a Bot URL are logged in the computer's proxy logs under `serviceName=bots` once the Bot URL is attached to a computer, a call refused before it is forwarded (an invalid key, say) included (path only, no bodies or keys, with the result code, and the key's id and name once a key matched; a detached URL, or a call refused before its Bot URL is found, leaves no row); read them with `proxyLogs` and find one call by its `X-Request-Id`, which is the row's `traceId`. Logging is best effort: a row can be missing after a platform fault, so a missing row does not prove that no request was made.
 - A paid subserver's region is chosen only at purchase. `region` is optional on `servers.plans.quote` and `servers.subscriptions.buy`; left out, Hoody picks a region that has room. The same `idempotency_key` with another `region`, or with `region` added or removed, is refused with 409 `IDEMPOTENCY_INTENT_MISMATCH`; after any refusal, retry with a new key; if an answer says the result is not known yet (a `500`), retry the unchanged request with the SAME key, never a new one. On `servers.subscriptions.upgrade` and its quote, `region` is accepted only as a check: a value other than the subserver's own is refused with 409 `SUBSCRIPTION_REGION_FIXED`, nothing charged. In `servers.plans.listRegions`, a full region stays listed with `available: false`, and `available` does not count the account's paid subserver limit (the quote does).
@@ -198,7 +196,7 @@ Leave `region` out for Automatic: Hoody picks a region that has room. With `regi
 ## Common errors
 
 - 400 — explicit bad-request checks: an unknown signup `region`, a malformed `filter` (below), a password that fails the complexity rules, and an unsupported or unpriced `rental_days` on `servers.rent`. A login with missing credentials fails request-schema validation instead (422).
-- 400 `filter must be valid JSON` / `filter must be a JSON object` — a list's `filter` query parameter must be a JSON object; malformed JSON, `null`, an array or a scalar is refused (it used to be ignored). On lists that allow only some columns, such as `wallet.listTransactions` and `wallet.invoices.list`, an unknown column or operator is also 400. An empty `filter=` means no filter.
+- 400 `filter must be valid JSON` / `filter must be a JSON object` — a list's `filter` query parameter must be a JSON object; malformed JSON, `null`, an array or a scalar is refused. On lists that allow only some columns, such as `wallet.listTransactions` and `wallet.invoices.list`, an unknown column or operator is also 400. An empty `filter=` means no filter.
 - 401 — Bearer missing/malformed. JWTs require the literal `Bearer ` prefix; `hdy_…` auth tokens are also accepted bare (`Authorization: hdy_…`).
 - 403 — missing permission row or `resources.*` flag.
 - 404 — missing resource OR 403 masked.
@@ -233,23 +231,23 @@ Every `…Response` type here, and `ApiResponse<T>`, is the envelope `{ statusCo
 - `client.api.auth.twoFactor`: confirmSetup, disable, disableTokenGate, enableTokenGate, getStatus, rotateBackupCodes, startSetup, undoEnrollment, verify
 - `client.api.botUrls`: create, delete, get, list, listAll, listIterator, panic, repoint, suggestLabel, update
 - `client.api.computers.proxy`: clearGroupPermissions, clearHooks, createHook, deleteGroup, deleteGroupPermission, deleteHook, deletePermissions, disable, enable, getHook, getPermissions, getService, getSettings, getUsage, listGroups, listHooks, listHooksByService, listServices, moveHook, setDefault, setGroupPermission, setHook, setIpGroup, setJwtGroup, setPasswordGroup, setPermissions, setTokenGroup, updateSettings
-- `client.api.servers`: extend, get, getJob, getReservation, getStats, list, listAll, listCommands, listCommandsAll, listCommandsIterator, listIterator, listMarketplace, listMarketplaceAll, listMarketplaceIterator, listOffers, listRegions, listReservations, rent, reserveOffer, runCommand
+- `client.api.servers`: extend, get, getJob, getReservation, getStats, list, listAll, listCommands, listCommandsAll, listCommandsIterator, listIterator, listMarketplace, listMarketplaceAll, listMarketplaceIterator, listOffers, listRegions, listReservations, rebootForced, rebootGraceful, rent, reserveOffer, runCommand
 - `client.api.auth.tokens`: addRealm, copy, create, delete, get, getCurrent, getPublicProfile, list, listAll, listIterator, listTemplates, removeRealm, update, updatePublicProfile
-- `client.api.wallet.payments`: createCardCheckout, createCryptoInvoice, createMethod, deleteMethod, getAvailability, getCardIntent, getCryptoIntent, getMethod, listCardIntents, listCryptoIntents, listMethods, listMethodsAll, listMethodsIterator, setDefaultMethod, updateMethod
 - `client.api.botUrls.keys`: create, revoke, revokeAll, rotate, update
 - `client.api.auth`: createIdentityClaim, getConfig, login, logoutAll, recoverPassword, refresh, resetPassword, signup, whoami
 - `client.api.computers.env`: delete, list, set, update
 - `client.api.projects.permissions`: add, list, listAll, listIterator, remove, update
 - `client.api.snapshots`: create, delete, list, listAll, listIterator, restore, setAlias
+- `client.api.wallet.payments`: createCardCheckout, createCryptoInvoice, getAvailability, getCardIntent, getCryptoIntent, listCardIntents, listCryptoIntents
 - `client.api.proxy.aliases`: create, delete, disable, enable, get, list, listAll, listIterator, update
 - `client.api.servers.plans`: list, listPublic, listRegions, quote
 - `client.api.storage.incoming`: list, listAll, listByComputer, listIterator, mount, unmount
 - `client.api.auth.device`: deny, login, poll, start, verifyCode
 - `client.api.network`: delete, get, start, stop, update
-- `client.api.servers.subscriptions`: buy, cancel, disableAutoRenew, enableAutoRenew, get, list, pay, quote, upgrade
+- `client.api.servers.subscriptions`: buy, cancel, disableAutoRenew, enableAutoRenew, get, list, listHistory, listPeriods, pay, quote, setBillingTerm, upgrade
 - `client.api.storage.shares`: create, delete, get, list, listAll, listByComputer, listByComputerAll, listByComputerIterator, listIterator, update
 - `client.api.wallet`: claimGithubBonus, getBalances, getGeneralBalance, getGithubBonusStatus, getTransaction, listTransactions, listTransactionsAll, listTransactionsIterator
-- `client.api.auth.email`: cancelChange, confirmChange, sendVerification, startChange, undoChange, verify
+- `client.api.auth.email`: cancelChange, confirmChange, disown, sendVerification, startChange, undoChange, verify
 - `client.api.firewall.egress`: create, delete, disable, enable
 - `client.api.firewall.ingress`: create, delete, disable, enable
 - `client.api.images`: buy, getIcon, getPublic, import, listMine, listMineAll, listMineIterator, listPublic, listPublicAll, listPublicIterator, rate
@@ -263,7 +261,7 @@ Every `…Response` type here, and `ApiResponse<T>`, is the envelope `{ statusCo
 - `client.api.auth.sessions`: list, listAll, listIterator, revoke, revokeOthers
 - `client.api.events`: clear, delete, get, getStats, list, listAll, listIterator, purge
 - `client.api.firewall`: listRules, reset
-- `client.api.inbox`: getSummary, list, listAll, listAnnouncements, listAnnouncementsAll, listAnnouncementsIterator, listIterator, markAllRead, markRead
+- `client.api.inbox`: dismissBar, getSummary, list, listAll, listAnnouncements, listAnnouncementsAll, listAnnouncementsIterator, listIterator, markAllRead, markBarSeen, markRead
 - `client.api.ip`: get, lookup
 - `client.api.meta`: getPublicKey
 - `client.api.pools`: create, delete, get, list, listAll, listIterator, update
@@ -310,8 +308,9 @@ client.api.computers.copy(id: string, data: ApiComputersCopyRequest)
 |-----------|------|------|----------|-------------|
 | `id` | `string` | path | Yes | Unique identifier of the source computer to copy |
 
-**Body:** `{ target_project_id*: string, target_server_id: string, name: string, ssh_public_key: string|null, source_snapshot: string, copy_firewall_rules: bool=false, copy_network_rules: bool=false, kvm: bool, dev_kvm: bool }`
+**Body:** `{ target_project_id*: string, target_server_id: string, name: string, ssh_public_key: string|null, source_snapshot: string, source_snapshot_created_at: string, copy_firewall_rules: bool=false, copy_network_rules: bool=false, kvm: bool, dev_kvm: bool }`
 
+- `target_server_id` — … It must be on the same physical machine as the source: its own server, or another server of that machine. A server on another machine you may otherwise place on is answered 400 (`data.field`: `target_server_id`) and nothing is created.
 - `ssh_public_key` — SSH public key for the copied computer (must be unique, not inherited from source)
 - `kvm` — Grant the COPY /dev/kvm passthrough (run full VMs). The copy NEVER inherits the source's KVM grant, so this decides KVM for the copy independently, on the TARGET server. Available on rented / dedicated (bare-metal) targets ONLY (never free tier); rejected (403) otherwise. Defaults to false.
 - `dev_kvm` — Accepted alias of `kvm` on input (`kvm` wins if both are sent and they must agree).
@@ -650,15 +649,7 @@ client.api.computers.update(id: string, data: ApiComputersUpdateRequest, options
 | `id` | `string` | path | Yes | Unique identifier of the computer to update |
 | `ifMatch` | `string` | header `if-match` | No | Save only over the settings you read: the ETag from an earlier GET or PUT of this computer. If its editable settings now differ from the ones that tag names, the answer is 412 PRECONDITION_FAILED and nothing is saved. Without it the update is unconditional. |
 
-**Body:** `{ name: string, color: string, ai: bool, autostart: bool, ramdisk_scope: "computer" | "project", ramdisk: bool, environment_vars: { [key: string]: string }, ssh_public_key: string|null, comment: string|null, realm_ids: string[] }`
-
-- `name` — Human-readable name for the computer - must be unique within the project
-- `ramdisk_scope` — Sharing scope for /ramdisk. `computer` mounts only private storage. `project` is temporarily unavailable and is refused with 400; `/ramdisk` stays private to each computer.
-- `ramdisk` — … Backed by a shared per-server memory pool (512 MiB by default, never more than 50% of the server memory) shared with your other computers on that server. Data survives computer restarts but is LOST on a host reboot, which is why it suits secrets and scratch data that must not persist to disk. …
-- `environment_vars` — The computer's whole set of environment variables. … Keys must match `^[a-zA-Z_][a-zA-Z0-9_]*$` and be at most 128 characters long.
-- `ssh_public_key` — SSH public key for direct SSH access to this computer. … An empty or whitespace-only string is rejected with 400 (send null to remove). Requires a token with the ssh-keys resource permission to set or replace; removal needs only computer update permission.
-- `comment` — Optional comment for the computer (max 16000 characters). Set to null to clear existing comment.
-- `realm_ids` — Update realm membership for this computer. Computers can have different realm membership than their parent project. A signed-in session (JWT) or an auth token without realm restrictions can modify realm_ids; realm-restricted tokens cannot change realm membership.
+**Body:** `{ name: string, color: string, ai: bool, autostart: bool, ramdisk_scope: "computer" | "project", ramdisk: bool, environment_vars: { [key: string]: string }, ssh_public_key: string|null, comment: string|null, realm_ids: string[], add_realm_ids: string[], remove_realm_ids: string[], expected_realm_ids: string[] }`
 
 **HTTP:** `PUT /api/v1/computers/{id}`
 **CLI:** `hoody computers update <id>`
@@ -1218,8 +1209,9 @@ client.api.computers.proxy.setGroupPermission(id: string, groupName: string, dat
 | Parameter | Type | In | Required | Description |
 |-----------|------|------|----------|-------------|
 | `id` | `string` | path | Yes |  |
+| `groupName` | `string` | path | Yes | A group of this computer's document or of its project. On a realm host only this document's groups and the names it already references are accepted (404 Group not found otherwise); add a new reference to a project group from the base domain. |
 
-**Body:** `{ program*: string, access*: bool | number | number[] | string | "*" }`
+**Body:** `{ program*: string, access*: bool | int | int[] | string | "*" }`
 
 - `program` — Program name to set access rule for (e.g., http, terminal, ssh, files, exec, services, notifications). Use "*" for all programs; it takes a boolean access only. Use the canonical program name: a short alias such as t or f is refused with 422 naming the canonical name.
 - `access` — Access control rule defining WHICH instances/ports are ALLOWED for this program. … For `http` and `https`, name the ports: a bare true, false or "*" is refused with 422, and one cell may open at most 16384 ports. …
@@ -1257,6 +1249,8 @@ client.api.computers.proxy.setIpGroup(id: string, groupName: string, data: ApiCo
 | `id` | `string` | path | Yes |  |
 
 **Body:** `{ range*: string }`
+
+- `range` — IPv4 CIDR range specifying allowed IP addresses. Format: "IP/mask" where mask is 0-32 and each octet is 0-255 written without leading zeros ("010.0.0.0/8" is refused). Examples: "192.168.1.0/24" (subnet), "10.0.0.0/8" (class A), "203.0.113.5/32" (single IP).
 
 **HTTP:** `PUT /api/v1/computers/{id}/proxy/permissions/groups/{groupName}/ip`
 **CLI:** `hoody --computer <computer> computers proxy groups ip set <group-name> --range <range> --if-match <if-match>`
@@ -1312,7 +1306,7 @@ client.api.computers.proxy.setPermissions(id: string, data: ApiComputersProxySet
 |-----------|------|------|----------|-------------|
 | `id` | `string` | path | Yes |  |
 
-**Body:** `{ project*: string, computer*: string, groups*: { [key: string]: { type*: "jwt" | "password" | "ip" | "token" | "hoody-identity", secret: string, algorithm: "HS256" | "RS256" | "ES256" | "sha256", sources: string[], claims: object, username: string, password: string, salt: string, range: string, header: string, cookie: string, param: string, value: string, audience: string, allow_types: "user"[], users: string[], max_age_seconds: int, expose_type: bool, header_authoritative: bool } }, permissions*: { [key: string]: { [key: string]: bool | number | number[] | string | "*" } }, default: "allow" | "deny" | "inherit", enable_proxy: bool, hooks: { [key: string]: { id*: string, applies_to: object, match*: object, script*: object, timeout: int }[] } }`
+**Body:** `{ project*: string, computer*: string, groups*: { [key: string]: { type*: "jwt" | "password" | "ip" | "token" | "hoody-identity", secret: string, algorithm: "HS256" | "RS256" | "ES256" | "sha256", sources: string[], claims: object, username: string, password: string, salt: string, range: string, header: string, cookie: string, param: string, value: string, audience: string, allow_types: "user"[], users: string[], max_age_seconds: int, expose_type: bool, header_authoritative: bool } }, permissions*: { [key: string]: { [key: string]: bool | int | int[] | string | "*" } }, default: "allow" | "deny" | "inherit", enable_proxy: bool, hooks: { [key: string]: { id*: string, applies_to: object, match*: object, script*: object, timeout: int }[] } }`
 
 - `computer` — Computer ID (must match path :id)
 - `hooks` — Per-service proxy hooks. Keys are service names; values are first-match-wins arrays of { id, match, script, timeout?, applies_to? } rules. Max 8 per service, 32 per computer in total. Reserved services (such as logs, egress and cdp) are rejected.
@@ -1358,7 +1352,7 @@ client.api.computers.proxy.updateSettings(id: string, data: ApiComputersProxyUpd
 
 ---
 
-### `client.api.servers` (20) — Server rental marketplace, rentals, and remote commands
+### `client.api.servers` (22) — Server rental marketplace, rentals, and remote commands
 
 #### `extend` — Extend rental
 
@@ -1585,6 +1579,36 @@ client.api.servers.listReservations(options?: { limit?: number; offset?: number 
 
 ---
 
+#### `rebootForced` — Reboot server (forced)
+
+```typescript
+client.api.servers.rebootForced(serverId: string)
+```
+
+| Parameter | Type | In | Required | Description |
+|-----------|------|------|----------|-------------|
+| `serverId` | `string` | path | Yes | Server ID to reboot |
+
+**HTTP:** `POST /api/v1/servers/{serverId}/reboot/forced`
+**CLI:** `hoody servers reboot <server-id> --force`
+
+---
+
+#### `rebootGraceful` — Reboot server (graceful)
+
+```typescript
+client.api.servers.rebootGraceful(serverId: string)
+```
+
+| Parameter | Type | In | Required | Description |
+|-----------|------|------|----------|-------------|
+| `serverId` | `string` | path | Yes | Server ID to reboot |
+
+**HTTP:** `POST /api/v1/servers/{serverId}/reboot/graceful`
+**CLI:** `hoody servers reboot <server-id>`
+
+---
+
 #### `rent` — Rent server
 
 ```typescript
@@ -1633,7 +1657,7 @@ client.api.servers.runCommand(serverId: string, data: ApiServersRunCommandReques
 
 - `command_id` — Command ID to execute (one of command_id or command_slug required)
 - `command_slug` — Command slug to execute (one of command_id or command_slug required)
-- `timeout` — Command timeout in seconds (cannot exceed command max_timeout)
+- `timeout` — Command timeout in seconds (cannot exceed command max_timeout). A waited command longer than 90 seconds also needs a longer client timeout.
 
 **HTTP:** `POST /api/v1/servers/{serverId}/execute-command`
 **CLI:** `hoody servers commands run <server-id>`
@@ -1660,7 +1684,7 @@ client.api.auth.tokens.addRealm(id: string, data: ApiAuthTokensAddRealmRequest)
 
 **Body:** `{ realm_id*: string, otp_code: string }`
 
-- `otp_code` — TOTP code (6 digits) or backup code (10 alphanumeric). Required for a signed-in session (JWT) caller when the account has 2FA enabled and its token gate is on. Create, copy and add-realm need an unused code; remove-realm does not consume one.
+- `otp_code` — TOTP code (6 digits) or backup code (10 alphanumeric). Required for a signed-in session (JWT) caller when the account has 2FA enabled and its token gate is on. Create, copy and add-realm need an unused code. Remove-realm leaves a TOTP code reusable but consumes a backup code.
 
 **HTTP:** `POST /api/v1/auth/tokens/{id}/add-realm`
 **CLI:** `hoody auth tokens realms add <id> <realm-id>`
@@ -1676,7 +1700,7 @@ client.api.auth.tokens.copy(id: string, data: ApiAuthTokensCopyRequest)
 **Body:** `{ alias: string, expires_at: string|null | "today" | "tomorrow" | number, otp_code: string }`
 
 - `expires_at` — Optional expiration override for the copied token. If omitted, the source expiration is copied when it is still in the future; a source that has expired is refused until you pass expires_at (null for a non-expiring copy). …
-- `otp_code` — TOTP code (6 digits) or backup code (10 alphanumeric). Required for a signed-in session (JWT) caller when the account has 2FA enabled and its token gate is on. Create, copy and add-realm need an unused code; remove-realm does not consume one.
+- `otp_code` — TOTP code (6 digits) or backup code (10 alphanumeric). Required for a signed-in session (JWT) caller when the account has 2FA enabled and its token gate is on. Create, copy and add-realm need an unused code. Remove-realm leaves a TOTP code reusable but consumes a backup code.
 
 **HTTP:** `POST /api/v1/auth/tokens/{id}/copy`
 **CLI:** `hoody auth tokens copy <token>`
@@ -1691,12 +1715,12 @@ client.api.auth.tokens.create(data: ApiAuthTokensCreateRequest)
 
 **Body:** `{ alias: string, public_key: string|null, public_storage: object|null, ip_whitelist: string[] | string, permission_template: "full_access" | "external_customer" | "dev_team" | "finance_team" | "read_only"|null, permissions: { computers: object, projects: object, financial: object, resources: object }, realm_ids: string[], allow_no_realm: bool, vault_access: bool, event_access: bool, deny_reauthorization: bool, expires_at: string | "today" | "tomorrow" | number, otp_code: string }`
 
-- `public_storage` — Public JSON object attached to the token public_key (at most 64 KB serialized), or null to clear it.
+- `public_storage` — Public JSON object attached to the token public_key (at most 64 KB serialized; for an account without a server it can grow to at most 4 KiB until the account has a server), or null to clear it.
 - `ip_whitelist` — IP whitelist for this token. … At most 1000 entries, and at most 65536 characters as a string; larger values are refused with IP_WHITELIST_TOO_LARGE.
 - `realm_ids` — List of realm IDs this token is restricted to: at most 500 for a token created from the account, and at most 100 for a token created by another auth token. …
-- `allow_no_realm` — Whether this token can be used without a realm scope (e.g. on base domain). … A token limited to realms (this false, or any realm_ids) cannot read account money data: wallet balances, transactions, invoices and payment methods are refused (403); it can still spend, without seeing balances.
+- `allow_no_realm` — Whether this token can be used without a realm scope (e.g. on base domain). … A token limited to realms (this false, or any realm_ids) cannot read account money data: wallet balances, transactions and invoices are refused (403); it can still spend, without seeing balances.
 - `deny_reauthorization` — … When true, the token gets no `resources.create_tokens` or `resources.vault` permission, `vault_access` is forced to false, and the token must expire (no permanent token), so it can never create child tokens or reach the vault. Rejected (400) if combined with an explicit `create_tokens`/`resources.vault`/`vault_access` grant. …
-- `otp_code` — TOTP code (6 digits) or backup code (10 alphanumeric). Required for a signed-in session (JWT) caller when the account has 2FA enabled and its token gate is on. Create, copy and add-realm need an unused code; remove-realm does not consume one.
+- `otp_code` — TOTP code (6 digits) or backup code (10 alphanumeric). Required for a signed-in session (JWT) caller when the account has 2FA enabled and its token gate is on. Create, copy and add-realm need an unused code. Remove-realm leaves a TOTP code reusable but consumes a backup code.
 
 **HTTP:** `POST /api/v1/auth/tokens`
 **CLI:** `hoody auth tokens create`
@@ -1807,7 +1831,7 @@ client.api.auth.tokens.removeRealm(id: string, data: ApiAuthTokensRemoveRealmReq
 
 **Body:** `{ realm_id*: string, otp_code: string }`
 
-- `otp_code` — TOTP code (6 digits) or backup code (10 alphanumeric). Required for a signed-in session (JWT) caller when the account has 2FA enabled and its token gate is on. Create, copy and add-realm need an unused code; remove-realm does not consume one.
+- `otp_code` — TOTP code (6 digits) or backup code (10 alphanumeric). Required for a signed-in session (JWT) caller when the account has 2FA enabled and its token gate is on. Create, copy and add-realm need an unused code. Remove-realm leaves a TOTP code reusable but consumes a backup code.
 
 **HTTP:** `POST /api/v1/auth/tokens/{id}/remove-realm`
 **CLI:** `hoody auth tokens realms remove <id> <realm-id>`
@@ -1826,7 +1850,7 @@ client.api.auth.tokens.update(id: string, data: ApiAuthTokensUpdateRequest)
 
 **Body:** `{ alias: string, public_key: string|null, public_storage: object|null, ip_whitelist: string[] | string, permissions: { computers: object, projects: object, financial: object, resources: object }, realm_ids: string[], allow_no_realm: bool, vault_access: bool, event_access: bool, expires_at: string|null | "today" | "tomorrow" | number, is_enabled: bool, otp_code: string }`
 
-- `public_storage` — Public JSON object attached to the token public_key (at most 64 KB serialized), or null to clear it.
+- `public_storage` — Public JSON object attached to the token public_key (at most 64 KB serialized; for an account without a server it can grow to at most 4 KiB until the account has a server), or null to clear it.
 - `ip_whitelist` — IP whitelist for this token. Accepts an array of IPv4 addresses/CIDR ranges, a comma-separated string, or "*" wildcard. Leave it out to keep the current whitelist. At most 1000 entries, and at most 65536 characters as a string; larger values are refused with IP_WHITELIST_TOO_LARGE.
 - `realm_ids` — List of realm IDs this token is restricted to: at most 500, or 100 for a token created by another auth token (also when the account updates it). An empty list means every realm, so a token that has realms cannot be set to an empty list (409 LAST_REALM_REMOVAL).
 - `otp_code` — TOTP code (6 digits) or backup code (10 alphanumeric). For a signed-in session (JWT) caller with 2FA enabled and the token gate on, an unused code is required when the update changes permissions, realm_ids, expires_at, is_enabled, ip_whitelist, allow_no_realm, vault_access or event_access. …
@@ -1844,200 +1868,10 @@ client.api.auth.tokens.updatePublicProfile(data: ApiAuthTokensUpdatePublicProfil
 
 **Body:** `{ public_key: string|null, public_storage: object|null } (at least one of: public_key | public_storage required)`
 
-- `public_storage` — Public JSON object attached to the token public_key (at most 64 KB serialized), or null to clear it.
+- `public_storage` — Public JSON object attached to the token public_key (at most 64 KB serialized; for an account without a server it can grow to at most 4 KiB until the account has a server), or null to clear it.
 
 **HTTP:** `PUT /api/v1/auth/tokens/me/public-profile`
 **CLI:** `hoody auth tokens publicprofiles update`
-
----
-
-### `client.api.wallet.payments` (15) — Adding funds
-
-#### `createCardCheckout` — Start a card payment (card checkout)
-
-```typescript
-client.api.wallet.payments.createCardCheckout(data: ApiWalletPaymentsCreateCardCheckoutRequest)
-```
-
-**Body:** `{ amount*: string, idempotency_key: string }`
-
-- `idempotency_key` — Optional caller idempotency key (must contain a non-whitespace character); a repeat with the same amount and payment method returns the original intent, a different amount or payment method is refused with 409, and a repeat while the first call is still being set up is 409 too (retry); a creation that failed releases the key, so a retry with it starts again
-
-**HTTP:** `POST /api/v1/wallet/payments/card/checkout`
-**CLI:** `hoody wallet payments card checkout create --amount <amount>`
-
----
-
-#### `createCryptoInvoice` — Start a crypto payment (hosted invoice)
-
-```typescript
-client.api.wallet.payments.createCryptoInvoice(data: ApiWalletPaymentsCreateCryptoInvoiceRequest)
-```
-
-**Body:** `{ amount*: string, idempotency_key: string }`
-
-- `idempotency_key` — Optional caller idempotency key (must contain a non-whitespace character); a repeat with the same amount and payment method returns the original intent, a different amount or payment method is refused with 409, and a repeat while the first call is still being set up is 409 too (retry); a creation that failed releases the key, so a retry with it starts again
-
-**HTTP:** `POST /api/v1/wallet/payments/crypto/invoice`
-**CLI:** `hoody wallet payments crypto invoices create --amount <amount>`
-
----
-
-#### `createMethod` — Add a new payment method
-
-```typescript
-client.api.wallet.payments.createMethod(data: ApiWalletPaymentsCreateMethodRequest)
-```
-
-**Body:** `{ type*: "credit_card" | "crypto", name*: string, details: object, is_default: bool }`
-
-- `name` — Display name, at most 100 characters.
-- `details` — Provider references and masked fragments only (never a full card number or CVV). At most 4096 bytes as JSON.
-
-**HTTP:** `POST /api/v1/wallet/payment-methods/`
-**CLI:** `hoody wallet payments methods create --type <type> --name <name>`
-
----
-
-#### `deleteMethod` — Delete a payment method
-
-```typescript
-client.api.wallet.payments.deleteMethod(id: string)
-```
-
-**HTTP:** `DELETE /api/v1/wallet/payment-methods/{id}`
-**CLI:** `hoody wallet payments methods delete <id>`
-
----
-
-#### `getAvailability` — Get top-up payment availability (providers, bounds, AI transfer fee)
-
-```typescript
-client.api.wallet.payments.getAvailability()
-```
-
-**HTTP:** `GET /api/v1/wallet/payment-availability`
-**CLI:** `hoody wallet payments availability get`
-
----
-
-#### `getCardIntent` — Get a card payment intent
-
-```typescript
-client.api.wallet.payments.getCardIntent(id: string)
-```
-
-**HTTP:** `GET /api/v1/wallet/payments/card/intents/{id}`
-**CLI:** `hoody wallet payments card intents get <id>`
-
----
-
-#### `getCryptoIntent` — Get a crypto payment intent
-
-```typescript
-client.api.wallet.payments.getCryptoIntent(id: string)
-```
-
-**HTTP:** `GET /api/v1/wallet/payments/crypto/intents/{id}`
-**CLI:** `hoody wallet payments crypto intents get <id>`
-
----
-
-#### `getMethod` — Get payment method by ID
-
-```typescript
-client.api.wallet.payments.getMethod(id: string)
-```
-
-**HTTP:** `GET /api/v1/wallet/payment-methods/{id}`
-**CLI:** `hoody wallet payments methods get <id>`
-
----
-
-#### `listCardIntents` — List card payment intents
-
-```typescript
-client.api.wallet.payments.listCardIntents(options?: { limit?: number; offset?: number })
-```
-
-**HTTP:** `GET /api/v1/wallet/payments/card/intents`
-**CLI:** `hoody wallet payments card intents list`
-
----
-
-#### `listCryptoIntents` — List crypto payment intents
-
-```typescript
-client.api.wallet.payments.listCryptoIntents(options?: { limit?: number; offset?: number })
-```
-
-**HTTP:** `GET /api/v1/wallet/payments/crypto/intents`
-**CLI:** `hoody wallet payments crypto intents list`
-
----
-
-#### `listMethods` — Get all payment methods
-
-```typescript
-client.api.wallet.payments.listMethods(options?: { page?: number; limit?: number })
-```
-
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `page` | `number` | query | No | Page number, starting from 1. |
-| `limit` | `number` | query | No | Results per page. |
-
-**HTTP:** `GET /api/v1/wallet/payment-methods/`
-**CLI:** `hoody wallet payments methods list`
-
----
-
-#### `listMethodsAll` — Get all payment methods (collect all pages)
-
-```typescript
-client.api.wallet.payments.listMethodsAll(/* the arguments of listMethods */)
-```
-
-**Returns:** `Promise<Item<ApiWalletPaymentsListMethodsResponse>[]>` — every item of `data`, pages collected from the page you pass, the first by default (`listMethods()` fetches one page). Each item is `{ id*: string, user_id: string, type: string, name: string, status: string, details: object, is_default: bool, created_at: string, updated_at: string }`. `listMethodsIterator()` streams the same items instead of collecting them.  |  **HTTP:** `GET /api/v1/wallet/payment-methods/`
-**CLI:** `hoody wallet payments methods list`
-
----
-
-#### `listMethodsIterator` — Get all payment methods (async iterator)
-
-```typescript
-client.api.wallet.payments.listMethodsIterator(/* the arguments of listMethods */)
-```
-
-**Returns:** `AsyncGenerator<Item<ApiWalletPaymentsListMethodsResponse>, void, unknown>` — one item of `data` per step, the next page fetched on demand from the page you pass, the first by default (`listMethods()` fetches one page). Each item is `{ id*: string, user_id: string, type: string, name: string, status: string, details: object, is_default: bool, created_at: string, updated_at: string }`.  |  **HTTP:** `GET /api/v1/wallet/payment-methods/`
-**CLI:** `hoody wallet payments methods list`
-
----
-
-#### `setDefaultMethod` — Set a payment method as default
-
-```typescript
-client.api.wallet.payments.setDefaultMethod(id: string)
-```
-
-**HTTP:** `PUT /api/v1/wallet/payment-methods/{id}/default`
-**CLI:** `hoody wallet payments methods default set <id>`
-
----
-
-#### `updateMethod` — Update a payment method
-
-```typescript
-client.api.wallet.payments.updateMethod(id: string, data: ApiWalletPaymentsUpdateMethodRequest)
-```
-
-**Body:** `{ name: string, details: object, status: "active" | "inactive", is_default: bool }`
-
-- `name` — Display name, at most 100 characters.
-- `details` — Provider references and masked fragments only (never a full card number or CVV). At most 4096 bytes as JSON.
-
-**HTTP:** `PUT /api/v1/wallet/payment-methods/{id}`
-**CLI:** `hoody wallet payments methods update <id>`
 
 ---
 
@@ -2406,12 +2240,6 @@ client.api.projects.permissions.update(id: string, permissionId: string, data: A
 
 ### `client.api.snapshots` (7) — Computer snapshots
 
-**Shared parameters of `client.api.snapshots`:**
-
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `name` | `string` | path | Yes | The snapshot's canonical name as returned by the list endpoint. For a snapshot created with an alias this is the sanitized alias (letters, digits, underscore, hyphen; leading and trailing hyphens and underscores stripped; at most 64 characters); without an alias (or when sanitization leaves nothing), a timestamped snap-YYYYMMDD-HHMMSS. |
-
 #### `create` — Create computer snapshot
 
 ```typescript
@@ -2422,9 +2250,9 @@ client.api.snapshots.create(id: string, data: ApiSnapshotsCreateRequest)
 |-----------|------|------|----------|-------------|
 | `id` | `string` | path | Yes | Unique identifier of the computer to create snapshot for |
 
-**Body:** `{ alias: string, expiry: int }`
+**Body:** `{ alias: string|null, expiry: int }`
 
-- `alias` — … It is kept as the alias and also becomes the snapshot name after sanitizing (letters, digits, underscore and hyphen kept; leading and trailing hyphens and underscores stripped; at most 64 characters). If sanitizing leaves exactly one character, the request is refused with 400; if it leaves nothing, a timestamped name is used. An alias with control or invisible characters is refused with 400.
+- `alias` — … Leading and trailing whitespace is trimmed and the alias is stored in Unicode NFC form; an alias of whitespace only is refused with 400. … It is kept as the alias and also becomes the snapshot name after sanitizing (letters, digits, underscore and hyphen kept; leading and trailing hyphens and underscores stripped; at most 64 characters). If sanitizing leaves exactly one character, the request is refused with 400; if it leaves nothing, a timestamped name is used. An alias with control or invisible characters, mixed look-alike scripts or a reserved name is refused with 400.
 - `expiry` — Expiry in days (1–3650). Values outside this range are rejected before the snapshot is created.
 
 **HTTP:** `POST /api/v1/computers/{id}/snapshots`
@@ -2441,6 +2269,7 @@ client.api.snapshots.delete(id: string, name: string)
 | Parameter | Type | In | Required | Description |
 |-----------|------|------|----------|-------------|
 | `id` | `string` | path | Yes | Unique identifier of the computer |
+| `name` | `string` | path | Yes | The snapshot's canonical name as returned by the list endpoint. For a snapshot created with an alias this is the sanitized alias (letters, digits, underscore, hyphen; leading and trailing hyphens and underscores stripped; at most 64 characters); without an alias (or when sanitization leaves nothing), a timestamped snap-YYYYMMDD-HHMMSS. At most 64 characters: letters, digits, "_" and "-", not starting with "-". |
 
 **HTTP:** `DELETE /api/v1/computers/{id}/snapshots/{name}`
 **CLI:** `hoody --computer <computer> snapshots delete <name>`
@@ -2487,12 +2316,15 @@ client.api.snapshots.listIterator(/* the arguments of list */)
 #### `restore` — Restore computer from snapshot
 
 ```typescript
-client.api.snapshots.restore(id: string, name: string)
+client.api.snapshots.restore(id: string, name: string, options?: { expected_created_at?: string; request_id?: string })
 ```
 
 | Parameter | Type | In | Required | Description |
 |-----------|------|------|----------|-------------|
+| `expected_created_at` | `string` | query | No | Act only on the snapshot you chose: its `created_at` as the snapshot list returned it (URL-encode it). A name can be reused after a delete; when the snapshot now holding this name was created at another time, the answer is 412 SNAPSHOT_REPLACED and nothing is done. Without it the snapshot is taken by name alone. |
+| `request_id` | `string` | query | No | Your own id for this restore (8 to 64 letters, digits, `_` or `-`; a UUID works). It is stored with the restore receipt when the server confirms the restore, so after a lost answer a computer read tells you whether the last restore recorded is this one (`last_restore_request_id`). Not checked for uniqueness. Without it the receipt carries none. |
 | `id` | `string` | path | Yes | Unique identifier of the computer to restore |
+| `name` | `string` | path | Yes | The snapshot's canonical name as returned by the list endpoint. For a snapshot created with an alias this is the sanitized alias (letters, digits, underscore, hyphen; leading and trailing hyphens and underscores stripped; at most 64 characters); without an alias (or when sanitization leaves nothing), a timestamped snap-YYYYMMDD-HHMMSS. At most 64 characters: letters, digits, "_" and "-", not starting with "-". |
 
 **HTTP:** `PUT /api/v1/computers/{id}/snapshots/{name}`
 **CLI:** `hoody --computer <computer> snapshots restore <name>`
@@ -2502,17 +2334,108 @@ client.api.snapshots.restore(id: string, name: string)
 #### `setAlias` — Update snapshot alias
 
 ```typescript
-client.api.snapshots.setAlias(id: string, name: string, data: ApiSnapshotsSetAliasRequest)
+client.api.snapshots.setAlias(id: string, name: string, data: ApiSnapshotsSetAliasRequest, options?: { expected_created_at?: string })
 ```
 
 | Parameter | Type | In | Required | Description |
 |-----------|------|------|----------|-------------|
+| `expected_created_at` | `string` | query | No | Act only on the snapshot you chose: its `created_at` as the snapshot list returned it (URL-encode it). A name can be reused after a delete; when the snapshot now holding this name was created at another time, the answer is 412 SNAPSHOT_REPLACED and nothing is done. Without it the snapshot is taken by name alone. |
 | `id` | `string` | path | Yes | Unique identifier of the computer |
+| `name` | `string` | path | Yes | The snapshot's canonical name as returned by the list endpoint. For a snapshot created with an alias this is the sanitized alias (letters, digits, underscore, hyphen; leading and trailing hyphens and underscores stripped; at most 64 characters); without an alias (or when sanitization leaves nothing), a timestamped snap-YYYYMMDD-HHMMSS. At most 64 characters: letters, digits, "_", "-" and ".". |
 
 **Body:** `{ alias*: string|null }`
 
+- `alias` — New alias for the snapshot; null or an empty string removes the alias. Trimmed and stored in Unicode NFC form; whitespace only, control or invisible characters, mixed look-alike scripts or a reserved name are refused with 400. …
+
 **HTTP:** `PUT /api/v1/computers/{id}/snapshots/{name}/alias`
 **CLI:** `hoody --computer <computer> snapshots alias set <name> --alias <alias>`
+
+---
+
+### `client.api.wallet.payments` (7) — Adding funds
+
+#### `createCardCheckout` — Start a card payment (card checkout)
+
+```typescript
+client.api.wallet.payments.createCardCheckout(data: ApiWalletPaymentsCreateCardCheckoutRequest)
+```
+
+**Body:** `{ amount*: string, idempotency_key: string }`
+
+- `idempotency_key` — Optional caller idempotency key (must contain a non-whitespace character); a repeat with the same amount and payment method returns the original intent, a different amount or payment method is refused with 409, and a repeat while the first call is still being set up is 409 too (retry); a creation that failed releases the key, so a retry with it starts again
+
+**HTTP:** `POST /api/v1/wallet/payments/card/checkout`
+**CLI:** `hoody wallet payments card checkout create --amount <amount>`
+
+---
+
+#### `createCryptoInvoice` — Start a crypto payment (hosted invoice)
+
+```typescript
+client.api.wallet.payments.createCryptoInvoice(data: ApiWalletPaymentsCreateCryptoInvoiceRequest)
+```
+
+**Body:** `{ amount*: string, idempotency_key: string }`
+
+- `idempotency_key` — Optional caller idempotency key (must contain a non-whitespace character); a repeat with the same amount and payment method returns the original intent, a different amount or payment method is refused with 409, and a repeat while the first call is still being set up is 409 too (retry); a creation that failed releases the key, so a retry with it starts again
+
+**HTTP:** `POST /api/v1/wallet/payments/crypto/invoice`
+**CLI:** `hoody wallet payments crypto invoices create --amount <amount>`
+
+---
+
+#### `getAvailability` — Get top-up payment availability (providers, bounds, AI transfer fee)
+
+```typescript
+client.api.wallet.payments.getAvailability()
+```
+
+**HTTP:** `GET /api/v1/wallet/payment-availability`
+**CLI:** `hoody wallet payments availability get`
+
+---
+
+#### `getCardIntent` — Get a card payment intent
+
+```typescript
+client.api.wallet.payments.getCardIntent(id: string)
+```
+
+**HTTP:** `GET /api/v1/wallet/payments/card/intents/{id}`
+**CLI:** `hoody wallet payments card intents get <id>`
+
+---
+
+#### `getCryptoIntent` — Get a crypto payment intent
+
+```typescript
+client.api.wallet.payments.getCryptoIntent(id: string)
+```
+
+**HTTP:** `GET /api/v1/wallet/payments/crypto/intents/{id}`
+**CLI:** `hoody wallet payments crypto intents get <id>`
+
+---
+
+#### `listCardIntents` — List card payment intents
+
+```typescript
+client.api.wallet.payments.listCardIntents(options?: { limit?: number; offset?: number })
+```
+
+**HTTP:** `GET /api/v1/wallet/payments/card/intents`
+**CLI:** `hoody wallet payments card intents list`
+
+---
+
+#### `listCryptoIntents` — List crypto payment intents
+
+```typescript
+client.api.wallet.payments.listCryptoIntents(options?: { limit?: number; offset?: number })
+```
+
+**HTTP:** `GET /api/v1/wallet/payments/crypto/intents`
+**CLI:** `hoody wallet payments crypto intents list`
 
 ---
 
@@ -2641,10 +2564,10 @@ client.api.proxy.aliases.update(id: string, data: ApiProxyAliasesUpdateRequest)
 
 **Body:** `{ alias: string, program: string, port: int, index: int, target_path: string|null, allow_path_override: bool, expires_at: string | number | null, enabled: bool }`
 
-- `alias` — … Two independent uniqueness rules apply, either of which answers 409 ALIAS_IN_USE: the name must be free on the computer's physical server (across every tenant hosted there), AND your own account may hold a given name only once across all servers. Reserved and rejected: the exact label "computers" (an infrastructure label of the computer proxy domain), and anything equal to a reserved service name (such as "egress") or starting with that name followed by "-" (such as "egress-"). …
+- `alias` — … Not allowed: "--" as the 3rd and 4th characters (the "xn--" punycode form), and names that read as Hoody or another reserved identity, also when spelled with look-alike letters or digits (such as "h0ody"); both are refused with 400. Two independent uniqueness rules apply, either of which answers 409 ALIAS_IN_USE: the name must be free on the computer's physical server (across every tenant hosted there), AND your own account may hold a given name only once across all servers. …
 - `program` — … Switching an alias from a built-in program to "http"/"https" needs a port in the same request (400 PORT_REQUIRED). Must be a known Hoody program name (or one of its aliases) or protocol.
 - `allow_path_override` — When false, only the root, or target_path itself, is served, as target_path; other paths 404, and target_path's own parameters cannot be overridden. When true, a request that carries its own path is forwarded as sent.
-- `expires_at` — Expiration date in the future: an ISO 8601 string or a Unix timestamp in seconds or milliseconds; null removes the expiration. A date that is not in the future is refused with 400.
+- `expires_at` — Expiration date in the future: an ISO 8601 string or a Unix timestamp in seconds or milliseconds; null removes the expiration. A date that is not in the future, or later than the year 9999, is refused with 400.
 
 **HTTP:** `PATCH /api/v1/proxy/aliases/{id}`
 **CLI:** `hoody proxy aliases update <id>`
@@ -2700,13 +2623,14 @@ client.api.servers.plans.listRegions(options: { plan_id: string })
 #### `quote` — Quote a paid subserver purchase
 
 ```typescript
-client.api.servers.plans.quote(options: { plan_id: string; region?: string })
+client.api.servers.plans.quote(options: { plan_id: string; region?: string; term_months?: number })
 ```
 
 | Parameter | Type | In | Required | Description |
 |-----------|------|------|----------|-------------|
 | `plan_id` | `string` | query | Yes |  |
 | `region` | `string` | query | No | Region code from GET /api/v1/subserver-subscriptions/regions. Leave out to let Hoody choose. |
+| `term_months` | `number` | query | No | Billing term in calendar months, one of the plan's billing_terms. Default 1 (monthly). A term the plan does not sell is refused with 409 BILLING_TERM_NOT_AVAILABLE. |
 
 **HTTP:** `GET /api/v1/subserver-subscriptions/quote`
 **CLI:** `hoody servers plans quote <plan-id>`
@@ -2846,6 +2770,7 @@ client.api.auth.device.start(data: ApiAuthDeviceStartRequest)
 
 **Body:** `{ client_name: string, client: string, code_challenge: string }`
 
+- `client_name` — … Never refused: invisible, control and text-direction characters are removed, and a name that still mixes a look-alike script with Latin inside one word or reads as Hoody or an official channel is not shown (the request appears without a name).
 - `code_challenge` — Optional PKCE on the device flow itself; if present the poll REQUIRES the verifier
 
 **HTTP:** `POST /api/v1/auth/device/code`
@@ -2951,7 +2876,7 @@ client.api.network.update(id: string, data: ApiNetworkUpdateRequest)
 
 ---
 
-### `client.api.servers.subscriptions` (9) — Paid subservers
+### `client.api.servers.subscriptions` (12) — Paid subservers
 
 #### `buy` — Buy a paid subserver (charges immediately)
 
@@ -2959,10 +2884,11 @@ client.api.network.update(id: string, data: ApiNetworkUpdateRequest)
 client.api.servers.subscriptions.buy(data: ApiServersSubscriptionsBuyRequest)
 ```
 
-**Body:** `{ plan_id*: string, region: string, idempotency_key*: string, max_charge_cents: int }`
+**Body:** `{ plan_id*: string, region: string, term_months: int, idempotency_key*: string, max_charge_cents: int }`
 
 - `region` — Region code from GET /api/v1/subserver-subscriptions/regions. The subserver is placed there or the purchase is refused; never elsewhere. Leave out to let Hoody choose.
-- `idempotency_key` — … A refusal for a business reason (for example the region is full or a limit is reached) is remembered under the key and answered the same way every time: use a new key to try again. If an answer says the result is not known yet, retry with the SAME key, never a new one. The same key with a different request is refused with 409 `IDEMPOTENCY_INTENT_MISMATCH`.
+- `term_months` — Billing term in calendar months, one of the plan's billing_terms. Default 1 (monthly). The subscription renews on this term. A term the plan does not sell is refused with 409 BILLING_TERM_NOT_AVAILABLE, nothing charged.
+- `idempotency_key` — … A refusal for a business reason (for example the region is full or a limit is reached) is remembered under the key and answered the same way every time: use a new key to try again. If an answer says the result is not known yet, retry with the SAME key, never a new one. The same key with a different request is refused with 409 `IDEMPOTENCY_INTENT_MISMATCH`, and so is a key whose earlier result belongs to a subscription this realm cannot see: to check the result of an earlier request, keep its key and resend it from the base domain (or from the realm it was made in), never switch to a new key.
 - `max_charge_cents` — Ceiling on the debit, from the quote. Required whenever the charge is above 0.
 
 **HTTP:** `POST /api/v1/subserver-subscriptions`
@@ -3037,15 +2963,40 @@ client.api.servers.subscriptions.list(options?: { limit?: number; offset?: numbe
 
 ---
 
-#### `pay` — Pay a held subscription and resume it (charges one month)
+#### `listHistory` — History of one of your paid subserver subscriptions
+
+```typescript
+client.api.servers.subscriptions.listHistory(id: string, options?: { limit?: number; cursor?: string })
+```
+
+| Parameter | Type | In | Required | Description |
+|-----------|------|------|----------|-------------|
+| `cursor` | `string` | query | No | next_cursor of the previous page, unchanged. Leave out for the newest entries; an empty or malformed value is refused (422 INVALID_CURSOR). |
+
+**HTTP:** `GET /api/v1/subserver-subscriptions/{id}/history`
+
+---
+
+#### `listPeriods` — Billed periods of one of your paid subserver subscriptions
+
+```typescript
+client.api.servers.subscriptions.listPeriods(id: string, options?: { limit?: number; offset?: number })
+```
+
+**HTTP:** `GET /api/v1/subserver-subscriptions/{id}/periods`
+
+---
+
+#### `pay` — Pay a held subscription and resume it (charges one billing term, one month by default)
 
 ```typescript
 client.api.servers.subscriptions.pay(id: string, data: ApiServersSubscriptionsPayRequest)
 ```
 
-**Body:** `{ idempotency_key*: string, max_charge_cents: int }`
+**Body:** `{ term_months: int, idempotency_key*: string, max_charge_cents: int }`
 
-- `idempotency_key` — … A refusal for a business reason (for example the region is full or a limit is reached) is remembered under the key and answered the same way every time: use a new key to try again. If an answer says the result is not known yet, retry with the SAME key, never a new one. The same key with a different request is refused with 409 `IDEMPOTENCY_INTENT_MISMATCH`.
+- `term_months` — Optional billing term to pay for, in calendar months. Leave out for 1 month at the monthly price (always accepted); a longer term only while the plan sells it (else 409 BILLING_TERM_NOT_AVAILABLE, nothing charged). …
+- `idempotency_key` — … A refusal for a business reason (for example the region is full or a limit is reached) is remembered under the key and answered the same way every time: use a new key to try again. If an answer says the result is not known yet, retry with the SAME key, never a new one. The same key with a different request is refused with 409 `IDEMPOTENCY_INTENT_MISMATCH`, and so is a key whose earlier result belongs to a subscription this realm cannot see: to check the result of an earlier request, keep its key and resend it from the base domain (or from the realm it was made in), never switch to a new key.
 - `max_charge_cents` — Ceiling on the debit, from the quote. Required whenever the charge is above 0.
 
 **HTTP:** `POST /api/v1/subserver-subscriptions/{id}/pay`
@@ -3053,20 +3004,34 @@ client.api.servers.subscriptions.pay(id: string, data: ApiServersSubscriptionsPa
 
 ---
 
-#### `quote` — Quote an upgrade or a payment
+#### `quote` — Quote an upgrade, a payment or a billing term switch
 
 ```typescript
-client.api.servers.subscriptions.quote(id: string, options: { action: "upgrade" | "pay"; plan_id?: string; region?: string })
+client.api.servers.subscriptions.quote(id: string, options: { action: "upgrade" | "pay" | "switch"; plan_id?: string; region?: string; term_months?: number })
 ```
 
 | Parameter | Type | In | Required | Description |
 |-----------|------|------|----------|-------------|
-| `action` | `"upgrade" \| "pay"` | query | Yes |  |
+| `action` | `"upgrade" \| "pay" \| "switch"` | query | Yes |  |
 | `plan_id` | `string` | query | No |  |
 | `region` | `string` | query | No | upgrade only, optional: the region you expect the subserver to be in. An upgrade never moves it: another region is refused (409). |
+| `term_months` | `number` | query | No | pay: the term to pay for (default 1 month). switch: required, the term for the next renewal. Monthly is always accepted; a longer term only while the plan sells it (else 409 BILLING_TERM_NOT_AVAILABLE). |
 
 **HTTP:** `GET /api/v1/subserver-subscriptions/{id}/quote`
 **CLI:** `hoody servers subscriptions quote <id> --action <action>`
+
+---
+
+#### `setBillingTerm` — Choose the billing term of the next renewal
+
+```typescript
+client.api.servers.subscriptions.setBillingTerm(id: string, data: ApiServersSubscriptionsSetBillingTermRequest)
+```
+
+**Body:** `{ term_months*: int }`
+
+**HTTP:** `PUT /api/v1/subserver-subscriptions/{id}/billing-term`
+**CLI:** `hoody servers subscriptions billingterm set <id> --term-months <term-months>`
 
 ---
 
@@ -3079,7 +3044,7 @@ client.api.servers.subscriptions.upgrade(id: string, data: ApiServersSubscriptio
 **Body:** `{ plan_id*: string, region: string, idempotency_key*: string, max_charge_cents: int }`
 
 - `region` — Optional: the region you expect the subserver to be in. An upgrade never moves it: another region is refused (409, nothing charged).
-- `idempotency_key` — … A refusal for a business reason (for example the region is full or a limit is reached) is remembered under the key and answered the same way every time: use a new key to try again. If an answer says the result is not known yet, retry with the SAME key, never a new one. The same key with a different request is refused with 409 `IDEMPOTENCY_INTENT_MISMATCH`.
+- `idempotency_key` — … A refusal for a business reason (for example the region is full or a limit is reached) is remembered under the key and answered the same way every time: use a new key to try again. If an answer says the result is not known yet, retry with the SAME key, never a new one. The same key with a different request is refused with 409 `IDEMPOTENCY_INTENT_MISMATCH`, and so is a key whose earlier result belongs to a subscription this realm cannot see: to check the result of an earlier request, keep its key and resend it from the base domain (or from the realm it was made in), never switch to a new key.
 - `max_charge_cents` — Ceiling on the debit, from the quote. Required whenever the charge is above 0.
 
 **HTTP:** `POST /api/v1/subserver-subscriptions/{id}/upgrade`
@@ -3332,7 +3297,7 @@ client.api.wallet.listTransactionsIterator(/* the arguments of listTransactions 
 
 ---
 
-### `client.api.auth.email` (6) — Email verification flow
+### `client.api.auth.email` (7) — Email verification flow
 
 #### `cancelChange` — Cancel a pending email address change
 
@@ -3355,6 +3320,19 @@ client.api.auth.email.confirmChange(data: ApiAuthEmailConfirmChangeRequest)
 
 **HTTP:** `POST /api/v1/auth/email-change/confirm`
 **CLI:** `hoody auth email change confirm --link-token <link-token>`
+
+---
+
+#### `disown` — Answer a verification email with "I didn't create this account"
+
+```typescript
+client.api.auth.email.disown(data: ApiAuthEmailDisownRequest)
+```
+
+**Body:** `{ token*: string }`
+
+**HTTP:** `POST /api/v1/auth/verify-email/disown`
+**CLI:** `hoody auth email disown --link-token <link-token>`
 
 ---
 
@@ -3718,9 +3696,9 @@ client.api.images.rate(id: string, data: ApiImagesRateRequest)
 client.api.projects.create(data: ApiProjectsCreateRequest)
 ```
 
-**Body:** `{ alias*: string, color: string, max_computers: number|null, realm_ids: string[] }`
+**Body:** `{ alias*: string, color: string, max_computers: int|null, realm_ids: string[] }`
 
-- `alias` — Human-readable project name. Must be unique across your projects (e.g., "Production", "Development", "Client-ABC").
+- `alias` — … Must be unique across your projects (e.g., "Production", "Development", "Client-ABC"). Refused with 400 NAME_NOT_ALLOWED when it contains invisible or text-direction characters, mixes a look-alike script (Cyrillic, Greek, Armenian, ...) with Latin inside one word, or spells Hoody in any form, or an authority word such as admin or support with digits or look-alike letters (plain words like "Billing Service" are fine).
 
 **HTTP:** `POST /api/v1/projects/`
 **CLI:** `hoody projects create --alias <alias>`
@@ -3735,8 +3713,8 @@ client.api.projects.delete(id: string, options?: { include_deleted_items?: boole
 
 | Parameter | Type | In | Required | Description |
 |-----------|------|------|----------|-------------|
-| `include_deleted_items` | `boolean` | query | No | Include a short list of the deleted computer IDs and names in the response. |
-| `delete_computers` | `boolean` | query | No | Also delete every computer in the project. Without it, a project that still holds computers is refused with 422 PROJECT_HAS_COMPUTERS and nothing is changed. |
+| `include_deleted_items` | `boolean` | query | No | Include a short list of the deleted computer IDs and names in the response. It lists only the computers you can read (an access token needs computers.read); the counts in `deleted` cover every computer deleted. |
+| `delete_computers` | `boolean` | query | No | Also delete every computer in the project. Without it, a project that still holds computers is refused with 422 PROJECT_HAS_COMPUTERS and nothing is changed. An access token needs computers.delete as well as projects.delete for this, else 403. |
 | `id` | `string` | path | Yes | Project ID to delete |
 
 **HTTP:** `DELETE /api/v1/projects/{id}`
@@ -3752,7 +3730,7 @@ client.api.projects.get(id: string, options?: { include_permissions?: boolean })
 
 | Parameter | Type | In | Required | Description |
 |-----------|------|------|----------|-------------|
-| `include_permissions` | `boolean` | query | No | Include project permissions with user details in response. An auth token needs a projects.members capability (invite, remove or change_roles) to request it, as for the member list endpoint |
+| `include_permissions` | `boolean` | query | No | Include project permissions with user details in response. An auth token needs a projects.members capability (invite, remove or change_roles) to request it, as for the member list endpoint; a token limited to realms gets 403 whatever its capabilities |
 | `id` | `string` | path | Yes | Project ID |
 
 **HTTP:** `GET /api/v1/projects/{id}`
@@ -3826,9 +3804,9 @@ client.api.projects.update(id: string, data: ApiProjectsUpdateRequest)
 |-----------|------|------|----------|-------------|
 | `id` | `string` | path | Yes | Project ID to update |
 
-**Body:** `{ alias*: string, color: string, max_computers: number|null, realm_ids: string[] }`
+**Body:** `{ alias*: string, color: string, max_computers: int|null, realm_ids: string[] }`
 
-- `alias` — New project name. Must be unique across your projects.
+- `alias` — … Must be unique across your projects. Checked only when it differs from the current name. Refused with 400 NAME_NOT_ALLOWED when it contains invisible or text-direction characters, mixes a look-alike script (Cyrillic, Greek, Armenian, ...) with Latin inside one word, or spells Hoody in any form, or an authority word such as admin or support with digits or look-alike letters (plain words like "Billing Service" are fine).
 - `max_computers` — Maximum number of computers allowed in this project. … A realm-restricted token may send the current value but cannot change it (the limit applies to every realm of the project).
 
 **HTTP:** `PUT /api/v1/projects/{id}`
@@ -3969,8 +3947,12 @@ client.api.abuseNotices.reply(id: string, data: ApiAbuseNoticesReplyRequest)
 #### `getStats` — Get activity stats
 
 ```typescript
-client.api.activity.getStats()
+client.api.activity.getStats(options?: { realm_id?: string })
 ```
+
+| Parameter | Type | In | Required | Description |
+|-----------|------|------|----------|-------------|
+| `realm_id` | `string` | query | No | Filter by realm ID |
 
 **HTTP:** `GET /api/v1/users/auth/activity/stats`
 **CLI:** `hoody activity stats`
@@ -4171,7 +4153,7 @@ client.api.auth.sessions.revokeOthers()
 client.api.events.clear(data: ApiEventsClearRequest)
 ```
 
-**Body:** `{ event_type: "computer.creating" | "computer.running" | "computer.stopped" | "computer.failed" | "computer.deleting" | "computer.deleted" | "computer.autostart_enabled" | "computer.autostart_disabled" | "computer.renamed" | "computer.resource_updated" | "computer.ssh_key.added" | "computer.ssh_key.removed" | "computer.snapshot.created" | "computer.snapshot.deleted" | "computer.snapshot.restored" | "computer.snapshot.renamed" | "computer.display.enabled" | "computer.paused" | "computer.copying" | "computer.updated" | "computer.env.updated" | "computer.env.applied" | "computer.env.failed" | "computer.network.created" | "computer.network.updated" | "computer.network.running" | "computer.network.stopped" | "computer.network.failed" | "computer.network.deleted" | "computer.access_suspended" | "computer.access_restored" | "computer.operation.completed" | "computer.operation.failed" | "storage.share.created" | "storage.share.updated" | "storage.share.deleted" | "storage.share.enabled" | "storage.share.disabled" | "storage.share.expiring_soon" | "storage.share.expired" | "storage.share.mount_changed" | "notification.created" | "notification.read" | "notification.deleted" | "notification.updated" | "project.created" | "project.updated" | "project.deleted" | "project.permission.granted" | "project.permission.updated" | "project.permission.revoked" | "server.created" | "server.updated" | "server.enabled" | "server.disabled" | "server.health_changed" | "server.rental_expiring" | "server.deleted" | "server.rental_started" | "server.rental_extended" | "server.rental_expired" | "server.rental_terminated" | "server.rental_hold_started" | "server.rental_updated" | "server.command.completed" | "server.command.failed" | "server.reservation.created" | "server.reservation.fulfilled" | "server.reservation.refunded" | "server.offer.published" | "server.offer.updated" | "server.offer.withdrawn" | "firewall.rule.added" | "firewall.rule.removed" | "firewall.rule.updated" | "firewall.rule.enabled" | "firewall.rule.disabled" | "proxy.alias.created" | "proxy.alias.updated" | "proxy.alias.deleted" | "proxy.alias.enabled" | "proxy.alias.disabled" | "proxy.alias.expiring_soon" | "proxy.alias.expired" | "proxy.permissions.updated" | "proxy.permissions.default_changed" | "proxy.permissions.group_added" | "proxy.permissions.group_updated" | "proxy.permissions.group_removed" | "auth.token.created" | "auth.token.updated" | "auth.token.deleted" | "auth.token.enabled" | "auth.token.disabled" | "pool.member.joined" | "pool.member.left" | "pool.member.role_changed" | "pool.invited" | "pool.invitation_revoked" | "pool.created" | "pool.updated" | "pool.deleted" | "activity.logged" | "vault.key.set" | "vault.key.deleted" | "vault.cleared" | "account.updated" | "billing.balance_changed" | "billing.payment.succeeded" | "billing.payment.failed" | "billing.payment.updated" | "billing.invoice.created" | "billing.payment_method.added" | "billing.payment_method.removed" | "billing.payment_method.default_changed" | "billing.payment_method.updated" | "image.library.added", resource_type: "computer" | "storage_share" | "notification" | "project" | "server" | "firewall" | "proxy_alias" | "proxy_permissions" | "auth_token" | "pool" | "activity_log" | "computer_network" | "project_permission" | "vault" | "account" | "wallet" | "payment" | "invoice" | "payment_method" | "user_image" | "reservation" | "server_offer", resource_id: string, before_date: string, realm_id: string, all: bool }`
+**Body:** `{ event_type: "computer.creating" | "computer.running" | "computer.stopped" | "computer.failed" | "computer.deleting" | "computer.deleted" | "computer.autostart_enabled" | "computer.autostart_disabled" | "computer.renamed" | "computer.resource_updated" | "computer.ssh_key.added" | "computer.ssh_key.removed" | "computer.snapshot.created" | "computer.snapshot.deleted" | "computer.snapshot.restored" | "computer.snapshot.renamed" | "computer.display.enabled" | "computer.paused" | "computer.copying" | "computer.updated" | "computer.env.updated" | "computer.env.applied" | "computer.env.failed" | "computer.network.created" | "computer.network.updated" | "computer.network.running" | "computer.network.stopped" | "computer.network.failed" | "computer.network.deleted" | "computer.access_suspended" | "computer.access_restored" | "computer.operation.completed" | "computer.operation.failed" | "storage.share.created" | "storage.share.updated" | "storage.share.deleted" | "storage.share.enabled" | "storage.share.disabled" | "storage.share.expiring_soon" | "storage.share.expired" | "storage.share.mount_changed" | "notification.created" | "notification.read" | "notification.deleted" | "notification.updated" | "project.created" | "project.updated" | "project.deleted" | "project.permission.granted" | "project.permission.updated" | "project.permission.revoked" | "server.created" | "server.updated" | "server.enabled" | "server.disabled" | "server.health_changed" | "server.rental_expiring" | "server.deleted" | "server.rental_started" | "server.rental_extended" | "server.rental_expired" | "server.rental_terminated" | "server.rental_hold_started" | "server.rental_updated" | "server.command.completed" | "server.command.failed" | "server.reservation.created" | "server.reservation.fulfilled" | "server.reservation.refunded" | "server.offer.published" | "server.offer.updated" | "server.offer.withdrawn" | "firewall.rule.added" | "firewall.rule.removed" | "firewall.rule.updated" | "firewall.rule.enabled" | "firewall.rule.disabled" | "proxy.alias.created" | "proxy.alias.updated" | "proxy.alias.deleted" | "proxy.alias.enabled" | "proxy.alias.disabled" | "proxy.alias.expiring_soon" | "proxy.alias.expired" | "proxy.permissions.updated" | "proxy.permissions.default_changed" | "proxy.permissions.group_added" | "proxy.permissions.group_updated" | "proxy.permissions.group_removed" | "auth.token.created" | "auth.token.updated" | "auth.token.deleted" | "auth.token.enabled" | "auth.token.disabled" | "pool.member.joined" | "pool.member.left" | "pool.member.role_changed" | "pool.invited" | "pool.invitation_revoked" | "pool.created" | "pool.updated" | "pool.deleted" | "activity.logged" | "vault.key.set" | "vault.key.deleted" | "vault.cleared" | "account.updated" | "billing.balance_changed" | "billing.payment.succeeded" | "billing.payment.failed" | "billing.payment.updated" | "billing.invoice.created" | "image.library.added", resource_type: "computer" | "storage_share" | "notification" | "project" | "server" | "firewall" | "proxy_alias" | "proxy_permissions" | "auth_token" | "pool" | "activity_log" | "computer_network" | "project_permission" | "vault" | "account" | "wallet" | "payment" | "invoice" | "user_image" | "reservation" | "server_offer", resource_id: string, before_date: string, realm_id: string, all: bool }`
 
 **HTTP:** `DELETE /api/v1/events`
 **CLI:** `hoody events clear`
@@ -4228,7 +4210,7 @@ client.api.events.getStats(options?: { start_date?: string; end_date?: string; r
 #### `list` — List event history
 
 ```typescript
-client.api.events.list(options?: { limit?: number; offset?: number; sort_by?: "created_at" | "event_type"; sort_order?: "asc" | "desc"; event_type?: "computer.creating" | "computer.running" | "computer.stopped" | "computer.failed" | "computer.deleting" | "computer.deleted" | "computer.autostart_enabled" | "computer.autostart_disabled" | "computer.renamed" | "computer.resource_updated" | "computer.ssh_key.added" | "computer.ssh_key.removed" | "computer.snapshot.created" | "computer.snapshot.deleted" | "computer.snapshot.restored" | "computer.snapshot.renamed" | "computer.display.enabled" | "computer.paused" | "computer.copying" | "computer.updated" | "computer.env.updated" | "computer.env.applied" | "computer.env.failed" | "computer.network.created" | "computer.network.updated" | "computer.network.running" | "computer.network.stopped" | "computer.network.failed" | "computer.network.deleted" | "computer.access_suspended" | "computer.access_restored" | "computer.operation.completed" | "computer.operation.failed" | "storage.share.created" | "storage.share.updated" | "storage.share.deleted" | "storage.share.enabled" | "storage.share.disabled" | "storage.share.expiring_soon" | "storage.share.expired" | "storage.share.mount_changed" | "notification.created" | "notification.read" | "notification.deleted" | "notification.updated" | "project.created" | "project.updated" | "project.deleted" | "project.permission.granted" | "project.permission.updated" | "project.permission.revoked" | "server.created" | "server.updated" | "server.enabled" | "server.disabled" | "server.health_changed" | "server.rental_expiring" | "server.deleted" | "server.rental_started" | "server.rental_extended" | "server.rental_expired" | "server.rental_terminated" | "server.rental_hold_started" | "server.rental_updated" | "server.command.completed" | "server.command.failed" | "server.reservation.created" | "server.reservation.fulfilled" | "server.reservation.refunded" | "server.offer.published" | "server.offer.updated" | "server.offer.withdrawn" | "firewall.rule.added" | "firewall.rule.removed" | "firewall.rule.updated" | "firewall.rule.enabled" | "firewall.rule.disabled" | "proxy.alias.created" | "proxy.alias.updated" | "proxy.alias.deleted" | "proxy.alias.enabled" | "proxy.alias.disabled" | "proxy.alias.expiring_soon" | "proxy.alias.expired" | "proxy.permissions.updated" | "proxy.permissions.default_changed" | "proxy.permissions.group_added" | "proxy.permissions.group_updated" | "proxy.permissions.group_removed" | "auth.token.created" | "auth.token.updated" | "auth.token.deleted" | "auth.token.enabled" | "auth.token.disabled" | "pool.member.joined" | "pool.member.left" | "pool.member.role_changed" | "pool.invited" | "pool.invitation_revoked" | "pool.created" | "pool.updated" | "pool.deleted" | "activity.logged" | "vault.key.set" | "vault.key.deleted" | "vault.cleared" | "account.updated" | "billing.balance_changed" | "billing.payment.succeeded" | "billing.payment.failed" | "billing.payment.updated" | "billing.invoice.created" | "billing.payment_method.added" | "billing.payment_method.removed" | "billing.payment_method.default_changed" | "billing.payment_method.updated" | "image.library.added"; resource_type?: "computer" | "storage_share" | "notification" | "project" | "server" | "firewall" | "proxy_alias" | "proxy_permissions" | "auth_token" | "pool" | "activity_log" | "computer_network" | "project_permission" | "vault" | "account" | "wallet" | "payment" | "invoice" | "payment_method" | "user_image" | "reservation" | "server_offer"; resource_id?: string; project_id?: string; computer_id?: string; start_date?: string; end_date?: string; realm_id?: string; after?: string; bootstrap?: boolean })
+client.api.events.list(options?: { limit?: number; offset?: number; sort_by?: "created_at" | "event_type"; sort_order?: "asc" | "desc"; event_type?: "computer.creating" | "computer.running" | "computer.stopped" | "computer.failed" | "computer.deleting" | "computer.deleted" | "computer.autostart_enabled" | "computer.autostart_disabled" | "computer.renamed" | "computer.resource_updated" | "computer.ssh_key.added" | "computer.ssh_key.removed" | "computer.snapshot.created" | "computer.snapshot.deleted" | "computer.snapshot.restored" | "computer.snapshot.renamed" | "computer.display.enabled" | "computer.paused" | "computer.copying" | "computer.updated" | "computer.env.updated" | "computer.env.applied" | "computer.env.failed" | "computer.network.created" | "computer.network.updated" | "computer.network.running" | "computer.network.stopped" | "computer.network.failed" | "computer.network.deleted" | "computer.access_suspended" | "computer.access_restored" | "computer.operation.completed" | "computer.operation.failed" | "storage.share.created" | "storage.share.updated" | "storage.share.deleted" | "storage.share.enabled" | "storage.share.disabled" | "storage.share.expiring_soon" | "storage.share.expired" | "storage.share.mount_changed" | "notification.created" | "notification.read" | "notification.deleted" | "notification.updated" | "project.created" | "project.updated" | "project.deleted" | "project.permission.granted" | "project.permission.updated" | "project.permission.revoked" | "server.created" | "server.updated" | "server.enabled" | "server.disabled" | "server.health_changed" | "server.rental_expiring" | "server.deleted" | "server.rental_started" | "server.rental_extended" | "server.rental_expired" | "server.rental_terminated" | "server.rental_hold_started" | "server.rental_updated" | "server.command.completed" | "server.command.failed" | "server.reservation.created" | "server.reservation.fulfilled" | "server.reservation.refunded" | "server.offer.published" | "server.offer.updated" | "server.offer.withdrawn" | "firewall.rule.added" | "firewall.rule.removed" | "firewall.rule.updated" | "firewall.rule.enabled" | "firewall.rule.disabled" | "proxy.alias.created" | "proxy.alias.updated" | "proxy.alias.deleted" | "proxy.alias.enabled" | "proxy.alias.disabled" | "proxy.alias.expiring_soon" | "proxy.alias.expired" | "proxy.permissions.updated" | "proxy.permissions.default_changed" | "proxy.permissions.group_added" | "proxy.permissions.group_updated" | "proxy.permissions.group_removed" | "auth.token.created" | "auth.token.updated" | "auth.token.deleted" | "auth.token.enabled" | "auth.token.disabled" | "pool.member.joined" | "pool.member.left" | "pool.member.role_changed" | "pool.invited" | "pool.invitation_revoked" | "pool.created" | "pool.updated" | "pool.deleted" | "activity.logged" | "vault.key.set" | "vault.key.deleted" | "vault.cleared" | "account.updated" | "billing.balance_changed" | "billing.payment.succeeded" | "billing.payment.failed" | "billing.payment.updated" | "billing.invoice.created" | "image.library.added"; resource_type?: "computer" | "storage_share" | "notification" | "project" | "server" | "firewall" | "proxy_alias" | "proxy_permissions" | "auth_token" | "pool" | "activity_log" | "computer_network" | "project_permission" | "vault" | "account" | "wallet" | "payment" | "invoice" | "user_image" | "reservation" | "server_offer"; resource_id?: string; project_id?: string; computer_id?: string; start_date?: string; end_date?: string; realm_id?: string; after?: string; bootstrap?: boolean })
 ```
 
 | Parameter | Type | In | Required | Description |
@@ -4237,8 +4219,8 @@ client.api.events.list(options?: { limit?: number; offset?: number; sort_by?: "c
 | `offset` | `number` | query | No | Number of events to skip |
 | `sort_by` | `"created_at" \| "event_type"` | query | No | Field to sort by |
 | `sort_order` | `"asc" \| "desc"` | query | No | Sort direction |
-| `event_type` | `"computer.creating" \| "computer.running" \| "computer.stopped" \| "computer.failed" \| "computer.deleting" \| "computer.deleted" \| "computer.autostart_enabled" \| "computer.autostart_disabled" \| "computer.renamed" \| "computer.resource_updated" \| "computer.ssh_key.added" \| "computer.ssh_key.removed" \| "computer.snapshot.created" \| "computer.snapshot.deleted" \| "computer.snapshot.restored" \| "computer.snapshot.renamed" \| "computer.display.enabled" \| "computer.paused" \| "computer.copying" \| "computer.updated" \| "computer.env.updated" \| "computer.env.applied" \| "computer.env.failed" \| "computer.network.created" \| "computer.network.updated" \| "computer.network.running" \| "computer.network.stopped" \| "computer.network.failed" \| "computer.network.deleted" \| "computer.access_suspended" \| "computer.access_restored" \| "computer.operation.completed" \| "computer.operation.failed" \| "storage.share.created" \| "storage.share.updated" \| "storage.share.deleted" \| "storage.share.enabled" \| "storage.share.disabled" \| "storage.share.expiring_soon" \| "storage.share.expired" \| "storage.share.mount_changed" \| "notification.created" \| "notification.read" \| "notification.deleted" \| "notification.updated" \| "project.created" \| "project.updated" \| "project.deleted" \| "project.permission.granted" \| "project.permission.updated" \| "project.permission.revoked" \| "server.created" \| "server.updated" \| "server.enabled" \| "server.disabled" \| "server.health_changed" \| "server.rental_expiring" \| "server.deleted" \| "server.rental_started" \| "server.rental_extended" \| "server.rental_expired" \| "server.rental_terminated" \| "server.rental_hold_started" \| "server.rental_updated" \| "server.command.completed" \| "server.command.failed" \| "server.reservation.created" \| "server.reservation.fulfilled" \| "server.reservation.refunded" \| "server.offer.published" \| "server.offer.updated" \| "server.offer.withdrawn" \| "firewall.rule.added" \| "firewall.rule.removed" \| "firewall.rule.updated" \| "firewall.rule.enabled" \| "firewall.rule.disabled" \| "proxy.alias.created" \| "proxy.alias.updated" \| "proxy.alias.deleted" \| "proxy.alias.enabled" \| "proxy.alias.disabled" \| "proxy.alias.expiring_soon" \| "proxy.alias.expired" \| "proxy.permissions.updated" \| "proxy.permissions.default_changed" \| "proxy.permissions.group_added" \| "proxy.permissions.group_updated" \| "proxy.permissions.group_removed" \| "auth.token.created" \| "auth.token.updated" \| "auth.token.deleted" \| "auth.token.enabled" \| "auth.token.disabled" \| "pool.member.joined" \| "pool.member.left" \| "pool.member.role_changed" \| "pool.invited" \| "pool.invitation_revoked" \| "pool.created" \| "pool.updated" \| "pool.deleted" \| "activity.logged" \| "vault.key.set" \| "vault.key.deleted" \| "vault.cleared" \| "account.updated" \| "billing.balance_changed" \| "billing.payment.succeeded" \| "billing.payment.failed" \| "billing.payment.updated" \| "billing.invoice.created" \| "billing.payment_method.added" \| "billing.payment_method.removed" \| "billing.payment_method.default_changed" \| "billing.payment_method.updated" \| "image.library.added"` | query | No | Filter by specific event type |
-| `resource_type` | `"computer" \| "storage_share" \| "notification" \| "project" \| "server" \| "firewall" \| "proxy_alias" \| "proxy_permissions" \| "auth_token" \| "pool" \| "activity_log" \| "computer_network" \| "project_permission" \| "vault" \| "account" \| "wallet" \| "payment" \| "invoice" \| "payment_method" \| "user_image" \| "reservation" \| "server_offer"` | query | No | Filter by resource type |
+| `event_type` | `"computer.creating" \| "computer.running" \| "computer.stopped" \| "computer.failed" \| "computer.deleting" \| "computer.deleted" \| "computer.autostart_enabled" \| "computer.autostart_disabled" \| "computer.renamed" \| "computer.resource_updated" \| "computer.ssh_key.added" \| "computer.ssh_key.removed" \| "computer.snapshot.created" \| "computer.snapshot.deleted" \| "computer.snapshot.restored" \| "computer.snapshot.renamed" \| "computer.display.enabled" \| "computer.paused" \| "computer.copying" \| "computer.updated" \| "computer.env.updated" \| "computer.env.applied" \| "computer.env.failed" \| "computer.network.created" \| "computer.network.updated" \| "computer.network.running" \| "computer.network.stopped" \| "computer.network.failed" \| "computer.network.deleted" \| "computer.access_suspended" \| "computer.access_restored" \| "computer.operation.completed" \| "computer.operation.failed" \| "storage.share.created" \| "storage.share.updated" \| "storage.share.deleted" \| "storage.share.enabled" \| "storage.share.disabled" \| "storage.share.expiring_soon" \| "storage.share.expired" \| "storage.share.mount_changed" \| "notification.created" \| "notification.read" \| "notification.deleted" \| "notification.updated" \| "project.created" \| "project.updated" \| "project.deleted" \| "project.permission.granted" \| "project.permission.updated" \| "project.permission.revoked" \| "server.created" \| "server.updated" \| "server.enabled" \| "server.disabled" \| "server.health_changed" \| "server.rental_expiring" \| "server.deleted" \| "server.rental_started" \| "server.rental_extended" \| "server.rental_expired" \| "server.rental_terminated" \| "server.rental_hold_started" \| "server.rental_updated" \| "server.command.completed" \| "server.command.failed" \| "server.reservation.created" \| "server.reservation.fulfilled" \| "server.reservation.refunded" \| "server.offer.published" \| "server.offer.updated" \| "server.offer.withdrawn" \| "firewall.rule.added" \| "firewall.rule.removed" \| "firewall.rule.updated" \| "firewall.rule.enabled" \| "firewall.rule.disabled" \| "proxy.alias.created" \| "proxy.alias.updated" \| "proxy.alias.deleted" \| "proxy.alias.enabled" \| "proxy.alias.disabled" \| "proxy.alias.expiring_soon" \| "proxy.alias.expired" \| "proxy.permissions.updated" \| "proxy.permissions.default_changed" \| "proxy.permissions.group_added" \| "proxy.permissions.group_updated" \| "proxy.permissions.group_removed" \| "auth.token.created" \| "auth.token.updated" \| "auth.token.deleted" \| "auth.token.enabled" \| "auth.token.disabled" \| "pool.member.joined" \| "pool.member.left" \| "pool.member.role_changed" \| "pool.invited" \| "pool.invitation_revoked" \| "pool.created" \| "pool.updated" \| "pool.deleted" \| "activity.logged" \| "vault.key.set" \| "vault.key.deleted" \| "vault.cleared" \| "account.updated" \| "billing.balance_changed" \| "billing.payment.succeeded" \| "billing.payment.failed" \| "billing.payment.updated" \| "billing.invoice.created" \| "image.library.added"` | query | No | Filter by specific event type |
+| `resource_type` | `"computer" \| "storage_share" \| "notification" \| "project" \| "server" \| "firewall" \| "proxy_alias" \| "proxy_permissions" \| "auth_token" \| "pool" \| "activity_log" \| "computer_network" \| "project_permission" \| "vault" \| "account" \| "wallet" \| "payment" \| "invoice" \| "user_image" \| "reservation" \| "server_offer"` | query | No | Filter by resource type |
 | `resource_id` | `string` | query | No | Filter by specific resource ID |
 | `project_id` | `string` | query | No | Filter by project ID |
 | `computer_id` | `string` | query | No | Filter by computer ID |
@@ -4320,7 +4302,24 @@ client.api.firewall.reset(id: string)
 
 ---
 
-### `client.api.inbox` (9) — Platform account notification inbox
+### `client.api.inbox` (11) — Platform account notification inbox
+
+#### `dismissBar` — Close an announcement bar
+
+```typescript
+client.api.inbox.dismissBar(id: string, data?: ApiInboxDismissBarRequest)
+```
+
+| Parameter | Type | In | Required | Description |
+|-----------|------|------|----------|-------------|
+| `id` | `string` | path | Yes | Notification id of the bar |
+
+**Body:** `{ reason: "manual" | "auto_seconds" | "auto_views"="manual", rev: int }|null`
+
+**HTTP:** `PUT /api/v1/notifications/{id}/bar/dismiss`
+**CLI:** `hoody inbox bar dismiss <id>`
+
+---
 
 #### `getSummary` — Unread notification count and newest position
 
@@ -4366,8 +4365,12 @@ client.api.inbox.listAll(/* the arguments of list */)
 #### `listAnnouncements` — Get all public notifications
 
 ```typescript
-client.api.inbox.listAnnouncements()
+client.api.inbox.listAnnouncements(options?: { display?: "inbox" | "bar" | "both" })
 ```
+
+| Parameter | Type | In | Required | Description |
+|-----------|------|------|----------|-------------|
+| `display` | `"inbox" \| "bar" \| "both"` | query | No | Only rows shown on this surface: bar = announcement bars (bar or both), inbox = inbox rows (inbox or both), both = rows shown in both. Omit for every live public row. |
 
 **HTTP:** `GET /api/v1/notifications/public`
 **CLI:** `hoody inbox announcements list`
@@ -4377,7 +4380,7 @@ client.api.inbox.listAnnouncements()
 #### `listAnnouncementsAll` — Get all public notifications (collect all pages)
 
 ```typescript
-client.api.inbox.listAnnouncementsAll()
+client.api.inbox.listAnnouncementsAll(/* the arguments of listAnnouncements */)
 ```
 
 **Returns:** `Promise<Item<ApiInboxListAnnouncementsResponse>[]>` — every item of `data` of the one response (the operation takes no page, offset or cursor, so `listAnnouncements()` makes the same single request). `listAnnouncementsIterator()` streams the same items instead of collecting them.  |  **HTTP:** `GET /api/v1/notifications/public`
@@ -4388,7 +4391,7 @@ client.api.inbox.listAnnouncementsAll()
 #### `listAnnouncementsIterator` — Get all public notifications (async iterator)
 
 ```typescript
-client.api.inbox.listAnnouncementsIterator()
+client.api.inbox.listAnnouncementsIterator(/* the arguments of listAnnouncements */)
 ```
 
 **Returns:** `AsyncGenerator<Item<ApiInboxListAnnouncementsResponse>, void, unknown>` — one item of `data` per step from the one response (the operation takes no page, offset or cursor, so `listAnnouncements()` makes the same single request).  |  **HTTP:** `GET /api/v1/notifications/public`
@@ -4415,6 +4418,22 @@ client.api.inbox.markAllRead()
 
 **HTTP:** `PUT /api/v1/notifications/read-all`
 **CLI:** `hoody inbox markread --all`
+
+---
+
+#### `markBarSeen` — Record a view of an announcement bar
+
+```typescript
+client.api.inbox.markBarSeen(id: string, data?: ApiInboxMarkBarSeenRequest)
+```
+
+| Parameter | Type | In | Required | Description |
+|-----------|------|------|----------|-------------|
+| `id` | `string` | path | Yes | Notification id of the bar |
+
+**Body:** `{ rev: int }|null`
+
+**HTTP:** `POST /api/v1/notifications/{id}/bar/seen`
 
 ---
 
@@ -4484,6 +4503,8 @@ client.api.pools.create(data: ApiPoolsCreateRequest)
 
 **Body:** `{ name*: string, description: string, settings: object }`
 
+- `name` — … Refused with 400 NAME_NOT_ALLOWED when it contains invisible or text-direction characters, mixes a look-alike script with Latin inside one word, or spells Hoody in any form, or an authority word such as admin or support with digits or look-alike letters (plain words like "Security Team" are fine).
+
 **HTTP:** `POST /api/v1/pools`
 **CLI:** `hoody pools create --name <name>`
 
@@ -4551,6 +4572,8 @@ client.api.pools.update(id: string, data: ApiPoolsUpdateRequest)
 ```
 
 **Body:** `{ name: string, description: string, settings: object }`
+
+- `name` — … Refused with 400 NAME_NOT_ALLOWED when it contains invisible or text-direction characters, mixes a look-alike script with Latin inside one word, or spells Hoody in any form, or an authority word such as admin or support with digits or look-alike letters (plain words like "Security Team" are fine).
 
 **HTTP:** `PUT /api/v1/pools/{id}`
 **CLI:** `hoody pools update <id>`
@@ -4783,7 +4806,7 @@ client.api.projects.proxy.setGroupPermission(id: string, groupName: string, data
 |-----------|------|------|----------|-------------|
 | `id` | `string` | path | Yes |  |
 
-**Body:** `{ program*: string, access*: bool | number | number[] | string | "*" }`
+**Body:** `{ program*: string, access*: bool | int | int[] | string | "*" }`
 
 - `program` — Program name to set access rule for (e.g., http, terminal, ssh, files, exec, services, notifications). Use "*" for all programs; it takes a boolean access only. Use the canonical program name: a short alias such as t or f is refused with 422 naming the canonical name.
 - `access` — Access control rule defining WHICH instances/ports are ALLOWED for this program. … For `http` and `https`, name the ports: a bare true, false or "*" is refused with 422, and one cell may open at most 16384 ports. …
@@ -4804,6 +4827,8 @@ client.api.projects.proxy.setIpGroup(id: string, groupName: string, data: ApiPro
 | `id` | `string` | path | Yes |  |
 
 **Body:** `{ range*: string }`
+
+- `range` — IPv4 CIDR range specifying allowed IP addresses. Format: "IP/mask" where mask is 0-32 and each octet is 0-255 written without leading zeros ("010.0.0.0/8" is refused). Examples: "192.168.1.0/24" (subnet), "10.0.0.0/8" (class A), "203.0.113.5/32" (single IP).
 
 **HTTP:** `PUT /api/v1/projects/{id}/proxy/permissions/groups/{groupName}/ip`
 **CLI:** `hoody projects proxy groups ip set <group-name> --project <project> --range <range> --if-match <if-match>`
@@ -4859,7 +4884,7 @@ client.api.projects.proxy.setPermissions(id: string, data: ApiProjectsProxySetPe
 |-----------|------|------|----------|-------------|
 | `id` | `string` | path | Yes |  |
 
-**Body:** `{ project*: string, groups*: { [key: string]: { type*: "jwt" | "password" | "ip" | "token" | "hoody-identity", secret: string, algorithm: "HS256" | "RS256" | "ES256" | "sha256", sources: string[], claims: object, username: string, password: string, salt: string, range: string, header: string, cookie: string, param: string, value: string, audience: string, allow_types: "user"[], users: string[], max_age_seconds: int, expose_type: bool, header_authoritative: bool } }, permissions*: { [key: string]: { [key: string]: bool | number | number[] | string | "*" } }, default: "allow" | "deny", enable_proxy: bool, hooks: object }`
+**Body:** `{ project*: string, groups*: { [key: string]: { type*: "jwt" | "password" | "ip" | "token" | "hoody-identity", secret: string, algorithm: "HS256" | "RS256" | "ES256" | "sha256", sources: string[], claims: object, username: string, password: string, salt: string, range: string, header: string, cookie: string, param: string, value: string, audience: string, allow_types: "user"[], users: string[], max_age_seconds: int, expose_type: bool, header_authoritative: bool } }, permissions*: { [key: string]: { [key: string]: bool | int | int[] | string | "*" } }, default: "allow" | "deny", enable_proxy: bool, hooks: object }`
 
 - `project` — Project ID (must match path :id)
 - `hooks` — Not accepted: hooks are computer-level only. A project document that carries this field is refused with 422; set hooks on each computer instead.
@@ -5201,7 +5226,7 @@ client.api.users.listSecurityHistoryIterator(/* the arguments of listSecurityHis
 
 ---
 
-#### `redeemInvite` — Redeem a beta invite code
+#### `redeemInvite` — Redeem an invite code
 
 ```typescript
 client.api.users.redeemInvite(data: ApiUsersRedeemInviteRequest)
@@ -5237,11 +5262,13 @@ client.api.users.update(id: string, data: ApiUsersUpdateRequest)
 |-----------|------|------|----------|-------------|
 | `id` | `string` | path | Yes | User ID to update |
 
-**Body:** `{ alias: string, public_key: string, password: string, current_password: string, support_reply_email: bool|null }`
+**Body:** `{ alias: string, public_key: string, password: string, current_password: string, support_reply_email: bool|null, updates_email: bool|null }`
 
+- `alias` — … Refused with 400 NAME_NOT_ALLOWED when it contains invisible or text-direction characters, mixes a look-alike script (Cyrillic, Greek, Armenian, ...) with Latin inside one word, or reads as Hoody or an official channel (admin, support, billing, ...) in any spelling.
 - `password` — New password. Must be at least 12 characters, at most 72 UTF-8 bytes, 3 of 4 character classes. Requires current_password for verification.
 - `current_password` — Current password (REQUIRED when setting new password for verification)
-- `support_reply_email` — Your "Support reply" email preference: true or false to choose, null to return to the default (on). … Only for your own account, and only from a signed-in session (JWT): a request carrying this field with an auth token, HTTP Basic or impersonation is refused whole.
+- `support_reply_email` — Your "Support reply" email preference: true or false to choose, null to return to the default (on). … Only for your own account, and only from a signed-in session (JWT): a request carrying this field with an auth token or HTTP Basic is refused whole.
+- `updates_email` — Your preference for product update and announcement emails (guide emails included): false to unsubscribe, true to subscribe, null to return to the default (on). No other email is affected. Only for your own account.
 
 **HTTP:** `PUT /api/v1/users/{id}`
 **CLI:** `hoody users update <id>`
@@ -5282,8 +5309,12 @@ client.api.vault.delete(key: string, options?: { realm_id?: string })
 #### `get` — Get vault key
 
 ```typescript
-client.api.vault.get(key: string, options?: { realm_id?: string })
+client.api.vault.get(key: string, options?: { realm_id?: string; if_missing?: "empty" })
 ```
+
+| Parameter | Type | In | Required | Description |
+|-----------|------|------|----------|-------------|
+| `if_missing` | `"empty"` | query | No | Send `empty` to get a 200 answer with `value: null` and no ETag header, instead of a 404, when the key does not exist. |
 
 **HTTP:** `GET /api/v1/vault/keys/{key}`
 **CLI:** `hoody vault get <key>`

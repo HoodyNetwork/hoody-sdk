@@ -1,4 +1,4 @@
-> _**HTTP skill · `sqlite` namespace** · ~12,568 tokens · hoody-sdk v1.0.1_
+> _**HTTP skill · `sqlite` namespace** · ~12,711 tokens · hoody-sdk v1.0.2_
 
 # `sqlite` — SQLite HTTP API
 
@@ -26,8 +26,8 @@ Blobs → `files`, supervisors → `daemon`, notebooks → `notes`, control-plan
 
 **Reaching a service you host on a computer port** (any port, any namespace):
 
-- `https://{projectId}-{computerId}-http-<port>.{node}.computers.hoody.com` — proxy speaks HTTP to `<port>` on the computer's network address. Bind `0.0.0.0:<port>`, which always works; a loopback-only listener is also reached on default computers.
-- `https://{projectId}-{computerId}-https-<port>.{node}.computers.hoody.com` — proxy speaks HTTPS to `<port>` on the computer's network address (target needs TLS, bound to `0.0.0.0:<port>` too).
+- `https://{projectId}-{computerId}-http-<port>.{server}.computers.hoody.com` — proxy speaks HTTP to `<port>` on the computer's network address. Bind `0.0.0.0:<port>`, which always works; a loopback-only listener is also reached on default computers.
+- `https://{projectId}-{computerId}-https-<port>.{server}.computers.hoody.com` — proxy speaks HTTPS to `<port>` on the computer's network address (target needs TLS, bound to `0.0.0.0:<port>` too).
 
 Edge is always `https://`. No alias, firewall edit, or proxy registration needed; capability-token gates still apply.
 
@@ -437,12 +437,12 @@ curl -sf -X DELETE "$KIT/api/v1/sqlite/db?db=$(jq -rn --arg s "$DB" '$s|@uri')"
 | `DELETE /api/v1/sqlite/kv/{key}` | Delete key | `?db*` `?table` `?history` `H:If-Match` `H:Idempotency-Key` `?create_db_if_missing` `?timeout` |
 | `POST /api/v1/sqlite/kv/batch/delete` | Batch delete multiple keys | `?db*` `?table` `?history` `H:Idempotency-Key` `?create_db_if_missing` `?timeout` `body*:sqlite_main.kvBatchDeleteRequest` |
 | `HEAD /api/v1/sqlite/kv/{key}` | Check if key exists | `?db*` `?table` `H:If-None-Match` `?timeout` |
-| `GET /api/v1/sqlite/kv/{key}` | Get value by key | `?db*` `?table` `?path` `?at_timestamp` `?rebuild` `H:If-None-Match` `?timeout` |
-| `GET /api/v1/sqlite/kv/{key}/entry` | Get a key's entry | `?db*` `?table` `H:If-None-Match` `?timeout` |
+| `GET /api/v1/sqlite/kv/{key}` | Get value by key | `?db*` `?table` `?path` `?at_timestamp` `?rebuild` `H:If-None-Match` `H:X-Hoody-History` `?timeout` |
+| `GET /api/v1/sqlite/kv/{key}/entry` | Get a key's entry | `?db*` `?table` `H:If-None-Match` `H:X-Hoody-History` `?timeout` |
 | `POST /api/v1/sqlite/kv/batch/get` | Batch get multiple keys | `?db*` `?table` `?timeout` `body*:sqlite_main.kvBatchGetRequest` |
 | `GET /api/v1/sqlite/kv/{key}/snapshot` | Get key snapshot at operation | `?db*` `?table` `?op_number*` `?timeout` |
 | `POST /api/v1/sqlite/kv/{key}/incr` | Atomic increment | `?db*` `?table` `?delta` `?path` `?history` `H:If-Match` `H:Idempotency-Key` `?create_db_if_missing` `?timeout` |
-| `GET /api/v1/sqlite/kv` | List keys | `?db*` `?table` `?prefix` `?limit` `?offset` `?after` `?at_timestamp` `?timeout` |
+| `GET /api/v1/sqlite/kv` | List keys | `?db*` `?table` `?prefix` `?limit` `?offset` `?after` `?at_timestamp` `H:X-Hoody-History` `?timeout` |
 | `GET /api/v1/sqlite/changes` | List the changes of a KV table | `?db*` `?table` `?since` `?prefix` `?limit` `?wait` `?include_values` `?timeout` |
 | `GET /api/v1/sqlite/kv/{key}/history` | Get key operation history | `?db*` `?table` `?limit` `?timeout` |
 | `POST /api/v1/sqlite/kv/{key}/rollback` | Rollback key operations | `?db*` `?table` `?steps` `H:Idempotency-Key` `?create_db_if_missing` `?timeout` |
@@ -464,6 +464,7 @@ curl -sf -X DELETE "$KIT/api/v1/sqlite/db?db=$(jq -rn --arg s "$DB" '$s|@uri')"
 - `path` — JSON path for nested value extraction. The extracted value is returned as JSON with an X-JSON-Path header; a path that does not exist in the value answers 404. Ignored with at_timestamp. _(on `GET /api/v1/sqlite/kv/{key}`)_
 - `at_timestamp` — Unix timestamp. Returns the value the key held at that moment, in a JSON envelope instead of the current value. The value is reconstructed from the key's recorded history. When no recorded write establishes it, the current value is returned if it was already in place at that moment: with op_number 0 when the key has recorded history, and without op_number or op_timestamp when it has none (for example, a key written through SQL). A write made with history=false that leaves the value at that moment unknown answers 409 TIME_TRAVEL_CHAIN_GAP. 0 or omitted reads the current value; a time in the future is rejected with 400. A directory (directory mode) is rejected with 400 in this mode. _(on `GET /api/v1/sqlite/kv/{key}`)_
 - `rebuild` — Directory mode only: clear the directory's cached file information (this directory only, not its subdirectories), then read the key. Ignored with at_timestamp.
+- `X-Hoody-History` — skip: leave this read out of the query history. Writes are always recorded.
 - `op_number` — Operation number to reconstruct from
 - `delta` — Amount to increment: a positive integer; the operation sets the direction _(on `POST /api/v1/sqlite/kv/{key}/incr`)_
 - `prefix` — Filter keys by prefix _(on `GET /api/v1/sqlite/kv`)_
@@ -537,13 +538,15 @@ curl -sf -X DELETE "$KIT/api/v1/sqlite/db?db=$(jq -rn --arg s "$DB" '$s|@uri')"
 
 | Method | Summary | Params |
 |--------|---------|--------|
-| `GET /api/v1/sqlite/query` | Execute shareable SQL query | `?db*` `?sql*` `?timeout` |
-| `POST /api/v1/sqlite/db` | Execute SQL transaction | `?db*` `?create_db_if_missing` `?timeout` `body*:sqlite_main.request` |
+| `GET /api/v1/sqlite/query` | Execute shareable SQL query | `?db*` `?sql*` `H:X-Hoody-History` `?timeout` |
+| `POST /api/v1/sqlite/db` | Execute SQL transaction | `?db*` `?create_db_if_missing` `H:X-Hoody-History` `?timeout` `body*:sqlite_main.request` |
 
 **Param notes:**
 
 - `sql` — The SQL query, base64url-encoded (with or without = padding). Plain SQL text is also accepted
+- `X-Hoody-History` — skip: leave this query out of the query history. _(on `GET /api/v1/sqlite/query`)_
 - `db` — Database path (absolute path, bare name, or ./name shorthand resolved to /hoody/databases/*.db) _(on `POST /api/v1/sqlite/db`)_
+- `X-Hoody-History` — skip: leave this transaction out of the query history when every item is a single read (SELECT, WITH, VALUES or EXPLAIN without a write keyword, or a pragma read with no value). Any other transaction is recorded. _(on `POST /api/v1/sqlite/db`)_
 
 
 ### Body schemas

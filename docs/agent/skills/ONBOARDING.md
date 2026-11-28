@@ -1,4 +1,4 @@
-> _**guided onboarding skill (agent-directed)** · ~10,218 tokens · hoody-sdk v1.0.1_
+> _**guided onboarding skill (agent-directed)** · ~10,322 tokens · hoody-sdk v1.0.2_
 
 # Hoody — Onboarding (a brief for the agent running this)
 
@@ -61,7 +61,7 @@ Throughout: prefer small pick-one questions over open ones. After every step, gi
 
 - **Control plane** — `https://api.hoody.com` — needs `Authorization: Bearer <token>` (you get the token at sign-in).
 - **Per-computer kit URLs** — `https://{P}-{C}-{kit}-{n}.{N}.computers.hoody.com` — just call it. Under the default allow policy, the kit URL is sufficient. When proxy permissions protect a kit, supply the credential required by its authentication group; in the SDK, configure `kitAuth` on `withComputer()`. (`{P}`=project id, `{C}`=computer id, `{N}`=server name, from the computer's details.)
-- The `agent` kit (host `…-agent-1.…`) works the same way, with the same proxy-permission rules; it needs **no** computer claim. (The **Hoody Agent browser GUI** on the same `-agent-1` host opens in a browser and signs the user in for the interactive UI.)
+- The `agent` kit (host `…-agent-1.…`) works the same way, with the same proxy-permission rules; it needs **no** computer claim. (A person talks to the agent in the **Hub** instead: `https://hub.hoody.com`, `hoody hub`, or `ssh hoody.com` and sign in from its welcome menu; see Step 3.)
 - **Realms → one API base.** After sign-in, `GET https://api.hoody.com/api/v1/realms`. None or one: `A=https://api.hoody.com`, don't ask. More than one: ask which, then `A=https://{realmId}.api.hoody.com` (the 24-hex id; any other label is silently ignored and runs unscoped). A pasted token limited to realms is refused (`403`) on the base host except for `GET https://api.hoody.com/api/v1/auth/tokens/me`: read `data.restrictions.allowed_realm_ids` there instead; one id → use it, more → ask which. Every control-plane call after sign-in uses `$A`, except a call written below with `https://api.hoody.com`: `retry-setup`, for one, is refused (`403`) on a realm host.
 
 Keep the user's token in memory for this session only; never repeat it in chat or post it anywhere.
@@ -202,15 +202,15 @@ curl -s "$A/api/v1/computers/$C/snapshots" -H "Authorization: Bearer $TOKEN" | j
 
 E.g. *"Your free server `<name>` runs in `<city>`, `<country>`: free, no expiry, shared CPU and memory, `<specs.disk_gb>` GB disk, `<used>`/`<max>` computers, `<max_snapshots>` snapshots each."* A paid or dedicated server shows its own cores and memory and may carry an `expires_at`: say so.
 
-**Hand over the links, as a showcase of what their new computer comes with.** Whenever a computer is new to the user (this first one, and every one you create for them later), send them one friendly chat message that shows what is already on it. Make it easy to scan: one line per program, each with a short plain name in bold, one line on what they can do with it, and its link where it has a page to open. Use no emoji anywhere in the message, and no icons before the names. Build each link from `P`, `C`, `N`; a link opens its web page at `/`. Keep it short and free of jargon: say "computer", not "container" or "kit", and leave out slugs, ports and API words. Reword the lines to the person you read in Step 0, but keep the order.
+**Hand over the links, as a showcase of what their new computer comes with.** Whenever a computer is new to the user (this first one, and every one you create for them later), send them one friendly chat message that shows what is already on it. Make it easy to scan: one line per program, each with a short plain name in bold, one line on what they can do with it, and its link where it has a page to open. Use no emoji anywhere in the message, and no icons before the names. Build each computer link from `P`, `C`, `N`; a link opens its web page at `/`. The Agent line is the one exception: it gives the Hub address, which is the same for every computer. Keep it short and free of jargon: say "computer", not "container" or "kit", and leave out slugs, ports and API words. Reword the lines to the person you read in Step 0, but keep the order.
 
-Open with the programs that have a page of their own:
+Open with the programs that have a page of their own, plus the Hub for the Agent:
 
 - **Desktop**: a full graphical computer in a browser tab, like sitting at a real screen. `https://{P}-{C}-desktop-1.{N}.computers.hoody.com/`
 - **Terminal**: type commands on your computer, right in the browser. `https://{P}-{C}-terminal-1.{N}.computers.hoody.com/`
 - **Browser**: a real web browser that runs in the cloud; its page links to its screen and developer tools. `https://{P}-{C}-browser-1.{N}.computers.hoody.com/`
 - **Files**: see, upload and download everything stored on your computer. `https://{P}-{C}-files-1.{N}.computers.hoody.com/`
-- **Agent**: an AI helper that works inside your computer (Step 3). `https://{P}-{C}-agent-1.{N}.computers.hoody.com/`
+- **Agent**: an AI helper that works inside your computer, which they talk to in the Hub (Step 3). `https://hub.hoody.com`
 - **Code editor**: VS Code in a tab, for writing and running code. `https://{P}-{C}-code-1.{N}.computers.hoody.com/api/v1/code`
 - **Notes**: notebooks and pages for your thoughts and plans. `https://{P}-{C}-notes-1.{N}.computers.hoody.com/`
 - **Scheduled jobs**: have your computer do something every hour, every day or every Monday on its own, set up from a simple page. `https://{P}-{C}-cron-1.{N}.computers.hoody.com/`
@@ -224,25 +224,25 @@ Then the ones that work in the background, without a page to open (no link; say 
 - **Built-in AI**: a free AI model that the apps on your computer can use, with no key and no sign-up.
 - **Your own computer, connected** (only when it fits their goal; keep just the part that fits): see this computer's files as a drive on your own computer, put a program from your own computer online at a Hoody link, or let this computer use your home internet connection. Setup when they choose it: the `files` skill (mount), the `tunnel` skill (put a program online) and the `egress` skill (`hoody egress local start`, home connection).
 
-Close with one line that invites them to open the Desktop or the Agent first, or, if they came with a task, one line saying you're starting on it now.
+Close with one line that invites them to open the Desktop or the Hub first, or, if they came with a task, one line saying you're starting on it now.
 
-Remind them each link is also their access, so they should keep the links private. If the `hoody` CLI is installed (a Hoody computer or your own computer), `hoody open <terminal|notifications|desktop|browser|files|agent> --url` prints one for the selected computer; with the SDK, `hoody.getKitUrl('<kit>', computer)` builds it.
+Remind them each computer link is also their access, so they should keep those links private. The Hub link is not: it opens a sign-in page, and they sign in with their own account. If the `hoody` CLI is installed (a Hoody computer or your own computer), `hoody open <terminal|notifications|desktop|browser|files> --url` prints one for the selected computer; with the SDK, `hoody.getKitUrl('<kit>', computer)` builds it.
 
 **Explain it simply:** *"This is your machine. It's a full Linux computer — it has a file system, can run programs and websites, and it stays on. Everything we do next happens inside it, and you reach each part by a link."*
 
 ---
 
-## Step 3 — Hoody Agent (browser GUI): the best place to begin
+## Step 3 — The Hub: talk to the Hoody Agent
 
-This is the single best on-ramp, so make it prominent. **The Hoody Agent page is the AI agent's interactive interface in a browser terminal** (opening it starts the agent if needed), and it's the friendliest way for a human to hand work to their Hoody. Hand them the URL (fill in `P`/`C`/`N`):
+This is the single best on-ramp, so make it prominent. **The Hub is the Hoody Agent's interface**, and it's the friendliest way for a human to hand work to their Hoody. It opens three ways:
 
-```
-https://{P}-{C}-agent-1.{N}.computers.hoody.com
-```
+- in a browser: `https://hub.hoody.com`
+- in a terminal, with the `hoody` CLI installed, where the terminal Hub is available (Linux; an npm install needs Node.js 26 or later): `hoody hub` (elsewhere it points to the browser Hub)
+- in any terminal, with nothing installed: `ssh hoody.com`, then sign in from the welcome menu. The Hub opens when the account has a computer; without one, follow the action the welcome screen offers, which ends with **Open the Hub** (or run `hoody hub` at the `shell>` prompt later)
 
-Tell them: *"Open this in your browser and log in with the account you just made. This is your AI agent — from here you can hand tasks to an agent that works right inside your machine. To browse files, use the Files link; to edit code, use the Code editor link from the list above. It'll ask you to log in — keep this link private (don't post it publicly)."* They don't deal with tokens or setup — logging in wires everything up automatically. **If it asks them to log in and seems to "do nothing" after, have them wait a beat or refresh the page once.**
+Tell them: *"Open hub.hoody.com and sign in with the account you just made. From there you can hand tasks to an AI agent that works right inside your machine. To browse files, use the Files link; to edit code, use the Code editor link from the list above."* They don't deal with tokens or setup: they sign in to the Hub, and if it shows the agent as signed out, they press **Sign the agent in** once.
 
-(For a developer, add: the computer's primitives — terminal, files, exec, browser, etc. — are all fully programmatic via the SDK/HTTP kits; the GUI is just one client of those same APIs.)
+(For a developer, add: the computer's primitives — terminal, files, exec, browser, etc. — are all fully programmatic via the SDK/HTTP kits; the Hub is just one client of those same APIs.)
 
 ---
 
@@ -356,7 +356,7 @@ Briefly plant these so they know Hoody works *for* them even when they're away:
 
 - **Hoody can reach you, anywhere.** You (the agent) can send them a notification that pops up on their phone, desktop, or smartwatch — they just open one page once and leave it in the background. Great for "your task is done." (See the `notifications` skill.)
 - **You can hand work to an agent in the cloud.** They can delegate a whole coding task to an AI agent running inside their computer and come back to the result. (See the `agent` skill.)
-- **AI is built in — no keys to manage.** Anything running inside their computer can call `https://ai.hoody.com/api/v1` (OpenAI-compatible) without a real API key: send `Authorization: Bearer computer-<anything>` (e.g. `computer-demo`). A bearer is required; one starting `computer-` (or the legacy `container-`) uses Hoody's key, any other value is used as their own provider key. Want their own ChatGPT-style UI? Set up OpenWebUI in their computer pointed at that URL and it just works. (Scripts get it even easier — see the `exec` skill's built-in `ai` helpers.)
+- **AI is built in — no keys to manage.** Anything running inside their computer can call `https://ai.hoody.com/api/v1` (OpenAI-compatible) without a real API key: send `Authorization: Bearer computer-<anything>` (e.g. `computer-demo`). A bearer is required; one starting `computer-` uses Hoody's key, any other value is used as their own provider key. Want their own ChatGPT-style UI? Set up OpenWebUI in their computer pointed at that URL and it just works. (Scripts get it even easier — see the `exec` skill's built-in `ai` helpers.)
 
 > **If you demo AI, the model is `hoody-ai/hoody-free`. Nothing else.** A brand-new account has **zero AI credit** — `GET https://api.hoody.com/api/v1/wallet/balances/ai` returns `ai_limit: "0.00"`, `ai_remaining: "0.00"`. That is the normal starting state, not something they did wrong. Every **paid** model — everything listed by `GET /api/v1/ai/models`, e.g. `deepseek/…` — is refused until they top the wallet up, and the refusal reads like a broken product. `hoody-ai/hoody-free` needs no credit, no key and no top-up: it is the computer's built-in free tier, and it's already the default for `exec` scripts, so a script with **no** `// @ai-model` line is free by construction. Only pick a paid model if you have actually read `ai_remaining` and it is non-zero and `ai_usage_status` is `live` (`unavailable` means the amount is unknown, not spendable) — or, when your token is limited to realms and the balance read answers `403 REALM_TOKEN_ACCOUNT_MONEY` (credit unknown, not zero), only if the user asked for that model; if the AI service then refuses it for lack of credit, they add credit from a signed-in session. Do not retry the balance read. If they ask about the paid catalogue, present it as an optional upgrade — never as something they must buy to finish onboarding.
 
