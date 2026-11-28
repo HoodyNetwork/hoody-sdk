@@ -78,7 +78,7 @@ const box = await hoody.withComputer(computer);
 const { stdout, exitCode } = await box.terminal.run('uname -a');
 ```
 
-> **Install:** `npm install hoody-sdk` or `bun add hoody-sdk`. Node.js 20.19 or later (22.19 or later recommended), or Bun. The browser build omits Node-only helpers such as `tunnel*` and `shell`.
+> **Install:** `npm install hoody-sdk` or `bun add hoody-sdk`. Node.js 22.19 or later, or Bun. The browser build omits Node-only helpers such as `tunnel*` and `shell`.
 >
 > **SDK `baseURL`:** use `https://api.hoody.com`; the SDK derives `*.computers.hoody.com` Kit URLs from it.
 

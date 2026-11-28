@@ -58,6 +58,8 @@
 <p>
   <a name="what-hoody-is"></a>
   <picture>
+    <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/title-what-narrow-dark.svg">
+    <source media="(max-width: 600px)" srcset="https://cdn.hoody.com/assets/readme/title-what-narrow-light.svg">
     <source media="(prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/title-what-dark.svg">
     <source media="(prefers-color-scheme: light)" srcset="https://cdn.hoody.com/assets/readme/title-what-light.svg">
     <img alt="What Hoody is" src="https://cdn.hoody.com/assets/readme/title-what-light.svg" width="100%" height="104">
@@ -72,7 +74,7 @@
   <img align="right" width="220" alt="The Hoody Kit: 20 services built by Hoody, each one a link: agent-1, terminal-1, display-1, browser-1, files-1, code-1 (VS Code), sqlite-1, notes-1, exec-1, curl-1, run-1, daemon-1, cron-1, n-1 (notifications), watch-1, pipe-1, tunnel-1, logs-1 (proxy logs), egress and vm-1. The services light up, then requests reach them one by one and answer 200 OK." src="https://cdn.hoody.com/assets/readme/kit-light.gif">
 </picture>
 
-Each computer hosts your sites, APIs, databases, scheduled jobs, desktop apps and AI agents without the usual setup and upkeep. Software installed with `apt` or Docker stays. Restore from snapshots or back up to another server.
+Each computer hosts your sites, APIs, databases, scheduled jobs, desktop apps and AI agents without the usual setup and upkeep. Software installed with `apt` or Docker stays. Restore from snapshots or make a copy of a computer.
 
 Each new computer comes with the 20-service Kit by default. Every service and HTTP port has an HTTPS link to open on any device or call from code. [Bots](#bots) coordinate agents across computers.
 
@@ -116,7 +118,7 @@ A server hosts your computers. Free, Plus and Pro are a share of a machine. Bare
 | **Cores** | 2 | 3 | 6 | 4 to 64 |
 | **Memory** | 3 GB | 6 GB | 16 GB | 32 to 768 GB |
 | **Storage** | 20 GB | 75 GB | 200 GB | 0.5 to 4 TB |
-| **Region** | Chosen for you | 8 to pick from | 8 to pick from | Per machine |
+| **Region** | Preferred, if it has room | 8 to pick from | 8 to pick from | Per machine |
 | **Virtual machines** | No | No | No | Yes |
 
 Your computers share their server's cores, memory and storage. These are the default limits and can change: [pricing](https://hoody.com/pricing/) has the current ones.
@@ -172,7 +174,7 @@ By default a computer runs full Debian 13 Linux with systemd and `apt`.
 | To run | What you do |
 |---|---|
 | **A site or API** | Start it on a port. Use its HTTPS link or your domain. |
-| **Containers** | Docker Engine, Compose and Buildx come with the Kit. The daemon starts the first time a command uses it. Kind, Minikube, K3s and Podman also run. |
+| **Containers** | Docker Engine, Compose and Buildx come with the dev kit, on by default. The daemon starts the first time a command uses it. Kind, Minikube, K3s and Podman also run. |
 | **A database** | Use built-in SQLite or install another with `apt` or Docker. |
 | **A scheduled job** | Use the built-in cron, set from code. |
 | **A program that must stay up** | Register it, and it restarts on failure. |
@@ -191,7 +193,7 @@ By default a computer runs full Debian 13 Linux with systemd and `apt`.
     <source media="(max-width: 600px)" srcset="https://cdn.hoody.com/assets/readme/friction-narrow-light.gif">
     <source media="(prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/friction-dark.gif">
     <source media="(prefers-color-scheme: light)" srcset="https://cdn.hoody.com/assets/readme/friction-light.gif">
-    <img alt="The friction Hoody removes, crossed out one by one: exposing a port with DNS, a reverse proxy, certificates and a firewall becomes an HTTPS link for every service and HTTP port; reaching a desktop app through VNC, RDP or a tunnel becomes a browser tab on any device; writing an MCP server and pasting keys becomes pasting @https://hoody.com Connect to Hoody in ChatGPT or Claude; babysitting agent sessions becomes a Bot that runs the agents and reports in Telegram, Slack or Discord; rationing environments and paying per minute becomes computers with no per-unit cost; glue code becomes one API; rebuilding a setup becomes copying the computer; VPNs, accounts and SSH keys become a link with permissions or a realm token." src="https://cdn.hoody.com/assets/readme/friction-light.gif" width="100%">
+    <img alt="The friction Hoody removes, crossed out one by one: exposing a port with DNS, a reverse proxy, certificates and a firewall becomes an HTTPS link for every service and HTTP port; reaching a desktop app through VNC, RDP or a tunnel becomes a browser tab on any device; writing an MCP server and pasting keys becomes pasting @https://hoody.com Connect to Hoody in ChatGPT, Claude or Gemini; babysitting agent sessions becomes a Bot that runs the agents and reports in Telegram, Slack or Discord; rationing environments and paying per minute becomes computers with no per-unit cost; glue code becomes one API; rebuilding a setup becomes copying the computer; VPNs, accounts and SSH keys become a link with permissions or a realm token." src="https://cdn.hoody.com/assets/readme/friction-light.gif" width="100%">
   </picture>
 </p>
 
@@ -232,6 +234,8 @@ By default a computer runs full Debian 13 Linux with systemd and `apt`.
 <p>
   <a name="quick-start"></a>
   <picture>
+    <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/title-quick-narrow-dark.svg">
+    <source media="(max-width: 600px)" srcset="https://cdn.hoody.com/assets/readme/title-quick-narrow-light.svg">
     <source media="(prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/title-quick-dark.svg">
     <source media="(prefers-color-scheme: light)" srcset="https://cdn.hoody.com/assets/readme/title-quick-light.svg">
     <img alt="Quick start" src="https://cdn.hoody.com/assets/readme/title-quick-light.svg" width="100%" height="104">
@@ -276,7 +280,7 @@ hoody shell <computerId> -- uname -a     # run a command on one
 |---|---|
 | <img alt="" src="https://cdn.hoody.com/assets/readme/icon-linux.svg" width="16" height="16"> <img alt="" src="https://cdn.hoody.com/assets/readme/icon-apple.svg" width="16" height="16"> Linux or macOS | `curl -fsSL https://install.hoody.com \| sh` |
 | <img alt="" src="https://cdn.hoody.com/assets/readme/icon-windows.svg" width="16" height="16"> Windows | `irm https://install.hoody.com/install.ps1 \| iex` |
-| <img alt="" src="https://cdn.hoody.com/assets/readme/icon-npm.svg" width="16" height="16"> Any system with Node.js 20.19 or later | `npm install -g hoody-sdk` |
+| <img alt="" src="https://cdn.hoody.com/assets/readme/icon-npm.svg" width="16" height="16"> Any system with Node.js 22.19 or later | `npm install -g hoody-sdk` |
 | <img alt="" src="https://cdn.hoody.com/assets/readme/icon-npm.svg" width="16" height="16"> No installation | Replace `hoody` with `npx hoody-sdk` |
 
 </details>
@@ -289,7 +293,7 @@ hoody shell <computerId> -- uname -a     # run a command on one
 npm install hoody-sdk        # or: bun add hoody-sdk
 ```
 
-Requires Node.js 20.19+ or Bun (ESM only). This sample signs in with an email and password. If you signed up with GitHub or Google, or your account uses two-factor authentication, create an API token in the [Hub](https://hub.hoody.com) and use `new HoodyClient({ baseURL: 'https://api.hoody.com', token: process.env.HOODY_TOKEN! })` instead. Save as `quickstart.mts`:
+Requires Node.js 22.19 or later, or Bun (ESM only). This sample signs in with an email and password. If you signed up with GitHub or Google, or your account uses two-factor authentication, create an API token in the [Hub](https://hub.hoody.com) and use `new HoodyClient({ baseURL: 'https://api.hoody.com', token: process.env.HOODY_TOKEN! })` instead. Save as `quickstart.mts`:
 
 ```typescript
 import { HoodyClient } from 'hoody-sdk';
@@ -335,6 +339,8 @@ See [Links](https://docs.hoody.com/concepts/everything-is-a-url/) for computer s
 <p>
   <a name="examples"></a>
   <picture>
+    <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/title-examples-narrow-dark.svg">
+    <source media="(max-width: 600px)" srcset="https://cdn.hoody.com/assets/readme/title-examples-narrow-light.svg">
     <source media="(prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/title-examples-dark.svg">
     <source media="(prefers-color-scheme: light)" srcset="https://cdn.hoody.com/assets/readme/title-examples-light.svg">
     <img alt="Examples" src="https://cdn.hoody.com/assets/readme/title-examples-light.svg" width="100%" height="104">
@@ -495,6 +501,8 @@ Use a terminal number that is not open yet: a new terminal draws on the display 
 <p>
   <a name="bots"></a>
   <picture>
+    <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/title-bots-narrow-dark.svg">
+    <source media="(max-width: 600px)" srcset="https://cdn.hoody.com/assets/readme/title-bots-narrow-light.svg">
     <source media="(prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/title-bots-dark.svg">
     <source media="(prefers-color-scheme: light)" srcset="https://cdn.hoody.com/assets/readme/title-bots-light.svg">
     <img alt="Bots" src="https://cdn.hoody.com/assets/readme/title-bots-light.svg" width="100%" height="104">
@@ -515,7 +523,7 @@ Tell a Bot what you want. It starts agents on your computers, brings you their q
 
 Assistants such as Grok Bot, Muse and Manus also give you an always-on agent with a cloud computer, but that computer belongs to the vendor. A Hoody Bot does the same job with one big difference: it is hosted on your own servers, managed by Hoody. The Bot, its agents, the files they work on and the full conversation live on your computers. What leaves them is what you send out: requests to the AI you choose, and messages to the chat apps you connect.
 
-Bring the subscriptions you already pay for: sign in with your ChatGPT plan, or use Claude Pro or Max through Claude Code. A provider API key works too. Every computer includes `chief`, the default Bot, and Bots and agents use the included Hoody Free AI by default, without setup or an API key.
+Bring the subscriptions you already pay for: sign in with your ChatGPT plan, or use Claude Pro or Max through Claude Code. A provider API key works too. Every computer includes `chief`, the default Bot, and Bots and agents use Hoody Free, the included model, by default, without setup or an API key.
 
 | A Bot | How |
 |---|---|
@@ -530,7 +538,7 @@ Bring the subscriptions you already pay for: sign in with your ChatGPT plan, or 
 |---|---|
 | **Telegram, Slack or Discord** | Up to 8 chat apps per Bot. Only you can chat by default. Set the app's `dm_policy` to `pairing` or `allowlist` to let others in. |
 | **Voice** | `hoody agent bots voice connect --id chief -c <computerId>` or an OpenAI Realtime client. |
-| **Hoody Agent** | Bots tab in a terminal or browser. |
+| **The Hub** | The Bots tab, in a terminal (`hoody hub`) or a browser. |
 | **Code** | SDK: `box.agent.bots.ask()`. CLI: `hoody agent bots`. |
 | **Other AI apps and trusted people** | A Bot URL such as `https://<label>.hoody.bot`, which works as an OpenAI, Anthropic or MCP endpoint. |
 
@@ -599,6 +607,8 @@ AI apps use the Bot as a model or MCP server, with the Bot URL key as their API 
 <p>
   <a name="hoody-for-ai-agents"></a>
   <picture>
+    <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/title-ai-narrow-dark.svg">
+    <source media="(max-width: 600px)" srcset="https://cdn.hoody.com/assets/readme/title-ai-narrow-light.svg">
     <source media="(prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/title-ai-dark.svg">
     <source media="(prefers-color-scheme: light)" srcset="https://cdn.hoody.com/assets/readme/title-ai-light.svg">
     <img alt="Hoody for AI agents" src="https://cdn.hoody.com/assets/readme/title-ai-light.svg" width="100%" height="104">
@@ -610,7 +620,7 @@ External AI tools call Hoody directly over HTTP, while built-in agents run insid
 | Setup | Role | Entry point |
 |---|---|---|
 | **[Hoody Skill](#hoody-skill)** | HTTP access for external AI | [hoody.com/SKILLS/SKILL.md](https://hoody.com/SKILLS/SKILL.md) |
-| **[Hoody Agent](#hoody-agent)** | Persistent agent beside your files | `agent-1` link · `hoody hub` |
+| **[Hoody Agent](#hoody-agent)** | Persistent agent beside your files | [Hub](https://hub.hoody.com) · `hoody hub` |
 | **[Bots](#bots)** | Assistant in chat apps or at `*.hoody.bot` | `box.agent.bots.*` · `BotUrlClient` |
 | **[Realms and tokens](#realms-and-tokens)** | Limit token access to a realm | `hoody.withRealm(id)` |
 
@@ -659,8 +669,8 @@ Reach the agent from 3 places ([agent docs](https://docs.hoody.com/kit/agent/)):
 | Entry | Access |
 |---|---|
 | `hoody hub` | Terminal, through the Hub (Linux) |
-| Computer's `agent-1` link | Browser |
-| `ssh hoody.com` | Sign in and the Hub opens |
+| [hub.hoody.com](https://hub.hoody.com) | Browser, through the Hub |
+| `ssh hoody.com` | Sign in from the welcome menu: the Hub opens when the account has a computer; without one, follow the action the welcome screen offers, which ends with **Open the Hub** |
 
 </details>
 
@@ -671,7 +681,7 @@ Reach the agent from 3 places ([agent docs](https://docs.hoody.com/kit/agent/)):
 | Model source | Connection |
 |---|---|
 | **Hoody Free** (`hoody-ai/hoody-free`) | Default |
-| **ChatGPT plan** | `hoody agent providers oauth start --id openai -c <computerId>`, open the verification link it returns and approve, then `hoody agent providers oauth poll --id openai --job-id <jobId> -c <computerId>` until the state is `complete` (if it asks for a code: `hoody agent providers oauth code submit`) |
+| **ChatGPT plan** | `hoody agent providers oauth start --id openai --method device_code -c <computerId>`, open the verification link it returns and enter its `user_code`, then `hoody agent providers oauth poll --id openai --job-id <jobId> -c <computerId>` until the state is `complete`. Or connect it in the [Hub](https://hub.hoody.com), under **Settings**, **Models & keys** |
 | **Claude plan** | Connect Claude Code in the [Hub](https://hub.hoody.com), under **Settings**, **Models & keys** |
 | **API key** | `hoody agent providers apikey set --id <provider> --api-key <key> -c <computerId>` for Anthropic, OpenAI, Google Gemini, Xiaomi MiMo or any key-based provider |
 | **Your endpoint** | Add an OpenAI-compatible or Anthropic-compatible endpoint in the [Hub](https://hub.hoody.com), under **Settings**, **Models & keys** |
@@ -776,6 +786,8 @@ Names stand for 24-character hex realm IDs:
 <p>
   <a name="hub"></a>
   <picture>
+    <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/title-hub-narrow-dark.svg">
+    <source media="(max-width: 600px)" srcset="https://cdn.hoody.com/assets/readme/title-hub-narrow-light.svg">
     <source media="(prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/title-hub-dark.svg">
     <source media="(prefers-color-scheme: light)" srcset="https://cdn.hoody.com/assets/readme/title-hub-light.svg">
     <img alt="Hub" src="https://cdn.hoody.com/assets/readme/title-hub-light.svg" width="100%" height="104">
@@ -797,6 +809,8 @@ On Linux x86-64 and arm64, from the npm package with an older Node.js or with Bu
 <p>
   <a name="sdk-and-cli"></a>
   <picture>
+    <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/title-sdk-narrow-dark.svg">
+    <source media="(max-width: 600px)" srcset="https://cdn.hoody.com/assets/readme/title-sdk-narrow-light.svg">
     <source media="(prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/title-sdk-dark.svg">
     <source media="(prefers-color-scheme: light)" srcset="https://cdn.hoody.com/assets/readme/title-sdk-light.svg">
     <img alt="SDK and CLI" src="https://cdn.hoody.com/assets/readme/title-sdk-light.svg" width="100%" height="104">
@@ -807,7 +821,7 @@ On Linux x86-64 and arm64, from the npm package with an older Node.js or with Bu
 
 ### Namespaces
 
-The SDK has <!-- ref:sdk-namespaces -->21<!-- /ref:sdk-namespaces --> namespaces and <!-- ref:sdk-methods -->1418<!-- /ref:sdk-methods --> typed methods. The CLI covers most of them through <!-- ref:cli-commands -->1187<!-- /ref:cli-commands --> commands.
+The SDK has <!-- ref:sdk-namespaces -->21<!-- /ref:sdk-namespaces --> namespaces and <!-- ref:sdk-methods -->1420<!-- /ref:sdk-methods --> typed methods. The CLI covers most of them through <!-- ref:cli-commands -->1184<!-- /ref:cli-commands --> commands.
 
 | Group | Namespaces |
 |---|---|
@@ -828,8 +842,8 @@ The SDK has <!-- ref:sdk-namespaces -->21<!-- /ref:sdk-namespaces --> namespaces
 | `terminal` | Commands and shell sessions | `box.terminal.run('uname -a')` |
 | `files` | Read, write, search, cloud storage | `box.files.readText('/etc/hostname')` |
 | `display` | Screen control: mouse, keyboard, windows, screenshots | `box.display.input.click({ x: 100, y: 200 }, { displayId: 1 })` |
-| `browser` | Chromium control inside the computer | `box.browser.page.captureScreenshot({ browser_id: '1' })` |
-| `code` | Browser VS Code | `box.code.extensions.install({ url: 'https://.../gitlens.vsix' })` |
+| `browser` | Chromium or Firefox control inside the computer | `box.browser.page.captureScreenshot({ browser_id: '1' })` |
+| `code` | Browser VS Code | `box.code.extensions.install({ url: 'https://example.com/gitlens.vsix' })` |
 | `exec` | Scripts as API endpoints | `box.exec.run('build')` |
 | `daemon` | Persistent programs with restart policies, and one-off jobs | `box.daemon.ephemeralPrograms.start({ user, command })` |
 | `cron` | Scheduled jobs | `box.cron.entries.create('user', { schedule, command })` |
@@ -852,7 +866,7 @@ References: [SDK methods](./docs/reference/SDK-METHODS.md) · [namespaces](./doc
 
 ### TypeScript SDK
 
-ESM only, for Node.js 20.19+ (22.19+ recommended, see the [SDK guide](./docs/reference/guides/sdk.md)), Bun and browsers.
+ESM only, for Node.js 22.19 or later, Bun and browsers (see the [SDK guide](./docs/reference/guides/sdk.md)).
 
 ```typescript
 import { HoodyClient } from 'hoody-sdk';
@@ -940,6 +954,8 @@ Event-stream commands with `--output json` print one JSON object per line; byte-
 <p>
   <a name="docs-and-support"></a>
   <picture>
+    <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/title-docs-narrow-dark.svg">
+    <source media="(max-width: 600px)" srcset="https://cdn.hoody.com/assets/readme/title-docs-narrow-light.svg">
     <source media="(prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/title-docs-dark.svg">
     <source media="(prefers-color-scheme: light)" srcset="https://cdn.hoody.com/assets/readme/title-docs-light.svg">
     <img alt="Docs and support" src="https://cdn.hoody.com/assets/readme/title-docs-light.svg" width="100%" height="104">
