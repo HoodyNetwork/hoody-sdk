@@ -23,9 +23,8 @@
  * only needed where a proxy permission rule guards the service.
  *
  * The account token is NEVER sent: the transport strips `Authorization` on
- * kit URLs, and this helper no longer mints a computer claim or falls back to
- * `getAuthToken()` (the old fallback shipped the account JWT to the computer
- * as `X-Hoody-Token` through the global fetch; nothing verified it).
+ * kit URLs, and this helper neither mints a computer claim nor falls back to
+ * `getAuthToken()`.
  *
  * Runtime-agnostic: the client's HttpClient + the SSE parser in
  * lib/sse-stream.ts (Node 18+/Bun/browser). It imports that module, not

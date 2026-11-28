@@ -4,12 +4,10 @@
  *
  * The API refuses or ends an events socket with a code, sent on the
  * `message` channel as `{type:'error', error}` or `{type:'revoked', reason}`
- * (and, for one release, also on the socket `error` event). History reads
+ * (and possibly also on the socket `error` event). History reads
  * (`GET /api/v1/events`) fail with an HTTP status and an `error` code. The
  * SDK reacts to each code in exactly one way, and this file is the only
- * place that decides which. The table mirrors the server's error contract; a contract test
- * on the server checks every code its socket files emit against it, and
- * a unit test pins it here.
+ * place that decides which. The table mirrors the server's error contract.
  */
 
 /** What the runtime does when the server sends a code on the socket. */
@@ -71,9 +69,8 @@ export const EVENTS_NONFATAL_CODES = [
 ] as const;
 
 /**
- * The pre-rename spelling of INVALID_COMPUTER_ID, accepted beside it. A server still on the old
- * names answers with it during deploy skew; the socket stays up exactly as for the new code. It is
- * not part of the vendored catalog's code_map, so it lives apart from EVENTS_NONFATAL_CODES.
+ * Accepted beside INVALID_COMPUTER_ID and handled exactly as it is: the socket stays up. It is not
+ * part of the events catalog's code_map, so it lives apart from EVENTS_NONFATAL_CODES.
  */
 export const EVENTS_NONFATAL_LEGACY_CODES = ['INVALID_CONTAINER_ID'] as const;
 

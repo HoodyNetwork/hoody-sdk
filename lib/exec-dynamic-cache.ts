@@ -77,7 +77,7 @@ export function readFileCache(computerId: string, ttlMs = DEFAULT_TTL_MS): Calla
     if (cache.version !== CACHE_VERSION) return undefined;
     // Cross-check that the cache is actually for this computer — defends
     // against hash collisions and migrated cache files left on disk.
-    // A cache file written before the rename names the computer `containerId`; it is the same record.
+    // A cache file may name the computer `containerId` instead; it is the same record.
     const cachedFor = cache.computerId ?? (cache as unknown as { containerId?: string }).containerId;
     if (cachedFor !== computerId) return undefined;
 

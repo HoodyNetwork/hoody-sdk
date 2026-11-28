@@ -173,7 +173,7 @@ export interface TerminalClientOptions extends DuplexOptions {
      * query param: a connection with no terminal id gets a fresh session of its
      * own (id 5001-7999, reported by the 'terminal-id' event) instead of
      * joining the shared terminal "1", and the kit cleans the session up once
-     * it is idle. Ignored by the kit together with `agent`.
+     * it is idle.
      */
     ephemeral?: boolean;
     /** DISPLAY variable for X11 apps. Server defaults to terminal_id or '1' if omitted. */
@@ -191,31 +191,9 @@ export interface TerminalClientOptions extends DuplexOptions {
      */
     cmd?: string;
     /**
-     * Agent mode (optional). Maps to the terminal kit's `?agent=true` query
-     * param: the kit spawns the server-configured hoody-agent TUI binary AS the
-     * PTY process (no shell underneath) and ignores client-supplied
-     * shell/user/cmd/ssh/pid/desktop. When the TUI exits or crashes the PTY
-     * dies and the kit closes every attached WebSocket (1000 clean / 1006
-     * crash). Used by `hoody agent` so quitting the TUI returns to the LOCAL
-     * terminal instead of stranding the user in a remote shell.
-     */
-    agent?: boolean;
-    /**
-     * Agent-mode first-run marker (optional). Maps to the terminal kit's
-     * `?onboarding=true` query param — only meaningful together with
-     * `agent: true`: at spawn the kit appends `--onboarding` to the
-     * hoody-agent TUI command line. Today the TUI records it
-     * (cfg.OnboardingRequested) as the first-launch marker; the guided
-     * onboarding flow that consumes it ships in a later TUI release. Set by
-     * the `hoody` CLI right after signup. Ignored for non-agent sessions, and
-     * silently ignored by kits that predate the param.
-     */
-    onboarding?: boolean;
-    /**
      * Show the kit login "welcome" banner (optional). Maps to the terminal kit's
      * `?welcome=` query param, read by the server's `extract_welcome` (absent =
-     * server default; `false` suppresses the banner; `true`/bare forces it). The
-     * Hoody agent's chat terminals pass `false` to suppress it.
+     * server default; `false` suppresses the banner; `true`/bare forces it).
      */
     welcome?: boolean;
 
@@ -250,9 +228,8 @@ export interface TerminalPreferences {
 }
 
 /** Shell types the kit commonly reports via SET_SHELL_TYPE. Open-ended on
- *  purpose: the wire value is the basename of whatever the session runs —
- *  agent-mode sessions report the agent binary (e.g. `hoody-agent`), and a
- *  server-configured shell can be anything. The literal members are kept for
+ *  purpose: the wire value is the basename of whatever the session runs,
+ *  and a server-configured shell can be anything. The literal members are kept for
  *  autocompletion; `(string & {})` admits every other server value without
  *  an unsound cast. */
 export type ShellType = 'bash' | 'zsh' | 'fish' | 'sh' | 'ssh' | 'tmux' | (string & {});
@@ -274,17 +251,6 @@ function upgradeRefusedError(status: number, code: string | undefined, via: 'upg
 /** Terminal client connection state */
 export type ConnectionState = 'disconnected' | 'connecting' | 'connected' | 'reconnecting';
 
-/**
- * `agent` and `cmd` are mutually exclusive. Agent-capable kits neutralize
- * `cmd=` on agent sessions server-side, but a pre-agent kit ignores the
- * unknown `agent=` param and TYPES the decoded `cmd` into whatever spawned —
- * on such kits the pair would inject the command as keystrokes. Throwing
- * (instead of silently dropping `cmd`) surfaces the stale caller. Checked at
- * construction AND at URL serialization so a mutated snapshot can't sneak a
- * `cmd` in between. `agent` + `shell` stays legal — `shell=` is the
- * deliberate compatibility bridge (agent-mode kits ignore it; pre-agent kits
- * exec it directly as the session process).
- */
 /** What the liveness check needs from a socket: the Node `ws` package's shape. */
 interface LivenessSocket {
     ping(): void;
@@ -300,17 +266,30 @@ function asLivenessSocket(socket: unknown): LivenessSocket | null {
         ? (s as LivenessSocket) : null;
 }
 
-function assertAgentCmdExclusive(options: TerminalClientOptions): void {
+/** The refusal for the removed terminal agent mode (`agent`, `onboarding`), in options or on the base URL. */
+const AGENT_MODE_REMOVED =
+    'TerminalClient: the terminal no longer has an agent mode, so the agent and onboarding options were removed. '
+    + 'The agent runs in the Hub: open https://hub.hoody.com or run `hoody hub`.';
+
+/**
+ * Refuse the options the client no longer has. Checked at construction AND at URL
+ * serialization, so a changed snapshot is caught too.
+ *
+ * `agent: true` asked for a session that runs the agent instead of a shell. The terminal
+ * would now open an ordinary shell and whatever the caller writes next would be typed
+ * into it, so the option is refused instead of being dropped without a word.
+ * `onboarding` only meant something together with it. `false` and `undefined` ask for
+ * nothing and pass.
+ */
+function assertNoRemovedOptions(options: TerminalClientOptions): void {
     // `readonly` is spelled `readOnly`. An old key would be dropped without a word and the
     // terminal would open WRITABLE, so it is refused by name.
     if ((options as { readonly?: unknown }).readonly !== undefined) {
         throw new RetiredOptionError('TerminalClient', 'readonly', 'readOnly');
     }
-    if (options.agent && options.cmd) {
-        throw new TypeError(
-            'TerminalClient: options.agent and options.cmd are mutually exclusive — '
-            + 'on kits without agent mode the cmd bytes would be typed into the spawned process.',
-        );
+    const removed = options as { agent?: unknown; onboarding?: unknown };
+    if (removed.agent || removed.onboarding) {
+        throw new TypeError(AGENT_MODE_REMOVED);
     }
 }
 
@@ -471,10 +450,11 @@ export class TerminalClient extends Duplex {
     /**
      * Create a client for the terminal WebSocket at `url`. Nothing is sent until `connect()`,
      * unless `options.autoConnect` is set; a failed auto-connect is emitted as `'error'` only when
-     * a listener is attached. `options` is copied, so later changes to the caller's object have no
-     * effect. Throws `RangeError` for a `maxBufferedOutputBytes` that is not a whole number of
-     * bytes (0 or more, or `Infinity`), `TypeError` when `agent` and `cmd` are both set, and refuses
-     * the retired `readonly` option (it is spelled `readOnly`).
+     * a listener is attached. `options` is copied one level deep: setting or replacing a property of the
+     * caller's object later has no effect, but a nested object such as `env` is shared, so change a copy
+     * of it instead. Throws `RangeError` for a `maxBufferedOutputBytes` that is not a whole number of
+     * bytes (0 or more, or `Infinity`), `TypeError` for the removed `agent` or `onboarding` option
+     * (the agent runs in the Hub), and refuses the retired `readonly` option (it is spelled `readOnly`).
      */
     constructor(url: string, options: TerminalClientOptions = {}) {
         super({
@@ -489,7 +469,7 @@ export class TerminalClient extends Duplex {
         // judge OUR snapshot, not a caller-retained object that could gain a
         // conflicting key between construction and (re)connect.
         this._options = { ...options };
-        assertAgentCmdExclusive(this._options);
+        assertNoRemovedOptions(this._options);
         this._url = url;
         this._cols = options.cols ?? 80;
         this._rows = options.rows ?? 24;
@@ -870,7 +850,7 @@ export class TerminalClient extends Duplex {
      */
     retarget(url: string, options: Partial<TerminalClientOptions> = {}): void {
         const next = { ...this._options, ...options };
-        assertAgentCmdExclusive(next);
+        assertNoRemovedOptions(next);
         this._url = url;
         this._options = next;
     }
@@ -1612,7 +1592,7 @@ export class TerminalClient extends Duplex {
      * Build WebSocket URL with query parameters.
      */
     private buildUrlWithQueryParams(baseUrl: string, options: TerminalClientOptions): string {
-        assertAgentCmdExclusive(options); // second checkpoint — see the helper's doc
+        assertNoRemovedOptions(options); // second checkpoint — see the helper's doc
         const params = new URLSearchParams();
 
         if (options.readOnly !== undefined) {
@@ -1631,8 +1611,6 @@ export class TerminalClient extends Duplex {
             params.append('pid', String(options.pid));
         }
         if (options.cmd) params.append('cmd', options.cmd);
-        if (options.agent) params.append('agent', 'true');
-        if (options.onboarding) params.append('onboarding', 'true');
         if (options.welcome !== undefined) {
             params.append('welcome', options.welcome ? 'true' : 'false');
         }
@@ -1660,23 +1638,18 @@ export class TerminalClient extends Duplex {
         // The base URL may already carry query params (caller-built). The kit
         // honors the FIRST occurrence of a duplicated key, so anything already
         // in the base silently beats what gets appended here — which would
-        // let a base-URL `cmd=` defeat the agent/cmd exclusivity guard, or a
-        // base `agent=false` / `welcome=true` override the options. Validate
+        // let a base `welcome=true` override the options. Validate
         // the EFFECTIVE merged query and refuse ambiguity instead of losing.
         // This MUST run before the empty-options early return below, so a base
-        // URL carrying both `agent` and `cmd` is caught even when `options`
-        // adds no params of its own.
+        // URL is checked even when `options` adds no params of its own.
         const qIdx = baseUrl.indexOf('?');
         const baseParams = qIdx >= 0 ? new URLSearchParams(baseUrl.slice(qIdx + 1)) : null;
         if (baseParams) {
             const truthy = (v: string | null) => v !== null && v !== 'false' && v !== '0';
-            const effAgent = options.agent === true || truthy(baseParams.get('agent'));
-            const effCmd = options.cmd || baseParams.get('cmd');
-            if (effAgent && effCmd) {
-                throw new TypeError(
-                    'TerminalClient: agent and cmd are mutually exclusive across the base URL and options — '
-                    + 'on kits without agent mode the cmd bytes would be typed into the spawned process.',
-                );
+            // The removed agent mode asked for on the base URL is refused like the option:
+            // the terminal would open an ordinary shell instead.
+            if (truthy(baseParams.get('agent')) || truthy(baseParams.get('onboarding'))) {
+                throw new TypeError(AGENT_MODE_REMOVED);
             }
             // A caller-built base URL may itself carry a singleton key twice with
             // DIFFERING values (e.g. `?welcome=true&welcome=false`). The kit honors
@@ -1705,19 +1678,15 @@ export class TerminalClient extends Duplex {
                     );
                 }
             }
-            // `agent`, `onboarding` and `ephemeral` are flag params appended ONLY when truthy —
-            // emitting `agent=false` would read as PRESENT/agent-on to agent-capable
-            // kits — so an explicit `{ agent:false }` / `{ onboarding:false }` never
-            // reaches the options loop above. Catch the case where the base URL forces
-            // the flag ON while the caller explicitly asked for it OFF; otherwise the
-            // base value silently wins and defeats the caller's intent.
-            for (const flag of ['agent', 'onboarding', 'ephemeral'] as const) {
-                if (options[flag] === false && truthy(baseParams.get(flag))) {
-                    throw new TypeError(
-                        `TerminalClient: '${flag}' is set on the base URL but false in options — `
-                        + 'remove one; the kit honors the first occurrence, so the base value would silently win.',
-                    );
-                }
+            // `ephemeral` is a flag param appended ONLY when truthy, so an explicit
+            // `{ ephemeral:false }` never reaches the options loop above. Catch the case
+            // where the base URL forces the flag ON while the caller explicitly asked for
+            // it OFF; otherwise the base value silently wins and defeats the caller's intent.
+            if (options.ephemeral === false && truthy(baseParams.get('ephemeral'))) {
+                throw new TypeError(
+                    "TerminalClient: 'ephemeral' is set on the base URL but false in options — "
+                    + 'remove one; the kit honors the first occurrence, so the base value would silently win.',
+                );
             }
         }
 

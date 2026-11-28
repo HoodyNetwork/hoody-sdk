@@ -46,8 +46,7 @@ const KIT_CATALOG: ReadonlyArray<KitCatalogEntry> = [
     supportsIndex: true,
     defaultIndex: 1,
     minIndex: 1,
-    // The index is the session id. The proxy refuses terminal-N above 9999 and inside the agent
-    // band 4501-5000 (every id stays inside 1-9999).
+    // The index is the session id, 1-9999. terminal-N inside 4501-5000 (the agents' range) is refused.
     maxIndex: 9999,
     sdkNamespace: 'terminal',
   },
@@ -122,8 +121,7 @@ const KIT_CATALOG: ReadonlyArray<KitCatalogEntry> = [
     supportsIndex: true,
     defaultIndex: 1,
     minIndex: 1,
-    // The index is the display number. Desktops use 1601-4500 and agents 4501-5000, so every real
-    // display is inside 1-9999, and the edge refuses above it.
+    // The index is the display number, 1-9999; a higher index is refused.
     maxIndex: 9999,
     sdkNamespace: 'display',
   },
@@ -136,9 +134,8 @@ const KIT_CATALOG: ReadonlyArray<KitCatalogEntry> = [
     supportsIndex: true,
     defaultIndex: 1,
     minIndex: 1,
-    // The desktop runs on terminal session and display 1600 + N, which stops before the agent band
-    // (4501); with the default configuration that allows desktops 1-2900. The
-    // edge refuses the index above its bound (it never clamps to another desktop).
+    // Desktops 1-2900 with the default configuration. An index above that is refused (never
+    // read as another desktop).
     maxIndex: 2900,
   },
   {
@@ -279,7 +276,7 @@ const KIT_CATALOG: ReadonlyArray<KitCatalogEntry> = [
     supportsIndex: true,
     defaultIndex: 1,
     minIndex: 1,
-    // One VM service runs per computer: the edge sends every vm-<index> to its one port.
+    // One VM service runs per computer; every vm-<index> reaches it.
     maxIndex: 9999,
     sdkNamespace: 'vm',
   },
@@ -292,8 +289,7 @@ const KIT_CATALOG: ReadonlyArray<KitCatalogEntry> = [
     supportsIndex: true,
     defaultIndex: 1,
     minIndex: 1,
-    // The agent runs on terminal session 4500 + N, in the agent band 4501-5000 below the ephemeral
-    // sessions; with the default configuration that allows agents 1-500, and the edge refuses above it.
+    // Agents 1-500 with the default configuration; a higher index is refused.
     maxIndex: 500,
     sdkNamespace: 'agent',
     aliases: [],
@@ -309,13 +305,11 @@ const KIT_CATALOG: ReadonlyArray<KitCatalogEntry> = [
   {
     slug: 'egress',
     kind: 'special',
-    // `supportsIndex: false` describes the DEFAULT URL shape, not what the edge
-    // accepts. Measured: `egress`, `egress-1`,
-    // `egress-2` and `egress-7` all answer 200 from one process and all proxy
-    // CONNECT to the same exit IP, so the index selects a permission scope on
-    // one process rather than an instance. Keep the sample unsuffixed: the SDK,
-    // the CLI and the docs all use the unsuffixed form.
-    description: 'Computer egress proxy endpoint. The default URL carries no index; the edge normalizes a missing index to 1, and an explicit egress-<n> selects a permission scope on the same single process.',
+    // `supportsIndex: false` describes the DEFAULT URL shape. `egress-<n>` is
+    // accepted too: the index selects a permission scope, not another instance,
+    // and every index leaves from the same exit IP. Keep the sample unsuffixed:
+    // the SDK, the CLI and the docs all use the unsuffixed form.
+    description: 'Computer egress proxy endpoint. The default URL carries no index and means index 1; an explicit egress-<n> selects a permission scope on the same proxy.',
     serviceSegmentPattern: 'egress',
     urlTemplateSample: 'https://{projectId}-{computerId}-egress.{server}.computers.hoody.com',
     supportsIndex: false,

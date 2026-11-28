@@ -68,8 +68,8 @@
  * 50 s with status `working` and a ref; ask() then asks again with that ref (which
  * sends nothing new) until the reply arrives or `maxWaitMs` passes.
  *
- * The code table, the key grammar and the backoff numbers are those of the Bot URL wire
- * contract.
+ * The code table, the key grammar and the backoff numbers are defined in this file.
+ *
  */
 
 import { botLabelOfUrl, isValidBotZone, type BotLabelOfUrlOptions } from './bot-label.js';
@@ -1760,7 +1760,7 @@ export class BotUrlClient {
 
 // The getter this read replaced refuses, naming the method.
 retireAccessors(BotUrlClient.prototype, 'BotUrlClient', { url: 'getUrl()' });
-// Methods renamed in the naming freeze refuse, naming the new method.
+// Renamed methods refuse, naming the new method.
 retireMethods(BotUrlClient.prototype, 'BotUrlClient', {
   status: 'getStatus()',
   events: 'streamEvents()',

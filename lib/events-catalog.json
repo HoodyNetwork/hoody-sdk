@@ -10,7 +10,6 @@
     "invoice",
     "notification",
     "payment",
-    "payment_method",
     "pool",
     "project",
     "project_permission",
@@ -951,199 +950,6 @@
         },
         "required": [
           "invoice"
-        ]
-      },
-      "schema_version": 1,
-      "since": "2026-09-27"
-    },
-    {
-      "type": "billing.payment_method.added",
-      "group": "billing",
-      "resource_type": "payment_method",
-      "audience": "user",
-      "status": "emitted",
-      "persisted": true,
-      "realm_scoped": false,
-      "required_level": null,
-      "required_token_permission": "financial.billing.manage_payment_methods",
-      "get_parity": null,
-      "event_only_fields": [
-        "payment_method"
-      ],
-      "sensitive_fields": [],
-      "variants": [
-        "full"
-      ],
-      "variant_levels": {},
-      "payload": {
-        "type": "object",
-        "additionalProperties": false,
-        "properties": {
-          "payment_method": {
-            "type": "object",
-            "additionalProperties": false,
-            "properties": {
-              "id": {
-                "type": "string",
-                "pattern": "^[0-9a-f]{24}$"
-              }
-            },
-            "required": [
-              "id"
-            ]
-          },
-          "previous_id": {
-            "type": "string",
-            "pattern": "^[0-9a-f]{24}$"
-          }
-        },
-        "required": [
-          "payment_method"
-        ]
-      },
-      "schema_version": 1,
-      "since": "2026-09-27"
-    },
-    {
-      "type": "billing.payment_method.default_changed",
-      "group": "billing",
-      "resource_type": "payment_method",
-      "audience": "user",
-      "status": "emitted",
-      "persisted": true,
-      "realm_scoped": false,
-      "required_level": null,
-      "required_token_permission": "financial.billing.manage_payment_methods",
-      "get_parity": null,
-      "event_only_fields": [
-        "payment_method",
-        "previous_id"
-      ],
-      "sensitive_fields": [],
-      "variants": [
-        "full"
-      ],
-      "variant_levels": {},
-      "payload": {
-        "type": "object",
-        "additionalProperties": false,
-        "properties": {
-          "payment_method": {
-            "type": "object",
-            "additionalProperties": false,
-            "properties": {
-              "id": {
-                "type": "string",
-                "pattern": "^[0-9a-f]{24}$"
-              }
-            },
-            "required": [
-              "id"
-            ]
-          },
-          "previous_id": {
-            "type": "string",
-            "pattern": "^[0-9a-f]{24}$"
-          }
-        },
-        "required": [
-          "payment_method"
-        ]
-      },
-      "schema_version": 1,
-      "since": "2026-09-27"
-    },
-    {
-      "type": "billing.payment_method.removed",
-      "group": "billing",
-      "resource_type": "payment_method",
-      "audience": "user",
-      "status": "emitted",
-      "persisted": true,
-      "realm_scoped": false,
-      "required_level": null,
-      "required_token_permission": "financial.billing.manage_payment_methods",
-      "get_parity": null,
-      "event_only_fields": [
-        "payment_method"
-      ],
-      "sensitive_fields": [],
-      "variants": [
-        "full"
-      ],
-      "variant_levels": {},
-      "payload": {
-        "type": "object",
-        "additionalProperties": false,
-        "properties": {
-          "payment_method": {
-            "type": "object",
-            "additionalProperties": false,
-            "properties": {
-              "id": {
-                "type": "string",
-                "pattern": "^[0-9a-f]{24}$"
-              }
-            },
-            "required": [
-              "id"
-            ]
-          },
-          "previous_id": {
-            "type": "string",
-            "pattern": "^[0-9a-f]{24}$"
-          }
-        },
-        "required": [
-          "payment_method"
-        ]
-      },
-      "schema_version": 1,
-      "since": "2026-09-27"
-    },
-    {
-      "type": "billing.payment_method.updated",
-      "group": "billing",
-      "resource_type": "payment_method",
-      "audience": "user",
-      "status": "emitted",
-      "persisted": true,
-      "realm_scoped": false,
-      "required_level": null,
-      "required_token_permission": "financial.billing.manage_payment_methods",
-      "get_parity": null,
-      "event_only_fields": [
-        "payment_method"
-      ],
-      "sensitive_fields": [],
-      "variants": [
-        "full"
-      ],
-      "variant_levels": {},
-      "payload": {
-        "type": "object",
-        "additionalProperties": false,
-        "properties": {
-          "payment_method": {
-            "type": "object",
-            "additionalProperties": false,
-            "properties": {
-              "id": {
-                "type": "string",
-                "pattern": "^[0-9a-f]{24}$"
-              }
-            },
-            "required": [
-              "id"
-            ]
-          },
-          "previous_id": {
-            "type": "string",
-            "pattern": "^[0-9a-f]{24}$"
-          }
-        },
-        "required": [
-          "payment_method"
         ]
       },
       "schema_version": 1,
@@ -6324,7 +6130,7 @@
       "persisted": true,
       "realm_scoped": false,
       "required_level": null,
-      "required_token_permission": null,
+      "required_token_permission": "computers.read",
       "get_parity": {
         "route": "GET /api/v1/images/user"
       },
@@ -6732,8 +6538,15 @@
                 "pattern": "^[0-9a-f]{24}$"
               },
               "owner_id": {
-                "type": "string",
-                "pattern": "^[0-9a-f]{24}$"
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{24}$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
               },
               "name": {
                 "type": "string"
@@ -7279,8 +7092,15 @@
                 "pattern": "^[0-9a-f]{24}$"
               },
               "owner_id": {
-                "type": "string",
-                "pattern": "^[0-9a-f]{24}$"
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{24}$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
               },
               "name": {
                 "type": "string"

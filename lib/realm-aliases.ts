@@ -2,13 +2,9 @@
  * The realm-alias rules the CLI uses (`--realm <alias>`, `hoody use`): the vault key that holds the Hub's alias map, how
  * two aliases are compared, which words are reserved, and how a stored map is read.
  *
- * These are the SDK sidecar's rules (`REALM_ALIASES_VAULT_KEY` .. `validateRealmAliases`), which the Hub's own copy
- * also mirrors. They are MIRRORED rather than imported
- * because the sidecar is not part of the SDK's or the CLI's typecheck, and importing it from `lib/` would pull all of it
- * into both. A unit test holds the two copies together: the constants are read out of the sidecar's source, and every
- * vector is run through both implementations.
+ * The Hub applies the same rules (`REALM_ALIASES_VAULT_KEY` .. `validateRealmAliases`).
  *
- * Imports nothing, so the CLI bundle takes it without the sidecar's dependencies.
+ * Imports nothing.
  */
 
 export const REALM_ALIASES_VAULT_KEY = 'hoody.realm-aliases';

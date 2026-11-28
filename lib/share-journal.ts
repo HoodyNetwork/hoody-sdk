@@ -132,10 +132,10 @@ export async function writeJournal(dir: string, journal: ShareJournal): Promise<
 }
 
 /**
- * A journal written before the computer rename names the computer `target.containerId` and the exposed
- * port `containerPort`. They are read as the current names, so a share exposed by an older version still
- * reaches `hoody share stop` and its recorded remote exposure is removed; the next write carries only the
- * new names. The share id hashes the id VALUE, so it is the same under both.
+ * A journal may name the computer `target.containerId` and the exposed port `containerPort`. They are
+ * read as `target.computerId` and `computerPort`, so such a share still reaches `hoody share stop` and its
+ * recorded remote exposure is removed; the next write carries only `computerId` and `computerPort`. The
+ * share id hashes the id VALUE, so it is the same under both.
  */
 function withCurrentNames(j: ShareJournal): ShareJournal {
   const old = j as unknown as { containerPort?: unknown; target?: { containerId?: unknown } };

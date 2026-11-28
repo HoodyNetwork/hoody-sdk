@@ -253,8 +253,8 @@ async function discard(res: Response): Promise<void> {
 
 /**
  * hoody-notes answers a create (POST) or a chunk (PATCH) on a finished file
- * with 400 `{ code: 'file_already_uploaded' }` (the server's uploads row has
- * `uploaded_at`). The other sign of a finished upload is a HEAD answering
+ * with 400 `{ code: 'file_already_uploaded' }` (the server has already
+ * recorded the upload). The other sign of a finished upload is a HEAD answering
  * Upload-Offset == Upload-Length (the TUS metadata is kept after the finish).
  * Neither says which bytes are there — the refusal is checked before the
  * size — so both lead to confirmFinishedUpload(), which reads the node.
@@ -337,7 +337,7 @@ class TusSession {
    * PatchHandler runs the finish step whenever the new offset equals the
    * length, so this re-runs a finish that failed or was interrupted after the
    * last byte was stored — whether the node is still pending or already
-   * Ready — and records the upload (hoody-notes: one finish per file at a
+   * Ready — and records the upload (hoody-notes runs one finish per file at a
    * time; a recorded upload is refused 400 file_already_uploaded). Returns the
    * uploadId of a 200.
    */
@@ -585,7 +585,7 @@ function assertStoredSize(node: FileNodeState, fileId: string, blob: Blob): void
  * size. The server keeps no hash: same-size different bytes pass.
  *
  * HELD: the bytes are stored, but neither the node nor the HEAD says whether
- * the upload is RECORDED (uploaded_at) — and only a recorded file is listed,
+ * the upload is RECORDED — and only a recorded file is listed,
  * downloadable, and kept by the server's cleanup. hoody-notes' finish marks
  * the node Ready and then records the upload, one finish per file at a time;
  * a failure or crash in between leaves a pending node, or a Ready node with

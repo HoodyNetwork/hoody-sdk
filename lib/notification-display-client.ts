@@ -13,7 +13,7 @@
  *     displays: 'all'
  *   });
  *   const display = new NotificationDisplayClient(ws, {
- *     baseUrl: 'https://proj-ctr-n-1.server.computers.hoody.com'
+ *     baseUrl: 'https://{projectId}-{computerId}-n-1.{server}.computers.hoody.com'
  *   });
  *   await display.start();
  *   // → notifications now appear as OS/browser notifications

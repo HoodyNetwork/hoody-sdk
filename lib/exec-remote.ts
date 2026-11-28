@@ -932,7 +932,7 @@ function toSocketUrl(url: string): string {
   return url.replace(/^http(s?):/i, (_m, s: string) => 'ws' + s + ':');
 }
 
-/** The most frame bytes (UTF-8) kept for a socket's first reader: the server's own per-session queue (SESSION_QUEUE_MAX_BYTES). */
+/** The most frame bytes (UTF-8) kept for a socket's first reader: the same as the server's per-session queue limit. */
 export const EXEC_REMOTE_EARLY_MAX_BYTES = 8 * 1024 * 1024;
 /** Frames are kept for the first reader only this long after `attached`; then they are released. */
 export const EXEC_REMOTE_EARLY_WINDOW_MS = 1000;

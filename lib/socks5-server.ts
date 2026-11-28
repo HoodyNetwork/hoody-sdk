@@ -715,14 +715,14 @@ export function handleSocks5Stream(
       bytesUp += bytes.byteLength;
       const ok = sock.write(Buffer.from(bytes));
       if (!ok) {
-        // Backpressure here is ADVISORY, and the peer may simply ignore it.
+        // Backpressure here is advisory: the peer may ignore it.
         //
         // The session replenishes the tunnel window from `.then()` on the
         // promise below rather than awaiting it before delivering the next
-        // frame, so a peer that keeps sending while the socket is full is not
-        // actually throttled. Node buffers every write regardless of the
-        // `false` return, so the unflushed bytes are the real growth — one
-        // stream can hold as much memory as the peer cares to send.
+        // frame, so the sender is not paused while the socket is full. Node
+        // buffers every write regardless of the `false` return, so unflushed
+        // bytes accumulate per stream up to MAX_RELAY_BUFFER_BYTES, past which
+        // the stream is closed (checked just below).
         if (sock.writableLength > MAX_RELAY_BUFFER_BYTES) {
           die(
             'backpressure-exceeded',

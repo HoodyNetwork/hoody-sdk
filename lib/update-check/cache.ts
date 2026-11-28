@@ -101,11 +101,9 @@ export function readCache(customPath?: string): UpdateCheckCache | null {
     ) {
       return null;
     }
-    // Full schema validation. Pre-fix the function did
-    // `parsed as UpdateCheckCache` after checking only two fields, letting
-    // `ttl_seconds` as a STRING (e.g. `"999999"`) flow into `isFresh()` and
-    // be compared against a number via JS coercion, yielding wrong freshness
-    // decisions.
+    // Validate every field: a `ttl_seconds` STRING (e.g. `"999999"`) would
+    // otherwise reach `isFresh()` and be compared against a number by JS
+    // coercion, giving wrong freshness decisions.
     const validStatuses: CacheStatus[] = ['up-to-date', 'behind', 'ahead', 'error'];
     if (!validStatuses.includes(parsed.status as CacheStatus)) return null;
     if (

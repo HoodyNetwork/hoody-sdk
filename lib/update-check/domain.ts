@@ -127,12 +127,8 @@ export function fingerprintForPubkey(pubkeyBase64: string): string {
   return crypto.createHash('sha256').update(Buffer.from(pubkeyBase64.trim(), 'base64')).digest('hex');
 }
 
-/** Verify install-time pubkey-fingerprint matches the binary's
- *  baked pubkey for the resolved domain. Defends against the install.sh ↔
- *  binary trust desync — an attacker compromising only the CDN that serves
- *  install.sh (without touching admin) could ship an installer pinning
- *  __DOMAIN__=hoody.com while the binary trusts a different domain's
- *  rotated previous-key.
+/** Verify that the installed pubkey fingerprint matches the binary's
+ *  built-in pubkey for the resolved domain.
  *
  *  install.sh writes the fingerprint file beside `domainConfigPath`
  *  (`<path>.fingerprint`) with the SHA-256 hex fingerprint of the pubkey it

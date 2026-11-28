@@ -20,9 +20,9 @@ function isSameOriginAndPath(url: string, baseURL: string): boolean {
       return u.pathname.startsWith(b.pathname.replace(/\/$/, '') || '/');
     }
     // Realm hosts ({realmId}.api.hoody.com: one realm-id label in front of the
-    // base host) are same-origin for auth purposes. Any subdomain used to count,
-    // so under a base with no api. label (kit hosts are computers.<base host>)
-    // every kit request was taken for an API one and got no kit credential.
+    // base host) are same-origin for auth purposes. No other subdomain is: under
+    // a base with no api. label, kit hosts are computers.<base host>, and each
+    // kit request gets its kit credential.
     if (u.protocol === b.protocol
       && u.hostname.endsWith('.' + b.hostname)
       && /^[0-9a-f]{24}$/i.test(u.hostname.slice(0, -b.hostname.length - 1))) {
@@ -58,7 +58,7 @@ export function createProxyAuthMiddleware(
 
   function isKitUrl(url: string): boolean {
     try {
-      // Exact suffix, either label spelling: a kit host saved before the rename still routes.
+      // Exact suffix, either label spelling: both route.
       const hostname = new URL(url).hostname;
       if (hostKept && hostname.toLowerCase() === computersDomain.toLowerCase()) return false;
       return isComputersHost(hostname, computersDomain);
@@ -113,8 +113,8 @@ export function createProxyAuthMiddleware(
       // Every header set below carries the credential. Its name is recorded
       // (CREDENTIAL_HEADERS_KEY, lib/redact.ts) because an operator can choose
       // it (kitAuth header: 'X-Access-Pass'), and the secret-header pattern the
-      // HTTP clients confine and redact by cannot know that name: the value
-      // followed a middleware to another origin and stayed plaintext in
+      // HTTP clients confine and redact by cannot know that name: otherwise the
+      // value would follow a middleware to another origin and stay plaintext in
       // ApiError.request.headers.
       let middlewareContext = ctx.middlewareContext as Record<string, unknown> | undefined;
       const set = (name: string, value: string): void => {

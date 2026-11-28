@@ -1271,7 +1271,7 @@ export class EventsManager {
     /** A code from an `error`/`revoked` frame or the socket `error` event. */
     private onCode(attempt: Attempt, code: string, message: string | undefined, _channel: 'message' | 'error'): void {
         if (attempt.dead || attempt !== this.attempt) return;
-        // The same refusal arrives on both channels for one release; act once.
+        // The same refusal may arrive on both channels; act once.
         // Only within one attempt: the same code on the NEXT attempt is a new
         // refusal (a second TOKEN_AUTH_CHANGED must end the re-admission).
         const now = Date.now();
