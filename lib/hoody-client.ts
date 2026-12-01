@@ -465,6 +465,10 @@ export class HoodyClient extends GeneratedHoodyClient {
 
   /** The terminal namespace, plus `terminal.run(command)`: run a command and wait for the result (lib/terminal-exec.ts). */
   declare readonly terminal: GeneratedHoodyClient['terminal'] & {
+    /**
+     * Run a command and wait for the result.
+     * Requires a computer-scoped client (call `withComputer()` first).
+     */
     run(command: string, options?: TerminalExecOptions): Promise<TerminalExecResult>;
   };
 
