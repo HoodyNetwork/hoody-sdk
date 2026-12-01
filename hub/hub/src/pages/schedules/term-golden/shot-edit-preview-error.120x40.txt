@@ -1,40 +1,40 @@
- ▐━┓ HOODY HUB                          ┃ Edit night-sweep                                                        Esc ×
- Home                  │  Schedules     ┃ Runs a command on a timer.
- Computers             │  16 schedules o┃ ─────────────────────────────────────────────────────────────────────────────
- Files                 │  9 programs run┃ Name
- Bots                  │                ┃ ┃ night-sweep
- Board                 │  / Search sched┃
- Demo                  │  ‹ Any ›  Comma┃ Command
- Vault                 │  16 schedules  ┃ │ Unchanged
-                       │                ┃ Leave empty to keep the current command.
-On atlas ▾             │    Name        ┃
- Programs              │  ›   ping-api  ┃ Runs
-▌Schedules             │    ! queue-drai┃ │ Custom ▾
- Scripts               │      Watch the ┃
- Logs                  │    ! sync-photo┃
- Tunnels               │      Nightly ba┃ Cron expression
- Notes                 │      nightly-di┃ ┃ 0 24 * * *
- AI                    │      morning-ch┃ ✗ Hour must be 0 to 23.
- VMs                   │    ! POST hooks┃
-                       │      rotate-log┃ ✗ Hour must be 0 to 23.
-Account                │      cleanup-tm┃
- Plans & Billing       │    ! Unnamed lo┃
- Referrals             │      archive   ┃
- Keys and tokens       │      night-swee┃
- API                   │      old-report┃
- Notifications      26 │      poll.sh   ┃
- Account               │      warm-cache┃
-                       │                ┃
- + Rent servers        │                ┃
- Guide                 │                ┃
- Support               │                ┃
-                       │                ┃
-                       │                ┃
-                       │                ┃
-                       │                ┃
-                       │                ┃
-                       │                ┃
-                       │                ┃
-                       │                ┃
-                       │                ┃ ─────────────────────────────────────────────────────────────────────────────
- Typing · Esc leaves the field · Ctrl+K ┃ [Cancel]  Save
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │ Edit night-sweep                                                                     [× Close]
+ Computers             │ Runs a command on a timer.
+ Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Bots                  │
+ Board                 │ Name
+ Demo                  │ │ night-sweep
+ Vault                 │
+                       │ Command
+On atlas ▾             │ │ Unchanged
+ Programs              │ Leave empty to keep the current command.
+▌Schedules             │
+ Scripts               │ Runs
+ Logs                  │ │ Custom ▾
+ Tunnels               │
+ Notes                 │
+ AI                    │ Cron expression
+ VMs                   │ ┃ 0 24 * * *
+                       │ ✗ Hour must be 0 to 23.
+Account                │
+ Plans & Billing       │ ✗ Fix the expression to see the next runs.
+ Referrals             │
+ Keys and tokens       │
+ API                   │
+ Notifications      26 │
+ Account               │
+                       │
+ + Rent servers        │
+ Guide                 │
+ Support               │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │ ──────────────────────────────────────────────────────────────────────────────────────────────
+                       │                                                                                [Cancel]  Save
+ Typing · Esc leaves the field · Ctrl+K commands

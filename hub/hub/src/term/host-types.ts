@@ -118,7 +118,7 @@ export interface HubTermOptions {
     input: TermInputSource;
     size(): { cols: number; rows: number };
     onResize?(cb: () => void): () => void;
-    colourTier: 'truecolor' | 'ansi16' | 'mono';
+    colourTier: 'truecolor' | 'ansi256' | 'ansi16' | 'mono';
     /** Puts text on the clipboard (OSC 52 or the OS's); called only on an explicit user action, text already bounded. */
     copy?(text: string): void;
     /** Opens a checked http(s) address in the user's browser; absent = the Hub shows the address instead. */

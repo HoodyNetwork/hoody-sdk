@@ -12,6 +12,7 @@ import { REALM_A, managedShare, sharedServer } from "./fixtures";
 import { resetLedgers } from "./share-logic";
 import page from "./page";
 import strings from "./strings.en.json";
+import { inspMore } from "./testInsp";
 
 vi.mock("@kit", async (orig) => ({ ...(await orig<Record<string, unknown>>()), showToast: vi.fn() }));
 
@@ -116,8 +117,8 @@ describe("Shared and Keys tabs see each other's changes of a share", () => {
         },
         { timeout: 10000, interval: 300 },
       );
-      // Delete is offered for every key: once it shows, the inspector's actions are drawn.
-      await screen.findByRole("button", { name: strings["act.delete"] });
+      // Delete key… is offered for every key, in the header's ⋯: once the ⋯ shows, the inspector's actions are drawn.
+      await waitFor(() => expect(inspMore()).toBeInTheDocument(), { timeout: 10000 });
       return screen.queryByRole("button", { name: strings["act.resume"] });
     };
     expect(await resumeOf(/efghijklmnop/)).toBeNull();

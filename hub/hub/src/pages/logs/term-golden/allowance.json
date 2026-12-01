@@ -8,5 +8,14 @@
   "domUnsupported": [],
   "consoleErrors": [],
   "tableFaults": [],
+  "sameAsDefault": [
+    "explain7k",
+    "explainBusy",
+    "explainLost",
+    "exportFails",
+    "helperOld",
+    "live",
+    "scriptsOld"
+  ],
   "untranslatable": 0
 }

@@ -13,6 +13,7 @@ import { REALM_A, managedShare, sent, sharedServer } from "./fixtures";
 import { resetLedgers } from "./share-logic";
 import page from "./page";
 import strings from "./strings.en.json";
+import { inspMenuItems, inspMore, inspPane, pickInsp } from "./testInsp";
 
 vi.mock("@kit", async (orig) => ({ ...(await orig<Record<string, unknown>>()), showToast: vi.fn() }));
 
@@ -32,7 +33,7 @@ const managed = managedShare(6, 30, { alias: "hoody share ghijklmnopqr Sam" });
 
 const TOGGLE = new RegExp(`^(${strings["act.pause"]}|${strings["act.resume"]})$`);
 
-/** Selects the row, then reads the inspector's action buttons. */
+/** Selects the row and returns the inspector (Pause or Resume in its footer, Copy and Delete key… in its ⋯). */
 async function inspectorOf(name: RegExp): Promise<HTMLElement> {
   await waitFor(
     async () => {
@@ -42,10 +43,9 @@ async function inspectorOf(name: RegExp): Promise<HTMLElement> {
     },
     { timeout: 10000, interval: 300 },
   );
-  // Delete is offered for every key: once it shows, the inspector (header actions and danger group) is drawn.
-  const del = await screen.findByRole("button", { name: strings["act.delete"] });
-  expect(del).toBeInTheDocument();
-  return screen.getByRole("region", { name: "Details" });
+  // Delete key… is offered for every key, in the header's ⋯: once the ⋯ shows, the inspector (header and footer) is drawn.
+  await waitFor(() => expect(inspMore()).toBeInTheDocument(), { timeout: 10000 });
+  return inspPane();
 }
 
 /** The row menu's item names. */
@@ -71,8 +71,9 @@ describe("Keys tab: a share the Shared tab does not manage", () => {
     act(() => setRealm(REALM_A));
     const box = await inspectorOf(/efghijklmnop/);
     expect(within(box).queryByRole("button", { name: TOGGLE })).toBeNull();
-    expect(within(box).queryByRole("button", { name: strings["act.copy"] })).toBeNull();
-    expect(within(box).getByRole("button", { name: strings["act.delete"] })).toBeInTheDocument();
+    const insp = await inspMenuItems();
+    expect(has(insp.map((i) => i.label), strings["act.copy"])).toBe(false);
+    expect(has(insp.map((i) => i.label), strings["act.deleteKey"])).toBe(true);
     const items = await menuOf(/efghijklmnop/);
     expect(has(items, strings["act.pause"])).toBe(false);
     expect(has(items, strings["act.copy"])).toBe(false);
@@ -86,7 +87,7 @@ describe("Keys tab: a share the Shared tab does not manage", () => {
     act(() => setRealm(REALM_A));
     const box = await inspectorOf(/fghijklmnopq/);
     expect(within(box).queryByRole("button", { name: TOGGLE })).toBeNull();
-    expect(within(box).queryByRole("button", { name: strings["act.copy"] })).toBeNull();
+    expect(has((await inspMenuItems()).map((i) => i.label), strings["act.copy"])).toBe(false);
     const items = await menuOf(/fghijklmnopq/);
     expect(has(items, strings["act.resume"])).toBe(false);
     expect(has(items, strings["act.copy"])).toBe(false);
@@ -99,7 +100,7 @@ describe("Keys tab: a share the Shared tab does not manage", () => {
     for (const name of [/ghijklmnopqr/, /ci-deploy/]) {
       const box = await inspectorOf(name);
       expect(within(box).getByRole("button", { name: strings["act.pause"] })).toBeEnabled();
-      expect(within(box).getByRole("button", { name: strings["act.copy"] })).toBeEnabled();
+      expect((await inspMenuItems()).find((i) => i.label.includes(strings["act.copy"]))?.off).toBe(false);
       const items = await menuOf(name);
       expect(has(items, strings["act.pause"])).toBe(true);
       expect(has(items, strings["act.copy"])).toBe(true);
@@ -110,8 +111,8 @@ describe("Keys tab: a share the Shared tab does not manage", () => {
     sent.copy = 0;
     await renderPage(page, { state: "sharedServer" });
     act(() => setRealm(REALM_A));
-    const box = await inspectorOf(/ghijklmnopqr/);
-    await userEvent.click(within(box).getByRole("button", { name: strings["act.copy"] }));
+    await inspectorOf(/ghijklmnopqr/);
+    await pickInsp(strings["act.copy"]);
     const d = await screen.findByRole("dialog");
     // Another tab renames it off the share scheme: the same prefix, rights, realm and end (its scope is unchanged).
     const at = sharedServer.rows.findIndex((r) => r.id === managed.id);
@@ -125,8 +126,8 @@ describe("Keys tab: a share the Shared tab does not manage", () => {
     sent.copy = 0;
     await renderPage(page, { state: "sharedServer" });
     act(() => setRealm(REALM_A));
-    const box = await inspectorOf(/ghijklmnopqr/);
-    await userEvent.click(within(box).getByRole("button", { name: strings["act.copy"] }));
+    await inspectorOf(/ghijklmnopqr/);
+    await pickInsp(strings["act.copy"]);
     const d = await screen.findByRole("dialog");
     await userEvent.click(within(d).getByRole("button", { name: strings["cp.go"] }));
     await waitFor(() => expect(sent.copy).toBe(1), { timeout: 10000 });

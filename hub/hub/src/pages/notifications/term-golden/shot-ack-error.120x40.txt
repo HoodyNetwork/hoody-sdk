@@ -1,20 +1,20 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Notifications                                                               [✓ Mark all read]
+ Home                  │  Notifications
  Computers             │  Messages about your account: computers, rentals, sign-in and keys.
  Files                 │  ‹ Notifications  Esc
  Bots                  │  Computer atlas stopped  ✗ Error
  Board                 │  Computers Oct 23, 2026, 2:56 AM
  Demo                  │
- Vault                 │
-                       │    ✗ Didn't go through                             [Try again]
-On atlas ▾             │    Couldn’t mark “Computer atlas stopped” as read.
- Programs              │
- Schedules             │    This one needs a look.
+ Vault                 │  ✗ Didn't go through                             [Try again]
+                       │  Couldn’t mark “Computer atlas stopped” as read.
+On atlas ▾             │
+ Programs              │  atlas stopped after running out of memory on n12. Start it again from Computers, or open the
+ Schedules             │  logs to see what happened.
  Scripts               │
- Logs                  │    atlas stopped after running out of memory on n12. Start it again from Computers, or open
- Tunnels               │    the logs to see what happened.
+ Logs                  │
+ Tunnels               │
  Notes                 │
- AI                    │    Open Computers Open logs
+ AI                    │
  VMs                   │
                        │
 Account                │
@@ -35,6 +35,6 @@ Account                │
                        │
                        │
                        │
-                       │
-                       │
+                       │  ─────────────────────────────────────────────────────────────────────────────────────────────
+                       │                                                                                Open Computers
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

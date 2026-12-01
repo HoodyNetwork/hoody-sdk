@@ -83,4 +83,36 @@
     content: "";
     pointer-events: none;
   }
+
+  /* docked (FormSection.tsx): in a Drawer the summary is one plate flush on the footer, edge to edge: out of the body's
+     padding on the inline sides and at the end (--surface-inset, Drawer.module.css), on the plate fill, its rule on top. */
+  [data-drawer-body] .docked,
+  [data-drawer-body] .docked:not(:first-child) {
+    inset-block-end: calc(-1 * var(--surface-inset));
+    margin-inline: calc(-1 * var(--surface-inset));
+    margin-block-end: calc(-1 * var(--surface-inset));
+    padding-inline: var(--surface-inset);
+    background: var(--hx-plate-bg);
+  }
+
+  /* A docked plate sits on the footer also when the form is shorter than the drawer: the column that holds it (a
+     direct child of the body: a Stack, a flex column) fills the body (Drawer.module.css, data-form-docked), and the
+     plate takes the space left above it. */
+  [data-drawer-body] .docked:not(:first-child) {
+    margin-block-start: auto;
+  }
+}
+
+/* A short window (under 800 px tall, a 1366x768 laptop) gives the fields the room: a docked summary scrolls with the
+   form as its last section, as on a phone. The page names what is missing in the footer there (useMedia
+   DOCKED_SCROLLS, FormSection.tsx). */
+@media (width >= 600px) and (height < 800px) {
+  [data-drawer-body] .docked,
+  [data-drawer-body] .docked:not(:first-child) {
+    position: static;
+  }
+
+  [data-drawer-body] .docked::before {
+    content: none;
+  }
 }

@@ -39,7 +39,7 @@ const draw = async (p: Parameters<typeof Bar>[0]): Promise<string> => {
 const step = async (fn: () => void): Promise<string> => { fn(); return t!.settle(); };
 const esc = async (): Promise<string> => { t!.mockInput.pressEscape(); await new Promise((r) => setTimeout(r, 120)); return t!.settle(); };
 /** The panel row the keyboard is on: the one drawn with ▸. */
-const focusedRow = (f: string) => f.split('\n').find((l) => l.includes('▸'))?.trim() ?? '';
+const focusedRow = (f: string) => f.split('\n').find((l) => l.includes('▌'))?.trim() ?? '';
 
 // Catches ↓ opening the chip (line 150), the rows' ↑/↓ with wrap (lines 37-42), the pick closing (lines 66-72), the
 // focus going back to the chip (lines 155-157), Esc (line 38 / the layer's onEscape) and Backspace (line 151).
@@ -111,7 +111,7 @@ test('range: From and To, Enter applies "2–8"; Any clears it', async () => {
   f = await step(() => t!.mockInput.pressEnter());
   expect(f).toContain('From');
   expect(f).toContain('To');
-  await step(() => t!.mockInput.pressTab()); // From
+  // The popover opens with the focus on its first field, From (a layer never opens with the focus nowhere).
   await t!.mockInput.typeText('2');
   await step(() => t!.mockInput.pressTab()); // To
   await t!.mockInput.typeText('8');
@@ -121,7 +121,7 @@ test('range: From and To, Enter applies "2–8"; Any clears it', async () => {
   expect(f).toContain('Memory: 2–8 ×');
   f = await step(() => t!.mockInput.pressEnter()); // the chip has the focus again
   expect(f).toContain('From');
-  for (let i = 0; i < 3; i++) await step(() => t!.mockInput.pressTab()); // From, To, Any
+  for (let i = 0; i < 2; i++) await step(() => t!.mockInput.pressTab()); // From (at the opening), To, Any
   f = await step(() => t!.mockInput.pressEnter());
   expect(log).toEqual(['2..8', undefined]);
   expect(f).toContain('Memory ▾');

@@ -1,40 +1,40 @@
- ▐━┓ HOODY HUB                          ┃ Edit ping-api                                                           Esc ×
- Home                  │  Schedules     ┃ Sends a web request on a timer.
- Computers             │  15 schedules o┃ ─────────────────────────────────────────────────────────────────────────────
- Files                 │  9 programs run┃ Name (unavailable)
- Bots                  │                ┃ │ ping-api
- Board                 │  / Search sched┃
- Demo                  │  ‹ Any ›  Comma┃ Runs
- Vault                 │  15 schedules  ┃ ┃ Every few minutes ▾
-                       │                ┃
-On atlas ▾             │    Name        ┃ How often
- Programs              │  ›   ping-api  ┃ │ 5 minutes ▾
-▌Schedules             │    ! queue-drai┃
- Scripts               │      Watch the ┃ ┌───────────────────────────────────────────────────────────────────────────┐
- Logs                  │    ! sync-photo┃ │ NEXT RUNS                                                                 │
- Tunnels               │      Nightly ba┃ │ Checked when you save.                                                    │
- Notes                 │      nightly-di┃ └───────────────────────────────────────────────────────────────────────────┘
- AI                    │      morning-ch┃
- VMs                   │    ! POST hooks┃
-                       │      rotate-log┃
-Account                │      cleanup-tm┃
- Plans & Billing       │    ! Unnamed lo┃
- Referrals             │      archive   ┃
- Keys and tokens       │      old-report┃
- API                   │      poll.sh   ┃
- Notifications      26 │      warm-cache┃
- Account               │                ┃
-                       │                ┃
- + Rent servers        │                ┃
- Guide                 │                ┃
- Support               │                ┃
-                       │                ┃
-                       │                ┃
-                       │                ┃
-                       │                ┃
-                       │                ┃
-                       │                ┃
-                       │                ┃
-                       │                ┃
-                       │                ┃ ─────────────────────────────────────────────────────────────────────────────
- Tab move · Enter open · Ctrl+K commands┃ [Cancel]  Save
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │ Edit ping-api                                                                        [× Close]
+ Computers             │ Sends a web request on a timer.
+ Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Bots                  │
+ Board                 │ Name (unavailable)
+ Demo                  │ │ ping-api
+ Vault                 │
+                       │ Runs
+On atlas ▾             │ ┃ Every few minutes ▾
+ Programs              │
+▌Schedules             │ How often
+ Scripts               │ │ 5 minutes ▾
+ Logs                  │
+ Tunnels               │ ┌────────────────────────────────────────────────────────────────────────────────────────┐
+ Notes                 │ │ NEXT RUNS                                                                              │
+ AI                    │ │ Next runs show once it’s saved: the time is checked then.                              │
+ VMs                   │ └────────────────────────────────────────────────────────────────────────────────────────┘
+                       │
+Account                │
+ Plans & Billing       │
+ Referrals             │
+ Keys and tokens       │
+ API                   │
+ Notifications      26 │
+ Account               │
+                       │
+ + Rent servers        │
+ Guide                 │
+ Support               │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │ ──────────────────────────────────────────────────────────────────────────────────────────────
+                       │                                                                                [Cancel]  Save
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -8,5 +8,13 @@
   "domUnsupported": [],
   "consoleErrors": [],
   "tableFaults": [],
+  "sameAsDefault": [
+    "appliedLost",
+    "full",
+    "import",
+    "rateLimited",
+    "slowRead",
+    "slowSave"
+  ],
   "untranslatable": 0
 }

@@ -75,6 +75,14 @@ describe('ComputerRequired', () => {
     expect(retry).toHaveBeenCalledTimes(1);
   });
 
+  it("failed: the read's rejection reaches the error state, so Details is offered; without one it is not", () => {
+    const { unmount } = inHub([page('computers')], <ComputerRequired state="failed" header={{ title: 'Files' }} title="Couldn't load your computers" error={{ kind: 'server', status: 500, code: 'SERVER_ERROR', requestId: 'req_1' }} onRetry={() => undefined} />);
+    expect(screen.getByRole('button', { name: /details/i })).toBeInTheDocument();
+    unmount();
+    inHub([page('computers')], <ComputerRequired state="failed" header={{ title: 'Files' }} title="Couldn't load your computers" onRetry={() => undefined} />);
+    expect(screen.queryByRole('button', { name: /details/i })).toBeNull();
+  });
+
   it('the page may replace the stopped title, body and action (e.g. a Start button of its own)', () => {
     inHub([page('computers')], <ComputerRequired state="stopped" name="box-1" header={{ title: 'Programs' }} title="This computer is stopped" body="box-1 is not running." action={<button type="button">Start box-1</button>} />);
     expect(screen.getByText('box-1 is not running.')).toBeInTheDocument();

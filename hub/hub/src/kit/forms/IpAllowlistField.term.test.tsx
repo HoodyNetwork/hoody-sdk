@@ -120,7 +120,7 @@ let setShown: (b: boolean) => void = () => {};
 function Gone({ read, onChange }: { read: () => Promise<IpDetails | null>; onChange: () => void }) {
   const [on, setOn] = useState(true);
   setShown = setOn;
-  return <FocusRoot>{on ? <IpAllowlistField label="Allowed IPs" value="" onChange={onChange} readIp={read} /> : null}</FocusRoot>;
+  return <FocusRoot>{on ? <IpAllowlistField label="Allowed IPs" description="Only these addresses may use the key." value="" onChange={onChange} readIp={read} isDisabled={false} /> : null}</FocusRoot>;
 }
 
 test('a read that answers after the field unmounted does not call the parent', async () => {

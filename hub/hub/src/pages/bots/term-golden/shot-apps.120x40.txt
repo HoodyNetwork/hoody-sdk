@@ -1,28 +1,28 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Bots                                                                    ▸ Use with your agent
+ Home                  │  Bots                                                                    [Use with your agent]
  Computers             │
  Files                 │  ‹ Bots  Esc
 ▌Bots                  │  Chief  ● Idle                                                              [Bot settings] [⋯]
  Board                 │    SG atlas    Hoody Free  · Allow everything is off +2
  Demo                  │
- Vault                 │    Activity    Link and keys  ▸ Chat apps 2 waiting    Work 2 open
-                       │  ─────────────────────────────────────────────────────────────────────────────────────────────
+ Vault                 │   Activity   Link and keys   Chat apps 2 waiting   Work 2 open
+                       │  ───────────────────────────━━━━━━━━━━━━━━━━━━━━━─────────────────────────────────────────────
 On atlas ▾             │
- Programs              │    ┌───────────────────────────────────────────────────────────────────────────────────────┐
- Schedules             │    │ At a glance                                                                           │
- Scripts               │    │ Apps             3                          People           4                        │
- Logs                  │    │ Waiting for you  2                          Chats            3                        │
- Tunnels               │    └───────────────────────────────────────────────────────────────────────────────────────┘
+ Programs              │    ── At a glance ──────────────────────────────────────────────────────────────────────────
+ Schedules             │    Apps             3                            People           4
+ Scripts               │    Waiting for you  2                            Chats            3
+ Logs                  │
+ Tunnels               │
  Notes                 │
- AI                    │
- VMs                   │    ┌───────────────────────────────────────────────────────────────────────────────────────┐
-                       │    │ Chat apps                                        [‖ Pause all]  + Add a chat app  [⋯] │
-Account                │    │ Let people talk to this Bot from the chat apps they already use.                      │
- Plans & Billing       │    │  App                Kind        State        People Needs you                         │
- Referrals             │    │› Support chat        Telegram   ● Running         3 Privacy on          [How to fix] ⋯│
- Keys and tokens       │    │  Team workspace      Slack      ● No owner        0 No owner yet        [Owner code] ⋯│
- API                   │    │  Community server    Discord    ● Paused          1 Nothing                 [Manage] ⋯│
- Notifications      26 │    └───────────────────────────────────────────────────────────────────────────────────────┘
+ AI                    │    ── Chat apps ───────────────────────────────────── [‖ Pause all]  + Add a chat app  [⋯] ─
+ VMs                   │    Let people talk to this Bot from the chat apps they already use.
+                       │      App                  Kind        State        People Needs you
+Account                │      Support chat         Telegram    ● Running         3 Privacy on          [How to fix] ⋯
+ Plans & Billing       │      Team workspace       Slack       ● No owner        0 No owner yet        [Owner code] ⋯
+ Referrals             │      Community server     Discord     ● Paused          1 Nothing                 [Manage] ⋯
+ Keys and tokens       │
+ API                   │
+ Notifications      26 │
  Account               │
                        │
  + Rent servers        │

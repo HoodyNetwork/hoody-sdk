@@ -46,6 +46,7 @@
   "old.thisFile": "이 파일",
   "old.needs": "필요한 빌드",
   "old.build": "빌드 {{n}}",
+  "old.versionBuild": "{{version}} (빌드 {{n}})",
   "old.buildOrLater": "빌드 {{n}} 이상",
   "old.kept": "로그인 상태가 유지돼요. 바뀐 내용은 없어요.",
   "old.download": "최신 Hub 다운로드",

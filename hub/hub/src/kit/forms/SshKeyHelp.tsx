@@ -44,6 +44,8 @@ export interface SshKeyHelpProps {
   onKey?: (publicLine: string, file: string) => void | boolean | Promise<boolean>;
   /** Pressing Use sets the key on the computer (Keys > SSH key) instead of filling a form's field: its words say so. */
   useSets?: boolean;
+  /** Use this key waits (shown off, not hidden) while the field it fills is locked outside a Form (a send in flight). */
+  isDisabled?: boolean;
   /** Every key line the host has started sending for this computer, by any path (its own Save too). Once this key is
    *  among them, the status line under Use goes for good: the host's own outcome says what happened, and a send whose
    *  outcome was never proved never reads as "nothing was sent" again. */
@@ -94,14 +96,14 @@ export function SshKeyFinish({ file, host, os }: SshKeyFinishProps) {
   );
 }
 
-export function SshKeyHelp({ host, computer, os, defaultExpanded, onKey, useSets, sentKeys }: SshKeyHelpProps) {
+export function SshKeyHelp({ host, computer, os, defaultExpanded, onKey, useSets, sentKeys, isDisabled }: SshKeyHelpProps) {
   const t = useStrings(strings);
   const [shown, setShown] = useState<KeyOs>(() => os ?? guessKeyOs());
   const [made, setMade] = useState<Made>({ state: 'idle' });
   const [used, setUsed] = useState(false);
   // Use this key fills the enclosing Form, so it waits while that Form is locked; Make, Download and Discard send
   // nothing to the form and stay live.
-  const locked = useFieldLock();
+  const locked = useFieldLock(isDisabled);
   const [expanded, setExpanded] = useState(defaultExpanded ?? false);
   // The fold's title, focused when a taken key folds the help away (the pressed button goes with it).
   const box = useRef<HTMLDivElement>(null);

@@ -214,5 +214,14 @@
   "faq.withdraw.q": "Posso sacar meu crédito?",
   "faq.withdraw.a": "Só contas no nível Creator podem pedir para sacar crédito de indicação em dinheiro. Para isso, consulte o suporte do Hoody sobre o saque do crédito.",
   "faq.creator.q": "Como se calcula o nível Creator?",
-  "faq.creator.a": "Um cliente conta se você o indicou, se ele gerou crédito de indicação que ficou ativo antes do início do mês e se esse crédito não foi totalmente estornado por reembolsos ou revisões da conta. A contagem inclui todo o histórico. Definimos seu nível para cada mês com base nesse total quando processamos a primeira compra elegível do mês. Até lá, o nível exibido é uma prévia e ainda pode mudar. Se atingir ou superar o número exigido, você fica no nível Creator naquele mês."
+  "faq.creator.a": "Um cliente conta se você o indicou, se ele gerou crédito de indicação que ficou ativo antes do início do mês e se esse crédito não foi totalmente estornado por reembolsos ou revisões da conta. A contagem inclui todo o histórico. Definimos seu nível para cada mês com base nesse total quando processamos a primeira compra elegível do mês. Até lá, o nível exibido é uma prévia e ainda pode mudar. Se atingir ou superar o número exigido, você fica no nível Creator naquele mês.",
+  "support.open": "Abrir Suporte",
+  "token.signOut": "Sair",
+  "link.notEarning": "Seus códigos não indicam ninguém enquanto esta conta não estiver ganhando.",
+  "first.paused.mark": "Pausado",
+  "first.paused.next": "Volte mais tarde.",
+  "create.placeholder": "por exemplo, my-shop",
+  "create.empty": "Digite um código primeiro.",
+  "create.held": "Confira primeiro o código enviado: ele pode já ter sido criado.",
+  "create.refused": "Mude o código para tentar de novo."
 }

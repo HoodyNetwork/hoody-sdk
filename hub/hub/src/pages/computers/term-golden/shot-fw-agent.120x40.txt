@@ -1,40 +1,40 @@
- ▐━┓ HOODY HUB                                              ┃ Ask the Agent about the firewall of atlas           Esc ×
- Home                  │  Computers                         ┃ Starts a new conversation with the Agent on atlas.
-▌Computers             │                                    ┃ The answer shows in the Agent panel.
- Files                 │  ▸ Computers    Servers    Projects┃ ─────────────────────────────────────────────────────────
- Bots                  │  ──────────────────────────────────┃
- Board                 │                                    ┃  Firewall of the computer atlas. Evaluation (from the
- Demo                  │  ‹ Computers  Esc                  ┃  Hoody API): drop (Block) and reject (Refuse) rules
- Vault                 │  atlas  ● Running                  ┃  apply before allow rules whatever their order, and
-                       │  SG n12 · Home base · █  Personal ·┃  unmatched traffic is allowed in both directions. So    ▄
-On atlas ▾             │                                    ┃  allow rules alone restrict nothing.                    █
- Programs              │   Overview  Connect  Permissions  P┃  4 rules, at most 500 on this computer.                 █
- Schedules             │   Storage                          ┃  Inbound rules:                                         █
- Scripts               │  ──────────────────────────────────┃  - Block TCP port 3306 from 198.51.100.0/24             █
- Logs                  │  ┌─────────────────────────────────┃  {"action":"drop","protocol":"tcp","description":"Old   █
- Tunnels               │  │ At a glance                     ┃  office","destination_port":"3306","source":"198.51.100 █
- Notes                 │  │ Internet access      Allowed    ┃  .0/24","state":"enabled"}                              █
- AI                    │  │                                 ┃  - Allow TCP ports 80, 443 from anywhere                █
- VMs                   │  │ Traffic leaves from  atlas's own┃  {"action":"allow","protocol":"tcp","description":"Web" █
-                       │  └─────────────────────────────────┃  ,"destination_port":"80,443","source":"0.0.0.0/0","sta █
-Account                │                                    ┃  te":"enabled"}                                         █
- Plans & Billing       │  ┌─────────────────────────────────┃  - Refuse UDP ports 27015-27030 from anywhere (turned   █
- Referrals             │  │ Internet access ⓘ               ┃  off)                                                   █
- Keys and tokens       │  │ Whether atlas can open new conne┃  {"action":"reject","protocol":"udp","description":"No  █
- API                   │  │ ✓ Allowed atlas can open connect┃  game                                                   █
- Notifications      26 │  └─────────────────────────────────┃  server","destination_port":"27015-27030","state":"disa █
- Account               │                                    ┃  bled"}                                                 █
-                       │  ┌─────────────────────────────────┃  Outbound rules:                                        █
- + Rent servers        │  │ Where your traffic comes out    ┃  - Block TCP port 25 to anywhere                        █
- Guide                 │  │ [Exit addresses in the docs] [VP┃  {"action":"drop","protocol":"tcp","description":"No    █
- Support               │  │ Sites see the exit, not you. A c┃  outbound                                               █
-                       │  │  Your app  →  atlas's proxy  →  ┃  mail","destination_port":"25","destination":"0.0.0.0/0 █
-                       │  │                                 ┃  ","state":"enabled"}                                   █
-                       │  │                                 ┃                                                         █
-                       │  └─────────────────────────────────┃ Tell the Agent what you want                            ▀
-                       │                                    ┃ ┃ Block outbound mail except to my relay
-                       │  ┌─────────────────────────────────┃
-                       │  │ Firewall ⓘ                      ┃
-                       │  │ Anything not blocked is allowed.┃ For example: block outbound mail from this computer.
-                       │  │    Action          Traffic      ┃ ─────────────────────────────────────────────────────────
- Typing · Esc leaves the field · Ctrl+K commands            ┃                                [Close]   ✦ Ask the Agent
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │ Ask the Agent about the firewall of atlas                                            [× Close]
+▌Computers             │ Starts a new conversation with the Agent on atlas. The answer shows in
+ Files                 │ the Agent panel.
+ Bots                  │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Board                 │                                                                                              █
+ Demo                  │ Tell the Agent what you want                                                                 █
+ Vault                 │ ┃ Block outbound mail except to my relay                                                     █
+                       │                                                                                              █
+On atlas ▾             │                                                                                              █
+ Programs              │ For example: block outbound mail from this computer.                                         █
+ Schedules             │                                                                                              █
+ Scripts               │                                                                                              █
+ Logs                  │ What the Agent reads                                                                         █
+ Tunnels               │                                                                                       ⧉ copy █
+ Notes                 │  This is about the firewall of atlas; its rules are below. Change rules only with your       █
+ AI                    │  tools, which ask me to approve each change. A rule has no id: it is named by its fields,    █
+ VMs                   │  and the first rule that matches is the one changed. A block on a Hoody port can cut atlas   █
+                       │  off from the Hub: say so before suggesting one. SSH from Hoody does not pass through this   █
+Account                │  firewall. If you are not sure what I mean, ask.                                             █
+ Plans & Billing       │                                                                                              █
+ Referrals             │  Firewall of the computer atlas. Evaluation (from the Hoody API): drop (Block) and reject    █
+ Keys and tokens       │  (Refuse) rules apply before allow rules whatever their order, and unmatched traffic is      █
+ API                   │  allowed in both directions. So allow rules alone restrict nothing.                          █
+ Notifications      26 │  4 rules, at most 500 on this computer.                                                      █
+ Account               │  Inbound rules:                                                                              █
+                       │  - Block TCP port 3306 from 198.51.100.0/24                                                  █
+ + Rent servers        │  {"action":"drop","protocol":"tcp","description":"Old                                        █
+ Guide                 │  office","destination_port":"3306","source":"198.51.100.0/24","state":"enabled"}             █
+ Support               │  - Allow TCP ports 80, 443 from anywhere                                                     █
+                       │  {"action":"allow","protocol":"tcp","description":"Web","destination_port":"80,443","source" █
+                       │  :"0.0.0.0/0","state":"enabled"}                                                             █
+                       │  - Refuse UDP ports 27015-27030 from anywhere (turned off)                                   ▀
+                       │  {"action":"reject","protocol":"udp","description":"No game
+                       │  server","destination_port":"27015-27030","state":"disabled"}
+                       │  Outbound rules:
+                       │  - Block TCP port 25 to anywhere {"action":"drop","protocol":"tcp","description":"No
+                       │ ──────────────────────────────────────────────────────────────────────────────────────────────
+                       │                                                                 [Close]   ✦ Send to the Agent
+ Typing · Esc leaves the field · Ctrl+K commands

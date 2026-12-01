@@ -1,16 +1,16 @@
  ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
- Notifications                                                [✓ Mark all read]
+ Notifications
  Messages about your account: computers, rentals, sign-in and keys.
  ‹ Notifications  Esc
- Hoody news: harbor  i Info
- Other Oct 22, 2026, 8:45 PM
+ Hoody news: harbor
+ Other Oct 22, 2026, 8:45 PM Read
+
+ Notifications now explain exactly what Hoody sends and where you see it:
+ https://hoody.com/notifications.
+ Open hoody.com/notifications
 
 
-   ✓ Marked read
 
-   Notifications now explain exactly what Hoody sends and where you see it:
-   https://hoody.com/notifications.
-   https://hoody.com/notifications
 
 
 

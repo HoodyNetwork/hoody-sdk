@@ -352,8 +352,8 @@ describe('changes off', () => {
     // Off with its reason on the button itself (a soft-disabled control stays focusable and names why).
     expect(b).toHaveAttribute('aria-disabled', 'true');
     expect(b).toHaveAccessibleDescription(strings['changes.off']);
-    // The pane's own line says it too (the buttons' reason tips are hidden until asked for).
-    expect(within(paneA()).getAllByText(strings['changes.off']).filter((el) => !el.closest('[hidden]'))).toHaveLength(1);
+    // The pane's own notice says the session can read, not change (the buttons' reason tips are hidden until asked for).
+    expect(within(paneA()).getAllByText(strings['changes.readOnly']).filter((el) => !el.closest('[hidden]'))).toHaveLength(1);
   });
 });
 

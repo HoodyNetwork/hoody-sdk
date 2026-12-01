@@ -2,7 +2,7 @@
 // for the computer pane A shows (named in the page subtitle, view.tsx). The computer page shows the same StorageTab component on its detail (through
 // ./links.ts), with the same write rule: changes need an account session (a token session only reads storage; the
 // computer page's canWrite is all caps or 'account', which is useCan('account')).
-import { EmptyState, Stack, useSearch, useSearchParam, useStrings } from '@kit';
+import { Band, EmptyState, Stack, useSearch, useSearchParam, useStrings } from '@kit';
 import { useCan } from '@core';
 import type { FilesComputers } from './data';
 import { paneComputer, panesOf } from './logic';
@@ -25,7 +25,10 @@ export function StoragePanel({ computers }: { computers: FilesComputers }) {
     <Stack gap={3}>
       <StorageDisk key={c.id} computer={c} canWrite={canWrite} />
       {/* The computer's shared folders, with the switch to every computer's, while the sharesUi flag is on. */}
-      {sharesUiOn() ? <SharesSection key={c.id} computer={c} scopes canWrite={canWrite} {...(typeof share === 'string' && canWrite ? { sharePath: share } : {})} onShareClosed={() => { if (share !== undefined) setShare(undefined, { replace: true }); }} /> : null}
+      {sharesUiOn() ? <SharesSection key={c.id} computer={c} scopes canWrite={canWrite} {...(typeof share === 'string' && canWrite ? { sharePath: share } : {})} onShareClosed={() => { if (share !== undefined) setShare(undefined, { replace: true }); }} /> : (
+        // A Hub that does not draw the section says where it is, so shared folders are not taken for missing.
+        <Band tone="neutral" size="table">{t('storage.sharesElsewhere')}</Band>
+      )}
     </Stack>
   );
 }

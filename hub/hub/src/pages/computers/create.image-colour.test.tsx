@@ -27,8 +27,9 @@ describe('Get a computer: image, colour and SSH key', () => {
     await userEvent.click(within(d).getByRole('button', { name: new RegExp(`^${strings['create.more']}`) }));
     // A fact, not a disabled field (nothing to type).
     expect(within(d).queryByRole('textbox', { name: strings['create.image'] })).toBeNull();
-    expect(within(d).getByText(strings['create.imageFixed'])).toBeInTheDocument();
-    expect(within(d).getByText(strings['create.image'])).toBeInTheDocument();
+    const plate = within(within(d).getByRole('group', { name: strings['create.sum.label'] }));
+    expect(plate.getByText(strings['create.imageFixed'])).toBeInTheDocument();
+    expect(plate.getByText(strings['create.image'])).toBeInTheDocument();
     expect(within(d).queryByRole('switch', { name: /cache/i })).toBeNull();
     expect(within(d).getByRole('switch', { name: strings['create.kvm'] })).toBeInTheDocument();
     expect(within(d).getByText(strings['create.kvmHelp'])).toBeInTheDocument();

@@ -66,7 +66,9 @@ describe('files: a realm with more than 100 computers', () => {
     await renderPage(page, { path: '/files?a=atlas.00a1&ap=%2Fsrv', state: 'pagesSlow' });
     const a = await paneA();
     expect(await within(a).findByText(strings['pick.unknownMore'])).toBeTruthy();
-    expect(within(a).getByText(strings['pick.unknown'])).toBeTruthy();
+    // Looking, in plain words: never the failure title, never "gone".
+    expect(within(a).getByText(strings['pick.looking'])).toBeTruthy();
+    expect(within(a).queryByText(strings['pick.unknown'])).toBeNull();
     expect(within(a).queryByText(strings['pick.gone'])).toBeNull();
   });
 

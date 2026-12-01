@@ -1,5 +1,5 @@
  ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
- Programs                              ▸ Use with your agent   + Launch an app
+ Programs                              [Use with your agent]   + Launch an app
  Apps on atlas: programs you open only when you need them.
  ‹ Programs  Esc
  sqlite-web  ● Check needed                                                   █
@@ -14,11 +14,11 @@
  Started    Nov 11, 2026, 8:57 AM        Handle     a7b8…a7b8 ⧉               █
                                                                               █
                                                                        ⧉ copy █
-  $ sqlite_web data.db
+  $ sqlite_web data.db                                                        ▀
 
 
- Stop or remove
- ┌───────────────────────────────────────────────────────────────────────────┐
- │                                                                           │
- │ Stop sqlite-web                 [■ Stop]                                  │
+ ── Stop or remove ───────────────────────────────────────────────────────────
+
+ Stop sqlite-web                 [■ Stop]
+ It closes the app and anything
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

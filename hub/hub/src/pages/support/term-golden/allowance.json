@@ -8,5 +8,27 @@
   "domUnsupported": [],
   "consoleErrors": [],
   "tableFaults": [],
+  "sameAsDefault": [
+    "banned",
+    "busy",
+    "busySlow",
+    "closeBusy",
+    "closeLost",
+    "closeLostOpen",
+    "duplicate",
+    "duplicate-pending",
+    "lostSlow",
+    "messageCap",
+    "nearLimit",
+    "olderErrorOnce",
+    "quotaReached",
+    "refusedSlow",
+    "sendHeld",
+    "sendHung",
+    "sendSlow",
+    "sendUnknown",
+    "sendUnknownApplied",
+    "textInvalid"
+  ],
   "untranslatable": 0
 }

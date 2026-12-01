@@ -1,6 +1,6 @@
 // Playwright: a fill-mode detail's title starts at the pane's inset whether the list
-// is shown or hidden. "Show list" takes Hide list's place in the header's end cluster (page buttons, the pane control,
-// then the ⋯ menu last), so no control sits before the title and the first tab lines up with it. Real layout, so a real
+// is shown or hidden. "Show list" takes Hide list's place in the header's end cluster (page buttons, the ⋯ menu,
+// then the pane control last), so no control sits before the title and the first tab lines up with it. Real layout, so a real
 // browser.
 import { type Page, expect, test } from '@playwright/test';
 import { gotoHub } from '@app/e2e';
@@ -92,8 +92,8 @@ test('a loaded note (actions and menu) with the list hidden: the title at the in
   await page.keyboard.press('Backslash');
   await expect.poll(async () => paneCtl((await headerRows(page)).buttons)).toBe('Show list');
   const hidden = await headerRows(page);
-  // NoteDetail's own action first, then the pane control, then the ⋯ menu last.
-  expect(hidden.buttons, JSON.stringify(hidden)).toEqual(['Open in a new tab', 'Show list', 'More actions']);
+  // NoteDetail's own action first, then the ⋯ menu, then the pane control last.
+  expect(hidden.buttons, JSON.stringify(hidden)).toEqual(['Open in a new tab', 'More actions', 'Show list']);
   expect(hidden.titleLeft, JSON.stringify({ shown, hidden })).toBe(shown.titleLeft);
 });
 
@@ -106,10 +106,11 @@ test('a stacked header (960, list shown): the title and the end group (pane cont
   await page.locator('#hub-main section h2[data-hub-title]').waitFor();
   await expect.poll(async () => (await headerRows(page)).stacked).toBe(true);
   const r = await headerRows(page);
-  // The end group keeps the name row (the pane control is not below the title), ends the header with the ⋯ last, and
-  // the page's own buttons take the line below.
+  // The end group keeps the name row (the pane control is not below the title), ends the header with the pane control
+  // last, and the page's own buttons take the line below.
   expect(paneCtl(r.endButtons), JSON.stringify(r)).toBe('Hide list');
-  expect(r.endButtons.at(-1), JSON.stringify(r)).toBe('More actions');
+  expect(r.endButtons.at(-1), JSON.stringify(r)).toBe('Hide list');
+  expect(r.endButtons.at(-2), JSON.stringify(r)).toBe('More actions');
   expect(r.ctlBelowTitle, JSON.stringify(r)).toBe(false);
   expect(r.pageBelowTitle, JSON.stringify(r)).toBe(true);
   expect(r.endGroupAtEnd, JSON.stringify(r)).toBe(true);

@@ -217,8 +217,10 @@ describe('top-up with an unknown answer', () => {
     const { dialog, go } = await openFunds();
     await userEvent.click(go);
     await within(dialog).findByText(strings['top.unknownTitle']);
-    const fifty = within(dialog).queryByRole('radio', { name: '$50' });
-    if (fifty) await userEvent.click(fifty);
+    // The form gave way to the receipt of the held request: no field and no quick amount to start another payment with.
+    expect(within(dialog).queryByRole('textbox', { name: strings['top.amount'] })).toBeNull();
+    expect(within(dialog).queryByRole('button', { name: '$50' })).toBeNull();
+    expect(within(dialog).getByText(strings['top.heldStatus'])).toBeInTheDocument();
     expect(within(dialog).getByText(strings['top.unknownTitle'])).toBeInTheDocument();
     expect(fake.submit).toHaveBeenCalledTimes(1);
   });
@@ -643,8 +645,9 @@ describe('Forget this payment', () => {
 describe('the Add funds drawer', () => {
   it('asks before it discards a typed amount', async () => {
     const { dialog } = await openFunds();
-    await userEvent.click(within(dialog).getByRole('radio', { name: strings['top.custom'] }));
-    await userEvent.type(await within(dialog).findByLabelText(strings['top.otherLabel']), '15');
+    const amount = await within(dialog).findByRole('textbox', { name: strings['top.amount'] });
+    await userEvent.clear(amount);
+    await userEvent.type(amount, '15');
     await userEvent.keyboard('{Escape}');
     expect(await screen.findByText('Discard changes?')).toBeInTheDocument();
   });

@@ -3,6 +3,7 @@
   "tab.transfers": "传输",
   "tab.storage": "存储",
   "storage.pick.title": "在“浏览”中选择电脑",
+  "storage.sharesElsewhere": "共享文件夹需在网页版 Hub 中管理。",
   "storage.pick.body": "这里显示“浏览”页“来源”侧电脑的存储空间。",
   "storage.for": "这些存储空间已连接到“浏览”页“来源”侧的电脑 {{name}}。",
   "tabs.label": "文件页标签",

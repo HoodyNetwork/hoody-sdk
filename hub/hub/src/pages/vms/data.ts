@@ -8,7 +8,7 @@ import { commerce, computerHandle, computerState, defineQuery, useComputersAll, 
 import { useShellData } from '@kit';
 import { useEffect, useMemo, useState } from 'react';
 import {
-  hostFactsOf, hostState, parseCaps, parseVm, parseVmList, POLL_SLOW_MS, pollMs, wantsVmReads,
+  hostFactsOf, hostState, parseCaps, parseVm, parseVmList, POLL_SLOW_MS, pollMs, refusedRead, wantsVmReads,
   type Caps, type CapsRead, type FactsRead, type HostState, type Vm, type VmRow,
 } from './logic';
 import { routes } from './routes';
@@ -73,7 +73,7 @@ export function useHost(): Host {
   const q = capsQ.use(undefined, { enabled: reads, refetchInterval: CAPS_REFRESH_MS });
   const caps = useMemo((): CapsRead => {
     if (!reads) return { kind: 'idle' };
-    if (q.isError) return isBadAnswer(q.error) ? { kind: 'unreadable' } : { kind: 'failed' };
+    if (q.isError) return isBadAnswer(q.error) ? { kind: 'unreadable' } : refusedRead(q.error) ? { kind: 'refused' } : { kind: 'failed' };
     return q.data ? { kind: 'ok', caps: q.data } : { kind: 'loading' };
   }, [reads, q.isError, q.error, q.data]);
   const name = (facts.kind === 'ok' ? facts.facts.name : '') || shell.computers.find((c) => c.id === id)?.name || '';

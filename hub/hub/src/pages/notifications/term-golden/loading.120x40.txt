@@ -1,16 +1,16 @@
  ▐━┓ HOODY HUB                                      ◆ Personal ▾  … Loading computers… ▾  [A]  Ctrl+K commands · ? keys
  Home                  │  Notifications
  Computers             │  Messages about your account: computers, rentals, sign-in and keys.
- Files                 │  ▸ Inbox    Notices    Get notified
- Bots                  │  ─────────────────────────────────────────────────────────────────────────────────────────────
+ Files                 │   Inbox 2   Notices   Get notified
+ Bots                  │  ━━━━━━━━━────────────────────────────────────────────────────────────────────────────────────
  Board                 │
- Demo                  │  / Search                   ‹ Unread ›  Archive    Kind ▾  Level ▾     ↻ Refresh  View options
- Vault                 │
-                       │  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
+ Demo                  │  / Search                   Filters ▾
+ Vault                 │  [Show oldest first]  (•) Unread  ( ) Archive  [↻ Refresh]  View options ▾
+                       │
 On this computer       │  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
  Programs              │  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
  Schedules             │  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
- Scripts               │
+ Scripts               │  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
  Logs                  │
  Tunnels               │
  Notes                 │

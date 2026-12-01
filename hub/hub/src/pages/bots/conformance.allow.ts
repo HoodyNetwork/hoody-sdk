@@ -70,7 +70,7 @@ export const allow: PageAllow = {
     'parts/NewBotDrawer.tsx overlay:bots-new-bot-drawer': 3, // one help line per row, the two switches within one budget; left: the drawer's own region (outcome banners, More options)
     'parts/RailDrawer.tsx': 1, // the helper model and effort pickers' field help in the Helpers settings (178 characters)
     'parts/SettingsDrawer.tsx overlay:bots-settings-autoapprove': 2,
-    'view.tsx': 1, // the Activity composer's field help joins the pane's explanation (a kit gap); sibling conditionals on exclusive conditions count once (the longest)
+    'view.tsx': 3, // the Activity composer's field help joins the pane's explanation (a kit gap); sibling conditionals on exclusive conditions count once (the longest); 3, not 1: the Bot ⋯ items an agent too old turns off each say why (every off item says why, the kit's menu rule), counted with the region, as on keys
   },
   'layout.explainGap': {
     'parts/RailLine.tsx': 1, // the web rail line is drawn by a table column's cell, which the rule cannot follow to its render
@@ -88,7 +88,7 @@ export const allow: PageAllow = {
     'parts/RailDrawer.tsx': 7, // the settings drawer footer's submitDisabled reads the Behaviour text checks, which the rule counts as text; the Setup Verdict and Track (segments, count, next, the sentence call, the steps map), the add flow's Track step why and foot, and SecretInput promises are kit props the rule does not read yet
     'parts/SettingsDrawer.tsx overlay:bots-settings-drawer': 2, // the model chooser's leave and restore props and the helper rows' spread, which the rule cannot read
     'tile.tsx': 4, // LiveReply's model text and the kit Composer notes/attachments props the rule cannot read (kit gap)
-    'view.tsx': 9, // the waiting card's text is read where ActivityTab draws it and where the gate prop is passed; the voice mark on a spoken row is plain text in the row's time span; LiveReply's model text and kit Composer props the rule cannot read (kit gap)
+    'view.tsx': 10, // 10, not 9: the ⋯ menu is read entry by entry (anatomy menus: DetailHeader), and its two spreads (BotPane settingsDetails.entries, goes) are unreadable entries where the old rule saw one prop; the waiting card's text is read where ActivityTab draws it and where the gate prop is passed; the voice mark on a spoken row is plain text in the row's time span; LiveReply's model text and kit Composer props the rule cannot read (kit gap)
     'widget.tsx': 1,
   },
   'layout.heading': {
@@ -180,7 +180,6 @@ export const allow: PageAllow = {
     'tile.module.css': 1,
   },
   'ui.rawControl': {
-    'parts/ActivityTab.tsx': 2, // the summary row buttons are TextButtons
     // Escape in the model chooser is its Back. The React onKeyDown on the chooser's
     // wrapper runs after the chooser's own Escapes and before the Drawer's dismiss; the kit has no hook for it yet.
     'parts/NewBotDrawer.tsx overlay:bots-new-bot-drawer': 1,

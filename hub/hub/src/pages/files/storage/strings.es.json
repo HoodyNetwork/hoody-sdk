@@ -203,6 +203,8 @@
   "pu.files.empty": "No hay archivos en espera.",
   "start": "Iniciar",
   "notRunning.title": "La computadora está detenida",
+  "paused.title": "La computadora está en pausa",
+  "paused.body": "Reanuda la computadora para ver o cambiar su almacenamiento.",
   "noAddress.title": "Aún sin dirección",
   "why.unread": "En espera hasta que se carguen las listas completas.",
   "why.busy": "Aún hay otro cambio en curso.",

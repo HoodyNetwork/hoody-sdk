@@ -2,17 +2,17 @@
  Home                  │  Support                                                                         + New ticket
  Computers             │  Ask us about anything in Hoody. We answer here, in writing.
  Files                 │
- Bots                  │  / Search subjects            All  ‹ Waiting for you ›  Waiting for support    Closed
- Board                 │  1 ticket  ↻ Refresh  View options
+ Bots                  │  / Search subjects          ( ) All  (•) Waiting for you  ( ) Waiting for support  ( ) Closed
+ Board                 │  1 ticket  [↻ Refresh]  View options ▾
  Demo                  │
  Vault                 │    Subject                                 Category     Status              Last message
-                       │  ▌ • Computer will not start after resize  · Computers  ● Waiting for you   9 days ago
-On atlas ▾             │   1 loaded
+                       │  ▌ • Computer will not start after resize  Computers    ! Waiting for you   9 days ago
+On atlas ▾             │
  Programs              │
- Schedules             │
- Scripts               │
- Logs                  │
- Tunnels               │
+ Schedules             │  Questions
+ Scripts               │  ▸ What should I never put in a ticket?
+ Logs                  │  ▸ Why does my message look plain?
+ Tunnels               │  ▸ Why is there a limit on tickets?
  Notes                 │
  AI                    │
  VMs                   │
@@ -33,8 +33,8 @@ Account                │
                        │
                        │
                        │
-                       │  Questions
-                       │  ▸ What should I never put in a ticket?
-                       │  ▸ Why does my message look plain?
-                       │  ▸ Why is there a limit on tickets?
+                       │
+                       │
+                       │
+                       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

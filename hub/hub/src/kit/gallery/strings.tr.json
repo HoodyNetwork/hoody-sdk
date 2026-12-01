@@ -172,6 +172,12 @@
   "f.nameDesc": "Küçük harf, rakam ve kısa çizgi.",
   "f.size": "Disk boyutu",
   "f.unit": "GB",
+  "f.amount": "Tutar",
+  "f.amountCode": "USD",
+  "f.amountDesc": "$5.00 ile $2,000.00 arası.",
+  "f.amountError": "$5.00 ile $2,000.00 arasında bir tutar girin.",
+  "f.amountPicks": "Hızlı tutarlar",
+  "f.amountNeeded": "Gereken · {{amount}}",
   "f.region": "Bölge",
   "f.image": "Görüntü",
   "f.imagePh": "Görüntü ara",
@@ -239,5 +245,11 @@
   "outcome.notSentBody": "Çevrimdışısınız. Tarayıcıdan hiçbir şey gönderilmedi.",
   "outcome.signedOutTitle": "OpenRouter oturumunuz sona erdi",
   "outcome.signedOutBody": "Hiçbir şey değişmedi. İşlemi tamamlamak için tekrar oturum açın.",
-  "outcome.signIn": "Tekrar oturum aç"
+  "outcome.signIn": "Tekrar oturum aç",
+  "readout.label": "Bakiye",
+  "readout.name": "Cüzdan bakiyesi",
+  "readout.low": "Düşük · Sonraki yenileme $12.00, 9 Ara",
+  "readout.pending": "Yükleme bekliyor",
+  "readout.reading": "Bakiye okunuyor…",
+  "readout.failed": "Bakiye kullanılamıyor"
 }

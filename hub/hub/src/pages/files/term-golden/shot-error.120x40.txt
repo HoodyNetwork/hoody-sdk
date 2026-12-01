@@ -1,29 +1,29 @@
- ▐━┓ HOODY HUB                                      ◆ Personal ▾  Computers not loaded ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Files
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  Files                                      [Use with your agent]  (•) One pane  ( ) Two panes
  Computers             │  The folders on your computers.
-▌Files                 │
- Bots                  │                        ! Couldn't load your computers
+▌Files                 │   Browse   Storage   Transfers   Use from your PC
+ Bots                  │  ━━━━━━━━─────────────────────────────────────────────────────────────────────────────────────
  Board                 │
- Demo                  │                        Files needs the list of your computers. Try again.
+ Demo                  │  [Up one folder] │ ● SG atlas · █ Personal ▾ /                         [+ New folder] [Upload]
  Vault                 │
-                       │                        [Try again]
-On this computer       │
- Programs              │
- Schedules             │
+                       │
+On atlas ▾             │  ✗ Couldn't read this folder
+ Programs              │    The read didn't finish, so this folder's contents aren't known. Try
+ Schedules             │    again.
  Scripts               │
- Logs                  │
- Tunnels               │
+ Logs                  │    [Try again]
+ Tunnels               │    ▸ Details
  Notes                 │
  AI                    │
- VMs                   │
-                       │
-Account                │
- Plans & Billing       │
- Referrals             │
- Keys and tokens       │
- API                   │
- Notifications       2 │
- Account               │
+ VMs                   │  Questions
+                       │  ▸ How do I open a computer's files on my own device?
+Account                │  ▸ How do I mount the files on Linux without a desktop?
+ Plans & Billing       │  ▸ Can I mount from the command line or from my code?
+ Referrals             │  ▸ What do I need to use a computer's files from my PC?
+ Keys and tokens       │  ▸ How do I put a folder from my PC into a computer?
+ API                   │  ▸ Which storage can I connect, and how do I sign in to Google Drive or Dropbox?
+ Notifications       2 │  ▸ What happens to files I write into a storage folder?
+ Account               │  ▸ How much can I upload, copy or download at once?
                        │
  + Rent servers        │
  Guide                 │

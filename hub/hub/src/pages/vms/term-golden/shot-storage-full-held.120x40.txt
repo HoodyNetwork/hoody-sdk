@@ -5,20 +5,20 @@
  Bots                  │
  Board                 │  │ ! Another change to this VM may have gone through. Check it where it was made.
  Demo                  │
- Vault                 │   Overview  Screen  Ports ▸Storage  Snapshots  Settings  Logs
-                       │  ─────────────────────────────────────────────────────────────────────────────────────────────
-On atlas ▾             │  ┌───────────────────────────────────────────────────────────────────────────────────────────┐
- Programs              │  │ Storage                                                             Make the disk bigger  │
- Schedules             │  │ The VM's disk, its disc drives and its shared folder.                                     │
- Scripts               │  │◷ Making the disk of win11 bigger may have gone through. It  [Check again]  [Stop tracking]│
- Logs                  │  │  is not confirmed yet. The computer reported: not enough                                  │
- Tunnels               │  │  free disk.                                                                               │
- Notes                 │  │Size  64 GB                                                                                │
- AI                    │  │  Drive            Disc                                                                    │
-▌VMs                   │  │› Drive 1          /var/lib/hoody-vm/isos/win11.iso                         [Change disc] ⋯│
-                       │  │  Drive 2          /usr/share/virtio-win/virtio-win.iso                     [Change disc] ⋯│
-Account                │  │  Drive 3          Empty                                                    [Insert a disc]│
- Plans & Billing       │  └───────────────────────────────────────────────────────────────────────────────────────────┘
+ Vault                 │   Overview   Screen   Ports   Storage   Snapshots   Settings   Logs
+                       │  ────────────────────────────━━━━━━━━━────────────────────────────────────────────────────────
+On atlas ▾             │  ── Storage ───────────────────────────────────────────────────────── [Make the disk bigger] ─
+ Programs              │  The VM's disk, its disc drives and its shared folder.
+ Schedules             │  ◷ Making the disk of win11 bigger may have gone through. It is [Check again]  [Stop tracking]
+ Scripts               │    not confirmed yet. The computer reported: not enough free
+ Logs                  │    disk.
+ Tunnels               │  Size  64 GB
+ Notes                 │    Drive            Disc
+ AI                    │    Drive 1          /var/lib/hoody-vm/isos/win11.iso                           [Change disc] ⋯
+▌VMs                   │    Drive 2          /usr/share/virtio-win/virtio-win.iso                       [Change disc] ⋯
+                       │    Drive 3          Empty                                                      [Insert a disc]
+Account                │
+ Plans & Billing       │
  Referrals             │
  Keys and tokens       │
  API                   │

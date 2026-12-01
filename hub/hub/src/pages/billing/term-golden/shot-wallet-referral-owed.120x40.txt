@@ -1,9 +1,9 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Plans & Billing                                                                  + Add funds
+ Home                  │  Plans & Billing                ! Balance $42.50  Low · 1 server on hold unpaid   + Add funds
  Computers             │  Upgrade a server, rent a whole machine, and see what you pay.
  Files                 │
- Bots                  │    Plans    Bare metal  ▸ Wallet & usage
- Board                 │  ─────────────────────────────────────────────────────────────────────────────────────────────
+ Bots                  │   Plans   Bare metal   Wallet & usage
+ Board                 │  ─────────────────────━━━━━━━━━━━━━━━━────────────────────────────────────────────────────────
  Demo                  │  │ ✗ fra-7: On hold — will be deleted Nov 17, 2026 UTC                              [Pay now]
  Vault                 │
                        │                                                                                              █
@@ -18,16 +18,16 @@ On atlas ▾             │    WALLET                                          
  VMs                   │    GITHUB BONUS  $10.00 in Wallet credit is available.                                       █
                        │    [Claim bonus] GitHub account: @octocat                                                    █
 Account                │    Limit: one bonus per Hoody account and one per GitHub account.                            █
-▌Plans & Billing       │                                                                                              ▀
+▌Plans & Billing       │
  Referrals             │
  Keys and tokens       │
  API                   │  Server subscriptions
  Notifications      26 │  What you pay for, when it renews, and what needs you. What happens when auto-renew is off
  Account               │
-                       │  / Search                   State ▾                                      4 servers  ↻ Refresh
+                       │  / Search                   State ▾                                    4 servers  [↻ Refresh]
  + Rent servers        │
  Guide                 │    Plan ↑             Server              State                           Price
- Support               │  › Medium             DE fra-7            ● On hold                   $29.00/mo     [Pay now]
+ Support               │    Medium             DE fra-7            ● On hold                   $29.00/mo     [Pay now]
                        │                       Frankfurt, Germany
                        │    Medium             SG Singapore M      ● Active                    $29.00/mo   [Upgrade] ⋯
                        │                       Singapore

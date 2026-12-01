@@ -130,5 +130,7 @@
   "held.dismissBody": "Beende die Statusverfolgung nur, wenn du weißt, dass der Vorgang nicht ausgeführt wurde. Wenn er ausgeführt wurde, löst du ihn durch erneutes Senden ein zweites Mal aus.",
   "held.dismissGo": "Trotzdem nicht weiterverfolgen",
   "held.elsewhere": "Die Anfrage wurde in einem anderen Tab oder auf einer anderen Seite gesendet. Nur dort kannst du die Statusverfolgung beenden.",
-  "held.inFlight": "Die Antwort steht noch aus."
+  "held.inFlight": "Die Antwort steht noch aus.",
+  "rule.met": "Erfüllt",
+  "rule.unmet": "Noch nicht"
 }

@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  New script
+ Computers             │
+ Files                 │  ✓1 What it does  ✓2 Where it answers  ✓3 Write it  ✓4 Check it  ▌5 Make it live
+ Bots                  │  ─────────────────────────────────────────────────────────────────────────────────────────────
+ Board                 │  ── Make it live ─────────────────────────────────────────────────────────────────────────────
+ Demo                  │  ┌───────────────────────────────────────────────────────────────────────────────────────────┐
+ Vault                 │  │ WHAT GOES LIVE                                                                            │
+                       │  │ /notes answers on atlas once it is live.                                                  │
+On atlas ▾             │  │ It answers at once. Turn it off or delete it from Scripts.                                │
+ Programs              │  │ At    /notes                                  Runs  Only when its address is called       │
+ Schedules             │  │ On    atlas                                   Link  No public link                        │
+▌Scripts               │  └───────────────────────────────────────────────────────────────────────────────────────────┘
+ Logs                  │
+ Tunnels               │    │ ✗ Not made: the address was just taken
+ Notes                 │    │   A script was saved at /notes on atlas after you checked it, so nothing was changed.
+ AI                    │    │   Pick another address.
+ VMs                   │
+                       │     Change the address
+Account                │
+ Plans & Billing       │
+ Referrals             │
+ Keys and tokens       │  Questions
+ API                   │  ▸ What is a script?
+ Notifications      26 │  ▸ Do I need to know how to code?
+ Account               │  ▸ What can a script do?
+                       │  ▸ How does the assistant write a script?
+ + Rent servers        │  ▸ How do I make a script run on a schedule?
+ Guide                 │  ▸ What is a public link, and how is its name chosen?
+ Support               │  ▸ How does a script key work?
+                       │  ▸ Where do I keep secrets such as passwords or API keys?
+                       │  ▸ What are magic comments, and what do the settings do?
+                       │  ▸ Can I undo a change or bring back a deleted script?
+                       │
+                       │
+                       │
+                       │  ─────────────────────────────────────────────────────────────────────────────────────────────
+                       │  The check covers exactly this code. Back to change anything.
+                       │  [Back]                                                               [Cancel]  [Make it live]
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

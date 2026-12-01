@@ -22,12 +22,12 @@ describe('the Bare metal view', () => {
   it('lists servers and opens one with the keyboard', async () => {
     const { router } = await renderPage(page, { path: '/billing?view=servers' });
     const table = await screen.findByRole('table', { name: strings['tab.listings'] });
-    await within(table).findByRole('row', { name: /Frankfurt L/ });
+    await within(table).findByRole('row', { name: /AMD Ryzen 9 5950X/ });
     const first = within(table).getAllByRole('row')[1];
     if (!first) throw new Error('no data row');
     first.focus();
     await userEvent.keyboard('{Enter}');
-    expect(router.state.location.search).toMatchObject({ sel: 'l01' }); // the Featured order: Frankfurt L first
+    expect(router.state.location.search).toMatchObject({ sel: 'l01' }); // the Featured order: l01 (AMD Ryzen 9 5950X) first
   });
 
   it('shows the specs and the buy panel of a deep-linked server', async () => {
@@ -56,7 +56,7 @@ describe('the Bare metal view', () => {
   it('shows a warning when one source failed and keeps the rows', async () => {
     await renderPage(page, { path: '/billing?view=servers', state: 'servers-one-failed' });
     expect(await screen.findByText(strings['band.offers'])).toBeInTheDocument();
-    expect(await screen.findByRole('row', { name: /Frankfurt L/ })).toBeInTheDocument();
+    expect(await screen.findByRole('row', { name: /AMD Ryzen 9 5950X/ })).toBeInTheDocument();
   });
 
   it('shows the error state when both sources failed', async () => {

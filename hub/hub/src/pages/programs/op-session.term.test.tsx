@@ -15,7 +15,8 @@ const open = async (): Promise<string> => {
   s = await renderPage({ page: 'programs', fx: 'press-failed', path: '/programs?sel=prog%3A6', cols: 120, rows: 40 });
   return s.settle();
 };
-const NOTE = strings['op.f.START_FAILED'].replace('{{name}}', 'docs-preview');
+// A Start that failed says the program could not start (the restart's "was stopped but did not start again" is not its).
+const NOTE = strings['problem.start'].replace('{{name}}', 'docs-preview');
 
 test('a refused Start shows its note in the session that pressed, and the next session starts without it', async () => {
   const before = await open();

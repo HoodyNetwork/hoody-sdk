@@ -1,7 +1,7 @@
 // Full-size states on a wide screen, as the web draws them:
 // | # | Web | Terminal | Test |
 // |---|---|---|---|
-// | 1 | ErrorState md is the centred .empty block (same as EmptyState md) | centred in its area, at most 72 cells, no border; sm stays a plain column | 'ErrorState md centred' |
+// | 1 | ErrorState md is the same block as EmptyState md | at the start of its area (never centred in spare columns), at most 72 cells of words, no border; sm stays a plain column | 'ErrorState md at the start' |
 // | 2 | Skeleton bars are percents of the skeleton's own box (title 40 %, rows 40-70 %, table cells across the width) | bars sized from the measured box, not min(72, terminal - 30) | 'Skeleton fills its box' |
 import { afterEach, expect, test } from 'bun:test';
 import { drawTest, type TestTerm } from '../../term/prim/testing';
@@ -14,10 +14,10 @@ afterEach(() => { t?.renderer.destroy(); t = null; });
 const draw = async (node: React.ReactNode, w: number, h = 20) => { t = await drawTest(<FocusRoot><OverlayHost>{node}</OverlayHost></FocusRoot>, { width: w, height: h }); await new Promise((r) => setTimeout(r, 200)); return (await t.settle()).split('\n'); };
 const lead = (l: string) => l.length - l.trimStart().length;
 
-test('ErrorState md centred: at 200 columns its title starts near the middle, its words stay within 72 cells', async () => {
+test('ErrorState md at the start: at 200 columns its mark is in the first cell, its words stay within 72 cells', async () => {
   const rows = await draw(<Box dir="column" width={200}><ErrorState title="Couldn't load your referrals" body="No answer from the server. Check your connection, then try again." onRetry={() => {}} /></Box>, 200);
   const title = rows.find((r) => r.includes("Couldn't load your referrals"))!;
-  expect(lead(title)).toBeGreaterThan(50);
+  expect(title.trimEnd()).toBe("✗ Couldn't load your referrals");
   for (const r of rows.filter((x) => x.trim())) expect(r.trimEnd().length - lead(r)).toBeLessThanOrEqual(72);
 });
 
@@ -48,6 +48,6 @@ test('Skeleton beside a title in a row: the words on the title line, no bar, one
   const rows = await draw(<Box dir="row" width={78} gapX={2}><Box>Plans & Billing</Box><Skeleton variant="text" rows={1} immediate /></Box>, 80, 6);
   const used = rows.filter((r) => r.trim());
   expect(used).toHaveLength(1);
-  expect(used[0]).toMatch(/^Plans & Billing {2}Loading…\s*$/);
+  expect(used[0]).toMatch(/^Plans & Billing {2}◷ Loading…\s*$/);
   expect(rows.join('\n')).not.toContain('▁');
 });

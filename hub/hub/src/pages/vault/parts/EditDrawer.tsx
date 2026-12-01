@@ -189,7 +189,7 @@ export function EditDrawer({ partition, partitionName, entryKey, metadata, encry
       onOpenChange={(o) => (o ? undefined : close())}
       title={isNew ? t('edit.newTitle') : t('edit.replaceTitle')}
       subtitle={isNew ? partitionName : `${entryKey} · ${partitionName}`}
-      size="sm"
+      size="sm" height="fit"
       dirty={dirty && !pending}
       busy={busy}
       footer={
@@ -202,6 +202,7 @@ export function EditDrawer({ partition, partitionName, entryKey, metadata, encry
           onSubmit={() => void submit()}
           submitDisabled={left > 0}
           submitLabel={left > 0 ? t('problem.rateButton', { seconds: left }) : busy ? t('edit.saving') : t('edit.save')}
+          explain={!isNew}
         />
       }
     >

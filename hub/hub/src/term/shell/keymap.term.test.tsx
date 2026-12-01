@@ -33,9 +33,10 @@ const PAGES = [
   { id: 'schedules', path: '/schedules' },
 ] as unknown as PageManifest[];
 
-function setup(o: { locked?: boolean; switching?: boolean } = {}) {
+function setup(o: { locked?: boolean; switching?: boolean; settle?: number } = {}) {
   let t = 1000;
-  const km = createShellKeymap({ now: () => t });
+  // settleMs 0: q and a g jump run at once here; their settle time is the case below ('q and a jump wait for the next key').
+  const km = createShellKeymap({ now: () => t, settleMs: o.settle ?? 0 });
   const log: string[] = [];
   const a: ShellActions = {
     palette: () => log.push('palette'),
@@ -187,4 +188,62 @@ test('TABLE coverage', () => {
       if (r.msg in COMMAND_OF) expect(bound).toBe(true);
     }
   }
+});
+
+test('q and a jump wait for the next key: a letter in that time cancels them and holds the rest of the word', async () => {
+  const s = setup({ settle: 40 });
+  expect(s.press(k('q'))).toBe(true);
+  expect(s.log).toEqual([]);
+  // The next letter reached nothing (the focus store asks the guard first): typing, so nothing quits.
+  expect(s.km.guard.block(raw('u'))).toBe(true);
+  await new Promise((r) => setTimeout(r, 80));
+  expect(s.log).toEqual([]);
+  expect(s.km.status()?.text).toContain('Nothing here takes typing');
+  // Alone, q quits after its moment.
+  s.km.guard.clear();
+  s.press(k('q'));
+  await new Promise((r) => setTimeout(r, 80));
+  expect(s.log).toEqual(['quit']);
+  // g l alone goes; g h o (a word) does not.
+  s.log.length = 0;
+  s.press(k('g')); s.press(k('l'));
+  await new Promise((r) => setTimeout(r, 80));
+  expect(s.log).toEqual(['go /logs']);
+  s.log.length = 0;
+  s.km.guard.clear();
+  s.press(k('g')); s.press(k('s'));
+  expect(s.km.guard.block(raw('o'))).toBe(true);
+  await new Promise((r) => setTimeout(r, 80));
+  expect(s.log).toEqual([]);
+});
+
+test('a pending q or jump is dropped by Tab, Esc, an arrow, a chord or a click, and when the shell goes away', async () => {
+  const wait = (): Promise<void> => new Promise((r) => setTimeout(r, 80));
+  // Esc, an arrow and a chord reach the keymap's capture phase first.
+  for (const next of [k('escape'), k('down'), k('k', { ctrl: true })]) {
+    const s = setup({ settle: 40 });
+    s.press(k('q'));
+    s.km.capture(next, false);
+    await wait();
+    expect(s.log.filter((x) => x === 'quit')).toEqual([]);
+  }
+  // Tab, F6 and a click end the guard in the focus scope (guard.clear).
+  const s = setup({ settle: 40 });
+  s.press(k('g')); s.press(k('l'));
+  s.km.guard.clear();
+  await wait();
+  expect(s.log).toEqual([]);
+  // A key that is not a letter and reaches nothing (the scope asks the guard): not typing, and nothing leaves either.
+  s.press(k('q'));
+  expect(s.km.guard.block(raw('left'))).toBe(false);
+  await wait();
+  expect(s.log).toEqual([]);
+  // The shell unmounts inside the moment: its actions are gone and the timer with them.
+  const km = createShellKeymap({ now: () => 0, settleMs: 40 });
+  const log: string[] = [];
+  const off = km.setActions({ quit: () => log.push('quit'), locked: () => false, pages: () => PAGES, cancelSwitch: () => false } as unknown as ShellActions);
+  if (!km.capture(k('q'), false)) km.bubble(k('q'), false);
+  off();
+  await wait();
+  expect(log).toEqual([]);
 });

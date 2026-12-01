@@ -51,8 +51,11 @@ function Item({ label, current, badge, onPress }: { label: string; current: bool
         const plate = focused ? 'blue' : current ? 'acc' : hovered ? 'hover' : undefined;
         return (
           <Box dir="row" height={1} grow={1} bg={plate}>
-            <Text colour={focused ? 'blueInk' : current ? 'accInk' : 'ink'} bg={plate} bold={current} truncate grow={1}>
-              {(focused ? '›' : current ? '▌' : ' ') + label}
+            <Text colour={focused ? 'blueInk' : current ? 'accInk' : 'ink'} bg={plate} bold={current} truncate grow={1} {...focusMark(focused)}>
+              {/* The current page carries the current mark; the focused row is its plate alone (no second mark). With
+                  colour off no plate is drawn: the focused row's words are bold and underlined (focusMark), so the focus
+                  shows on any row, the current one too. */}
+              {(current ? '▌' : ' ') + label}
             </Text>
             {badge && <Text colour={focused ? 'blueInk' : current ? 'accInk' : 'warn'} bg={plate}>{` ${badge} `}</Text>}
           </Box>

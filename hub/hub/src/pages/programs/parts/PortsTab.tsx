@@ -23,6 +23,7 @@ import { scriptOfLink } from '../../scripts/links';
 import { useAliases, useFolderScripts, useRuntime } from '../data';
 import { pageFaq } from '../faq';
 import { aliasHost, aliasNamesAt } from '../logic';
+import { PORT_ADDRESS_MIN } from './listPlan';
 import strings from '../strings.en.json';
 
 /** The page's tabs (?tab=…; running is the page itself). */
@@ -93,13 +94,14 @@ export function PortsTab({ header, views, name, target, onAlias, onManage, scrip
       portCol.display({
         id: 'kind',
         header: t('pa.ports.col.kind'),
-        meta: { size: 'fit', fitText: (l) => t(`pa.ports.kind.${l.kind}`), list: 'status', label: t('pa.ports.col.kind') },
+        // fitPad: the Tag's own two cells, so the longest kind ("Local only") is never left without room.
+        meta: { size: 'fit', fitText: (l) => t(`pa.ports.kind.${l.kind}`), fitPad: 16, cut: 'never', list: 'status', label: t('pa.ports.col.kind') },
         cell: (x) => <Tag>{t(`pa.ports.kind.${x.row.original.kind}`)}</Tag>,
       }),
       portCol.display({
         id: 'address',
         header: t('pa.ports.col.address'),
-        meta: { priority: 1, minWidth: 280, list: 'meta', label: t('pa.ports.col.address') },
+        meta: { priority: 1, minWidth: PORT_ADDRESS_MIN, list: 'meta', label: t('pa.ports.col.address') },
         cell: (x) => {
           const l = x.row.original;
           if (l.kind === 'local') return t('pa.ports.localOnly', { name });

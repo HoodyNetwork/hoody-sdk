@@ -1,6 +1,6 @@
 // Terminal CardGrid: cards are drawn in rows of ~32 columns (one a line when narrow); one Tab stop; ←/→ by one card,
 // ↑/↓ by a drawn row, Home/End, a letter jumps to the next card starting with it, Enter picks the card under the
-// cursor; `focusKey` puts the cursor there once it is drawn. The focused card's title carries ›, never colour alone.
+// cursor; `focusKey` puts the cursor there once it is drawn. The focused card's title carries ▌, never colour alone.
 import { afterEach, expect, test } from 'bun:test';
 import { drawTest, type TestTerm } from '../../term/prim/testing';
 import { FocusRoot, PaneSize } from '../../term/prim';
@@ -18,7 +18,7 @@ const draw = async (node: React.ReactNode, w: number, h = 20) => {
   return t.settle();
 };
 
-test('three cards a row at 100 columns, one a line at 40; the cursor card says so with ›', async () => {
+test('three cards a row at 100 columns, one a line at 40; the cursor card says so with ▌', async () => {
   let f = await draw(grid([]), 100);
   const first = f.split('\n').find((l) => l.includes('Uptime Kuma'))!;
   expect(first).toContain('Gitea');
@@ -28,7 +28,7 @@ test('three cards a row at 100 columns, one a line at 40; the cursor card says s
   expect(f.split('\n').find((l) => l.includes('Uptime Kuma'))).not.toContain('Gitea');
   t!.mockInput.pressTab();
   f = await t!.settle();
-  expect(f).toContain('› Uptime Kuma');
+  expect(f).toContain('▌Uptime Kuma');
 });
 
 test('arrows move by card and by drawn row; a letter jumps; Enter picks the cursor card', async () => {
@@ -49,7 +49,7 @@ test('arrows move by card and by drawn row; a letter jumps; Enter picks the curs
 test('focusKey puts the cursor and the focus on that card once it is drawn', async () => {
   const picked: string[] = [];
   const f = await draw(grid(picked, 'n8n'), 100);
-  expect(f).toContain('› n8n');
+  expect(f).toContain('▌n8n');
   t!.mockInput.pressEnter(); await t!.settle();
   expect(picked).toEqual(['n8n']);
 });

@@ -6,16 +6,16 @@
  Board                 │  │ ! This VM stopped answering. Power off is the only way to stop it now; anything it has not
  Demo                  │  │   saved is lost.
  Vault                 │
-                       │  ▸Overview  Screen  Ports  Storage  Snapshots  Settings  Logs
-On atlas ▾             │  ─────────────────────────────────────────────────────────────────────────────────────────────
- Programs              │  ┌───────────────────────────────────────────────────────────────────────────────────────────┐
- Schedules             │  │ Overview                                                                                  │
- Scripts               │  │ Memory                1 GB                    Disk connection       VirtIO                │
- Logs                  │  │ CPUs                  1                       Screen                On                    │
- Tunnels               │  │ Disk                  20 GB                   Open ports            0                     │
- Notes                 │  │ Starts with           UEFI                    Starts with computer  No                    │
- AI                    │  │ TPM                   No                                                                  │
-▌VMs                   │  └───────────────────────────────────────────────────────────────────────────────────────────┘
+                       │   Overview   Screen   Ports   Storage   Snapshots   Settings   Logs
+On atlas ▾             │  ━━━━━━━━━━───────────────────────────────────────────────────────────────────────────────────
+ Programs              │  ── Overview ─────────────────────────────────────────────────────────────────────────────────
+ Schedules             │  Memory                1 GB                      Disk connection       VirtIO
+ Scripts               │  CPUs                  1                         Screen                On
+ Logs                  │  Disk                  20 GB                     Open ports            0
+ Tunnels               │  Starts with           UEFI                      Starts with computer  No
+ Notes                 │  TPM                   No
+ AI                    │
+▌VMs                   │
                        │
 Account                │
  Plans & Billing       │

@@ -1,24 +1,24 @@
  ≡  ▐━┓ HOODY  Keys and tokens             ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
- ─────────────────────────────────────────────────────────────────────────────
+ own key, with an end date.
+  API keys 5 keys   SSH keys   Shared access 0 shares                          █
+ ──────────────────━━━━━━━━━━───────────────────────────────────────────────── █
+          ┌──────────────────────────────────────────────────────────┐         █
+ Each comp│ ! Remove the SSH key from atlas?                   Esc × │change   █
+ its own. │ ──────────────────────────────────────────────────────── │         █
+          │ Whoever holds the matching private key can no longer log │         █
+ ─────────│ in to atlas with ssh.                                    │──────── █
+          │                                                          │         █
+ Computer │                                   [Cancel]  [Remove key] │         █
+          └──────────────────────────────────────────────────────────┘         █
+ Current key                     ana@laptop                          [Replace] █
+                                 ssh-ed25519 …00000000                         █
 
- Each computer holds one key. Pick another computer in the top bar to change   █
- its own. ┌──────────────────────────────────────────────────────────┐         █
-          │ ! Remove the SSH key from atlas?                   Esc × │         █
- ┌────────│ ──────────────────────────────────────────────────────── │───────┐ █
- │        │ Whoever holds the matching private key can no longer log │       │ █
- │ Compute│ in to atlas with ssh.                                    │       │ █
- │        │                                                          │       │ █
- │ Current│                                   [Cancel]  [Remove key] │place] │ █
- │        └──────────────────────────────────────────────────────────┘       │ █
- │                                                                           │ █
- │ Connect                         Connect with                              │ █
- │                                 ssh atlas.ssh.cloud.example  ⧉ copy       │ ▀
- │                                                                           │
- └───────────────────────────────────────────────────────────────────────────┘
+ Connect                         Connect with
+                                 ssh atlas.ssh.cloud.example  ⧉ copy
 
 
- Remove
- ┌───────────────────────────────────────────────────────────────────────────┐
- │                                                                           │
- │ Take this key off atlas         [Remove…]                                 │
+
+ ── Remove ───────────────────────────────────────────────────────────────────
+
+ Take this key off atlas         [Remove…]
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

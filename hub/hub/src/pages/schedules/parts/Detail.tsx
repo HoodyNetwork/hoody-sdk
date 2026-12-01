@@ -1,16 +1,18 @@
 // The inspector: one schedule's facts, next runs, history and Advanced (the masked command).
 import {
-  Button, CodeBlock, CopyButton, Icon, useWipeOn, OutcomeBanner, DataTable, DetailBody, DetailHeader, EmptyState, ErrorState, Facts, Notice, NotifyHint, Row, Section, Skeleton, Stack, StatusPill, Switch, Tag, TextButton, When, createColumnHelper, useStrings,
+  Button, CodeBlock, CopyButton, Icon, useWipeOn, OutcomeBanner, DataTable, DetailBody, DetailHeader, ErrorState, Facts, Notice, NotifyHint, Row, Section, Skeleton, Stack, Switch, Tag, TextButton, When, createColumnHelper, useStrings,
 } from '@kit';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { type HistoryRun, useHistory, useReveal } from '../data';
 import { mask, type SchedRow } from '../logic';
 import strings from '../strings.en.json';
 import { firstOutputLine, newestFailed } from './failLine';
+import { LastPill } from './LastPill';
 import { OpNote } from './OpNote';
 import { headerParts } from './RowActions';
+import { SWITCH_SAYS_STATE } from './detailLook';
 import { type Op, isHeld, onOffUnknown } from './ops';
-import { type Zone, kindText, labelText, lastText, lastTone, loopText, nextText, runLine, scheduleText, tookText, whenText, type T } from './words';
+import { type Zone, kindText, labelText, lastText, lastTone, nextText, runLine, scheduleText, tookText, whenText, type T } from './words';
 
 export interface DetailProps {
   row: SchedRow;
@@ -78,27 +80,27 @@ function History({ row, now, zone, history, open, onOpened }: { row: SchedRow; n
   );
   const columns = useMemo(
     () => [
-      hist.accessor('at', { header: t('hist.time'), cell: (c) => <When at={c.getValue()} text={whenText(t, c.getValue(), now, zone)} />, meta: { width: '176px' } }),
+      hist.accessor('at', { header: t('hist.time'), cell: (c) => <When at={c.getValue()} text={whenText(t, c.getValue(), now, zone, row.sched.zone)} />, meta: { width: '176px' } }),
       hist.display({
         id: 'result',
         header: t('hist.result'),
         cell: (c) => (
           <Row gap={2}>
-            <StatusPill tone={histTone(c.row.original.result)} dot>
-              {histWord(t, c.row.original)}
-            </StatusPill>
+            <LastPill tone={histTone(c.row.original.result)}>{histWord(t, c.row.original)}</LastPill>
           </Row>
         ),
       }),
       hist.display({ id: 'took', header: t('hist.took'), meta: { align: 'end', width: '120px', mono: true }, cell: (c) => (c.row.original.tookMs == null ? '' : tookText(t, c.row.original.tookMs)) }),
     ],
-    [t, now, zone],
+    [t, now, zone, row.sched.zone],
   );
   if (!row.can.history) return <Notice>{t('d.noHistory')}</Notice>;
   if (history.isPending) return <Skeleton rows={3} variant="text" />;
   if (history.error) return <ErrorState size="compact" title={t('d.histFailed')} onRetry={() => void history.refetch()} />;
   const runs = history.data?.runs ?? [];
-  if (!runs.length) return <EmptyState size="sm" title={t('d.noRuns')} />;
+  // A note, as "No history for this one." above: an empty history is a fact about this schedule, not a place to start
+  // something (no picture, no bold title).
+  if (!runs.length) return <Notice>{t('d.noRuns')}</Notice>;
   const shown = all ? runs : runs.slice(0, SHOWN);
   return (
     <Stack gap={2}>
@@ -154,13 +156,13 @@ function Advanced({ row }: { row: SchedRow }) {
       setState('idle');
     } else setState('failed');
   };
-  const what = row.src === 'loop' ? t('a.showPrompt') : t('a.show');
+  const what = row.src === 'loop' ? t('a.showPrompt') : row.src === 'curl' ? t('a.showRequest') : t('a.show');
   return (
     <Stack gap={2}>
       <Facts
         columns={1}
         items={[
-          ...(row.sched.expr ? [{ label: t('a.expr'), value: row.sched.expr, mono: true }] : []),
+          ...(row.sched.expr ? [{ label: t('e.expr'), value: row.sched.expr, mono: true }] : []),
           ...(row.ref.script ? [{ label: t('a.script'), value: String(row.ref.script), mono: true }] : []),
           ...(row.ref.sid ? [{ label: t('a.session'), value: String(row.ref.sid), mono: true }] : []),
           ...(row.ref.loop ? [{ label: t('a.id'), value: String(row.ref.loop), mono: true }] : []),
@@ -210,8 +212,9 @@ export function Detail({ row, now, zone, op, onRun, onPause, onEdit, onDelete, o
   const readOnly = !row.can.edit && row.src === 'raw';
   const notes: string[] = [];
   if (row.src === 'timer') notes.push(t('d.timer'));
-  if (row.src === 'raw') notes.push(t('d.raw'));
-  if (row.src === 'exec' && row.can.run) notes.push(t('d.runScript'));
+  // A schedule this page cannot change says where it is changed.
+  if (row.src === 'raw') notes.push(`${t('d.raw')} ${t('d.rawWhere')}`);
+  if (row.src === 'exec') notes.push(row.can.run ? `${t('d.runScript')} ${t('d.scriptWhere')}` : t('d.scriptWhere'));
   if (row.runWhy === 'needs_cron') notes.push(t('d.runNeeds'));
   if (row.runWhy === 'ended' || row.runWhy === 'expired' || row.runWhy === 'stopped') notes.push(t(`d.loopNoRun.${row.runWhy}`));
   if (row.src === 'curl' && !row.can.history) notes.push(t('d.curlNoHistory'));
@@ -223,7 +226,7 @@ export function Detail({ row, now, zone, op, onRun, onPause, onEdit, onDelete, o
     </Row>
   ) : (
     <Switch
-      label={row.paused ? t('fact.paused') : t('fact.on')}
+      label={SWITCH_SAYS_STATE ? (row.paused ? t('fact.paused') : t('fact.on')) : ''}
       aria-label={row.paused ? t('action.resumeName', { name }) : t('action.pauseName', { name })}
       isSelected={!row.paused}
       isDisabled={held}
@@ -245,8 +248,13 @@ export function Detail({ row, now, zone, op, onRun, onPause, onEdit, onDelete, o
   const onOpened = useCallback((seq: number) => setOpenAsk((o) => (o && o.seq === seq ? undefined : o)), []);
   // Every press gets a new number, also after a handled ask was dropped (History remembers the numbers it handled).
   const askSeq = useRef(0);
-  const lastWhen = (at: number) => whenText(t, at, now, zone);
-  const lastWord = row.src === 'loop' ? loopText(t, row) : lastText(t, row.last, lastWhen);
+  // Past times are written on the clock the row's next runs use (UTC for scripts and web requests).
+  const lastWhen = (at: number) => whenText(t, at, now, zone, row.sched.zone);
+  // The last run's own outcome, for a loop too: its state (paused after failed runs) is the Next run fact, never both.
+  const lastWord = lastText(t, row.last, lastWhen);
+  // The clock this row's times are on, said under Next runs and under History alike: UTC, the computer's, or (its
+  // offset not known yet) yours.
+  const zoneWords = row.sched.zone === 'utc' ? t('tip.zoneUtc') : zone.offset !== null ? t('tip.zoneSystem') : t('d.zoneUnknown');
   const last =
     failedRun && failLine ? (
       <Stack gap={1}>
@@ -259,8 +267,12 @@ export function Detail({ row, now, zone, op, onRun, onPause, onEdit, onDelete, o
     ) : (
       lastWord
     );
+  // What Advanced shows is the kind's own: a command, a loop's prompt, a web request. A script has none of these.
+  const advancedHelp = row.src === 'loop' ? t('d.advancedHelp.loop') : row.src === 'curl' ? t('d.advancedHelp.curl') : row.src === 'exec' ? undefined : t('d.advancedHelp');
   const facts = [
     { label: t('fact.schedule'), value: scheduleText(t, row) },
+    // A named web request says where it goes (method and host only); an unnamed one already has them as its name.
+    ...(row.target && row.label.k !== 'web' ? [{ label: kindText(t, row), value: t('label.webHost', row.target) }] : []),
     ...(status ? [{ label: t('fact.enabled'), value: status }] : []),
     { label: t('d.next'), value: nextText(t, row, now, zone) },
     { label: t('d.last'), value: last },
@@ -270,7 +282,7 @@ export function Detail({ row, now, zone, op, onRun, onPause, onEdit, onDelete, o
     <div>
       <DetailHeader
         title={name}
-        status={<StatusPill tone={lastTone(row.last)} dot>{lastText(t, row.last, lastWhen)}</StatusPill>}
+        status={<LastPill tone={lastTone(row.last)}>{lastText(t, row.last, lastWhen)}</LastPill>}
         meta={readOnly ? <><Tag>{kindText(t, row)}</Tag><Tag>{t('detail.readOnly')}</Tag></> : <Tag>{kindText(t, row)}</Tag>}
         actions={head.actions}
         menu={head.menu}
@@ -283,7 +295,7 @@ export function Detail({ row, now, zone, op, onRun, onPause, onEdit, onDelete, o
           ))}
           <Facts columns={1} items={facts} />
           {row.upcoming.length > 0 && (
-            <Section title={t('detail.nextRuns', { count: Math.min(5, row.upcoming.length) })} description={row.sched.zone === 'utc' ? t('tip.zoneUtc') : t('tip.zoneSystem')}>
+            <Section title={t('detail.nextRuns', { count: Math.min(5, row.upcoming.length) })} description={zoneWords}>
               <Stack gap={1}>
                 {row.upcoming.slice(0, 5).map((at) => (
                   <span key={at}>{runLine(t, at, now, zone, row.sched.zone)}</span>
@@ -291,11 +303,11 @@ export function Detail({ row, now, zone, op, onRun, onPause, onEdit, onDelete, o
               </Stack>
             </Section>
           )}
-          <Section title={t('detail.history')}>
+          <Section title={t('detail.history')} {...(row.can.history ? { description: zoneWords } : {})}>
             <History key={row.key} row={row} now={now} zone={zone} history={history} onOpened={onOpened} {...(openRun ? { open: openRun } : {})} />
             <NotifyHint kind="schedule" />
           </Section>
-          <Section title={t('detail.advanced')} description={t('d.advancedHelp')}>
+          <Section title={t('detail.advanced')} {...(advancedHelp ? { description: advancedHelp } : {})}>
             <Advanced key={row.key} row={row} />
           </Section>
         </Stack>

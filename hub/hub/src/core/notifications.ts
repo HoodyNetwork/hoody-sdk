@@ -45,7 +45,7 @@ import { onTeardown } from './realm';
 import { defineRoute } from './routes';
 import { realmDomain, storageEntry } from './session';
 import { isoTime, stringOrEmpty as str } from './shape';
-import { announcementWebHosts, barWire, parseBars, type Announcement } from './announcements.pure';
+import { LINK_LABEL_MAX, announcementWebHosts, barWire, oneLineText, parseBars, safeAnnouncementLink, type Announcement, type AnnouncementLink } from './announcements.pure';
 
 export interface NotificationSummary {
   readonly uid: string;
@@ -69,6 +69,12 @@ export interface NotificationRow {
   /** ISO time, or null. */
   readonly at: string | null;
   readonly read: boolean;
+  /** Written for every account (news and maintenance), not about this account alone. Absent otherwise. */
+  readonly global?: true;
+  /** The notice's own link, when it carries one the Hub may open (safeAnnouncementLink: a Hub page or an allowed https
+   *  address), and its words (one line) or null for the page's own. Absent when the notice has none, or its link does
+   *  not pass: the notice then shows its words alone. */
+  readonly link?: { readonly to: AnnouncementLink; readonly label: string | null };
 }
 export type UnreadSince =
   | { readonly state: 'ok'; readonly rows: readonly NotificationRow[]; readonly total: number; readonly capped: boolean }
@@ -119,6 +125,14 @@ function barHosts(): readonly string[] {
   let d = '';
   try { d = realmDomain(); } catch { d = ''; }
   return announcementWebHosts(d.toLowerCase().replace(/^api\./, ''));
+}
+
+/** An address written inside a notice's text, as the Hub may open it: the rule a notice's own link goes by
+ *  (safeAnnouncementLink: this platform's hosts and the public SDK repository). Its href, or null for any other
+ *  address, which the page then shows as plain text. */
+export function noticeTextLink(url: string): string | null {
+  const to = safeAnnouncementLink(url, barHosts());
+  return to && to.kind === 'web' ? to.href : null;
 }
 
 function fromWire(d: SummaryWire, owner: string): NotificationSummary | null {
@@ -432,16 +446,21 @@ function bindShown(): void {
 const SEV = new Set(['INFO', 'SUCCESS', 'WARNING', 'ERROR']);
 const TYPES = new Set(['MAINTENANCE', 'ANNOUNCEMENT', 'STATUS_UPDATE', 'BILLING']);
 
-/** One notice as the Hub shows it ; unknown severities read as INFO. */
-export function notificationRow(n: unknown): NotificationRow {
+/** One notice as the Hub shows it ; unknown severities read as INFO. `hosts`: the web hosts its link may open
+ *  (default: this page's platform). */
+export function notificationRow(n: unknown, hosts?: readonly string[]): NotificationRow {
   const x = (n && typeof n === 'object' ? n : {}) as Record<string, unknown>;
   const type = typeof x.type === 'string' && TYPES.has(x.type) ? (x.type as NoticeType) : undefined;
+  // A link is read only when the row carries one (an older API sends none): checked as a bar's link is.
+  const to = typeof x.link_url === 'string' && x.link_url !== '' ? safeAnnouncementLink(x.link_url, hosts ?? barHosts()) : null;
   return Object.freeze({
     id: str(x.id), title: str(x.title), message: str(x.message),
     severity: (typeof x.severity === 'string' && SEV.has(x.severity) ? x.severity : 'INFO') as NoticeSeverity,
     ...(type ? { type } : {}),
     at: str(x.created_at) || null,
     read: x.is_read === true,
+    ...(x.is_global === true ? { global: true as const } : {}),
+    ...(to ? { link: Object.freeze({ to, label: oneLineText(x.link_label, LINK_LABEL_MAX) }) } : {}),
   });
 }
 

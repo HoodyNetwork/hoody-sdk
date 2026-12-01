@@ -1,17 +1,22 @@
 // Servers: paid subscriptions first (read only here; Pay now goes to billing), then the servers
 // computers can live on with their capacity. A server with no room says so; full ones link to upgrade. The whole
-// row opens the server panel; its "N computers" link stays its own way to the computers list.
+// row opens the server panel; its "N computers" link stays its own way to the computers list. A paid subscription's row
+// opens its server's panel too: the servers list never holds a paid subserver (it has no rental), so that row is the
+// only way to it.
 import { hubLocale, Meter, formatStorage, statusPillMetrics, Button, DataTable, EmptyState, Link, Panel, StatusPill, UpgradeLink, useDataView, createColumnHelper, useSearchParam, useStrings, useContainerNarrow, type RowActionEntry, type TableGroup } from '@kit';
 import { links as billingLinks } from '../../billing/links';
 import { useMachinesView } from './machinesView';
 import { useEffect, useMemo, useState } from 'react';
-import { renewsLine, serverFull, subView } from '../logic';
+import { coresText, pickRow, renewsLine, serverCpuKind, serverFull, subOf, subServer, subServerId, subView } from '../logic';
+import { links } from '../links';
 import { useOut } from './useOut';
 import { useServersAi } from '../data';
 import { ServerAiFoot } from './ServerAi';
 import { roomUpgrade } from './upgrade';
 import strings from '../strings.en.json';
 import type { Computer, Server, Subscription } from '../types';
+import { useServerById } from './ServerDetail.data';
+import { factsServer } from './ServerDetail.logic';
 import { Flag } from './Bits';
 import { ServerDetailDrawer } from './ServerDetail';
 import s from './parts.module.css';
@@ -25,6 +30,8 @@ const date = (iso: string | null | undefined): string | null => {
 };
 
 const rowKey = (x: Server): string => x.rentalId ?? x.id;
+/** A server id as the API writes it (24 hex digits): a `?server=` of that shape names a server by id. */
+const SERVER_ID = /^[0-9a-f]{24}$/i;
 
 export function ServersView({
   servers,
@@ -36,7 +43,8 @@ export function ServersView({
   onRetry,
 }: {
   servers: Server[] | undefined;
-  subs: { items: Subscription[]; more: boolean } | undefined;
+  /** settling: a further page is being read (the rows are the last whole read); failed: a page could not be read. */
+  subs: { items: Subscription[]; more: boolean; settling?: boolean; failed?: boolean } | undefined;
   computers: Computer[] | undefined;
   /** Whether the computers and subscriptions reads answered last time (a failed re-read keeps older rows). */
   known: { computers: boolean; subs: boolean };
@@ -59,17 +67,54 @@ export function ServersView({
   // The open row, in this view only: an id never goes into the URL. The list keeps rental history, so one server can
   // have several rows: a row is its rental (the server id only when the answer gives no rental id).
   const [openId, setOpenId] = useState<string | null>(null);
-  // links.server (`?server=<name>`): a computer's Overview asks for its server's panel. Read once the list has answered
-  // (or failed); the key is dropped either way. Of the rows with that name (a server's rentals), the one with the most
-  // days left opens (no days given = a current free slice, before any count; an ended rental shows 0); a name the list
-  // lacks opens nothing and leaves the list.
+  // A server a `?server=<id>` link named that no row holds, read by its id (useServerById) and kept as a row once found.
+  const [probe, setProbe] = useState<string | null>(null);
+  const [linked, setLinked] = useState<Server | null>(null);
+  const probed = useServerById(probe ?? '', probe !== null);
+  // The servers a panel can open: the list's rows, then each paid subscription's server the list does not hold (its row
+  // made from the subscription, logic.ts subServer; none for a closed one), then a linked server, once per server.
+  const rows = useMemo(() => {
+    const out = [...(servers ?? [])];
+    for (const r of [...(subs?.items ?? []).map(subServer), linked]) if (r && !out.some((o) => o.id === r.id)) out.push(r);
+    return out;
+  }, [servers, subs, linked]);
+  // links.server (`?server=<id or name>`): a computer's Overview asks for its server's panel. An id the servers list
+  // holds opens at once. Otherwise it waits for the list and every subscription page; then an id opens its row, a name
+  // opens the one server that has it (two servers with one name: nothing, never a guess), and an id no row holds is read
+  // from the API. A name nothing has opens nothing, and the key is dropped, unless the list showed but a subscription
+  // read failed: then it stays until Refresh reaches them. A list that failed drops it, as before.
   const [wantServer, setWantServer] = useSearchParam('server');
+  const subsOut = (subs === undefined && known.subs) || !!subs?.settling;
   useEffect(() => {
-    if (wantServer === undefined || (servers === undefined && !error)) return;
-    setWantServer(undefined, { replace: true });
-    const pick = (servers ?? []).filter((r) => r.name !== '' && r.name === wantServer).sort((a, b) => (b.days ?? Infinity) - (a.days ?? Infinity))[0];
-    if (pick) setOpenId(rowKey(pick));
-  }, [wantServer, setWantServer, servers, error]);
+    if (wantServer === undefined) return;
+    const open = (r: Server | undefined) => {
+      setWantServer(undefined, { replace: true });
+      if (r) setOpenId(rowKey(r));
+    };
+    const listed = pickRow(servers ?? [], (r) => r.id !== '' && r.id === wantServer);
+    if (listed) return open(listed);
+    if ((servers === undefined && !error) || subsOut) return;
+    const byId = pickRow(rows, (r) => r.id !== '' && r.id === wantServer);
+    if (byId) return open(byId);
+    const named = rows.filter((r) => r.name !== '' && r.name === wantServer);
+    if (named.length) return open(new Set(named.map((r) => r.id)).size === 1 ? pickRow(named, () => true) : undefined);
+    if (SERVER_ID.test(wantServer)) {
+      setProbe(wantServer);
+      return open(undefined);
+    }
+    if (!error && (!known.subs || subs?.failed)) return;
+    open(undefined);
+  }, [wantServer, setWantServer, servers, error, subsOut, rows, known.subs, subs?.failed]);
+  // The linked server's answer: about that id, it becomes a row and opens; not found, refused or failed, nothing opens.
+  useEffect(() => {
+    if (probe === null || probed.isPending) return;
+    if (probed.data) {
+      const r = factsServer(probed.data);
+      setLinked(r);
+      setOpenId(rowKey(r));
+    }
+    setProbe(null);
+  }, [probe, probed.isPending, probed.data]);
   const counts = useMemo(() => {
     const n: Record<string, number> = {};
     for (const c of computers ?? []) if (c.server_id) n[c.server_id] = (n[c.server_id] ?? 0) + 1;
@@ -112,7 +157,7 @@ export function ServersView({
         meta: { width: '280px', priority: 4, label: t('srv.col.specs') },
         cell: (x) => {
           const r = x.row.original;
-          const parts = [r.cpu !== null ? t('srv.cpu', { count: r.cpu }) : null, r.ram !== null ? t('srv.ram', { size: formatStorage(r.ram) }) : null, r.disk !== null ? t('srv.disk', { size: formatStorage(r.disk) }) : null].filter(Boolean);
+          const parts = [r.cpu !== null ? (serverCpuKind(r) === 'unknown' ? t('srv.cpu', { count: r.cpu }) : coresText(r.cpu, serverCpuKind(r), t)) : null, r.ram !== null ? t('srv.ram', { size: formatStorage(r.ram) }) : null, r.disk !== null ? t('srv.disk', { size: formatStorage(r.disk) }) : null].filter(Boolean);
           return <span>{parts.join(' · ') || '—'}</span>;
         },
       }),
@@ -175,7 +220,9 @@ export function ServersView({
         id: 'state',
         header: t('srv.sub.state'),
         // State and Renews are as wide as their words (not 220 + 200 px), so Renews stays beside Plan on a small screen.
-        meta: { size: 'fit', fitMetrics: statusPillMetrics(true), fitText: (r: Subscription) => t(`sub.${subView(r).key}`, { date: date(r.delete_at) ?? '' }), label: t('srv.sub.state') },
+        // Its list role: where Plan, State and Renews do not fit (a phone), the rows become list rows with the state whole
+        // on the first line, never cut in a narrow column.
+        meta: { size: 'fit', fitMetrics: statusPillMetrics(true), fitText: (r: Subscription) => t(`sub.${subView(r).key}`, { date: date(r.delete_at) ?? '' }), label: t('srv.sub.state'), list: 'status' },
         cell: (x) => {
           const v = subView(x.row.original);
           return <StatusPill tone={v.tone} dot>{t(`sub.${v.key}`, { date: date(x.row.original.delete_at) ?? '' })}</StatusPill>;
@@ -207,13 +254,23 @@ export function ServersView({
     [t],
   );
   // Pay now is the owed subscription's own row action: the kit draws it inline in every presentation, phone
-  // list included, instead of a column of its own that the list left out.
-  const subActions = useMemo(
-    () =>
-      (x: Subscription): RowActionEntry[] =>
-        subView(x).pay && out.has.buy ? [{ id: 'pay', label: t('sub.payNow'), inline: true, onAction: () => out.billing() }] : [],
-    [t, out],
-  );
+  // list included, instead of a column of its own that the list left out. A row whose subscription names its server
+  // opens that server's panel (the row's own open); one that names none yet (being set up) or has none to open (closed,
+  // deleted, never delivered) opens nothing.
+  const subActions = useMemo(() => {
+    const openServerOf = (r: Server) => setOpenId(rowKey(r));
+    return (x: Subscription): RowActionEntry[] => {
+      const sid = subServerId(x);
+      const target = sid ? pickRow(rows, (r) => r.id === sid) : undefined;
+      return [
+        ...(target ? [{ id: 'open', label: t('srv.sub.open', { name: target.name }), rowOpen: true as const, onAction: () => openServerOf(target) }] : []),
+        ...(subView(x).pay && out.has.buy ? [{ id: 'pay', label: t('sub.payNow'), inline: true, onAction: () => out.pay(x.id, links.servers) }] : []),
+      ];
+    };
+  }, [t, out, rows]);
+
+  // A paid subscription names a server to open: the servers list (rentals and free slices) is then not all there is.
+  const paidPlaced = (subs?.items ?? []).some((x) => subServer(x) !== null);
 
   const groups = useMemo<TableGroup[]>(
     () => [
@@ -267,16 +324,21 @@ export function ServersView({
         groups={groups}
         presentChoice={{ value: present, onChange: setPresent }}
         fill={false}
-        empty={<EmptyState icon="server" title={t('srv.empty')} body={t('srv.emptyBody')} action={out.has.market ? <Button onPress={() => out.market()}>{t('srv.browse')}</Button> : undefined} />}
+        empty={
+          // With a paid server in Subscriptions, "no servers" would be wrong: this list is the rented and free ones.
+          <EmptyState icon="server" title={t(paidPlaced ? 'srv.emptyPaid' : 'srv.empty')} body={t(paidPlaced ? 'srv.emptyPaidBody' : 'srv.emptyBody')} action={out.has.market ? <Button onPress={() => out.market()}>{t('srv.browse')}</Button> : undefined} />
+        }
         noViewMenu
       />
-      {(servers ?? []).filter((r) => rowKey(r) === openId).slice(0, 1).map((r) => (
+      {rows.filter((r) => rowKey(r) === openId).slice(0, 1).map((r) => (
         <ServerDetailDrawer
           key={rowKey(r)}
           server={r}
           {...(r.rentalId ? { rentalId: r.rentalId } : {})}
           computers={known.computers ? computers : undefined}
-          subs={known.subs ? subs?.items : undefined}
+          // Not known while a page is being read, or when a page failed and this server's subscription was not among the
+          // rest: the panel then says its subscription is unknown, never that it has none.
+          subs={known.subs && subs && !subs.settling && (!subs.failed || subOf(r, subs.items)) ? subs.items : undefined}
           isOpen
           onOpenChange={(o) => !o && setOpenId(null)}
         />

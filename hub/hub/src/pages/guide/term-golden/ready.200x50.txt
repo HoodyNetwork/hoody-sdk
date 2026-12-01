@@ -1,32 +1,32 @@
  ▐━┓ HOODY HUB                                                                                                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │  Guide                                                                                                                                                                        █
- Computers             │  How to use Hoody: ask your agent, connect your own tools, and find every link.                                                                                               █
- Files                 │                                                                                                                                                                               █
- Bots                  │  │▌Ask your agent            ┌─────────────────────────────────────────────────────────────────────────────────────────────┐   ON THIS COMPUTER                               █
- Board                 │  │ Connect                   │ Ask your agent                                      [Show the welcome again]  ✦ Open Agent  │   These fill in the commands and                 █
- Demo                  │  │ Skills                    │ Every computer comes with its own agent. Tell it what to build, watch its progress, and     │   addresses on this page.                        █
- Vault                 │  │ Build your own            │ answer its questions in the Agent panel.                                                    │
-                       │  │ Every link                │ Alt+J opens or closes the Agent panel from any page.                                        │   Computer   atlas ›
-On atlas ▾             │  │ Bots                      └─────────────────────────────────────────────────────────────────────────────────────────────┘   State      ● Running
- Programs              │  │ Tools                                                                                                                       Realm      Personal
- Schedules             │  │ Try this                  ┌─────────────────────────────────────────────────────────────────────────────────────────────┐   Server     SG n12 Singapore ›
- Scripts               │  │ Realms                    │ Connect                                                                                     │   Bot label  Make a Bot ›
- Logs                  │  │ Topics                    │ Connect your AI. Hoody works best from the AI you already use. Connect it once and it gets  │
- Tunnels               │  │ Keyboard                  │ real computers, terminals, displays, browsers and files.                                    │
- Notes                 │  │ Look                      │ ▸ AI chats                                                                                  │
- AI                    │                              │   Coding agents   Paste this into an AI that can open links. It can guide you through       │
- VMs                   │   [j] [k] move between       │   CLI             connecting Hoody.                                                         │
-                       │   sections                   │   SDK                                                                                       │
-Account                │                              │   HTTP API        AI chats                                                     ⧉ Copy all   │
- Plans & Billing       │                              │   SSH             1. Paste into your AI                                                     │
- Referrals             │                              │   Browser          @https://hoody.com Connect to Hoody                            ⧉ copy    │
+ Computers             │  How to use Hoody: ask your agent, connect your own tools, and find every                                                                                                     █
+ Files                 │  link.                                                                                                                                                                        █
+ Bots                  │                                                                                                                                                                               █
+ Board                 │  │▌Ask your agent            ┌ Ask your agent ──────────────────────────────────── [Show the welcome again]  ✦ Open Agent  ┐   ON THIS COMPUTER                               █
+ Demo                  │  │ Connect                   │ Every computer comes with its own agent. Tell it what to build, watch                       │   These fill in the commands and                 █
+ Vault                 │  │ Skills                    │ its progress, and answer its questions in the Agent panel.                                  │   addresses on this page.
+                       │  │ Build your own            │ Alt+J opens or closes the Agent panel from any page.                                        │
+On atlas ▾             │  │ Every link                └─────────────────────────────────────────────────────────────────────────────────────────────┘   Computer   atlas ›
+ Programs              │  │ Bots                                                                                                                        State      ● Running
+ Schedules             │  │ Tools                     ┌ Connect ────────────────────────────────────────────────────────────────────────────────────┐   Realm      Personal
+ Scripts               │  │ Try this                  │ Connect your AI. Hoody works best from the AI you already use. Connect                      │   Server     SG n12 Singapore ›
+ Logs                  │  │ Realms                    │ it once and it gets real computers, terminals, displays, browsers and                       │   Bot label  Make a Bot ›
+ Tunnels               │  │ Topics                    │ files.                                                                                      │
+ Notes                 │  │ Keyboard                  │ ▌AI chats                                                                                   │
+ AI                    │  │ Look                      │  Coding agents   Paste this into an AI that can open links. It can guide you through        │
+ VMs                   │                              │  CLI             connecting Hoody.                                                          │
+                       │   [j] [k] move between       │  SDK                                                                                        │
+Account                │   sections                   │  HTTP API        AI chats                                                      ⧉ Copy all   │
+ Plans & Billing       │                              │  SSH             1. Paste into your AI                                                      │
+ Referrals             │                              │  Browser          @https://hoody.com Connect to Hoody                             ⧉ copy    │
  Keys and tokens       │                              │                                                                                             │
  API                   │                              └─────────────────────────────────────────────────────────────────────────────────────────────┘
  Notifications      26 │
- Account               │                              ┌─────────────────────────────────────────────────────────────────────────────────────────────┐
-                       │                              │ Skills                                                                                      │
- + Rent servers        │                              │ A skill is a file that teaches a coding agent how Hoody's HTTP API works: which calls exist │
-▌Guide                 │                              │ and how to make them. It gives no access by itself; a key or a sign-in does that.           │
+ Account               │                              ┌ Skills ─────────────────────────────────────────────────────────────────────────────────────┐
+                       │                              │ A skill is a file that teaches a coding agent how Hoody's HTTP API                          │
+ + Rent servers        │                              │ works: which calls exist and how to make them. It gives no access by                        │
+▌Guide                 │                              │ itself; a key or a sign-in does that.                                                       │
  Support               │                              │                                                                                             │
                        │                              │ Install the skill                                                                           │
                        │                              │ Run one of these in the folder where you use your agent. The tool asks which of your agents │

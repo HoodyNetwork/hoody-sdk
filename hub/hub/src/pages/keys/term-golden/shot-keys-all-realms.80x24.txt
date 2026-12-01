@@ -1,13 +1,13 @@
  ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
- Keys and tokens                             ▸ Use with your agent   + New key
- A key lets your agent, the CLI or the SDK act for you. Give each one its own
- key, with an end date.
- ▸ API keys 7 keys    SSH keys    Shared access 0 shares
- ──────────────────────────────────────────────────────────────────────────────
- / Search               Filters (1)                                           █
- 5 keys · 1 expired  ↻ Refresh  View options                                  █
+ Keys and tokens                             [Use with your agent]   + New key
+ A key lets your agent, the CLI or the SDK act for you. Give each one its
+ own key, with an end date.
+  API keys 7 keys   SSH keys   Shared access 0 shares
+ ━━━━━━━━━━━━━━━━━─────────────────────────────────────────────────────────────
+ / Search               Filters (1) ▾                                         █
+ 5 keys · 1 expired  [↻ Refresh]  View options ▾                              █
    Name ↑                        Works in      Ends (UTC)      State          █
- › ci-deploy                     Personal      Jan 20, 2027    ● Active      ⋯█
+   ci-deploy                     Personal      Jan 20, 2027    ● Active      ⋯█
    finance-export                Acme client   No end date     ● Active      ⋯█
    hoody-agent auto 7f3a         All realms    No end date     ● Active      ⋯█
    hoody-agent realm Acme client Acme client   No end date     ● Active      ⋯█

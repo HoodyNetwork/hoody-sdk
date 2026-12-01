@@ -133,5 +133,7 @@
   "held.dismissBody": "Smetti di seguirla solo se sai che non è andata a buon fine. Se invece è riuscita, inviarla di nuovo la duplica.",
   "held.dismissGo": "Smetti comunque di seguire",
   "held.elsewhere": "Puoi smettere di seguire l'operazione solo dalla scheda o dalla pagina da cui l'hai inviata.",
-  "held.inFlight": "Ancora in attesa di risposta."
+  "held.inFlight": "Ancora in attesa di risposta.",
+  "rule.met": "Fatto",
+  "rule.unmet": "Non ancora"
 }

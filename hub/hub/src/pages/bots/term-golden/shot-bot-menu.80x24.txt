@@ -1,11 +1,11 @@
  ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
- Bots                                                     ▸ Use with your agent
+ Bots                                                     [Use with your agent]
  ‹ Bots  Esc
  Chief  ● Idle                                    [Bot settings] [Details] [⋯]█
    SG atlas    Hoody Free  · Al┌─────────────────────────────────────────────┐█
-                               │›    Copy address                            │█
- ▸ Activity    Link and keys   │     Open computer                           │█
- ──────────────────────────────│     Logs                                    │█
+                               │▌    Copy address                            │█
+  Activity   Link and keys   Ch│     Open computer                           │█
+ ━━━━━━━━━━────────────────────│     Logs                                    │█
                                │─────────────────────────────────────────────│
   Activity ● Up to date [ ] Hid│  ↻  Restart the conversation                │
                                │  ×  Clear the conversation                  │

@@ -100,19 +100,20 @@ describe('the list', () => {
     expect(await screen.findByText('win11', undefined, WAIT)).toBeInTheDocument();
   });
 
-  it('KVM on and not usable inside: says so', async () => {
+  it('KVM on and not usable inside: says so, as a warning of "This computer"', async () => {
     await renderPage(page, { state: 'kvm-not-inside' });
     expect(await screen.findByText(strings['host.note.notInside'], undefined, WAIT)).toBeInTheDocument();
     const kvm = screen.queryByRole('switch', { name: strings['kvm.switch'] });
-    // With the switch the row's help says it; without one the same row shows the state as its value.
-    if (kvm) expect(kvm).toHaveAccessibleDescription(strings['host.note.notInside']);
+    // The warning says it, once: never repeated as the switch's help. Without a switch the row shows the state.
+    if (kvm) expect(kvm).not.toHaveAccessibleDescription(strings['host.note.notInside']);
     else expect(screen.getByText(strings['host.kvm.notInside'])).toBeInTheDocument();
   });
 
   it('the VM program does not answer: one state with Check again, no VM list, and no claim that there are none', async () => {
     await renderPage(page, { state: 'unreachable' });
     expect(await screen.findByText(say('st.unreachable', { name: 'atlas' }), undefined, WAIT)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: strings['st.check'] })).toBeInTheDocument();
+    // The notice says why and offers nothing: Check again is said once, in the list's place.
+    expect(screen.queryByRole('button', { name: strings['st.check'] })).toBeNull();
     expect(screen.queryByRole('table')).toBeNull();
     expect(screen.queryByText(say('list.empty.title', { name: 'atlas' }))).toBeNull();
     expect(screen.getByText(strings['host.server.bare'])).toBeInTheDocument();

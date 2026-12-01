@@ -1,11 +1,11 @@
  ≡  ▐━┓ HOODY                 ◆ Personal ▾  Computers not loaded ▾  [A]  ^K · ?
  Files
  The folders on your computers.
-               ! Couldn't load your computers
+ ✗ Couldn't load your computers
+   The server had a problem. Try again in a moment.
+   [Try again]
+   ▸ Details
 
-               Files needs the list of your computers. Try again.
-
-               [Try again]
 
 
 

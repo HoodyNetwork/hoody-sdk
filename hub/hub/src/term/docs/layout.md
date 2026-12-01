@@ -171,3 +171,16 @@ reports "row 0 is not the top bar" for a shot that opens one (for example `sched
 - [ ] Width decisions read `usePaneSize()` or `useBoxSize()`, not the terminal.
 - [ ] Fewer than 30 rows: no blank spacer rows.
 - [ ] Every cut is a `truncate`, a `ClipText` or a declared `drops`.
+
+## Width rules of the kit
+
+These hold on every page, because the kit owns them:
+
+| Rule | Value | Meaning |
+|---|---|---|
+| Reading measure | `MEASURE` = 72 | A header's subtitle, a state's body and other reading text never run longer. Tables, code and logs are not capped. |
+| Card frames | `FRAME_MIN_COLS` = 100 | A card draws its frame on a pane this wide. On a narrower pane, or inside another card, a drawer or a dialog, it is a titled rule: no box inside a box. |
+| Side sheets | `PAGE_STRIP_MIN` = 40 | A drawer opens inside the content pane: the top bar, the status line and the sidebar stay in view. If the page strip beside it would be narrower than this, the drawer takes the whole pane. |
+| Spare width | start-aligned | A state, a form and a page's text start at the content edge. Nothing is centred in spare columns. |
+| Questions | one blank row | A page's questions follow its content after one blank row. They are not pushed to the bottom of the pane. |
+

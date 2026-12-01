@@ -1,6 +1,8 @@
 {
   "hint.label": "에이전트와 함께 사용",
   "hint.title": "에이전트와 함께 사용",
+  "hint.subShort": "Hoody Agent에게 묻거나, 내 에이전트용 프롬프트를 복사하세요.",
+  "hint.subCopy": "내 에이전트용 프롬프트를 복사하세요.",
   "hint.tabs": "에이전트와 함께 사용",
   "hint.tab.prompts": "프롬프트",
   "hint.tab.setup": "설정하기",
@@ -22,6 +24,7 @@
   "hint.ask.off": "이 Hub에서는 Hoody Agent가 꺼져 있어요. 프롬프트를 복사해 내 에이전트에 사용하세요.",
   "hint.ask.framed": "Hoody Agent는 Hub를 별도 탭에서 열었을 때만 작동해요. 프롬프트를 복사하거나 Hub를 별도 탭에서 여세요.",
   "hint.copyMain": "내 에이전트용 복사",
+  "hint.copyShort": "프롬프트 복사",
   "hint.copyPrompt": "프롬프트 복사: {{title}}",
   "hint.actsOn": "작업 대상",
   "hint.fact.computer": "컴퓨터",

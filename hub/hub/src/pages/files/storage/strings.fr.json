@@ -203,6 +203,8 @@
   "pu.files.empty": "Aucun fichier conservé.",
   "start": "Démarrer",
   "notRunning.title": "L’ordinateur est à l’arrêt",
+  "paused.title": "L’ordinateur est en pause",
+  "paused.body": "Reprenez l’ordinateur pour voir ou modifier son stockage.",
   "noAddress.title": "Pas encore d’adresse",
   "why.unread": "En attente de la lecture complète des listes.",
   "why.busy": "Une autre modification est encore en cours ici.",

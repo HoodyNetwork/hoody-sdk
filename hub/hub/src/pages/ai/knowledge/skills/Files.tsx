@@ -69,10 +69,12 @@ export function SkillFiles({ row, at, computer }: { row: SkillRow; at: SkillsAt;
   );
 }
 
-/** SKILL.md as the agent reads it, in a drawer. The read is in the drawer's body, so it runs only while the drawer is open. */
+/** SKILL.md as the agent reads it, in a drawer. The read is in the drawer's body, so it runs only while the drawer is open.
+ *  A read panel: the prose at a reading width (md, 640 px), one line under the title saying what it is, and no footer
+ *  (the header's close, Esc and the phone's back arrow close it). */
 function SkillMdReader({ row, at, t, isOpen, onOpenChange }: { row: SkillRow; at: SkillsAt; t: T; isOpen: boolean; onOpenChange: (o: boolean) => void }) {
   return (
-    <Drawer overlayId="ai-skill-read" resizeKey="ai-skill-read" isOpen={isOpen} onOpenChange={onOpenChange} title={t('files.readTitle', { name: row.name })} size="lg">
+    <Drawer overlayId="ai-skill-read" resizeKey="ai-skill-read" isOpen={isOpen} onOpenChange={onOpenChange} title={t('files.readTitle', { name: row.name })} subtitle={t('files.readSub')} size="md">
       {isOpen && <SkillMd row={row} at={at} t={t} />}
     </Drawer>
   );

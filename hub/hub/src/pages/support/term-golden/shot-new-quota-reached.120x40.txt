@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │ New ticket                                                                           [× Close]
+ Computers             │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Files                 │
+ Bots                  │ Category * (required)
+ Board                 │ │ Billing ▾
+ Demo                  │ Subject * (required)
+ Vault                 │ │ A question
+                       │
+On atlas ▾             │ Message * (required)
+ Programs              │ ┃ Details here.
+ Schedules             │
+ Scripts               │
+ Logs                  │ 13 of 4,000 · Plain text. Never paste passwords, keys or tokens. Say what you did and what
+ Tunnels               │ happened.
+ Notes                 │ │ ✗ This didn't go through
+ AI                    │ │   You have opened the most new tickets allowed today. You can send again in 2 hours.
+ VMs                   │ │   ▸ Details
+                       │ │   [Hide this note]
+Account                │
+ Plans & Billing       │
+ Referrals             │
+ Keys and tokens       │
+ API                   │
+ Notifications      26 │
+ Account               │
+                       │
+ + Rent servers        │
+ Guide                 │
+▌Support               │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │ ──────────────────────────────────────────────────────────────────────────────────────────────
+                       │                                                                        [Cancel]   Send ticket
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

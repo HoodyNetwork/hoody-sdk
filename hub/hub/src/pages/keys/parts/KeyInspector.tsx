@@ -1,11 +1,13 @@
 // The inspector of one key: state, rights grouped (read-only), allowed IPs, realms, when it was made.
 // It never shows a secret: the server returns a key's secret only when it is made.
+// One inspector pattern (as the bare-metal one): a header with no button rows (title, status, the ⋯ with Copy and
+// Delete), a summary strip, flat groups of facts, and the actions in KeyFooter (the pane's sticky footer).
 import { STATE_TONE } from './KeyInspector.pure';
 export { STATE_TONE } from './KeyInspector.pure';
 export type { Lineage } from './KeyInspector.pure';
 import type { Lineage } from './KeyInspector.pure';
-import { Button, DetailHeader, Facts, IdChip, Link, OutcomeBanner, PageLinkTo, Section, SettingGroup, SettingRow, StatusPill, Tag, TextButton, useStrings, Verdict, type Fact } from '@kit';
-import { useEffect, useRef } from "react";
+import { Button, DetailFooter, DetailHeader, Facts, IdChip, Link, OutcomeBanner, PageLinkTo, Section, StatStrip, StatusPill, SubSection, Tag, TextButton, useStrings, Verdict, type Fact, type MenuEntry, type Stat } from '@kit';
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useRealms as useShellRealm } from "@core";
 import { links as computers } from "../../computers/links";
 import { links as programs } from "../../programs/links";
@@ -49,12 +51,13 @@ export interface KeyInspectorProps {
   onDismiss?: () => unknown;
   /** The hold of the send the Dismiss concerns: a later send closes an open warning instead of being freed. */
   dismissKey?: string;
-  /** Pause/Resume and Copy (absent: a share the Shared tab does not manage, which keeps Delete alone). */
+  /** Pause/Resume, in the pane's footer (KeyFooter); absent: a share the Shared tab does not manage. */
   onToggle?: () => void;
+  /** Copy with a new secret, in More actions (absent: a share the Shared tab does not manage, which keeps Delete alone). */
   onCopy?: () => void;
   /** The warning of the unconfirmed change's Dismiss (default: the general one). */
   dismissBody?: string;
-  /** Edit (absent: this key is never edited here, a share or one of the agent's own). */
+  /** Edit, the footer's primary (KeyFooter); absent: this key is never edited here, a share or one of the agent's own. */
   onEdit?: () => void;
   onDelete: () => void;
   /** The keys this one is linked to by who made whom, from the list read. */
@@ -74,20 +77,17 @@ export function KeyInspector({
   checking = false,
   elsewhere,
   said,
-  onCheck,
   onDismiss,
   dismissKey,
-  onToggle,
   onCopy,
-  onEdit,
   dismissBody,
   onDelete,
   lineage,
   onOpen,
 }: KeyInspectorProps) {
   const t = useStrings(strings);
-  // Delete sits in the danger group at the inspector's foot and this banner near its top: when this key's change turns
-  // unconfirmed while it is open, bring the banner into view, or the person who just pressed sees nothing happen.
+  // The banner sits near the top: when this key's change turns unconfirmed while it is open (a press in the footer or
+  // the ⋯ far from it), bring the banner into view, or the person who just pressed sees nothing happen.
   // Only a change of the key on screen counts: opening a key that already was unconfirmed scrolls nothing.
   const unknownRef = useRef<HTMLDivElement>(null);
   const was = useRef({ id: k.id, unknown: unconfirmed });
@@ -147,11 +147,6 @@ export function KeyInspector({
               ),
           },
         ]),
-    { label: t("insp.access"), value: accessText(t, k) },
-    {
-      label: t("insp.ends"),
-      value: k.endsAt ? t("endsUtc", { date: dayUtc(k.endsAt) }) : t("never"),
-    },
     {
       label: t("insp.ips"),
       value: k.ips.length ? (
@@ -161,19 +156,20 @@ export function KeyInspector({
       ),
     },
   ];
-  if (k.createdAt)
-    facts.push({ label: t("insp.created"), value: dayUtc(k.createdAt) });
-  facts.push({
-    label: t("insp.lastUsed"),
-    value: k.lastUsedAt
-      ? k.lastUsedIp
-        ? t("insp.lastUsedFrom", {
-            date: dayUtc(k.lastUsedAt),
-            ip: k.lastUsedIp,
-          })
-        : dayUtc(k.lastUsedAt)
-      : t("insp.neverUsed"),
-  });
+  // The four facts a person looks for first, in the summary strip above the rest.
+  const stats: Stat[] = [
+    { label: t("insp.access"), value: accessText(t, k) },
+    { label: t("insp.ends"), value: k.endsAt ? t("endsUtc", { date: dayUtc(k.endsAt) }) : t("never") },
+    {
+      label: t("insp.lastUsed"),
+      value: k.lastUsedAt
+        ? k.lastUsedIp
+          ? t("insp.lastUsedFrom", { date: dayUtc(k.lastUsedAt), ip: k.lastUsedIp })
+          : dayUtc(k.lastUsedAt)
+        : t("insp.neverUsed"),
+    },
+    ...(k.createdAt ? [{ label: t("insp.created"), value: dayUtc(k.createdAt) }] : []),
+  ];
   const keyLink = (x: Key) =>
     onOpen ? (
       <TextButton key={x.id} onPress={() => onOpen(x)}>
@@ -208,6 +204,18 @@ export function KeyInspector({
 
   // Why this key's actions are off here, if they are: the one line under the verdict.
   const offWhy = !editable ? t("band.readonly") : onCopy && !copyOk ? t("copy.notHere") : undefined;
+  // Every off item in ⋯ says why (the kit's menu rule), in the row menu's words: read-only here, a change another
+  // page holds, a change that may have gone through, a change still going; for Copy, a key not copyable here.
+  const name = k.name || t("unnamed");
+  const heldWhy = !editable
+    ? t("band.readonly")
+    : unconfirmed
+      ? elsewhere
+        ? t("op.heldElsewhereOf", { name })
+        : t("act.why.unknown", { name })
+      : busy
+        ? t("act.why.busy", { name })
+        : undefined;
 
   return (
     <div>
@@ -218,56 +226,61 @@ export function KeyInspector({
             {unconfirmed ? t("state.unknown") : t(`state.${k.state}`)}
           </StatusPill>
         }
-        // The everyday actions in the header, Edit last as the one primary; Delete is the danger group at the foot.
-        actions={
-          onToggle || onCopy || onEdit ? (
-            <>
-              {onToggle ? (
-                <Button isDisabled={!editable || busy || k.state === "expired"} onPress={onToggle}>
-                  {k.enabled ? t("act.pause") : t("act.resume")}
-                </Button>
-              ) : null}
-              {onCopy ? (
-                <Button isDisabled={!editable || busy || !copyOk} onPress={onCopy}>
-                  {t("act.copy")}
-                </Button>
-              ) : null}
-              {onEdit ? (
-                <Button variant="primary" isDisabled={!editable || busy} onPress={onEdit}>
-                  {t("act.edit")}
-                </Button>
-              ) : null}
-            </>
-          ) : undefined
-        }
+        // A change not confirmed yet is the lasting state the header names; the pill says it too.
+        {...(unconfirmed ? { meta: t("insp.waiting") } : {})}
+        // Everything that is not the footer's: Copy with a new secret, then Delete (irreversible, it asks first).
+        menu={[
+          ...(onCopy
+            ? [
+                {
+                  id: "copy",
+                  label: t("act.copy"),
+                  isDisabled: !editable || busy || !copyOk,
+                  disabledReason: heldWhy ?? (!copyOk ? t("copy.notHere") : undefined),
+                  onAction: onCopy,
+                } as MenuEntry,
+                "-" as MenuEntry,
+              ]
+            : []),
+          { id: "delete", label: t("act.deleteKey"), tone: "danger", isDisabled: !editable || busy, disabledReason: heldWhy, onAction: onDelete } as MenuEntry,
+        ]}
+        menuLabel={t("insp.more", { name: k.name || t("unnamed") })}
       />
       <div className={s.insp}>
-        <Verdict label={t("insp.verdict")} {...(offWhy ? { next: offWhy } : {})}>
-          {unconfirmed ? t("insp.now.unknown") : t(`insp.now.${k.state}`)}
-        </Verdict>
+        {/* The verdict only where it says more than the pill: a key that is not active, or actions that are off here. */}
+        {(k.state !== "active" || offWhy) && (
+          <Verdict label={t("insp.verdict")} {...(offWhy ? { next: offWhy } : {})}>
+            {unconfirmed ? t("insp.now.unknown") : t(`insp.now.${k.state}`)}
+          </Verdict>
+        )}
         {unconfirmed && elsewhere && <ElsewhereNote away={elsewhere} />}
         {unconfirmed && !elsewhere && (
-          <div ref={unknownRef} className={s.unknownAnchor}>
+          // tabIndex -1: a footer Check again that proves nothing brings focus here (KeyFooter), so its words are seen and read.
+          <div ref={unknownRef} className={s.unknownAnchor} tabIndex={-1} data-key-banner="">
+            {/* Check again is the footer's one primary (KeyFooter); the banner keeps the warned Stop tracking. */}
             <OutcomeBanner
               kind="pending"
               title={t("insp.unknownTitle")}
               body={said ?? outcomeText(t, { outcome: "pending" }, k.name || t("unnamed"), false)}
-              onCheck={onCheck}
-              checking={checking}
+              {...(onDismiss
+                ? {
+                    actions: (
+                      <DismissButton
+                        key={dismissKey ?? ""}
+                        isDisabled={checking}
+                        onDismiss={onDismiss}
+                        {...(dismissBody ? { body: dismissBody } : {})}
+                      />
+                    ),
+                  }
+                : {})}
             />
           </div>
         )}
-        {unconfirmed && !elsewhere && onDismiss && (
-          <span className={s.sshActions}>
-            <DismissButton
-              key={dismissKey ?? ""}
-              isDisabled={checking}
-              onDismiss={onDismiss}
-              {...(dismissBody ? { body: dismissBody } : {})}
-            />
-          </span>
-        )}
-        <Facts items={facts} />
+        <StatStrip items={stats} label={t("insp.summary")} narrow={stats.length % 2 === 0 ? "pairs" : "rows"} appearance="quiet-ledger" />
+        <SubSection title={t("insp.details")} headingStyle="eyebrow">
+          <Facts items={facts} columns={1} layout="spec" label={t("insp.details")} />
+        </SubSection>
         <Section
           title={t("insp.rights")}
           description={
@@ -322,19 +335,106 @@ export function KeyInspector({
             </div>
           )}
         </Section>
-        <SettingGroup tone="danger" title={t("insp.danger")}>
-          <SettingRow
-            label={t("insp.deleteLabel")}
-            help={t("insp.deleteHelp")}
-            tone="danger"
-            actions={
-              <Button tone="danger" icon="trash" isDisabled={!editable || busy} onPress={onDelete}>
-                {t("act.delete")}
-              </Button>
-            }
-          />
-        </SettingGroup>
       </div>
     </div>
+  );
+}
+
+export type KeyFooterProps = Pick<KeyInspectorProps, "k" | "editable" | "busy" | "unconfirmed" | "checking" | "elsewhere" | "onCheck" | "onToggle" | "onEdit">;
+
+/** Whether KeyFooter has anything to draw: the page passes no footer otherwise (an empty sticky bar says nothing). */
+export const keyFooterShown = ({ unconfirmed, elsewhere, onCheck, onToggle, onEdit }: Pick<KeyFooterProps, "unconfirmed" | "elsewhere" | "onCheck" | "onToggle" | "onEdit">): boolean =>
+  unconfirmed ? !elsewhere && !!onCheck : !!onToggle || !!onEdit;
+
+/** Where focus goes once a footer Check again answers, if it is still where the press left it (on the button, or
+ *  dropped to the page when the button went): a proved change to the pane's title (the footer now holds other
+ *  buttons, so focus never carries onto one of them), a change still held to its banner, scrolled into view, whose
+ *  words say what the read found. Focus the person moved elsewhere meanwhile stays where it is. */
+function landCheckFocus(from: { pane: Element | null; btn: Element | null }, proved: boolean) {
+  // The pane's own document, never the global: the terminal has no DOM (no pane was found there) and traps the global.
+  if (!from.pane?.isConnected) return;
+  const doc = from.pane.ownerDocument;
+  const now = doc.activeElement;
+  if (now && now !== doc.body && now !== from.btn) return;
+  if (proved) {
+    from.pane.querySelector<HTMLElement>("[data-hub-title]")?.focus();
+    return;
+  }
+  const banner = from.pane.querySelector<HTMLElement>("[data-key-banner]");
+  banner?.scrollIntoView?.({ block: "nearest" });
+  banner?.focus({ preventScroll: true });
+}
+
+/** The key's actions, in the pane's sticky footer: Pause or Resume, then Edit key as the one primary. While the last
+ *  change is not confirmed, Check again (it only reads) is the one action, in Edit key's place, with Pause or Resume
+ *  shown off in its own; a change that is another page's has none. Each button keeps its own key: Check again is never
+ *  the same element as a button that replaces it. The page keys the footer by the open key, so a check pressed for one
+ *  key never moves focus once another key is open. */
+export function KeyFooter({ k, editable, busy, unconfirmed, checking = false, elsewhere, onCheck, onToggle, onEdit }: KeyFooterProps) {
+  const t = useStrings(strings);
+  const checkRef = useRef<HTMLButtonElement>(null);
+  // The press of Check again waiting for its answer: the detail pane it was in (the footer's section) and the button.
+  const pressed = useRef<{ pane: Element | null; btn: Element | null } | null>(null);
+  const [answer, setAnswer] = useState<{ proved: boolean } | null>(null);
+  // Proved: in the same commit that takes Check again away (a layout effect), before anything else sends the focus
+  // the button dropped elsewhere (a closed drawer's focus return falls back to the page's own title).
+  useLayoutEffect(() => {
+    const from = pressed.current;
+    if (unconfirmed || !from) return;
+    pressed.current = null;
+    landCheckFocus(from, true);
+  }, [unconfirmed]);
+  // Not proved: Check again stays, with focus on it; the banner's new words take it.
+  useEffect(() => {
+    const from = pressed.current;
+    if (!answer || !from) return;
+    pressed.current = null;
+    landCheckFocus(from, answer.proved);
+  }, [answer]);
+  // A proved change can leave nothing to draw here (a share with no Pause or Edit): the title still takes focus.
+  useLayoutEffect(
+    () => () => {
+      if (pressed.current) landCheckFocus(pressed.current, true);
+    },
+    [],
+  );
+  if (!keyFooterShown({ unconfirmed, elsewhere, onCheck, onToggle, onEdit })) return null;
+  // Pause or Resume sits in the footer's start slot in both shapes, off while the change is held: the same button with
+  // the same box, so once the change is proved a second tap on the spot Check again had never lands on it. Check again
+  // stands where Edit key will.
+  const toggle = onToggle ? (
+    unconfirmed ? (
+      <Button key="toggle" isDisabled disabledReason={!editable ? t("band.readonly") : t("act.why.unknown", { name: k.name || t("unnamed") })}>
+        {k.enabled ? t("act.pause") : t("act.resume")}
+      </Button>
+    ) : (
+      <Button key="toggle" isDisabled={!editable || busy || k.state === "expired"} onPress={onToggle}>
+        {k.enabled ? t("act.pause") : t("act.resume")}
+      </Button>
+    )
+  ) : undefined;
+  if (unconfirmed) {
+    if (!onCheck) return null;
+    const check = () => {
+      const btn = checkRef.current;
+      pressed.current = { pane: typeof btn?.closest === "function" ? btn.closest("section") : null, btn: btn ?? null };
+      void onCheck().then((proved) => setAnswer({ proved }));
+    };
+    return (
+      <DetailFooter start={toggle}>
+        <Button key="check" ref={checkRef} variant="primary" busy={checking} onPress={check}>
+          {t("action.checkAgain")}
+        </Button>
+      </DetailFooter>
+    );
+  }
+  return (
+    <DetailFooter start={toggle}>
+      {onEdit ? (
+        <Button key="edit" variant="primary" isDisabled={!editable || busy} onPress={onEdit}>
+          {t("act.editKey")}
+        </Button>
+      ) : null}
+    </DetailFooter>
   );
 }

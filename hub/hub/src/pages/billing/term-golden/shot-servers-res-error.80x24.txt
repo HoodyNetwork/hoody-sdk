@@ -1,17 +1,17 @@
  ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
- Plans & Billing  Balance $250                                     + Add funds
+ Plans & Billing
+ ! Balance $250.00  Low · 1 server on hold unpaid   + Add funds
  Upgrade a server, rent a whole machine, and see what you pay.
-   Plans  ▸ Bare metal    Wallet & usage
- ──────────────────────────────────────────────────────────────────────────────
+  Plans   Bare metal   Wallet & usage
+ ────────━━━━━━━━━━━━──────────────────────────────────────────────────────────
  │ ✗ fra-7: On hold — will be deleted Nov 17, 2026 UTC               [Pay now]
-   Listings  ▸ Reservations
- / Search reservatio…   Filters                                       ↻ Refresh
+ ( ) Listings  (•) Reservations
+ / Search reservatio…   Filters ▾                                   [↻ Refresh]
 
- ✗ Your reservations: The server had a problem. Try again in a moment.
- Try again  ▸ Details
-
-
-
+ ✗ Your reservations
+   The server had a problem. Try again in a moment.
+   [Try again]
+   ▸ Details
 
 
 

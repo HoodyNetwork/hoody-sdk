@@ -1,13 +1,13 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │  Schedules
  Computers             │
- Files                 │                            ┌───────────────────────────────────────┐
- Bots                  │                            │ No computer selected                  │
- Board                 │                            │                                       │
- Demo                  │                            │ Pick a computer to see its schedules. │
- Vault                 │                            │                                       │
-                       │                            │ [Pick a computer]                     │
-On atlas ▾             │                            └───────────────────────────────────────┘
+ Files                 │
+ Bots                  │  · No computer selected
+ Board                 │    Pick a computer to see its schedules.
+ Demo                  │
+ Vault                 │    [Pick a computer]
+                       │
+On atlas ▾             │
  Programs              │
 ▌Schedules             │
  Scripts               │

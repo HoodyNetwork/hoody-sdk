@@ -1,7 +1,7 @@
 // Fake-API states of the billing page for hub:dev, hub:shots, tests and specs.
 // State names are the shots' and tests' vocabulary: ?fx=<state>. Every state starts from `base` and overrides keys.
 import { defineFixtures, type FixtureState } from '@app/fixtures';
-import { SAMPLE_FACTS, listingRules } from '@core';
+import { SAMPLE_FACTS, answers, commerce, listingRules, reply, type FixtureRule } from '@core';
 import type { CheckoutQuote, ListingPrices } from './checkout-logic';
 import { type Availability, type Balance, type Identity, type Listing, type ServerKinds, resetUnknownCheckouts, withPlanTerms, withSubTerms } from './data';
 import { day } from './logic';
@@ -427,6 +427,78 @@ export const listings: Listing[] = [
   lst('reserve', 'o03', 'Singapore XL', 'Singapore', 'SG', [30]),
 ];
 
+// Extend rental: GET /rentals and POST /rentals/{id}/extend on the fixture API (core's rules: the dialog's source has no
+// keyed answers, so its held change, Check again and Stop tracking run as they do live). n12 is a whole bare-metal machine
+// with its own price list (a month at $35.00, which the base wallet covers, and a quarter at $99.00, which it does not); ash-3 the free slice (nothing to extend). The rental's id is what the
+// dialog's link names (?extend=<id>). A done extension moves n12's end, as the API does; `lostApplied` moves it and loses
+// the answer (Check again then reads it moved). `extendSent` records every body sent (a test empties it with
+// resetExtendFixture).
+export const EXT_N12 = '7e0000000000000000000012';
+const EXT_ASH = '5e0000000000000000000003';
+export const extendSent: unknown[] = [];
+const extStore = { end: null as string | null };
+export function resetExtendFixture(): void {
+  extendSent.length = 0;
+  extStore.end = null;
+}
+/** A send whose answer was lost lands late (tests): the last body sent moves n12's end as the API would have. */
+export function landLastExtend(): void {
+  const b = extendSent[extendSent.length - 1] as { additional_days?: number; expected_rental_end?: string } | undefined;
+  if (!b?.expected_rental_end) return;
+  const moved = new Date(Date.parse(b.expected_rental_end));
+  moved.setUTCDate(moved.getUTCDate() + (b.additional_days ?? 0));
+  extStore.end = moved.toISOString();
+}
+type ExtendMode = 'done' | 'pending' | 'refused' | 'lostApplied';
+interface ExtendFx {
+  status?: 'active' | 'hold' | 'expired';
+  /** Days from now to the rental's end (negative: it passed). */
+  endDays?: number;
+  /** The price list as the API sends it (days → cents); null: none fixed; undefined: the field left out. */
+  tiers?: Record<string, number> | null;
+  mode?: ExtendMode;
+}
+function extendRules(o: ExtendFx = {}): FixtureRule[] {
+  const { rentalsRoute, extendRoute } = commerce.commerceRoutes;
+  const first = iso(o.endDays ?? 1);
+  const endNow = () => extStore.end ?? first;
+  const tiers = o.tiers === undefined ? { '30': 3500, '90': 9900 } : o.tiers;
+  const n12 = () => ({
+    id: EXT_N12,
+    rental_start: iso(-29),
+    rental_end: endNow(),
+    status: extStore.end ? 'active' : (o.status ?? 'active'),
+    amount: '80.00',
+    remaining_days: Math.max(0, Math.ceil((Date.parse(endNow()) - Date.now()) / DAY)),
+    server_id: '5e0000000000000000000012',
+    is_free_tier: false,
+    ...(o.tiers === undefined && 'tiers' in o ? {} : { renewal_pricing_frozen: tiers }),
+    server: { id: '5e0000000000000000000012', name: 'n12', city: 'Singapore', country: 'SG', is_vm: false },
+  });
+  const ash = { id: EXT_ASH, rental_end: iso(3650), status: 'active', server_id: EXT_ASH, is_free_tier: true, server: { id: EXT_ASH, name: 'ash-3', city: 'Ashburn', country: 'US', is_vm: true } };
+  return [
+    reply(rentalsRoute, () => answers.ok({ statusCode: 200, data: [n12(), ash] })),
+    reply(extendRoute, (req) => {
+      extendSent.push(req.body);
+      const b = (req.body ?? {}) as { additional_days?: number; expected_rental_end?: string };
+      const mode = o.mode ?? 'done';
+      if (mode === 'refused') return answers.refused(409, 'CHARGE_EXCEEDS_MAX');
+      if (mode === 'pending') return answers.pending5xx();
+      if (b.expected_rental_end !== endNow()) return answers.refused(409, 'EXTENSION_ALREADY_APPLIED');
+      const moved = new Date(Date.parse(endNow()));
+      moved.setUTCDate(moved.getUTCDate() + (b.additional_days ?? 0));
+      extStore.end = moved.toISOString();
+      if (mode === 'lostApplied') return answers.lost();
+      const cents = Number(tiers?.[String(b.additional_days)] ?? 0);
+      return answers.ok({
+        statusCode: 200,
+        message: 'Rental extended successfully',
+        data: { rental: { id: EXT_N12, rental_end: extStore.end, status: 'active', amount: '115.00', remaining_days: 31 }, transaction: { id: '7e00000000000000000000aa', amount: cents / 100, currency: 'USD' } },
+      });
+    }),
+  ];
+}
+
 // ── Base ────────────────────────────────────────────────────────────────────────────
 
 const done = {
@@ -449,6 +521,7 @@ const base: FixtureState = {
   ...quotes,
   autoRenew: { outcome: 'done' },
   billingTerm: { outcome: 'done' },
+  rules: extendRules(),
   claimBonus: {
     outcome: 'done',
     data: { result: 'granted', amount_usd: '10.00' },
@@ -585,6 +658,44 @@ const retStates: Record<string, ReturnState | null> = {
   'return-unverified': { state: 'unverified' },
 };
 
+// A wallet that does not cover any of the checkouts: each quote answers with the same short balance.
+const walletShort: FixtureState = {
+  balance: { data: { ...balance, general: '8.80' } },
+  'quote.buy': {
+    data: q({
+      chargeCents: 1200,
+      balanceCents: 880,
+      lines: walletAt(quoteBuy.lines, 880),
+      notes: quoteBuy.notes,
+    }),
+  },
+  'quote.pay': {
+    data: q({
+      chargeCents: 2900,
+      balanceCents: 880,
+      lines: walletAt(quotePay.lines, 880),
+      notes: quotePay.notes,
+    }),
+  },
+  'quote.upgrade': {
+    data: q({
+      chargeCents: 1710,
+      balanceCents: 880,
+      lines: walletAt(quoteUpgrade.lines, 880),
+      notes: quoteUpgrade.notes,
+      warnings: quoteUpgrade.warnings,
+    }),
+  },
+  'quote.rent': {
+    data: q({
+      chargeCents: 3900,
+      balanceCents: 880,
+      lines: walletAt(quoteRent.lines, 880),
+      notes: quoteRent.notes,
+    }),
+  },
+};
+
 /**
  * The Bare metal view answers from the same state as the rest of the page: its keyed answers
  * ride every Billing state under `servers.` names (servers/data.ts reads them so), its default's with the Billing
@@ -654,6 +765,21 @@ export default defineFixtures({
     'term-switch-scheduled': termsState({ switchQuotes: { data: switchQuotes(TERM_SUBS[2]!) } }),
     'term-switch-unknown': termsState({ billingTerm: { outcome: 'pending' } }),
     'term-switch-gone': termsState({ billingTerm: { outcome: 'failed', code: 'BILLING_TERM_NOT_AVAILABLE' } }),
+    // Extend rental (n12, ?extend=<its rental>): a wallet that does not cover a month (Add funds); one that covers a quarter; the rental on hold (its
+    // end passed two days ago, so a month still reaches past today); an answer that was lost (held, Check again); a
+    // refusal (the price moved); no price list readable (nothing offered, Support).
+    'extend-short': only({ balance: { data: { general: '12.00', referral: '0.00', owed: '0.00' } } }),
+    'extend-funded': only({ balance: { data: { general: '250.00', referral: '0.00', owed: '0.00' } } }),
+    'extend-hold': only({ rules: extendRules({ status: 'hold', endDays: -2 }) }),
+    'extend-balance-loading': only({ balance: { pending: true } }),
+    'extend-hold-funded': only({ balance: { data: { general: '250.00', referral: '0.00', owed: '0.00' } }, rules: extendRules({ status: 'hold', endDays: -2 }) }),
+    // On hold for 40 days: a month from the old end is already past, so only the quarter is offered.
+    'extend-hold-late': only({ rules: extendRules({ status: 'hold', endDays: -40 }) }),
+    'extend-unknown': only({ rules: extendRules({ mode: 'pending' }) }),
+    'extend-lost': only({ rules: extendRules({ mode: 'lostApplied' }) }),
+    'extend-refused': only({ rules: extendRules({ mode: 'refused' }) }),
+    'extend-noprice': only({ rules: extendRules({ tiers: null }) }),
+    'extend-ended': only({ rules: extendRules({ status: 'expired', endDays: -20 }) }),
     // the page
     empty: only({
       subs: { data: { subs: [], partial: null } },
@@ -903,48 +1029,43 @@ export default defineFixtures({
     'topup-badurl': only({
       topup: { outcome: 'done', data: { url: 'https://evil.example/pay' } },
     }),
+    // The API refuses the amount as outside the method's range and states the range it accepts (narrower than the one
+    // read with the methods): the amount field's own error with that range, no banner.
+    'topup-range': only({ topup: { outcome: 'failed', code: 'PAYMENT_AMOUNT_OUT_OF_RANGE', data: { field: 'amount', min_usd: 25, max_usd: 500 } } }),
+    // The same refusal stating a range that holds the refused amount: that range is not quoted.
+    'topup-range-same': only({ topup: { outcome: 'failed', code: 'PAYMENT_AMOUNT_OUT_OF_RANGE', data: { field: 'amount', min_usd: 5, max_usd: 10000 } } }),
+    // The same refusal with no range in it: the sentence quotes none.
+    'topup-range-plain': only({ topup: { outcome: 'failed', code: 'PAYMENT_AMOUNT_OUT_OF_RANGE' } }),
+    // A payment page whose address holds an id: it is never put in the page.
+    'topup-id-link': only({ topup: { outcome: 'done', data: { url: 'https://checkout.stripe.com/c/pay/cs_live_0123456789abcdef01234567' } } }),
+    // One method enabled: nothing to choose, the method is a fact row.
+    'topup-card-only': only({ availability: { data: { methods: [availability.methods[0]!] } } }),
+    // A crypto top-up answers with the crypto provider's page (the default answer is a card page).
+    'topup-crypto': only({ topup: { outcome: 'done', data: { url: 'https://nowpayments.io/payment/?iid=4829153670' } } }),
+    // The request stays out: the form is frozen and the header line says what is happening.
+    'topup-sending': only({ topup: { outcome: 'done', data: { url: 'https://checkout.stripe.com/c/pay/cs_live_a1b2c3d4e5' }, delayMs: 600_000 } }),
+    // the header balance
+    // Nothing on hold and no renewal inside the week: the plain plate.
+    'balance-plain': only({ subs: { data: { subs: [TERM_SUBS[0]!], partial: null } } }),
+    // A monthly renewal in four days that the wallet does not cover: low, with the charge and the date.
+    'balance-low-renewal': only({
+      balance: { data: { ...balance, general: '8.80', referral: '0.00' } },
+      subs: { data: { subs: [termSub({ ...SUBS[0]!, paid_through: iso(4) }, 1)], partial: null } },
+    }),
+    // A top-up whose answer is lost, on an account with nothing low: the plate marks the pending top-up.
+    'balance-pending': only({ topup: { outcome: 'pending' }, subs: { data: { subs: [TERM_SUBS[0]!], partial: null } } }),
+    // An empty wallet that pays for nothing is not low.
+    'balance-zero': only({ balance: { data: { ...balance, general: '0.00', referral: '0.00' } }, subs: { data: { subs: [], partial: null } } }),
     // auto-renew
     'renew-unknown': only({ autoRenew: { outcome: 'pending' } }),
     'renew-failed': only({
       autoRenew: { outcome: 'failed', code: 'FORBIDDEN' },
     }),
     // checkout: review states
-    'wallet-short': only({
-      balance: { data: { ...balance, general: '8.80' } },
-      'quote.buy': {
-        data: q({
-          chargeCents: 1200,
-          balanceCents: 880,
-          lines: walletAt(quoteBuy.lines, 880),
-          notes: quoteBuy.notes,
-        }),
-      },
-      'quote.pay': {
-        data: q({
-          chargeCents: 2900,
-          balanceCents: 880,
-          lines: walletAt(quotePay.lines, 880),
-          notes: quotePay.notes,
-        }),
-      },
-      'quote.upgrade': {
-        data: q({
-          chargeCents: 1710,
-          balanceCents: 880,
-          lines: walletAt(quoteUpgrade.lines, 880),
-          notes: quoteUpgrade.notes,
-          warnings: quoteUpgrade.warnings,
-        }),
-      },
-      'quote.rent': {
-        data: q({
-          chargeCents: 3900,
-          balanceCents: 880,
-          lines: walletAt(quoteRent.lines, 880),
-          notes: quoteRent.notes,
-        }),
-      },
-    }),
+    'wallet-short': only(walletShort),
+    // The same short wallet, and the provider refuses the amount the funds step starts with: its range begins above that
+    // amount and ends above what the method list allows.
+    'wallet-short-range': only({ ...walletShort, topup: { outcome: 'failed', code: 'PAYMENT_AMOUNT_OUT_OF_RANGE', data: { field: 'amount', min_usd: 10, max_usd: 50000 } } }),
     'balance-unreadable': only({
       'quote.buy': {
         data: q({
@@ -1087,4 +1208,5 @@ export default defineFixtures({
 export function resetFixtureServer(): void {
   resetServers();
   resetUnknownCheckouts();
+  resetExtendFixture();
 }

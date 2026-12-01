@@ -8,6 +8,7 @@ import { links as home } from '../../home/links';
 import { links as keys } from '../../keys/links';
 import { links as logs } from '../../logs/links';
 import { links as market } from '../../market/links';
+import { links as support } from '../../support/links';
 
 /** The exact place (path and query) inside the Hub; nothing for a page this load does not serve. */
 function followPagePath(link: PageLink | null, path: string, go: (to: string) => void): void {
@@ -25,22 +26,33 @@ export function useOut() {
     keys: usePageLink('keys'),
     logs: usePageLink('logs'),
     market: usePageLink('market'),
+    support: usePageLink('support'),
   };
   // Buying, upgrading, paying and renewing need the purchase permission (a token may lack it; core/routePerms.ts
   // POST /subserver-subscriptions and its pay/upgrade routes) and an unframed page (a framed one refuses every change,
   // core/api.ts). Without both, the control would open a checkout that is refused, so it is left out.
   const purchase = useCan('financial.subscriptions.purchase') && !isFramed();
+  // Extending a bare-metal rental needs its own permission (core/routePerms.ts POST /rentals/:id/extend) and an unframed
+  // page, for the same reason.
+  const extend = useCan('financial.server_rental.extend_rentals') && !isFramed();
   return {
     /** Whether each place has somewhere to go in this load (a button for one with nowhere is left out). `buy`: billing is
-     *  served AND this session may purchase there (Upgrade, See plans, Pay now, Renew). */
-    has: { market: l.market !== null, billing: l.billing !== null, buy: l.billing !== null && purchase, guide: l.guide !== null, home: l.home !== null, keys: l.keys !== null, logs: l.logs !== null },
+     *  served AND this session may purchase there (Upgrade, See plans, Pay now, Renew); `extend`: billing is served AND this
+     *  session may extend a rental. */
+    has: { market: l.market !== null, billing: l.billing !== null, buy: l.billing !== null && purchase, extend: l.billing !== null && extend, guide: l.guide !== null, home: l.home !== null, keys: l.keys !== null, logs: l.logs !== null, support: l.support !== null },
     market: () => followPagePath(l.market, market.list, go),
     guide: () => followPagePath(l.guide, guide.guide, go),
     home: () => followPagePath(l.home, home.setup, go),
     plans: () => followPagePath(l.billing, billing.plans, go),
     billing: () => followPagePath(l.billing, billing.billing, go),
+    support: () => followPagePath(l.support, support.list, go),
     /** Change billing term of one paid server (its subscription's whole id), closing back to `from` (a path on this Hub). */
     termSwitch: (id: string, from?: string) => followPagePath(l.billing, billing.termSwitch(id, { from: from ?? null }), go),
+    /** Extend rental of one bare-metal rental (its whole id), closing back to `from` (a path on this Hub). */
+    extend: (rental: string, from?: string) => followPagePath(l.billing, billing.extend(rental, { from: from ?? null }), go),
+    /** Pay now for one owed subscription (its whole id): Billing's own pay checkout over Wallet & usage, closing back to
+     *  `from` (a path on this Hub). Billing reads the subscription again and asks before it charges. */
+    pay: (sub: string, from?: string) => followPagePath(l.billing, billing.checkout('pay', { sub, view: 'wallet', from: from ?? null }), go),
     sshKeys: () => followPagePath(l.keys, keys.ssh, go),
     logsOf: (handle: string) => followPagePath(l.logs, logs.computer(handle), go),
   };

@@ -74,7 +74,8 @@ test('@reload chip, sort, page and the open row survive a reload, the search doe
       for (const row of await dataRows(page).all()) await expect(row).toContainText(/photos/i);
     },
     unsearched: async () => {
-      await expect(dataRows(page)).toHaveCount(18);
+      // Commands in "long" are 67 (its agent timer is listed under Agent), so page 2 at 50 a page holds 17.
+      await expect(dataRows(page)).toHaveCount(17);
     },
     before: async () => {
       await expect(page.getByRole('heading', { name: strings['detail.history'] })).toBeVisible();

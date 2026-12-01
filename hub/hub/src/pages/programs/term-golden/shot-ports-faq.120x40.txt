@@ -1,17 +1,17 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Programs                                             ▸ Use with your agent   + Launch an app
+ Home                  │  Programs                                             [Use with your agent]   + Launch an app
  Computers             │  Open ports and aliases on atlas
- Files                 │    Running programs    Apps  ▸ Ports & aliases
- Bots                  │  ─────────────────────────────────────────────────────────────────────────────────────────────
+ Files                 │   Running programs   Apps   Ports & aliases
+ Bots                  │  ──────────────────────────━━━━━━━━━━━━━━━━━──────────────────────────────────────────────────
  Board                 │
- Demo                  │  │  Alias                 Goes to                 Address                                   │
- Vault                 │  │› shop-front            Port 3000               shop-front.custom-domain.example.test    ⋯│
-                       │  │  term-desk             Terminal 3000           term-desk.custom-domain.example.test     ⋯│
-On atlas ▾             │  │  api-two               Port 8001               api-two.custom-domain.example.test       ⋯│
-▌Programs              │  │  api-four              Port 8003               api-four.custom-domain.example.test      ⋯│
- Schedules             │  │  agent-door            Port 15000              agent-door.custom-domain.example.test    ⋯│
- Scripts               │  │  ▸ How do I use my own domain?                                                           │
- Logs                  │  └──────────────────────────────────────────────────────────────────────────────────────────┘
+ Demo                  │    shop-front             Port 3000               shop-front.custom-domain.example.test     ⋯
+ Vault                 │    term-desk              Terminal 3000           term-desk.custom-domain.example.test      ⋯
+                       │    api-two                Port 8001               api-two.custom-domain.example.test        ⋯
+On atlas ▾             │    api-four               Port 8003               api-four.custom-domain.example.test       ⋯
+▌Programs              │    agent-door             Port 15000              agent-door.custom-domain.example.test     ⋯
+ Schedules             │    ▸ How do I use my own domain?
+ Scripts               │
+ Logs                  │
  Tunnels               │                                                                                              ▄
  Notes                 │  Questions                                                                                   █
  AI                    │  ▸ What is a program, and what are Running programs and Apps?                                █

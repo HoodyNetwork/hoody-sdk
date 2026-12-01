@@ -1,24 +1,18 @@
-┃ Choose a model                                                          Esc ×
-┃ For your Bots
-┃ ─────────────────────────────────────────────────────────────────────────────
-┃ Choose a model
-┃
-┃ ┃ /  Search models and providers
-┃
-┃ Show: Ready  Provider ▾  Can ▾  Window ▾  List price, input ▾
-┃
-┃ 3 of 8 models
-┃
-┃  (•) Hoody Free Current · Recommended
-┃
-┃  O OpenAI Ready · 2 models
-┃  ( ) GPT-5
-┃  ( ) GPT-5 mini
-┃
-┃ [Add to favourites]  [Your own endpoint]
-┃
-┃
-┃
-┃
-┃
-┃
+ Choose a model                                                       [× Close]
+ For your Bots
+ ──────────────────────────────────────────────────────────────────────────────
+ Choose a model
+
+ ┃ /  Search models and providers
+
+ Show: Ready  Provider ▾  Can ▾  Window ▾  List price, input ▾
+
+ 3 of 8 models
+
+  (•) Hoody Free Current · Recommended
+
+  O OpenAI Ready · 2 models
+  ( ) GPT-5
+  ( ) GPT-5 mini
+
+ [Add to favourites]  [Your own endpoint]

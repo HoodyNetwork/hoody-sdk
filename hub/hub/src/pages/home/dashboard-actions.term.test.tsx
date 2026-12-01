@@ -36,7 +36,8 @@ const top = (): string => s!.frame.split('\n')[0] ?? '';
 const pageTitle = (): string => flat(tree()).filter((n) => n.role === 'heading' && n.level === 1).map((n) => n.name ?? '').join(' ');
 
 // The fixture realm holds a computer that needs a look (ember, failed) and a running computer's Bot waits at a gate.
-for (const [action, page] of [[strings['needs.computers.action'], computers.title], [strings['needs.bots.action'], bots.title]] as const) {
+// The computer's action names it ("Open ember"): the words sit beside the line, and "Open" alone names no object.
+for (const [action, page] of [[strings['needs.computer.action'].replace('{{name}}', 'ember'), computers.title], [strings['needs.bots.action'], bots.title]] as const) {
   test(`Needs you: "${action}" leads to ${page}`, async () => {
     s = await renderPage({ page: 'home', fx: 'attention', cols: 120, rows: 40 });
     await s.settle();
@@ -45,6 +46,15 @@ for (const [action, page] of [[strings['needs.computers.action'], computers.titl
     expect(says(strings['needs.computer'].replace('{{name}}', 'ember'))).toBe(true);
     expect(says(strings['needs.bots_one'])).toBe(true);
     expect(pageTitle()).not.toContain(page);
+    // One band, no blank row inside it: the title, then a line per item with its action right after its words.
+    const rows = s.frame.split('\n');
+    const at = rows.findIndex((l) => l.includes(strings['needs.title']));
+    expect(rows[at]).toMatch(/! Needs you\s*█?\s*$/);
+    expect(rows[at + 1]).toMatch(/ember needs a look {2}\[?Open ember\]?/);
+    expect(rows[at + 2]).toMatch(/1 Bot is waiting for you {2}\[?Review\]?/);
+    // The realm is on the header's context line, not on every line here; nothing drawn is for screen readers only.
+    expect(s.frame).not.toContain('in Personal');
+    expect(s.frame).not.toContain('ember needs a look. 1 Bot is waiting for you.');
     // Needs you comes before the cards, so its action is the first of that name.
     await press(named(action, 'link')[0]);
     await until(() => pageTitle().includes(page));

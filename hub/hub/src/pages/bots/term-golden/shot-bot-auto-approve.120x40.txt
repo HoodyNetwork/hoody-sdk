@@ -1,12 +1,12 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Bots                                                                    ▸ Use with your agent
+ Home                  │  Bots                                                                    [Use with your agent]
  Computers             │
  Files                 │  ‹ Bots  Esc
 ▌Bots                  │  Chief  ● Working                                       [■ Stop] [Bot settings] [Details] [⋯]
  Board                 │    SG atlas    Hoody Free  ! Allow everything is on +2
  Demo                  │
- Vault                 │  ▸ Activity    Link and keys    Chat apps 2 waiting    Work 2 open
-                       │  ────────────────────────────────────────────────────────────────────────────────────────────
+ Vault                 │   Activity   Link and keys   Chat apps 2 waiting   Work 2 open
+                       │  ━━━━━━━━━━──────────────────────────────────────────────────────────────────────────────────
 On atlas ▾             │                                      Can you check why the last deploy of the shop failed?
  Programs              │                                      19 days ago
  Schedules             │
@@ -16,7 +16,7 @@ On atlas ▾             │                                      Can you check 
  Notes                 │     i Update ·  Read deploy log  · on atlas
  AI                    │     Task "Read deploy log" started on atlas.
  VMs                   │     19 days ago
-                       │     Advanced details
+                       │     ▸ Advanced details
 Account                │
  Plans & Billing       │     i Task report ·  Read deploy log  · on atlas
  Referrals             │     The deploy failed because the build step ran out of memory. I suggest raising the

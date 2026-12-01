@@ -1,22 +1,22 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │  Scripts
- Computers             │  Small programs on your computers that answer an address or run on a schedule.
- Files                 │
- Bots                  │  ▾ Being built on this device · 3
- Board                 │     Turn the store feed into a daily summary                ● Stopped borealis 40 minutes ago
- Demo                  │     [Open] [Discard]
- Vault                 │     Warn me when the disk fills up                      ● Ready to check atlas 12 minutes ago
-                       │     [Open] [Discard]
-On atlas ▾             │     Every Monday at 9:00, count last wee… ● Building Running a code check atlas 3 minutes ago
- Programs              │     [Open] [Stop] [Discard]
- Schedules             │
-▌Scripts               │                               ┌─────────────────────────────────┐
- Logs                  │                               │ No computer selected            │
- Tunnels               │                               │                                 │
- Notes                 │                               │ Pick a computer in the top bar. │
- AI                    │                               │                                 │
- VMs                   │                               │ [Pick a computer]               │
-                       │                               └─────────────────────────────────┘
+ Computers             │  Small programs on your computers that answer an address or run on a
+ Files                 │  schedule.
+ Bots                  │
+ Board                 │  ▾ Being built on this device · 3
+ Demo                  │     Turn the store feed into a daily summary                ● Stopped borealis 40 minutes ago
+ Vault                 │     [Open] [Discard]
+                       │     Warn me when the disk fills up                      ● Ready to check atlas 12 minutes ago
+On atlas ▾             │      Open  [Discard]
+ Programs              │     Every Monday at 9:00, count last wee… ● Building Running a code check atlas 3 minutes ago
+ Schedules             │     [Open] [Stop] [Discard]
+▌Scripts               │
+ Logs                  │
+ Tunnels               │  · No computer selected
+ Notes                 │    Pick a computer in the top bar.
+ AI                    │
+ VMs                   │    [Pick a computer]
+                       │
 Account                │
  Plans & Billing       │
  Referrals             │

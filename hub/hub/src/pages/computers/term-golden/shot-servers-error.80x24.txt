@@ -1,15 +1,14 @@
  ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
- Computers                               ▸ Use with your agent   Browse market
+ Computers                               [Use with your agent]   Browse market
  Your servers and subscriptions, and how many computers run on each.
-   Computers  ▸ Servers    Projects
- ──────────────────────────────────────────────────────────────────────────────
- / Search servers                                     ↻ Refresh  … More actions
+  Computers   Servers   Projects
+ ────────────━━━━━━━━━─────────────────────────────────────────────────────────
+ / Search servers                                   [↻ Refresh]  More actions ▾
 
- ✗ Servers: The server had a problem. Try again in a moment.
- Try again  ▸ Details
-
-
-
+ ✗ Servers
+   The server had a problem. Try again in a moment.
+   [Try again]
+   ▸ Details
 
 
  Questions
@@ -21,4 +20,5 @@
  ▸ How do I use my own domain for a web address?
  ▸ How do I get a shell on my computer?
  ▸ What is the difference between a snapshot and a zip backup?
+
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

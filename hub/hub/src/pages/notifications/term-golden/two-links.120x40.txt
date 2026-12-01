@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  Notifications                                                               [✓ Mark all read]
+ Computers             │  Messages about your account: computers, rentals, sign-in and keys.
+ Files                 │   Inbox 1   Notices   Get notified
+ Bots                  │  ━━━━━━━━━────────────────────────────────────────────────────────────────────────────────────
+ Board                 │
+ Demo                  │  / Search                   Filters ▾
+ Vault                 │  1 unread  [Show oldest first]  (•) Unread  ( ) Archive  [↻ Refresh]  View options ▾
+                       │
+On atlas ▾             │  ▾ Today · 1
+ Programs              │  ▌•   Notification settings moved                             5 minutes ago [Open hoody.com] ⋯
+ Schedules             │        From Hoody   Choose what reaches you on https://hoody.com/notifications.
+ Scripts               │
+ Logs                  │
+ Tunnels               │
+ Notes                 │
+ AI                    │
+ VMs                   │
+                       │
+Account                │
+ Plans & Billing       │
+ Referrals             │
+ Keys and tokens       │
+ API                   │
+▌Notifications       1 │
+ Account               │
+                       │
+ + Rent servers        │
+ Guide                 │
+ Support               │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │   New notices appear here and are counted beside            [How it works] [Dismiss this tip]
+                       │   Notifications in the sidebar.
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

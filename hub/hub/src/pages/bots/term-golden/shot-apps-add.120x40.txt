@@ -1,40 +1,40 @@
- ▐━┓ HOODY┃ Add a chat app to Chief                                                                               Esc ×
- Home     ┃ The token is sent once and never shown again.
- Computers┃ ───────────────────────────────────────────────────────────────────────────────────────────────────────────
- Files    ┃ │▌Setup                  1  ┌─────────────────────────────────────────────────────────────────────────────┐
-▌Bots     ┃ │ People                    │ Pick the chat app                                                           │
- Board    ┃ │ Chats                     │                                                                             │
- Demo     ┃ │ Settings                  │ Chat app                                                                    │
- Vault    ┃                             │ (•) Telegram                                                                │
-          ┃                             │     A bot made with BotFather.                                              │
-On atlas ▾┃                             │ ( ) Slack                                                                   │
- Programs ┃                             │     An app in your workspace, with a bot token and an app token.            │
- Schedules┃                             │ ( ) Discord                                                                 │
- Scripts  ┃                             │     An application in the developer portal.                                 │
- Logs     ┃                             │ ─────────────────────────────────────────────────────────────────────────── │
- Tunnels  ┃                             │                                                                       Next  │
- Notes    ┃                             └─────────────────────────────────────────────────────────────────────────────┘
- AI       ┃                          2  Make the bot and connect it
- VMs      ┃                          3  Become the owner
-          ┃
-Account   ┃
- Plans & B┃
- Referrals┃
- Keys and ┃
- API      ┃
- Notificat┃
- Account  ┃
-          ┃
- + Rent se┃
- Guide    ┃
- Support  ┃
-          ┃
-          ┃
-          ┃
-          ┃
-          ┃
-          ┃
-          ┃
-          ┃
-          ┃
- Tab move ┃
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │ Add a chat app to Chief                                                              [× Close]
+ Computers             │ The token is sent once and never shown again.
+ Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
+▌Bots                  │
+ Board                 │ │▌Setup                 ┌────────────────────────────────────────────────────────────────────┐
+ Demo                  │ │ People                │ Pick the chat app                                                  │
+ Vault                 │ │ Chats                 │                                                                    │
+                       │ │ Settings              │ Chat app                                                           │
+On atlas ▾             │                         │ (•) Telegram                                                       │
+ Programs              │                         │     A bot made with BotFather.                                     │
+ Schedules             │                         │ ( ) Slack                                                          │
+ Scripts               │                         │     An app in your workspace, with a bot token and an app token.   │
+ Logs                  │                         │ ( ) Discord                                                        │
+ Tunnels               │                         │     An application in the developer portal.                        │
+ Notes                 │                         │ ────────────────────────────────────────────────────────────────── │
+ AI                    │                         │  Next                                                              │
+ VMs                   │                         └────────────────────────────────────────────────────────────────────┘
+                       │                          2  Make the bot and connect it
+Account                │                          3  Become the owner
+ Plans & Billing       │
+ Referrals             │
+ Keys and tokens       │
+ API                   │
+ Notifications      26 │
+ Account               │
+                       │
+ + Rent servers        │
+ Guide                 │
+ Support               │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

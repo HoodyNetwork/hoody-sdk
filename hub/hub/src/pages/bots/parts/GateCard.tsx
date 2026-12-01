@@ -5,7 +5,7 @@
 // which only reads back, never a second send. The card never takes focus by itself: the page owns that rule.
 import { DecidedLine, GateCard as KitGateCard, OutcomeBanner, useStrings, type GateChoice } from '@kit';
 import { forwardRef, useState, type ReactNode } from 'react';
-import type { BotView, Change } from '../data';
+import { heldAttempt, type BotView, type Change } from '../data';
 import { decisionWasOurs, gateStateOf } from '../logic';
 import { gateShowOf, gateViewOf, type GateSent } from '../model-adapters';
 import strings from '../strings.en.json';
@@ -78,6 +78,8 @@ export const GateCard = forwardRef<HTMLDivElement, Props>(function GateCard({ bo
         onAnswer={onAnswer}
         onCheck={() => void change.readBack()}
         onDismiss={() => change.dismiss()}
+        // The Stop question belongs to the sends held now: another send held in their place drops it.
+        dismissAttempt={heldAttempt(change)}
       />
       {gate.type === 'confirm' && !unknown && <p className={s.help}>{t('gate.why')}</p>}
       {show.k === 'open' && show.failed && <OutcomeBanner kind="failed" title={t('gate.failed')} />}

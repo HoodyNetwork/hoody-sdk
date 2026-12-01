@@ -6,6 +6,9 @@ import { Box, Text } from '../../term/prim';
 import { say } from './termField';
 
 export type { FormSectionProps } from './FormSection';
+/** Always: the terminal never pins a summary on the footer, so it scrolls with the form at every size ('all' matches in
+ *  media.term.ts), and a page names what is missing in its footer. */
+export const DOCKED_SCROLLS: typeof Web.DOCKED_SCROLLS = 'all';
 
 export const FormSection: typeof Web.FormSection = ({ title, description, kind = 'group', label, children }) => {
   const ruled = Boolean(title) || kind === 'summary';

@@ -401,6 +401,9 @@ const gated = <R>(a: FixtureAnswer<R>): FixtureAnswer<R> | Promise<FixtureAnswer
   slowGate.arrived++;
   return slowGate.held ? new Promise((go) => slowGate.waiting.push(() => go({ ...a, delayMs: 0 }))) : a;
 };
+/** Tests: while `on`, the live list's reads (every state's default list) wait on slowGate like a gated read, each
+ *  answering the rows as they were when it arrived. Reset it after the test. */
+export const listHold: { on: boolean } = { on: false };
 /** Tests (state `shareTextLost`): how the list answers from now on: as the world (`live`), a failed read, or a cut
  *  list without the share. Reset it after the test. */
 export const shareLostReads: { mode: "live" | "fail" | "cut" } = { mode: "live" };
@@ -555,6 +558,8 @@ function state(o: Opts = {}): FixtureRule[] {
       o.list ??
         (() => {
           const a: FixtureAnswer = { status: 200, body: wire(live, o.truncated) };
+          // A held read answers the rows as they were when it arrived (a server's answer), not when it is let go.
+          if (listHold.on) return gated({ ...a, body: structuredClone(a.body) });
           return o.gateList ? gated(a) : a;
         }),
     ),
@@ -1239,6 +1244,8 @@ export default defineFixtures({
     }),
     /** A copy whose name is taken. */
     copyDup: state({ copy: refused("DUPLICATE_ALIAS") }),
+    /** Tests: a new key is refused without a code the page knows (nothing made). */
+    createRefused: state({ create: refused("VALIDATION_ERROR", 400) }),
     /** The key was made but no secret came back. */
     noSecret: state({ create: done(made("ci-deploy", null)) }),
     /** Making a key asks for the 2FA code first (123456 in fixtures). */

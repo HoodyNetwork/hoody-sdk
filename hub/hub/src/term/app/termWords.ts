@@ -38,6 +38,7 @@ import guide from '../../pages/guide/strings.en.json';
 import keys from '../../pages/keys/strings.en.json';
 import notifications from '../../pages/notifications/strings.en.json';
 import realms from '../../pages/realms/strings.en.json';
+import referrals from '../../pages/referrals/strings.en.json';
 import vault from '../../pages/vault/strings.en.json';
 import shell from '../../shell/strings.en.json';
 import scripts from '../../pages/scripts/strings.en.json';
@@ -102,6 +103,7 @@ export const TERM_WORD_TABLES: Readonly<Record<string, Record<string, string>>> 
   'pages/keys/strings.en.json': keys,
   'pages/notifications/strings.en.json': notifications,
   'pages/realms/strings.en.json': realms,
+  'pages/referrals/strings.en.json': referrals,
   'pages/vault/strings.en.json': vault,
   'shell/strings.en.json': shell,
   'pages/scripts/strings.en.json': scripts,

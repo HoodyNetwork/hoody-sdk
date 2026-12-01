@@ -1,10 +1,10 @@
- ▐━┓ HOODY HUB            Welcome to Hoody              ◆ Personal ▾  No computers yet ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB            Welcome to Hoody            ◆ All realms ▾  No computers yet ▾  [A]  Ctrl+K commands · ? keys
  Home                  │  Welcome to Hoody
  Computers             │
  Files                 │  ┌───────────────────────────────────────────────────────────────────────────────────────────┐
  Bots                  │  │ ⇗ The tour is an animated page that plays on the web Hub.                                 │
  Board                 │  │ Open the tour on the web:                                                                 │
- Demo                  │  │ https://hub.example.test/auth/home?realm=f1f1…f1f1#/onboarding                            │
+ Demo                  │  │ https://hub.example.test/auth/home?realm=all#/onboarding                                  │
  Vault                 │  │ [c Copy link] [r QR code]                                                                 │
                        │  └───────────────────────────────────────────────────────────────────────────────────────────┘
 On this computer       │

@@ -56,6 +56,7 @@ import { OwnerPaired, OwnerSteps } from './ChatFlow';
 import { SetupTrack } from './ChatSetup';
 import { AllAppsSettings, ChangeFailed, ChannelSettingsSection, PressRefused, draftDirty, emptyDraft, useSettingsSave, type RefusedPress } from './ChatSettings';
 import { IssuedCodeField, PeopleSection, type CodeLine } from './ChatPeople';
+import { kindCell } from './KindCell';
 import { RailDrawer } from './RailDrawer';
 import { withBotFather } from './botFather';
 import s from './pane.module.css';
@@ -162,14 +163,10 @@ function ChatAppsBody({ bot, channels, settings, loading, change, pause }: Props
         id: 'kind',
         enableSorting: false,
         header: t('apps.col.kind'),
-        meta: { size: 'fit', fitPad: 22, fitText: (c: Channel) => t(`chan.kind.${c.kind}`) },
-        // Icon is a text-slot part (ChatNames is not): the mark, then the name, as ChatNames draws them.
-        cell: (x) => (
-          <>
-            <Icon name={x.getValue()} size="sm" />
-            {` ${t(`chan.kind.${x.getValue()}`)}`}
-          </>
-        ),
+        // Shed before the state (priority 3: the state is the row's own fact, the kind the glance does not need).
+        meta: { size: 'fit', priority: 3, fitPad: 22, fitText: (c: Channel) => t(`chan.kind.${c.kind}`) },
+        // The logo, then the name (KindCell: the terminal draws the name alone).
+        cell: (x) => kindCell(x.getValue(), t),
       }),
       appCol.accessor('state', {
         id: 'state',
@@ -222,7 +219,10 @@ function ChatAppsBody({ bot, channels, settings, loading, change, pause }: Props
     onPress: () => void pause.run({ paused: !paused }),
   };
   const busy = change.running || change.outcome === 'pending';
-  const menu: MenuList = [{ id: 'apps-settings', label: t('set.bot.open'), icon: 'settings', opens: true, isDisabled: busy, onAction: () => setAllOpen(true) }];
+  // A turned-off item says why (the menu's rule): a change still running, or one whose answer was lost (check it first, as
+  // the page's banner says).
+  const busyWhy = change.running ? { disabledReason: t('model.wait') } : busy ? { disabledReason: t('chan.pause.maybeBody') } : {};
+  const menu: MenuList = [{ id: 'apps-settings', label: t('set.bot.open'), icon: 'settings', opens: true, isDisabled: busy, ...busyWhy, onAction: () => setAllOpen(true) }];
   const add: ActionSpec = { id: 'apps-add', label: t('chan.add'), icon: 'plus', opens: 'dialog', onPress: () => setApp('new') };
   // Only the notices in force: an empty fragment would still open the section's notice band.
   const notices: ReactNode[] = [];

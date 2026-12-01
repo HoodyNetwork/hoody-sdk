@@ -1,15 +1,11 @@
  ≡  ▐━┓ HOODY                  ◆ Personal ▾  Computer not listed ▾  [A]  ^K · ?
- Files                         ▸ Use with your agent  ‹ One pane ›  Two panes
+ Files                       [Use with your agent]  (•) One pane  ( ) Two panes
  The folders on your computers.
- ▸ Browse    Storage    Transfers    Use from your PC
- ──────────────────────────────────────────────────────────────────────────────
+  Browse   Storage   Transfers   Use from your PC
+ ━━━━━━━━──────────────────────────────────────────────────────────────────────
  │ Pick a computer ▾
- ! Couldn't find that computer yet
- Still reading this realm's computers.
-
-
-
-
+ · Looking for that computer
+   Still reading this realm's computers.
 
  Questions
  ▸ How do I open a computer's files on my own device?
@@ -21,4 +17,8 @@
  Dropbox?
  ▸ What happens to files I write into a storage folder?
  ▸ How much can I upload, copy or download at once?
+
+
+
+
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

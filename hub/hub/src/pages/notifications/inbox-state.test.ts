@@ -7,16 +7,12 @@ import { setIdentity } from '@core/ctx';
 import formStrings from '@kit/forms/forms.strings.en.json';
 import { doneAckSends, holdList, lostAckSends, resetFixtureServer } from './fixtures';
 import { READ_ALL_LOCK, READ_LOCK } from './data';
+import { inboxTestkit } from './inbox.testkit';
 import page from './page';
 import strings from './strings.en.json';
 import kitStrings from '@kit/strings.en.json';
 
-// The bulk bar's Mark read (the rows' hover icons and the inspector's button share the name).
-const bulkButtons = () => screen.queryAllByRole('button', { name: strings.read }).filter((b) => !b.closest('table') && !b.closest('[role="region"]'));
-const bulkButton = async () => {
-  await waitFor(() => expect(bulkButtons().length).toBe(1));
-  return bulkButtons()[0]!;
-};
+const { bulkReadButton: bulkButton, firstRowIds, pickRows, pressRead, readHeld, rowOf } = inboxTestkit(kitStrings);
 
 const toasts = vi.hoisted(() => [] as Array<{ title: string }>);
 vi.mock('@kit/states/Toast', async (orig) => ({
@@ -28,17 +24,6 @@ vi.mock('@kit/states/Toast', async (orig) => ({
 }));
 
 const PENDING = formStrings['outcome.pendingShort'];
-// A row's Mark read icon, found again by the row's id (every row's icon has the same name).
-const rowIdOf = (b: HTMLElement) => b.closest('tr')!.getAttribute('data-row-id')!;
-const rowButtonOf = async (id: string) => {
-  const row = await waitFor(() => {
-    const r = document.querySelector<HTMLElement>(`tr[data-row-id="${id}"]`);
-    if (!r) throw new Error('no row');
-    return r;
-  });
-  return within(row).findByRole('button', { name: strings.read });
-};
-const rowButtons = async () => within(await screen.findByRole('table', {}, { timeout: 8000 })).findAllByRole('button', { name: strings.read });
 const settle = () => new Promise((r) => setTimeout(r, 300));
 
 describe('Inbox acknowledgement state per row', () => {
@@ -50,24 +35,23 @@ describe('Inbox acknowledgement state per row', () => {
 
   it("a done mark-read on another row keeps the first row's pending and its lock", async () => {
     await renderPage(page, { state: 'ack-first-pending' });
-    const [a, , c] = await rowButtons();
-    const idA = rowIdOf(a!);
-    await userEvent.click(a!);
+    const [idA, , idC] = await firstRowIds();
+    await pressRead(idA!);
     expect(await screen.findByText(PENDING)).toBeInTheDocument();
-    await userEvent.click(c!);
+    await pressRead(idC!);
     await settle();
     expect(screen.getByText(PENDING)).toBeInTheDocument();
-    expect(await rowButtonOf(idA)).toHaveAttribute('aria-disabled', 'true');
-    // Held, it says why (a disabled item needs a reason: kit Menu.model); a press does nothing (soft-disabled).
-    expect(await rowButtonOf(idA)).toHaveAccessibleDescription(strings.readHeld);
+    // Held, it says why (a disabled item needs a reason: kit Menu.model); a press does nothing.
+    const held = await readHeld(idA!);
+    expect(held.held).toBe(true);
+    expect(held.text).toContain(strings.readHeld);
   });
 
   it('bulk Read: a double press shows no failure, and the read rows keep their place', async () => {
     await renderPage(page, { state: 'ack-slow' });
     const table = await screen.findByRole('table', {}, { timeout: 8000 });
     await within(table).findAllByRole('row', { name: /Computer atlas stopped/ }, { timeout: 8000 });
-    const boxes = (await within(table).findAllByRole('checkbox')).slice(1, 3);
-    for (const b of boxes) await userEvent.click(b);
+    await pickRows((await firstRowIds()).slice(0, 2));
     const bulk = await bulkButton();
     await userEvent.dblClick(bulk);
     await new Promise((r) => setTimeout(r, 1200));
@@ -78,10 +62,10 @@ describe('Inbox acknowledgement state per row', () => {
 
   it('selecting a pending row (the notice moves into the inspector) raises no "window closed" toast', async () => {
     await renderPage(page, { state: 'ack-pending' });
-    const [a] = await rowButtons();
-    await userEvent.click(a!);
+    const [idA] = await firstRowIds();
+    await pressRead(idA!);
     expect(await screen.findByText(PENDING)).toBeInTheDocument();
-    const row = a!.closest('tr')!;
+    const row = await rowOf(idA!);
     row.focus();
     await userEvent.keyboard('{Enter}');
     await screen.findByRole('region', { name: kitStrings['listDetail.detail'] });
@@ -91,8 +75,8 @@ describe('Inbox acknowledgement state per row', () => {
 
   it('the pending row notice sits above the table', async () => {
     await renderPage(page, { state: 'ack-pending' });
-    const [a] = await rowButtons();
-    await userEvent.click(a!);
+    const [idA] = await firstRowIds();
+    await pressRead(idA!);
     const notice = (await screen.findByText(PENDING)).closest('[data-outcome]')!;
     const table = screen.getByRole('table');
     expect(notice.compareDocumentPosition(table) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
@@ -114,10 +98,10 @@ describe('Inbox acknowledgement state, read back', () => {
 
   it("a newer failed row never hides an older row's \"may have gone through\" and its Check again", async () => {
     await renderPage(page, { state: 'ack-pending-then-failed' });
-    const [a, b] = await rowButtons();
-    await userEvent.click(a!);
+    const [idA, idB] = await firstRowIds();
+    await pressRead(idA!);
     expect(await screen.findByText(PENDING)).toBeInTheDocument();
-    await userEvent.click(b!);
+    await pressRead(idB!);
     expect(await screen.findByText(formStrings['outcome.failedShort'])).toBeInTheDocument();
     expect(screen.getByText(PENDING)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /^Check/ })).toBeInTheDocument();
@@ -127,13 +111,14 @@ describe('Inbox acknowledgement state, read back', () => {
     await renderPage(page);
     const table = await screen.findByRole('table', {}, { timeout: 8000 });
     await within(table).findAllByRole('row', { name: /Computer atlas stopped/ }, { timeout: 8000 });
-    const box = (await within(table).findAllByRole('checkbox'))[1]!;
-    await userEvent.click(box);
+    const [first] = await firstRowIds();
+    await pickRows([first!]);
     await userEvent.click(await bulkButton());
     await waitFor(() => expect(doneAckSends()).toHaveLength(1));
     await settle();
-    const again = (await within(table).findAllByRole('checkbox'))[1]!;
-    if (!(again as HTMLInputElement).checked) await userEvent.click(again);
+    // The row is read now and kept in its place: picked again (if the bar let it go), it is not sent again.
+    const again = within(await rowOf(first!)).queryByRole('checkbox', { name: kitStrings['table.selectRow'] }) as HTMLInputElement | null;
+    if (!again?.checked) await pickRows([first!]);
     await userEvent.click(await bulkButton());
     await settle();
     expect(doneAckSends()).toHaveLength(1);
@@ -141,9 +126,8 @@ describe('Inbox acknowledgement state, read back', () => {
 
   it('a notice that may have been marked read still says so after visiting Get notified and coming back', async () => {
     const { router } = await renderPage(page, { state: 'ack-lost' });
-    const [a] = await rowButtons();
-    const idA = rowIdOf(a!);
-    await userEvent.click(a!);
+    const [idA] = (await firstRowIds()) as [string];
+    await pressRead(idA);
     expect(await screen.findByText(PENDING)).toBeInTheDocument();
     await act(async () => {
       await router.navigate({ to: '/notifications/learn' as never });
@@ -153,18 +137,18 @@ describe('Inbox acknowledgement state, read back', () => {
       await router.navigate({ to: '/notifications' as never });
     });
     expect(await screen.findByText(PENDING, {}, { timeout: 8000 })).toBeInTheDocument();
-    expect(await rowButtonOf(idA)).toHaveAttribute('aria-disabled', 'true');
+    expect((await readHeld(idA)).held).toBe(true);
   });
 
-  it('a storage-share notice offers no Computers or logs links', async () => {
+  it('a storage-share notice leads to Computers, and offers no logs it does not name', async () => {
     await renderPage(page);
     const table = await screen.findByRole('table', {}, { timeout: 8000 });
     const row = (await within(table).findAllByRole('row', { name: /Storage share granite expires/ }))[0]!;
     row.focus();
     await userEvent.keyboard('{Enter}');
     const insp = await screen.findByRole('region', { name: kitStrings['listDetail.detail'] });
-    expect(within(insp).queryByRole('link', { name: strings['inspector.openComputers'] })).toBeNull();
-    expect(within(insp).queryByRole('link', { name: strings['inspector.openLogs'] })).toBeNull();
+    expect(within(insp).getByRole('link', { name: strings['action.computers'] })).toBeInTheDocument();
+    expect(within(insp).getAllByRole('link').map((a) => a.getAttribute('href') ?? '').filter((h) => h.includes('logs'))).toEqual([]);
   });
 });
 
@@ -177,9 +161,8 @@ describe('Inbox pending marks come from core', () => {
 
   it('a mark-read still in flight when the page is left says "may have gone through" on return, and stays locked', async () => {
     const { router } = await renderPage(page, { state: 'ack-slow-pending' });
-    const [a] = await rowButtons();
-    const idA = rowIdOf(a!);
-    await userEvent.click(a!);
+    const [idA] = (await firstRowIds()) as [string];
+    await pressRead(idA);
     await act(async () => {
       await router.navigate({ to: '/notifications/learn' as never });
     });
@@ -189,36 +172,34 @@ describe('Inbox pending marks come from core', () => {
       await router.navigate({ to: '/notifications' as never });
     });
     expect(await screen.findByText(PENDING, {}, { timeout: 8000 })).toBeInTheDocument();
-    expect(await rowButtonOf(idA)).toHaveAttribute('aria-disabled', 'true');
+    expect((await readHeld(idA)).held).toBe(true);
   });
 
   it('a fresh list that still shows the notice unread proves nothing: it stays held and is never resent', async () => {
     await renderPage(page, { state: 'ack-lost' });
-    const [a] = await rowButtons();
-    const idA = rowIdOf(a!);
-    await userEvent.click(a!);
+    const [idA] = (await firstRowIds()) as [string];
+    await pressRead(idA);
     expect(await screen.findByText(PENDING)).toBeInTheDocument();
     await userEvent.click(screen.getAllByRole('button', { name: /^Check/ })[0]!);
     await act(async () => {
       await new Promise((r) => setTimeout(r, 300));
     });
     expect(screen.getByText(PENDING)).toBeInTheDocument();
-    expect(await rowButtonOf(idA)).toHaveAttribute('aria-disabled', 'true');
+    expect((await readHeld(idA)).held).toBe(true);
     expect(lostAckSends()).toBe(1);
     expect(heldChanges(READ_LOCK).map((h) => (h.identity as { id: string }).id)).toEqual([idA]);
   });
 
   it('Check again settles only the marks pending when it began: one that went pending meanwhile stays', async () => {
     await renderPage(page, { state: 'ack-pending' });
-    const [a, b] = await rowButtons();
-    const idA = rowIdOf(a!);
-    const idB = rowIdOf(b!);
-    await userEvent.click(a!);
+    const [idA, idB] = (await firstRowIds()) as [string, string];
+    await pressRead(idA);
     expect(await screen.findByText(PENDING)).toBeInTheDocument();
     const release = holdList();
     await userEvent.click(screen.getAllByRole('button', { name: /^Check/ })[0]!);
-    await userEvent.click(b!);
-    await waitFor(async () => expect(await rowButtonOf(idB)).toHaveAttribute('aria-disabled', 'true'));
+    await pressRead(idB);
+    await waitFor(() => expect(heldChanges(READ_LOCK).map((h) => (h.identity as { id: string }).id)).toContain(idB));
+    expect((await readHeld(idB)).held).toBe(true);
     await act(async () => {
       release();
       await new Promise((r) => setTimeout(r, 300));
@@ -226,7 +207,7 @@ describe('Inbox pending marks come from core', () => {
     // The read began after A went through: it proves A (A leaves the unread list). It began before B was sent,
     // so B stays held: still locked, still "may have gone through".
     await waitFor(() => expect(document.querySelector(`tr[data-row-id="${idA}"]`)).toBeNull());
-    expect(await rowButtonOf(idB)).toHaveAttribute('aria-disabled', 'true');
+    expect((await readHeld(idB)).held).toBe(true);
     expect(screen.getByText(PENDING)).toBeInTheDocument();
     await waitFor(() => expect(heldChanges(READ_LOCK).map((h) => (h.identity as { id: string }).id)).toEqual([idB]));
   });
@@ -299,8 +280,8 @@ describe('Inbox: forgetting a held mark-read, answers per account', () => {
 
   it('the row notice of one held mark-read offers the same warned Forget it', async () => {
     await renderPage(page, { state: 'ack-lost' });
-    const [a] = await rowButtons();
-    await userEvent.click(a!);
+    const [idA] = (await firstRowIds()) as [string];
+    await pressRead(idA);
     expect(await screen.findByText(PENDING)).toBeInTheDocument();
     const notice = screen.getByText(PENDING).closest('[data-outcome]:not([role])')!.parentElement!; // the slot, not its alert line
     await userEvent.click(within(notice).getByRole('button', { name: strings['forgetOne.button'] }));

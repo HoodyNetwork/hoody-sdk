@@ -12,8 +12,8 @@ On atlas ▾│                                                                 
  Schedules│                                                                                                  │
  Scripts  │  ▴  ..                                                                                           │
  Logs     │                                                                                                  │
- Tunnels  │  ▸  backups                                                                           2 days ago │
- Notes    │  ▸  projects                                                                           yesterday │
+ Tunnels  │  ›  backups                                                                           2 days ago │
+ Notes    │  ›  projects                                                                           yesterday │
 ▌AI       │     notes.txt                                                                 3.2 KB · yesterday │
  VMs      │     plan.md                                                                   1.2 KB · yesterday │
           │     screenshot.png                                                            471 KB · yesterday │

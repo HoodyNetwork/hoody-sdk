@@ -88,8 +88,8 @@ export function parseImages(wire: unknown): Image[] | null {
   return out;
 }
 
-/** The start of an image's identity, enough to tell two apart on screen. */
-export const shortSha = (sha256: string): string => sha256.slice(0, 12);
+/** The start of an image's identity, enough to tell two apart on screen; the "…" says it goes on. */
+export const shortSha = (sha256: string): string => (sha256.length > 12 ? `${sha256.slice(0, 12)}…` : sha256);
 
 // ── downloads ────────────────────────────────────────────────────────────────────────
 
@@ -101,6 +101,11 @@ export interface Download {
   readonly state: DownloadState;
   /** The site the image comes from (the link's host); '' when the link the program kept is not a web link. */
   readonly host: string;
+  /** Where on the site, safe to show: the host and the image's file name ("releases.ubuntu.com/…/ubuntu.iso"), so two
+   *  downloads from one site can be told apart; the host alone when the link names no image file (linkPlace). */
+  readonly place: string;
+  /** The image's file name when the link names one that is safe to show (linkFile), else ''. */
+  readonly file: string;
   readonly fetchedBytes: number;
   /** The size the site announced; null: it gave none. */
   readonly expectedBytes: number | null;
@@ -122,6 +127,32 @@ export function linkHost(url: string): string {
   }
 }
 
+/** The image file a web link names, or '' when it names none that is safe to show. Only a last path segment that is a
+ *  plain file name with an image's extension counts ("ubuntu-24.04-desktop-amd64.iso"): a link may carry a key, and
+ *  nothing else of it is ever shown (never the query, a fragment or another segment). */
+export function linkFile(url: string): string {
+  try {
+    const u = new URL(url);
+    if (u.protocol !== 'http:' && u.protocol !== 'https:') return '';
+    const seg = u.pathname.split('/').pop() ?? '';
+    let name: string;
+    try { name = decodeURIComponent(seg); } catch { return ''; }
+    return /^[A-Za-z0-9][A-Za-z0-9._+-]{0,99}$/.test(name) && /\.(iso|img|qcow2|raw|vhdx?|vmdk)(\.(xz|gz|bz2|zst))?$/i.test(name) ? name : '';
+  } catch {
+    return '';
+  }
+}
+
+/** The host and the image file of a web link ("host/…/file", "host/file" when the file sits at the top), the host
+ *  alone when it names no image file, '' when it is no web link. */
+export function linkPlace(url: string): string {
+  const host = linkHost(url);
+  const file = host ? linkFile(url) : '';
+  if (!file) return host;
+  const deep = (() => { try { return new URL(url).pathname.split('/').filter(Boolean).length > 1; } catch { return false; } })();
+  return `${host}/${deep ? '…/' : ''}${file}`;
+}
+
 /** One download job, or null when the answer is not one. */
 export function parseDownload(v: unknown): Download | null {
   const r = rec(v);
@@ -134,7 +165,7 @@ export function parseDownload(v: unknown): Download | null {
   // A finished download names the image it became; one that is not finished names none.
   if ((state === 'ready') !== (digest !== null)) return null;
   return {
-    id, state, host: linkHost(url), fetchedBytes, expectedBytes, sha256: digest, checked: verification === null ? null : verification === 'asserted',
+    id, state, host: linkHost(url), place: linkPlace(url), file: linkFile(url), fetchedBytes, expectedBytes, sha256: digest, checked: verification === null ? null : verification === 'asserted',
     error: error && error.trim() ? error.trim() : null,
   };
 }
@@ -159,6 +190,7 @@ export const downloadMoving = (d: Pick<Download, 'state'>): boolean => d.state =
 /** What can be done with a download's row: `cancel` stops a fetch (what was fetched is removed); `clear` removes a
  *  finished row (never the image it made); `wait`: it is being checked and can be neither until that ends. */
 export function downloadAction(d: Pick<Download, 'state'>): 'cancel' | 'clear' | 'wait' {
+  // `wait` offers nothing: the row has no action while it is checked (an off Clear would only say so).
   if (d.state === 'running') return 'cancel';
   return d.state === 'verifying' ? 'wait' : 'clear';
 }

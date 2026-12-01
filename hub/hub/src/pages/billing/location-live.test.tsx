@@ -224,6 +224,20 @@ describe('the live checkout and the chosen location', () => {
     expect('region' in last().target).toBe(false);
   });
 
+  it('a choice the list can no longer be read for stays selectable with its flag, as when it was listed', async () => {
+    const dialog = await openBuy();
+    expect(textOf(radioOf(dialog, /Helsinki, Finland/))).toMatch(/^🇫🇮 Helsinki, Finland/);
+    await choose(dialog, /Helsinki, Finland/);
+    // The read fails now: the list offers nothing, the choice already made stays (any render reads the hook again).
+    fx.regionsError = true;
+    await userEvent.click(within(dialog).getByRole('checkbox'));
+    await waitFor(() => expect(within(dialog).getByText(strings['loc.listErr'])).toBeInTheDocument());
+    expect(radios(dialog).map((r) => r.value)).toEqual(['auto', 'r:fi-hel']);
+    const kept = radios(dialog).find((r) => r.value === 'r:fi-hel')!;
+    expect(kept.checked).toBe(true);
+    expect(textOf(kept)).toBe('🇫🇮 Helsinki, Finland');
+  });
+
   it('a kept request (outcome unknown) is shown as that: no Location choice is offered over it', async () => {
     fx.attPending = true;
     await renderPage(page, { path: '/billing?checkout=buy&plan=fam-plus' });

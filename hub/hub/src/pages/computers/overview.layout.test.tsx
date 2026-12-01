@@ -32,7 +32,7 @@ describe('computers: Overview layout', () => {
     await screen.findByRole('heading', { name: strings['ov.status'] }, { timeout: 8000 });
     const status = sectionOf(strings['ov.status']);
     expect(within(status).getByText(strings['ov.state'], { selector: 'dt' })).toBeInTheDocument();
-    expect(valueOf(status, strings['ov.cpu'])).toHaveTextContent('4 cores');
+    expect(valueOf(status, strings['ov.cpu'])).toHaveTextContent('4 dedicated cores');
     // The disk limit is the server's specs.disk_gb (n12: 200 GB), shown as stored, never a guess.
     expect(valueOf(status, strings['ov.disk'])).toHaveTextContent('200 GB');
     expect(valueOf(status, strings['ov.sshAddress'])).toHaveTextContent('atlas.ssh.cloud.example');

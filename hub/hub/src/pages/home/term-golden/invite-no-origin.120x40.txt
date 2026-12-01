@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                        ◆ All realms ▾  No computers yet ▾  [A]  Ctrl+K commands · ? keys
+▌Home                  │  Welcome, Ada
+ Computers             │  ■ All realms
+ Files                 │
+ Bots                  │  ── Enter your invite code ───────────────────────────────────────────────────────────────────
+ Board                 │  Your account needs an invite code before it can get its first computer.
+ Demo                  │
+ Vault                 │  Invite code
+                       │  │ ______________ [Show what you typed]
+On this computer       │   Redeem code
+ Programs              │
+ Schedules             │  ─────────────────────────────────────────────────────────────────────────────────────────────
+ Scripts               │  Your own computers in the cloud, each with an                                        [× Hide]
+ Logs                  │  AI agent. Reach them from anywhere.
+ Tunnels               │
+ Notes                 │  ⇗ The tour is an animated page that plays on the web Hub. (on your Hub's web address)
+ AI                    │  [c Copy link]
+ VMs                   │  /auth/home?realm=all#/onboarding
+                       │
+Account                │  ─────────────────────────────────────────────────────────────────────────────────────────────
+ Plans & Billing       │  HOW HOODY FITS TOGETHER
+ Referrals             │
+ Keys and tokens       │  1. Realms
+ API                   │     Separate spaces for work, a client or a project. The menu at the top picks one.
+ Notifications      26 │
+ Account               │  2. Computers
+                       │     Real Linux machines that you own, each with its own address.
+ + Rent servers        │
+ Guide                 │  3. On each computer
+ Support               │     Programs at their own link, a terminal, scripts, schedules and an AI agent that works
+                       │     there.
+                       │
+                       │  4. Bots
+                       │     Assistants that work on your computers, reached by link, Telegram, Slack, Discord or the
+                       │     API. They can ask you before risky steps.
+                       │
+                       │  Read the 2-minute Guide
+                       │
+                       │
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

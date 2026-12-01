@@ -398,6 +398,69 @@
   }
 }
 
+/* ── Between a phone and the two full columns, with a call on the map: the map and the call keep the end side,
+   beside the line and its actions, so the card is as tall as its text and no strip is added under it. The panel
+   with a computer on its map keeps the strip above (its card needs the strip's width). ── */
+@container content (600px <= width < 1000px) {
+  /* The text keeps 420 px for its line; the map takes the rest and is never narrower than the call. */
+  .root:has(.callout) {
+    grid-template-columns: minmax(0, 1fr) minmax(max-content, calc(100% - 420px));
+  }
+
+  .root:has(.callout) .text {
+    padding-inline-end: 0;
+  }
+
+  /* Back on its plate at the card's top end corner, in both directions: no way in is drawn here to keep clear of. */
+  .root:has(.callout) .hide {
+    position: absolute;
+    grid-area: auto; /* placed against .root, whose grid has no such area */
+    inset-inline: auto var(--sp-4);
+  }
+
+  .callout {
+    grid-column: 2;
+    grid-row: 1;
+    align-self: end;
+    justify-self: end;
+    align-items: flex-end;
+    max-inline-size: calc(100% - var(--sp-2) - var(--sp-6));
+    margin-block: calc(var(--sp-9) + var(--sp-2)) var(--sp-5); /* top guard clears Hide; bottom aligns with .text */
+    margin-inline: var(--sp-2) var(--sp-6); /* a small start gap: at 600 px the line still fits beside the call */
+    text-align: end;
+  }
+
+  /* The desktop picture, cut to the column from its end edge and faded in from the text side. */
+  .root:has(.callout) .stage {
+    grid-column: 2;
+    grid-row: 1;
+    block-size: auto;
+    min-block-size: 0;
+    container: none; /* not a strip: the strip's scale steps below do not apply */
+    mask-image: linear-gradient(to right, transparent, var(--hx-frame) 96px);
+  }
+
+  .root:has(.callout) .stage:dir(rtl) {
+    mask-image: linear-gradient(to left, transparent, var(--hx-frame) 96px);
+  }
+
+  .root:has(.callout) .stageIn {
+    inset-inline: auto 0;
+    inline-size: 572px;
+  }
+
+  .root:has(.callout) .map {
+    inset-block-start: 0;
+    inset-inline-start: -1px;
+    inline-size: 574px;
+    block-size: 248px;
+  }
+
+  .root:has(.callout) .landMap {
+    mask-image: none;
+  }
+}
+
 @container content (width < 600px) {
   .text {
     padding: var(--sp-5) var(--sp-4) var(--sp-4);

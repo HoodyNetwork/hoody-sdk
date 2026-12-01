@@ -1,40 +1,40 @@
- ▐━┓ HOODY HUB                          ┃ Rent a server                                                           Esc ×
- Home                  │  Plans & Billin┃ 1 Review 2 Confirm
- Computers             │  Upgrade a serv┃ ─────────────────────────────────────────────────────────────────────────────
- Files                 │                ┃ Singapore M Singapore, SG
- Bots                  │  ▸ Plans    Bar┃
- Board                 │  ──────────────┃  Rental                                                               $39.00
- Demo                  │  │ ✗ fra-7: On ┃  Total first payment                                                  $39.00
- Vault                 │                ┃  Wallet balance                                                       $42.50
-                       │  ▸ Buy a new se┃
-On atlas ▾             │                ┃ This charges at most $39.00. If the price goes up, you are asked again.
- Programs              │  ┌─────────────┃ Purchases are prepaid and not eligible for customer-requested refunds.
- Schedules             │  │ Free        ┃
- Scripts               │  │ $0 / month  ┃ This adds a new server. Your free server ash-3 stays as it is.
- Logs                  │  │ Your free se┃
- Tunnels               │  │ Free server ┃ [ ] I understand this purchase is not eligible for a customer-requested
- Notes                 │  │ ✓ You keep i┃     refund, and I agree to the Terms of Service and Privacy Policy.
- AI                    │  │ Computers   ┃
- VMs                   │  │ Hardware    ┃
-                       │  │ Free AI     ┃
-Account                │  │             ┃
-▌Plans & Billing       │  │ Locations   ┃
- Referrals             │  │ No choice of┃
- Keys and tokens       │  │ Next: Small.┃
- API                   │  │ computers.  ┃
- Notifications      26 │  │             ┃
- Account               │  │             ┃
-                       │  │             ┃
- + Rent servers        │  └─────────────┃
- Guide                 │                ┃
- Support               │  ┌─────────────┃
-                       │  │ Medium      ┃
-                       │  │ $29 / month ┃
-                       │  │ Paid monthly┃
-                       │  │ [Choose Medi┃
-                       │  │ Computers   ┃
-                       │  │ CPU cores   ┃
-                       │  │ Memory      ┃
-                       │  │ Disk        ┃
-                       │  │ Hardware    ┃ ─────────────────────────────────────────────────────────────────────────────
- Tab move · Enter open · Ctrl+K commands┃                                                   [Cancel]   Confirm and pay
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │ Rent a server                                                                        [× Close]
+ Computers             │ 1 Review 2 Confirm
+ Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Bots                  │
+ Board                 │ Singapore M Singapore, SG
+ Demo                  │
+ Vault                 │  Rental                                                                                $39.00
+                       │  Total first payment                                                                   $39.00
+On atlas ▾             │  Wallet balance                                                                        $42.50
+ Programs              │
+ Schedules             │ This charges at most $39.00. If the price goes up, you are asked again.
+ Scripts               │ Purchases are prepaid and not eligible for customer-requested refunds.
+ Logs                  │
+ Tunnels               │ This adds a new server. Your free server ash-3 stays as it is.
+ Notes                 │
+ AI                    │ [ ] I understand this purchase is not eligible for a customer-requested refund, and I agree to
+ VMs                   │     the Terms of Service and Privacy Policy.
+                       │
+Account                │
+▌Plans & Billing       │
+ Referrals             │
+ Keys and tokens       │
+ API                   │
+ Notifications      26 │
+ Account               │
+                       │
+ + Rent servers        │
+ Guide                 │
+ Support               │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │ ──────────────────────────────────────────────────────────────────────────────────────────────
+                       │                                                                    [Cancel]   Confirm and pay
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

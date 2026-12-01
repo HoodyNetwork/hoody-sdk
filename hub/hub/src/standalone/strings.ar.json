@@ -46,6 +46,7 @@
   "old.thisFile": "هذا الملف",
   "old.needs": "المطلوب",
   "old.build": "الإصدار {{n}}",
+  "old.versionBuild": "{{version}} ({{n}})",
   "old.buildOrLater": "الإصدار {{n}} أو أحدث",
   "old.kept": "لا تزال مسجّل الدخول. لم يتغير شيء.",
   "old.download": "نزّل الإصدار الحالي من Hub",

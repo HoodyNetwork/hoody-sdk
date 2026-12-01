@@ -1,8 +1,8 @@
 // A focused control that is removed (its row deleted by its own confirm, a band that resolved, a menu that went with
-// its state): nothing has the focus, as on the web, but the next Tab goes on from where it was drawn, in its region,
-// as a browser's sequential-focus starting point does. It went to the first stop of the screen (the shell's sidebar),
-// so a person deleting rows one by one had to walk back through the whole sidebar and top bar after each.
-//  1. Tab after the removal: the next stop of the page; Shift-Tab: the one before it. Never the sidebar.
+// its state) after the person moved the focus: the stop drawn at its place in its region takes the focus (the next one,
+// else the one before it). A terminal has no visible "focus nowhere": the next key ran a page shortcut, and Tab went to
+// the first stop of the screen (the shell's sidebar), so a person deleting rows one by one walked back each time.
+//  1. After the removal the next stop of the page has the focus; Shift-Tab from there: the one before. Never the sidebar.
 //  2. The last stop of the page removed: Tab wraps as it always did (the first stop of the scope).
 //  3. Anything focused meanwhile (a click, an autoFocus, focus()) cancels the starting point.
 //  4. A removal while nothing of it was focused changes nothing.
@@ -55,16 +55,16 @@ async function tabTo(seen: string[], name: string): Promise<void> {
   throw new Error(`Tab never reached ${name}`);
 }
 
-test('Tab after the focused row is removed goes to the next row of the page, not the sidebar', async () => {
+test('the focused row removed: the next row of the page takes the focus, not the sidebar', async () => {
   const seen: string[] = [];
   const remove = { fn: (_: string) => {} };
   t = await drawTest(<Shell seen={seen} rows={['row1', 'row2', 'row3']} remove={remove} />, { width: 40, height: 6 });
   await tabTo(seen, 'row2');
   remove.fn('row2');
   await t.settle();
-  expect(await focusedName(seen)).toBeUndefined();
-  t.mockInput.pressTab(); await t.settle();
   expect(await focusedName(seen)).toBe('row3');
+  t.mockInput.pressTab(); await t.settle();
+  expect(await focusedName(seen)).toBe('side1');
 });
 
 test('Shift-Tab after the removal goes to the row before it', async () => {

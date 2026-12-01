@@ -339,6 +339,28 @@ describe('readUnreadSince', () => {
     expect(notificationRow({ id: 'a', severity: 'ERROR', type: 'BILLING', created_at: 'x', is_read: true })).toEqual({ id: 'a', title: '', message: '', severity: 'ERROR', type: 'BILLING', at: 'x', read: true });
     expect(notificationRow({ type: 'SPAM' })).toEqual({ id: '', title: '', message: '', severity: 'INFO', at: null, read: false });
   });
+  it('notificationRow reads a notice for every account and its link, and leaves both out when the row has none', () => {
+    const base = { id: 'a', title: 'Hoody SDK 1.0.2', message: 'm', severity: 'INFO', type: 'ANNOUNCEMENT', created_at: 'x', is_read: false };
+    const row = { id: 'a', title: 'Hoody SDK 1.0.2', message: 'm', severity: 'INFO', type: 'ANNOUNCEMENT', at: 'x', read: false };
+    const hosts = ['hoody.com'];
+    expect(notificationRow({ ...base, is_global: true, link_url: 'https://github.com/HoodyNetwork/hoody-sdk/releases', link_label: ' Release\n notes ' }, hosts)).toEqual({
+      ...row,
+      global: true,
+      link: { to: { kind: 'web', href: 'https://github.com/HoodyNetwork/hoody-sdk/releases' }, label: 'Release notes' },
+    });
+    expect(notificationRow({ ...base, link_url: '/billing?view=wallet', link_label: 'Open wallet' }, hosts)).toEqual({ ...row, link: { to: { kind: 'hub', path: '/billing?view=wallet' }, label: 'Open wallet' } });
+    expect(notificationRow({ ...base, link_url: 'https://hoody.com/blog', link_label: null }, hosts)).toEqual({ ...row, link: { to: { kind: 'web', href: 'https://hoody.com/blog' }, label: null } });
+    // Only `true` marks a notice for everyone; a label without a link is nothing.
+    for (const extra of [{ is_global: false }, { is_global: 'true' }, { is_global: 1 }, { link_url: null, link_label: 'Open' }, { link_label: 'Open' }, {}]) expect(notificationRow({ ...base, ...extra }, hosts), JSON.stringify(extra)).toEqual(row);
+  });
+  it('notificationRow drops a link the Hub may not open, and keeps the notice', () => {
+    const base = { id: 'a', title: 't', message: 'm', severity: 'INFO', created_at: 'x', is_read: true };
+    const row = { id: 'a', title: 't', message: 'm', severity: 'INFO', at: 'x', read: true };
+    for (const link_url of ['https://evil.com/', 'javascript:alert(1)', 'https://github.com/other/hoody-sdk', '/admin', '//hoody.com/', 7, {}, 'https://docs.hoody.com/x']) {
+      expect(notificationRow({ ...base, link_url, link_label: 'Open' }, ['hoody.com']), String(link_url)).toEqual(row);
+    }
+    expect(notificationRow({ ...base, link_url: 'https://docs.hoody.com/x' }, ['hoody.com', 'docs.hoody.com'])).toEqual({ ...row, link: { to: { kind: 'web', href: 'https://docs.hoody.com/x' }, label: null } });
+  });
 });
 
 describe('a refusal before sending stops the poller', () => {

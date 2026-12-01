@@ -51,7 +51,7 @@ describe('standalone Hub: Add funds hands off to the served Hub', () => {
   it('choosing an amount changes nothing: still no "Continue to payment"', async () => {
     fx.standalone = true;
     const dialog = await openFunds();
-    const fifty = within(dialog).queryByRole('radio', { name: '$50' });
+    const fifty = within(dialog).queryByRole('button', { name: '$50' });
     if (fifty) await userEvent.click(fifty);
     expect(within(dialog).queryByRole('button', { name: strings['top.go'] })).toBeNull();
     expect(handoffOf(dialog)).not.toBeNull();

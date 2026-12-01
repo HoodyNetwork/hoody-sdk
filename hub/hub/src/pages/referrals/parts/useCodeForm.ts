@@ -37,6 +37,9 @@ export interface CodeFormState {
   info: ErrorInfo | null;
   /** A create refused for the code in the field now, for a reason about the code itself. */
   refusedK: CheckWords['k'] | null;
+  /** True when the code in the field is the one the last create refused for the code itself (taken, invalid,
+   *  reserved): sending it again is refused too. A refusal for going too fast is not about the code. */
+  refusedNow: boolean;
   input: RefObject<HTMLInputElement | null>;
   press: () => Promise<void>;
 }
@@ -67,7 +70,8 @@ export function useCodeForm({ create, onNote, onGone, useInfo }: { create: Write
     }
   }, [reread, onGone]);
   const press = async () => {
-    const draft = field;
+    // The field as typed now: Enter can come in the same burst as the last key, before a render.
+    const draft = now.current;
     const vars = createVars(draft);
     if (!vars.code) return;
     onNote(null);
@@ -88,8 +92,10 @@ export function useCodeForm({ create, onNote, onGone, useInfo }: { create: Write
   const onChange = (v: string) => {
     now.current = v;
     setField(v);
+    // Spaces around the code change nothing that is sent: the refusal stands until the code itself changes.
+    if (normCode(v) === refused) return;
     setRefused(null);
     setRefusedK(null);
   };
-  return { field, onChange, code, gone, words, info, refusedK: refusedK && refused === code ? refusedK : null, input, press };
+  return { field, onChange, code, gone, words, info, refusedK: refusedK && refused === code ? refusedK : null, refusedNow: code !== '' && refused === code && refusedK !== null, input, press };
 }

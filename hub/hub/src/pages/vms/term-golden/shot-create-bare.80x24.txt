@@ -1,24 +1,24 @@
-┃ New VM inside atlas                                                     Esc ×
-┃ ─────────────────────────────────────────────────────────────────────────────
-┃ ┌──────────────────────────────────────────────────────────────────────────┐█
-┃ │ WHAT YOU GET                                                             │█
-┃ │ A Linux VM inside atlas.                                                 │█
-┃ │ Next: give the VM a name.                                                │█
-┃ │ Memory       2 GB                                                        │█
-┃ │ CPUs         2                                                           │
-┃ │ Disk         20 GB                                                       │
-┃ │ Screen       On                                                          │
-┃ │ Starts with  BIOS (this computer has no UEFI)                            │
-┃ │ TPM          No                                                          │
-┃ └──────────────────────────────────────────────────────────────────────────┘
-┃
-┃ ┌──────────────────────────────────────────────────────────────────────────┐
-┃ │ The VM                                                                   │
-┃ │ ┌──────────────────────────────────────────────────────────────────────┐ │
-┃ │ │                                                                      │ │
-┃ │ │ Name                            ┃                                    │ │
-┃ │ │ Lower-case letters, digits and                                       │ │
-┃ │ │ hyphens. It cannot be changed                                        │ │
-┃ │ │ later.                                                               │ │
-┃ ─────────────────────────────────────────────────────────────────────────────
-┃ [Cancel]  Create VM
+ New VM inside atlas                                                  [× Close]
+ ──────────────────────────────────────────────────────────────────────────────
+ ┌───────────────────────────────────────────────────────────────────────────┐█
+ │ WHAT YOU GET                                                              │█
+ │ A Linux VM inside atlas.                                                  │█
+ │ Next: give the VM a name.                                                 │█
+ │   Memory 2 GB · CPUs 2 · Disk 20 GB · Screen On · Starts with BIOS (this  │█
+ │   computer has no UEFI) · TPM No                                          │█
+ └───────────────────────────────────────────────────────────────────────────┘
+
+ ─────────────────────────────────────────────────────────────────────────────
+ ── The VM ───────────────────────────────────────────────────────────────────
+
+ Name                            ┃  my-vm
+ Lower-case letters, digits and
+ hyphens. It cannot be changed
+ later.
+
+ System                          (•) Linux
+ Sets the starting sizes and     ( ) Windows 11 (unavailable)
+ what the system needs to            Needs UEFI, which this computer does not
+ start.                              have.
+ ──────────────────────────────────────────────────────────────────────────────
+                                                           [Cancel]  Create VM

@@ -5,36 +5,36 @@
  Bots                  │  Models & keys                                                           + Connect an account
  Board                 │  atlas uses Hoody Free for everything.
  Demo                  │
- Vault                 │   Default model  Accounts ▌Claude Code  Hoody AI allowance  Spending  Advanced  Questions
-                       │  ─────────────────────────────────────────────────────────────────────────────────────────────
-On atlas ▾             │  ┌───────────────────────────────────────────────────────────────────────────────────────┐
- Programs              │  │ Claude Code                                                                           │
- Schedules             │  │ Use your own Claude plan through Claude Code on this computer.                        │
- Scripts               │  │ ! Could not read Claude Code                                              · Try again │
- Logs                  │  └───────────────────────────────────────────────────────────────────────────────────────┘
- Tunnels               │
- Notes                 │  ┌───────────────────────────────────────────────────────────────────────────────────────┐
-▌AI                    │  │ Hoody AI allowance                                                                    │
- VMs                   │  │ Each server you own has its own free AI allowance, shared by every computer on it.    │▄
-                       │  │                                                                                       │█
-Account                │  │ Your servers                                                                          │█
- Plans & Billing       │  │ / Search                                        3 servers  Usage and plans  ↻ Refresh │█
- Referrals             │  │                                                                                       │█
- Keys and tokens       │  │   Server             Chat       Quick decisions Web search Speech     Transcription   │█
- API                   │  │ › atlas               30% ███░…  10% █░░░░░░░░░   0% ░░░░… Not on th… No reading      │█
- Notifications      26 │  │   build-box          100% ████…  80% ████████░…  50% ████…   0% ░░░░…  20% ██░░░░░…   │█
- Account               │  │   spare              No reading No reading      No reading No reading No reading      │█
-                       │  │   Can't read it now.                                                                  │▀
- + Rent servers        │  │                                                                                       │
- Guide                 │  │ AI credit                                                                             │
- Support               │  │ ┌───────────────────────────────────────────────────────────────────────────────────┐ │
-                       │  │ │                                                                                   │ │
-                       │  │ │ Add AI credit                    Coming soon                      [Add AI credit] │ │
-                       │  │ │ Buying AI credit on its own is                                                    │ │
-                       │  │ │ planned. Until then, your AI                                                      │ │
-                       │  │ │ comes with each server's                                                          │ │
-                       │  │ │ allowance.                                                                        │ │
-                       │  │ │                                                                                   │ │
-                       │  │ └───────────────────────────────────────────────────────────────────────────────────┘ │
-                       │  └───────────────────────────────────────────────────────────────────────────────────────┘
+ Vault                 │  ‹ 1   Accounts   Claude Code   Hoody AI allowance   Spending   Advanced   Questions
+                       │  ────────────────━━━━━━━━━━━━━────────────────────────────────────────────────────────────────
+On atlas ▾             │  ── Claude Code ──────────────────────────────────────────────────────────────────────────
+ Programs              │  Use your own Claude plan through Claude Code on this computer.
+ Schedules             │  ✗ Could not read Claude Code · [Try again]
+ Scripts               │
+ Logs                  │
+ Tunnels               │  ── Hoody AI allowance ───────────────────────────────────────────────────────────────────
+ Notes                 │  Each server you own has its own free AI allowance, shared by every
+▌AI                    │  computer on it.                                                                          ▄
+ VMs                   │                                                                                           █
+                       │  Your servers                                                                             █
+Account                │  / Search                                        3 servers  [Usage and plans]  [↻ Refresh]█
+ Plans & Billing       │                                                                                           █
+ Referrals             │    Server             Chat              Quick decisions   Web search      Speech          █
+ Keys and tokens       │    atlas               30% ███░░░░░░░    10% █░░░░░░░░░     0% ░░░░░░░░░░ Not on this s…  █
+ API                   │    build-box          100% ██████████ ✗  80% ████████░░ !  50% █████░░░░░   0% ░░░░░░░░…  █
+ Notifications      26 │    spare              No reading        No reading        No reading      No reading      █
+ Account               │    Can't read it now.                                                                     █
+                       │
+ + Rent servers        │  AI credit
+ Guide                 │  ─────────────────────────────────────────────────────────────────────────────────────────
+ Support               │
+                       │  Add AI credit                    Coming soon                              [Add AI credit]
+                       │  Buying AI credit on its own is
+                       │  planned. Until then, your AI
+                       │  comes with each server's
+                       │  allowance.
+                       │
+                       │
+                       │
+                       │  ── Spending ─────────────────────────────────────────────────────────────────────────────
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

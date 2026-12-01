@@ -1,24 +1,24 @@
-┃ Choose a model                                                          Esc ×
-┃ For your AI helper and tasks
-┃ ─────────────────────────────────────────────────────────────────────────────
-┃ Choose a model                                                              █
-┃                                                                             █
-┃ ┃ /  Search models and providers                                            █
-┃                                                                             █
-┃ Show: Ready  Provider ▾  Can ▾  Window ▾  List price, input ▾               █
-┃                                                                             █
-┃ 67 of 67 models                                                             █
-┃                                                                             █
-┃  (•) Hoody Free Current · Recommended
-┃
-┃  O OpenAI Ready · 2 models
-┃  ( ) GPT-5
-┃  ( ) GPT-5 mini
-┃
-┃  A Anthropic Ready · 1 model
-┃  ( ) Claude Sonnet
-┃
-┃  G Google Gemini Ready · 1 model
-┃  ( ) Gemini Pro
-┃
-┃  O OpenRouter Ready · 1 model
+ Choose a model                                                       [× Close]
+ For your AI helper and tasks
+ ──────────────────────────────────────────────────────────────────────────────
+ Choose a model                                                               █
+                                                                              █
+ ┃ /  Search models and providers                                             █
+                                                                              █
+ Show: Ready  Provider ▾  Can ▾  Window ▾  List price, input ▾                █
+                                                                              █
+ 67 of 67 models                                                              █
+                                                                              █
+  (•) Hoody Free Current · Recommended
+
+  O OpenAI Ready · 2 models
+  ( ) GPT-5
+  ( ) GPT-5 mini
+
+  A Anthropic Ready · 1 model
+  ( ) Claude Sonnet
+
+  G Google Gemini Ready · 1 model
+  ( ) Gemini Pro
+
+  O OpenRouter Ready · 1 model

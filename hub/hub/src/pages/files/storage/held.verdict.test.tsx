@@ -89,4 +89,12 @@ describe('held files drawer', () => {
     expect(within(row).getByText(strings['pu.files.inexact'])).toBeInTheDocument();
     expect(within(row).getByText(new RegExp(` · ${strings['pu.reason.unconfirmed_at_stop']}$`))).toBeInTheDocument();
   });
+
+  it('is the narrow drawer (a short list of names, one small action each) with no footer', async () => {
+    const { list } = await openFiles(heldItem());
+    const dialog = list.closest<HTMLElement>('[role="dialog"]')!;
+    const panel = dialog.parentElement!;
+    expect(panel.className.split(/\s+/)).toContain('sm');
+    expect(dialog.querySelector('footer')).toBeNull();
+  });
 });

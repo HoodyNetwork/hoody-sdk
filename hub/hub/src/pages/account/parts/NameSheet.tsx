@@ -108,7 +108,7 @@ export function NameSheet({ open, onClose, onDone }: NameSheetProps) {
       }}
       title={t('p.renameTitle')}
       subtitle={t('p.renameLead')}
-      size="sm"
+      size="sm" height="fit"
       dirty={!held && value !== null && value !== current}
       busy={rename.running}
       footer={

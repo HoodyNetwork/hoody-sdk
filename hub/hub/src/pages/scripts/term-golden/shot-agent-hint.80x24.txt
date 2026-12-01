@@ -1,24 +1,24 @@
-┃ Use with your agent                                                     Esc ×
-┃ Hoody Agent, or any agent with the Hoody skill, can write scripts on
-┃ your computer. Each .ts or .js file in the scripts folder answers at
-┃ its own HTTP address.
-┃ ─────────────────────────────────────────────────────────────────────────────
-┃ ▸ Prompts    Set up    Access    Can do                                     █
-┃ ────────────────────────────────────────────────────────────────────────────█
-┃                                                                             █
-┃ Acts on                                                                     ▀
-┃ Computer  atlas c0a7…00a1               Realm     ■ Personal f1f1…f1f1
-┃ Names the computer and its realm so your agent acts on the right one.
-┃
-┃ Start here
-┃ Write a script with me
-┃ Your agent asks you what you want before it does anything.
-┃
-┃  ✦ Ask Hoody Agent   ⧉ Copy for your agent
-┃
-┃ Two ways to use it
-┃ Hoody Agent     No set-up. Ask Hoody Agent puts the prompt in the Agent's
-┃                 message box; it waits there until you press Send.
-┃ Your own agent  Copy the prompt and paste it in. Set your agent up once in
-┃ ─────────────────────────────────────────────────────────────────────────────
-┃ Skills in the Guide                                         Hide on this page
+ Use with your agent                                                  [× Close]
+ Hoody Agent, or any agent with the Hoody skill, can write scripts on
+ your computer. Each .ts or .js file in the scripts folder answers at
+ its own HTTP address.
+ ──────────────────────────────────────────────────────────────────────────────
+  Prompts   Set up   Access   Can do                                          █
+ ━━━━━━━━━────────────────────────────────────────────────────────────────────█
+                                                                              █
+ Acts on                                                                      ▀
+ Computer  atlas c0a7…00a1               Realm     ■ Personal f1f1…f1f1
+ Names the computer and its realm so your agent acts on the right one.
+
+ Start here
+ Write a script with me
+ Your agent asks you what you want before it does anything.
+
+  ✦ Ask Hoody Agent   ⧉ Copy for your agent
+
+ Two ways to use it
+ Hoody Agent     No set-up. Ask Hoody Agent puts the prompt in the Agent's
+                 message box; it waits there until you press Send.
+ Your own agent  Copy the prompt and paste it in. Set your agent up once in
+ ──────────────────────────────────────────────────────────────────────────────
+ Skills in the Guide                                          Hide on this page

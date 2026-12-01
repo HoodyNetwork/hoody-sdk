@@ -30,9 +30,9 @@ for (const c of CASES) {
     const f = s.frame;
     for (const tab of ['Prompts', 'Set up', 'Access', 'Can do']) expect(f, f).toContain(tab);
     expect(f, f).toContain('Acts on');
-    // The drawer's own text (right of its edge ┃ where the page shows beside it), read as one line: a sentence wraps
-    // inside the drawer.
-    const text = f.split('\n').map((l) => (l.includes('┃') ? l.slice(l.lastIndexOf('┃') + 1) : l)).join(' ').replace(/\s+/g, ' ');
+    // The drawer's own text (right of its edge ┃ where the page shows beside it, else right of the sidebar's rule),
+    // read as one line: a sentence wraps inside the drawer.
+    const text = f.split('\n').map((l) => (l.includes('┃') ? l.slice(l.lastIndexOf('┃') + 1) : l.includes('│') ? l.slice(l.indexOf('│') + 1) : l)).join(' ').replace(/\s+/g, ' ');
     for (const w of c.words) expect(text, f).toContain(w);
     // The footer stays on screen whatever the body's length (the body scrolls).
     expect(f, f).toContain('Hide on this page');

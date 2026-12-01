@@ -1,8 +1,8 @@
-// Home widget building blocks in the terminal: titles with counts, 1-row list rows, a headline number, a text sparkline
-// (block glyphs), a progress line and the ten-block Meter. Every tone has a mark, so a level reads without colour.
+// Home widget building blocks in the terminal: titles with counts, list rows of one line (two when the parts do not
+// fit), a headline number, a text sparkline (block glyphs), a progress line and the ten-block Meter. Every tone has a mark, so a level reads without colour.
 import { ClipText } from '../../term/prim/TableClip';
 import { cellWidth } from '@term/prim';
-import { isValidElement, useState, type ReactElement } from 'react';
+import { Fragment, isValidElement, useState, type ReactElement } from 'react';
 import type * as Web from './Widgets';
 import { Box, Text, TONE_MARK, type Colour } from '../../term/prim';
 import { Link } from '../controls/Link';
@@ -11,6 +11,7 @@ import { StatusPill, type Tone } from '../data/Display';
 import { useStrings } from '../strings';
 import strings from './strings.en.json';
 import { scaleSteps } from './ScaleBar.pure';
+import { ROW_MARK_CELLS, widgetRowFit } from './widgetRowFit';
 
 export type { WidgetTitleProps, WidgetListProps, WidgetRowProps, WidgetStatProps, SparklineProps, WidgetProgressProps, MeterProps, ScaleBarProps } from './Widgets';
 
@@ -33,28 +34,55 @@ const LABEL_FLOOR = 12;
 // A label given as an element (a page's own link, as the Notifications card passes) is drawn as it is, in the row's
 // box: inside a Text it would put a pressable box in a text, which the terminal refuses (a text holds only text), and
 // the whole card fell to its error state.
-// A row too long for its card gives way in one order: the label first, down to its floor (the row's name, so the rows
-// stay told apart), then the meta, cut with "…", and the label below its floor only when no meta is left (a Bots row:
-// its pill and action leave a narrow card less than the floor). The mark (the row's level without colour), the pill
-// and the action never give way. The label starts at its floor and grows into the room the others leave; the meta's
-// shrink of 1000 against the label's 0.001 makes it give way first, as Display's inline tags do. The label's share
+// A row whose parts do not all fit takes a second, indented line (widgetRowFit): the label and the action stay on the
+// first, the meta (a date or status phrase) goes to the second, whole. The pill stays beside the label when it fits
+// there and leads the second line otherwise. Only what is still too long for a line of its own is cut with "…": the
+// label down to its floor first (the row's name, so the rows stay told apart), then the meta. The label's share
 // stays under the engine's rounding tolerance (0.0001 of a cell): at 1 against 1000, a card starting on a half cell
 // (two cards sharing an odd width) rounded the label's right edge down and lost the name's last cell ("fra…").
+// The leading mark says the row's level without colour. A pill of the same tone says it already, with its own mark:
+// the row then keeps the slot blank, so "✗ fra-7 … ✗ On hold" reads "fra-7 … ✗ On hold" and the names stay in one column.
 export const WidgetRow: typeof Web.WidgetRow = ({ label, href, tone, meta, pill, action }) => {
-  const floor = typeof label === 'string' ? Math.min(cellWidth(label), LABEL_FLOOR) : LABEL_FLOOR;
+  const [width, setWidth] = useState(0);
+  const [pillCells, setPillCells] = useState(0);
+  const [actionCells, setActionCells] = useState(0);
+  const labelCells = cellWidth(typeof label === 'string' ? label : plainText(label));
+  const metaCells = meta === undefined ? 0 : cellWidth(typeof meta === 'string' ? meta : plainText(meta));
+  const floor = typeof label === 'string' ? Math.min(labelCells, LABEL_FLOOR) : LABEL_FLOOR;
+  const fit = widgetRowFit({ width, label: labelCells, meta: metaCells, pill: pill ? pillCells : 0, action: action ? actionCells : 0 });
+  const said = !!pill && pill.tone === (tone ?? 'neutral');
+  const mark = <Text colour={TONE[tone ?? 'neutral']} shrink={0}>{said ? ' ' : tone && tone !== 'neutral' ? MARK[tone] : '·'}</Text>;
+  const name = (
+    <Box dir="row" grow={1} shrink={0.001} basis={floor} minWidth={0}>
+      {href ? <Link href={href} variant="plain">{label}</Link> : typeof label === 'string' ? <ClipText text={label} colour="ink" /> : isValidElement(label) ? label : <Text colour="ink">{label}</Text>}
+    </Box>
+  );
+  const metaBox = meta !== undefined && (
+    <Box dir="row" shrink={1000} minWidth={0}>
+      {typeof meta === 'string' ? <ClipText text={meta} colour="muted" grow={false} /> : <Text colour="muted" truncate>{meta}</Text>}
+    </Box>
+  );
+  const pillBox = pill && <Box dir="row" shrink={0} onSize={(w) => setPillCells(w)}><StatusPill tone={pill.tone} dot={pill.dot}>{pill.text}</StatusPill></Box>;
+  const actionBox = action ? <Box dir="row" shrink={0} onSize={(w) => setActionCells(w)}>{action}</Box> : null;
+  // One tree for both shapes: the first line's Box, the name and the action keep their place and their keys, so a row
+  // that goes from one line to two (a resize, a time phrase that grew) mounts nothing again and the focused action
+  // keeps the focus. Only the phrase, and the pill when it cannot stay up, move to the second line.
+  const two = fit.lines === 2;
   return (
-    <Box dir="row" gap={1} shrink={0} height={1}>
-      <Text colour={TONE[tone ?? 'neutral']} shrink={0}>{tone && tone !== 'neutral' ? MARK[tone] : '·'}</Text>
-      <Box dir="row" grow={1} shrink={0.001} basis={floor} minWidth={0}>
-        {href ? <Link href={href} variant="plain">{label}</Link> : typeof label === 'string' ? <ClipText text={label} colour="ink" /> : isValidElement(label) ? label : <Text colour="ink">{label}</Text>}
+    <Box dir="column" shrink={0} onSize={(w) => setWidth(w)}>
+      <Box key="first" dir="row" gap={1} shrink={0} height={1}>
+        <Fragment key="mark">{mark}</Fragment>
+        <Fragment key="name">{name}</Fragment>
+        {two ? null : <Fragment key="meta">{metaBox}</Fragment>}
+        {two && !fit.pillFirst ? null : <Fragment key="pill">{pillBox}</Fragment>}
+        <Fragment key="action">{actionBox}</Fragment>
       </Box>
-      {meta !== undefined && (
-        <Box dir="row" shrink={1000} minWidth={0}>
-          {typeof meta === 'string' ? <ClipText text={meta} colour="muted" grow={false} /> : <Text colour="muted" truncate>{meta}</Text>}
+      {two ? (
+        <Box key="second" dir="row" gap={1} shrink={0} height={1} pad={{ left: ROW_MARK_CELLS }}>
+          {fit.pillFirst ? null : <Fragment key="pill">{pillBox}</Fragment>}
+          <Fragment key="meta">{metaBox}</Fragment>
         </Box>
-      )}
-      {pill && <StatusPill tone={pill.tone} dot={pill.dot}>{pill.text}</StatusPill>}
-      {action ? <Box dir="row" shrink={0}>{action}</Box> : null}
+      ) : null}
     </Box>
   );
 };

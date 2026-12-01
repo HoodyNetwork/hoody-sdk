@@ -105,8 +105,9 @@ test('the current page row keeps its accent plate under the pointer', async () =
 
 test('the focused row keeps its blue plate under the pointer', async () => {
   let f = await open();
-  // F6 goes round the regions until the focus is on a sidebar row (drawn with ›).
-  const focusedRow = (frame: string): number => frame.split('\n').findIndex((l) => l.startsWith('›'));
+  // F6 goes round the regions until the focus is on a sidebar row (drawn on the focus plate; no mark is added, so
+  // its label never shifts).
+  const focusedRow = (frame: string): number => frame.split('\n').findIndex((l, i) => i > 0 && l !== '' && bgAt(2, i) === dark.blue);
   for (let i = 0; i < 4 && focusedRow(f) < 0; i++) { t!.mockInput.pressKey('F6'); f = await t!.settle(); }
   const y = focusedRow(f);
   expect(y, f).toBeGreaterThanOrEqual(0);
@@ -116,8 +117,8 @@ test('the focused row keeps its blue plate under the pointer', async () => {
   expect(bgAt(2, y)).toBe(dark.blue);
   // And once the focus has left it, the pointer still on it, it is the hovered row.
   t!.mockInput.pressTab();
-  const next = await t!.settle();
-  expect(next.split('\n')[y]!.startsWith('›')).toBe(false);
+  await t!.settle();
+  expect(bgAt(2, y)).not.toBe(dark.blue);
   expect(bgAt(2, y)).toBe(dark.hover);
 });
 

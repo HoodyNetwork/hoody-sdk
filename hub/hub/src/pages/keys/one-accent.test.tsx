@@ -1,4 +1,4 @@
-// One accent button per region: with a key's detail open (whose Edit… is its primary), the header's New key turns
+// One accent button per region: with a key's detail open (whose Edit key… is its footer's primary), the header's New key turns
 // secondary; with nothing open it is the page's primary again.
 import { describe, expect, it } from "vitest";
 import { renderPage, screen, userEvent, waitFor } from "@app/testing";
@@ -13,9 +13,9 @@ describe("keys: one accent", () => {
     await screen.findByRole("row", { name: /ci-deploy/ });
     expect(newKey()).toHaveAttribute("data-variant", "primary");
     await userEvent.click(screen.getByRole("row", { name: /ci-deploy/ }));
-    await screen.findByRole("button", { name: strings["act.edit"] });
+    await screen.findByRole("button", { name: strings["act.editKey"] });
     await waitFor(() => expect(newKey()).toHaveAttribute("data-variant", "secondary"));
-    expect(screen.getByRole("button", { name: strings["act.edit"] })).toHaveAttribute("data-variant", "primary");
+    expect(screen.getByRole("button", { name: strings["act.editKey"] })).toHaveAttribute("data-variant", "primary");
   }, 60_000);
 });
 

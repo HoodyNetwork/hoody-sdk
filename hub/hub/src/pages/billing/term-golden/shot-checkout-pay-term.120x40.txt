@@ -1,40 +1,40 @@
- ▐━┓ HOODY HUB                          ┃ Pay for a server                                                        Esc ×
- Home                  │  Plans & Billin┃ 1 Review 2 Confirm
- Computers             │  Upgrade a serv┃ ─────────────────────────────────────────────────────────────────────────────
- Files                 │                ┃ Medium fra-7
- Bots                  │  ▸ Plans    Bar┃
- Board                 │  ──────────────┃  Plan                                                                 $29.00
- Demo                  │  │ ✗ fra-7: On ┃  Charged now                                                          $29.00
- Vault                 │                ┃  Wallet balance                                                       $42.50
-                       │  ▸ Buy a new se┃
-On atlas ▾             │                ┃ Your server starts again and is paid until Dec 11, 2026.
- Programs              │                ┃ This pays 1 month. Your 12-month billing ends and the server renews monthly;
- Schedules             │  ┌─────────────┃ you can change the billing term once it is running.
- Scripts               │  │ Free        ┃
- Logs                  │  │ $0 / month  ┃ [ ] I understand this purchase is not eligible for a customer-requested
- Tunnels               │  │ Your free se┃     refund, and I agree to the Terms of Service and Privacy Policy.
- Notes                 │  │ Free server ┃
- AI                    │  │ ✓ You keep i┃
- VMs                   │  │ Computers   ┃
-                       │  │ Hardware    ┃
-Account                │  │ Free AI     ┃
-▌Plans & Billing       │  │             ┃
- Referrals             │  │ Locations   ┃
- Keys and tokens       │  │ No choice of┃
- API                   │  │ Next: Small.┃
- Notifications      26 │  │ computers.  ┃
- Account               │  │             ┃
-                       │  │             ┃
- + Rent servers        │  │             ┃
- Guide                 │  └─────────────┃
- Support               │                ┃
-                       │  ┌─────────────┃
-                       │  │ Medium      ┃
-                       │  │ $29.00 / mon┃
-                       │  │ Paid monthly┃
-                       │  │ [Choose Medi┃
-                       │  │ Computers   ┃
-                       │  │ CPU cores   ┃
-                       │  │ Memory      ┃
-                       │  │ Disk        ┃ ─────────────────────────────────────────────────────────────────────────────
- Tab move · Enter open · Ctrl+K commands┃                                                   [Cancel]   Confirm payment
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │ Pay for a server                                                                     [× Close]
+ Computers             │ 1 Review 2 Confirm
+ Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Bots                  │
+ Board                 │ Medium fra-7
+ Demo                  │
+ Vault                 │  Plan                                                                                  $29.00
+                       │  Charged now                                                                           $29.00
+On atlas ▾             │  Wallet balance                                                                        $42.50
+ Programs              │
+ Schedules             │ Your server starts again and is paid until Dec 11, 2026.
+ Scripts               │ This pays 1 month. Your 12-month billing ends and the server renews monthly; you can change
+ Logs                  │ the billing term once it is running.
+ Tunnels               │
+ Notes                 │ [ ] I understand this purchase is not eligible for a customer-requested refund, and I agree to
+ AI                    │     the Terms of Service and Privacy Policy.
+ VMs                   │
+                       │
+Account                │
+▌Plans & Billing       │
+ Referrals             │
+ Keys and tokens       │
+ API                   │
+ Notifications      26 │
+ Account               │
+                       │
+ + Rent servers        │
+ Guide                 │
+ Support               │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │ ──────────────────────────────────────────────────────────────────────────────────────────────
+                       │                                                                    [Cancel]   Confirm payment
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

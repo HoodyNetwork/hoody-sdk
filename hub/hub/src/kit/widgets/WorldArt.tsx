@@ -22,6 +22,10 @@ export interface WorldArtProps {
   /** With children: `start` puts the content and the picture at the top of the row instead of centred on each other,
    *  so content that opens (a fold) grows downward and nothing above it moves. Default `center`. */
   align?: 'center' | 'start';
+  /** With children: `above` draws the picture as a band above the content at every width, for a place that is always
+   *  narrow whatever the page's width (a side inspector). Default `beside`: a row, and a band only where the page has
+   *  no room for two columns. */
+  place?: 'beside' | 'above';
   className?: string;
 }
 
@@ -59,7 +63,7 @@ function Mark({ x, y, side }: { x: number; y: number; side: number }) {
   );
 }
 
-export function WorldArt({ variant = 'mark', children, align = 'center', className }: WorldArtProps) {
+export function WorldArt({ variant = 'mark', children, align = 'center', place = 'beside', className }: WorldArtProps) {
   const land = useMemo(worldPath, []);
   const cx = PIN.x - CARD.w / 2;
   const cy = PIN.y - CARD.h / 2;
@@ -101,7 +105,7 @@ export function WorldArt({ variant = 'mark', children, align = 'center', classNa
   );
   if (children === undefined) return art;
   return (
-    <div className={[s.row, waiting && s.rowWide, align === 'start' && s.rowStart, className].filter(Boolean).join(' ')}>
+    <div className={[s.row, waiting && s.rowWide, align === 'start' && s.rowStart, place === 'above' && s.rowAbove, className].filter(Boolean).join(' ')}>
       <div className={s.main}>{children}</div>
       {art}
     </div>

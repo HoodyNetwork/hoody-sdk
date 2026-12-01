@@ -1,15 +1,15 @@
  ≡  ▐━┓ HOODY                 ◆ Personal ▾  Computers not loaded ▾  [A]  ^K · ?
- Plans & Billing                                                   + Add funds
+ Plans & Billing                 ✗ Balance unavailable Try again   + Add funds
  Upgrade a server, rent a whole machine, and see what you pay.
- ▸ Plans    Bare metal    Wallet & usage
- ──────────────────────────────────────────────────────────────────────────────
- ▸ Buy a new server    Upgrade a server                                       █
+  Plans   Bare metal   Wallet & usage
+ ━━━━━━━───────────────────────────────────────────────────────────────────────
+ (•) Buy a new server  ( ) Upgrade a server                                   █
                                                                               █
- ┌────────────────────────────────────┐  ! Couldn't load the offer.
- │ Free                   ✓ Your plan │  No answer from the server. Check your
- │ $0 / month                         │  connection, then try again.
- │ Included with your account         │  [Try again]
- │ Free server details                │  ▸ Details
+ ┌────────────────────────────────────┐  ✗ Couldn't load the offer.           ▀
+ │ Free                   ✓ Your plan │    No answer from the server. Check
+ │ $0 / month                         │    your connection, then try again.
+ │ Included with your account         │    [Try again]
+ │ Free server details                │    ▸ Details
  │ Computers                        3 │
  │ Hardware           Shared hardware │
  │ Free AI                    Free 1× │

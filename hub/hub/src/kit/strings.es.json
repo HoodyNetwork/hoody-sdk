@@ -133,5 +133,7 @@
   "held.dismissBody": "Deja de seguir la solicitud solo si sabes que no se procesó. Si se procesó, volver a enviarla crea un duplicado.",
   "held.dismissGo": "Dejar de seguir de todos modos",
   "held.elsewhere": "La solicitud se envió desde otra pestaña o página. Solo puedes dejar de seguirla desde allí.",
-  "held.inFlight": "Aún se espera la respuesta."
+  "held.inFlight": "Aún se espera la respuesta.",
+  "rule.met": "Cumplido",
+  "rule.unmet": "Todavía no"
 }

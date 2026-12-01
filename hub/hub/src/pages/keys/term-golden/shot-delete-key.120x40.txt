@@ -1,40 +1,40 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Keys and tokens                                            ▸ Use with your agent  [+ New key]
- Computers             │  A key lets your agent, the CLI or the SDK act for you. Give each one its own key, with an end
- Files                 │  date.
- Bots                  │  ▸ API keys 5 keys    SSH keys    Shared access 0 shares
- Board                 │  ─────────────────────────────────────────────────────────────────────────────────────────────
+ Home                  │  Keys and tokens                                            [Use with your agent]  [+ New key]
+ Computers             │  A key lets your agent, the CLI or the SDK act for you. Give each one its
+ Files                 │  own key, with an end date.
+ Bots                  │   API keys 5 keys   SSH keys   Shared access 0 shares
+ Board                 │  ━━━━━━━━━━━━━━━━━────────────────────────────────────────────────────────────────────────────
  Demo                  │  i Keys that work in Personal.                                               [Show all realms]
  Vault                 │
                        │  ‹ Ba┌──────────────────────────────────────────────────────────┐
-On atlas ▾             │  ci-d│ ! Delete ci-deploy?                                Esc × │ with a new secret…]  Edit…
- Programs              │      │ ──────────────────────────────────────────────────────── │
- Schedules             │     W│ Anything that uses ci-deploy stops working at once. This │     Write
- Scripts               │    Re│ cannot be undone.                                        │    Run commands (shell)
- Logs                  │    co│                                                          │    computers.actions.exec
- Tunnels               │      │                                   [Cancel]  [Delete key] │
- Notes                 │     W└──────────────────────────────────────────────────────────┘     Write
- AI                    │    Read logs
- VMs                   │    computers.actions.logs
+On atlas ▾             │  ci-d│ ! Delete ci-deploy?                                Esc × │                         [⋯]█
+ Programs              │      │ ──────────────────────────────────────────────────────── │                            █
+ Schedules             │      │ Anything that uses ci-deploy stops working at once. This │                            █
+ Scripts               │    Ac│ cannot be undone.                                        │                            █
+ Logs                  │    De│                                                          │                            █
+ Tunnels               │      │                                   [Cancel]  [Delete key] │                            █
+ Notes                 │      └──────────────────────────────────────────────────────────┘                            █
+ AI                    │    About this key                                                                            █
+ VMs                   │    Key                                                                            hdy_9e37…  █
+                       │    ────────────────────────────────────────────────────────────────────────────────────────  █
+Account                │    Works in                                                            Personal f1f1…f1f1 ⧉  █
+ Plans & Billing       │    ────────────────────────────────────────────────────────────────────────────────────────  █
+ Referrals             │    In this realm                                                  Computers Programs Shares  █
+▌Keys and tokens       │    ────────────────────────────────────────────────────────────────────────────────────────  █
+ API                   │    Allowed IPs                                                               203.0.113.7/32  █
+ Notifications      26 │    ────────────────────────────────────────────────────────────────────────────────────────
+ Account               │    Also                                                                              Events
+                       │    ────────────────────────────────────────────────────────────────────────────────────────
+ + Rent servers        │
+ Guide                 │    Rights
+ Support               │    Computers                                                                       7 of 15
+                       │    See computers                                                           Change computers
+                       │    computers.read                                                          computers.update
                        │
-Account                │     Read
- Plans & Billing       │                                                                                              ▄
- Referrals             │    Projects                                                                         1 of 7   █
-▌Keys and tokens       │    See projects                                                                              █
- API                   │    projects.read                                                                             █
- Notifications      26 │                                                                                              █
- Account               │     Write                                                                                    █
-                       │                                                                                              █
- + Rent servers        │    Other                                                                           1 of 10   █
- Guide                 │    Events                                                                                    █
- Support               │    resources.events                                                                          █
-                       │                                                                                              █
-                       │     Read                                                                                     █
-                       │                                                                                              █
-                       │                                                                                              █
-                       │                                                                                              █
-                       │    Delete                                                                                    █
-                       │    ┌──────────────────────────────────────────────────────────────────────────────────────┐  ▀
-                       │    │                                                                                      │
-                       │    │ Delete this key                 [Delete…]                                            │
+                       │     Read                                                                    Write
+                       │    Start                                                             Stop
+                       │    computers.actions.start                                           computers.actions.stop
+                       │
+                       │  ─────────────────────────────────────────────────────────────────────────────────────────────
+                       │  [Pause]                                                                            Edit key…
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

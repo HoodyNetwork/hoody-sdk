@@ -191,11 +191,12 @@ function GrowDrawer({ vm, diskBytes, ch, free, onClose }: { vm: VmReady; diskByt
       onOpenChange={(o) => !o && onClose()}
       title={t('storage.grow.title', { vm: vm.name })}
       subtitle={t('storage.grow.subtitle')}
-      size="sm"
+      size="sm" height="fit"
       dirty={typed}
       busy={sending}
       footer={
         <FormFooter
+          explain
           dirty={typed}
           busy={sending}
           submitLabel={t('storage.grow.go')}

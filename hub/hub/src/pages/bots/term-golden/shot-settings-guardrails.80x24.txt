@@ -1,24 +1,24 @@
-┃ Settings for Chief                                                      Esc ×
-┃ Model, behaviour, guardrails and voice.
-┃ ─────────────────────────────────────────────────────────────────────────────
-┃ │ The Bot itself        ┌──────────────────────────────────────────────────┐█
-┃ │ Model                 │ Guardrails and limits                            │█
-┃ │ Behaviour             │ Limits on the work this Bot and its new tasks    │█
-┃ │ Voice                 │ may do. They aren't instructions to the Bot.     │█
-┃ │ The helpers it        │ ┌──────────────────────────────────────────────┐ │█
-┃ │ starts                │ │                                              │ │█
-┃ │ Helpers               │ │ Rules                                        │ │█
-┃ │▌Guardrails and        │ │ One rule per line. Tasks already running     │ │█
-┃ │ limits                │ │ keep the limits they started with.           │ │█
-┃ │ Advanced              │ │ │ Never delete data without asking.          │ │█
-┃                         │ │   Stay inside the shop repository.           │ │█
-┃                         │ │                                              │ │█
-┃                         │ │                                              │ │█
-┃                         │ │                                              │ │▀
-┃                         │ │ Check                                        │ │
-┃                         │ │ Work that may break a rule is refused, and   │ │
-┃                         │ │ so is work that can't be checked.            │ │
-┃                         │ │ ‹ Strict (recommended) ›  Lenient    Off     │ │
-┃                         │ │                                              │ │
-┃ ─────────────────────────────────────────────────────────────────────────────
-┃ [Discard] [Cancel]  Save
+ Settings for Chief                                                   [× Close]
+ Model, behaviour, guardrails and voice.
+ ──────────────────────────────────────────────────────────────────────────────
+ │ The Bot itself        ── Guardrails and limits ────────────────────────────█
+ │ Model                 Limits on the work this Bot and its new tasks may do.█
+ │ Behaviour             They aren't instructions to the Bot.                 █
+ │ Voice                 ─────────────────────────────────────────────────────█
+ │ The helpers it                                                             █
+ │ starts                Rules                                                █
+ │ Helpers               One rule per line. Tasks already running keep the    █
+ │▌Guardrails and        limits they started with.                            █
+ │ limits                │ Never delete data without asking.                  █
+ │ Advanced                Stay inside the shop repository.                   █
+                                                                              █
+                                                                              █
+                                                                              █
+                         Check                                                █
+                         Work that may break a rule is refused, and so is work█
+                         that can't be checked.                               ▀
+                         (•) Strict (recommended)  ( ) Lenient  ( ) Off
+
+                         Tasks may use any computer
+ ──────────────────────────────────────────────────────────────────────────────
+                                                      [Discard] [Cancel]  Save

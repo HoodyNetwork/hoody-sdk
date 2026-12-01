@@ -1,24 +1,24 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Bots                                                                    ▸ Use with your agent
+ Home                  │  Bots                                                                    [Use with your agent]
  Computers             │
  Files                 │  ‹ Bots  Esc
 ▌Bots                  │  Chief  ● Idle                                                   [Bot settings] [Details] [⋯]
  Board                 │    SG atlas    Hoody Free  · Allow everything is off +2
  Demo                  │                                                      ┌─ Where this Bot lives ───────────────┐
- Vault                 │  ▸ Activity    Link and keys    Chat apps 2 waiting  │   n12 Singapore    Acme client       │▄
-                       │  ────────────────────────────────────────────────────│ This Bot   atl. It starts its tasks  │█
-On atlas ▾             │     I opened a task to read the deploy log. It is wor│ runs on    as there. With permission │█
- Programs              │     19 days ago                                      │               it can also use the    │█
- Schedules             │                                                      │               other computers of its │█
- Scripts               │     i Update ·  Read deploy log  · on atlas          │               realm; you choose      │█
- Logs                  │     Task "Read deploy log" started on atlas.         │               which under Settings,  │█
- Tunnels               │     19 days ago                                      │               Guardrails and limits. │█
- Notes                 │     Advanced details                                 │ The default Bot of a realm answers   │█
- AI                    │                                                      │ when something asks for a Bot        │█
- VMs                   │     i Task report ·  Read deploy log  · on atlas     │ without naming one. If you delete    │█
-                       │     The deploy failed because the build step ran out │ it, a new empty one is made the next │█
-Account                │     limit to 2 GB.                                   │ time it is needed.                   │█
- Plans & Billing       │     19 days ago                                      └──────────────────────────────────────┘█
+ Vault                 │   Activity   Link and keys   Chat apps 2 waiting   Wo│   n12 Singapore    Acme client       │▄
+                       │  ━━━━━━━━━━──────────────────────────────────────────│ This Bot runs on atlas. It starts    │█
+On atlas ▾             │     I opened a task to read the deploy log. It is wor│ its tasks there. With permission it  │█
+ Programs              │     19 days ago                                      │ can also use the other computers of  │█
+ Schedules             │                                                      │ its realm; you choose which under    │█
+ Scripts               │     i Update ·  Read deploy log  · on atlas          │ Settings, Guardrails and limits.     │█
+ Logs                  │     Task "Read deploy log" started on atlas.         │ The default Bot of a realm answers   │█
+ Tunnels               │     19 days ago                                      │ when something asks for a Bot        │█
+ Notes                 │     ▸ Advanced details                               │ without naming one. If you delete    │█
+ AI                    │                                                      │ it, a new empty one is made the next │█
+ VMs                   │     i Task report ·  Read deploy log  · on atlas     │ time it is needed.                   │█
+                       │     The deploy failed because the build step ran out └──────────────────────────────────────┘█
+Account                │     limit to 2 GB.                                                                           █
+ Plans & Billing       │     19 days ago                                                                              █
  Referrals             │                                                                                              █
  Keys and tokens       │                                            Key “website widget” · OpenAI-style link          █
  API                   │                                            Do that, but ask me before restarting anything.   █
@@ -30,7 +30,7 @@ Account                │     limit to 2 GB.                                   
  Support               │     ! Answer stopped
                        │     The model provider stopped the answer. Earlier steps may have completed.
                        │     19 days ago
-                       │     Advanced details
+                       │     ▸ Advanced details
                        │
                        │     i Task ended ·  Read deploy log  · on atlas
                        │     ┌────────────────────────────────────────────────────────────────────────────────────┐

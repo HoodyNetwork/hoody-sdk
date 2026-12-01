@@ -10,8 +10,8 @@
  ✦│                                                                        █ │
  ▸│  ▴  ..                                                                 █ │
   │                                                                        █ │
- ✗│  ▸  backups                                                  2 days ago█ │ █
- m│  ▸  projects                                                  yesterday█ │ █
+ ✗│  ›  backups                                                  2 days ago█ │ █
+ m│  ›  projects                                                  yesterday█ │ █
  [│     notes.txt                                        3.2 KB · yesterday█ │ █
   │     plan.md                                          1.2 KB · yesterday█ │ █
  i│     screenshot.png                                   471 KB · yesterday█ │ █

@@ -13,7 +13,7 @@ import { ConfirmDialog, Dialog, ErrorDetails, TextField, useStrings, type Outcom
 import { useEffect, useRef, useState } from 'react';
 export { useDeleteCheck } from './DeletePlanner.pure';
 import { readBackShown, useCanChange, useFilesChange, useHeldOn, usePlanReads, useRealPaths, type FilesComputer } from './data';
-import { displayName } from './logic';
+import { displayName, parentOf } from './logic';
 import { planDelete, type DeleteItem } from './plan';
 import { shownOutcome } from './changes';
 import { useShares } from './shares/data';
@@ -29,19 +29,19 @@ interface PlannerProps { c: FilesComputer; items: readonly DeleteItem[]; onClose
  *  a read that failed or came back with rows it could not read (`unresolved`: where a shared folder leads could not be
  *  read, so a link to it cannot be told apart). */
 type SharesKnown = { readonly paths: readonly string[] } | 'reading' | { readonly failed: true; readonly unresolved?: true; readonly error: unknown; readonly retry: () => void };
-const NOT_SHARED: SharesKnown = { paths: [] };
 
-/** The folders this computer shares are read only while the Shared folders switch is on (decided once per
- *  opening, so a dialog is never remounted under a delete): deleting one, or anything in it, takes it from the other
- *  computer too, so the plan says so. With the switch off no share is read at all and the plan says nothing of it. */
+/** The folders this computer shares are always read before a plan is offered, whether or not this Hub draws the Shared
+ *  folders section: deleting one, or anything in it, takes it from the other computer too, so the plan says so and
+ *  asks for the typed confirm. The Shared folders switch (read once per opening) only chooses the words: with it off
+ *  they name no sharing control, since this Hub shows none. */
 export function DeletePlanner(p: PlannerProps) {
-  const [shares] = useState(() => sharesUiOn());
-  return shares ? <SharedPlanner c={p.c} items={p.items} onClose={p.onClose} /> : <Planner c={p.c} items={p.items} onClose={p.onClose} shares={NOT_SHARED} sharesUi={false} />;
+  const [sharesUi] = useState(() => sharesUiOn());
+  return <SharedPlanner c={p.c} items={p.items} onClose={p.onClose} sharesUi={sharesUi} />;
 }
 
 /** No plan until a whole list of what this computer shares was read since the dialog opened (a cached one may miss a
  *  share made since), and until each shared folder's own path was resolved where it can be. */
-function SharedPlanner(p: PlannerProps) {
+function SharedPlanner(p: PlannerProps & { sharesUi: boolean }) {
   const q = useShares('given', 'this', p.c.id, false);
   const { refetch } = q;
   useEffect(() => { void refetch(); }, [refetch]);
@@ -54,12 +54,11 @@ function SharedPlanner(p: PlannerProps) {
     : !whole || resolved === undefined ? 'reading'
     : 'failed' in resolved ? { failed: true, unresolved: true, error: resolved.error, retry: resolved.retry }
     : { paths: [...new Set([...sources, ...resolved.real.values()])] };
-  return <Planner c={p.c} items={p.items} onClose={p.onClose} shares={shares} sharesUi />;
+  return <Planner c={p.c} items={p.items} onClose={p.onClose} shares={shares} sharesUi={p.sharesUi} />;
 }
 
-/** `sharesUi`: the Shared folders switch. Folders shared with this computer can be mounted under /hoody/shares with it
- *  off too (made outside the Hub), so the received-share rules always apply; only the words differ: with it off they
- *  name no sharing control, since the Hub shows none. */
+/** `sharesUi`: the Shared folders switch. Folders are shared (either way) with it off too, so every share rule always
+ *  applies; only the words differ: with it off they name no sharing control, since this Hub shows none. */
 function Planner({ c, items, onClose, shares, sharesUi }: PlannerProps & { shares: SharesKnown; sharesUi: boolean }) {
   const t = useStrings(strings);
   const del = useFilesChange('delete');
@@ -136,10 +135,18 @@ function Planner({ c, items, onClose, shares, sharesUi }: PlannerProps & { share
       const why = plan.refused === 'root' ? t('delete.root') : plan.refused === 'shareRoot' ? t(sharesUi ? 'delete.shareRoot' : 'delete.shareRootNoUi') : plan.refused === 'mountsUnknown' ? t('delete.mountsUnknown') : t('delete.holdsMount', { name: plan.refused.mount || t('delete.aStorage') });
       return <Dialog isOpen onOpenChange={close} title={title} role="alertdialog" body={why} cancelLabel={t('action.close')} />;
     }
+    const folders = new Set(items.map((i) => parentOf(i.path)));
+    const folder = folders.size === 1 ? [...folders][0]! : null;
+    const leads = items.length === 1 ? real.get(items[0]!.path) : undefined;
+    const target = leads !== undefined && leads !== items[0]!.path ? leads : null;
     view = {
       typed: plan.typed,
       lines: [
         plan.received ? t('delete.received') : plan.foreign !== null ? (plan.foreign ? t('delete.inStorage', { name: plan.foreign }) : t('delete.otherDisk')) : t('delete.onComputer', { name: c.name }),
+        // Where it is: the folder every item is in (a pick is made in one folder), and for one item that is a link,
+        // where the link leads, so a link into another place is named before it is deleted.
+        ...(folder !== null ? [t('delete.inFolder', { folder })] : []),
+        ...(target !== null ? [t('delete.leadsTo', { target: displayName(target) })] : []),
         ...(plan.shared ? [t('delete.shared')] : []),
         ...(plan.protected ? [t('delete.protected')] : []),
         ...(plan.unknownCount ? [t('delete.countUnknown')] : []),

@@ -1,33 +1,33 @@
  ▐━┓ HOODY HUB                                      ◆ Personal ▾  Computers not loaded ▾  [A]  Ctrl+K commands · ? keys
  Home                  │  New realm
- Computers             │  A separate space in your account, with its own computers, keys and settings.
- Files                 │
- Bots                  │  Step 2 of 3 · Computers  ███████░░░
- Board                 │   ✓ Name and colour ▸2 Computers  3 Create
+ Computers             │  A separate space in your account, with its own computers, keys and
+ Files                 │  settings.
+ Bots                  │
+ Board                 │  ✓1 Name and colour  ▌2 Computers   3 Create
  Demo                  │  ─────────────────────────────────────────────────────────────────────────────────────────────
  Vault                 │  ▸ Your choices
-                       │  ┌───────────────────────────────────────────────────────────────────────────────────────────┐
-On this computer       │  │ Add computers (optional)                                                                  │
- Programs              │  │ Each computer you pick joins this realm and keeps its other realms and its project. Skip  │
- Schedules             │  │ this to start empty.                                                                      │
- Scripts               │  │ ! We couldn't list your computers. You can still create the realm empty.                  │
- Logs                  │  │ The server had a problem. Try again in a moment.                                          │
- Tunnels               │  │ [Try again]                                                                               │
- Notes                 │  │ ▸ Details                                                                                 │
- AI                    │  │ ▸ Does this move it out of its realms?                                                    │
- VMs                   │  │ ▸ Making new computers here                                                               │
-                       │  └───────────────────────────────────────────────────────────────────────────────────────────┘
-Account                │
- Plans & Billing       │  Questions
- Referrals             │  ▸ What is a realm?
- Keys and tokens       │  ▸ What is in a new realm?
- API                   │  ▸ Does adding a computer here take it out of its other realms?
- Notifications       2 │  ▸ Can I make a new computer in an empty realm?
- Account               │  ▸ How do keys and shares work with a realm?
-                       │  ▸ What else belongs to a realm?
- + Rent servers        │  ▸ Does a realm cost anything?
- Guide                 │  ▸ Where are the name and colour kept?
- Support               │  ▸ How do I switch realms, or remove one I don't need?
+                       │  ── Add computers (optional) ─────────────────────────────────────────────────────────────────
+On this computer       │  Each computer you pick joins this realm and keeps its other realms and
+ Programs              │  its project. Skip this to start empty.
+ Schedules             │  ✗ We couldn't list your computers. You can still create the realm empty.
+ Scripts               │    The server had a problem. Try again in a moment.
+ Logs                  │    [Try again]
+ Tunnels               │    ▸ Details
+ Notes                 │  ▸ Does this move it out of its realms?
+ AI                    │  ▸ Making new computers here
+ VMs                   │
+                       │
+Account                │  Questions
+ Plans & Billing       │  ▸ What is a realm?
+ Referrals             │  ▸ What is in a new realm?
+ Keys and tokens       │  ▸ Does adding a computer here take it out of its other realms?
+ API                   │  ▸ Can I make a new computer in an empty realm?
+ Notifications       2 │  ▸ How do keys and shares work with a realm?
+ Account               │  ▸ What else belongs to a realm?
+                       │  ▸ Does a realm cost anything?
+ + Rent servers        │  ▸ Where are the name and colour kept?
+ Guide                 │  ▸ How do I switch realms, or remove one I don't need?
+ Support               │
                        │
                        │
                        │

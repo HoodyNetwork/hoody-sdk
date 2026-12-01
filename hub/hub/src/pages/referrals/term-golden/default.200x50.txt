@@ -1,50 +1,50 @@
  ▐━┓ HOODY HUB                                                                                                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │  Referrals                                                                                                                                                     [Program rules]
- Computers             │  Invite people to Hoody. When they pay for servers by card or crypto, you earn Referral credit.
- Files                 │
- Bots                  │  ┌───────────────────────────────────────────────────────────────────────────────────┐   ┌──────────────────────────────────────────────────────────────────────────────────┐█
- Board                 │  │ Your links                                                                        │   │ Referral credit                                                                  │█
- Demo                  │  │ Each code is its own signup link. Every code earns you the same.                  │   │ Available                                                                        │█
- Vault                 │  │                                                                                   │   │ $12.40                                                                           │█
-                       │  │ Main code                                                                         │   │ Spent first on servers.                                                          │█
-On atlas ▾             │  │ Given when you joined. It stays with your account, can't be retired, and doesn't  │   │ On hold                                                                    $8.00 │█
- Programs              │  │ count toward your own codes.                                                      │   │   Next credit due Dec 3                                                          │█
- Schedules             │  │                                                                                   │   │   Processing or a review can make it arrive later; refunds can reduce or reverse │█
- Scripts               │  │ k7m2q9xa  Main   https://api.hoody.com/auth/signup?ref=k7m2q9xa ⇗     ⧉ Copy link │   │   credit.                                                                        │█
- Logs                  │  │                                                                                   │   │   Why credit is held                                                             │█
- Tunnels               │  │ Your own codes                                                                    │   │ Reversed                                                                   $0.00 │█
- Notes                 │  │ 1 of 3 active · 2 more can be made now                                            │   │ Withdrawal  Creators only. You're a Referrer. How withdrawal works               │█
- AI                    │  │                                                                                   │   └──────────────────────────────────────────────────────────────────────────────────┘█
- VMs                   │  │ maya-builds  Your own                                                             │                                                                                       █
-                       │  │ https://api.hoody.com/auth/signup?ref=maya-builds ⇗  ⧉ copy            [Retire…]ⓘ │                                                                                       █
-Account                │  │                                                                                   │                                                                                       █
- Plans & Billing       │  │ New code                                                                          │                                                                                       █
-▌Referrals             │  │ │ _______________________________________________________________________________ │                                                                                       █
- Keys and tokens       │  │                                                                                   │                                                                                       █
- API                   │  │ [Create] ⓘ                                                                        │
- Notifications      26 │  │ Up to 3 of your own codes active at a time, and 10 over the life of your          │
- Account               │  │ account. A retired code still counts toward the 10. Codes that could be mistaken  │
-                       │  │ for Hoody or its offers, or are offensive, are refused.                           │
- + Rent servers        │  │ Code rules ⇗                                                                      │
- Guide                 │  │                                                                                   │
- Support               │  │ Share material                                                                    │
-                       │  │ Logos, banners and text you can use when you share Hoody.                         │
-                       │  │                                                                                   │
-                       │  │ Media kit ⇗                                                                       │
-                       │  │ A new account can become your referral when it's created through one of your      │
-                       │  │ links, or with one of your codes typed at signup. A link opened while signed out  │
-                       │  │ is remembered in the browser for up to 7 days, or until someone signs in. An      │
-                       │  │ earlier remembered code stays; one typed at signup replaces it. A retired or      │
-                       │  │ blocked code refers no one, and none of your codes does while your account isn't  │
-                       │  │ earning; the Program rules list the other exceptions.                             │
-                       │  └───────────────────────────────────────────────────────────────────────────────────┘
+ Computers             │  Invite people to Hoody. When they pay for servers by card or crypto, you
+ Files                 │  earn Referral credit.
+ Bots                  │
+ Board                 │  ┌ Your links ────────────────────────────────────────────────────────────────────────────────────────────┐  ┌ Referral credit ─────────────────────────────────────────────┐█
+ Demo                  │  │ Each code is its own signup link. Every code earns you the same.                                       │  │ Available                                         $12.40     │█
+ Vault                 │  │                                                                                                        │  │   Spent first on servers.                                    │█
+                       │  │ Main code                                                                                              │  │ On hold                                            $8.00     │█
+On atlas ▾             │  │ Given when you joined. It stays with your account, can't be retired, and doesn't count toward your own │  │   Next credit due Dec 3                                      │█
+ Programs              │  │ codes.                                                                                                 │  │   Processing or a review can make it arrive later;           │█
+ Schedules             │  │                                                                                                        │  │   refunds can reduce or reverse credit.                      │█
+ Scripts               │  │ k7m2q9xa  Main          https://api.hoody.com/auth/signup?ref=k7m2q9xa ⇗  ⧉ Copy link                  │  │   Why credit is held                                         │█
+ Logs                  │  │                                                                                                        │  │ Reversed                                           $0.00     │█
+ Tunnels               │  │ Your own codes                                                                                         │  │ Withdrawal  Creators only. You're a Referrer.                │█
+ Notes                 │  │ 1 of 3 active · 2 more can be made now                                                                 │  │             How withdrawal works                             │█
+ AI                    │  │                                                                                                        │  └──────────────────────────────────────────────────────────────┘█
+ VMs                   │  │ maya-builds  Your own   https://api.hoody.com/auth/signup?ref=maya-builds ⇗  ⧉ copy  [Retire…] ⓘ       │                                                                  █
+                       │  │                                                                                                        │  ┌ People you invited ──────────────────────────────────────────┐█
+Account                │  │ New code                                                                                               │  │ One or two people show as "Fewer than 3"; from 3 the exact   │█
+ Plans & Billing       │  │ │ for example, my-shop                                                                                 │  │ number shows. Never who.                                     │█
+▌Referrals             │  │ Use 4 to 20 lowercase letters, digits and single hyphens.                                              │  │ Signed up                                                  7 │█
+ Keys and tokens       │  │ [Create]                                                                                               │  │                                       used one of your codes │█
+ API                   │  │                                                                                                        │  │ Paying                                          Fewer than 3 │█
+ Notifications      26 │  │ Up to 3 of your own codes active at a time, and 10 over the life of your account. A retired code still │  │                                    made a qualifying payment │█
+ Account               │  │ counts toward the 10. Codes that could be mistaken for Hoody or its offers, or are offensive, are      │  │ Active                                          Fewer than 3 │▀
+                       │  │ refused.                                                                                               │  │                                   earned you credit recently │
+ + Rent servers        │  │ Code rules ⇗                                                                                           │  └──────────────────────────────────────────────────────────────┘
+ Guide                 │  │                                                                                                        │
+ Support               │  │ Share material                                                                                         │
+                       │  │ Logos, banners and text you can use when you share Hoody.                                              │
+                       │  │ Media kit ⇗                                                                                            │
+                       │  │                                                                                                        │
+                       │  │ A new account can become your referral when it's created through one of your links, or with one of     │
+                       │  │ your codes typed at signup. A link opened while signed out is remembered in the browser for up to 7    │
+                       │  │ days, or until someone signs in. An earlier remembered code stays; one typed at signup replaces it. A  │
+                       │  │ retired or blocked code refers no one, and none of your codes does while your account isn't earning;   │
+                       │  │ the Program rules list the other exceptions.                                                           │
+                       │  └────────────────────────────────────────────────────────────────────────────────────────────────────────┘
                        │
-                       │
-                       │  ┌──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐
-                       │  │ Levels                                                                                                                                                                   │
-                       │  │ Your share depends on your level. Each purchase earns at the level of the month it's activated.                                                                          │
+                       │  ┌ Levels ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐
+                       │  │ Your share depends on your level. Each purchase earns at the level of                                                                                                    │
+                       │  │ the month it's activated.                                                                                                                                                │
                        │  │ ┌─────────────────────────────────────────────────────┐  ┌────────────────────────────────────────────────────┐  ┌─────────────────────────────────────────────────────┐ │
                        │  │ │ Referrer                     Your level this month  │  │ Creator                                Next level  │  │ Where you stand                                     │ │
                        │  │ │ 5%                                                  │  │ 10%                                                │  │ < 3 of 11 needed                                    │ │
                        │  │ │ of what the people you invite pay for servers       │  │ from the month after 11 or more customers you      │  │ Customers who count for Creator                     │ │
+                       │  │ │ ✓ From the day you join                             │  │ referred have earned you credit that wasn't all    │  │ This is the count now, measured the way next        │ │
+                       │  │ │ ✓ Credit pays for servers                           │  │ reversed                                           │  │ month's level will be; new credit or reversals can  │ │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

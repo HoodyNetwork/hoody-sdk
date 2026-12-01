@@ -1,24 +1,24 @@
  ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
- Vault                                ▸ Use with your agent   + New entry   [⋯]
+ Vault                                [Use with your agent]   + New entry   [⋯]
  ‹ Vault  Esc
  app.config                                        ⧉ copy [✎ Replace value] [⋯]
 
- │ Created        Oct 20, 2026, 9:15 AM                                      │
- │ Other details  None                                                       │
- │                                                                           │
- │ ┌───────────────────────────────────────────────────────────────────────┐ │
- │ │                                                                       │ │█
- │ │ Protect with a password         [Encrypt…]                            │ │█
- │ │ No encryption is recorded for                                         │ │█
- │ │ this entry. To protect this                                           │ │█
- │ │ value with a password, press                                          │ │█
- │ │ Encrypt.                                                              │ │█
- │ │                                                                       │ │█
- │ └───────────────────────────────────────────────────────────────────────┘ │█
- └───────────────────────────────────────────────────────────────────────────┘█
+ Encryption     Not marked as encrypted
+ Size           69 B                                                          ▄
+ Updated        Oct 23, 2026, 4:40 PM                                         █
+ Created        Oct 20, 2026, 9:15 AM                                         █
+ Other details  None                                                          █
                                                                               █
- ┌───────────────────────────────────────────────────────────────────────────┐█
- │ Value                                                                     │
- │ Value    Formatted  ‹ Raw ›                                               │
- │ │ {"retries":3,"hosts":["a.example","b.example"],"tls":{"verify":true}}   │
+ ─────────────────────────────────────────────────────────────────────────────█
+                                                                              █
+ Protect with a password         [Encrypt…]                                   █
+ No encryption is recorded for                                                █
+ this entry. To protect this                                                  █
+ value with a password, press                                                 █
+ Encrypt.                                                                     █
+                                                                              █
+                                                                              █
+ ── Value ────────────────────────────────────────────────────────────────────
+ Value  ( ) Formatted  (•) Raw
+ │ {"retries":3,"hosts":["a.example","b.example"],"tls":{"verify":true}}
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

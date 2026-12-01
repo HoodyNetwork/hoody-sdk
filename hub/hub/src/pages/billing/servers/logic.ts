@@ -28,6 +28,9 @@ export interface Listing {
   city: string;
   datacenter: string;
   cpu: string;
+  /** The row's other model name, when it gives two that differ (a stock row's top-level `model` beside its hardware
+   *  `specs.cpu.model`): never shown, but search finds the listing by it. */
+  cpuAlt?: string;
   featured: boolean;
   stockLeft: number | null;
   /** Hours until the server is delivered after payment; 0 is now. */
@@ -175,7 +178,13 @@ export function countries(list: readonly Listing[], name: (code: string) => stri
   return codes.map((code) => ({ code, name: name(code) })).sort((a, b) => a.name.localeCompare(b.name));
 }
 
-export const searchWords = (l: Listing, countryName: string): string[] => [l.name, l.country, countryName, l.city, l.datacenter, l.cpu];
+// The list leaves the listing's server name out, but a search for it still finds the row.
+export const searchWords = (l: Listing, countryName: string): string[] => [l.name, l.country, countryName, l.city, l.datacenter, l.cpu, l.cpuAlt ?? ''];
+
+/** The list's Cores / threads cell: "4 / 8"; the cores alone when the threads are not given or are the same number;
+ *  "— / 8" when only the threads are given; '' when neither is. */
+export const coresPair = (l: Pick<Listing, 'cores' | 'threads'>): string =>
+  l.cores === null ? (l.threads === null ? '' : `— / ${l.threads}`) : l.threads === null || l.threads === l.cores ? String(l.cores) : `${l.cores} / ${l.threads}`;
 
 // ── Money and time ──────────────────────────────────────────────────────────────────────
 

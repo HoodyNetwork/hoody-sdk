@@ -1,40 +1,40 @@
- ▐━┓ HOODY HUB                          ┃ Add storage                                                             Esc ×
- Home                  │  Files         ┃ This computer checks the details with the storage before it keeps them.
- Computers             │  Storage connec┃ ─────────────────────────────────────────────────────────────────────────────
-▌Files                 │    Browse  ▸ St┃ ┌──────────────────────────────────────────────────────────────────────────┐█
- Bots                  │  ──────────────┃ │ WHERE YOUR KEYS GO                                                       │█
- Board                 │                ┃ │ Keys, passwords and tokens you enter go only to this computer's          │█
- Demo                  │  ┌─────────────┃ │ files program, once, and are kept there in a private file. The           │█
- Vault                 │  │ At a glance ┃ │ Hub never keeps them.                                                    │█
-                       │  │ Connected st┃ │ Nothing is sent until you press Connect.                                 │█
-On atlas ▾             │  │ Open as fold┃ └──────────────────────────────────────────────────────────────────────────┘█
- Programs              │  │             ┃                                                                             █
- Schedules             │  └─────────────┃ Storage                                                                     █
- Scripts               │                ┃ ┃ Google Drive                                                             ▾█
- Logs                  │  ┌─────────────┃                                                                             █
- Tunnels               │  │ Connected st┃  !  ┌──────────────────────────────────────────────────────────────────────┐█
- Notes                 │  │ Connect stor┃     │ Get a token with rclone                                              │█
- AI                    │  │ Keys, passwo┃     │ rclone's shared Google sign-in app is being retired and may stop     │█
- VMs                   │  │ are kept the┃     │ working.                                                             │█
-                       │  │No storage co┃     │                                                                      │█
-Account                │  │Works with Am┃     │ ON YOUR OWN COMPUTER ─────────────────────────────────────────────── │█
- Plans & Billing       │  │Microsoft One┃     │ 01  Install rclone                                                   │█
- Referrals             │  └─────────────┃     │ 02  Run the command below and sign in on the page it opens           │█
- Keys and tokens       │                ┃     │ 03  Paste everything it prints into Token                            │█
- API                   │                ┃     │                                                              ⧉ copy  │█
- Notifications      26 │                ┃     │  rclone authorize "drive"                                            │█
- Account               │                ┃     │ Token * (required)                                                   │█
-                       │                ┃     │ │ Type or paste                                [Show what you typed] │█
- + Rent servers        │                ┃     │                                                                      │█
- Guide                 │                ┃     │                                                                      │█
- Support               │                ┃     │                                                                      │█
-                       │  Questions     ┃     │ Paste the token from the steps above. It is sent once and cleared    │█
-                       │  ▸ How do I ope┃     │ from this form.                                                      │█
-                       │  ▸ How do I mou┃     │ Your own client ID (optional)                                        │
-                       │  ▸ Can I mount ┃     │ │ __________________________________________________________________ │
-                       │  ▸ What do I ne┃     │ Use the same client ID and secret you gave rclone.                   │
-                       │  ▸ How do I put┃     │ Your own client secret (optional)                                    │
-                       │  ▸ Which storag┃     │ │ ______________ [Show what you typed]                               │
-                       │  ▸ What happens┃     │ Shared drive ID (optional)                                           │
-                       │  ▸ How much can┃ ─────────────────────────────────────────────────────────────────────────────
- Typing · Esc leaves the field · Ctrl+K ┃ [Cancel]  Connect
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │ Add storage                                                                          [× Close]
+ Computers             │ This computer checks the details with the storage before it keeps them.
+▌Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Bots                  │                                                                                              █
+ Board                 │ ┌───────────────────────────────────────────────────────────────────────────────────────────┐█
+ Demo                  │ │ WHERE YOUR KEYS GO                                                                        │█
+ Vault                 │ │ Keys, passwords and tokens you enter go only to this computer's                           │█
+                       │ │ files program, once, and are kept there in a private file. The                            │█
+On atlas ▾             │ │ Hub never keeps them.                                                                     │█
+ Programs              │ │ Nothing is sent until you press Connect.                                                  │█
+ Schedules             │ └───────────────────────────────────────────────────────────────────────────────────────────┘█
+ Scripts               │                                                                                              █
+ Logs                  │ Storage                                                                                      █
+ Tunnels               │ ┃ Google Drive                                                                              ▾█
+ Notes                 │                                                                                              █
+ AI                    │  !  ┌───────────────────────────────────────────────────────────────────────────────────────┐█
+ VMs                   │     │ Get a token with rclone                                                               │█
+                       │     │ rclone's shared Google sign-in app is being retired and may stop                      │█
+Account                │     │ working.                                                                              │█
+ Plans & Billing       │     │                                                                                       │█
+ Referrals             │     │ ON YOUR OWN COMPUTER ──────────────────────────────────────────────────────────────── │█
+ Keys and tokens       │     │ 01  Install rclone                                                                    │█
+ API                   │     │ 02  Run the command below and sign in on the page it opens                            │█
+ Notifications      26 │     │ 03  Paste everything it prints into Token                                             │█
+ Account               │     │                                                                               ⧉ copy  │█
+                       │     │  rclone authorize "drive"                                                             │█
+ + Rent servers        │     │ Token * (required)                                                                    │█
+ Guide                 │     │ │ Type or paste                                              [Show what you typed]    │█
+ Support               │     │                                                                                       │▀
+                       │     │                                                                                       │
+                       │     │                                                                                       │
+                       │     │ Paste the token from the steps above. It is sent once and cleared from this form.     │
+                       │     │ Your own client ID (optional)                                                         │
+                       │     │ │ ___________________________________________________________________________________ │
+                       │     │ Use the same client ID and secret you gave rclone.                                    │
+                       │     │ Your own client secret (optional)                                                     │
+                       │ ──────────────────────────────────────────────────────────────────────────────────────────────
+                       │                                                                             [Cancel]  Connect
+ Typing · Esc leaves the field · Ctrl+K commands

@@ -272,10 +272,20 @@ describe('market: unified row model', () => {
     expect(row.searchText).toContain('rack-us-1');
     expect(row.searchText).toContain('new york');
   });
-  it('stock row: the top-level model wins over specs.cpu.model; the spec surface is value-or-null', () => {
+  it('stock row: the hardware specs.cpu.model wins over the top-level model, which is the fallback; search reads both; the spec surface is value-or-null', () => {
     const row = normalizeStockRow(stockRow(), 0);
-    expect(row.model).toBe('Intel Xeon E5-2680 v4');
-    expect(normalizeStockRow(stockRow({ model: null }), 0).model).toBe('Xeon E5');
+    expect(row.model).toBe('Xeon E5');
+    expect(row.searchText).toContain('intel xeon e5-2680 v4');
+    expect(normalizeStockRow(stockRow({ specs: { cpu: { cores: 8 }, ram: { capacity_gb: 32 } } }), 0).model).toBe('Intel Xeon E5-2680 v4');
+    // A blank or placeholder hardware model ("N/A") is no model: the top-level one is used, trimmed.
+    expect(normalizeStockRow(stockRow({ model: 'AMD EPYC 9454P', specs: { cpu: { model: 'N/A', cores: 8 }, ram: { capacity_gb: 32 } } }), 0).model).toBe('AMD EPYC 9454P');
+    expect(normalizeStockRow(stockRow({ model: 'n/a', specs: { cpu: { model: ' ', cores: 8 }, ram: { capacity_gb: 32 } } }), 0).model).toBe(null);
+    // The same rule for an offer's cpu_model.
+    expect(normalizeOfferRow({ id: 'o', cpu_model: '   ' }, 0).model).toBe(null);
+    expect(normalizeOfferRow({ id: 'o', cpu_model: 'N/A' }, 0).model).toBe(null);
+    expect(normalizeOfferRow({ id: 'o', cpu_model: ' AMD EPYC 7443P ' }, 0).model).toBe('AMD EPYC 7443P');
+    // A blank hardware model (spaces only) is no model: the top-level one is used, trimmed.
+    expect(normalizeStockRow(stockRow({ model: '  Intel Xeon E5-2680 v4 ', specs: { cpu: { model: '   ', cores: 8 }, ram: { capacity_gb: 32 } } }), 0).model).toBe('Intel Xeon E5-2680 v4');
     expect(row.ipv4Count).toBe(1);
     expect(row.threads).toBe(null);
     expect(row.trafficUnlimited).toBe(false);

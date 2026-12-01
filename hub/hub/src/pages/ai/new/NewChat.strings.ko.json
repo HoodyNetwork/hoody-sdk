@@ -133,5 +133,8 @@
   "pick.g.yours": "내 항목",
   "pick.g.folder": "이 폴더",
   "pick.g.other": "기타",
-  "pick.manage": "에이전트 관리"
+  "pick.manage": "에이전트 관리",
+  "pick.useAgent": "에이전트 사용",
+  "pick.picked": "선택함: {{name}}",
+  "pick.already": "이 채팅에서 이미 사용 중이에요."
 }

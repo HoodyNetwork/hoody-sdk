@@ -5,8 +5,9 @@
 // shown whatever the profile now says, and after an inconclusive check a warned Start over. Change email stays off
 // while the undo window is open, and turns back on when it ends (the profile is read again then). An address that is
 // not verified yet offers its verification mail again (once: the row then says where to look, and a refusal says its
-// wait), and Change email waits for it with its reason, since the server refuses a change until then.
-import { Button, ConfirmDialog, ErrorState, IdChip, Skeleton, StatusPill, formatDate, useStrings, SettingRow } from '@kit';
+// wait), and Change email waits for it with its reason, since the server refuses a change until then. A profile that
+// could not be read says why. A value that is not set is drawn muted, never like a real name.
+import { Button, ConfirmDialog, ErrorState, IdChip, RowNote, Skeleton, StatusPill, formatDate, useStrings, SettingRow } from '@kit';
 import { useEffect, useState } from 'react';
 import { keepsChanges, onBump, type HeldRow } from '@core';
 import { cancelFromIn, emailCancelProves, emailKey, pressContext, useArmedHolds, useEmailCancel, useEmailStart, useProfile, useRename } from '../data';
@@ -66,9 +67,9 @@ export function ProfileSection({ onRename, onEmail, onSay }: ProfileSectionProps
   const cancelLock = useOpLock('emailCancel');
   const cancelHeld = cancelLock === 'pending' || cancel.pending;
   if (profile.isPending) return <Skeleton variant="rows" rows={4} />;
-  if (profile.error || !profile.data) return <ErrorState size="sm" title={t('loadFailed')} onRetry={() => void profile.refetch()} />;
+  if (profile.error || !profile.data) return <ErrorState size="sm" title={t('loadFailed')} error={profile.error ?? undefined} onRetry={() => void profile.refetch()} />;
   const me = profile.data;
-  const none = t('p.none');
+  const none = <RowNote>{t('p.none')}</RowNote>;
   const undoOpen = typeof me.undoUntil === 'string' && Date.parse(me.undoUntil) > Date.now();
   // Not verified as the profile reads it (a failed read never gets here): the verification mail can be asked again.
   const unverified = me.email !== '' && !me.emailVerified;
@@ -221,17 +222,18 @@ export function ProfileSection({ onRename, onEmail, onSay }: ProfileSectionProps
         typeof me.pendingEmail === 'string' && (
           <SettingRow
             label={t('e.title')}
+            // What Change email (still offered on the row above) does while this one waits.
+            help={t('e.waitingHelp')}
             actions={
               <Button chip={false} busy={cancel.running} onPress={() => void runCancel()}>
                 {t('e.cancel')}
               </Button>
             }
           >
-            {me.pendingUntil ? (
-              t('e.waiting', { email: me.pendingEmail, date: formatDate(me.pendingUntil) })
-            ) : (
-              <bdi>{me.pendingEmail}</bdi>
-            )}
+            <span className={m.line}>
+              <StatusPill tone="warn" icon="clock">{t('e.waitingPill')}</StatusPill>
+              <bdi>{me.pendingUntil ? t('e.waiting', { email: me.pendingEmail, date: formatDate(me.pendingUntil) }) : me.pendingEmail}</bdi>
+            </span>
           </SettingRow>
         )
       )}

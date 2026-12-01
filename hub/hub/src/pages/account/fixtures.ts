@@ -102,6 +102,15 @@ const everything: HistoryEntry[] = [
   entry(21, 'email_change_requested'),
 ].sort((a, b) => (b.at ?? '').localeCompare(a.at ?? ''));
 const hpage = (entries: HistoryEntry[]): HistoryPage => ({ entries, page: 1, pages: 1 });
+// Everything with the events that differ only at their end: two-step sign-in and the code for API key changes, each
+// turned on and turned off.
+const pairs: HistoryEntry[] = [
+  entry(0, 'token_gate_disabled'),
+  entry(1, 'token_gate_enabled'),
+  entry(2, 'otp_disabled'),
+  entry(3, 'otp_enabled'),
+  ...everything.map((e, i) => ({ ...e, id: `5ec0ffef${String(i).padStart(16, '0')}`, at: ago((i + 4) * 290 + 4) })),
+];
 
 // Computer SSH keys: the world's computers, some with a key (a fixture key, never a real one) and some without.
 const ck = (id: string, name: string, key: string | null): ComputerKey => ({ id, name, handle: `${name}.${id.slice(-4)}`, key });
@@ -270,8 +279,11 @@ export default defineFixtures({
     'updates-mail-absent': { ...base, profile: { data: { ...profile, updatesMail: undefined } } },
     // The profile still loading: both email switches are drawn and cannot be pressed yet.
     'emails-loading': { ...base, profile: { pending: true } },
+    // Two-step sign-in is off and the profile (whether the account has a password) is still loading.
+    'twofa-off-profile-loading': { ...base, twofa: { data: off }, profile: { pending: true } },
     'rename-failed': { ...base, rename: { outcome: 'failed' as const, code: 'SERVER' } },
     'history-empty': { ...base, 'history-signins': { data: hpage([]) }, 'history-all': { data: hpage([]) } },
+    'history-pairs': { ...base, 'history-all': { data: hpage(pairs) } },
     'history-error': { ...base, 'history-signins': { error: 'server' }, 'history-all': { error: 'server' } },
     // A full page (HISTORY_LIMIT, 100 rows) whose answer gave no page count: more may follow (every page answers it).
     'history-uncounted': { ...base, 'history-signins': { data: { entries: Array.from({ length: 100 }, (_, i) => entry(i, 'login')), page: 1, pages: null } } },

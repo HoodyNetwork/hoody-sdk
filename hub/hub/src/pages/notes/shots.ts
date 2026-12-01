@@ -24,7 +24,7 @@ export default [
   { name: 'no-place', state: 'noPlace' },
   { name: 'note-open', act: [{ click: 'text=Weekly plan >> nth=0' }, { waitFor: 'role=button[name=/^Open (in a new tab|outside the Hub)$/]' }], extra: ['1024-light'] },
   // The row menu leads with Open here (the row click), then the new-tab Open note.
-  { name: 'row-menu', act: [{ click: 'role=row[name=/Weekly plan/] >> role=button[name="Row actions"] >> nth=0' }, { waitFor: 'role=menuitem[name="Open here"]' }] },
+  { name: 'row-menu', act: [{ click: 'role=row[name=/Weekly plan/] >> role=button[name="Row actions"] >> nth=0' }, { waitFor: 'role=menuitem[name=/^(Open here|Show details)$/]' }] },
   // Copy link and Copy read-only link (its line says what read-only does not stop), in the open note's menu too.
   { name: 'note-open-menu', act: [{ click: 'text=Weekly plan >> nth=0' }, { waitFor: 'role=button[name=/^Open (in a new tab|outside the Hub)$/]' }, { click: 'role=button[name="More actions"] >> nth=-1' }, { waitFor: 'role=menuitem[name=/^Copy read-only link/]' }] },
   // No web address for the computer's Notes: both copy items disabled, their one reason said once.

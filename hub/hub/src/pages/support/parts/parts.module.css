@@ -58,7 +58,10 @@
 
 .older {
   display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   justify-content: center;
+  gap: var(--sp-2);
   padding-block: var(--sp-2);
 }
 
@@ -78,6 +81,9 @@
   padding: var(--sp-3);
   border: var(--bw) solid var(--hx-line);
   border-radius: var(--r-2);
+
+  /* Brought into view (the newest on open, a possible match), its author line lands below the sticky ticket header. */
+  scroll-margin-block-start: calc(var(--detail-head-h) + var(--sp-2));
 }
 
 .staff {

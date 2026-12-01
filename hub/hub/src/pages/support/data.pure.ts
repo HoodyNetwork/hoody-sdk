@@ -44,6 +44,9 @@ function useSameList<T>(list: readonly T[]): readonly T[] {
  *  here): page one, then each Load more continues with the last page's cursor. A filter change starts again from
  *  page one (a cursor is bound to its filter), and so does another account (its cursors are bound to the account that
  *  read them). A refreshed page whose next cursor moved rebuilds the pages after it from the new cursor. */
+/** How often an open list or thread reads again by itself (also in a terminal, which has no focus or visibility signal). */
+export const REREAD_MS = 60_000;
+
 export function useTickets(status: TicketStatus | null) {
   const account = useAccount();
   const shown = useCore().account;
@@ -57,7 +60,9 @@ export function useTickets(status: TicketStatus | null) {
   if (!current) setPages({ status, shown, cursors: [null], depth: 1, restarts: pages.restarts });
   const cursors = current ? pages.cursors : [null];
   const set = (c: (string | null)[], restarts = pages.restarts) => setPages({ status, shown, cursors: c, depth: c.length, restarts });
-  const qs = source.useQueries<TicketPage, ListParams>('list', cursors.map((cursor) => ({ status, cursor, limit: LIST_LIMIT })), { enabled: account });
+  // Read again every minute while the list is shown: a reply that arrives while Support is open shows in its row (the web
+  // also reads again when the window or tab is shown again, data.ts; a terminal has no such signal).
+  const qs = source.useQueries<TicketPage, ListParams>('list', cursors.map((cursor) => ({ status, cursor, limit: LIST_LIMIT })), { enabled: account, refetchInterval: REREAD_MS });
   const loaded = useSameList(qs.map((q) => q.data));
   // A restart reads page one afresh once the later pages are gone (their reads are not repeated): the cached page
   // one may still carry the refused cursor as its next one.
@@ -119,12 +124,14 @@ export function useTickets(status: TicketStatus | null) {
 
 /** One ticket's thread: the latest page (which marks it read on the server), plus each older page asked for. Each
  *  latest-page answer re-reads the list, so its unread mark and the nav count follow the read. */
-export function useThread(id: string | undefined) {
+export function useThread(id: string | undefined, o: { paused?: boolean } = {}) {
   const account = useAccount();
   const [older, setOlder] = useState<{ id: string | undefined; before: number[] }>({ id, before: [] });
   const before = older.id === id ? older.before : [];
   const params: GetParams[] = id ? [{ id, before: null }, ...before.map((b) => ({ id, before: b }))] : [];
-  const qs = source.useQueries<Thread, GetParams>('get', params, { enabled: account && !!id });
+  // An open thread reads again every minute too: a reply that arrives while it is read shows under the last message.
+  // Paused while something covers the thread (the New ticket drawer): a latest-page read marks the ticket read.
+  const qs = source.useQueries<Thread, GetParams>('get', params, { enabled: account && !!id, refetchInterval: o.paused ? false : REREAD_MS });
   const latest = qs[0];
   const tail = qs.length > 1 ? qs[qs.length - 1] : undefined;
   const pages = qs.map((q) => q.data);
@@ -135,17 +142,25 @@ export function useThread(id: string | undefined) {
   useEffect(() => {
     if (readAt) void source.invalidate(['list']);
   }, [readAt]);
-  // The latest page moved past the first older boundary (many new messages since Show older): the pages no longer
-  // meet, so start again from the latest page rather than show a gap.
-  const latestFirst = latest?.data?.messages.reduce((m, x) => Math.min(m, x.seq), Infinity) ?? Infinity;
-  const gap = before.length > 0 && latestFirst !== Infinity && latestFirst > (before[0] ?? Infinity);
+  // Page i + 1 reads the messages before `before[i]`, so it meets page i when page i starts at or before that seq. New
+  // messages move the latest page up past the first older page (a reply arrived, or one's own was sent): one read of
+  // the page just before the latest one bridges the two, so the history read with Show older stays. When that bridge
+  // does not reach either (more than a page arrived), start again from the latest page rather than show a gap.
+  const firsts = qs.map((q) => q.data?.messages.reduce((m, x) => Math.min(m, x.seq), Infinity) ?? Infinity);
+  const gapAt = before.findIndex((b, i) => firsts[i] !== undefined && firsts[i] !== Infinity && firsts[i]! > b);
+  const latestFirst = firsts[0] ?? Infinity;
   useEffect(() => {
-    if (gap) setOlder({ id, before: [] });
-  }, [gap, id]);
+    if (gapAt < 0) return;
+    if (gapAt === 0) setOlder({ id, before: [latestFirst, ...before] });
+    else setOlder({ id, before: [] });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once for each gap: the pages it names are in `before`
+  }, [gapAt, latestFirst, id]);
   return {
     ticket: latest?.data?.ticket,
     messages,
     hasOlder: (oldest ?? latest?.data)?.hasOlder ?? false,
+    /** Show older was used: the thread holds pages before its latest one. */
+    olderLoaded: before.length > 0,
     isPending: !!latest?.isPending,
     error: latest?.isError ? latest.error : null,
     /** The last Show older read failed: its band offers Try again, which reads that same page again. */
@@ -614,7 +629,7 @@ export async function readListFirst(): Promise<TicketPage | null> {
 
 /** What Check again found: a possible match (a hint, never a settlement), nothing, or a read that failed. */
 export type CheckHint =
-  | { readonly kind: 'match'; readonly at: string; readonly ticket: string; readonly checkedAt: number }
+  | { readonly kind: 'match'; readonly at: string; readonly ticket: string; /** The matching message, for a reply (its thread is on screen). */ readonly message?: string; readonly checkedAt: number }
   | { readonly kind: 'none'; readonly checkedAt: number }
   | { readonly kind: 'noDraft'; readonly checkedAt: number }
   | { readonly kind: 'failed'; readonly checkedAt: number };
@@ -628,7 +643,7 @@ export async function checkAgain(h: HeldAttempt, now: () => number = Date.now): 
     if (!thread) return { kind: 'failed', checkedAt: now() };
     if (!draft) return { kind: 'noDraft', checkedAt: now() };
     const m = possibleMatch(thread.messages, draft.body, h.startedAt);
-    return m ? { kind: 'match', at: m.createdAt, ticket: meta.ticket, checkedAt: now() } : { kind: 'none', checkedAt: now() };
+    return m ? { kind: 'match', at: m.createdAt, ticket: meta.ticket, message: m.id, checkedAt: now() } : { kind: 'none', checkedAt: now() };
   }
   const page = await readListFirst();
   if (!page) return { kind: 'failed', checkedAt: now() };

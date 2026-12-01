@@ -1,0 +1,24 @@
+ Get a computer                                                       [× Close]
+ Everything is filled in for you. Change what you like, then get it.
+ ──────────────────────────────────────────────────────────────────────────────
+   Virtual machine                 [□ off]
+   Gives the computer /dev/kvm,
+   so you can run VMs inside it.
+   Only on servers allowed to run
+   VMs: rented bare-metal
+   servers.
+
+
+   ── Access ─────────────────────────────────────────────────────────────────
+
+   SSH key                         │ _____________________________________
+   Paste a public key to connect   Optional: Hoody Terminal opens in your
+   from your own SSH client.       browser without a key.                     ▄
+                                   ▸ How do I get a key?                      █
+                                                                              █
+   Realms                          1 selected                                 █
+                                   ▌[x] █   Personal
+                                        3 computers
+                                    [ ] █   Acme client
+ ──────────────────────────────────────────────────────────────────────────────
+ ● Unsaved changes                                      [Cancel]  Get computer

@@ -1,0 +1,24 @@
+ ≡  ▐━┓ HOODY                            ◆ All realms ▾  ● atlas ▾  [A]  ^K · ?
+ Computers                            [Use with your agent]  [+ Get a computer]
+  Computers   Servers   Projects
+ ━━━━━━━━━━━───────────────────────────────────────────────────────────────────
+ ‹ Computers  Esc
+ atlas  ● Running                                         [Open terminal ⇗] [⋯]
+ SG n12 · Home base ·  Current computer
+
+  Overview   Connect   Permissions   Ports & addresses   Desktop    5 ›
+ ━━━━━━━━━━────────────────────────────────────────────────────────────────────
+
+ Who can open its        [Access of atlas: Has access rules]
+ programs                Access rules apply Permissions
+ ── Where it runs ────────────────────────────────────────────────────────────
+ Server      SG n12 ⧉ copy
+ Kind        A whole machine of your own
+ Location    ┌─ What no realm means ────────────────┐                         ▄
+ Datacenter  │ atlas is in no realm, so it is       │                         ▀
+ Paid until  │ listed only when All realms is       │
+ Project     │ chosen. A key limited to a realm     │
+ Colour      │ can't see or manage it.              │
+             └──────────────────────────────────────┘
+ Realms      [What no realm means] Not in a realm · Add to a realm
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

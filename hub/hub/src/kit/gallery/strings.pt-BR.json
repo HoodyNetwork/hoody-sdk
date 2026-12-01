@@ -172,6 +172,12 @@
   "f.nameDesc": "Letras minúsculas, dígitos e hífens.",
   "f.size": "Tamanho do disco",
   "f.unit": "GB",
+  "f.amount": "Valor",
+  "f.amountCode": "USD",
+  "f.amountDesc": "De $5.00 a $2,000.00.",
+  "f.amountError": "Informe um valor de $5.00 a $2,000.00.",
+  "f.amountPicks": "Valores rápidos",
+  "f.amountNeeded": "Necessário · {{amount}}",
   "f.region": "Região",
   "f.image": "Imagem",
   "f.imagePh": "Buscar imagens",
@@ -239,5 +245,11 @@
   "outcome.notSentBody": "Você está sem conexão. Este navegador não enviou nada.",
   "outcome.signedOutTitle": "Sua sessão no OpenRouter terminou",
   "outcome.signedOutBody": "Nada mudou. Entre de novo para concluir.",
-  "outcome.signIn": "Entrar de novo"
+  "outcome.signIn": "Entrar de novo",
+  "readout.label": "Saldo",
+  "readout.name": "Saldo da carteira",
+  "readout.low": "Baixo · Próxima renovação $12.00 em 9 de dez",
+  "readout.pending": "Recarga pendente",
+  "readout.reading": "Lendo o saldo…",
+  "readout.failed": "Saldo indisponível"
 }

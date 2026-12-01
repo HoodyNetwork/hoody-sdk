@@ -36,6 +36,9 @@
 //     that does not hold together (an invite reason with the gate off), is unknown too. The page decides what an
 //     unknown state shows (it must not strand the account behind an invite wall). A context that moved on fails it
 //     as stale. Home shows it when the list has no computer.
+//   - useSetupState({ awayPoll: true }) (Home only) reads again by itself where the page cannot hear a return to it
+//     (a terminal): every setupAwayPoll.ms while the state is one that ends away from the page (SETUP_AWAY), slower as the wait goes on,
+//     and not after a failed read. A web page reads again on its window focus and never polls.
 //   - A token session never reads it (can('account') is false): it is refused unsent; useSetupState stays idle.
 //   - The setup sends (redeem an invite code, set the computer up again) are made only by pages, through locked
 //     changes with setupLocks (redeemRoute, retrySetupRoute), so an unknown answer holds every page. The server allows
@@ -48,6 +51,7 @@ import { alive, capture, onBump, snapshot, type Ctx } from './ctx';
 import { keepsChanges } from './changes';
 import { prefix, useCore } from './query';
 import { containersRoute } from './computer';
+import { hostEnv } from './host-env';
 import { pageOf } from './power';
 import { defineRoute } from './routes';
 import { can } from './token';
@@ -70,6 +74,9 @@ export interface SetupState {
   readonly freeSetup?: boolean;
   /** empty in a realm only: the account has a computer in any realm (true/false), or null (unknown). */
   readonly accountComputers?: boolean | null;
+  /** empty only: true when the answer says the account already owns its free server (claim reason already_claimed),
+   *  in every view; absent otherwise (reason none is no claim). */
+  readonly claimed?: boolean;
   /** reinstalled only: the server list shows a server or slice a new computer can be made on (true/false), or null (unknown). */
   readonly room?: SetupRoom | null;
   /** review only: the review was declined. */
@@ -257,18 +264,22 @@ export async function readSetupState(ctx: Ctx = capture()): Promise<SetupState> 
   // server). 'none' with no hold stays the plain empty state below.
   if (reason === 'none' && hold.present) return { kind: 'held', claim: true };
   if (reason !== 'already_claimed' && reason !== 'none') throw { kind: 'unavailable', status: 0, code: 'UNAVAILABLE' } as HubError;
-  if (ctx.realm === 'all') return { kind: 'empty', freeSetup: reason === 'none' };
+  // The account owns its free server: said only when so (an answer without it is no claim).
+  const claimed = reason === 'already_claimed' ? { claimed: true } : {};
+  if (ctx.realm === 'all') return { kind: 'empty', freeSetup: reason === 'none', ...claimed };
   const accountComputers = await api(accountContainersRoute, { query: { page: 1, limit: 1 }, ctx }).then((r) => {
     const { rows, complete } = pageOf(r);
     return rows.length > 0 ? true : complete ? false : null;
   }).catch((e: unknown) => { if (stopped(e)) throw e; return null; });
   // A failed account-wide read is only unknown (null) while the context lives: a context that moved on rejects.
   if (!alive(ctx)) throw { kind: 'stale', stale: true } as HubError;
-  return { kind: 'empty', freeSetup: false, accountComputers };
+  return { kind: 'empty', freeSetup: false, accountComputers, ...claimed };
 }
 
-/** The setup state for the page's account and realm; idle (never read) in a token session or when disabled. */
-export function useSetupState(o: { enabled?: boolean } = {}): UseQueryResult<SetupState, HubError> {
+/** The setup state for the page's account and realm; idle (never read) in a token session or when disabled.
+ *  `awayPoll`: this page reads the away-ending states again by itself where no return to it can be heard (Home only:
+ *  the page that follows a setup through; another page keeps the state it read until a return or a press). */
+export function useSetupState(o: { enabled?: boolean; awayPoll?: boolean } = {}): UseQueryResult<SetupState, HubError> {
   const s = useCore();
   const allowed = can('account');
   return useQuery<SetupState, HubError>({
@@ -280,10 +291,34 @@ export function useSetupState(o: { enabled?: boolean } = {}): UseQueryResult<Set
     // the free server owned. No polling.
     // The free-server check is done in another tab: back on the Hub, the state is read again (a pass, a review).
     refetchOnWindowFocus: (q) => (q.state.data?.kind === 'waiting' || REFOCUS_CHECK.includes(q.state.data?.kind as SetupKind) ? 'always' : false),
+    // Where no return to the page can be seen (a terminal has no window focus to hear), the states that end by
+    // themselves or in a browser are read again on a slow timer instead, so the page moves on without a restart.
+    // It slows down as the wait goes on and stops after a failed read (the panel then offers Check again; a read that
+    // answers starts it again). It ends with the page: no observer, no timer.
+    refetchInterval: (q) => (o.awayPoll === true ? setupAwayPollMs(q.state.data?.kind, hostEnv().browserPage === true, { reads: q.state.dataUpdateCount, failed: q.state.status === 'error' }) : false),
   });
 }
 
 const REFOCUS_CHECK: readonly SetupKind[] = ['checkRequired', 'checkPhone'];
+
+/** How often a setup state that ends away from the page is read again where the page hears no return to it (a
+ *  terminal): every `ms` for the first `fast` reads (about 10 minutes), then every `slowMs` up to `slow` reads (about
+ *  an hour), then every `idleMs` up to `max` reads (about a day), then no more. Tests shorten it. */
+export const setupAwayPoll = { ms: 20_000, fast: 30, slowMs: 120_000, slow: 55, idleMs: 600_000, max: 190 };
+/** The states that end away from the page: on the list (a free server comes by itself), the free-server check (done in
+ *  a browser), its review and its wait (their result comes by itself), and a passed check (the server follows). */
+export const SETUP_AWAY: readonly SetupKind[] = ['waiting', 'checkRequired', 'checkPhone', 'checkPassed', 'checkReview', 'checkWaiting'];
+/**
+ * The read-again interval for a setup state (pure): none on a web page (a return to it reads again), none for a state
+ * that only a press here can end, none after a read that failed (reading on at full rate would only repeat the
+ * failure; the panel offers Check again), and slower the longer the state has been read (`reads`: the answers this
+ * page has had), ending after `setupAwayPoll.max`.
+ */
+export function setupAwayPollMs(kind: SetupKind | undefined, browserPage: boolean, o: { reads?: number; failed?: boolean } = {}): number | false {
+  if (browserPage || !kind || !SETUP_AWAY.includes(kind) || o.failed) return false;
+  const reads = o.reads ?? 0;
+  return reads < setupAwayPoll.fast ? setupAwayPoll.ms : reads < setupAwayPoll.slow ? setupAwayPoll.slowMs : reads < setupAwayPoll.max ? setupAwayPoll.idleMs : false;
+}
 
 const RETRY_MS = 60000;
 // The server's minute is per account: each account's own minute (keyed strictly by the account that pressed;

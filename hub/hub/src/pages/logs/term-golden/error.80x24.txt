@@ -1,10 +1,11 @@
  ≡  ▐━┓ HOODY                 ◆ Personal ▾  Computers not loaded ▾  [A]  ^K · ?
- Logs                                                     ▸ Use with your agent
+ Logs                                                     [Use with your agent]
  Only part of these logs could be read.
- ▸ Everything    Visits    Bots    Changes    Scripts    Programs   [More ▾]
+ │ Everything ▾                                                        [More ▾]
  │ The computer list could not be read ▾ Result ▾  When: 1 hour
  │ / Search                                          [□ off] Live [Refresh] [⋯]
- ! Some of these logs could not be read.                            [Try again]
+ ! Some of these logs could not be read. The rows below are only    [Try again]
+   the changes made to this computer.
    Time     Result   From    What happened
  ▌ 08:35:00          Changes Computer started
    06:25:00          Changes Computer renamed
@@ -13,7 +14,6 @@
    ── Tuesday, November 10 ──
    23:55:00          Changes Computer stopped
    21:45:00          Changes Program started
-
 
 
 

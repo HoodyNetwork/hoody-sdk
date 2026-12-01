@@ -1,4 +1,4 @@
 {
-  "term.note.reason": "Uma nota é uma página do programa Notas exibida em um quadro do navegador que o terminal não consegue renderizar.",
-  "term.note.what": "Página de notas"
+  "term.note.reason": "Uma nota é uma página do programa Notas, que o terminal não consegue mostrar. O botão acima abre a própria nota.",
+  "term.note.what": "Lista de notas"
 }

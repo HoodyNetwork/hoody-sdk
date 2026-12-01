@@ -1,33 +1,33 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Programs                            ▸ Use with your agent  [+ New program]   + Launch an app
+ Home                  │  Programs                            [Use with your agent]  [+ New program]   + Launch an app
  Computers             │  19 programs on atlas · 11 running · 4 need a look
  Files                 │  ‹ Programs  Esc
  Bots                  │  docs-preview  ● Stopped                                                         [▷ Start] [⋯]
  Board                 │
  Demo                  │  │ ✗ This didn't go through
- Vault                 │  │   docs-preview was stopped but did not start again. Its log may say why.
+ Vault                 │  │   docs-preview could not start. Its log usually says why.
                        │  │   [Hide this note]
 On atlas ▾             │
-▌Programs              │  ┌───────────────────────────────────────────────────────────────────────────────────────────┐
- Schedules             │  │ At a glance                                                                               │
- Scripts               │  │ Kind       Your program                                                                   │
- Logs                  │  │ State      Stopped                                                                        │
- Tunnels               │  │ Restarts   Stays stopped when it ends                                                     │
- Notes                 │  │ Startup    [□ off] Start with the computer                                                │
- AI                    │  │ Last stop  Stopped yesterday · exit 0                                                     │
- VMs                   │  └───────────────────────────────────────────────────────────────────────────────────────────┘
-                       │
-Account                │  ┌───────────────────────────────────────────────────────────────────────────────────────────┐
- Plans & Billing       │  │ Sandbox                                                                     [Add sandbox] │
- Referrals             │  │ Limits what this program can reach: files, network and resources.                         │
- Keys and tokens       │  │ Saved policy          None                                                                │
- API                   │  │ Used at next start    Nothing                                                             │
- Notifications      26 │  │ Inbound firewall now  Rules of an earlier run stay until that run stops                   │
- Account               │  │ Running program       Not reported. The computer does not say whether the running program │
-                       │  │                       is the sandboxed one: a policy applies when the program starts.     │
- + Rent servers        │  │                                                                                           │
- Guide                 │  │ ▸ Technical details                                                                       │
- Support               │  └───────────────────────────────────────────────────────────────────────────────────────────┘
+▌Programs              │  ── At a glance ──────────────────────────────────────────────────────────────────────────────
+ Schedules             │  Kind       Your program
+ Scripts               │  State      Stopped
+ Logs                  │  Restarts   Stays stopped when it ends
+ Tunnels               │  Startup    [□ off] Start with the computer
+ Notes                 │  Last stop  Stopped yesterday · exit 0
+ AI                    │
+ VMs                   │
+                       │  ── Sandbox ────────────────────────────────────────────────────────────────── [Add sandbox] ─
+Account                │  Limits what this program can reach: files, network and resources.
+ Plans & Billing       │  Saved policy          None
+ Referrals             │  Used at next start    Nothing
+ Keys and tokens       │  Inbound firewall now  Rules of an earlier run stay until that run stops
+ API                   │  Running program       Not reported. The computer does not say whether the running program is
+ Notifications      26 │                        the sandboxed one: a policy applies when the program starts.
+ Account               │
+                       │  ▸ Technical details
+ + Rent servers        │
+ Guide                 │
+ Support               │
                        │
                        │
                        │

@@ -1,33 +1,34 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Logs                                                                    ▸ Use with your agent
+ Home                  │  Logs                                                                    [Use with your agent]
  Computers             │  Program output
  Files                 │
- Bots                  │    Everything    Visits    Bots    Changes    Scripts  ▸ Programs   [More ▾]                 █
+ Bots                  │  ( ) Everything  ( ) Visits  ( ) Bots  ( ) Changes  ( ) Scripts  (•) Programs [More ▾]       █
  Board                 │  │ ● SG atlas · █ Personal ▾ │ / Search                                         [Refresh] [⋯]█
  Demo                  │  [Clear all]                                                                                 █
- Vault                 │  │  web  ▾ ‹ Normal output ›  Errors   [↻ Refresh] [✦ Explain]                               █
-                       │  The Hub adds no times to program output; a program may print its own. Output is not kept    █
-On atlas ▾             │  forever: this is what the program wrote most recently.                                      █
- Programs              │  Recent output as of Nov 11, 09:00 AM. Refresh to read it again.                             █
- Schedules             │  ┌──────────────────────────────────────────────────────────────────────────────────────────┐█
- Scripts               │  │ [08:30:00] GET /health 200 3ms                                                           │█
-▌Logs                  │  │ [08:30:30] GET /health 200 4ms                                                           │█
- Tunnels               │  │ [08:31:00] GET /health 200 5ms                                                           │█
- Notes                 │  │ [08:31:30] GET /health 200 6ms                                                           │█
- AI                    │  │ [08:32:00] GET /health 200 7ms                                                           │█
- VMs                   │  │ [08:32:30] GET /health 200 3ms                                                           │█
-                       │  │ [08:33:00] GET /health 200 4ms                                                           │█
-Account                │  │ [08:33:30] GET /health 200 5ms                                                           │█
- Plans & Billing       │  │ [08:34:00] GET /health 200 6ms                                                           │█
- Referrals             │  │ [08:34:30] GET /health 200 7ms                                                           │▀
- Keys and tokens       │  │ [08:35:00] GET /health 200 3ms                                                           │
- API                   │  │ [08:35:30] GET /health 200 4ms                                                           │
- Notifications      26 │  │ [08:36:00] GET /health 200 5ms                                                           │
- Account               │  │ [08:36:30] GET /health 200 6ms                                                           │
-                       │  │ [08:37:00] GET /health 200 7ms                                                           │
- + Rent servers        │  │ [08:37:30] GET /health 200 3ms                                                           │
- Guide                 │  │ [08:38:00] GET /health 200 4ms                                                           │
- Support               │  │ [08:38:30] GET /health 200 5ms                                                           │
+ Vault                 │                                                                                              █
+                       │  │  web  ▾ (•) Normal output  ( ) Errors [↻ Refresh] [✦ Explain]                             █
+On atlas ▾             │  The Hub adds no times to program output; a program may print its own. Output is not kept    █
+ Programs              │  forever: this is what the program wrote most recently.                                      █
+ Schedules             │  Recent output as of Nov 11, 09:00 AM. Refresh to read it again.                             █
+ Scripts               │  ┌──────────────────────────────────────────────────────────────────────────────────────────┐█
+▌Logs                  │  │ [08:30:00] GET /health 200 3ms                                                           │█
+ Tunnels               │  │ [08:30:30] GET /health 200 4ms                                                           │█
+ Notes                 │  │ [08:31:00] GET /health 200 5ms                                                           │█
+ AI                    │  │ [08:31:30] GET /health 200 6ms                                                           │█
+ VMs                   │  │ [08:32:00] GET /health 200 7ms                                                           │█
+                       │  │ [08:32:30] GET /health 200 3ms                                                           │█
+Account                │  │ [08:33:00] GET /health 200 4ms                                                           │█
+ Plans & Billing       │  │ [08:33:30] GET /health 200 5ms                                                           │█
+ Referrals             │  │ [08:34:00] GET /health 200 6ms                                                           │▀
+ Keys and tokens       │  │ [08:34:30] GET /health 200 7ms                                                           │
+ API                   │  │ [08:35:00] GET /health 200 3ms                                                           │
+ Notifications      26 │  │ [08:35:30] GET /health 200 4ms                                                           │
+ Account               │  │ [08:36:00] GET /health 200 5ms                                                           │
+                       │  │ [08:36:30] GET /health 200 6ms                                                           │
+ + Rent servers        │  │ [08:37:00] GET /health 200 7ms                                                           │
+ Guide                 │  │ [08:37:30] GET /health 200 3ms                                                           │
+ Support               │  │ [08:38:00] GET /health 200 4ms                                                           │
+                       │  │ [08:38:30] GET /health 200 5ms                                                           │
                        │  │ [08:39:00] GET /health 200 6ms                                                           │
                        │  │ [08:39:30] GET /health 200 7ms                                                           │
                        │  │ [08:40:00] GET /health 200 3ms                                                           │
@@ -36,5 +37,4 @@ Account                │  │ [08:33:30] GET /health 200 5ms                  
                        │  │ [08:41:30] GET /health 200 6ms                                                           │
                        │  │ [08:42:00] GET /health 200 7ms                                                           │
                        │  │ [08:42:30] GET /health 200 3ms                                                           │
-                       │  │ [08:43:00] GET /health 200 4ms                                                           │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

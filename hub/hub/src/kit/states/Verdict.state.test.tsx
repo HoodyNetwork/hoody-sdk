@@ -74,3 +74,22 @@ describe('Verdict tone="state"', () => {
     expect(frame).toMatch(/color:\s*var\(--cut-edge,\s*var\(--hx-panel-line\)\)/);
   });
 });
+
+describe('Verdict framed={false}', () => {
+  it('is still the one group named by its label, drawn without its own frame, fill or padding', () => {
+    render(<Verdict label="You get" framed={false}>A new computer.</Verdict>);
+    const g = screen.getByRole('group', { name: 'You get' });
+    expect(g.className).toMatch(/tone_calm/);
+    expect(g.className).toMatch(/unframed/);
+    const css = readFileSync(join(here, 'Verdict.module.css'), 'utf8');
+    const unframed = /\.tone_calm\.unframed\s*\{([^}]*)\}/.exec(css)?.[1] ?? '';
+    expect(unframed).toMatch(/border:\s*0/);
+    expect(unframed).toMatch(/background:\s*none/);
+    expect(unframed).toMatch(/padding:\s*0/);
+  });
+
+  it('framed by default', () => {
+    render(<Verdict label="Framed">Text.</Verdict>);
+    expect(screen.getByRole('group', { name: 'Framed' }).className).not.toMatch(/unframed/);
+  });
+});

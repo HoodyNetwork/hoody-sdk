@@ -263,7 +263,7 @@ function HashAnchor({ hash, href }: { hash: string; href: string }): null {
   // The person acting ends the wait: a key nothing focused took, or focus moving (prims only).
   const stopRef = useRef<((moved?: unknown) => void) | null>(null);
   useKeys(() => { stopRef.current?.(); return false; });
-  useFocusedNode((node, how) => { if (how === 'asked') stopRef.current?.(node); });
+  useFocusedNode((node, how, _reasks, _rect, again) => { if (how === 'asked' && !again) stopRef.current?.(node); });
   useEffect(() => {
     if (!hash) return;
     let stop: (() => void) | null = null;

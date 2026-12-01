@@ -1,13 +1,13 @@
  ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
- Logs                                  ▸ Use with your agent  [See what failed]
+ Logs                                                     [Use with your agent]
  Only part of these logs could be read.
- ▸ Everything    Visits    Bots    Changes    Scripts    Programs   [More ▾]
+ │ Everything ▾                                                        [More ▾]
  │ ● SG atlas · █ Personal ▾ Result ▾  When: 1 hour │ / Search
                                                      [□ off] Live [Refresh] [⋯]
- ! Problems jumped around Nov 11, 08:46 AM (41 in a short  [Around this moment]
-   span).
- ! This computer has read its logs a lot recently. Try again in a   [Try again]
-   while.
+ ! Problems jumped around Nov 11, 08:46 AM (41 in a short span).
+ ! This computer has read its logs a lot recently. Try again in 10  [Try again]
+   minutes. The rows below are only the changes made to this
+   computer.
    Time     Result   From    What happened
  ▌ 08:35:00          Changes Computer started
    06:25:00          Changes Computer renamed

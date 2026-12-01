@@ -1,40 +1,40 @@
- ▐━┓ HOODY┃ Support chat                                                                                          Esc ×
- Home     ┃ Telegram
- Computers┃ ───────────────────────────────────────────────────────────────────────────────────────────────────────────
- Files    ┃ │▌Setup                 ┌─────────────────────────────────────────────────────────────────────────────────┐
-▌Bots     ┃ │ People                │ GET IT WORKING                                                      3 OF 6 DONE │
- Board    ┃ │ Chats                 │ It can't connect: a webhook takes its messages.                                 │
- Demo     ┃ │ Settings              │ Next: Remove the webhook                                                        │
- Vault    ┃                         │ ╳╳╳╳╳╳╳╳╳╳╳╳╳ ───────────── ━━━━━━━━━━━━ ╍╍╍╍╍╍╍╍╍╍╍╍ ━━━━━━━━━━━━ ━━━━━━━━━━━━ │
-          ┃                         └─────────────────────────────────────────────────────────────────────────────────┘
-On atlas ▾┃
- Programs ┃                          ✗  ┌─────────────────────────────────────────────────────────────────────────────┐
- Schedules┃                             │ Remove the webhook                                                          │
- Scripts  ┃                             │ Telegram sends this bot's messages to a webhook, so this app                │
- Logs     ┃                             │ can't read them.                                                            │
- Tunnels  ┃                             │ ─────────────────────────────────────────────────────────────────────────── │
- Notes    ┃                             │ The old address stops getting the bot's messages.       Remove the webhook  │
- AI       ┃                             └─────────────────────────────────────────────────────────────────────────────┘
- VMs      ┃                          2  Connect the app
-          ┃                          ✓  Become its owner                                                            Ana
-Account   ┃                          !  Let it read groups                                                     Optional
- Plans & B┃                          ✓  Add it to a group                                              Optional 1 group
- Referrals┃                          ✓  Choose a home chat                                        Optional Support chat
- Keys and ┃
- API      ┃                         ┌─────────────────────────────────────────────────────────────────────────────────┐
- Notificat┃                         │                                                                                 │
- Account  ┃                         │ Bot token                       [Replace…]                                      │
-          ┃                         │ Replace it when you make a new                                                  │
- + Rent se┃                         │ one in the app.                                                                 │
- Guide    ┃                         │                                                                                 │
- Support  ┃                         └─────────────────────────────────────────────────────────────────────────────────┘
-          ┃
-          ┃
-          ┃
-          ┃
-          ┃
-          ┃
-          ┃
-          ┃
-          ┃
- Tab move ┃
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │ Support chat                                                                         [× Close]
+ Computers             │ Telegram
+ Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
+▌Bots                  │
+ Board                 │ │▌Setup                 ┌────────────────────────────────────────────────────────────────────┐
+ Demo                  │ │ People                │ GET IT WORKING                                         3 OF 6 DONE │
+ Vault                 │ │ Chats                 │ It can't connect: a webhook takes its messages.                    │
+                       │ │ Settings              │ Next: Remove the webhook                                           │
+On atlas ▾             │                         │ ╳╳╳╳╳╳╳╳╳╳╳ ────────── ━━━━━━━━━━ ╍╍╍╍╍╍╍╍╍╍ ━━━━━━━━━━ ━━━━━━━━━━ │
+ Programs              │                         └────────────────────────────────────────────────────────────────────┘
+ Schedules             │
+ Scripts               │                         ┌────────────────────────────────────────────────────────────────────┐
+ Logs                  │                         │ Remove the webhook                                                 │
+ Tunnels               │                         │ Telegram sends this bot's messages to a webhook, so this app       │
+ Notes                 │                         │ can't read them.                                                   │
+ AI                    │                         │ ────────────────────────────────────────────────────────────────── │
+ VMs                   │                         │ The old address stops getting the bot's messages.                  │
+                       │                         │  Remove the webhook                                                │
+Account                │                         └────────────────────────────────────────────────────────────────────┘
+ Plans & Billing       │                          2  Connect the app
+ Referrals             │                          ✓  Become its owner                                               Ana
+ Keys and tokens       │                          !  Let it read groups                                        Optional
+ API                   │                          ✓  Add it to a group                                 Optional 1 group
+ Notifications      26 │                          ✓  Choose a home chat                           Optional Support chat
+ Account               │
+                       │                         ──────────────────────────────────────────────────────────────────────
+ + Rent servers        │
+ Guide                 │                         Bot token                       [Replace…]
+ Support               │                         Replace it when you make a new
+                       │                         one in the app.
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

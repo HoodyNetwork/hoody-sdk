@@ -3,20 +3,20 @@
  Computers             │  web-1  ● Running                                                              Shut down   [⋯]
  Files                 │  A VM inside atlas.
  Bots                  │
- Board                 │   Overview  Screen  Ports  Storage ▸Snapshots  Settings  Logs
- Demo                  │  ─────────────────────────────────────────────────────────────────────────────────────────────
- Vault                 │  ┌───────────────────────────────────────────────────────────────────────────────────────────┐
-                       │  │ Snapshots                                                               [Take a snapshot] │
-On atlas ▾             │  │ A snapshot keeps the VM's disk as it is now, so you can go back to it.                    │
- Programs              │  │  Label                Taken                  Disk size  Restore                           │
- Schedules             │  │› v1                   Oct 15, 2025, 3:46 AM      20 GB  ● Possible             [Restore] ⋯│
- Scripts               │  └───────────────────────────────────────────────────────────────────────────────────────────┘
- Logs                  │  ┌───────────────────────────────────────────────────────────────────────────────────────────┐
- Tunnels               │  │ Move this VM                                                                              │
- Notes                 │  │ To move a VM to another computer, export a snapshot with the CLI.                         │
- AI                    │  │                                                                                   ⧉ copy  │
-▌VMs                   │  │  $ hoody vm snapshots export create web-1 v1                                              │
-                       │  └───────────────────────────────────────────────────────────────────────────────────────────┘
+ Board                 │   Overview   Screen   Ports   Storage   Snapshots   Settings   Logs
+ Demo                  │  ──────────────────────────────────────━━━━━━━━━━━────────────────────────────────────────────
+ Vault                 │  ── Snapshots ──────────────────────────────────────────────────────────── [Take a snapshot] ─
+                       │  A snapshot keeps the VM's disk as it is now, so you can go back to it.
+On atlas ▾             │    Label                  Taken                  Disk size  Restore
+ Programs              │    v1                     Oct 15, 2025, 3:46 AM      20 GB  ● Possible             [Restore] ⋯
+ Schedules             │
+ Scripts               │  ── Move this VM ─────────────────────────────────────────────────────────────────────────────
+ Logs                  │  To move a VM to another computer, export a snapshot with the CLI.
+ Tunnels               │                                                                                        ⧉ copy
+ Notes                 │   $ hoody vm snapshots export create web-1 v1
+ AI                    │
+▌VMs                   │
+                       │
 Account                │
  Plans & Billing       │
  Referrals             │

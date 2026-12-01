@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  Plans & Billing                               ◷ Balance $42.50  Top-up pending   + Add funds
+ Computers             │  Upgrade a server, rent a whole machine, and see what you pay.
+ Files                 │
+ Bots                  │   Plans   Bare metal   Wallet & usage
+ Board                 │  ━━━━━━━──────────────────────────────────────────────────────────────────────────────────────
+ Demo                  │  │ ◷ A $20.00 top-up may have gone through.
+ Vault                 │  │   We couldn't confirm the payment page. Check again before you add funds again.
+                       │  │   [↻ Check again]  [Send the same request again]  [Stop tracking]
+On atlas ▾             │
+ Programs              │  (•) Buy a new server  ( ) Upgrade a server 1                                                █
+ Schedules             │                                                                                              █
+ Scripts               │  ┌───────────────────────────────────────────┐  ┌───────────────────────────────────────────┐█
+ Logs                  │  │ Free                          ✓ Your plan │  │ Small                 ✓ 1 of your servers │█
+ Tunnels               │  │ $0 / month                                │  │ $12 / month                               │█
+ Notes                 │  │ Your free server: ash-3                   │  │ Paid monthly from your wallet             │
+ AI                    │  │ Free server details                       │  │ [Choose Small]                            │
+ VMs                   │  │ ✓ You keep it when you buy more.          │  │ Computers                               3 │
+                       │  │ Computers                               3 │  │ vCPU cores                              2 │
+Account                │  │ Hardware                  Shared hardware │  │ Memory                               4 GB │
+▌Plans & Billing       │  │ Free AI                        Free 1×    │  │ Disk                                60 GB │
+ Referrals             │  │                                █░░░░░░░░░ │  │ Hardware                  Shared hardware │
+ Keys and tokens       │  │ Locations                                 │  │ Free AI                        Plus 4×    │
+ API                   │  │ No choice of location                     │  │                                ██░░░░░░░░ │
+ Notifications      26 │  │ Next: Small. When you need more than 3    │  │ Locations                                 │
+ Account               │  │ computers.                                │  │ DE Frankfurt, Germany                     │
+                       │  │                                           │  │ FI Helsinki, Finland  SG Singapore        │
+ + Rent servers        │  │                                           │  │ Next: Medium. When 4 GB of memory or 3    │
+ Guide                 │  │                                           │  │ computers get tight.                      │
+ Support               │  └───────────────────────────────────────────┘  └───────────────────────────────────────────┘
+                       │
+                       │  ┌───────────────────────────────────────────┐  ┌───────────────────────────────────────────┐
+                       │  │ Medium                                    │  │ Large                                     │
+                       │  │ $29 / month                               │  │ $59 / month                               │
+                       │  │ Paid monthly from your wallet             │  │ Paid monthly from your wallet             │
+                       │  │ [Choose Medium]                           │  │ [Choose Large]                            │
+                       │  │ Computers                               8 │  │ Computers                              16 │
+                       │  │ vCPU cores                              4 │  │ vCPU cores                              8 │
+                       │  │ Memory                               8 GB │  │ Memory                              16 GB │
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -47,6 +47,34 @@ export async function drawTest(node: ReactNode, size: { width: number; height: n
 }
 
 /**
+ * A layout is a function of what it is given, never of how it got there: draws `changed`, settles, runs `change`,
+ * settles again; then draws `fresh` (the same input mounted directly) and settles. Returns both frames (or the part
+ * `pick` takes of each) for the test to compare, and destroys both renderers. A change that leaves a box laid out as no
+ * fresh mount would (a fold kept from a narrower row, a width kept from rows that are gone) shows as a difference.
+ */
+export async function changedAndFresh(o: {
+  size: { width: number; height: number };
+  changed: ReactNode;
+  change: (t: TestTerm) => void | Promise<void>;
+  fresh: ReactNode;
+  pick?: (frame: string) => string;
+}): Promise<{ changed: string; fresh: string }> {
+  const pick = o.pick ?? ((f: string) => f);
+  const a = await drawTest(o.changed, o.size);
+  let changed: string;
+  try {
+    await a.settle();
+    await o.change(a);
+    await a.settle();
+    changed = pick(await a.settle());
+  } finally { a.renderer.destroy(); }
+  const b = await drawTest(o.fresh, o.size);
+  let fresh: string;
+  try { fresh = pick(await b.settle()); } finally { b.renderer.destroy(); }
+  return { changed, fresh };
+}
+
+/**
  * What a test renderer was asked to copy (OSC 52), newest last: wraps the renderer's own method, so nothing outside a
  * test ever keeps copied text. Call before the copy happens.
  */
@@ -56,4 +84,23 @@ export function copiesOf(renderer: unknown): string[] {
   const real = r.copyToClipboardOSC52.bind(r);
   r.copyToClipboardOSC52 = (text: string) => { sent.push(text); return real(text); };
   return sent;
+}
+
+/** The open tab of every tab strip in a drawn frame, top to bottom: the words standing over each heavy run (━) of a
+ *  strip's rule (two cells or more: the shell's mark has one). A test helper: it reads the frame as a person does. */
+export function openTabs(frame: string): string[] {
+  const lines = frame.split('\n');
+  const out: string[] = [];
+  for (let i = 1; i < lines.length; i++) {
+    for (const m of lines[i]!.matchAll(/━{2,}/g)) {
+      const over = (lines[i - 1] ?? '').slice(m.index, m.index + m[0].length);
+      if (!/[━─]/.test(over) && over.trim() !== '') out.push(over.trim());
+    }
+  }
+  return out;
+}
+
+/** The label of the open tab of the first tab strip in a drawn frame; null when no strip shows an open tab. */
+export function openTab(frame: string): string | null {
+  return openTabs(frame)[0] ?? null;
 }

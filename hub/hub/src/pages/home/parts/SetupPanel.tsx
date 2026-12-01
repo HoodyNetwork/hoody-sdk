@@ -13,7 +13,7 @@
 // panel shows the code the check page shows and opens the tab again on a press; a try that did not go through, a
 // wait, an expired check and a check that cannot start now each have one line, with the one press that helps. A pass,
 // a review and a refusal are read from the setup state. Where no check can be started here (a terminal, a framed page)
-// the press is replaced by a line that says where to do it.
+// the press is replaced by a line that says where to do it; in a terminal that line is a hand-off with the web Hub's address.
 // Retry and redeem are sends whose outcome can be unknown: a pending answer says "may have gone
 // through" and is never resent blind; its band (HeldSetup) is the page's, shown here and in every other view.
 import { Band, Button, LinkButton, Meter, OutcomeBanner, Row, SecretInput, Stack, StatusPill, TextButton, Widget, WidgetActions, WorldArt, followPageLink, formatDateTime, formatTime, useGo, usePageLink, useStrings, Why } from '@kit';
@@ -24,6 +24,7 @@ import { useRedeemInvite, useRetrySetup, type SetupKind } from '../data';
 import { links as billing } from '../../billing/links';
 import { links as computers } from '../../computers/links';
 import { links as guide } from '../../guide/links';
+import { CheckElsewhere } from './CheckElsewhere';
 import { links as market } from '../../market/links';
 import { links as support } from '../../support/links';
 import { pageFaq } from '../faq';
@@ -48,12 +49,16 @@ interface Props {
   /** Seconds in setup when the page loaded. */
   ageSec: number;
   polls: number;
+  /** A computer on its way: when its claim was seen (ms since the epoch). "Checking for N min" counts from it. */
+  since?: number;
+  /** The page stopped checking by itself (a read failed, or the checks' time is over): Check again is offered. */
+  stopped?: boolean;
   onReread: () => Promise<boolean>;
   /** An action succeeded: bounded polling starts again. */
   onRestart: () => void;
 }
 
-export function SetupPanel({ kind: shownKind, room = null, releaseAt, deniedReason, refusedMessage, unknown = false, unknownError, ageSec, polls, onReread, onRestart }: Props) {
+export function SetupPanel({ kind: shownKind, room = null, releaseAt, deniedReason, refusedMessage, unknown = false, unknownError, ageSec, polls, since, stopped = false, onReread, onRestart }: Props) {
   const t = useStrings(strings);
   const go = useGo();
   const check = useClaimCheck();
@@ -82,6 +87,12 @@ export function SetupPanel({ kind: shownKind, room = null, releaseAt, deniedReas
     onRestart();
   }, [onReread, onRestart]);
   const reread = useCallback(() => void onReread(), [onReread]);
+  // Check again after the page stopped checking: busy while its read is out, so the press shows it checked.
+  const [checking, setChecking] = useState(false);
+  const checkNow = useCallback(() => {
+    setChecking(true);
+    void onReread().finally(() => { setChecking(false); });
+  }, [onReread]);
   const retry = useRetrySetup(afterAction, reread);
   const redeem = useRedeemInvite(afterAction);
   const [code, setCode] = useState('');
@@ -102,7 +113,9 @@ export function SetupPanel({ kind: shownKind, room = null, releaseAt, deniedReas
   const QUIET = ['COOLDOWN', 'BUSY', 'READ_BACK_FIRST', 'HELD_BY_OTHER', 'EMPTY_CODE'];
   const unsent = [retry, redeem].find((x) => x.data?.outcome === 'not_sent' && !!x.data.code && !QUIET.includes(x.data.code));
   const head = failedCode ? 'inviteFailed' : kind === 'inviteFailed' ? 'invite' : kind;
-  const seconds = ageSec + Math.round((polls * POLL_MS) / 1000);
+  // From the clock when the claim time is known (the checks slow down, so their count is not the time); else the
+  // checks at their fixed interval.
+  const seconds = since !== undefined ? Math.max(0, Math.round((Date.now() - since) / 1000)) : ageSec + Math.round((polls * POLL_MS) / 1000);
   const time = seconds < 60 ? t('setup.time.seconds', { count: seconds }) : t('setup.time.minutes', { count: Math.floor(seconds / 60) });
   const progress = kind === 'provisioning' || kind === 'stalled';
   // The text and its controls. A picture stands beside them (decorative), but none beside a warning, a declined review
@@ -118,7 +131,8 @@ export function SetupPanel({ kind: shownKind, room = null, releaseAt, deniedReas
             {/* Waiting: the state at a glance, as words with a live dot. */}
             {kind === 'waiting' && <Row gap={2}><StatusPill tone="accent" dot live>{t('setup.waiting.status')}</StatusPill></Row>}
             {/* A check's own line stands in for the state's body while it says more (running, a wait, a refusal). */}
-            <p className={s.setupBody}>{checkLine ? checkLine : t(`setup.${head}.body`)}</p>
+            {/* Once the page stopped checking by itself, the body no longer says that it checks on its own. */}
+            <p className={s.setupBody}>{checkLine ? checkLine : kind === 'provisioning' && stopped ? t('setup.provisioning.bodyStopped') : t(`setup.${head}.body`)}</p>
           </>
         )}
         {!unknown && <>
@@ -134,7 +148,10 @@ export function SetupPanel({ kind: shownKind, room = null, releaseAt, deniedReas
                 </li>
               ))}
             </ol>
-            {kind === 'provisioning' && <p className={s.hint}>{seconds < 10 ? t('setup.provisioning.justNow') : t('setup.provisioning.elapsed', { time })}</p>}
+            {/* The page stopped checking by itself: the hint says so in place of the time, with the press that checks
+                now (and starts the checks again when it answers). */}
+            {kind === 'provisioning' && <p className={s.hint}>{stopped ? t('setup.provisioning.stopped') : seconds < 10 ? t('setup.provisioning.justNow') : t('setup.provisioning.elapsed', { time })}</p>}
+            {kind === 'provisioning' && stopped && <div><Button variant="secondary" busy={checking} onPress={checkNow}>{t('setup.capacity.again')}</Button></div>}
           </>
         )}
         {/* A declined review: the team's reason for the person, as plain text (never markup). */}
@@ -178,7 +195,10 @@ export function SetupPanel({ kind: shownKind, room = null, releaseAt, deniedReas
         )}
         {/* The check: the press that helps for the line shown (or the line that says where to do it), and on the phone
             step the way to say there is no phone. */}
-        {startable && checkWhere !== 'here' && <Band icon="info">{t(checkWhere === 'framed' ? 'setup.check.framed' : 'setup.check.terminal')}</Band>}
+        {startable && checkWhere === 'framed' && <Band icon="info">{t('setup.check.framed')}</Band>}
+        {/* A terminal cannot run the check: the line says so with the web Hub's own address (to open, copy or scan),
+            so nobody has to find it. The panel moves on by itself once the check is done there (core setup.ts). */}
+        {startable && checkWhere === 'terminal' && <CheckElsewhere />}
         {phoneRunning && checkWhere === 'here' && <Band>{t('setup.check.running', { code: check.matchCode ?? '' })}</Band>}
         {startable && checkWhere === 'here' && <CheckActions kind={kind} check={check} t={t} />}
         {/* The phone step says why it asks for a phone, folded: the short answer, and the whole one behind its link. */}

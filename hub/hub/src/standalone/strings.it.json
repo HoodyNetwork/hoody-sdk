@@ -46,6 +46,7 @@
   "old.thisFile": "Questo file",
   "old.needs": "Necessaria",
   "old.build": "Build {{n}}",
+  "old.versionBuild": "{{version}} (Build {{n}})",
   "old.buildOrLater": "Build {{n}} o successiva",
   "old.kept": "La sessione è ancora attiva. Nessuna modifica.",
   "old.download": "Scarica l'Hub aggiornato",

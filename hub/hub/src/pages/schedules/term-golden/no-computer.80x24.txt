@@ -1,12 +1,12 @@
  ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  Schedules
-                    ┌───────────────────────────────────────┐
-                    │ No computer selected                  │
-                    │                                       │
-                    │ Pick a computer to see its schedules. │
-                    │                                       │
-                    │ [Pick a computer]                     │
-                    └───────────────────────────────────────┘
+ · No computer selected
+   Pick a computer to see its schedules.
+   [Pick a computer]
+
+
+
+
 
 
 

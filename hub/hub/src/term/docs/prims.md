@@ -86,7 +86,7 @@ The app already mounts a `FocusRoot`. A sibling never adds one. Tests add their 
 | `Spacer` | A `Box` with `grow={1}`: takes the room left in its row or column. |
 | `layoutOf` | `BoxProps` to engine options. For prims only. |
 | `pressHandlers` | The mouse press rule as engine handlers. For prims only. See [focus-keys.md](focus-keys.md). |
-| `Scroll` | A `Box` whose content scrolls. `followFocus` keeps the focused thing in view. `stickBottom` follows new content. |
+| `Scroll` | A `Box` whose content scrolls. `followFocus` keeps the focused thing in view. `stickBottom` follows new content. A bar that shows over content a row or two taller than the view is asked once whether it is needed: the content is laid out without it, and the bar stays away when everything fits (words wrapped a cell narrower by the bar no longer keep it). |
 | `ScrollProps` | Props of `Scroll`. |
 | `REVEAL_FRAME` | The flag (`hxRevealFrame`) that marks a box to bring into view whole when focus lands inside it. `FieldFrame` (`src/kit/forms/termField.tsx`) sets it, so a field's label, control and hint scroll in together. |
 | `revealTarget` | `revealTarget(node, box)`: what a focus scroll brings into view. It is the nearest enclosing reveal frame when that frame fits the viewport, else the focused node. A field reached by Shift+Tab therefore shows its label, not only its control. `termScroll.tsx` measures the same target. Test: `src/term/test/focus-reveal-label.term.test.tsx`. |
@@ -125,6 +125,8 @@ Defaults that differ from CSS: `dir` is `column`; `shrink` is 0 unless `grow` is
 | `focusInk` | The text props of a focused control: `{ colour: 'bg', bg: 'focus' }`, or bold and underline in mono. |
 | `focusMark` | Only the mono part of `focusInk` (bold and underline while focused), nothing on the colour tiers: for a control that keeps its own focus colours (the shell's blue chips). |
 | `FocusInk` | The type `focusInk` returns. |
+| `heldFocusMark` | The text props of the mark of a held control (off, and keeping the focus): its brackets or gutter in the focus colour and bold, no plate; bold and underline in mono. |
+| `heldWords` | The text props of a held control's words: its off look kept (faint, dim), underlined in mono. |
 | `FocusInkCtx` | The context a focused `Pressable` gives the `Text`s inside it. |
 | `useFocusInkCtx` | Reads that context, or null. |
 | `setTextChildrenJoin` | Installs the separator rule for the direct children of a root `Text` (null removes it). Only the compat runtime (`jsx/dom.ts`) calls it, at load: prim knows no HTML tags. Page and kit code never call it. |
@@ -149,26 +151,33 @@ has them. It is never opened by the Hub.
 | Export | Purpose |
 |---|---|
 | `Pressable` | Something a click or Enter/Space activates. A Tab stop. Paints its own focus when its children are plain. |
-| `PressableProps` | `BoxProps` plus `onPress`, `disabled`, `tabStop`, `onFocusChange`, `handle`, `onKey`, `autoFocus`, `focusPaint`, `hoverFill` (the box stands on the `hover` ground under the pointer, never while focused or disabled). `children` may be a function of `{ focused, hovered }`. |
-| `useHover` | Whether the pointer is on this part, and the three handlers (move, out, over) for its `Box` `raw`. One part at a time; started only by a pointer move, never by a click or a wheel step; false for a part passed `off` (disabled) and off the truecolor tier. Under a pointer that does not move, a hovered part keeps its hover when one of its leaves changes, and a part that slides under the pointer takes it. `Pressable` uses it for a render-function child, which may draw the `hover` ground under itself and nothing else. |
+| `PressableProps` | `BoxProps` plus `onPress`, `disabled`, `tabStop`, `onFocusChange`, `handle`, `onKey`, `autoFocus`, `aside` (an info mark: never given a focus the scope hands on), `guarded` (an action that answers a waiting request or cannot be undone: never given a handed-on focus, and none is handed on in its region while it is on screen), `focusPaint`, `hoverFill` (the box stands on the `hover` ground under the pointer, never while focused or disabled). `children` may be a function of `{ focused, hovered }`. |
+| `useHover` | Whether the pointer is on this part, and the three handlers (move, out, over) for its `Box` `raw`. One part at a time; started only by a pointer move, never by a click or a wheel step; false for a part passed `off` (disabled) and on the tiers where the Hub paints no ground (16 colours, mono). Under a pointer that does not move, a hovered part keeps its hover when one of its leaves changes, and a part that slides under the pointer takes it. `Pressable` uses it for a render-function child, which may draw the `hover` ground under itself and nothing else. |
 | `Hover` | What `useHover` returns: `hovered`, `raw`. |
 | `useHoverFill` | For a part that is a focusable `Box` of its own, not a `Pressable` (a tab, an entry of a section menu): the props to spread on that `Box`, the handlers and, while hovered and not focused, `bg: 'hover'` (never for a part passed `off`). |
 | `clearHover` | No part is hovered. `ScreenRoot` calls it when the terminal loses the focus: a pointer that leaves the window sends nothing more. |
 | `__resetHover` | Tests only: `clearHover`. |
-| `FocusRoot` | A focus scope. `active={false}` makes it take no key and draw no focus. |
+| `FocusRoot` | A focus scope. `active={false}` makes it take no key and draw no focus. `guard` is the scope's typing guard (`KeyGuard`; the app's page scope gets the shell's). `onEdge(by)` is asked when Tab passes the last stop (1) or Shift+Tab the first (-1): true means the owner moved the focus out and the scope does not wrap (the Ask pane). |
 | `FocusRegion` | `order={n}`: a Tab region inside the scope. Tab and F6 go through regions by `order`, by drawn position only inside one. Draws nothing, lays nothing out; a `FocusRoot` inside it starts with no region. |
 | `useFocusable` | Registers a focusable thing. Returns `Focusable`. For building a control that is not a `Pressable`. A thing under a hidden ancestor (`hidden`/`visible: false`, a size styled 0, or laid out at 0) never takes the focus (Tab, `auto`, `focus()`), and gives it to the nearest visible one (in its own region first, then reading order) when its ancestor is hidden while it holds it (checked after each frame). Test: `src/term/test/focus-hidden.term.test.tsx`. |
-| `Focusable` | `{ focused, ref, focus(), blur() }`. Give `ref` to the `Box` that draws the thing. |
+| `Focusable` | `{ focused, ref, focus(), blur(), reveal(), pointer() }`. Give `ref` to the `Box` that draws the thing. `reveal()`: the focus moved inside the thing (a list cursor), scrolls bring its `FocusRect` into view after the next frame. `pointer()`: a click on it (the focus, and the scope counts it as the person's input). |
+| `FocusRect` | `{ y, height }`: the rows inside a focusable that hold the focus (a list's cursor row), from the node's top. `useFocusable({ rect })` reports it; a following `Scroll` and the page scroll keep those rows in view instead of the node's top. Test: `src/term/test/focus-rect.term.test.tsx`. |
+| `KeyGuard` | `{ block(k), declined(k), clear() }`: a scope's typing guard. `block` runs before the shortcut handlers (true holds the key back), `declined` after no handler took the key, `clear` when the person moves the focus or clicks. The shell's is `keymap.guard` (`src/term/shell/keymap.ts`). |
+| `shownNow` | `shownNow(node, rect?)`: true when at least one cell of the node (or of its `FocusRect` rows) is inside the screen and inside every scroll box around it. |
+| `focusScopes` | Test probe, read only: every mounted `FocusRoot` with its key source, whether it is active, and what it has focused. `src/term/app/focus-conformance.term.test.tsx` reads it. |
 | `useKeys` | A shortcut handler: called for a key the focused thing did not take. Return true to stop the key. |
 | `Key` | The engine's key event. `name` is `'return'`, `'escape'`, `'k'`, ...; with `ctrl`, `shift`, `meta`. |
 | `KeyHandler` | `(k: Key) => boolean \| void`. True means taken. |
 | `isPressKey` | True for Enter, Linefeed and Space. |
 | `useFocusChange` | Calls back when a `focused` flag flips. |
 | `useFocusControl` | Read and move the focus. Returns `FocusControl`. |
-| `FocusControl` | `current()`, `restore(id)`, `moveFocus(±1)`, `moveRegion(±1)` (false with fewer than two regions), `focusFirst(within?, how?)` (`how` `'auto'`: no scroll to it, a layer's initial focus), `containsFocus(box)`, `blur()`, `inField()`. |
+| `FocusControl` | `current()`, `restore(id)`, `moveFocus(±1)`, `moveRegion(±1)` (false with fewer than two regions), `focusFirst(within?, how?)` (`how` `'auto'`: no scroll to it, a layer's initial focus), `containsFocus(box)`, `blur()`, `inField()`, `focusFirstShown(within?, how?)` (as `focusFirst`, but only when that first stop is on screen), `onceUnshown(cb)` (once the focused thing is laid out: `cb` runs when it was focused without being asked for and has no cell on screen; a layer uses it to move its opening focus to its resting control), `forget()` (a route change: a focus lost with the old page is not handed on), `lastMove()` (1 Tab or F6, -1 Shift+Tab, 0 anything else), `arrived()` (the Hub put the focus where it is: the arrival guard holds Enter and Space back for a moment), `heldBack(key)` (true when that guard holds this key back; for code that sees keys before the scope), `handed()` (the focus is on a control the scope gave it to after the focused one was removed, and the person has done nothing since). A `Focusable`'s and a field handle's `focus({ quiet: true })` moves the focus without a scroll. |
 | `FocusId` | An opaque id from `current()`, for `restore`. |
 | `useFocusWithin` | Calls back when the focus enters or leaves a box. |
-| `useFocusedNode` | Calls back with the drawn node of whatever gets the focus. `Scroll` uses it. |
+| `useFocusedNode` | Calls back with the drawn node of whatever gets the focus, how it got it (`'auto'` or `'asked'`), the count of repeated asks, and its `FocusRect` when it reports one. `Scroll` uses it. |
+| `ARRIVAL` | The arrival guard's settings: `ms` (300: how long a control the Hub focused ignores Enter and Space), `repeatMs` (a press this soon after an ignored one is the same key still held) and `now` (its clock). See [focus-keys.md](focus-keys.md). |
+| `withArrival` | Tests: `withArrival(ms, now?)` sets the guard's window and clock; returns the undo. |
+| `holdArrivalOff` | The arrival guard is off until the returned function runs. For a replay of recorded steps at machine speed (the page session of `scripts/term/render.ts`, the test preload), where each step stands for a separate press. |
 | `useTerminalBlur` | Calls back when the terminal window loses focus. A revealed secret masks itself on this. |
 | `useTerminalFocus` | Calls back when the terminal window gets the focus back. |
 
@@ -244,6 +253,53 @@ textbox "Password" =<secret> focused {focus,type,setValue,clear}
 
 More in [forms.md](forms.md).
 
+## The visual language: `look.ts`, `TabFace.ts`, `TabRule.ts`, `ButtonFace.ts`, `Gutter.ts`, `StateBlock.ts`, `StatusCell.ts`, `Measure.ts`, `CardFrame.ts`, `paneRect.ts`
+
+The kit draws every tab, button, cursor row, state, status and card with these, so each looks the same on every
+page. A kit sibling imports them from `@term/kit`. A page never draws these marks itself: it uses the kit component.
+
+Every glyph has one meaning:
+
+| Glyph | Meaning |
+|---|---|
+| `▌` | Current: the chosen member of a vertical set, or the cursor row of a focused list. |
+| `━` on `─` | The open tab of a strip: the heavy run of the strip's rule under its label. |
+| `▸` `▾` | A fold, closed and open. Never a cursor. |
+| `›` | Goes there, after a link label. `‹ n` and `n ›` count tabs out of view. |
+| `Label ▾` | Opens a list to pick from. |
+| `[Label]` | A button. The one primary action of a surface is a fill instead (reverse video in mono). |
+| `⋯` | The row menu. |
+| `(•)` `( )` | One of a few, chosen and not. |
+| `[x]` `[ ]` | Picked and not, in a many-pick list. |
+| `●` `○` `!` `◷` `✗` | A status: up, down, needs a look, moving, failed. |
+
+| Export | Purpose |
+|---|---|
+| `GLYPH` | The glyph of each meaning above. |
+| `MEASURE` | 72: the longest line of reading text, in cells. |
+| `PAGE_STRIP_MIN` | 40: the narrowest strip of page a side sheet leaves beside it. |
+| `TAB_FRAME_CELLS`, `TAB_LEAD_CELLS` | Cells a tab takes besides its words, and cells a strip keeps before its first tab. |
+| `tabUnder`, `tabRuleText` | Where the open tab's heavy run sits on the rule row, and that row as text. |
+| `TabFace`, `TabFaceProps`, `tabFaceCells` | One tab of a strip, and the cells it takes (the same open or not). |
+| `TabRule`, `TabRuleProps` | The rule row under a tab strip, heavy under the open tab. |
+| `ButtonFace`, `ButtonFaceProps`, `ButtonKind`, `buttonCells` | A button's cells: `[Label]`, the primary fill, busy, done, off. `@term/kit` exports it as `PressFace`. |
+| `PickerFace`, `PickerFaceProps` | `Label ▾`: a trigger that opens a list. |
+| `Gutter`, `GutterMark`, `gutterText`, `gutterColour` | The one-cell column before a row: `▌` on the cursor or current row, a space otherwise. |
+| `rowGround` | The ground of a list row: `selected` under the cursor of a focused list and under the open row beside its detail. |
+| `StateBlock`, `StateBlockProps`, `StateTone`, `stateMark`, `stateColour`, `STATE_INSET` | An empty, error, loading or done state: mark and title, then body and actions two cells in. `size="line"` is the one-row form. |
+| `StatusCell`, `StatusCellProps`, `statusMark`, `statusCells` | A status as a list shows it: its mark, then its word. |
+| `Measure`, `MeasureProps` | A box that caps reading text at `MEASURE` cells. |
+| `CardFrame`, `CardFrameProps`, `CardTone`, `CardFrameTone` | A card: title and actions in the top border. Under `FRAME_MIN_COLS` or inside another card it is a titled rule. |
+| `CardNest`, `useInCard`, `useCardFramed`, `FRAME_MIN_COLS` | Nesting: what is inside counts as inside a card; whether a card draws its frame here; 100. |
+| `PaneEdges`, `PaneEdgesValue` | The shell says which screen edges its bars and sidebar take. |
+| `usePaneRect`, `PaneRect` | The content pane on the screen (the whole terminal without a shell). A side sheet is placed in it. |
+
+```tsx
+<CardFrame title={<Text bold>Security</Text>} end={<Button size="sm">Review</Button>}>
+  <StateBlock tone="empty" title="No keys yet" body="A key signs your agent in." actions={<Button variant="primary">New key</Button>} />
+</CardFrame>
+```
+
 ## Layers: `Overlay.ts`
 
 | Export | Purpose |
@@ -251,13 +307,14 @@ More in [forms.md](forms.md).
 | `Layer` | A panel above the page. `kind` is `modal`, `popover` or `tip`. Mounted only while `open`. |
 | `LayerProps` | `open`, `kind`, `place`, `onEscape`, `onOutside`, `frame`, `frameTitle`, `frameColour`, `bg`, `initialFocus`, `padX`, `onKeyFirst`, `sem`. |
 | `LayerKind` | `'modal' \| 'popover' \| 'tip'`. |
-| `Place` | Where the panel goes: `center`, `right`, `full`, `anchor` or `corner`. |
+| `Place` | Where the panel goes: `center`, `right`, `full`, `anchor` or `corner`. A `right` place with `pane` stays inside that rectangle (the shell's content pane) and fills it when the page strip beside it would be under `stripMin`. |
 | `Placed` | The result of placement: `left`, `top`, `width`, `height`, `maxHeight`, `side`. |
 | `placeLayer` | The pure placement function. Tests use it. |
 | `Rect` | A screen rectangle in cells. |
 | `rectOf` | The rectangle a drawn node was last laid out at. |
 | `useAnchor` | `{ ref, rect }`: put `ref` on the `Box` around a trigger, pass `rect` as the layer's anchor. |
-| `useLayer` | Inside a layer: `{ settled, width, height, tab }`. Null outside one. |
+| `useLayer` | Inside a layer: `{ settled, width, height, room, tab, rest }`. Null outside one. `rest` is a ref a control sets to itself (a `Pressable` `handle`) to be the layer's resting control: where the focus opens when the layer's first stop is below the fold (the kit `Drawer`'s `Esc ×`). |
+| `topKeySource` | Test probe: the key source of the top trapping layer (what gets the keys), or null when none is open. |
 | `useLayerCount` | How many layers are open. |
 | `useGlobalKey` | A key handler that runs before every layer and the page. |
 | `OverlayHost` | Mounted once at the app root so the layer key gate is installed first. |
@@ -313,16 +370,20 @@ Usage is in [lists-tables.md](lists-tables.md).
 
 | Export | Purpose |
 |---|---|
-| `Colour` | A colour role. Grounds: `bg` (the page), `side` (the sidebar), `card` (bars, cards, what floats), `raised` (a tag's plate), `selected` (the current row), `hover` (under the part the pointer is on; truecolor only). Words: `ink`, `muted`, `faint`, `blueText`, `accText`, `ok`, `warn`, `danger`. Fills and the words on them: `acc` + `accInk` (the primary action, the current nav item), `blue` + `blueInk`, `danger` + `dangerInk`, `focus` + `bg`. Lines: `line`, `lineStrong`. The mark: `markPlate` + `markCut`. |
-| `colour` | The value of a role at the current tier and theme. Undefined in mono. For prims and `raw` props. |
+| `Colour` | A colour role. Grounds: `bg` (the page), `side` (the sidebar), `card` (bars, cards, what floats), `raised` (a tag's plate), `selected` (the current row), `hover` (under the part the pointer is on; truecolor and 256 colours only). Words: `ink`, `muted`, `faint`, `blueText`, `accText`, `ok`, `warn`, `danger`. Fills and the words on them: `acc` + `accInk` (the primary action, the current nav item), `blue` + `blueInk`, `danger` + `dangerInk`, `focus` + `bg`. Lines: `line`, `lineStrong`. The mark: `markPlate` + `markCut`. |
+| `colour` | The value of a role at the current tier and theme, as words, a mark or a line: an RGB value in truecolor, a fixed palette entry on 256 colours, a palette slot or the terminal's own text colour on 16 colours. Undefined in mono. For prims and `raw` props. |
+| `fill` | The same for a role painted as a ground under words (a `Text`'s or a `Box`'s `bg`, a field's caret and selection, a panel). It differs from `colour` only on 16 colours, where a fill's slot is chosen together with the words on it. |
+| `Paint` | What `colour` and `fill` return: `'#rrggbb'` or the engine's colour (a palette slot, the terminal's own text or ground). |
+| `colourHex` | A reference `'#rrggbb'` for a role at the current tier (blends and tests; on 16 colours it is xterm's value for the slot, never drawn). |
 | `textColour` | The same for words and marks: `acc` named as a text colour is drawn as `accText` (yellow words cannot be read on a light ground). `Text` and `TableMark` use it. |
-| `plainInk` | The colour of words that name none: `ink` in truecolor (the Hub paints the ground there), undefined otherwise (the terminal's own). |
-| `ground` | A ground the Hub paints itself (`bg`, `side`): the role in truecolor, undefined in the other tiers (the terminal's own background stays). |
+| `plainInk` | The colour of words that name none: `ink` on every colour tier (on 16 colours `ink` is the terminal's own text colour), so they never take the engine's fixed white. Undefined in mono. |
+| `ground` | A ground the Hub paints itself (`bg`, `side`): the role in truecolor and on 256 colours, undefined on 16 colours and in mono (the terminal's own background stays). |
+| `paintsGround` | True on the tiers where the Hub paints its grounds and hover: truecolor and 256 colours. |
 | `ThemeMode` | `'dark' \| 'light'`. |
 | `themeMode` | The current theme. |
 | `setThemeMode` | Sets it. The run does this once, before the first frame, from the terminal's own background (`src/term/app/run.ts`); a test renderer draws the theme that is set (dark). |
 | `themeFromEnv` | The theme `COLORFGBG` names, or null. Asked only when the terminal did not answer for itself. |
-| `ColourTier` | `'truecolor' \| 'ansi16' \| 'mono'`. |
+| `ColourTier` | `'truecolor' \| 'ansi256' \| 'ansi16' \| 'mono'`. |
 | `colourTier` | The current tier. |
 | `setColourTier` | Sets it. The mount does this. Tests do it to check mono. |
 | `tierFromEnv` | The tier an environment asks for. See the table below. |
@@ -336,11 +397,41 @@ Usage is in [lists-tables.md](lists-tables.md).
 | `SPACE` | The one spacing scale, px to cells. The CSS translator reads it too. |
 | `spaceCells` | Spacing px to cells on one axis. |
 | `TRUECOLOR` | Role values in the truecolor tier, per theme: `dark` from the dark block of `src/kit/tokens.css`, `light` from its `:root`. |
-| `ANSI16` | Role values in the 16-colour tier, per theme: xterm's default palette values. |
+| `ANSI256` | Role values on 256 colours, per theme: entries 16-255 only (the fixed cube and grey ramp), never 0-15, which are the user's theme. `hex256` gives an entry's RGB value. |
+| `ANSI16_WORDS`, `ANSI16_FILLS` | The 16-colour tier names palette slots, never RGB values: per role, candidate slots best first (words and lines), and per fill, candidate pairs of a fill slot and the slot of the words on it. `'fg'` and `'bg'` are the terminal's own text and ground. |
+| `pickAnsi16` | The 16-colour table for a terminal whose palette is known: the first candidate that reaches its floor there. |
+| `ANSI16_STATIC` | The table when the terminal does not say its palette: safe on the stock palettes. |
+| `setTermPalette` | Hands in what the terminal answered (`askPalette` in `src/term/app/run.ts`, before the first frame; a partial answer is used), or null. |
+| `TermPalette`, `Slot`, `XTERM16`, `contrast` | A palette answer, a slot, xterm's default 16 (the reference values), and the WCAG contrast ratio of two colours. |
+| `PartialPalette` | What a terminal did answer: its ground, and whichever palette entries and text colour came. An entry it did not answer is never chosen. |
+| `Ansi16Table` | A 16-colour table: each role's slot as words or a line, and as a fill (`fill:<role>`). |
+| `ansi16Slot` | The slot a role takes on 16 colours now, as words or as a fill. |
+| `setPaint` | `otui.ts` hands in the engine's colour maker for a slot, a 256 entry and the terminal's own text and ground; until then a slot draws as its reference value (build-time scripts, plain unit tests). |
+| `isTermDefault` | True for the terminal's own text or ground colour (SGR 39 / 49). |
 | `TOKEN_OF` | The CSS custom property each colour stands for. The CSS table reads it. `tokens.contrast.term.test.ts` holds each value to `src/kit/tokens.css` in both themes, and every text/ground pair to 4.5:1. |
 
-Adding or changing a role: put it in both themes of `TRUECOLOR` and `ANSI16`, and in `TEXT`, `GROUNDS` or `ON_FILL` of
-`tokens.contrast.term.test.ts`, which fails on any pair under 4.5:1.
+Adding or changing a role: put it in both themes of `TRUECOLOR` and `ANSI256`, give it its 16-colour slots (`ANSI16_WORDS`
+or `ANSI16_FILLS`, and `ANSI16_STATIC`), and add it to `TEXT`, `GROUNDS` or `ON_FILL` of `tokens.contrast.term.test.ts`,
+which fails on any text pair under 4.5:1 and any line under 3:1. `tokens.ansi16.term.test.ts` holds the 16-colour
+tables to the same floors on recorded terminal palettes.
+
+On 16 colours and in mono the Hub paints no ground, so the current row (a `Box` without a border on `selected`, or
+words on `selected`) is drawn in reverse video (`ReverseRow.ts`). Words on a plate of their own and a swatch of full
+blocks keep their colours on the band.
+
+## The current row without a ground: `ReverseRow.ts`
+
+On 16 colours and in mono the Hub paints no ground (a palette's grey can be darker than its text), so the current row
+is a band of reverse video: the terminal swaps its own pair, and every word keeps the contrast it has on the
+terminal's ground. `Box`, `Text` and `TableMark` apply it; a screen names `bg="selected"` as on every tier.
+
+| Export | Purpose |
+|---|---|
+| `reversesRow` | True when a box or words on this ground are drawn in reverse video at the current tier: `selected`, where the Hub paints no ground. |
+| `reverseCells` | A reversed box's own cells, drawn before its children. A bordered box on `selected` is not reversed: its border marks it. |
+| `ReversedRow` | The context a reversed box sets for what is inside it. A layer (`Overlay.ts`) and a box with a fill of its own reset it: a row menu is an opaque surface, a filled button keeps its words. |
+| `useReversed` | True inside a reversed row: words and marks take the same attribute and the text colour (the band is one tone; tone stays in the word and its mark), unless they stand on a plate of their own. |
+| `isSwatch` | True for words that are full blocks only (a project's colour dot): they keep their own colour on the band. In a `TableMark` every run of block elements keeps its colour and is not reversed, so the focused row's bar `▌` stays a bar. |
 
 ## The Hoody mark: `Mark.ts`
 
@@ -358,8 +449,9 @@ Adding or changing a role: put it in both themes of `TRUECOLOR` and `ANSI16`, an
 | Environment | Tier |
 |---|---|
 | If `NO_COLOR` is set and not empty, or `TERM=dumb` | `mono` |
-| Else if `HUB_TERM_COLOUR` is `truecolor`, `ansi16` or `mono` | that value |
+| Else if `HUB_TERM_COLOUR` is `truecolor`, `ansi256`, `ansi16` or `mono` | that value |
 | Else if `COLORTERM` is `truecolor` or `24bit`, or `TERM` ends in `-direct` or `-truecolor` | `truecolor` |
+| Else if `TERM` ends in `-256color` | `ansi256` |
 | Else | `ansi16` |
 
 `NO_COLOR` wins over `HUB_TERM_COLOUR`.
@@ -537,6 +629,8 @@ Importing `otui.ts` installs the host text filter. Without it the host refuses t
 | `paidMeasurement` | `paidMeasurement(id)`: that commit happened, or the component unmounted. |
 | `__measuringSeams` | Tests only: `setClock(f)` sets the clock debts are aged on (null restores it). |
 | `searchFieldMounted` | A search field is on screen until the returned function runs (call it from an effect, return the result as its cleanup). The kit's search field calls it. |
+| `registerSearchTarget` | `registerSearchTarget({ focus() })`: a search field `/` can reach, while it is drawn. `focus()` focuses the field and returns whether it now has the focus. Returns the undo. The kit `SearchField` and the data table's toolbar search register. |
+| `focusSearch` | `/`: focuses the newest registered search field that takes the focus. False when none does. |
 | `useSearchFieldPresent` | True while at least one search field is mounted. The `?` sheet and the key lists leave out the `/` row while it is false. |
 
 ## Tests: `testing.ts`
@@ -546,6 +640,7 @@ Importing `otui.ts` installs the host text filter. Without it the host refuses t
 | `drawTest` | Draws a node headless at a size. Returns a `TestTerm`. |
 | `TestTerm` | The engine's test renderer plus `settle()`. Has `mockInput`, `mockMouse`, `captureCharFrame()`, `resize()`, `renderer`. |
 | `testRender` | The engine's own test renderer. `drawTest` wraps it. |
+| `openTab`, `openTabs` | `openTab(frame)`: the label of the open tab in a drawn frame (the words over the heavy run of a strip's rule). `openTabs` gives one for every strip in the frame. |
 | `copiesOf` | Records what a test renderer is asked to copy. Call before the copy. |
 | `inputHeld` | `inputHeld(renderer)`: true while the renderer's input parser holds bytes (a lone ESC waits there for the parser's timeout before it becomes Escape). A settle waits for it to be false. |
 

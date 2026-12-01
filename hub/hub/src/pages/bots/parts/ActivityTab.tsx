@@ -3,13 +3,14 @@
 // words, with the raw line only under Advanced details. The Bot's status facts, its running tasks and its settings summary
 // are the Details panel, opened from the header's Details button (the AI page's pattern): a column beside the
 // log on a wide pane, above the log below that, and never a disclosure in the flow.
-import { Band, Checkbox, EmptyState, ErrorState, Facts, Icon, ItemList, JumpToNewest, Link, NeedsBar, Prose, SettingGroup, SettingRow, Skeleton, Spinner, StatusPill, SubSection, TextButton, Tooltip, formatRelative, useSearchParam, useStrings, type GateEntry } from '@kit';
+import { Band, Checkbox, Disclosure, EmptyState, ErrorState, Facts, Icon, ItemList, JumpToNewest, Link, NeedsBar, Prose, SettingGroup, SettingRow, Skeleton, Spinner, StatusPill, SubSection, TextButton, Tooltip, formatRelative, useSearchParam, useStrings, type GateEntry } from '@kit';
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type MutableRefObject, type ReactNode } from 'react';
 import { useBotModelLabel, type BotRow, type BotView, type BotLink, type Delegate, type LogPage, type LogRow } from '../data';
 import { isTaskUpdate, messageText, plainLine, scrubSecrets, senderLine, voiceMarkParts, type RowPlace, type SettingsSection } from '../logic';
 import strings from '../strings.en.json';
 import { atEnd, bringTopIntoView, isScrollOf, keepRowInPlace, noteSeen, observeLogResize, onAnyScroll, rowTopIn, scrollerOf, SHOW_GAP, toEnd, visibleOf } from './activityScroll';
 import { ChatBoxProvider, type ChatBoxHandle } from './chatBox';
+import { notesInDock } from './paneLayout';
 import s from './pane.module.css';
 
 const RUNTIME_TONE: Record<LogRow['kind'], '' | 'warn' | 'bad'> = {
@@ -60,7 +61,8 @@ function RuntimeRow({ row, place }: { row: LogRow; place?: RowPlaceView | null }
   const href = place?.href;
   return (
     <li className={`${s.runtime} ${tone === 'warn' ? s.runtimeWarn : ''} ${tone === 'bad' ? s.runtimeBad : ''}`} data-seq={row.seq}>
-      <Icon name={tone === 'bad' ? 'error' : tone === 'warn' ? 'warn' : 'info'} size="sm" className={s.runtimeIcon} />
+      {/* The tone on the Icon itself: a colour inherited from the row (the web's CSS) does not reach a terminal glyph. */}
+      <Icon name={tone === 'bad' ? 'error' : tone === 'warn' ? 'warn' : 'info'} size="sm" className={s.runtimeIcon} {...(tone === 'bad' ? { tone: 'danger' as const } : tone === 'warn' ? { tone: 'warn' as const } : {})} />
       <span className={s.runtimeKind}>
         {t(`log.kind.${row.kind}`)}
         {title && ' · '}
@@ -77,10 +79,11 @@ function RuntimeRow({ row, place }: { row: LogRow; place?: RowPlaceView | null }
       <span className={s.runtimeText}>{plainLine(scrubSecrets(row.text), 300)}</span>
       <span className={s.time}>{formatRelative(row.at)}</span>
       {row.raw && (
-        <details className={s.runtimeRaw}>
-          <summary>{t('ui.advanced')}</summary>
-          <p className={s.mono}>{plainLine(scrubSecrets(row.raw), 300)}</p>
-        </details>
+        <div className={s.runtimeRaw}>
+          <Disclosure heading={false} title={t('ui.advanced')}>
+            <code className={s.mono}>{plainLine(scrubSecrets(row.raw), 300)}</code>
+          </Disclosure>
+        </div>
       )}
     </li>
   );
@@ -244,6 +247,18 @@ function LiveReply({ text }: { text: string }) {
   );
 }
 
+/** Live updates unavailable, or a read that failed under a log already shown: a warn band with Try again; nothing else. */
+function LagBand({ page, error, onRetry }: { page: LogPage | undefined; error: boolean; onRetry: () => void }) {
+  const t = useStrings(strings);
+  const live = page?.live;
+  if (!(live === 'no_stream' || (error && page !== undefined))) return null;
+  return (
+    <Band tone="warn" size="table" actions={<TextButton onPress={onRetry}>{t('action.tryAgain')}</TextButton>}>
+      {t(live === 'no_stream' ? 'activity.live.no_stream' : 'activity.error')}
+    </Band>
+  );
+}
+
 interface LogProps {
   /** Opens the archive (the Activity tab only; a Board tile has none). */
   onOpenArchive?: () => void;
@@ -270,6 +285,8 @@ interface Props extends RailProps, LogProps {
   composer?: ReactNode;
   /** The Bot's waiting card (GateCard), drawn at the end of the thread, directly above the dock. */
   card?: ReactNode;
+  /** The pane's notices when they are drawn in the dock (paneLayout notesInDock), above the chat box. */
+  notes?: ReactNode;
   /** What the card waits on, for the Waiting-for-you bar in the dock while the card is not wholly on screen. */
   waiting?: GateEntry | null;
   /** A turn runs (the view's turnRunning): with no reply text yet the thread shows a working row. */
@@ -280,7 +297,7 @@ interface Props extends RailProps, LogProps {
   placeOf?: (row: LogRow) => RowPlaceView | null;
 }
 
-export function ActivityTab({ page, loading, error, errorDetail, onRetry, onLoadOlder, loadingOlder, olderFailed, onOpenArchive, composer, tail, placeOf, card, waiting, working, details = false, onDetails, revealRef, ...rail }: Props) {
+export function ActivityTab({ page, loading, error, errorDetail, onRetry, onLoadOlder, loadingOlder, olderFailed, onOpenArchive, composer, tail, placeOf, card, notes, waiting, working, details = false, onDetails, revealRef, ...rail }: Props) {
   const t = useStrings(strings);
   const [tasks, setTasks] = useSearchParam('tasks');
   const log = { page, loading, error, errorDetail, onRetry, onLoadOlder, loadingOlder, olderFailed, onOpenArchive };
@@ -292,6 +309,9 @@ export function ActivityTab({ page, loading, error, errorDetail, onRetry, onLoad
   const showCard = useRef<(() => void) | null>(null);
   // The chat box's input (Say fills it): Jump to newest puts the keyboard there.
   const chatBox = useRef<ChatBoxHandle | null>(null);
+  // Live updates unavailable, or a read that failed under a log already shown: with the pane's notices in the dock, this
+  // one goes there too (it was under the log's head, off the first screen of a thread that opens at its end).
+  const lagDocked = composer != null && notesInDock(true);
   return (
     <div className={`${s.activity} ${details ? s.activityDetails : ''}`} data-activity="">
       {/* Before the log in the document (a phone-wide pane shows it above the log); a wide pane puts it in its own column. */}
@@ -310,6 +330,7 @@ export function ActivityTab({ page, loading, error, errorDetail, onRetry, onLoad
         placeOf={placeOf}
         working={working}
         card={card}
+        lagBand={!lagDocked}
         onBehind={setBehind}
         onCardSeen={setCardSeen}
         jumpRef={jump}
@@ -321,6 +342,8 @@ export function ActivityTab({ page, loading, error, errorDetail, onRetry, onLoad
           bottom of the one scroll (the log no longer scrolls in its own box). */}
       {composer && (
         <div className={s.sayDock} data-say-dock="">
+          {notes}
+          {lagDocked && <LagBand page={page} error={error} onRetry={onRetry} />}
           {card && waiting && !cardSeen && <NeedsBar gates={[waiting]} onShow={() => showCard.current?.()} />}
           {behind && <JumpToNewest onPress={() => jump.current?.()} />}
           <ChatBoxProvider value={chatBox}>{composer}</ChatBoxProvider>
@@ -337,6 +360,8 @@ export { bringTopIntoView } from './activityScroll';
  * hidden in the tile's own state, never the host page's URL).
  */
 interface FollowProps {
+  /** Draw the live-updates band under the log's head (default); false when the host draws it elsewhere (its dock). */
+  lagBand?: boolean;
   /** A turn runs: with no reply text yet, a working row ends the thread. */
   working?: boolean;
   /** The waiting card, drawn at the end of the thread (the Activity tab; a Board tile draws its own above the log). */
@@ -357,7 +382,7 @@ interface FollowProps {
   revealRef?: MutableRefObject<((el: HTMLElement | null) => void) | null>;
 }
 
-export function ActivityLog({ page, loading, error, errorDetail, onRetry, onLoadOlder, loadingOlder, olderFailed, hideTasks, onHideTasks, onOpenArchive, composer, tail, placeOf, working, card, onBehind, onCardSeen, jumpRef, chatBox, showCardRef, revealRef }: LogProps & FollowProps & { hideTasks: boolean; onHideTasks: (hide: boolean) => void; composer?: ReactNode; tail?: string | null; placeOf?: (row: LogRow) => RowPlaceView | null }) {
+export function ActivityLog({ page, loading, error, errorDetail, onRetry, onLoadOlder, loadingOlder, olderFailed, hideTasks, onHideTasks, onOpenArchive, composer, tail, placeOf, working, card, lagBand = true, onBehind, onCardSeen, jumpRef, chatBox, showCardRef, revealRef }: LogProps & FollowProps & { hideTasks: boolean; onHideTasks: (hide: boolean) => void; composer?: ReactNode; tail?: string | null; placeOf?: (row: LogRow) => RowPlaceView | null }) {
   const t = useStrings(strings);
   const colRef = useRef<HTMLDivElement>(null);
   const cardRef = useRef<HTMLDivElement>(null);
@@ -555,7 +580,6 @@ export function ActivityLog({ page, loading, error, errorDetail, onRetry, onLoad
     };
   }
   const live = page?.live;
-  const lagging = live === 'no_stream' || (error && page !== undefined);
 
   return (
       <div ref={colRef} className={s.logCol}>
@@ -577,11 +601,7 @@ export function ActivityLog({ page, loading, error, errorDetail, onRetry, onLoad
             </TextButton>
           )}
         </div>
-        {lagging && (
-          <Band tone="warn" size="table" actions={<TextButton onPress={onRetry}>{t('action.tryAgain')}</TextButton>}>
-            {t(live === 'no_stream' ? 'activity.live.no_stream' : 'activity.error')}
-          </Band>
-        )}
+        {lagBand && <LagBand page={page} error={error} onRetry={onRetry} />}
         {loading && <Skeleton rows={6} />}
         {error && !page && <ErrorState size="sm" title={t('activity.error')} error={errorDetail} onRetry={onRetry} />}
         {page && page.rows.length === 0 && <EmptyState size="sm" icon="logs" title={t('activity.empty')} body={t('activity.emptyBody')} />}

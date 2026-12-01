@@ -7,7 +7,8 @@
 // colours (each computer takes its core worldColours value; cedar's is not a hex colour, so it draws no mark),
 // computersPending, computersFailed (the computer list never answers, or fails: the agent prompt keeps a filtered id),
 // hostileId (atlas's Notes answers a notebook id no command can carry), nine (a ninth running computer, past the page's
-// first MAX_COMPUTERS, with notes of its own: a copied link to one still opens), noAddress (atlas has no routing host, so
+// first MAX_COMPUTERS, with notes of its own: a copied link to one still opens), nineOfMore (the same nine as the first page of
+// a longer list: how many there are is not known), noAddress (atlas has no routing host, so
 // its Notes has no web address: Copy link is disabled with its reason).
 import { defineFixtures, type MutationAnswer, type QueryAnswer } from '@app/fixtures';
 import { fixtureWorld, manyComputers, worldColours } from '@core';
@@ -67,8 +68,9 @@ const data = (v: unknown, delayMs?: number): QueryAnswer => ({ data: v, ...(dela
 const created: MutationAnswer = { outcome: 'done' };
 const matching: QueryAnswer = { data: { matching: true } };
 
-const state = (notes: Record<string, FxNotes>, o: { computers?: Computer[]; create?: MutationAnswer; node?: QueryAnswer; download?: MutationAnswer } = {}) => ({
-  computers: data(o.computers ?? computers),
+// The computers read in the page's shape (data.ts ComputersRead): `whole` false is a first page of a longer list.
+const state = (notes: Record<string, FxNotes>, o: { computers?: Computer[]; whole?: boolean; create?: MutationAnswer; node?: QueryAnswer; download?: MutationAnswer } = {}) => ({
+  computers: data({ list: o.computers ?? computers, whole: o.whole ?? true }),
   notes: data(notes),
   create: o.create ?? created,
   node: o.node ?? matching,
@@ -113,6 +115,7 @@ export default defineFixtures({
     colours: state(defaultNotes(), { computers: computers.map((c) => (worldColours[c.name] === undefined ? c : { ...c, color: worldColours[c.name] })) }),
     hostileId: state(mix({ ...defaultNotes(), [idOf('atlas')]: ok(atlasNotes(), { notebookId: "b2c3'$(id) x\nrm" }) })),
     nine: state({ ...defaultNotes(), [ninth.id]: ok(many(3)) }, { computers: [...computers, ninth] }),
+    nineOfMore: state({ ...defaultNotes(), [ninth.id]: ok(many(3)) }, { computers: [...computers, ninth], whole: false }),
     noAddress: state(defaultNotes(), { computers: computers.map((c) => (c.name === 'atlas' ? { ...c, serverName: '' } : c)) }),
     computersPending: { ...state(defaultNotes()), computers: { pending: true } },
     computersFailed: { ...state(defaultNotes()), computers: { error: 'server' } },

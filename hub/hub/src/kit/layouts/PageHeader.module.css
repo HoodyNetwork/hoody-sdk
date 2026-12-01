@@ -144,6 +144,12 @@
   --plate-cut: var(--btn-cut);
 }
 
+/* A HeaderReadout among the actions (kit/layouts/HeaderReadout.tsx) may carry a note under its plate: the actions keep to
+   the plate's top, so the buttons beside it stay level with the plate and the note never pushes them down. */
+.actions:has(> [data-header-readout]) {
+  align-items: flex-start;
+}
+
 /* Actions align with the title: on the one-line row the actions sit at the top, level with the title line, not centred
    on the title block (a subtitle under the title would push them down). Only from 600 px: a narrower header wraps its
    row (below), so the actions may take a line of their own, which keeps the row gap whole; the stacked row keeps its
@@ -485,6 +491,20 @@
   /* Stacked on a phone, the actions' own line starts under the title, as every other wrapped row does. */
   .stacked .actions {
     justify-content: flex-start;
+  }
+
+  /* With a HeaderReadout the actions take their own whole line, from the start side, and keep one row: the plate shares
+     it with the primary (it takes the room the button leaves), and its note spans the header's width under them. */
+  .row > .actions:has(> [data-header-readout]) {
+    flex: 1 1 100%;
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    min-width: 0;
+  }
+
+  /* A readout whose read failed takes the line alone (HeaderReadout.module.css): the primary wraps under it. */
+  .row > .actions:has(> [data-header-readout='error']) {
+    flex-wrap: wrap;
   }
 }
 

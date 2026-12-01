@@ -84,7 +84,7 @@ describe('the Compare plans table', () => {
     expect(grid(tb).map((r) => r[0])).toEqual([
       strings['col.price'],
       strings['buy.resComputers'],
-      strings['buy.resCpu'],
+      strings['plans.cmp.cores'],
       strings['buy.resRam'],
       strings['buy.resDisk'],
       strings['buy.resNetwork'],
@@ -123,7 +123,7 @@ describe('the Compare plans table', () => {
     const tb = await table();
     const no = strings['plans.notListed'];
     expect(row(tb, strings['col.price']).at(-1)).toBe(no);
-    expect(row(tb, strings['buy.resCpu']).at(-1)).toBe(no);
+    expect(row(tb, strings['plans.cmp.cores']).at(-1)).toBe(no);
     expect(row(tb, strings['buy.resRam']).at(-1)).toBe(no);
     expect(row(tb, strings['buy.resDisk']).at(-1)).toBe(no);
     expect(row(tb, strings['buy.resNetwork']).at(-1)).toBe(no);
@@ -136,7 +136,7 @@ describe('the Compare plans table', () => {
     const net = bareFacts({ listings, failed: [] })?.netMbps;
     expect(net).toBeTruthy();
     const [a, b] = net as readonly [number, number];
-    expect(row(tb, strings['buy.resNetwork']).at(-1)).toBe(a === b ? `${a} Mbps` : `${a}–${b} Mbps`);
+    expect(row(tb, strings['buy.resNetwork']).at(-1)).toBe(a === b ? `From ${a} Mbps` : `${a}–${b} Mbps`);
   });
 
   it('Free is not compared: no Free column, no "$0", and the Free card above still marks the plan the person has', async () => {
@@ -162,7 +162,7 @@ describe('the Compare plans table', () => {
   it('a plan column: the catalogue values; 0 is Not included, a field left out is Not listed; the website rows in words', async () => {
     await renderPage(page, { path: '/billing' });
     const tb = await table();
-    expect(row(tb, strings['buy.resCpu']).slice(1, 3)).toEqual(['2', '8']);
+    expect(row(tb, strings['plans.cmp.cores']).slice(1, 3)).toEqual(['2 vCPU', '8 vCPU']);
     expect(row(tb, strings['buy.resComputers']).slice(1, 3)).toEqual(['7', '7']);
     expect(row(tb, strings['buy.resBotUrls']).slice(1, 3)).toEqual([strings['plans.notIncluded'], '3']);
     expect(row(tb, strings['buy.resSnapshots']).slice(1, 3)).toEqual([strings['plans.notListed'], '9']);
@@ -239,7 +239,7 @@ describe('the table in each state of the catalogue', () => {
     // Only what Bare metal itself has: the market read's ranges, the website rows; no Computers row (its count was
     // Free's) and no catalogue-only row such as Disk speed.
     const labels = grid(tb).map((r) => r[0]);
-    expect(labels).toEqual([strings['col.price'], strings['buy.resCpu'], strings['buy.resRam'], strings['buy.resDisk'], strings['buy.resNetwork'], strings['plans.hardware'], strings['plans.regions'], strings['plans.aiLabel'], strings['plans.cmp.realms'], strings['plans.cmp.vms']]);
+    expect(labels).toEqual([strings['col.price'], strings['plans.cmp.cores'], strings['buy.resRam'], strings['buy.resDisk'], strings['buy.resNetwork'], strings['plans.hardware'], strings['plans.regions'], strings['plans.aiLabel'], strings['plans.cmp.realms'], strings['plans.cmp.vms']]);
     expect(labels).not.toContain(strings['buy.resDiskIo']);
   });
 });

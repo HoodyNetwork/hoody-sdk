@@ -5,9 +5,9 @@
 //   actions under the help. Judged per row
 //   from its laid-out width (useBoxSize). A field group's row also stacks when its value does not fit beside the
 //   label at the value's own width (a field with a worded suffix in a drawer); a value that fits stays beside it.
-// - The group is framed (a line border) unless a surface around it already frames it (the web's --sg-* custom
-//   properties have no terminal meaning: a group is always framed here, a danger group gets its title in the danger
-//   colour and the word "Danger" so it reads in mono).
+// - The group is a card (kit CardFrame): its title in the top border; a titled rule on a narrow pane or inside
+//   another card or a layer (the web's --sg-* custom properties have no terminal meaning). A danger group gets its
+//   title and its frame in the danger colour.
 // - A row whose outcome is unknown locks its fields (FormStateProvider) and hides its actions (the switch stays), and
 //   shows the Outcome line under it, as on the web.
 // - Reveal rows: a quiet "Replace…" button opens the editor under the row with Cancel and Save; Escape cancels while it
@@ -17,6 +17,7 @@ import type * as Web from './SettingGroup';
 import { Box, Text, useBoxSize, useFocusControl, useFocusWithin, useKeys, type Colour } from '../../term/prim';
 import type { BoxRenderable } from '../../term/prim/otui';
 import { Button } from '../controls/Button';
+import { CardFrame } from '@term/kit';
 import { isUnknown } from '../outcome';
 import { InfoLine, plainText } from '../overlays/InfoTip';
 import { FormStateProvider, useFormState } from './lock';
@@ -53,10 +54,11 @@ export const SettingGroup: typeof Web.SettingGroup = ({ variant = 'value', title
   const danger = tone === 'danger';
   return (
     <Box dir="column" shrink={0} pad={danger ? { top: 1 } : undefined}>
-      {title ? <Text bold colour={danger ? 'danger' : 'ink'}>{title}</Text> : null}
-      <Box dir="column" shrink={0} border borderColour={danger ? 'danger' : 'line'} padX={1} pad={{ bottom: 1 }} sem={{ role: 'group', name: label ?? title, describedBy }}>
+      <CardFrame tone={danger ? 'danger' : undefined} title={title ? <Text bold colour={danger ? 'danger' : 'ink'} truncate>{title}</Text> : undefined}
+        sem={{ role: 'group', name: label ?? title, describedBy }}>
         <SettingGroupContext.Provider value={{ variant }}>{children}</SettingGroupContext.Provider>
-      </Box>
+        <Box height={1} shrink={0} />
+      </CardFrame>
     </Box>
   );
 };

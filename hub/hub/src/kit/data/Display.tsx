@@ -56,23 +56,29 @@ export function StatusPill({ tone = 'neutral', dot, live, icon, children, classN
 }
 
 export interface StatusToggleProps extends Omit<StatusPillProps, 'className' | 'tip' | 'live'> {
-  /** Presses the switch: the caller changes the state (after a confirm, if one direction needs it). */
-  onPress: () => void;
-  /** On, off, or `'mixed'` when the state cannot be told (aria-pressed). */
-  isPressed: boolean | 'mixed';
+  /** Presses the switch: the caller changes the state (after a confirm, if one direction needs it). Left out on a
+   * Popover's trigger: the popover gives the press. */
+  onPress?: () => void;
+  /** On, off, or `'mixed'` when the state cannot be told (aria-pressed). Left out, the pill is no switch but the press
+   * that opens what its state means: the `trigger` of a kit Popover (the Computers card's access), a plain button. */
+  isPressed?: boolean | 'mixed';
   /** Refuses presses and shows the disabled look. */
   isDisabled?: boolean;
+  /** The button's name where the pill's words say too little alone ("Access of atlas: No access rules"); it holds
+   * those words (label in name). Without it the pill's words name the button. */
+  'aria-label'?: string;
   className?: string;
 }
 
 /** A state that is also its own switch, drawn as its StatusPill (a setting shown as its state where a Switch does not
  * fit: a confirm before one direction, or a third "cannot tell" state). One toggle button named by the pill's words;
- * the kit owns its focus ring, disabled look and coarse-pointer floor. */
-export function StatusToggle({ onPress, isPressed, isDisabled, className, ...pill }: StatusToggleProps) {
+ * the kit owns its focus ring, disabled look and coarse-pointer floor. Without `isPressed` it is the same pill as a
+ * plain button, for a state with more to read behind it (a Popover's trigger): never a secondary Button with a chevron. */
+export function StatusToggle({ onPress, isPressed, isDisabled, className, 'aria-label': ariaLabel, ...pill }: StatusToggleProps) {
   // Disabled while its change is sent, and enabled in place when that settles.
   const pressRef = useDisabledPressRef<HTMLButtonElement>();
   return (
-    <AriaButton ref={pressRef} className={cx(s.pillPress, className)} aria-pressed={isPressed} isDisabled={isDisabled} onPress={onPress} data-status-pill-press="">
+    <AriaButton ref={pressRef} className={cx(s.pillPress, className)} aria-pressed={isPressed} aria-label={ariaLabel} isDisabled={isDisabled} onPress={onPress} data-status-pill-press="">
       <StatusPill {...pill} />
     </AriaButton>
   );
@@ -201,8 +207,10 @@ export interface FactsProps {
    * take more than half the row; `columns` as for grid (one column below the phone breakpoint, 600 px of its own width).
    * `plain`: the spec rows without their rules: the label muted in a fixed column at the start, the value after it,
    * read as one more row of the list above it (Referrals' Withdrawal under the credit ledger).
+   * `line`: the facts as one wrapping line, each label in small capitals just before its value, no rules and no
+   * columns (`columns` is ignored): a docked summary's quiet facts under its sentence (Get a computer's "You get").
    */
-  layout?: 'grid' | 'spec' | 'plain';
+  layout?: 'grid' | 'spec' | 'plain' | 'line';
   className?: string;
 }
 
@@ -230,6 +238,13 @@ function FactValue({ f }: { f: Fact }) {
   );
 }
 
+/** A label drawn in the caps style keeps a term whose case is part of it ("vCPU", never "VCPU") as written. */
+const AS_WRITTEN = /(vCPU)/;
+function asWritten(label: string): ReactNode {
+  const parts = label.split(AS_WRITTEN);
+  return parts.length === 1 ? label : parts.map((x, i) => (i % 2 === 1 ? <span key={i} className={s.asWritten}>{x}</span> : x));
+}
+
 /** Label and value pairs about one thing (a host, a version, an id), as a description list drawn as a grid of ruled cells; a value may be
  * a link, a masked id or copyable text, never a control. Use Ledger instead when the rows are amounts that end in a
  * total, StatStrip when they are a few headline numbers above a table. */
@@ -251,7 +266,7 @@ export function Facts({ items, columns = 2, label, layout = 'grid', className }:
     const firstOfLast = grid.length - plan.last;
     const cell = (f: Fact, i: number, span: number) => (
       <div key={`${i}-${f.label}`} className={cx(s.cell, f.wide && s.cellWide)} style={{ '--cell-span': span } as CSSProperties}>
-        <dt className={s.cellLabel}>{f.label}</dt>
+        <dt className={s.cellLabel}>{asWritten(f.label)}</dt>
         <dd className={cx(s.cellValue, f.mono && s.cellMono)}>
           <span className={s.cellText}>
             <FactValue f={f} />
@@ -280,7 +295,7 @@ export function Facts({ items, columns = 2, label, layout = 'grid', className }:
     </div>
   );
   return (
-    <div className={cx(s.factsWrap, layout === 'spec' ? s.spec : s.plain, className)}>
+    <div className={cx(s.factsWrap, layout === 'spec' ? s.spec : layout === 'line' ? s.line : s.plain, className)}>
       <dl className={cx(s.facts, s[`cols${columns}`])} style={{ '--fact-rows': rows } as CSSProperties} aria-label={label}>
         {grid.map(row)}
       </dl>

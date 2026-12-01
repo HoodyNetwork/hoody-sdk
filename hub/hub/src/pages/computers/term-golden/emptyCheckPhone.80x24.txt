@@ -1,0 +1,24 @@
+ ≡  ▐━┓ HOODY                     ◆ Personal ▾  No computers yet ▾  [A]  ^K · ?
+ Computers                                                [Use with your agent]
+ Your computers: start them, open a terminal, and manage access.
+  Computers   Servers   Projects
+ ━━━━━━━━━━━───────────────────────────────────────────────────────────────────
+ · Complete the check for your free server                                    █
+   One more step: please complete this check on a phone. Open the address     █
+   below on your phone to do it.                                              █
+   [↻ Check again]                                                            █
+                                                                              █
+ ┌───────────────────────────────────────────────────────────────────────────┐█
+ │ ⇗ The free-server check runs in a web browser. When it's done, press      │█
+ │ Check again.                                                              │█
+ │ Open the free-server check on the web:                                    │█
+ │ https://hub.example.test/auth/home?realm=f1f1…f1f1#/home?setup=1          │█
+ │ [c Copy link] [r QR code]                                                 │█
+ └───────────────────────────────────────────────────────────────────────────┘█
+                                                                              █
+ Questions                                                                    █
+ ▸ What does a new computer come with?                                        ▀
+ ▸ What are realms and projects?
+ ▸ Who can open my computer's programs?
+ ▸ How does the firewall work, and what does No internet block?
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

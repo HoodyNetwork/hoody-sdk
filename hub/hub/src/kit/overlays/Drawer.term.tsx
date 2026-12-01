@@ -1,22 +1,25 @@
-// Drawer in the terminal, on prim/Overlay's modal layer: a side sheet on the right, full height, over a
-// dimmed page; sizes sm 60 / md 80 / lg 110 columns (480/640/880 px), never wider than the screen less the web's
-// collapsed rail (56 px = 7 columns), so the rail strip and the start of the top bar stay in view; under the web's
-// phone breakpoint (600 px = 75 columns) it takes the whole screen (Drawer.module.css `@media (width < 600px)`). Where the
-// shell draws no sidebar (under SIDEBAR_MIN_COLS) there is no rail to keep: the drawer keeps no strip, and a page strip
-// it would leave under MIN_PAGE columns (cut page text) is covered too. Header (‹ Back to…, title, subtitle, actions, ×),
-// a scrolling body, and a footer: the outcome (or the reason line) on the left, then secondary, Cancel, primary.
+// Drawer in the terminal, on prim/Overlay's modal layer: a side sheet at the right of the CONTENT PANE (usePaneRect),
+// over a dimmed page; sizes sm 60 / md 80 / lg 110 columns (480/640/880 px). Its area is the pane, never the screen: the
+// top bar, the status line and the whole sidebar stay in view beside it (on a screen under SHORT_ROWS rows the sheet
+// takes the screen's whole height instead: two rows of 24 are worth more to a form than the bars). It leaves a strip of the page on its left only
+// when that strip is at least PAGE_STRIP_MIN columns (look.ts), wide enough to read; a narrower strip would be cut
+// words, so the drawer takes the whole pane instead, and so it does under the web's phone breakpoint (600 px = 75
+// columns; Drawer.module.css `@media (width < 600px)`). Header (‹ Back to…, title, subtitle, actions, [× Close]), a
+// scrolling body, and a footer: the outcome (or the reason line) on the left, then secondary, Cancel, primary.
 //
-// The web contract kept: every close (×, Esc, a press on the scrim, Cancel, a navigation) goes through requestClose:
+// The web contract kept: every close (Close, Esc, a press on the scrim, Cancel, a navigation) goes through requestClose:
 // refused while busy (a refused navigation says why), asked first when dirty ("Discard changes?" inline in the footer,
 // Keep editing focused, so Enter never discards; Esc on the question keeps editing too), never asked while a footer holds a pending change. useDrawer /
 // DrawerCancel / reportOutcome / useDrawerParam are the shared ones (Drawer.shared.ts). A context end closes without
-// asking. Width: a handle on the left edge (Tab to it) resizes by keys: ← / → 2 columns (Shift 8), Home / End, Enter
-// back to the size's own; the width is kept per resizeKey for this process (a terminal has no browser storage).
+// asking. Width: while a page strip shows, the drawer's left edge is a handle (Tab to it) that resizes by keys: ← / → 2
+// columns (Shift 8), Home / End, Enter back to the size's own; the width is kept per resizeKey for this process (a
+// terminal has no browser storage). A drawer that takes the whole pane draws no edge; while a narrower width would
+// leave a strip its handle is still a Tab stop (blank until focused) that narrows it, else there is none.
 //
 // Not here: returnFocus / closeFocus (the opener keeps its focus: the page saw no key meanwhile), primaryOnPhone (the
 // step's own primary stays where it is: a terminal cannot ask the step to hide it), the phone back arrow, className,
 // overlayId, the drag resize, the reload confirm.
-// Narrow terminals (the rule for every overlay; no phone sheet or tray): a Drawer goes full screen under 75 columns;
+// Narrow terminals (the rule for every overlay; no phone sheet or tray): a Drawer takes its whole pane under 75 columns;
 // a Popover, Menu, InfoTip or Tooltip stays anchored and is clamped inside the screen; a Dialog is clamped to the width.
 import { focusInk } from '../../term/prim/FocusInk';
 import { Children, Fragment, isValidElement, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
@@ -27,9 +30,11 @@ import { useStrings } from '../strings';
 import { DrawerContext, drawsSomething, NavGuard, useDrawer, useDrawerReports, type DrawerApi } from './Drawer.shared';
 import { useCloseOnContextEnd, useOverlayStack } from './shared';
 import strings from './strings.en.json';
-import { Box, PaneSize, Pressable, Scroll, SIDEBAR_MIN_COLS, Text, useFocusable, useKeys, useTerminalSize, isPressKey, type Key } from '../../term/prim';
+import { Box, PaneSize, Pressable, Scroll, Text, useFocusable, useKeys, isPressKey, type Key } from '../../term/prim';
 import type { ScrollBoxRenderable } from '../../term/prim/otui';
 import { Layer, useLayer } from '../../term/prim/Overlay';
+import { Measure, PAGE_STRIP_MIN, PressFace, usePaneRect } from '@term/kit';
+import { useTermSize } from '../layouts/termParts';
 import { Dom, RowItem } from '../../term/jsx/dom';
 import { mergeRefs, useSem } from '../../term/prim/semantics';
 
@@ -39,11 +44,7 @@ export { useDrawer, useDrawerParam } from './Drawer.shared';
 /** Drawer widths in columns (the web's 480 / 640 / 880 px at 8 px a column). */
 const SIZE_COLS: Record<Web.DrawerSize, number> = { sm: 60, md: 80, lg: 110 };
 const MIN_COLS = 45;
-/** The strip of page a drawer always leaves (the web's `calc(100vw - var(--sidebar-w-collapsed))`, 56 px). */
-const RAIL_COLS = 7;
-/** Where the shell draws no sidebar, the narrowest page strip a drawer leaves beside it; a narrower one is covered. */
-const MIN_PAGE = 20;
-/** Under this many columns the drawer takes the whole screen (the web's `@media (width < 600px)`). */
+/** Under this many columns the drawer takes its whole pane (the web's `@media (width < 600px)`). */
 const FULL_BELOW = 75;
 /** The web's data-narrow: a drawer drawn narrower than 480 px (60 columns) lays its footer out as a phone does. */
 const NARROW_BELOW = 60;
@@ -52,8 +53,7 @@ const NARROW_BELOW = 60;
  *  wraps in reverse, as the web's phone and data-narrow `.foot` (flex-wrap: wrap-reverse: buttons that cannot share a
  *  row stack, the last on top). Full screen or narrow that is the web's own rule; wider, the web's buttons fit by their
  *  pixels while four terminal buttons can need more cells than a 60-column drawer has (billing's held top-up: Cancel,
- *  Stop tracking, Send again, Check again ran 12 cells past the panel at 80 columns), so the row wraps there too, only when it must.
- *  Was: one row that ran past the panel. */
+ *  Stop tracking, Send again, Check again ran 12 cells past the panel at 80 columns), so the row wraps there too, only when it must. */
 const FOOT_WRAP = { flexWrap: 'wrap-reverse', rowGap: 0 } as const;
 /** A page element in the footer row when it sets no flex of its own. Narrow (the web's phone foot): it shrinks, and a
  *  note too long for the buttons' line takes its own. Wider: it takes the room the buttons leave and wraps inside it
@@ -94,39 +94,47 @@ function FocusedButton({ label, onPress, tone }: { label: string; onPress: () =>
   const ref = useMemo(() => mergeRefs(f.ref, semRef), [f.ref, semRef]);
   return (
     <Box dir="row" shrink={0} boxRef={ref} onPress={() => { f.focus(); onPress(); }}>
-      <Text colour={tone === 'danger' ? 'danger' : 'ink'} {...focusInk(f.focused)}>[{label}]</Text>
+      <PressFace label={label} kind={tone === 'danger' ? 'danger' : 'secondary'} focused={f.focused} />
     </Box>
   );
 }
 
-function HeadButton({ label, name, disabled, onPress }: { label: string; name: string; disabled: boolean; onPress: () => void }) {
+function HeadButton({ label, name, disabled, onPress, rest }: { label: string; name: string; disabled: boolean; onPress: () => void; /** The layer's resting control (its ×). */ rest?: boolean }) {
   const layer = useLayer();
   return (
-    <Pressable dir="row" shrink={0} disabled={disabled || layer?.settled === false} onPress={onPress} sem={{ name }}>
-      {({ focused }) => <Text colour={disabled ? 'faint' : 'muted'} {...focusInk(focused)}>{label}</Text>}
+    <Pressable dir="row" shrink={0} disabled={disabled || layer?.settled === false} onPress={onPress} sem={{ name }} {...(rest && layer ? { handle: layer.rest as never } : {})}>
+      {/* Off (busy): faint and dim, so it reads as off with colour too (mono draws no faint ink, only the dim). */}
+      {({ focused }) => <Text colour={disabled ? 'faint' : 'muted'} dim={disabled} {...focusInk(focused)}>{label}</Text>}
     </Pressable>
   );
 }
 
 /** The width handle on the left edge: keys resize (the web's separator). */
-function Resizer({ width, min, max, onWidth, onReset }: { width: number; min: number; max: number; onWidth: (w: number) => void; onReset: () => void }) {
+/** `whole`: the sheet takes the pane (its strip would be too narrow), and a narrower width would leave one: the handle
+ *  stays a Tab stop that narrows it (→, Shift+→, Home) or gives back the size's own (Enter), but draws no line (the
+ *  sidebar's rule stands on the pane's edge; a second beside it reads as a double border) until it has the focus. It
+ *  is already as wide as it goes: ← and End change nothing. */
+function Resizer({ width, min, max, whole, onWidth, onReset }: { width: number; min: number; max: number; whole: boolean; onWidth: (w: number) => void; onReset: () => void }) {
   const layer = useLayer();
   const f = useFocusable({
     disabled: layer?.settled === false,
+    handle: true,
     onKey: (k) => {
       const step = k.shift ? STEP_BIG : STEP;
-      if (k.name === 'left') onWidth(Math.min(max, width + step));
+      if (k.name === 'left') { if (!whole) onWidth(Math.min(max, width + step)); }
       else if (k.name === 'right') onWidth(Math.max(min, width - step));
       else if (k.name === 'home') onWidth(min);
-      else if (k.name === 'end') onWidth(max);
+      else if (k.name === 'end') { if (!whole) onWidth(max); }
       else if (k.name === 'return') onReset();
       else return false;
       return true;
     },
   });
-  const { height } = useTerminalSize();
+  const pane = useSheetRect();
+  // As tall as the sheet (the pane's rows), so the marks sit at its middle.
+  const height = Math.max(1, pane.height);
   const mid = Math.floor(height / 2);
-  const line = Array.from({ length: height }, (_, i) => (f.focused && i === mid ? '◂' : f.focused && i === mid + 1 ? '▸' : '┃')).join('\n');
+  const line = Array.from({ length: height }, (_, i) => (f.focused && i === mid ? '◂' : f.focused && i === mid + 1 ? '▸' : whole ? ' ' : '│')).join('\n');
   return (
     <Box boxRef={f.ref} width={1} shrink={0} onPress={() => f.focus()}>
       <Text colour={f.focused ? 'focus' : 'lineStrong'}>{line}</Text>
@@ -134,11 +142,32 @@ function Resizer({ width, min, max, onWidth, onReset }: { width: number; min: nu
   );
 }
 
-/** The screen-size facts of an open drawer (mounted only while open: a closed drawer listens to nothing). */
-function Sized({ width, children }: { width: number; children: (s: { full: boolean; max: number; cols: number }) => ReactNode }) {
-  const { width: cols } = useTerminalSize();
-  return <>{children({ full: cols < FULL_BELOW, max: Math.max(MIN_COLS, cols - (cols >= SIDEBAR_MIN_COLS ? RAIL_COLS : 0)), cols })}</>;
+/** Under this many rows the sheet takes the screen's whole height (the top bar and the status line are covered). */
+const SHORT_ROWS = 30;
+/** The sheet's area: the content pane; on a short screen, the pane's columns over every row of the screen. */
+function useSheetRect(): { left: number; top: number; width: number; height: number } {
+  const pane = usePaneRect();
+  const { height } = useTermSize();
+  return height < SHORT_ROWS ? { left: pane.left, top: 0, width: pane.width, height } : pane;
 }
+
+/** The screen-size facts of an open drawer (mounted only while open: a closed drawer listens to nothing). */
+function Sized({ width, children }: { width: number; children: (s: { full: boolean; whole: boolean; resizable: boolean; drawn: number; max: number; cols: number }) => ReactNode }) {
+  const pane = useSheetRect();
+  // The sheet's area is the content pane. `whole`: it fills the pane (the page strip it would leave is under
+  // PAGE_STRIP_MIN columns, or the screen is a phone's), and then there is no strip to resize against. `max`: the widest
+  // a resize may go while a strip still shows. `resizable`: some width from the smallest up would leave a strip, so the
+  // handle is there even while the sheet takes the pane (a size too wide for this pane can still be narrowed).
+  const cols = pane.left + pane.width;
+  const full = cols < FULL_BELOW;
+  const whole = full || pane.width - Math.min(width, pane.width) < PAGE_STRIP_MIN;
+  const resizable = !full && pane.width - MIN_COLS >= PAGE_STRIP_MIN;
+  const max = Math.max(MIN_COLS, pane.width - PAGE_STRIP_MIN);
+  return <>{children({ full, whole, resizable, drawn: whole ? pane.width : Math.min(width, max), max, cols })}</>;
+}
+
+/** From this many terminal rows the body keeps one blank row under the header's rule. */
+const BODY_AIR_ROWS = 30;
 
 type Ask = { kind: 'close' } | { kind: 'nav'; proceed: () => void; reset: () => void };
 
@@ -167,7 +196,10 @@ function DrawerBody({ topNote, children }: { topNote?: string | number | null; c
     else return false;
     return true;
   });
-  return <Scroll followFocus grow={1} shrink={1} scrollRef={ref}>{children}</Scroll>;
+  // One blank row under the header's rule where the terminal has rows to spare: a body that starts with a card starts
+  // with that card's titled rule, and two rules on consecutive rows read as one thick line.
+  const { height } = useTermSize();
+  return <Scroll followFocus grow={1} shrink={1} scrollRef={ref}>{height >= BODY_AIR_ROWS ? <Box height={1} shrink={0} /> : null}{children}</Scroll>;
 }
 
 export const Drawer: typeof Web.Drawer = ({
@@ -194,6 +226,7 @@ export const Drawer: typeof Web.Drawer = ({
   children,
 }) => {
   const t = useStrings(strings);
+  const pane = useSheetRect();
   const [ask, setAsk] = useState<Ask | null>(null);
   const [askPulse, setAskPulse] = useState(0);
   const asking = useCallback((next: Ask | null) => {
@@ -278,7 +311,7 @@ export const Drawer: typeof Web.Drawer = ({
     <Layer
       open={isOpen}
       kind="modal"
-      place={{ at: 'right', width, keep: RAIL_COLS, keepFrom: SIDEBAR_MIN_COLS, minPage: MIN_PAGE, fullBelow: FULL_BELOW }}
+      place={{ at: 'right', width, fullBelow: FULL_BELOW, pane: { ...pane, stripMin: PAGE_STRIP_MIN } }}
       frame="none"
       initialFocus="first"
       sem={{ role: 'dialog', name: title }}
@@ -288,19 +321,22 @@ export const Drawer: typeof Web.Drawer = ({
     >
       <DrawerContext.Provider value={api}>
         {hasRouter && isOpen && (dirty || busy) && <NavGuard onBlock={onNavBlock} />}
-        <Sized width={width}>{({ full, max, cols }) => (
+        <Sized width={width}>{({ full, whole, resizable, drawn, max, cols }) => (
         <Box dir="row" grow={1}>
-          {!full ? <Resizer width={Math.min(width, max)} min={MIN_COLS} max={max} onWidth={setWidth} onReset={resetWidth} /> : null}
-          <Box grow={1} pad={{ left: 1, right: 1 }}>
+          {/* A sheet that takes the pane draws no edge of its own: the sidebar's rule already stands on the pane's edge,
+              and a second line beside it reads as a double border. Its handle (while a narrower width would leave a
+              strip) takes the cell of the body's left pad instead, blank until it has the focus. */}
+          {resizable ? <Resizer width={Math.min(width, max)} min={MIN_COLS} max={max} whole={whole} onWidth={setWidth} onReset={resetWidth} /> : null}
+          <Box grow={1} pad={{ left: resizable && whole ? 0 : 1, right: 1 }}>
             {/* Only the body scrolls: the head, rule, ask and footer never shrink. */}
             <Box dir="row" gap={1} shrink={0}>
               <Box grow={1}>
                 {onBack && <HeadButton label={`‹ ${backLabel ?? t('back', { title })}`} name={backLabel ?? t('back', { title })} disabled={busy} onPress={onBack} />}
                 <Text bold>{title}</Text>
-                {subtitle !== undefined && subtitle !== null && (typeof subtitle === 'string' ? <Text colour="muted">{subtitle}</Text> : <Box dir="row">{subtitle}</Box>)}
+                {subtitle !== undefined && subtitle !== null && (typeof subtitle === 'string' ? <Measure><Text colour="muted">{subtitle}</Text></Measure> : <Box dir="row">{subtitle}</Box>)}
               </Box>
               {actions !== undefined && actions !== null && <Box dir="row" gap={1} shrink={0}>{actions}</Box>}
-              <HeadButton label={busy ? '×' : 'Esc ×'} name={busy ? t('busyHint') : t('close')} disabled={busy} onPress={requestClose} />
+              <HeadButton rest label={`[× ${t('close')}]`} name={busy ? t('busyHint') : t('close')} disabled={busy} onPress={requestClose} />
             </Box>
             {/* Fills the width it gets (never a counted rule that wraps when the panel is clamped). */}
             <Box height={1} shrink={0} border={['top']} borderColour="line" />
@@ -316,14 +352,20 @@ export const Drawer: typeof Web.Drawer = ({
               hasFooter && (footer !== undefined ? (
                 // The rule on its own box: the engine places wrap-reverse lines over a border of the wrapping box.
                 <Box border={['top']} borderColour="line" shrink={0}>
-                  <Box dir="row" gap={2} raw={FOOT_WRAP}>{footItems(footer, full || Math.min(width, max) < NARROW_BELOW)}</Box>
+                  {/* The buttons end the row at every width (a note before them takes the room they leave). */}
+                  <Box dir="row" gap={2} justify="end" raw={FOOT_WRAP}>{footItems(footer, full || drawn < NARROW_BELOW)}</Box>
                 </Box>
               ) : (
-                <Box dir="row" gap={2} border={['top']} borderColour="line" shrink={0}>
-                  <Box grow={1} shrink={1}>{drawsSomething(outcome) ? outcome : reasonNode}</Box>
-                  {secondary}
-                  {showCancel && <DrawerCancel {...(cancelLabel ? { label: cancelLabel } : {})} />}
-                  {primary}
+                // The structured footer wraps the same way: in a narrow drawer the actions that do not fit go to a line of
+                // their own (the primary above), never off the panel. The outcome or reason line takes only the room the
+                // actions leave (basis 0): it never claims width of its own, so it alone never makes the row wrap.
+                <Box border={['top']} borderColour="line" shrink={0}>
+                  <Box dir="row" gap={2} raw={FOOT_WRAP}>
+                    <Box grow={1} shrink={1} basis={0} minWidth={0}>{drawsSomething(outcome) ? outcome : reasonNode}</Box>
+                    {secondary}
+                    {showCancel && <DrawerCancel {...(cancelLabel ? { label: cancelLabel } : {})} />}
+                    {primary}
+                  </Box>
                 </Box>
               ))
             )}

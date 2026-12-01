@@ -20,6 +20,10 @@ describe('copyRoom', () => {
     expect(copyRoom([sv('a'), sv('c')], src('b')).map((x) => [x.id, x.name])).toEqual([['b', 'own-1']]);
     expect(copyRoom(undefined, src('b')).map((x) => x.id)).toEqual(['b']);
   });
+  it('an unlisted subserver is named as the Computers list names it (its own name, not the routing node), with its place and flag', () => {
+    const sub = { server_id: 'b', server_name: 'parent-node', server: { id: 'b', name: 'fra-7', city: 'Frankfurt', country: 'de' } };
+    expect(copyRoom([sv('a')], sub).map((x) => [x.id, x.name, x.place, x.cc])).toEqual([['b', 'fra-7', 'Frankfurt', 'DE']]);
+  });
   it('a computer row without a server offers nothing', () => {
     expect(copyRoom([sv('a')], src(undefined))).toEqual([]);
   });

@@ -1,24 +1,24 @@
-┃ Support chat                                                            Esc ×
-┃ Telegram
-┃ ─────────────────────────────────────────────────────────────────────────────
-┃ │ Setup                 ┌──────────────────────────────────────────────────┐█
-┃ │▌People                │ People                           + Add a person  │█
-┃ │ Chats                 │ People join by sending the owner code or a       │█
-┃ │ Settings              │ pairing code to the Bot in a private message.    │█
-┃                         │› Ana…                                    [Edit] ⋯│█
-┃                         │  Can  Owner   Talk to the Bot                    │█
-┃                         │   Stop and steer work   Decide approvals         │█
-┃                         │  Ben                                     [Edit] ⋯│█
-┃                         │  Can  Talk to the Bot   Stop and steer work      │█
-┃                         │  User ID 5151003…                        [Edit] ⋯│█
-┃                         │  Can  Talk to the Bot                            │█
-┃                         └──────────────────────────────────────────────────┘▀
-┃
-┃
-┃                         ┌──────────────────────────────────────────────────┐
-┃                         │ Invite someone                                   │
-┃                         │ BACK HERE ────────────────────────────────────── │
-┃                         │ 01  Pick their rights and create the code.       │
-┃                         │ 02  Send the code to the person.                 │
-┃                         │                                                  │
-┃                         │ IN THEIR CHAT APP ────────────────────────────── │
+ Support chat                                                         [× Close]
+ Telegram
+ ──────────────────────────────────────────────────────────────────────────────
+ │ Setup                 ── People ────────────────────────  + Add a person  ─█
+ │▌People                People join by sending the owner code or a pairing   █
+ │ Chats                 code to the Bot in a private message.                █
+ │ Settings                Ana…                                       [Edit] ⋯█
+                           Can  Owner   Talk to the Bot   Stop and steer work █
+                             Decide approvals                                 █
+                           Ben                                        [Edit] ⋯█
+                           Can  Talk to the Bot   Stop and steer work         █
+                           User ID 5151003…                           [Edit] ⋯█
+                           Can  Talk to the Bot                               █
+                                                                              █
+                                                                              █
+                         ── Invite someone ───────────────────────────────────▀
+                         BACK HERE ───────────────────────────────────────────
+                         01  Pick their rights and create the code.
+                         02  Send the code to the person.
+
+                         IN THEIR CHAT APP ───────────────────────────────────
+                         03  They send it to @atlas_support_bot in a private
+                             Telegram chat.
+                         The code                   Works once, for 15 minutes

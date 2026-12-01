@@ -8,7 +8,7 @@ let s: PageSession | null = null;
 afterEach(() => { s?.close(); s = null; });
 
 const esc = (x: string) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-const ACTIVE = /▸ (✓ )?Notifications\b/;
+const ACTIVE = /▌ Notifications\b/;
 
 test('80x24: the page list\'s Notifications row shows the unread count the sidebar shows', async () => {
   s = await renderPage({ page: 'schedules', cols: 120, rows: 40 });
@@ -26,5 +26,5 @@ test('80x24: the page list\'s Notifications row shows the unread count the sideb
   for (let i = 0; i < 40 && !ACTIVE.test(s.frame); i++) await s.keys.press('down');
   const row = s.frame.split('\n').find((l) => ACTIVE.test(l));
   expect(row).toBeDefined();
-  expect(row!).toMatch(new RegExp(`▸ (✓ )?Notifications\\s+${esc(count)}(\\s|│|$)`));
+  expect(row!).toMatch(new RegExp(`▌ Notifications\\s+${esc(count)}(\\s|│|$)`));
 }, 180_000);

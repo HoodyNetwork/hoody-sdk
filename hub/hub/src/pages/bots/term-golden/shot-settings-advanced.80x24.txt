@@ -1,24 +1,13 @@
-┃ Settings for Chief                                                      Esc ×
-┃ Model, behaviour, guardrails and voice.
-┃ ─────────────────────────────────────────────────────────────────────────────
-┃ │ The Bot itself        ┌───────────────────────────────────────────────────┐
-┃ │ Model                 │ Advanced                         [Set in Helpers] │
-┃ │ Behaviour             │ Read-only for now. Change these with the Hoody    │
-┃ │ Voice                 │ agent.                                            │
-┃ │ The helpers it        │ Model routing        Off                          │
-┃ │ starts                │ Replies later        Off                          │
-┃ │ Helpers               │ Waits for a reply    30 seconds                   │
-┃ │ Guardrails and        │ Realtime items kept  200                          │
-┃ │ limits                └───────────────────────────────────────────────────┘
-┃ │▌Advanced
-┃
-┃
-┃
-┃
-┃
-┃
-┃
-┃
-┃
-┃
-┃
+ Settings for Chief                                                   [× Close]
+ Model, behaviour, guardrails and voice.
+ ──────────────────────────────────────────────────────────────────────────────
+ │ The Bot itself        ── Advanced ─────────────────────── [Set in Helpers] ─
+ │ Model                 Read-only for now. Change these with the Hoody agent.
+ │ Behaviour             Model routing        Off
+ │ Voice                 Replies later        Off
+ │ The helpers it        Waits for a reply    30 seconds
+ │ starts                Realtime items kept  200
+ │ Helpers
+ │ Guardrails and
+ │ limits
+ │▌Advanced

@@ -1,40 +1,40 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Virtual machines                                            ▸ Use with your agent   + New VM
+ Home                  │  Virtual machines                                            [Use with your agent]   + New VM
  Computers             │  Full machines that run inside atlas.
  Files                 │
- Bots                  │  ▸ VMs    Images    KVM on computers
- Board                 │  ─────────────────────────────────────────────────────────────────────────────────────────────
+ Bots                  │   VMs   Images   KVM on computers
+ Board                 │  ━━━━━────────────────────────────────────────────────────────────────────────────────────────
  Demo                  │
- Vault                 │  ┌──────────────────────────────────────────────────────────────────────────────────────────┐█
-                       │  │ This computer                                                                            │█
-On atlas ▾             │  │ VMs need a bare-metal server, with KVM on for the computer.                              │█
- Programs              │  │                                                                                          │█
- Schedules             │  │ KVM                                                                                      │█
- Scripts               │  │ ┌──────────────────────────────────────────────────────────────────────────────────────┐ │█
- Logs                  │  │ │                                                                                      │ │█
- Tunnels               │  │ │ Run VMs on this computer        [□ off]                                              │ │█
- Notes                 │  │ │ KVM is off, so no VM can                                                             │ │█
- AI                    │  │ │ start. VMs can still be made                                                         │ │█
-▌VMs                   │  │ │ and changed.                                                                         │ │█
-                       │  │ │                                                                                      │ │█
-Account                │  │ └──────────────────────────────────────────────────────────────────────────────────────┘ │█
- Plans & Billing       │  │                                                                                          │█
- Referrals             │  │ Room for VMs                                                                             │█
- Keys and tokens       │  │ Server          Bare metal                    Free disk       410 GB                     │█
- API                   │  │ Memory for VMs  ░░░░░░ 0 B of 16 GB in use                                               │█
- Notifications      26 │  └──────────────────────────────────────────────────────────────────────────────────────────┘█
- Account               │  ┌──────────────────────────────────────────────────────────────────────────────────────────┐█
-                       │  │ VMs                                                                                      │█
- + Rent servers        │  │/ Search                  State ▾                          17 VMs  ↻ Refresh  View options│█
- Guide                 │  │                                                                                          │█
- Support               │  │  Name             State ↑                    Memory       CPUs                           │▀
-                       │  │› batch            ● Failed                    32 GB          8                  [Start] ⋯│
-                       │  │  import-1         ● Not created                                    [Remove from the list]│
-                       │  │  ghost            ● Needs repair               2 GB          2                           │
-                       │  │  build            ● Creating                                                             │
-                       │  │  cache            ● Starting                   1 GB          1                          ⋯│
-                       │  │  old-api          ● Stopping                   2 GB          2                          ⋯│
-                       │  │  web-1            ● Running                    2 GB          2              [Shut down] ⋯│
-                       │  │  stuck            ● Running                    1 GB          1              [Power off] ⋯│
-                       │  │  db-1             ● Paused                     4 GB          4                 [Resume] ⋯│
+ Vault                 │  ── VMs ─────────────────────────────────────────────────────────────────────────────────────█
+                       │  / Search                   State ▾                       17 VMs  [↻ Refresh]  View options ▾█
+On atlas ▾             │                                                                                              █
+ Programs              │    Name                       State ↑                     Memory        CPUs                 █
+ Schedules             │    batch                      ✗ Failed                     32 GB           8        [Start] ⋯█
+ Scripts               │    import-1                   ✗ Not created                    —           —         [Remove]█
+ Logs                  │    ghost                      ● Needs repair                2 GB           2                 █
+ Tunnels               │    build                      ● Creating                       —           —                 █
+ Notes                 │    cache                      ● Starting                    1 GB           1                ⋯█
+ AI                    │    old-api                    ● Stopping                    2 GB           2                ⋯█
+▌VMs                   │    web-1                      ● Running                     2 GB           2    [Shut down] ⋯█
+                       │    stuck                      ! Not answering               1 GB           1    [Power off] ⋯█
+Account                │    db-1                       ● Paused                      4 GB           4       [Resume] ⋯█
+ Plans & Billing       │    win11                      ● Stopped                     4 GB           2        [Start] ⋯█
+ Referrals             │                                                                                              █
+ Keys and tokens       │  1–10 of 17 ‹ ›                                                                              █
+ API                   │                                                                                              █
+ Notifications      26 │  ── This computer ───────────────────────────────────────────────────────────────────────────█
+ Account               │  VMs need a bare-metal server, with KVM on for the computer.                                 █
+                       │                                                                                              █
+ + Rent servers        │  KVM                                                                                         █
+ Guide                 │  ──────────────────────────────────────────────────────────────────────────────────────────  █
+ Support               │                                                                                              █
+                       │  Run VMs on this computer        [□ off]                                                     ▀
+                       │  KVM is off, so no VM can
+                       │  start. VMs can still be made
+                       │  and changed.
+                       │
+                       │
+                       │  Room for VMs
+                       │  Server          Bare metal                      Free disk       410 GB
+                       │  Memory for VMs  ░░░░░░░░ 0 B of 16 GB in use
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

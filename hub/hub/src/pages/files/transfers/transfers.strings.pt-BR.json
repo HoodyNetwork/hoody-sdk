@@ -3,6 +3,7 @@
   "tab.transfers": "Transferências",
   "tab.storage": "Armazenamento",
   "storage.pick.title": "Escolha um computador em Explorar",
+  "storage.sharesElsewhere": "As pastas compartilhadas são gerenciadas no Hub na web.",
   "storage.pick.body": "Esta guia mostra o armazenamento do computador no painel De em Explorar.",
   "storage.for": "Armazenamento conectado a {{name}}, o computador no painel De em Explorar.",
   "tabs.label": "Seções de Arquivos",

@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                 ◆ All realms ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │ Get a computer                                                                       [× Close]
+▌Computers             │ Everything is filled in for you. Change what you like, then get it.
+ Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Bots                  │
+ Board                 │ ┌────────────────────────────────────────────┐ ┌────────────────────────────────────────────┐
+ Demo                  │ │ (•) A new computer                         │ │ ( ) A copy of one of yours                 │
+ Vault                 │ │     Debian 13, set up below.               │ │     Same files as the computer you pick.   │
+                       │ └────────────────────────────────────────────┘ └────────────────────────────────────────────┘
+On atlas ▾             │
+ Programs              │ ── Computer ──────────────────────────────────────────────────────────────────────────────────
+ Schedules             │
+ Scripts               │ Name                            │ noble-sage-raven   [Suggest another name]
+ Logs                  │ Suggested for you. Keep it or
+ Tunnels               │ type your own.
+ Notes                 │
+ AI                    │ Server                          │ SG n12 · Singapore · 3 computers ▾
+ VMs                   │ Computers on a server share
+                       │ its cores, memory and disk.
+Account                │
+ Plans & Billing       │ Project                         │ █ Home base ▾
+ Referrals             │ Groups computers. Its people    [+ New project]
+ Keys and tokens       │ and access rules apply to this
+ API                   │ one too.
+ Notifications      26 │
+ Account               │
+                       │
+ + Rent servers        │ ▸ More options  Colour, software, SSH key, a note and variables. All optional.
+ Guide                 │
+ Support               │ ──────────────────────────────────────────────────────────────────────────────────────────────
+                       │ YOU GET
+                       │ A new computer on n12, Singapore.
+                       │ Size      16 dedicated cores, 64 GB RAM, shared by your computers
+                       │ System    Debian 13
+                       │ Software  Hoody Kit, Developer kit, Hoody AI
+                       │
+                       │
+                       │ ──────────────────────────────────────────────────────────────────────────────────────────────
+                       │                                                                        [Cancel]  Get computer
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

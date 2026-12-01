@@ -12,13 +12,14 @@
 // withdrawal on; Where you stand says one or two as "Fewer than 3" (the API bands them) and how the count is
 // read; How you earn, under the cards and in the preview, answers what earns, for how long, the hold and Creator. The
 // 3, 12, 60 and 7 are the program docs' numbers (pinned by codes-levels.test.tsx).
-import { AnatomySection, FaqLink, PlanCard, PlanGrid, SrOnly, StatTile, SubSection, Tag } from '@kit';
+import { AnatomySection, FaqLink, PlanCard, SrOnly, StatTile, SubSection, Tag } from '@kit';
 import { pageFaq } from '../faq';
 import { bandWords, type Me } from '../logic';
 import s from './parts.module.css';
+import { TierRow } from './TierRow';
 import type { T } from './types';
 
-const levelText = (t: T, me: Me) =>
+export const levelText = (t: T, me: Me) =>
   me.level === 'unknown' ? t('level.notKnown') : me.ratePercent ? t(me.level === 'creator' ? 'level.creator' : 'level.referrer', { rate: me.ratePercent }) : t('level.unknown');
 
 /** The level alone (Earning paused, Removed): the share as the API sends it. */
@@ -41,7 +42,7 @@ export function Levels({ t, me, preview = false }: { t: T; me: Me; preview?: boo
   const band = bandWords(me.creatorCustomers);
   return (
     <AnatomySection id="referral-levels" title={t('ladder.label')} description={known ? t('levels.caption') : t('levels.captionUnknown')} headingStyle="feature" state={{ kind: 'ready' }}>
-      <PlanGrid columns={3} arrangement="tiers">
+      <TierRow columns={3}>
         {creator ? (
           <PlanCard
             presentation="tier-ticket"
@@ -88,7 +89,7 @@ export function Levels({ t, me, preview = false }: { t: T; me: Me; preview?: boo
           note={t('stand.note')}
           action={<FaqLink item={byId.creator}>{t('stand.how')}</FaqLink>}
         />
-      </PlanGrid>
+      </TierRow>
       <HowYouEarn t={t} me={me} />
     </AnatomySection>
   );
@@ -116,7 +117,7 @@ function Preview({ t, me }: { t: T; me: Me }) {
   const n = me.creatorThreshold;
   return (
     <AnatomySection id="referral-levels" title={t('ladder.label')} description={t('levels.caption')} headingStyle="feature" state={{ kind: 'ready' }}>
-      <PlanGrid columns={2} arrangement="tiers">
+      <TierRow columns={2}>
         <PlanCard presentation="tier-ticket" name={t('levels.referrer')} price={rate(t, me.ratePercent)} lead={t('levels.referrerLead')} specs={[t('levels.fromJoin'), t('levels.pays')]} />
         <PlanCard
           presentation="tier-ticket"
@@ -125,7 +126,7 @@ function Preview({ t, me }: { t: T; me: Me }) {
           lead={n !== null ? t('levels.creatorLead', { n }) : t('levels.creatorLeadUnknown')}
           specs={[t('levels.newSpend'), t('levels.pays'), t('levels.withdraw')]}
         />
-      </PlanGrid>
+      </TierRow>
       <HowYouEarn t={t} me={me} />
     </AnatomySection>
   );

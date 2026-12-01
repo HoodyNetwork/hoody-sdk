@@ -1,10 +1,10 @@
 // A Tabs strip in a content-sized parent (a column that aligns its children to the start, as the Notifications toolbar
-// does) folds only when its ROOM is short, never because it measured its own folded content. For example: "▸ Inbox 26
+// does) folds only when its ROOM is short, never because it measured its own folded content. For example: "Inbox 26
 // 1 ›" at 120x40 with 90 free columns, after the badge arrived on a later render and the strip measured itself
 // narrower than its tabs (the notifications page at 120x40).
 import { afterEach, expect, test } from 'bun:test';
 import { useEffect, useState } from 'react';
-import { drawTest, type TestTerm } from '../../term/prim/testing';
+import { drawTest, openTab, type TestTerm } from '../../term/prim/testing';
 import { Box, FocusRoot, Text } from '../../term/prim';
 import { Tabs } from './Tabs';
 
@@ -30,7 +30,7 @@ for (const align of ['start', 'stretch'] as const) {
     await new Promise((r) => setTimeout(r, 80));
     await t.settle();
     const f = await t.settle();
-    expect(f).toContain('▸ Inbox 26');
+    expect(openTab(f)).toBe('Inbox 26');
     expect(f).toContain('Get notified');
     expect(f).not.toMatch(/\d ›/);
   });
@@ -46,6 +46,6 @@ test('a strip that has no room still folds (the room is the parent, not the cont
     { width: 40, height: 6 },
   );
   const f = await t.settle();
-  expect(f).toContain('▸ Inbox 26');
+  expect(openTab(f)).toBe('Inbox 26');
   expect(f).toMatch(/1 ›/);
 });

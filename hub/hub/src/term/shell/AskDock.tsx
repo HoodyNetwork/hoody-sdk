@@ -17,7 +17,7 @@ import { DOCK_MAX, DOCK_MIN, useAskDock } from '@kit/ask';
 import { focusFn } from '@kit/ask.pure';
 import { PaneSeparator, usePaneWidth } from '@kit/layouts/PaneSeparator';
 import { useStrings } from '@kit/strings';
-import { Box, PaneSize, Text, useFocusControl, useFocusedNode, useKeys, type FocusControl, type FocusId } from '../prim';
+import { Box, FocusRegion, PaneSize, Text, useFocusControl, useFocusable, useFocusedNode, useKeys, type FocusControl, type FocusId } from '../prim';
 import type { BoxRenderable } from '../prim/otui';
 import { Layer, useEnteredKeys, useGlobalKey, useLayerCount } from '../prim/Overlay';
 import { hubKey } from './hubKey';
@@ -85,6 +85,47 @@ function ShellChords({ keymap }: { keymap: ShellKeymap }): null {
   return null;
 }
 
+/** The pane's place in the page scope's Tab and F6 order (after the sidebar, top bar and page): a stop that draws nothing
+ *  and, when the focus arrives on it, enters the pane. So Tab past the page's last control, or F6, reaches an open pane
+ *  the person had left with Esc (before, only a click got back in). */
+function DockDoor({ enter, into }: { enter: (by: 1 | -1 | 0) => void; into: RefObject<Door | null> }): ReactNode {
+  const f = useFocusable({ tabStop: true });
+  const ctl = useFocusControl();
+  const mine = useRef<FocusId | null>(null);
+  const was = useRef(false);
+  const held = useRef(false);
+  const lastPage = useRef<FocusId | null>(null);
+  // Tab enters the pane at its first stop, Shift-Tab at its last, as a browser's sequential focus does. Only the arrival
+  // enters: while the door keeps the page scope's focus (the pane has the keys), a later change there is not an entry.
+  useFocusedNode((node) => {
+    const on = node !== null && node === f.ref.current;
+    const id = ctl.current();
+    if (on) { mine.current = id; held.current = true; if (!was.current) enter(ctl.lastMove()); }
+    else if (node !== null) { held.current = false; lastPage.current = id; }
+    was.current = on;
+  });
+  into.current = { focus: f.focus, id: () => mine.current, page: ctl, held: () => held.current, lastPage: () => lastPage.current };
+  return <Box boxRef={f.ref} width={0} height={0} />;
+}
+/** The door as the pane sees it. */
+interface Door {
+  focus(): void;
+  /** The door's own focus id, once it has had the focus. */
+  id(): FocusId | null;
+  /** The page scope's focus control (the scope Tab leaves the pane into). */
+  page: FocusControl;
+  /** True while the door is what the page scope last focused (also after the door is gone with the pane). */
+  held(): boolean;
+  /** The last page control that had the focus: what Esc gives back after a Tab or F6 entry. */
+  lastPage(): FocusId | null;
+}
+
+/** In the pane's root: F6 / Shift+F6 leave the pane to the next or previous area of the page scope. */
+function RegionKeys({ out }: { out: (by: 1 | -1, region: boolean) => void }): null {
+  useKeys((k) => { if (k.name !== 'f6' || k.ctrl || k.meta) return false; out(k.shift ? -1 : 1, true); return true; });
+  return null;
+}
+
 /** Inside the Suspense, after the panel: its effect runs once the panel is mounted (the panel's own effects, its
  *  focus registration among them, run first), however long the panel took to load. */
 function PanelMounted({ on }: { on: () => void }): null {
@@ -133,16 +174,45 @@ export function AskDockSlot({ width, side, keymap, pageFocus }: AskDockSlotProps
   // Counts the panel's mounts: a panel that loaded after the short looks below gave up still gets the focus.
   const [panelMounts, setPanelMounts] = useState(0);
   const saved = useRef<FocusId | null>(null);
+  // How the pane was last entered through its door: 1 Tab or F6 (its first stop), -1 Shift-Tab (its last), 0 otherwise.
+  const entryBy = useRef<1 | -1 | 0>(0);
   const layers = useLayerCount();
   const ownLayer = dock.isOpen && (pane ? entered : true);
 
+  const door = useRef<Door | null>(null);
+  // The page control that had the focus before the person entered the pane: Esc gives it back.
+  const before = useRef<FocusId | null>(null);
   const leave = () => {
     if (!pane) { dock.close(); return; }
     saved.current = ctl.current?.current() ?? null;
     ctl.current?.blur();
     setEntered(false);
+    backToPage();
   };
-  const { wrap, panel } = useEnteredKeys(dock.isOpen && pane && entered, leave);
+  // Entered by Tab or F6 (the door has the page scope's focus): back to the control the person came from; when that one
+  // is gone, to the page's last stop. The page scope is never left focused on the door, which draws nothing.
+  const backToPage = (): void => {
+    const d = door.current;
+    if (!d || !d.held()) return;
+    const p = d.page;
+    if (before.current !== null) p.restore(before.current);
+    if (p.current() !== null && p.current() !== d.id()) return;
+    const last = d.lastPage();
+    if (last !== null) p.restore(last);
+    if (p.current() === d.id()) p.moveFocus(-1);
+  };
+  // Tab past the pane's last stop, or F6: out to the next area of the page scope, as if from the pane's place.
+  const out = (by: 1 | -1, region = false): boolean => {
+    const p = door.current?.page;
+    if (!pane || !p) return false;
+    saved.current = ctl.current?.current() ?? null;
+    ctl.current?.blur();
+    setEntered(false);
+    door.current?.focus();
+    if (by === 1 || region) p.moveRegion(by); else p.moveFocus(-1);
+    return true;
+  };
+  const { wrap, panel } = useEnteredKeys(dock.isOpen && pane && entered, leave, (by) => out(by));
 
   // Opened (any entry), or a sheet that became a pane while open: focus goes in.
   const wasOpen = useRef(false);
@@ -152,6 +222,9 @@ export function AskDockSlot({ width, side, keymap, pageFocus }: AskDockSlotProps
     const toPane = dock.isOpen && pane && !wasPane.current;
     wasOpen.current = dock.isOpen;
     wasPane.current = pane;
+    // The pane went (closed, or the screen got too narrow for it) while its door had the page scope's focus: the door
+    // is gone with it, and the focus goes back to the page.
+    if (!dock.isOpen || !pane) { backToPage(); door.current = null; }
     if (!dock.isOpen) { setEntered(false); saved.current = null; return; }
     if (opened || toPane) setEntered(true);
   }, [dock.isOpen, pane]);
@@ -167,6 +240,9 @@ export function AskDockSlot({ width, side, keymap, pageFocus }: AskDockSlotProps
     let id: ReturnType<typeof setTimeout>;
     const go = (left: number): void => {
       const c = ctl.current;
+      // Entered by Shift-Tab: the pane's last stop (from nothing, one Shift-Tab is the last stop of the scope).
+      if (c && entryBy.current === -1) { entryBy.current = 0; c.blur(); c.moveFocus(-1); if (c.current() !== null) return; }
+      if (c && entryBy.current === 1) { entryBy.current = 0; if (c.focusFirst(body.current) || c.focusFirst()) return; }
       if (c) {
         if (saved.current !== null) { c.restore(saved.current); saved.current = null; if (c.current() !== null) return; }
         if (focusFn?.() && c.current() !== null) return;
@@ -182,10 +258,12 @@ export function AskDockSlot({ width, side, keymap, pageFocus }: AskDockSlotProps
   // A click on the page while the dock has the keys: back to the page (its click already moved the page's focus).
   pageFocus.current = (id) => { if (pane && entered && id !== null) { ctl.current?.blur(); setEntered(false); } };
 
-  // Alt+J: open or close, from the page, a field, or inside the dock; not under a dialog, a menu or the lock screen.
+  // Alt+J: open (and enter), enter an open pane the person had left, or close from inside; not under a dialog, a menu or
+  // the lock screen. Before, Alt+J from the page closed a pane that was open but left: only a click got back in.
   useGlobalKey((k) => {
     if (k.eventType === 'release' || !isChord(k)) return false;
     if (isLocked() || layers - (ownLayer ? 1 : 0) > 0) return false;
+    if (dock.isOpen && pane && !entered) { before.current = door.current?.page.current() ?? null; setEntered(true); return true; }
     dock.toggle();
     return true;
   });
@@ -197,6 +275,7 @@ export function AskDockSlot({ width, side, keymap, pageFocus }: AskDockSlotProps
       <CtlInto into={ctl} />
       <ShellChords keymap={keymap} />
       {pane && <EnterOnFocus entered={entered} enter={() => setEntered(true)} />}
+      {pane && <RegionKeys out={(by, region) => { out(by, region); }} />}
       <Box dir="row" grow={1} shrink={1} minWidth={0}>
         {pane && <PaneSeparator value={px} range={RANGE} onChange={setPx} dir={-1} label={tt('dock.resize')} />}
         <PaneSize dir="column" grow={1} shrink={1} minWidth={0} clip boxRef={body}>
@@ -217,6 +296,8 @@ export function AskDockSlot({ width, side, keymap, pageFocus }: AskDockSlotProps
   const cols = Math.max(DOCK_MIN / CELL_PX, Math.min(Math.round(px / CELL_PX), width - side - ASK_PAGE_MIN_COLS));
   return (
     <Box dir="column" width={cols} shrink={0} boxRef={panel} sem={{ role: 'complementary', name: tt('dock.name') }}>
+      {/* In the PAGE scope (outside the pane's own root): the pane's stop in the page's Tab and F6 order. */}
+      <FocusRegion order={3}><DockDoor into={door} enter={(by) => { if (!entered) { before.current = door.current?.lastPage() ?? null; entryBy.current = by; if (by !== 0) saved.current = null; setEntered(true); } }} /></FocusRegion>
       {wrap(inner)}
     </Box>
   );

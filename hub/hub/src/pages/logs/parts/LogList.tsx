@@ -70,6 +70,12 @@ const HEADS: readonly { key: 'col.time' | 'col.outcome' | 'col.source' | 'col.wh
 /** How many rows PageUp and PageDown move. */
 const PAGE_ROWS = 10;
 
+/** The row the j and k keys step from: the active row while it is still in the list. The web list draws no cursor
+ *  before a key moved one (its terminal sibling draws one on the first row, and answers with that row). */
+export function cursorKeyOf(active: string | undefined, data: readonly { k: string }[]): string | undefined {
+  return active !== undefined && data.some((x) => x.k === active) ? active : undefined;
+}
+
 export function LogList({ t, snap, selected, onSelect, onOlder, onNewer, onJump, onReading, active, onActive }: LogListProps) {
   const tx = asTx(t);
   const box = useRef<HTMLDivElement>(null);

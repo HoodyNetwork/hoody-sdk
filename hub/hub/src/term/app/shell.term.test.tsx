@@ -37,6 +37,7 @@ import { setDemoMounted } from './demo-flag';
 import { drawTest, type TestTerm } from '../prim/testing';
 import { colour, setColourTier } from '../prim';
 import { semanticsOf, type SemNode } from '../prim/semantics';
+import { LEAVE_SETTLE_MS } from '../shell/keymap';
 
 setDefaultTimeout(30_000);
 
@@ -220,7 +221,8 @@ test('narrow', async () => {
   expect(f).not.toContain('▌Schedules');
   f = await key('[');
   expect(f).toContain('Pages');
-  expect(f).toContain('✓ Schedules');
+  // The page you are on carries the tick at its row's end.
+  expect(f).toMatch(/Schedules\s+✓/);
   // The sidebar's groups, in its order: Home before Programs before Plans & Billing.
   const order = ['Home', 'Programs', 'Plans & Billing'].map((x) => rowOf(f, x));
   expect(order[0]).toBeLessThan(order[1]!);
@@ -249,6 +251,8 @@ test('quit', async () => {
   f = await key('escape');
   expect(f).not.toContain('Esc leaves the field');
   await key('q');
+  // q waits a moment for the next key (a word typed into nothing never quits: keymap LEAVE_SETTLE_MS).
+  await new Promise((r) => setTimeout(r, LEAVE_SETTLE_MS + 100));
   expect(quits).toEqual(['quit']);
   // A shell quits once: Ctrl-C on a fresh one.
   const third = await open('/logs');
@@ -259,6 +263,7 @@ test('quit', async () => {
   expect(third.quits).toEqual(['quit']);
   const again = await open('/schedules');
   await key('q');
+  await new Promise((r) => setTimeout(r, LEAVE_SETTLE_MS + 100));
   expect(again.quits).toEqual(['quit']);
 });
 
@@ -297,14 +302,14 @@ test('click after resize', async () => {
   await until((x) => x.includes('kinds of problem'));
   t!.resize(120, 40);
   let f = await until((x) => x.split('\n').length <= 41);
-  // The source switch is a folder strip (SegmentedControl variant="folder"): the open one reads "▸ Label".
-  const y = rowOf(f, '▸ Everything');
+  // The source switch (a SegmentedControl): the chosen one reads "(•) Label".
+  const y = rowOf(f, '(•) Everything');
   expect(y).toBeGreaterThanOrEqual(0);
   const x = f.split('\n')[y]!.indexOf('Visits') + 2;
   await t!.mockMouse.click(x, y);
-  f = await until((v) => v.includes('▸ Visits'));
-  expect(f).toContain('▸ Visits');
-  expect(f).not.toContain('▸ Everything');
+  f = await until((v) => v.includes('(•) Visits'));
+  expect(f).toContain('(•) Visits');
+  expect(f).not.toContain('(•) Everything');
 });
 
 test('pane width', async () => {

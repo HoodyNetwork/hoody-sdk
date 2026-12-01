@@ -253,7 +253,7 @@ export function LinkTab(p: Props) {
       { id: 'edit', label: t('key.edit'), icon: 'pen', inline: true, opens: true, onAction: () => p.onEditKey(k.id) },
       state === 'paused'
         ? { id: 'resume', label: t('key.resume'), icon: 'play', onAction: () => direct('key', p.keyChange.run({ keyId: k.id, action: 'resume' })) }
-        : { id: 'pause', label: t('key.pause'), icon: 'pause', isDisabled: state === 'expired', onAction: () => direct('key', p.keyChange.run({ keyId: k.id, action: 'pause' })) },
+        : { id: 'pause', label: t('key.pause'), icon: 'pause', isDisabled: state === 'expired', ...(state === 'expired' ? { disabledReason: t('key.expiredWhy') } : {}), onAction: () => direct('key', p.keyChange.run({ keyId: k.id, action: 'pause' })) },
       { id: 'rotate', label: t('key.rotate'), icon: 'reload', opens: true, onAction: () => setConfirm({ kind: 'rotate', key: k }) },
       '-',
       { id: 'revoke', label: t('key.revoke'), icon: 'trash', tone: 'danger', opens: true, onAction: () => setConfirm({ kind: 'revoke', key: k }) },
@@ -349,7 +349,7 @@ export function LinkTab(p: Props) {
   const newKey: ActionSpec = { id: 'keys-new', label: t('keys.new'), icon: 'plus', opens: 'dialog', onPress: p.onNewKey, ...(full ? { disabledReason: t('keys.full', { max: KEYS_MAX }) } : {}) };
   const keysMenu: MenuList =
     link.keysKnown && keyRows.length > 0
-      ? [{ id: 'revoke-all', label: t('keys.revokeAll'), icon: 'key', tone: 'danger', opens: true, isDisabled: p.revokeAll.running || p.revokeAll.outcome === 'pending', onAction: () => setConfirm({ kind: 'revokeAll', linkId: link.id }) }]
+      ? [{ id: 'revoke-all', label: t('keys.revokeAll'), icon: 'key', tone: 'danger', opens: true, isDisabled: p.revokeAll.running || p.revokeAll.outcome === 'pending', ...(p.revokeAll.running ? { disabledReason: t('model.wait') } : p.revokeAll.outcome === 'pending' ? { disabledReason: t('keys.revokeAllMaybeBody') } : {}), onAction: () => setConfirm({ kind: 'revokeAll', linkId: link.id }) }]
       : [];
   const keysNotices = (
     <>
@@ -363,11 +363,13 @@ export function LinkTab(p: Props) {
 
   // ── Addresses: the link's own controls in the head ──
   const toggleOff = p.patch.running || link.status === 'frozen';
+  // A frozen link's switch is off for a reason the person can act on (write to Support); else while a change runs.
+  const frozenWhy = link.status === 'frozen' ? { disabledReason: t('linkGlance.frozenNext') } : p.patch.running ? { disabledReason: t('model.wait') } : {};
   const addrMenu: MenuList = [
     { id: 'repoint', label: t('link.repoint'), icon: 'arrow-right', opens: true, onAction: p.onOpenRepoint },
     link.ownerEnabled
-      ? { id: 'turn-off', label: t('addr.turnOff'), icon: 'pause', opens: true, isDisabled: toggleOff, onAction: () => setConfirm({ kind: 'off', linkId: link.id }) }
-      : { id: 'turn-on', label: t('addr.turnOn'), icon: 'play', isDisabled: toggleOff, onAction: () => direct('link', p.patch.run({ enabled: true })) },
+      ? { id: 'turn-off', label: t('addr.turnOff'), icon: 'pause', opens: true, isDisabled: toggleOff, ...frozenWhy, onAction: () => setConfirm({ kind: 'off', linkId: link.id }) }
+      : { id: 'turn-on', label: t('addr.turnOn'), icon: 'play', isDisabled: toggleOff, ...frozenWhy, onAction: () => direct('link', p.patch.run({ enabled: true })) },
     '-',
     { id: 'panic', label: t('panic.button'), description: t('panic.hint'), icon: 'stop', tone: 'danger', opens: true, onAction: () => setConfirm({ kind: 'panic', linkId: link.id }) },
   ];

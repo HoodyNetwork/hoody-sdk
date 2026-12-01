@@ -101,17 +101,17 @@ test('focusSection on a page still short: its own focus drop does not stop the s
     </PageBody></Box></FocusRoot>, { width: 40, height: 10 });
   await t.settle();
   await tabTo('Top');
-  // The page ends a few rows under the section: a 'start' reveal is clamped, the section sits lower (its frame's top
-  // border on one row, its title on the next).
+  // The page ends a few rows under the section: a 'start' reveal is clamped, the section sits lower (its title
+  // stands in the card's first row).
   const titleRow = (frame: string): number => frame.split('\n').findIndex((l) => l.includes('LAST SECTION'));
   expect(focusSection('last')).toBe(true);
   let f = await t.settle();
-  expect(titleRow(f)).toBeGreaterThan(1);
+  expect(titleRow(f)).toBeGreaterThan(0);
   expect(focused()).toBeUndefined();
   // The rest of the page arrives below: the section moves up to the first row, as the reveal asked.
   growBelow!(30);
   f = await t.settle();
-  expect(titleRow(f)).toBe(1);
+  expect(titleRow(f)).toBe(0);
   t.mockInput.pressTab();
   await t.settle();
   expect(focused()).toBe('In');

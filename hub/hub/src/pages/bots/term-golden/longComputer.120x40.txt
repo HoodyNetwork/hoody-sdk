@@ -1,12 +1,12 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Bots                                                       ▸ Use with your agent   + New Bot
+ Home                  │  Bots                                                       [Use with your agent]   + New Bot
  Computers             │  Every Bot on your running computers, and the page of each one.
  Files                 │
 ▌Bots                  │  Bots             Working now    ! Need you    In chat apps
  Board                 │  11               1              1             2
  Demo                  │  on 1 computer    Show           Show          Show
  Vault                 │
-                       │  / Search                   Filters                          11 Bots  ↻ Refresh  View options█
+                       │  / Search                   Filters ▾                    11 Bots  [↻ Refresh]  View options ▾█
 On atlas ▾             │                                                                                              █
  Programs              │  ▌ C Chief                                                      ● Waiting for you [Answer] ⋯██
  Schedules             │      Asked you something: answer to let it go on                                            ██
@@ -27,7 +27,7 @@ Account                │    D Digest                                          
                        │      Only here in the Hub                                                                   ██
  + Rent servers        │    H Helper 1                                                              ● Idle          ⋯██
  Guide                 │      Last active 20 days ago · Short-lived task helper · production-worker-01 · Acme client ██
- Support               │       · Model Hoody Free                                                                    █▀
+ Support               │       · Model Hoody Free                                                                    █
                        │      Only here in the Hub                                                                   ░
                        │    H Helper 3                                                              ● Idle          ⋯░
                        │      Last active 20 days ago · Short-lived task helper · production-worker-01 · Acme client ░

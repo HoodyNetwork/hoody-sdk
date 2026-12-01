@@ -7,12 +7,13 @@ import { render, screen, userEvent, waitFor, within } from '@app/testing';
 import type * as Data from './data';
 import { DeletePlanner } from './DeletePlanner';
 import type { DeleteItem } from './plan';
+import type * as Flag from './shares/flag';
 import type { ShareList } from './shares/wire';
 import strings from './strings.en.json';
 
 interface SharesQuery { data: ShareList | undefined; isError: boolean; error: unknown; isFetchedAfterMount: boolean; refetch: () => Promise<unknown> }
 const h = vi.hoisted(() => ({
-  shares: null as unknown, refetched: 0, reals: undefined as Data.RealPaths | undefined, realsAsked: [] as string[][], realRetried: 0,
+  shares: null as unknown, refetched: 0, reals: undefined as Data.RealPaths | undefined, realsAsked: [] as string[][], realRetried: 0, switchOff: false,
 }));
 vi.mock('./data', async (importOriginal) => {
   const m = await importOriginal<typeof Data>();
@@ -30,6 +31,12 @@ vi.mock('./shares/data', async (importOriginal) => ({
   useShares: () => h.shares,
 }));
 
+// The switch as it is, except where a case turns it off (the terminal Hub's setting).
+vi.mock('./shares/flag', async (importOriginal) => {
+  const m = await importOriginal<typeof Flag>();
+  return { ...m, sharesUiOn: () => (h.switchOff ? false : m.sharesUiOn()) };
+});
+
 const ATLAS = { id: 'c-atlas', name: 'atlas', project_id: 'p', server_name: 's', status: 'running', rules: 'open' } as Data.FilesComputer;
 const file = (path: string): DeleteItem => ({ path, name: path.split('/').pop()!, dir: false, size: 10, modified: 1000 });
 const share = (sourcePath: string) => ({ id: `sh-${sourcePath}`, sourceComputerId: 'c-atlas', sourcePath, mountPath: null, targetType: 'computer' as const, targetComputerId: 'c-cedar', targetProjectId: null, mode: 'readonly' as const, enabled: true, status: 'active' as const, statusMessage: null, expiresAt: null, expiryKnown: true });
@@ -37,7 +44,7 @@ const query = (over: Partial<SharesQuery>): SharesQuery => ({ data: undefined, i
 const whole = (...paths: string[]): ShareList => ({ rows: paths.map(share), dropped: 0, of: 'given:c-atlas' });
 
 beforeEach(() => {
-  h.shares = null; h.refetched = 0; h.reals = { real: new Map() }; h.realsAsked = []; h.realRetried = 0;
+  h.shares = null; h.refetched = 0; h.reals = { real: new Map() }; h.realsAsked = []; h.realRetried = 0; h.switchOff = false;
 });
 afterEach(() => { window.history.replaceState({}, '', '/'); });
 
@@ -115,6 +122,43 @@ describe('delete planner with sharing on', () => {
     noDelete();
     await userEvent.click(within(d).getByRole('button', { name: strings['action.checkAgain'] }));
     expect(h.realRetried).toBe(1);
+    noDelete();
+  });
+});
+
+// The Shared folders switch only chooses words. A Hub that does not draw the section (the terminal) still reads what
+// this computer shares before any plan: a delete there takes the files from the other computer too.
+describe('delete planner with the Shared folders switch off', () => {
+  beforeEach(() => { h.switchOff = true; });
+
+  it('still reads the share list on opening, and offers no plan until it is whole', async () => {
+    h.shares = query({});
+    open();
+    expect(screen.getByText(strings['delete.checking'])).toBeInTheDocument();
+    noDelete();
+    await waitFor(() => expect(h.refetched).toBe(1));
+  });
+
+  it('a file in a folder this computer shares says so and asks for its name; Delete stays off until it is typed', async () => {
+    h.shares = query({ data: whole('/home/ada'), isFetchedAfterMount: true });
+    open();
+    const d = screen.getByRole('alertdialog');
+    expect(within(d).getByText(strings['delete.shared'])).toBeInTheDocument();
+    const go = within(d).getByRole('button', { name: strings['action.delete'] });
+    expect(go).toBeDisabled();
+    await userEvent.type(within(d).getByRole('textbox'), 'a.txt');
+    expect(go).toBeEnabled();
+  });
+
+  it('a share list that failed: the error with Check again, never a plan without the warning', async () => {
+    h.shares = query({ data: whole(), isError: true, error: new Error('SHARES_UNREADABLE'), isFetchedAfterMount: true });
+    open();
+    const d = screen.getByRole('alertdialog');
+    expect(within(d).getByText(strings['delete.sharesFailed'])).toBeInTheDocument();
+    noDelete();
+    const before = h.refetched;
+    await userEvent.click(within(d).getByRole('button', { name: strings['action.checkAgain'] }));
+    expect(h.refetched).toBe(before + 1);
     noDelete();
   });
 });

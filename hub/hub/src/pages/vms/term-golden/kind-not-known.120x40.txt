@@ -1,40 +1,40 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Virtual machines                                            ▸ Use with your agent   + New VM
+ Home                  │  Virtual machines                                            [Use with your agent]   + New VM
  Computers             │  Full machines that run inside atlas.
  Files                 │
- Bots                  │  ▸ VMs    Images    KVM on computers
- Board                 │  ─────────────────────────────────────────────────────────────────────────────────────────────
+ Bots                  │   VMs   Images   KVM on computers
+ Board                 │  ━━━━━────────────────────────────────────────────────────────────────────────────────────────
  Demo                  │
- Vault                 │  ┌──────────────────────────────────────────────────────────────────────────────────────────┐█
-                       │  │ This computer                                                                            │█
-On atlas ▾             │  │ VMs need a bare-metal server, with KVM on for the computer.                              │█
- Programs              │  │                                                                                          │█
- Schedules             │  │ KVM                                                                                      │█
- Scripts               │  │ Could not check what kind of server this computer is on.                                 │█
- Logs                  │  │                                                                                          │█
- Tunnels               │  │ ┌──────────────────────────────────────────────────────────────────────────────────────┐ │█
- Notes                 │  │ │                                                                                      │ │█
- AI                    │  │ │ Run VMs on this computer        On                                                   │ │█
-▌VMs                   │  │ │ KVM is on for this computer.                                                         │ │█
-                       │  │ │                                                                                      │ │█
-Account                │  │ └──────────────────────────────────────────────────────────────────────────────────────┘ │█
- Plans & Billing       │  │                                                                                          │█
- Referrals             │  │ Room for VMs                                                                             │█
- Keys and tokens       │  │ Server               Not known                                                           │█
- API                   │  │ Memory for VMs       █████░░░░░ 7.8 GB of 16 GB in use                                   │█
- Notifications      26 │  │ Largest VM to start  8 GB                                                                │█
- Account               │  │ Running VMs          ██░░░░░░░░ 3 of 16                                                  │█
-                       │  │ VM CPUs in use       ██░░░░░░░░ 8 of 64                                                  │█
- + Rent servers        │  │ Free disk            410 GB                                                              │▀
- Guide                 │  └──────────────────────────────────────────────────────────────────────────────────────────┘
- Support               │  ┌──────────────────────────────────────────────────────────────────────────────────────────┐
-                       │  │ VMs                                                                                      │
-                       │  │/ Search                  State ▾                          17 VMs  ↻ Refresh  View options│
-                       │  │                                                                                          │
-                       │  │  Name             State ↑                    Memory       CPUs                           │
-                       │  │› batch            ● Failed                    32 GB          8                  [Start] ⋯│
-                       │  │  import-1         ● Not created                                    [Remove from the list]│
-                       │  │  ghost            ● Needs repair               2 GB          2                           │
-                       │  │  build            ● Creating                                                             │
-                       │  │  cache            ● Starting                   1 GB          1                          ⋯│
+ Vault                 │  ── VMs ─────────────────────────────────────────────────────────────────────────────────────█
+                       │  / Search                   State ▾                       17 VMs  [↻ Refresh]  View options ▾█
+On atlas ▾             │                                                                                              █
+ Programs              │    Name                       State ↑                     Memory        CPUs                 █
+ Schedules             │    batch                      ✗ Failed                     32 GB           8        [Start] ⋯█
+ Scripts               │    import-1                   ✗ Not created                    —           —         [Remove]█
+ Logs                  │    ghost                      ● Needs repair                2 GB           2                 █
+ Tunnels               │    build                      ● Creating                       —           —                 █
+ Notes                 │    cache                      ● Starting                    1 GB           1                ⋯█
+ AI                    │    old-api                    ● Stopping                    2 GB           2                ⋯█
+▌VMs                   │    web-1                      ● Running                     2 GB           2    [Shut down] ⋯█
+                       │    stuck                      ! Not answering               1 GB           1    [Power off] ⋯█
+Account                │    db-1                       ● Paused                      4 GB           4       [Resume] ⋯█
+ Plans & Billing       │    win11                      ● Stopped                     4 GB           2        [Start] ⋯█
+ Referrals             │                                                                                              █
+ Keys and tokens       │  1–10 of 17 ‹ ›                                                                              █
+ API                   │                                                                                              █
+ Notifications      26 │  ── This computer ───────────────────────────────────────────────────────────────────────────█
+ Account               │  VMs need a bare-metal server, with KVM on for the computer.                                 █
+                       │  │ ! Could not check what kind of server this computer is on.                  [Check again] █
+ + Rent servers        │                                                                                              █
+ Guide                 │  KVM                                                                                         █
+ Support               │  ──────────────────────────────────────────────────────────────────────────────────────────  █
+                       │                                                                                              ▀
+                       │  Run VMs on this computer        On
+                       │  KVM is on for this computer.
+                       │
+                       │
+                       │  Room for VMs
+                       │  Server               Not known                  Running VMs          ██░░░░░░░░ 3 of 16
+                       │  Memory for VMs       7.8 GB of 16 GB in use     VM CPUs in use       ██░░░░░░░░ 8 of 64
+                       │  Largest VM to start  8 GB                       Free disk            410 GB
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

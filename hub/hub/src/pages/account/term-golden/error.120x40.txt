@@ -2,39 +2,39 @@
  Home                  │  Account
  Computers             │  Your profile, how you sign in, and where you are signed in.
  Files                 │
- Bots                  │  ▌Profile  Password  Two-step sign-in  Passcode lock  Sign-in sessions  Agent sign-in   5 ›
- Board                 │  ─────────────────────────────────────────────────────────────────────────────────────────────
+ Bots                  │   Profile   Password   Two-step sign-in   Passcode lock   Sign-in sessions    6 ›
+ Board                 │  ━━━━━━━━━────────────────────────────────────────────────────────────────────────────────────
  Demo                  │  ┌───────────────────────────────────────────────────────────────────────────────────────┐█
  Vault                 │  │ Security                                                                              │█
-                       │  │ ! Your email status could not be read.                                    [Try again] │█
-On this computer       │  │ ! Two-step sign-in status could not be read.                              [Try again] │█
- Programs              │  │ ! Sign-in sessions could not be read.                                     [Try again] │█
- Schedules             │  └───────────────────────────────────────────────────────────────────────────────────────┘█
- Scripts               │                                                                                           █
- Logs                  │  ┌───────────────────────────────────────────────────────────────────────────────────────┐
- Tunnels               │  │ Profile                                                                               │
- Notes                 │  │ ! This didn't load                                                                    │
- AI                    │  │ [Try again]                                                                           │
- VMs                   │  └───────────────────────────────────────────────────────────────────────────────────────┘
+                       │  │ ! Your security status could not be read.                                 [Try again] │█
+On this computer       │  └───────────────────────────────────────────────────────────────────────────────────────┘█
+ Programs              │                                                                                           █
+ Schedules             │  ── Profile ──────────────────────────────────────────────────────────────────────────────█
+ Scripts               │  ✗ This didn't load                                                                       █
+ Logs                  │    No answer from the server. Check your connection, then try again.                      ▀
+ Tunnels               │    [Try again]
+ Notes                 │    ▸ Details
+ AI                    │
+ VMs                   │
+                       │  ── Password ─────────────────────────────────────────────────────────────────────────────
+Account                │
+ Plans & Billing       │  Password                        [Change password]
+ Referrals             │  Changing it signs you out
+ Keys and tokens       │  everywhere.
+ API                   │
+ Notifications       2 │
+▌Account               │  ── Two-step sign-in ─────────────────────────────────────────────────────────────────────
+                       │  │ ✗ Couldn't read your two-step sign-in status
+ + Rent servers        │  │   The Hub could not tell whether it is on or off.
+ Guide                 │  │   ▸ Details
+ Support               │  │   [Try again]
                        │
-Account                │  ┌───────────────────────────────────────────────────────────────────────────────────────┐
- Plans & Billing       │  │ Password                                                                              │
- Referrals             │  │                                                                                       │
- Keys and tokens       │  │ Password                        [Change password]                                     │
- API                   │  │ Changing it signs you out                                                             │
- Notifications       2 │  │ everywhere.                                                                           │
-▌Account               │  └───────────────────────────────────────────────────────────────────────────────────────┘
                        │
- + Rent servers        │  ┌───────────────────────────────────────────────────────────────────────────────────────┐
- Guide                 │  │ Two-step sign-in                                                                      │
- Support               │  │                                                                                       │
-                       │  │ Two-step sign-in                Couldn't read your two-step sign-in       [Try again] │
-                       │  │ The Hub could not tell whether  status                                                │
-                       │  │ it is on or off. Try again.                                                           │
-                       │  └───────────────────────────────────────────────────────────────────────────────────────┘
+                       │  ── Passcode lock ────────────────────────────────────────────────────────────────────────
                        │
-                       │  ┌───────────────────────────────────────────────────────────────────────────────────────┐
-                       │  │ Passcode lock                                                                         │
-                       │  │                                                                                       │
-                       │  │ No passcode                                                                           │
+                       │  No passcode
+                       │  The terminal Hub has no
+                       │  passcode lock.
+                       │  ⇗ A passcode locks the Hub in the browser where you set it, in the web Hub.
+                       │  [c Copy link] [r QR code]
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

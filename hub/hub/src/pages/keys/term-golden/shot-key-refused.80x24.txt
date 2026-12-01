@@ -1,24 +1,24 @@
-┃ New key                                                                 Esc ×
-┃ Made in Personal
-┃ ─────────────────────────────────────────────────────────────────────────────
-┃                                                                             █
-┃ Basics                                                                      █
-┃ Name                                                                        █
-┃ ┃ ci                                                                        █
-┃ ✗ You already have a key with this name. Pick another name.                 █
-┃                                                                             █
-┃                                                                             █
-┃ Realms                                                                      █
-┃                                                                             █
-┃ Works in                        Only Personal                               █
-┃ It cannot see or change
-┃ anything in other realms.
-┃ ▸ Which realms can a key work in?
-┃
-┃
-┃ Limits
-┃ Ends
-┃ ‹ Never ›  90 days    1 year    On a date
-┃ Allowed IPv4 addresses
-┃ ─────────────────────────────────────────────────────────────────────────────
-┃                                                          [Cancel]   Make key
+ New key                                                              [× Close]
+ Made in Personal
+ ──────────────────────────────────────────────────────────────────────────────
+                                                                              █
+ Basics                                                                       █
+ Name                                                                         █
+ ┃ ci                                                                         █
+ ✗ You already have a key with this name. Pick another name.                  █
+                                                                              █
+                                                                              █
+ Realms                                                                       █
+
+ Works in                        Only Personal
+ It cannot see or change
+ anything in other realms.
+ ▸ Which realms can a key work in?
+
+
+ Limits
+ Ends
+ (•) Never  ( ) 90 days  ( ) 1 year  ( ) On a date
+ Allowed IPv4 addresses
+ ──────────────────────────────────────────────────────────────────────────────
+                                                           [Cancel]   Make key

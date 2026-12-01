@@ -1,23 +1,23 @@
  ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  New script
- Step 3 of 5 · Build it  ██████░░░░
-  ✓ What it does  ✓ Where it answers ▸3 Build it  4 Check it  5 Make it live
+ ✓1 What it does  ✓2 Where it answers  ▌3 Build it   4 Check it
+  5 Make it live
  ──────────────────────────────────────────────────────────────────────────────
  ▸ Your script so far                                                         █
+ ── Build it ─────────────────────────────────────────────────────────────────█
  ┌───────────────────────────────────────────────────────────────────────────┐█
- │ Build it                                                                  │█
- │ ┌───────────────────────────────────────────────────────────────────────┐ │█
- │ │ THE BUILD                                                             │ │█
- │ │ Your script is written.                                               │ │█
- │ └───────────────────────────────────────────────────────────────────────┘ │█
- │ Adds a 404 for unknown cities.                                            │█
- │ ▸ See the code                                                            │█
- │ [Build again]                                                             │▀
- └───────────────────────────────────────────────────────────────────────────┘
-
- Questions
+ │ THE BUILD                                                                 │█
+ │ Your script is written.                                                   │█
+ └───────────────────────────────────────────────────────────────────────────┘█
+ Adds a 404 for unknown cities.                                               █
+ ▸ See the code                                                               █
+ [Build again]                                                                █
+                                                                              █
+ Questions                                                                    ▀
  ▸ What is a script?
  ▸ Do I need to know how to code?
+ ▸ What can a script do?
+ ▸ How does the assistant write a script?
  ──────────────────────────────────────────────────────────────────────────────
  Next: the computer checks the code.
  [Back]                                                    [Cancel]   Check it

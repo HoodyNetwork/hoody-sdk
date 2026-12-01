@@ -53,6 +53,7 @@ import {
   type UseId,
   USES,
   bucket,
+  coresText,
   dateOf,
   dayText,
   diskGbOf,
@@ -187,7 +188,7 @@ export function Overview({
     ...(upFor !== null ? [{ label: t('ov.upFor'), value: upText(upFor, t) }] : []),
     ...(reading && typeof reading.processes === 'number' ? [{ label: t('ov.processes'), value: String(reading.processes) }] : []),
     ...(host ? [{ label: t('ov.sshAddress'), value: host, mono: true, copy: host, wide: true }] : []),
-    ...(sz.cores !== null ? [{ label: t('ov.cpu'), value: withUp('cpu', t('size.cores', { count: sz.cores })) }] : []),
+    ...(sz.cores !== null ? [{ label: t('ov.cpu'), value: withUp('cpu', coresText(sz.cores, sz.kind, t)) }] : []),
     ...(sz.ramGb !== null ? [{ label: t('ov.memory'), value: withUp('memory', formatStorage(sz.ramGb)) }] : []),
     ...(shared ? [{ label: t('ov.cpuMemory'), value: t('ov.sharedCompute') }] : []),
     ...(disk !== null ? [{ label: t('ov.disk'), value: withUp('disk', formatStorage(disk)) }] : []),
@@ -423,9 +424,9 @@ export function Overview({
             <Facts items={where} columns={2} label={t('ov.where')} />
           </AnatomySection>
           {/* Keyed by the computer: an open question or a shown refusal never carries over to another computer. */}
-          <Features key={c.id} c={c} projects={projects} />
+          <Features key={`${c.id}-features`} c={c} projects={projects} />
           {/* Keyed by the computer: typed values and a shown report never carry over to another computer. */}
-          <Environment key={c.id} c={c} />
+          <Environment key={`${c.id}-env`} c={c} />
           <AnatomySection id="facts" title={t('facts.title')} state={READY}>
             <Facts items={details} columns={2} label={t('facts.title')} />
           </AnatomySection>

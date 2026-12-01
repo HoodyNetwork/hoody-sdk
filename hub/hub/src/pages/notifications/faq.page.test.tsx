@@ -46,7 +46,7 @@ describe('notifications questions', () => {
 
   it('the Inbox empty state links to what notices are; the answer opens in place, not on another page', async () => {
     await renderPage(page, { state: 'empty' });
-    const link = await screen.findByRole('link', { name: strings['h.kinds.more'] }, { timeout: 8000 });
+    const link = await screen.findByRole('link', { name: strings.noneAtAllMore }, { timeout: 8000 });
     await userEvent.click(link);
     const peek = await screen.findByRole('dialog');
     expect(within(peek).getByText(a('kinds'))).toBeInTheDocument();

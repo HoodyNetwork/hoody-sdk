@@ -1,0 +1,24 @@
+ Add one of your computers to this realm                              [× Close]
+ Pick a computer, then its realms: this one is already ticked, and it
+ stays in any other realm you leave ticked.
+ ──────────────────────────────────────────────────────────────────────────────
+  ( ) █ atlas
+      In Personal
+  ( ) █ borealis
+      In Acme client
+  ( ) █ cedar
+      In Personal
+  ( ) █ ember
+      In Acme client
+  ( ) █ fjord
+      In no realm
+  ( ) █ granite
+      In Acme client
+
+
+
+
+
+
+ ──────────────────────────────────────────────────────────────────────────────
+ Pick a computer first.                                        [Cancel]   Next

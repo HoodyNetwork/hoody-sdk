@@ -3,16 +3,16 @@
  Computers             │  win11  ● Stopped                                                                  Start   [⋯]
  Files                 │  A VM inside atlas.
  Bots                  │
- Board                 │  ▸Overview  Screen  Ports  Storage  Snapshots  Settings  Logs
- Demo                  │  ─────────────────────────────────────────────────────────────────────────────────────────────
- Vault                 │  ┌───────────────────────────────────────────────────────────────────────────────────────────┐
-                       │  │ Overview                                                                                  │
-On atlas ▾             │  │ Memory                4 GB                    Disk connection       VirtIO                │
- Programs              │  │ CPUs                  2                       Screen                On                    │
- Schedules             │  │ Disk                  64 GB                   Open ports            0                     │
- Scripts               │  │ Starts with           UEFI with Secure Boot   Starts with computer  No                    │
- Logs                  │  │ TPM                   Yes                                                                 │
- Tunnels               │  └───────────────────────────────────────────────────────────────────────────────────────────┘
+ Board                 │   Overview   Screen   Ports   Storage   Snapshots   Settings   Logs
+ Demo                  │  ━━━━━━━━━━───────────────────────────────────────────────────────────────────────────────────
+ Vault                 │  ── Overview ─────────────────────────────────────────────────────────────────────────────────
+                       │  Memory                4 GB                      Disk connection       VirtIO
+On atlas ▾             │  CPUs                  2                         Screen                On
+ Programs              │  Disk                  64 GB                     Open ports            0
+ Schedules             │  Starts with           UEFI with Secure Boot     Starts with computer  No
+ Scripts               │  TPM                   Yes
+ Logs                  │
+ Tunnels               │
  Notes                 │
  AI                    │
 ▌VMs                   │

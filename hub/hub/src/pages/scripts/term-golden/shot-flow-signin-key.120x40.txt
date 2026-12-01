@@ -1,39 +1,39 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │  New script
  Computers             │
- Files                 │  Step 2 of 5 · Where it answers  ████░░░░░░
- Bots                  │   ✓ What it does ▸2 Where it answers  3 Build it  4 Check it  5 Make it live
- Board                 │  ─────────────────────────────────────────────────────────────────────────────────────────────
- Demo                  │  ▸ Your script so far                                                                        █
- Vault                 │  ┌──────────────────────────────────────────────────────────────────────────────────────────┐█
-                       │  │ Where does it answer?                                                                    │█
-On atlas ▾             │  │ People and programs call your script at its address.                                     │█
- Programs              │  │ │ ● atlas ▾                                                                              │█
- Schedules             │  │ Address                                                                                  │█
-▌Scripts               │  │ │ /count-last-week                                                                ✓ Free │█
- Logs                  │  │ https://atlas-exec-1.cloud.example.test/count-last-week ⧉ copy                           │█
- Tunnels               │  │ The exec-1 part is this computer's script program, where the script runs.                │█
- Notes                 │  │ When it runs                                                                             │█
- AI                    │  │ ┌─────────────────────────────────────────┐ ┌─────────────────────────────────────────┐  │█
- VMs                   │  │ │ (•) Only when its address is called     │ │ ( ) Also on a schedule                  │  │█
-                       │  │ │     It runs each time someone or a      │ │     It also runs by itself at the times │  │█
-Account                │  │ │     program calls its address.          │ │     you set, and still answers its      │  │█
- Plans & Billing       │  │ │                                         │ │     address.                            │  │█
- Referrals             │  │ └─────────────────────────────────────────┘ └─────────────────────────────────────────┘  │█
- Keys and tokens       │  │ [□ off] Also make a public link                                                          │█
- API                   │  │         Once the script is live, make a link anyone can open. Off by default.            │█
- Notifications      26 │  │                                                                                          │█
- Account               │  │   The assistant works through the agent on atlas, and that agent isn't signed in yet.    │█
-                       │  │                                                                                          │█
- + Rent servers        │  │   [x] Sign the agent in to my Hoody account                                              │▀
- Guide                 │  │       This happens when you press Build it. It stays signed in until you sign out of     │
- Support               │  │       the Hub. Its key is on the Keys page.                                              │
-                       │  │                                                                                          │
-                       │  │                                                                                          │
-                       │  │ │ ✗ The agent wasn't signed in, so nothing was written. Hoody couldn't      [Try again]  │
-                       │  │ │   confirm just now that atlas is yours, so nothing was sent.                           │
-                       │  └──────────────────────────────────────────────────────────────────────────────────────────┘
+ Files                 │  ✓1 What it does  ▌2 Where it answers   3 Build it   4 Check it   5 Make it live
+ Bots                  │  ─────────────────────────────────────────────────────────────────────────────────────────────
+ Board                 │  ▸ Your script so far                                                                        █
+ Demo                  │  ── Where does it answer? ───────────────────────────────────────────────────────────────────█
+ Vault                 │  People and programs call your script at its address.                                        █
+                       │  │ ● atlas ▾                                                                                 █
+On atlas ▾             │  Address                                                                                     █
+ Programs              │  │ /count-last-week                                                                    ✓ Free█
+ Schedules             │  https://atlas-exec-1.cloud.example.test/count-last-week ⧉ copy                              █
+▌Scripts               │  The exec-1 part is this computer's script program, where the script runs.                   █
+ Logs                  │  When it runs                                                                                █
+ Tunnels               │  ┌───────────────────────────────────────────┐ ┌───────────────────────────────────────────┐ █
+ Notes                 │  │ (•) Only when its address is called       │ │ ( ) Also on a schedule                    │ █
+ AI                    │  │     It runs each time someone or a        │ │     It also runs by itself at the times   │ █
+ VMs                   │  │     program calls its address.            │ │     you set, and still answers its        │ █
+                       │  │                                           │ │     address.                              │ █
+Account                │  └───────────────────────────────────────────┘ └───────────────────────────────────────────┘ █
+ Plans & Billing       │  [□ off] Also make a public link                                                             █
+ Referrals             │          Once the script is live, make a link anyone can open. Off by default.               █
+ Keys and tokens       │                                                                                              █
+ API                   │    The assistant works through the agent on atlas, and that agent isn't signed in yet.       █
+ Notifications      26 │                                                                                              █
+ Account               │    [x] Sign the agent in to my Hoody account                                                 █
+                       │        This happens when you press Build it. It stays signed in until you sign out of the    █
+ + Rent servers        │        Hub. Its key is on the Keys page.                                                     █
+ Guide                 │                                                                                              █
+ Support               │
+                       │  │ ✗ The agent wasn't signed in, so nothing was written. Hoody couldn't confirm  [Try again]
+                       │  │   just now that atlas is yours, so nothing was sent.
                        │
+                       │
+                       │  Questions
+                       │  ▸ What is a script?
                        │  ─────────────────────────────────────────────────────────────────────────────────────────────
                        │  The assistant writes the code next. You check it before it goes live.
                        │  [Back]                                                                   [Cancel]   Build it

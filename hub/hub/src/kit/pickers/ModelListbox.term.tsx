@@ -1,8 +1,8 @@
 // ModelListbox in the terminal (the web's ModelListbox.tsx): the model chooser's single-select grouped listbox, drawn
 // like PickerPanel's rows so both pickers read the same.
-//   ›(•) GPT-5  Current · Recommended                                   $1.25 / M
+//   ▌(•) GPT-5  Current · Recommended                                   $1.25 / M
 //        Needs setup: API key
-// - The mark says the caller's value ((•) / ( )), the › and the focus colour say where the cursor is: selection never
+// - The mark says the caller's value ((•) / ( )), the ▌ and the focus colour say where the cursor is: selection never
 //   follows focus. Tags are words after the label; the state line sits under it (a warn row starts it with "!"), the
 //   facts at the line's end. A row that cannot be chosen yet is faint and still takes the cursor (the web's
 //   aria-disabled); choosing it does nothing.
@@ -11,6 +11,7 @@
 //   When the focused row leaves the list, the cursor goes to the nearest survivor. `focusSpec` + a new `focusToken`
 //   move the cursor there (a page change, Back).
 // - Groups are named by their header's text; the header itself is drawn, not read (the group carries its name).
+import { gutterText } from '@term/kit';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type * as Web from './ModelListbox';
 import { Box, Text, type Focusable, type Key } from '../../term/prim';
@@ -49,7 +50,7 @@ function Row({ o, handle, tabStop, onKey, onPick, onFocus, onBlur }: {
       {(focused) => (
         <>
           <Box dir="row" gap={1} shrink={0} sem={{ hidden: true }}>
-            <Text colour={off ? 'faint' : 'ink'} {...focusInk(focused)}>{focused ? '›' : ' '}{o.selected ? '(•)' : '( )'}</Text>
+            <Text colour={off ? 'faint' : 'ink'} {...focusInk(focused)}>{gutterText(focused ? 'cursor' : 'none')}{o.selected ? '(•)' : '( )'}</Text>
             <Text truncate colour={off ? 'faint' : 'ink'} {...focusInk(focused)} bold={o.selected}>{o.label}</Text>
             {o.tags?.length ? <Text colour="muted" shrink={0}>{o.tags.join(' · ')}</Text> : null}
             {o.facts ? <Box dir="row" grow={1} justify="end" shrink={0}><Text colour="muted">{o.facts}</Text></Box> : null}

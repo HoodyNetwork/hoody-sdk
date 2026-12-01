@@ -5,36 +5,36 @@
  Bots                  │
  Board                 │  │ ! Another change to this VM may have gone through. Check it where it was made.
  Demo                  │
- Vault                 │   Overview  Screen  Ports  Storage  Snapshots ▸Settings  Logs
-                       │  ─────────────────────────────────────────────────────────────────────────────────────────────
-On atlas ▾             │  │ │ Start with the computer         [□ off]                                              │ │
- Programs              │  │ │ The VM starts whenever the                                                           │ │
- Schedules             │  │ │ computer does, even after you                                                        │ │
- Scripts               │  │ │ shut it down.                                                                        │ │
- Logs                  │  │ │                                                                                      │ │
- Tunnels               │  │ │ Shut-down wait (seconds)        │ [−] 30                   [+]                       │ │
- Notes                 │  │ │ How long a shut-down waits for                                                       │ │
- AI                    │  │ │ the system before it cuts the                                                        │ │
-▌VMs                   │  │ │ power. Empty: 30 seconds.                                                            │ │
-                       │  │ │                                                                                      │ │
-Account                │  │ └──────────────────────────────────────────────────────────────────────────────────────┘ │▄
- Plans & Billing       │  │                                                                                          │█
- Referrals             │  │ Screen                                                                                   │█
- Keys and tokens       │  │ ┌──────────────────────────────────────────────────────────────────────────────────────┐ │█
- API                   │  │ │                                                                                      │ │█
- Notifications      26 │  │ │ Show a screen                   [■ on ]                                              │ │█
- Account               │  │ │ You need it to install a                                                             │ │█
-                       │  │ │ system and to use a desktop.                                                         │ │█
- + Rent servers        │  │ │                                                                                      │ │█
- Guide                 │  │ └──────────────────────────────────────────────────────────────────────────────────────┘ │█
- Support               │  │                                                                                          │█
-                       │  │ Limits                                                                                   │█
-                       │  │ ┌──────────────────────────────────────────────────────────────────────────────────────┐ │█
-                       │  │ │                                                                                      │ │█
-                       │  │ │ Disk speed (MiB/s)              │ [−] No limit             [+]                       │ │█
-                       │  │ │ Shared by the disk and the                                                           │ │█
-                       │  │ │ discs. Empty: no limit.                                                              │ │█
-                       │  │ │                                                                                      │ │
-                       │  │ │ Disk operations per second      │ [−] No limit             [+]                       │ │
-                       │  │ │ Empty: no limit.                                                                     │ │
+ Vault                 │   Overview   Screen   Ports   Storage   Snapshots   Settings   Logs
+                       │  ──────────────────────────────────────────────────━━━━━━━━━━─────────────────────────────────
+On atlas ▾             │  CPUs                            │ [−] 4                    [+]
+ Programs              │
+ Schedules             │
+ Scripts               │  ── Start and stop ────────────────────────────────────────────────────────────────────────
+ Logs                  │
+ Tunnels               │  Start with the computer         [□ off]
+ Notes                 │  The VM starts whenever the                                                                  ▄
+ AI                    │  computer does, even after you                                                               █
+▌VMs                   │  shut it down.                                                                               █
+                       │                                                                                              █
+Account                │  Shut-down wait (seconds)        │ [−] 30                   [+]                              █
+ Plans & Billing       │  How long a shut-down waits for                                                              █
+ Referrals             │  the system before it cuts the                                                               █
+ Keys and tokens       │  power. Empty: 30 seconds.                                                                   █
+ API                   │                                                                                              █
+ Notifications      26 │                                                                                              █
+ Account               │  ── Screen ────────────────────────────────────────────────────────────────────────────────  █
+                       │                                                                                              █
+ + Rent servers        │  Show a screen                   [■ on ]                                                     █
+ Guide                 │  You need it to install a                                                                    █
+ Support               │  system and to use a desktop.                                                                █
+                       │                                                                                              █
+                       │                                                                                              █
+                       │  ── Limits ────────────────────────────────────────────────────────────────────────────────  █
+                       │                                                                                              █
+                       │  Disk speed (MiB/s)              │ [−] No limit             [+]                              █
+                       │  Shared by the disk and the                                                                  ▀
+                       │  discs. Empty: no limit.
+                       │
+                       │  Disk operations per second      │ [−] No limit             [+]
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

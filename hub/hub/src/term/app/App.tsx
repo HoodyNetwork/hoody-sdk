@@ -38,8 +38,8 @@ export interface TermAppOptions {
  * thing on screen). A tip (InfoTip glance, Tooltip, a soft-disabled reason) takes no key and leaves the scope active: it
  * is shown BY the focus, so taking the focus away would hide it and loop (an InfoTip on the AI page did).
  */
-function PageRoot({ children }: { children?: ReactNode }) {
-  return <FocusRoot active={useLayerCount({ trapping: true }) === 0}>{children}</FocusRoot>;
+function PageRoot({ children, keymap }: { children?: ReactNode; keymap?: ShellKeymap }) {
+  return <FocusRoot active={useLayerCount({ trapping: true }) === 0} {...(keymap ? { guard: keymap.guard } : {})}>{children}</FocusRoot>;
 }
 
 export function createTermApp(o: TermAppOptions): { element: ReactNode; router: ReturnType<typeof buildTermRouter>; keymap: ShellKeymap } {
@@ -59,7 +59,7 @@ export function createTermApp(o: TermAppOptions): { element: ReactNode; router: 
       {!o.bare && <KeyCapture keymap={keymap} />}
       <FocusRoot>
         <OverlayHost>
-          <PageRoot>
+          <PageRoot {...(o.bare ? {} : { keymap })}>
             <RouterProvider router={router} />
           </PageRoot>
         </OverlayHost>

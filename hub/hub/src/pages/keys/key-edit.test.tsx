@@ -17,7 +17,9 @@ import { catalogue, newForm, toBody } from "./logic";
 import { templates } from "./fixtures";
 import page from "./page";
 import strings from "./strings.en.json";
+import { findInspPane, inspFooter, inspMenuItems, inspMore, inspPane, pickInsp } from "./testInsp";
 import ipStrings from "@kit/forms/IpAllowlistField.strings.en.json";
+import kitStrings from "@kit/strings.en.json";
 import type { RawToken } from "./types";
 
 vi.mock("@kit", async (orig) => ({ ...(await orig<Record<string, unknown>>()), showToast: vi.fn() }));
@@ -41,7 +43,7 @@ const openRow = async (name: RegExp) => {
 const openEdit = async (state = "default", name = /ci-deploy/) => {
   await renderPage(page, { state });
   await openRow(name);
-  await userEvent.click(await screen.findByRole("button", { name: strings["act.edit"] }));
+  await userEvent.click(await screen.findByRole("button", { name: strings["act.editKey"] }));
   return screen.findByRole("dialog", { name: /^Edit / });
 };
 const save = (d: HTMLElement) => within(d).getByRole("button", { name: strings["ed.go"] });
@@ -80,13 +82,13 @@ describe("keys: Edit", () => {
   it("Edit is offered for an ordinary key, never for the agent's own keys or a share", async () => {
     await renderPage(page, { state: "sharedNamed" });
     await openRow(/ci-deploy/);
-    expect(isOff(await screen.findByRole("button", { name: strings["act.edit"] }))).toBe(false);
+    expect(isOff(await screen.findByRole("button", { name: strings["act.editKey"] }))).toBe(false);
     await openRow(/hoody-agent auto/);
     await screen.findByRole("heading", { name: /hoody-agent auto/ });
-    expect(screen.queryByRole("button", { name: strings["act.edit"] })).toBeNull();
+    expect(screen.queryByRole("button", { name: strings["act.editKey"] })).toBeNull();
     await openRow(/hoody share defghijklmno Alex/);
     await screen.findByRole("heading", { name: /hoody share/ });
-    expect(screen.queryByRole("button", { name: strings["act.edit"] })).toBeNull();
+    expect(screen.queryByRole("button", { name: strings["act.editKey"] })).toBeNull();
   }, 40000);
 
   it("opened as the key is, Save stays off and nothing is sent until something changes", async () => {
@@ -162,10 +164,16 @@ describe("keys: Edit", () => {
     await waitFor(() => expect(screen.queryByRole("dialog", { name: /^Edit / })).toBeNull());
     const row = () => screen.getByRole("row", { name: /ci-deploy/ });
     expect(await within(row()).findByText(strings["state.unknown"])).toBeInTheDocument();
-    // Edit, Pause and Delete (the danger group's) are all off while it is held; nothing was sent twice.
-    expect(isOff(screen.getByRole("button", { name: strings["act.edit"] }))).toBe(true);
-    expect(isOff(screen.getByRole("button", { name: strings["act.pause"] }))).toBe(true);
-    expect(isOff(screen.getByRole("button", { name: strings["act.delete"] }))).toBe(true);
+    // While it is held the footer offers Check again as its one action, in Edit key…'s place, with Pause kept in its
+    // own place but off; Copy and Delete key… in the header's ⋯ are off; nothing was sent twice.
+    const foot = () => within(inspFooter()!).getAllByRole("button").map((b) => b.textContent);
+    await waitFor(() => expect(foot()).toEqual([strings["act.pause"], strings["action.checkAgain"]]));
+    expect(screen.queryByRole("button", { name: strings["act.editKey"] })).toBeNull();
+    const pause = within(inspFooter()!).getByRole("button", { name: strings["act.pause"] });
+    expect(pause.getAttribute("aria-disabled") === "true" || (pause as HTMLButtonElement).disabled).toBe(true);
+    const held = await inspMenuItems("ci-deploy");
+    expect(held.find((i) => i.label.includes(strings["act.deleteKey"]))?.off).toBe(true);
+    expect(held.find((i) => i.label.includes(strings["act.copy"]))?.off).toBe(true);
     // A failed read proves nothing.
     await userEvent.click(within(row()).getByRole("button", { name: strings["state.checkAgain"] }));
     // Said on the row, never as a toast; Check again and Dismiss stay.
@@ -179,7 +187,7 @@ describe("keys: Edit", () => {
     await waitFor(() => expect(rowSaid(row()).short).toBe(strings["said.notYet"]));
     expect(rowSaid(row()).full).toMatch(/^ci-deploy does not show these changes yet/);
     // The inspector's banner says the same.
-    const insp = screen.getByRole("region", { name: "Details" });
+    const insp = inspPane();
     expect(within(insp).getByText(/^ci-deploy does not show these changes yet/)).toBeInTheDocument();
     // A read showing it frees it: the row shows the key in place, with no toast.
     editRead.row = { ...(rows[0] as RawToken), alias: "ci-renamed" };
@@ -194,26 +202,37 @@ describe("keys: Edit", () => {
     expect(sent.edit).toBe(1);
   }, 40000);
 
-  it("the inspector opens on a verdict, keeps Edit as its one primary in the header, and Delete in the danger group", async () => {
+  it("the inspector of an active key has no verdict, keeps Edit key… as its one primary in the footer, and Copy and Delete key… in the header's ⋯", async () => {
     await renderPage(page);
     await openRow(/ci-deploy/);
-    const insp = await screen.findByRole("region", { name: "Details" });
-    const plate = within(insp).getByRole("group", { name: strings["insp.verdict"] });
-    expect(within(plate).getByText(strings["insp.now.active"])).toBeInTheDocument();
-    const header = within(insp).getByRole("button", { name: strings["act.edit"] }).closest("header") as HTMLElement;
+    const insp = await findInspPane();
+    await screen.findByRole("heading", { name: "ci-deploy" });
+    // An active key that can be edited here: the pill says it all, no verdict plate.
+    expect(within(insp).queryByRole("group", { name: strings["insp.verdict"] })).toBeNull();
+    // The header holds no action button: only its ⋯ (before the pane's Close).
+    const more = inspMore("ci-deploy");
+    const header = more.closest("header") as HTMLElement;
     expect(header).not.toBeNull();
-    expect(within(header).getByRole("button", { name: strings["act.pause"] })).toBeInTheDocument();
-    expect(within(header).getByRole("button", { name: strings["act.copy"] })).toBeInTheDocument();
-    expect(within(header).queryByRole("button", { name: strings["act.delete"] })).toBeNull();
-    expect(within(insp).getByRole("button", { name: strings["act.edit"] })).toHaveAttribute("data-variant", "primary");
+    expect(within(header).queryByRole("button", { name: strings["act.editKey"] })).toBeNull();
+    expect(within(header).queryByRole("button", { name: strings["act.pause"] })).toBeNull();
+    expect(within(header).queryByRole("button", { name: strings["act.copy"] })).toBeNull();
+    const close = within(header).getByRole("button", { name: kitStrings["listDetail.close"] });
+    expect(more.compareDocumentPosition(close) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // The footer: Pause, then Edit key… as the pane's one primary.
+    const foot = inspFooter()!;
+    expect(within(foot).getAllByRole("button").map((b) => b.textContent)).toEqual([strings["act.pause"], strings["act.editKey"]]);
+    expect(within(foot).getByRole("button", { name: strings["act.editKey"] })).toHaveAttribute("data-variant", "primary");
     expect(within(insp).getAllByRole("button").filter((b) => b.getAttribute("data-variant") === "primary")).toHaveLength(1);
-    expect(within(insp).getByText(strings["insp.deleteLabel"])).toBeInTheDocument();
+    // The ⋯: Copy with a new secret…, then Delete key… (it asks first), both on.
+    const items = await inspMenuItems("ci-deploy");
+    expect(items.map((i) => i.label)).toEqual([strings["act.copy"], strings["act.deleteKey"]]);
+    expect(items.every((i) => !i.off)).toBe(true);
   }, 40000);
 
   it("a held edit outlives the page: opened again, the row is held and Check again reads back the body sent", async () => {
     const view = await renderPage(page, { state: "editHeld" });
     await openRow(/ci-deploy/);
-    await userEvent.click(await screen.findByRole("button", { name: strings["act.edit"] }));
+    await userEvent.click(await screen.findByRole("button", { name: strings["act.editKey"] }));
     const d = await screen.findByRole("dialog", { name: /^Edit / });
     await rename(d, "ci-renamed");
     await userEvent.click(save(d));
@@ -233,7 +252,7 @@ describe("keys: Edit", () => {
     const d = await openEdit("editHeld");
     await rename(d, "ci-renamed");
     await userEvent.click(save(d));
-    const insp = await screen.findByRole("region", { name: "Details" });
+    const insp = await findInspPane();
     expect(await within(insp).findByText(strings["insp.unknownTitle"])).toBeInTheDocument();
     await userEvent.click(within(insp).getByRole("button", { name: strings["dismiss.act"] }));
     const ask = await screen.findByRole("alertdialog");
@@ -253,7 +272,7 @@ describe("keys: Edit", () => {
     await waitFor(() => expect(within(row()).queryByText(strings["state.unknown"])).toBeNull());
     // Freed in core too (a reload or another tab no longer holds it), not only on the row.
     expect(heldChanges("keys.key_edit")).toEqual([]);
-    expect(isOff(screen.getByRole("button", { name: strings["act.edit"] }))).toBe(false);
+    expect(isOff(await screen.findByRole("button", { name: strings["act.editKey"] }))).toBe(false);
     expect(sent.edit).toBe(1);
   }, 40000);
 
@@ -299,7 +318,7 @@ describe("keys: Edit", () => {
   it("a delete confirmed while an edit of the key is held (another tab) sends nothing", async () => {
     await renderPage(page, { state: "editHeld" });
     await openRow(/ci-deploy/);
-    await userEvent.click(await screen.findByRole("button", { name: strings["act.delete"] }));
+    await pickInsp(strings["act.deleteKey"], "ci-deploy");
     const dlg = await screen.findByRole("alertdialog");
     await act(async () => void (await editRunner()({ id: ci.id, body: { alias: "from-a" } })));
     await userEvent.click(within(dlg).getByRole("button", { name: strings["del.go"] }));
@@ -349,7 +368,7 @@ describe("keys: Edit", () => {
     myIpGate.reset();
     const { queryClient } = await renderPage(page, { state: "editSlowHeldIp" });
     await openRow(/ci-deploy/);
-    await userEvent.click(await screen.findByRole("button", { name: strings["act.edit"] }));
+    await userEvent.click(await screen.findByRole("button", { name: strings["act.editKey"] }));
     const d = await screen.findByRole("dialog", { name: /^Edit / });
     await rename(d, "ci-ip");
     const myIp = within(d).getByRole("button", { name: ipStrings["ipf.add"] });
@@ -401,7 +420,7 @@ describe("keys: Edit", () => {
   it("a delete confirmed while an edit is on its way, before any answer (another tab), sends nothing", async () => {
     await renderPage(page, { state: "editSlow" });
     await openRow(/ci-deploy/);
-    await userEvent.click(await screen.findByRole("button", { name: strings["act.delete"] }));
+    await pickInsp(strings["act.deleteKey"], "ci-deploy");
     const dlg = await screen.findByRole("alertdialog");
     slowGate.hold();
     let edit: Promise<unknown> = Promise.resolve();

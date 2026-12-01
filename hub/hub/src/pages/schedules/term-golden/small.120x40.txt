@@ -1,15 +1,15 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Schedules                                             ▸ Use with your agent   + New schedule
- Computers             │  2 schedules on atlas · next: Nightly backup in 9 hours · Computers › · 3 programs running ›
- Files                 │
- Bots                  │  / Search schedules
- Board                 │  ‹ Any ›  Commands 2    Scripts 0    Web requests 0    Agent loops 0    Status ▾
- Demo                  │  2 schedules  ↻ Refresh  View options
- Vault                 │
-                       │    Name                           Next run ↑                Last result                On
-On atlas ▾             │  ▌   Nightly backup   Command     in 9 hours                ● Worked             [■ on ]     ⋯
- Programs              │      rotate-logs   Command        in 2 days                 ● Worked             [■ on ]     ⋯
-▌Schedules             │
+ Home                  │  Schedules                                             [Use with your agent]   + New schedule
+ Computers             │  2 schedules on atlas · next: Nightly backup in 9 hours
+ Files                 │  Computers › · 3 programs running ›
+ Bots                  │
+ Board                 │  / Search schedules
+ Demo                  │  (•) Any  ( ) Commands 2  ( ) Scripts 0  ( ) Web requests 0  ( ) Agent 0  Status ▾
+ Vault                 │  2 schedules  [↻ Refresh]  View options ▾
+                       │
+On atlas ▾             │    Name                           Next run ↑                Last result                On
+ Programs              │  ▌   Nightly backup   Command     in 9 hours                ✓ Worked             [■ on ]     ⋯
+▌Schedules             │      rotate-logs   Command        in 3 days                 ✓ Worked             [■ on ]     ⋯
  Scripts               │
  Logs                  │
  Tunnels               │

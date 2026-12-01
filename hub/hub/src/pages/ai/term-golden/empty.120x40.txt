@@ -4,14 +4,14 @@
  Files                 │  What should we do?
  Bots                  │
  Board                 │
- Demo                  │              ┌───────────────────────────────────────────────────────────────────┐
- Vault                 │              │ No computers in this realm                                        │
-                       │              │                                                                   │
-On this computer       │              │ Show all realms to see every computer on this account, or to get  │
- Programs              │              │ one.                                                              │
- Schedules             │              │                                                                   │
- Scripts               │              │  Show all realms                                                  │
- Logs                  │              └───────────────────────────────────────────────────────────────────┘
+ Demo                  │
+ Vault                 │  · No computers in this realm
+                       │    Show all realms to see every computer on this account, or to get one.
+On this computer       │
+ Programs              │     Show all realms
+ Schedules             │
+ Scripts               │
+ Logs                  │
  Tunnels               │
  Notes                 │
 ▌AI                    │

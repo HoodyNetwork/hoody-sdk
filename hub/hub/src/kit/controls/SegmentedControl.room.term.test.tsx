@@ -1,6 +1,6 @@
 // SegmentedControl.term measures the ROOM it is given, never what it draws (the AI chat-list toolbar: once a narrow
 // first layout drew the Select, the box shrank to the Select and the segments never came back, so goldens flapped
-// between "‹ This computer ›  All computers" and "│ This computer ▾"). The same box asks for the segments' width in
+// between "(•) This computer  ( ) All computers" and "│ This computer ▾"). The same box asks for the segments' width in
 // both modes, so narrow -> Select and wide again -> segments, and the control is the same width either way.
 import { expect, test } from 'bun:test';
 import { useState } from 'react';
@@ -34,7 +34,7 @@ test('narrow first: the Select; given room later, the segments come back; narrow
   setRoom(60);
   await t.settle();
   f = await t.settle();
-  expect(f).toContain('‹ This computer ›  All computers');
+  expect(f).toContain('(•) This computer  ( ) All computers');
   setRoom(20);
   await t.settle();
   f = await t.settle();
@@ -47,7 +47,7 @@ test('with room from the start: the segments, and the next item right after them
   const t = await drawTest(<Row />, { width: 80, height: 4 });
   setRoom(60);
   const f = await t.settle();
-  expect(f).toContain('‹ This computer ›  All computers   ↻');
+  expect(f).toContain('(•) This computer  ( ) All computers ↻');
   t.renderer.destroy();
 });
 
@@ -77,7 +77,7 @@ test('fullWidth beside a grow sibling: narrow first, then room for the segments:
   setWide(52);
   await t.settle();
   f = await t.settle();
-  expect(f).toContain('‹ This computer ›  All computers');
+  expect(f).toContain('(•) This computer  ( ) All computers');
   t.renderer.destroy();
 });
 
@@ -85,6 +85,45 @@ test('fullWidth beside a grow sibling, wide from the start: the same segments (o
   const t = await drawTest(<Toolbar />, { width: 80, height: 4 });
   setWide(52);
   const f = await t.settle();
-  expect(f).toContain('‹ This computer ›  All computers');
+  expect(f).toContain('(•) This computer  ( ) All computers');
+  t.renderer.destroy();
+});
+
+// A group that does not shrink (a page's own row: the segments, then a button) is laid out past its box rather than
+// squeezing the control, so the control's own box never tells it. It reads the row running past instead: the Select
+// takes what is left and the button after it stays whole; with room again the segments come back.
+let setOuter: (n: number) => void = () => {};
+function Group() {
+  const [room, set] = useState(30);
+  setOuter = set;
+  return (
+    <FocusRoot>
+      <Box dir="row" width={room}>
+        <Box dir="row" shrink={0} gap={1}>
+          <SegmentedControl label="Where" items={items} value="here" onChange={() => {}} />
+          <Text shrink={0}>[More]</Text>
+        </Box>
+      </Box>
+    </FocusRoot>
+  );
+}
+
+test('in a group that runs past its box: the Select and the whole button; with room, the segments; narrow again, the Select', async () => {
+  const t = await drawTest(<Group />, { width: 80, height: 4 });
+  await t.settle();
+  let f = await t.settle();
+  expect(f).toContain('This computer ▾');
+  expect(f).not.toContain('All computers');
+  expect(f).toContain('[More]');
+  expect(f.split('\n').find((l) => l.includes('[More]'))!.trimEnd().length).toBeLessThanOrEqual(30);
+  setOuter(60);
+  await t.settle();
+  f = await t.settle();
+  expect(f).toContain('(•) This computer  ( ) All computers [More]');
+  setOuter(30);
+  await t.settle();
+  f = await t.settle();
+  expect(f).toContain('This computer ▾');
+  expect(f).toContain('[More]');
   t.renderer.destroy();
 });

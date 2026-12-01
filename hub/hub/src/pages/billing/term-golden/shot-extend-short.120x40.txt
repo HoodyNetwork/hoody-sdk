@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  Plans & Billing                ! Balance $12.00  Low · 1 server on hold unpaid   + Add funds
+ Computers             │  Upgrade a server, rent a whole machine, and see what you pay.
+ Files                 │
+ Bots                  │   Plans   Bare metal   Wallet & usage
+ Board                 │  ─────────────────────━━━━━━━━━━━━━━━━────────────────────────────────────────────────────────
+ Demo                  │  │ ✗ fra-7: On hold — will be deleted Nov 17, 2026 UTC                              [Pay now]
+ Vault                 │
+                       │ ┌────────────────────────────────────────────────────────────────────┐                       █
+On atlas ▾             │ │ Extend n12                                                   Esc × │                       █
+ Programs              │ │ ────────────────────────────────────────────────────────────────── │                       █
+ Schedules             │ │ Server                                                         n12 │                       █
+ Scripts               │ │ ────────────────────────────────────────────────────────────────── │                       █
+ Logs                  │ │ Status                                                      Active │                       █
+ Tunnels               │ │ ────────────────────────────────────────────────────────────────── │                       █
+ Notes                 │ │ Rental ends                                           Nov 12, 2026 │                       █
+ AI                    │ │ ────────────────────────────────────────────────────────────────── │                       █
+ VMs                   │ │                                                                    │                       █
+                       │ │ Extend by                                                          │                       █
+Account                │ │ (•) 30 days                                                        │                       █
+▌Plans & Billing       │ │     $35.00 · until Dec 12, 2026                                    │                       ▀
+ Referrals             │ │ ( ) 90 days                                                        │en auto-renew is off
+ Keys and tokens       │ │     $99.00 · until Feb 10, 2027                                    │
+ API                   │ │                                                                    │ 4 servers  [↻ Refresh]
+ Notifications      26 │ │ Extension, 30 days                                          $35.00 │
+ Account               │ │   If this server's price has gone down since you rented it, you    │    Price
+                       │ │   pay the lower price. The confirmation shows the exact amount     │$29.00/mo     [Pay now]
+ + Rent servers        │ │   when it arrives.                                                 │
+ Guide                 │ │ New end date                                          Dec 12, 2026 │$29.00/mo   [Upgrade] ⋯
+ Support               │ │ ────────────────────────────────────────────────────────────────── │
+                       │ │ Charged now, at most                                        $35.00 │$12.00/mo             ⋯
+                       │ │                                                                    │$12.00/mo   [Upgrade] ⋯
+                       │ │ Wallet balance                                              $12.00 │
+                       │ │ ! Short by                                                  $23.00 │
+                       │ │  ! Your wallet is $23.00 short for this extension.    [Add funds]  │
+                       │ │                                                                    │
+                       │ │                                           [Close]   Extend rental  │mputer on it.
+                       │ └────────────────────────────────────────────────────────────────────┘
+                       │
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

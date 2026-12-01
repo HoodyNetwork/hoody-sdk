@@ -5,10 +5,12 @@
 // share one lock per server, and nothing proves a lost answer (no `proves`: only the person's warned Dismiss frees it).
 import { coreSource, defineRoute, serversRoute, type SourceTable } from '@core';
 import { commandsOf, identityOf, rebootStartedOf, requestBody, resultOf, type CommandList, type RebootKind, type RebootStarted, type RunResult, type RunVars } from './ServerDetail.commands.logic';
-import { pickFacts, runtimeOf, type ServerFacts, type ServerRuntime, type Who } from './ServerDetail.logic';
+import { oneFacts, pickFacts, runtimeOf, type ServerFacts, type ServerRuntime, type Who } from './ServerDetail.logic';
 
 const routes = {
   rows: serversRoute,
+  // One server by its id: the one read that answers a paid subserver (the list has no row for it: it has no rental).
+  one: defineRoute({ method: 'GET', path: '/servers/:id', scope: 'realm' }),
   runtime: defineRoute({ method: 'GET', path: '/rentals/:id/runtime', scope: 'base' }),
   commands: defineRoute({ method: 'GET', path: '/servers/:id/available-commands', scope: 'base' }),
   execute: defineRoute({ method: 'POST', path: '/servers/:id/execute-command', scope: 'base', body: ['command_id', 'parameters', 'wait'] }),
@@ -34,6 +36,7 @@ export { routes as serverDetailRoutes };
 const table: SourceTable = {
   reads: {
     serverFacts: { route: routes.rows, select: (raw, p: Who) => pickFacts(raw, p) },
+    serverFact: { route: routes.one, input: (p: { id: string }) => ({ params: { id: p.id } }), select: (raw, p: { id: string }) => oneFacts(raw, p.id) },
     serverRuntime: { route: routes.runtime, input: (p: { id: string }) => ({ params: { id: p.id } }), select: (raw, p: { id: string }) => runtimeOf(raw, p.id) },
     serverCommands: { route: routes.commands, input: (p: { id: string }) => ({ params: { id: p.id } }), select: (raw, p: { id: string }) => commandsOf(raw, p.id) },
   },
@@ -57,9 +60,20 @@ const table: SourceTable = {
 
 const source = coreSource('computers', table);
 
-/** The rich row of one server; null while the list has no such row (the panel then shows what the Servers view has). */
-export const useServerFacts = (who: Who, enabled: boolean) =>
-  source.useQuery<ServerFacts | null, Who>('serverFacts', who, { enabled: enabled && !!who.serverId });
+/** The rich row of one server; null while the list has no such row (the panel then shows what the Servers view has).
+ *  A server the list does not hold, opened without a rental, is read once more by its id: that is how a paid subserver
+ *  answers (it has no rental, so no list row). That read refused as not found keeps the list's answer (not listed). */
+export function useServerFacts(who: Who, enabled: boolean) {
+  const list = source.useQuery<ServerFacts | null, Who>('serverFacts', who, { enabled: enabled && !!who.serverId });
+  const byId = list.isSuccess && list.data === null && !who.rentalId;
+  const one = source.useQuery<ServerFacts | null, { id: string }>('serverFact', { id: who.serverId }, { enabled: enabled && byId });
+  return byId && !(one.isError && one.error.status === 404) ? one : list;
+}
+/** One server by id (GET /servers/:id), for a link to a server no list row holds: its facts when the answer is about
+ *  that id, else null; an error when it is not found or not readable. */
+export function useServerById(id: string, enabled: boolean) {
+  return source.useQuery<ServerFacts | null, { id: string }>('serverFact', { id }, { enabled: enabled && !!id });
+}
 /** The server's live usage; fails (shown as "not available") for a shared host or a realm-scoped view. */
 export const useServerRuntime = (rentalId: string, enabled: boolean) =>
   source.useQuery<ServerRuntime | null, { id: string }>('serverRuntime', { id: rentalId }, { enabled: enabled && !!rentalId });

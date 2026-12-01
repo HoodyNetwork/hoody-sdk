@@ -16,6 +16,7 @@
   "outcome.toastTitleOf": "La modifica a {{subject}} potrebbe essere riuscita",
   "outcome.toastBody": "La finestra si è chiusa prima della conferma del server. Verifica prima di riprovare.",
   "form.unsaved": "Modifiche non salvate",
+  "form.noChanges": "Nessuna modifica per ora.",
   "form.saved": "Salvato",
   "form.save": "Salva",
   "form.saving": "Salvataggio…",

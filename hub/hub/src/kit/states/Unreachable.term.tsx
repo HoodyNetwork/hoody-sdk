@@ -1,13 +1,12 @@
-// UnreachableState in the terminal. `compact` is one line that WRAPS: the mark and the title, then Try again and
-// Details as a group that moves to the next row whole when the row is short, so no separator dot is drawn. `sm` and `md`
-// are the kit EmptyState with Try again, the page's other way out and Details in its one action row, so Details sits
-// in the card. The words and the "last answered" rule are the web's.
+// UnreachableState in the terminal: the kit's state block in the warning tone ("!"). `compact` is its one-line form:
+// the mark and the title, then "·", Try again and Details as a group that moves to the next row whole when the row is
+// short. `sm` and `md` are the kit EmptyState with Try again, the page's other way out and Details in its one action
+// row. The words and the "last answered" rule are the web's.
 import type * as Web from './Unreachable';
-import { Box, Text } from '@term/prim';
+import { Box } from '@term/prim';
+import { StateBlock } from '@term/kit';
 import { Button } from '../controls/Button';
-import { TextButton } from '../controls/Link';
 import { formatRelative } from '../format';
-import { Icon } from '../icons';
 import { useStrings } from '../strings';
 import { ErrorDetails } from './ErrorDetails';
 import { useErrorInfo } from './errorDetails.pure';
@@ -26,16 +25,8 @@ export const UnreachableState: typeof Web.UnreachableState = ({ computer, lastSe
   const details = info ? <ErrorDetails error={info} mode="button" /> : null;
   if (size === 'compact') {
     return (
-      <Box dir="row" wrap gapX={2} shrink={0} sem={{ role: 'status' }}>
-        <Box dir="row" gap={1} shrink={1}>
-          <Icon name="warn" tone="faint" />
-          <Text colour="muted" shrink={1}>{title}</Text>
-        </Box>
-        <Box dir="row" gap={2} shrink={0}>
-          <TextButton onPress={onRetry} isDisabled={retrying}>{t('state.retry')}</TextButton>
-          {details}
-        </Box>
-      </Box>
+      <StateBlock size="line" tone="warn" sem={{ role: 'status' }} title={title}
+        actions={<><Button size="sm" variant="ghost" onPress={onRetry} isDisabled={retrying}>{t('state.retry')}</Button>{details}</>} />
     );
   }
   return (

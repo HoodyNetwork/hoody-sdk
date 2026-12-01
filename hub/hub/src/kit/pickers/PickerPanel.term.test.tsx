@@ -50,8 +50,8 @@ const draw = async (p: PanelProps, width = 70, height = 18): Promise<string> => 
   return t.settle();
 };
 const step = async (fn: () => void): Promise<string> => { fn(); return t!.settle(); };
-/** The row the keyboard is on: the one drawn with ›. */
-const focusedRow = (f: string) => f.split('\n').find((l) => l.includes('›'))?.trim() ?? '';
+/** The row the keyboard is on: the one drawn with ▌. */
+const focusedRow = (f: string) => f.split('\n').find((l) => l.includes('▌'))?.trim() ?? '';
 
 // Catches the stops leaving out disabled rows (line 76), onStopKey's arrows / Home / End (lines 119-136), the press on
 // Enter in single mode (StopBox) and the reason line under a disabled row (line 159).

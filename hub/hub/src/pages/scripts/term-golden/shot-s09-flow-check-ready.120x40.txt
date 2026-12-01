@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  New script
+ Computers             │
+ Files                 │  ✓1 What it does  ✓2 Where it answers  ✓3 Write it  ▌4 Check it   5 Make it live
+ Bots                  │  ─────────────────────────────────────────────────────────────────────────────────────────────
+ Board                 │  ── Check it ────────────────────────────────────────────────────────────────────────────────█
+ Demo                  │  This is what goes live. Read the summary; the code is below if you want                     █
+ Vault                 │  it.                                                                                         █
+                       │  ┌──────────────────────────────────────────────────────────────────────────────────────────┐█
+On atlas ▾             │  │ THE CHECK                                                                                │█
+ Programs              │  │ No problems found in the code.                                                           │█
+ Schedules             │  └──────────────────────────────────────────────────────────────────────────────────────────┘█
+▌Scripts               │                                                                                              █
+ Logs                  │  Where it answers                                                                            █
+ Tunnels               │  At               /notes                                                                     █
+ Notes                 │  On               atlas                                                                      █
+ AI                    │  Runs             Only when its address is called                                            █
+ VMs                   │  Who can call it  Anyone with the address: the code has no key line (// @token)              █
+                       │  Link             No public link                                                             █
+Account                │                                                                                              █
+ Plans & Billing       │  Its address, once it is live                                                                █
+ Referrals             │  https://atlas-exec-1.cloud.example.test/notes ⧉ copy                                        █
+ Keys and tokens       │  The exec-1 part is this computer's script program, where the script runs.                   █
+ API                   │                                                                                              █
+ Notifications      26 │  What the code uses                                                                          █
+ Account               │  What the Hub found in the code, to help you review it. It can miss what a package does, and █
+                       │  it is not a limit on the script.                                                            ▀
+ + Rent servers        │
+ Guide                 │  Files             None found                    Other addresses   None found
+ Support               │  Built-in modules  None found                    AI                None found
+                       │  Packages          No packages to install
+                       │
+                       │  The code
+                       │  1 line · TypeScript
+                       │
+                       │  ▸ See the code
+                       │  ─────────────────────────────────────────────────────────────────────────────────────────────
+                       │  Nothing is live yet. You confirm on the next step.
+                       │  [Back]                                                                   [Cancel]   Continue
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

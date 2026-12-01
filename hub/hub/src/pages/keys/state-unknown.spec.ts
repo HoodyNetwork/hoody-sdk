@@ -18,7 +18,9 @@ async function deleteUnconfirmed(page: Page, width: number) {
   const name = page.getByRole('row').filter({ hasText: 'ci-deploy' }).getByText('ci-deploy', { exact: true });
   await name.waitFor({ timeout: 30_000 });
   await name.click();
-  await page.getByRole('button', { name: strings['act.delete'], exact: true }).click();
+  // Delete key… is an item of the inspector header's ⋯ ("More for ci-deploy").
+  await page.getByRole('button', { name: strings['insp.more'].replace('{{name}}', 'ci-deploy'), exact: true }).click();
+  await page.getByRole('menuitem', { name: strings['act.deleteKey'], exact: true }).click();
   await page.getByRole('alertdialog').getByRole('button', { name: strings['del.go'] }).click();
   // An answer that does not confirm may keep the Delete dialog up: close it (the outcome's own toast stays).
   const confirm = page.getByRole('alertdialog').filter({ has: page.getByRole('button', { name: strings['del.go'] }) });

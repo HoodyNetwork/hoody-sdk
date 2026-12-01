@@ -133,5 +133,8 @@
   "pick.g.yours": "自分のエージェント",
   "pick.g.folder": "このフォルダー",
   "pick.g.other": "その他",
-  "pick.manage": "エージェントを管理"
+  "pick.manage": "エージェントを管理",
+  "pick.useAgent": "エージェントを使う",
+  "pick.picked": "選択中：{{name}}",
+  "pick.already": "このチャットで使用中です。"
 }

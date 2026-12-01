@@ -1,23 +1,23 @@
  ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  Virtual machines › web-1
- web-1  ● Running                                               Shut down   [⋯]
+ web-1  ● Running                                              [Shut down]  [⋯]
  A VM inside atlas.
  ◷ The shut-down of web-1 may have gone through. [Check again]  [Stop tracking]
    The last read does not show it yet.
- ▸Overview  Screen  Ports  Storage  Snapshots  Settings  Logs
- ──────────────────────────────────────────────────────────────────────────────
- ┌────────────────────────────────────────────────────────────────────────────┐
- │ Overview                                                                   │
- │ Memory                2 GB                                                 │
- │ CPUs                  2                                                    │
- │ Disk                  20 GB                                                │
- │ Starts with           UEFI                                                 │
- │ TPM                   No                                                   │
- │ Disk connection       VirtIO                                               │
- │ Screen                On                                                   │
- │ Open ports            2                                                    │
- │ Starts with computer  Yes                                                  │
- └────────────────────────────────────────────────────────────────────────────┘
+  Overview   Screen   Ports   Storage   Snapshots   Settings   Logs
+ ━━━━━━━━━━────────────────────────────────────────────────────────────────────
+ ── Overview ──────────────────────────────────────────────────────────────────
+ Memory                2 GB               Disk connection       VirtIO
+ CPUs                  2                  Screen                On
+ Disk                  20 GB              Open ports            2
+ Starts with           UEFI               Starts with computer  Yes
+ TPM                   No
+
+
+
+
+
+
 
 
 

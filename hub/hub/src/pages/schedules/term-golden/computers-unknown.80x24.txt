@@ -1,11 +1,11 @@
  ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  Schedules
-      ! Your computers couldn't load
+ ✗ Your computers couldn't load
+   The Hub couldn't read your list of computers, so it can't show schedules
+   yet.
+   [Try again]
 
-      The Hub couldn't read your list of computers, so it can't show one's
-      schedules yet.
 
-      [Try again]
 
 
 

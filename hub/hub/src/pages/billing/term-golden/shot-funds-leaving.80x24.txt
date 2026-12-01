@@ -1,0 +1,24 @@
+ Add funds                                                            [× Close]
+ Continue on the provider's page.
+ ──────────────────────────────────────────────────────────────────────────────
+ ── Adding $20.00 by card ─────────────────────────────────────────────────────
+ Opening the provider's page…
+ ● Awaiting payment
+
+ Amount                                                                  $20.00
+ Payment method                                                            Card
+ ──────────────────────────────────────────────────────────────────────────────
+ Balance after                                                           $62.50
+ Your wallet updates once the provider confirms the payment. If the payment
+ page doesn't open automatically, continue using the button below.
+
+ ▸ How does adding funds work?
+
+
+                                  ┌────────────────────────────────────── F6 ─┐
+                                  │ i Open this address in your     × Dismiss │
+                                  │   browser                                 │
+                                  │ https://checkout.stripe.com/c/pay/        │
+                                  │ cs_live_a1b2c3d4e5                        │
+ ─────────────────────────────────└───────────────────────────────────────────┘
+                                               [Close]   Open the payment page

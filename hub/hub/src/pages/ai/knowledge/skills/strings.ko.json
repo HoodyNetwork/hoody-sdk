@@ -58,6 +58,7 @@
   "files.read": "읽기",
   "files.readName": "{{file}} 읽기",
   "files.readTitle": "{{name}}: SKILL.md",
+  "files.readSub": "에이전트가 읽는 스킬의 지침이에요. 읽기 전용이에요.",
   "files.readLabel": "SKILL.md",
   "files.readBad": "에이전트의 응답에 이 파일의 텍스트가 없어요.",
   "files.readAgain": "다시 읽기",

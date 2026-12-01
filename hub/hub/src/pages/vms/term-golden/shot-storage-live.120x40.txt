@@ -3,15 +3,15 @@
  Computers             │  web-1  ● Running                                                              Shut down   [⋯]
  Files                 │  A VM inside atlas.
  Bots                  │
- Board                 │   Overview  Screen  Ports ▸Storage  Snapshots  Settings  Logs
- Demo                  │  ─────────────────────────────────────────────────────────────────────────────────────────────
- Vault                 │  ┌───────────────────────────────────────────────────────────────────────────────────────────┐
-                       │  │ Storage                                                             Make the disk bigger  │
-On atlas ▾             │  │ The VM's disk, its disc drives and its shared folder.                                     │
- Programs              │  │Size  20 GB                                                                                │
- Schedules             │  │  Drive            Disc                                                                    │
- Scripts               │  │› Drive 1          /var/lib/hoody-vm/isos/debian-13.iso                     [Change disc] ⋯│
- Logs                  │  └───────────────────────────────────────────────────────────────────────────────────────────┘
+ Board                 │   Overview   Screen   Ports   Storage   Snapshots   Settings   Logs
+ Demo                  │  ────────────────────────────━━━━━━━━━────────────────────────────────────────────────────────
+ Vault                 │  ── Storage ─────────────────────────────────────────────────────────  Make the disk bigger  ─
+                       │  The VM's disk, its disc drives and its shared folder.
+On atlas ▾             │  Size  20 GB
+ Programs              │    Drive            Disc
+ Schedules             │    Drive 1          /var/lib/hoody-vm/isos/debian-13.iso                       [Change disc] ⋯
+ Scripts               │
+ Logs                  │
  Tunnels               │
  Notes                 │
  AI                    │

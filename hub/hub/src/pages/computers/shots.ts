@@ -2,6 +2,14 @@
 import type { Shots } from '@app/shots.types';
 
 const sel = '?sel=atlas.00a1';
+// How to connect's browser choice: three radios where they fit (1440), a Select where they do not (390). Each step clicks
+// whichever of two targets is there (`internal:or`, what locator.or() compiles to); where the radios show, the second
+// step clicks the already-checked radio again, a no-op.
+const either = (a: string, b: string) => `${a} >> internal:or=${JSON.stringify(b)}`;
+const browserPick = (label: string) => [
+  { click: either(`role=dialog >> role=radio[name="${label}"]`, 'role=dialog >> role=button[name=/Browser$/]') },
+  { click: either(`role=option[name="${label}"]`, `role=dialog >> role=radio[name="${label}"]`) },
+] as const;
 
 export default [
   { name: 'many', extra: ['390-dark'] },
@@ -90,6 +98,17 @@ export default [
   { name: 'server-control-forced-started', path: '/servers?server=n12', act: [{ click: 'role=button[name="Force reboot…"]' }, { click: 'role=alertdialog >> role=button[name="Force reboot"]' }, { waitFor: 'text=is rebooting. Computers set to start automatically' }, { hover: 'text=is rebooting. Computers set to start automatically' }] },
   { name: 'server-control-held', state: 'rebootLost', path: '/servers?server=n12', act: [{ click: 'role=button[name="Reboot…"]' }, { click: 'role=alertdialog >> role=button[name="Reboot"]' }, { waitFor: 'role=button[name="Check again"]' }, { hover: 'role=button[name="Check again"]' }] },
   { name: 'server-control-none', path: '/servers?server=fra-7', act: [{ waitFor: 'role=heading[name="About this server"]' }] },
+  // A paid subserver as the API lists it (not in the servers list, only a subscription): its panel opens by ?server=,
+  // with the facts its own read gives and its subscription's billing.
+  { name: 'server-paid', state: 'paidSlice', path: '/servers?server=fra-7', act: [{ waitFor: 'role=heading[name="Renewal and billing"]' }] },
+  // A paid hold (paid, starting it again did not complete): its words in the Subscriptions row and in the panel.
+  { name: 'server-paid-held', state: 'paidHeld', path: '/servers?server=fra-7', act: [{ waitFor: 'role=heading[name="Renewal and billing"]' }] },
+  // Subscriptions past the first page: the Servers tab with all 63 read (fra-7's overdue one, the 56th, is below the fold).
+  { name: 'servers-subs-paged', state: 'subsPaged', path: '/servers' },
+  // Extend rental on n12's own rental (active, and on hold): the Renewal and billing section, brought into view (its
+  // Extend rental button shows where the Hub also serves Plans & Billing).
+  { name: 'server-extend', state: 'serverExtend', path: '/servers?server=n12', act: [{ waitFor: 'role=heading[name="Renewal and billing"]' }, { hover: 'role=heading[name="Renewal and billing"]' }] },
+  { name: 'server-extend-hold', state: 'serverExtendHold', path: '/servers?server=n12', act: [{ waitFor: 'role=heading[name="Renewal and billing"]' }, { hover: 'role=heading[name="Renewal and billing"]' }] },
   { name: 'network-direct', state: 'netDirect', path: `${sel}&tab=network` },
   // A link to the firewall (Permissions tab) lands with its heading just under the sticky header and tab bar.
   { name: 'fw-landing', state: 'netDirect', path: `${sel}&tab=network&at=firewall`, act: [{ waitFor: 'css=:is(tr, [role="row"]):has-text("3306")' }] },
@@ -141,8 +160,8 @@ export default [
   { name: 'fw-delete', state: 'netDirect', path: `${sel}&tab=network`, act: [{ click: 'css=:is(tr, [role="row"]):has-text("3306") >> role=button[name="Row actions"]' }, { click: 'role=menuitem[name=/^Delete/]' }] },
   { name: 'network-how', state: 'netDirect', path: `${sel}&tab=network`, click: 'Use it in your browser' },
   { name: 'network-scripts', state: 'netDirect', path: `${sel}&tab=network`, click: 'For scripts' },
-  { name: 'network-how-chrome', state: 'netDirect', path: `${sel}&tab=network`, act: [{ click: 'Use it in your browser' }, { click: 'role=dialog >> role=button[name=/Browser$/]' }, { click: 'role=option[name="Chrome and Edge"]' }] },
-  { name: 'network-how-system', state: 'netDirect', path: `${sel}&tab=network`, act: [{ click: 'Use it in your browser' }, { click: 'role=dialog >> role=button[name=/Browser$/]' }, { click: 'role=option[name="Whole computer"]' }] },
+  { name: 'network-how-chrome', state: 'netDirect', path: `${sel}&tab=network`, act: [{ click: 'Use it in your browser' }, ...browserPick('Chrome and Edge')] },
+  { name: 'network-how-system', state: 'netDirect', path: `${sel}&tab=network`, act: [{ click: 'Use it in your browser' }, ...browserPick('Whole computer')] },
   { name: 'network-how-exit', state: 'netDirect', path: `${sel}&tab=network`, act: [{ click: 'Use it in your browser' }, { click: 'role=tab[name="Change the exit"]' }] },
   { name: 'network-change', state: 'netDirect', path: `${sel}&tab=network`, click: 'Use another exit…' },
   { name: 'network-change-proxy', state: 'netDirect', path: `${sel}&tab=network`, act: [{ click: 'Use another exit…' }, { click: 'role=dialog >> role=radiogroup[name="Leave from"] >> text="Your own proxy"' }] },

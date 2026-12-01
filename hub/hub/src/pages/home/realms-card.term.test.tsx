@@ -59,10 +59,13 @@ for (const [cols, rows] of [[80, 220], [120, 160], [240, 120]] as const) {
     const line = (word: string) => lines.find((l) => l.includes(word)) ?? '';
     expect(line('All realms')).not.toContain('Personal');
     // "Showing" sits before the count: every row's count then ends in the same column (it trailed the count and pushed it left).
-    expect(line('█ Personal')).toMatch(/Personal\s+Showing 3 computers/);
-    expect(line('█ Personal').indexOf('3 computers')).toBe(line('█ Acme client').indexOf('3 computers'));
-    expect(line('█ Acme client')).toMatch(/Acme client\s+3 computers/);
-    expect(line('█ Lab')).toMatch(/Lab\s+2 computers/);
+    // A dot parts them: "Showing 3 computers" read as one phrase.
+    expect(line('■ Personal')).toMatch(/Personal\s+Showing · 3 computers/);
+    // All realms has a mark of its own, on the swatches' column.
+    expect(line('□ All realms').indexOf('□')).toBe(line('■ Personal').indexOf('■'));
+    expect(line('■ Personal').indexOf('3 computers')).toBe(line('■ Acme client').indexOf('3 computers'));
+    expect(line('■ Acme client')).toMatch(/Acme client\s+3 computers/);
+    expect(line('■ Lab')).toMatch(/Lab\s+2 computers/);
     expect(s.failures).toEqual([]);
   }, 180_000);
 }

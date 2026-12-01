@@ -133,5 +133,7 @@
   "held.dismissBody": "Arrêtez le suivi seulement si vous savez que la demande n’a pas abouti. Si elle a abouti, un nouvel envoi répète l’action.",
   "held.dismissGo": "Arrêter le suivi quand même",
   "held.elsewhere": "La demande a été envoyée depuis un autre onglet ou une autre page. Seul cet onglet ou cette page peut arrêter le suivi.",
-  "held.inFlight": "Toujours en attente d’une réponse."
+  "held.inFlight": "Toujours en attente d’une réponse.",
+  "rule.met": "Fait",
+  "rule.unmet": "Pas encore"
 }

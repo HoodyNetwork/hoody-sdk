@@ -1,6 +1,8 @@
 {
   "hint.label": "Ajanınızla kullanın",
   "hint.title": "Ajanınızla kullanın",
+  "hint.subShort": "Hoody Agent'e sorun ya da kendi ajanınız için bir istem kopyalayın.",
+  "hint.subCopy": "Kendi ajanınız için bir istem kopyalayın.",
   "hint.tabs": "Ajanınızla kullanın",
   "hint.tab.prompts": "İstemler",
   "hint.tab.setup": "Kur",
@@ -22,6 +24,7 @@
   "hint.ask.off": "Bu Hub'da Hoody Agent kapalı. İstemi kendi ajanınız için kopyalayın.",
   "hint.ask.framed": "Hoody Agent yalnızca Hub ayrı bir sekmede açıkken çalışır. İstemi kopyalayın veya Hub'ı ayrı bir sekmede açın.",
   "hint.copyMain": "Ajanınız için kopyala",
+  "hint.copyShort": "İstemi kopyala",
   "hint.copyPrompt": "İstemi kopyala: {{title}}",
   "hint.actsOn": "İşlem kapsamı",
   "hint.fact.computer": "Bilgisayar",

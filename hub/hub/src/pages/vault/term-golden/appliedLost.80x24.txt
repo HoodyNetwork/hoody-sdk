@@ -1,17 +1,16 @@
  ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
- Vault                                ▸ Use with your agent   + New entry   [⋯]
- Tokens, passwords and settings your tools and agents read by name. The list
- shows only names.
+ Vault                                [Use with your agent]   + New entry   [⋯]
+ Tokens, passwords and settings your tools and agents read by name. The
+ list shows only names.
  These entries belong to Personal. Other realms and Global have their own.
 
  Entries here    Size here    Account storage
  3               327 B        3% of 50 MB
- / Search               Filters              3 entries  ↻ Refresh  View options
+ / Search               Filters ▾        3 entries  [↻ Refresh]  View options ▾
    Name ↑                    Encrypted     Kind    Updated
  ▌ db-password               ✓ Encrypted   Yours   Oct 23, 2026, 4:40 PM
    deploy.notes              · Not marked  Yours   Oct 23, 2026, 4:40 PM
    github-token              · Not marked  Yours   Oct 23, 2026, 4:40 PM
-
 
  Questions
  ▸ What goes in the vault?
@@ -21,4 +20,5 @@
  ▸ What can I put in a name and a value?
  ▸ What is metadata?
  ▸ What does Export vault do?
+
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

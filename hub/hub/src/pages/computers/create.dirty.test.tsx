@@ -1,7 +1,7 @@
 // Get a computer: what the person typed or picked outside More options is guarded too. A typed name asks (Cancel) before the
 // drawer drops it; while the inline New project form is open, Get computer waits (it would send under the old project
 // and drop the project being typed).
-import { renderPage, screen, userEvent, waitFor, within } from '@app/testing';
+import { isOff, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import fo from '@kit/forms/forms.strings.en.json';
 import ov from '@kit/overlays/strings.en.json';
 import { expect, it } from 'vitest';
@@ -31,7 +31,9 @@ it('the New project form open: Get computer is off and says why', async () => {
   await waitFor(() => expect(go).toBeEnabled(), { timeout: 8000 });
   await userEvent.click(await offer(d));
   await userEvent.type(within(d).getByRole('textbox', { name: strings['newp.name'] }), 'Side work');
-  expect(within(d).getByRole('button', { name: strings['create.go'] })).toBeDisabled();
-  // Off with its reason shown, never silently.
-  expect(within(d).getByText(strings['create.newProjectOpen'])).toBeInTheDocument();
+  // Off (focusable: the reason is its description) with its reason shown, never silently.
+  expect(isOff(within(d).getByRole('button', { name: strings['create.go'] }))).toBe(true);
+  // The footer line, and the same words as the off button's description.
+  expect(within(d).getAllByText(strings['create.newProjectOpen']).length).toBeGreaterThan(0);
+  expect(within(d).getByRole('button', { name: strings['create.go'] })).toHaveAccessibleDescription(strings['create.newProjectOpen']);
 }, 40000);

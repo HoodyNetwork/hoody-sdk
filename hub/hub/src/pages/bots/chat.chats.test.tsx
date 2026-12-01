@@ -215,7 +215,12 @@ describe('the Chats section', () => {
       expect(within(tableRows(screen.getByRole('table', { name: /Chats of/ }))[1] as HTMLElement).getByRole('button', { name: strings['set.chat.open'] })).toBeDisabled();
     });
     await userEvent.click(within(tableRows(screen.getByRole('table', { name: /Chats of/ }))[1] as HTMLElement).getByRole('button', { name: 'Row actions' }));
-    for (const it of await screen.findAllByRole('menuitem')) expect(it).toHaveAttribute('aria-disabled', 'true');
+    for (const it of await screen.findAllByRole('menuitem')) {
+      expect(it).toHaveAttribute('aria-disabled', 'true');
+      // The answer was lost, nothing is saving: each item says to check first, never to wait for a save.
+      expect(it).toHaveAccessibleDescription(expect.stringContaining(strings['chan.pause.maybeBody']));
+      expect(it).not.toHaveAccessibleDescription(expect.stringContaining(strings['model.wait']));
+    }
   }, 60_000);
 });
 

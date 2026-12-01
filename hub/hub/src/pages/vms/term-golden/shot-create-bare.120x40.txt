@@ -1,40 +1,40 @@
- ▐━┓ HOODY┃ New VM inside atlas                                                                                   Esc ×
- Home     ┃ ───────────────────────────────────────────────────────────────────────────────────────────────────────────
- Computers┃ ┌────────────────────────────────────────────────────────────────────────────────────────────────────────┐█
- Files    ┃ │ WHAT YOU GET                                                                                           │█
- Bots     ┃ │ A Linux VM inside atlas.                                                                               │█
- Board    ┃ │ Next: give the VM a name.                                                                              │█
- Demo     ┃ │ Memory       2 GB                                    Screen       On                                   │█
- Vault    ┃ │ CPUs         2                                       Starts with  BIOS (this computer has no UEFI)     │█
-          ┃ │ Disk         20 GB                                   TPM          No                                   │█
-On atlas ▾┃ └────────────────────────────────────────────────────────────────────────────────────────────────────────┘█
- Programs ┃                                                                                                           █
- Schedules┃ ┌────────────────────────────────────────────────────────────────────────────────────────────────────────┐█
- Scripts  ┃ │ The VM                                                                                                 │█
- Logs     ┃ │ ┌────────────────────────────────────────────────────────────────────────────────────────────────────┐ │█
- Tunnels  ┃ │ │                                                                                                    │ │█
- Notes    ┃ │ │ Name                            ┃                                                                  │ │█
- AI       ┃ │ │ Lower-case letters, digits and                                                                     │ │█
-▌VMs      ┃ │ │ hyphens. It cannot be changed                                                                      │ │█
-          ┃ │ │ later.                                                                                             │ │█
-Account   ┃ │ │                                                                                                    │ │█
- Plans & B┃ │ │ System                          (•) Linux                                                          │ │
- Referrals┃ │ │ Sets the starting sizes and     ( ) Windows 11 (unavailable)                                       │ │
- Keys and ┃ │ │ what the system needs to            Needs UEFI, which this computer does not have.                 │ │
- API      ┃ │ │ start.                          ( ) Windows Server (unavailable)                                   │ │
- Notificat┃ │ │                                     Needs UEFI, which this computer does not have.                 │ │
- Account  ┃ │ │                                 ( ) Other                                                          │ │
-          ┃ │ │                                                                                                    │ │
- + Rent se┃ │ └────────────────────────────────────────────────────────────────────────────────────────────────────┘ │
- Guide    ┃ └────────────────────────────────────────────────────────────────────────────────────────────────────────┘
- Support  ┃
-          ┃ ┌────────────────────────────────────────────────────────────────────────────────────────────────────────┐
-          ┃ │ What goes on the disk                                                                                  │
-          ┃ │ ┌────────────────────────────────────────────────────────────────────────────────────────────────────┐ │
-          ┃ │ │                                                                                                    │ │
-          ┃ │ │ Start from                      (•) Install from an image                                          │ │
-          ┃ │ │                                     (•) This computer's images  ( ) A file on this computer        │ │
-          ┃ │ │                                     │ Pick an image ▾                                              │ │
-          ┃ │ │                                 ( ) An empty disk                                                  │ │
-          ┃ ───────────────────────────────────────────────────────────────────────────────────────────────────────────
- Typing · ┃ [Cancel]  Create VM
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │ New VM inside atlas                                                                  [× Close]
+ Computers             │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Files                 │                                                                                              █
+ Bots                  │ ┌───────────────────────────────────────────────────────────────────────────────────────────┐█
+ Board                 │ │ WHAT YOU GET                                                                              │█
+ Demo                  │ │ A Linux VM inside atlas.                                                                  │█
+ Vault                 │ │ Next: give the VM a name.                                                                 │█
+                       │ │   Memory 2 GB · CPUs 2 · Disk 20 GB · Screen On · Starts with BIOS (this computer has no  │█
+On atlas ▾             │ │   UEFI) · TPM No                                                                          │█
+ Programs              │ └───────────────────────────────────────────────────────────────────────────────────────────┘█
+ Schedules             │                                                                                              █
+ Scripts               │ ─────────────────────────────────────────────────────────────────────────────────────────────█
+ Logs                  │ ── The VM ───────────────────────────────────────────────────────────────────────────────────█
+ Tunnels               │                                                                                              █
+ Notes                 │ Name                            ┃  my-vm                                                     █
+ AI                    │ Lower-case letters, digits and                                                               █
+▌VMs                   │ hyphens. It cannot be changed                                                                █
+                       │ later.                                                                                       █
+Account                │                                                                                              █
+ Plans & Billing       │ System                          (•) Linux                                                    ▀
+ Referrals             │ Sets the starting sizes and     ( ) Windows 11 (unavailable)
+ Keys and tokens       │ what the system needs to            Needs UEFI, which this computer does not have.
+ API                   │ start.                          ( ) Windows Server (unavailable)
+ Notifications      26 │                                     Needs UEFI, which this computer does not have.
+ Account               │                                 ( ) Other
+                       │
+ + Rent servers        │
+ Guide                 │
+ Support               │ ─────────────────────────────────────────────────────────────────────────────────────────────
+                       │ ── What goes on the disk ────────────────────────────────────────────────────────────────────
+                       │
+                       │ Start from                      (•) Install from an image
+                       │                                     (•) This computer's images  ( ) A file on this computer
+                       │                                     │ Pick an image ▾
+                       │                                 ( ) An empty disk
+                       │                                 ( ) A copy of another VM
+                       │ ──────────────────────────────────────────────────────────────────────────────────────────────
+                       │                                                                           [Cancel]  Create VM
+ Typing · Esc leaves the field · Ctrl+K commands

@@ -24,10 +24,9 @@ interface RawComputer {
 // The one containers route of core: the shell's own list read and this page's share it, so fixture states and the cache see one read.
 export const containersRoute = coreContainersRoute;
 
-// The countries a server's flag is shown for (the flag itself is kit countryFlag: the emoji on the web, the code in a
-// terminal, where the emoji is two cells wide and font-dependent).
-const FLAGGED: ReadonlySet<string> = new Set(['SG', 'DE', 'US', 'FR', 'GB', 'NL', 'FI', 'JP', 'CA', 'AU']);
-const flagOf = (country: string): string | undefined => (FLAGGED.has(country) ? countryFlag(country) : undefined);
+// A server's flag, for every country: kit countryFlag (the emoji on the web, which the Hub's flag face draws on every
+// system; the code in a terminal, where the emoji is two cells wide and font-dependent). No code, no flag.
+export const serverFlag = (country: string): string | undefined => countryFlag(country) || undefined;
 
 // The computers list is core's computersPage (the shell's read, one cache entry): a body without a list is a read error, never
 // "no computers", and `complete` is the whole list (totalPages <= 1, else fewer than 100 rows).
@@ -85,7 +84,7 @@ export function useGuideFacts(): GuideFactsResult {
         project,
         node,
         serverName: city ? `${node} ${city}` : node,
-        flag: flagOf(str(pick.server?.country).toUpperCase()),
+        flag: serverFlag(str(pick.server?.country).toUpperCase()),
         state: computerState(pick.status),
         ssh: str(pick.ssh_hostname) || undefined,
       };

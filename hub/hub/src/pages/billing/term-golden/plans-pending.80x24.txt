@@ -1,12 +1,13 @@
  ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
- Plans & Billing                                                   + Add funds
+ Plans & Billing
+ ! Balance $42.50  Low · 1 server on hold unpaid   + Add funds
  Upgrade a server, rent a whole machine, and see what you pay.
- ▸ Plans    Bare metal    Wallet & usage
- ──────────────────────────────────────────────────────────────────────────────
+  Plans   Bare metal   Wallet & usage
+ ━━━━━━━───────────────────────────────────────────────────────────────────────
  │ ✗ fra-7: On hold — will be deleted Nov 17, 2026 UTC               [Pay now]
- ▸ Buy a new server    Upgrade a server 2                                     █
+ (•) Buy a new server  ( ) Upgrade a server 2                                 █
                                                                               █
- ┌────────────────────────────────────┐  Loading…
+ ┌────────────────────────────────────┐  ◷ Loading…
  │ Free                   ✓ Your plan │  ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
  │ $0 / month                         │  ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
  │ Your free server: ash-3            │  ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
@@ -20,5 +21,4 @@
  │ No choice of location              │
  └────────────────────────────────────┘
 
- ┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -408,6 +408,8 @@ export function hostFactsOf(row: unknown, state: ComputerState, planKind: 'paid'
 /** How the VM program's capability read stands. */
 export type CapsRead =
   | { readonly kind: 'idle' } | { readonly kind: 'loading' } | { readonly kind: 'failed' }
+  /** The computer's access rules keep the Hub out (401 or 403): the program is there, the Hub may not ask it. */
+  | { readonly kind: 'refused' }
   /** The VM program answered, and the answer is not a shape this Hub reads: never called unreachable. */
   | { readonly kind: 'unreadable' }
   | { readonly kind: 'ok'; readonly caps: Caps };
@@ -428,6 +430,8 @@ export type HostState =
   | { readonly kind: 'shared' }
   /** The VM program did not answer; the cause is not known. */
   | { readonly kind: 'unreachable' }
+  /** The computer's access rules keep the Hub out of the VM program (401 or 403): never called unreachable. */
+  | { readonly kind: 'refused' }
   /** The VM program answered in a shape this Hub does not read. */
   | { readonly kind: 'unreadable' }
   /** The VM program answers. kindKnown false: what kind of server this is could not be checked. */
@@ -448,6 +452,12 @@ export function kvmStand(kvm: boolean | null, kvmPresent: boolean): KvmStand {
   return kvm === true ? 'notInside' : 'unknown';
 }
 
+/** The computer's access rules kept the Hub out of the read (401 or 403): the program is there, the Hub may not ask it. */
+export const refusedRead = (e: unknown): boolean => {
+  const st = e !== null && typeof e === 'object' ? (e as { status?: unknown }).status : undefined;
+  return st === 401 || st === 403;
+};
+
 export function hostState(hasComputer: boolean, facts: FactsRead, caps: CapsRead): HostState {
   if (!hasComputer) return { kind: 'none' };
   if (facts.kind === 'loading') return { kind: 'loading' };
@@ -456,10 +466,15 @@ export function hostState(hasComputer: boolean, facts: FactsRead, caps: CapsRead
   if (f?.state === 'stopped') return { kind: 'stopped' };
   if (f?.kind === 'shared') return { kind: 'shared' };
   if (caps.kind === 'failed') return { kind: 'unreachable' };
+  if (caps.kind === 'refused') return { kind: 'refused' };
   if (caps.kind === 'unreadable') return { kind: 'unreadable' };
   if (caps.kind !== 'ok') return { kind: 'loading' };
   return { kind: 'ready', kvm: kvmStand(f ? f.kvm : null, caps.caps.kvmPresent), kindKnown: f !== null && f.kind !== null, caps: caps.caps };
 }
+
+/** The computer is on a bare-metal server that does not allow VMs, and KVM is not on: KVM can never be turned on there,
+ *  so no VM can be made or started (kvm-logic turnOnBlock 'notAllowed'). */
+export const vmsNotAllowed = (f: Pick<HostFacts, 'kind' | 'kvmSupported' | 'kvm'>): boolean => f.kind === 'bare_metal' && f.kvmSupported === false && f.kvm !== true;
 
 /** Why a VM cannot be started on this computer now, or null. */
 export function startBlock(host: HostState): 'kvmOff' | 'kvmNotInside' | null {

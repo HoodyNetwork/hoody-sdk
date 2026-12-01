@@ -292,6 +292,17 @@ const INVENTORY: Readonly<Record<string, Entry>> = {
   },
   EnvRows: { none: 'rows of kit TextFields and IconButtons, measured as those' },
   IpAllowlistField: { none: 'a kit TextField with an add list of kit buttons, measured as those' },
+  AmountField: {
+    family: 'field',
+    cover: {
+      height: { later: 'planned', why: 'its box is the one field box drawn taller for large figures (AmountField.module.css, --ctl-h-md + --sp-2); no AmountField height cell' },
+      line: { later: 'keep', why: 'AmountField draws .box and .slotBox, the one field box (fieldBox.module.css, as TextField with a prefix); its quick picks are kit Buttons' },
+      hover: { later: 'keep', why: 'AmountField draws .slotBox: the TextField prefix box hover' },
+      focus: { later: 'keep', why: 'AmountField draws .slotBox: the TextField prefix box focus ring' },
+      invalid: { later: 'keep', why: 'AmountField draws .slotBox: the TextField prefix box invalid line' },
+      disabled: { later: 'keep', why: 'AmountField draws .slotBox: the TextField prefix box disabled look; its picks take the kit Button disabled look' },
+    },
+  },
   Outcome: { none: 'a status line' },
   OutcomeSlot: { none: 'a status line slot' },
   SettingGroup: { none: 'a layout of setting rows' },

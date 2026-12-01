@@ -1,24 +1,24 @@
- ≡  ▐━┓ HOODY                     ◆ Personal ▾  No computers yet ▾  [A]  ^K · ?
- Good morning, Ada                                           [i What is Hoody?]
- ■ Personal
+ ≡  ▐━┓ HOODY                   ◆ All realms ▾  No computers yet ▾  [A]  ^K · ?
+ Welcome, Ada
+ ■ All realms
 
+ ── Complete the check for your free server ──────────────────────────────────█
+ One more step: please complete this check on a phone. Open the check on      █
+ your phone, or open it here and scan the code with your phone's camera.      █
                                                                               █
+ ⇗ A short check in a browser is needed to claim your free server. Open       █
+ the Hub in a browser and sign in.                                            █
+ [c Copy link] [r QR code]                                                    █
+ https://hub.example.test/auth/home?realm=all#/home?setup=1                   █
                                                                               █
-     ┌────────────────────────────────────────────────────────────────────┐   █
-     │ Personal has no computers yet                                      │   █
-     │                                                                    │   █
-     │ Each realm has its own computers. Get one for this realm, or show  │   █
-     │ all your realms.                                                   │   █
-     │                                                                    │   █
-     │  Get a computer   [Show all realms]                                │   ▀
-     └────────────────────────────────────────────────────────────────────┘
+ ▸ Why do we ask this?
+ ─────────────────────────────────────────────────────────────────────────────
+ Your own computers in the cloud, each with an                        [× Hide]
+ AI agent. Reach them from anywhere.
 
-
- ┌────────────────────────────────────┐ ┌────────────────────────────────────┐
- │ Bots                    View all › │ │ Billing                 View all › │
- │ ◆ Chie… ◆ Waiting for you [Review] │ │ $42.50                             │
- │ i Support · atlas        i Working │ │ Wallet balance                     │
- │ i Digest · a… i 2 messages waiting │ │                                    │
- │ ! Ledger · cinder         ! Paused │ │ SERVERS                            │
- │ · Scout · cinder            · Idle │ │ ✗ fra-7 Unpaid since Oc… ✗ On hold │
+ ⇗ The tour is an animated page that plays on the web Hub.
+ [c Copy link] [r QR code]
+ https://hub.example.test/auth/home?realm=all#/onboarding
+ ─────────────────────────────────────────────────────────────────────────────
+ HOW HOODY FITS TOGETHER
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

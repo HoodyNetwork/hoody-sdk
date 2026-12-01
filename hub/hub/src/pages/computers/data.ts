@@ -1,14 +1,14 @@
 // The computers page's data: its queries and mutations, declared in one place.
 // Every read and change goes through core (coreSource over the routes in routes.ts); in fixture mode core's rules
 // answer (fixtures.ts, in core's format). The pure rules are in logic.ts.
-import { aliasList, aliasLock, commerceRules, aliasRowsOf, realmSetOf, realmSetProves, sshKeyIdentity, sshKeyProves, computerLifecycle, queryClient, computersPage, computersPageOf, coreSource, readLanes, realmDomain, subjectOf, targetOf, defineQuery, defineRoute, heldChanges, nobodysHeld, programLock, programModel, programOp, programProves, sendingChanges, setupLocks, useCan, useChangesVersion, useCurrentComputer, useRealms as useCoreRealms, useSetupState, stringOrEmpty as str, type SetupRoom, type Subject, type HeldChange, type HeldRow, type ProgramAct, type ProgramStateKey, type SourceTable } from '@core';
+import { aliasList, aliasLock, commerceRules, aliasRowsOf, realmSetOf, realmSetProves, sshKeyIdentity, sshKeyProves, computerLifecycle, queryClient, computersPage, computersPageOf, coreSource, readLanes, realmDomain, subjectOf, targetOf, defineQuery, defineRoute, heldChanges, nobodysHeld, programLock, programModel, programOp, programProves, sendingChanges, setupLocks, useCan, useChangesVersion, useCurrentComputer, useRealms as useCoreRealms, useSetupState, stringOrEmpty as str, type HubError, type SetupRoom, type Subject, type HeldChange, type HeldRow, type ProgramAct, type ProgramStateKey, type SourceTable } from '@core';
 import { bytesToGb, ipDetailsFrom, type IpDetails } from '@kit';
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { fromAnswer, requestBody } from './cmd-logic';
 import { createdKey } from './create-logic';
 import { desktopDisplay, desktopEnvsOf, desktopSessionsOf, desktopShellOf, desktopsOf, type DesktopEnv, type DesktopShell } from './desktop';
 import { bucket, classifyRuntime, type Caps } from './logic';
-import { clearVerdict, ownStateOf, projectRulesOf, rulesFrom, writeVerdict, type AccessRules, type AccessWrite, type ClearWrite, type OwnState, type ProjectRules } from './parts/access.logic';
+import { clearVerdict, ownStateOf, plainOpen, projectRulesOf, rulesFrom, writeVerdict, type AccessRules, type AccessWrite, type ClearWrite, type OwnState, type ProjectRules } from './parts/access.logic';
 import { KEY_PARAM, personName, stepVerdict, type StepWrite } from './parts/access.picked';
 import { factsOf } from './parts/ServerDetail.logic';
 import { computerKey, forgetComputer } from './parts/desktopSlots';
@@ -242,7 +242,7 @@ const ALIAS_READS = [aliasList] as const;
 
 export const computersTable: SourceTable = {
     reads: {
-      // The list as core reads it (pageAt): a body without data.containers is a read error, never an empty list, so it
+      // The list as core reads it (pageAt): a body without data.computers is a read error, never an empty list, so it
       // cannot prove a held create or copy (listMadeNew).
       // The answer's own pagination is kept for its rows (listWholeOf): pressBefore and the page's one-page test read it.
       computers: {
@@ -342,12 +342,12 @@ export const computersTable: SourceTable = {
           return { byId, truncated: d?.truncated === true };
         },
       },
+      // One page of the subscriptions, from `offset` (useSubscriptions reads every page the API's total names). An answer
+      // without a list is a failed read, not none.
       subscriptions: {
         route: routes.subscriptions,
-        input: () => ({ query: { limit: 50 } }),
-        // more: the list may be cut. Only the API's total can say the list is whole (total <= rows);
-        // without a number there it stays unknown, never whole. An answer without a list is a failed read, not none.
-        select: (raw) => {
+        input: (p?: { offset: number }) => ({ query: { limit: SUBS_PAGE, offset: p?.offset ?? 0 } }),
+        select: (raw): SubsPage => {
           const items: unknown = obj(raw)?.data;
           if (!Array.isArray(items)) throw new Error('subscriptions answer without a list');
           const total = num(obj(raw)?.total);
@@ -357,7 +357,8 @@ export const computersTable: SourceTable = {
             const { billing_term_months: _t, next_billing_term_months: _n, renewal: _r, ...rest } = x as Record<string, unknown>;
             return { ...rest, terms: commerceRules.parseSubTerms(x) };
           });
-          return { items: rows, more: total === null || total > items.length };
+          const limit = num(obj(raw)?.limit);
+          return { items: rows as Subscription[], total, limit };
         },
       },
       runtime: {
@@ -694,6 +695,23 @@ export function useComputers() {
   return q;
 }
 
+/** What a read of a computer's access newer than its list row says, from the cache only (never a request: the
+ *  Permissions tab's own reads fill it, and a save re-reads them). `ruled`: such a read shows a rule (its project has
+ *  rules, or the computer's own document is anything but the plain open one), so the row's "no rules" is out of date
+ *  and the tab stops warning. A document that inherits counts as open here: only the project's answer proves rules. */
+export function useAccessSeen(id: string | undefined): { ruled: boolean } {
+  const key = { id: id ?? '' };
+  const list = source.useQuery<Computer[], void>('computers', undefined, { enabled: false });
+  const rules = source.useQuery<Record<string, AccessRules | null>, { id: string }>('accessRules', key, { enabled: false });
+  const scope = source.useQuery<Record<string, ProjectRules>, { id: string }>('accessScope', key, { enabled: false });
+  if (!id) return { ruled: false };
+  const since = list.dataUpdatedAt;
+  const doc = rules.dataUpdatedAt > since ? rules.data?.[id] : undefined;
+  const project = scope.dataUpdatedAt > since ? scope.data?.[id] : undefined;
+  const own = doc ? !plainOpen({ ...doc, allowByDefault: doc.allowByDefault ?? (doc.inherits ? true : null) }) : false;
+  return { ruled: project === 'yes' || own };
+}
+
 /** The account's computers in every realm, read only while `enabled` (the import picker is open). */
 export function useAccountComputers(enabled: boolean) {
   return source.useQuery<{ rows: Computer[]; complete: boolean }>('importComputers', undefined, { enabled });
@@ -861,8 +879,79 @@ export function useServersAi(enabled: boolean) {
   return source.useQuery<ServersAi>('aiUsage', undefined, { enabled });
 }
 
-export function useSubscriptions() {
-  return source.useQuery<{ items: Subscription[]; more: boolean }>('subscriptions');
+/** The same array while its items are the same values (the further pages' answers keep their identity between renders;
+ *  the list of them is new each render). */
+function useSameList<T>(list: readonly T[]): readonly T[] {
+  const [kept, setKept] = useState(list);
+  const same = kept.length === list.length && kept.every((v, i) => v === list[i]);
+  if (!same) setKept(list);
+  return same ? kept : list;
+}
+
+/** One subscriptions read asks for the API's largest page; at most this many pages are read (an account has far fewer). */
+const SUBS_PAGE = 200;
+const SUBS_PAGES = 50;
+/** One page as read: its rows, the total the API counts and the page size it used (its `limit`), each null when the
+ *  answer leaves it out. */
+interface SubsPage { items: Subscription[]; total: number | null; limit: number | null }
+
+/** The subscriptions as the page holds them. `more`: the list may be cut (no total, a page failed, the page cap, or a
+ *  total above the rows read). `settling`: a further page is still being read; the rows are the last whole read, kept so
+ *  an open server panel stays open, and nothing absent from them is taken as gone. `failed`: a further page could not be
+ *  read (Refresh reads it again). */
+export interface SubsList { items: Subscription[]; more: boolean; settling: boolean; failed: boolean }
+
+interface SubsBuilt { items: Subscription[]; more: boolean; failed: boolean }
+
+/**
+ * Every subscription: the first page, then the further pages its total names, stepped by the page size the API answered
+ * with, read side by side. Until every page has answered once, the list is not known (undefined); after that, while a
+ * new page is out, the last whole list stays (settling). A page whose read failed counts as not read (its older rows are
+ * not shown as current), and leaves the list cut. `isError`: the first page failed (a failed refresh keeps the rows read
+ * before). `refetch`: reads the first page again and every page that failed.
+ */
+export function useSubscriptions(): { data: SubsList | undefined; isError: boolean; refetch: () => void } {
+  const first = source.useQuery<SubsPage, { offset: number }>('subscriptions', { offset: 0 });
+  const page1 = first.data;
+  // The API's page size (it may give fewer than asked), else as many as page 1 held.
+  const step = page1 ? (page1.limit !== null && page1.limit > 0 ? page1.limit : page1.items.length) : 0;
+  const total = page1?.total ?? null;
+  const offsets = useMemo(() => {
+    const o: { offset: number }[] = [];
+    if (step > 0 && total !== null) for (let at = step; at < total && o.length < SUBS_PAGES - 1; at += step) o.push({ offset: at });
+    return o;
+  }, [step, total]);
+  // The page cap stopped the walk before the total.
+  const capped = total !== null && step > 0 && step * SUBS_PAGES < total;
+  const rest = source.useQueries<SubsPage, { offset: number }>('subscriptions', offsets);
+  const pages = useSameList(rest.map((r) => (r.isError ? undefined : r.data)));
+  const settling = rest.some((r) => r.data === undefined && r.isPending);
+  const failed = rest.some((r) => r.isError);
+  const built = useMemo((): SubsBuilt | undefined => {
+    if (!page1) return undefined;
+    const seen = new Set<string>();
+    const items: Subscription[] = [];
+    let most = total ?? -1;
+    for (const page of [page1, ...pages]) {
+      if (page && page.total !== null) most = Math.max(most, page.total);
+      for (const x of page?.items ?? []) {
+        // A row that is not an object is one the read did not deliver (the total then says the list is cut).
+        if (!x || typeof x !== 'object' || seen.has(x.id)) continue;
+        seen.add(x.id);
+        items.push(x);
+      }
+    }
+    return { items, more: total === null || failed || capped || most > items.length, failed };
+  }, [page1, pages, total, failed, capped]);
+  const [kept, setKept] = useState<SubsBuilt | undefined>(undefined);
+  if (!settling && built !== kept) setKept(built);
+  const shown = settling ? kept : built;
+  const data = useMemo((): SubsList | undefined => (shown ? { ...shown, more: shown.more || settling, settling } : undefined), [shown, settling]);
+  const refetch = () => {
+    void first.refetch();
+    for (const r of rest) if (r.isError) void r.refetch();
+  };
+  return { data, isError: first.isError, refetch };
 }
 
 /** What this session may do: core's live token check (an account session may do everything). */
@@ -1077,6 +1166,8 @@ export function useAliases(id: string | undefined) {
 
 export type ZeroKind = 'provisioning' | 'empty' | 'unknown' | 'invite' | 'waiting' | 'capacity' | 'mailbox' | 'review' | 'reviewDenied' | 'held' | 'heldClaim' | 'emailChange' | 'expired' | 'reinstalled'
   | 'checkWaiting' | 'checkRequired' | 'checkAhead' | 'checkPhone' | 'checkPassed' | 'checkReview' | 'checkRefused';
+/** The free-server check states whose next step is the check itself (done in a web browser; Home starts it there). */
+export const ZERO_STARTABLE: readonly ZeroKind[] = ['checkRequired', 'checkAhead', 'checkPhone'];
 /** The zero state: what the account can do when it has no computer yet, from core's setup read.
  *  'provisioning' ("being prepared") only with positive evidence: this browser's computer create in the realm shown
  *  still out (sendingChanges, attributed rows only) or held with its outcome unknown (heldChanges, attributed rows
@@ -1091,8 +1182,9 @@ export type ZeroKind = 'provisioning' | 'empty' | 'unknown' | 'invite' | 'waitin
  *  recent email change; 'checkWaiting' … 'checkRefused': the free-server check (its states as Home names them; Home
  *  starts the check). Home holds what each can do. `room` ('reinstalled' only): core's read of the server list (core reinstalledOffers says what
  *  it offers). `unclaimed`: the held creates that record no sender (core nobodysHeld), the way out of that
- *  'unknown': the person's warned Dismiss frees them (useCreate().dismissHeld), nothing else does. */
-export function useZeroState(): { kind: ZeroKind | undefined; held: boolean; unclaimed: readonly HeldRow[]; accountComputers: boolean | null; room: SetupRoom | null; refetch: () => Promise<unknown>; isFetching: boolean } {
+ *  'unknown': the person's warned Dismiss frees them (useCreate().dismissHeld), nothing else does. `releaseAt`
+ *  ('held' only): when the hold ends, when the answer says. `error` ('unknown' only): the failed setup read (its Details). */
+export function useZeroState(): { kind: ZeroKind | undefined; held: boolean; unclaimed: readonly HeldRow[]; accountComputers: boolean | null; room: SetupRoom | null; releaseAt: string | null; error: HubError | null; refetch: () => Promise<unknown>; isFetching: boolean } {
   const setup = useSetupState();
   const account = useCan('account');
   const realm = useShownRealm();
@@ -1111,7 +1203,8 @@ export function useZeroState(): { kind: ZeroKind | undefined; held: boolean; unc
     : d.kind === 'held' && d.claim ? 'heldClaim'
     : d.kind === 'checkRequired' && d.ahead ? 'checkAhead'
     : d.kind;
-  return { kind, held, unclaimed, accountComputers: d?.kind === 'empty' ? (d.accountComputers ?? null) : null, room: d?.kind === 'reinstalled' ? (d.room ?? null) : null, refetch: setup.refetch, isFetching: setup.isFetching };
+  return { kind, held, unclaimed, accountComputers: d?.kind === 'empty' ? (d.accountComputers ?? null) : null, room: d?.kind === 'reinstalled' ? (d.room ?? null) : null,
+    releaseAt: kind === 'held' ? (d?.releaseAt ?? null) : null, error: kind === 'unknown' && setup.isError ? setup.error : null, refetch: setup.refetch, isFetching: setup.isFetching };
 }
 
 // ── changes: each resolves with a change outcome, never retries, never resends ──────────────

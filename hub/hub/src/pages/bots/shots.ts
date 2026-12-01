@@ -34,7 +34,8 @@ export default [
   // The Bot: header, waiting card, tabs
   { name: 'bot-waiting-approve', state: 'waitingApprove', path: bot() },
   { name: 'bot-waiting-answer', state: 'waitingAnswer', path: bot() },
-  { name: 'bot-gate-recovery', state: 'gateRecovery', path: bot(), click: 'role=button[name=/^Allow once/]' },
+  // The frame is the recovery prompt after the press, never the untouched card: it waits for the prompt.
+  { name: 'bot-gate-recovery', state: 'gateRecovery', path: bot(), act: [{ click: 'role=button[name=/^Allow once/]' }, { waitFor: 'text=may have gone through' }] },
   { name: 'bot-idle', state: 'idle', path: bot() },
   { name: 'bot-working', state: 'working', path: bot() },
   { name: 'bot-paused', state: 'paused', path: bot() },

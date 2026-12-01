@@ -12,6 +12,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { API_ROOT, HUB, agentName, assertPage, pageDir, pageSpecs, parseArgs, playwrightReport, runPlaywright, runTool, runToolCapture, searchProofGate, startDevServer, str, workDir } from './lib';
 import { childEnv } from './term/child-env';
+import { checkVitestEnv, tscBuildInfo } from './check-steps';
 import { reportTsc } from './tsc-report';
 
 async function main(): Promise<number> {
@@ -31,10 +32,7 @@ async function main(): Promise<number> {
 
   // Static page-anatomy ratchet first: the second, whole run of the vitest step skips it (HUB_ANATOMY_DONE).
   await step('anatomy', () =>
-    runTool('vitest-hub', ['run', '--config', path.join(HUB, 'vite.config.mts'), 'hub/src/app/conformance.anatomy.test.ts'], {
-      HUB_CACHE_DIR: path.join(work, 'vite-test'),
-      ...(page ? { HUB_CHECK_PAGE: page } : {}),
-    }),
+    runTool('vitest-hub', ['run', '--config', path.join(HUB, 'vite.config.mts'), 'hub/src/app/conformance.anatomy.test.ts'], checkVitestEnv(work, page)),
   );
 
   let tsconfig = path.join(HUB, 'tsconfig.json');
@@ -47,7 +45,10 @@ async function main(): Promise<number> {
     fs.writeFileSync(tsconfig, JSON.stringify({ extends: path.join(HUB, 'tsconfig.json'), include }, null, 2));
   }
   await step('tsc', async () => {
-    const { code, output } = await runToolCapture('tsc', ['-p', tsconfig, '--noEmit', '--incremental', '--tsBuildInfoFile', path.join(work, `tsc.${page ?? 'all'}.tsbuildinfo`)]);
+    // Incremental: the next check of the same agent rechecks only what changed; a changed tsconfig starts cold
+    // (tscBuildInfo says where the build info lives and why).
+    const buildInfo = tscBuildInfo(agent, page ?? 'all', tsconfig);
+    const { code, output } = await runToolCapture('tsc', ['-p', tsconfig, '--noEmit', '--incremental', '--tsBuildInfoFile', buildInfo]);
     return reportTsc(code, output, page);
   });
   const lintKey = lintCacheKey(work);
@@ -60,9 +61,8 @@ async function main(): Promise<number> {
   );
   await step('vitest', () =>
     runTool('vitest-hub', ['run', '--config', path.join(HUB, 'vite.config.mts'), ...(page ? [scope, 'hub/src/app/conformance' /* every conformance*.test.ts */] : [])], {
-      HUB_CACHE_DIR: path.join(work, 'vite-test'),
+      ...checkVitestEnv(work, page),
       HUB_ANATOMY_DONE: '1',
-      ...(page ? { HUB_CHECK_PAGE: page } : {}),
     }),
   );
 

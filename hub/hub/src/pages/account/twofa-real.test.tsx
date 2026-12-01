@@ -167,7 +167,7 @@ describe('and is said on the screen, in minutes', () => {
     render(<TwoFactorSection onOpen={() => undefined} />, { wrapper: wrap });
     await act(flush);
     await act(async () => {
-      fireEvent.click(await screen.findByRole('switch', { name: strings['2fa.gateSwitch'] }));
+      fireEvent.click(await screen.findByRole('switch', { name: strings['2fa.gate'] }));
       await flush();
     });
     expect(await screen.findByText(WAIT_15)).toBeInTheDocument();

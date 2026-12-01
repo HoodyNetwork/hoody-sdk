@@ -10,6 +10,7 @@ import { boot } from "@core/test/env";
 import page from "./page";
 import { ShownPanel } from "./parts/MintPanels";
 import strings from "./strings.en.json";
+import { pickInsp } from "./testInsp";
 
 const DATE = "\\w{3} \\d{1,2}, \\d{4}";
 const endsDated = new RegExp(`^${strings["endsUtc"].replace("{{date}}", DATE)}$`);
@@ -122,7 +123,7 @@ describe("keys: shown-once panel", () => {
       if (row.getAttribute("aria-selected") !== "true") await userEvent.click(row);
       expect(screen.getByRole("row", { name: /ci-deploy/ })).toHaveAttribute("aria-selected", "true");
     });
-    await userEvent.click(await screen.findByRole("button", { name: strings["act.copy"] }));
+    await pickInsp(strings["act.copy"]);
     const d = await screen.findByRole("dialog");
     await userEvent.click(within(d).getByRole("button", { name: strings["cp.go"] }));
     await within(d).findByText(strings["sh.warn"]);

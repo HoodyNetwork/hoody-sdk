@@ -1,5 +1,5 @@
  ▐━┓ HOODY HUB                                      ◆ Personal ▾  Computers not loaded ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Vault                                               ▸ Use with your agent   + New entry   [⋯]
+ Home                  │  Vault                                               [Use with your agent]   + New entry   [⋯]
  Computers             │
  Files                 │  ‹ Vault  Esc
  Bots                  │  deploy.notes                                                     ⧉ copy [✎ Replace value] [⋯]
@@ -9,32 +9,32 @@
                        │  │   shows the entry, so this stays until you stop tracking it.
 On this computer       │  │   [Stop tracking]
  Programs              │
- Schedules             │  ┌──────────────────────────────────────────────────────────────────────────────────────────┐█
- Scripts               │  │ About this entry                                                                         │█
- Logs                  │  │ Belongs to     Personal                       Updated        Oct 23, 2026, 4:40 PM       │█
- Tunnels               │  │ Encryption     Not marked as encrypted        Created        Oct 20, 2026, 9:15 AM       │█
- Notes                 │  │ Size           44 B                           Other details  1 detail                    │█
- AI                    │  │                                                                                          │█
- VMs                   │  │ ┌──────────────────────────────────────────────────────────────────────────────────────┐ │█
-                       │  │ │                                                                                      │ │█
-Account                │  │ │ Protect with a password         [Encrypt…]                                           │ │█
- Plans & Billing       │  │ │ No encryption is recorded for                                                        │ │█
- Referrals             │  │ │ this entry. To protect this                                                          │ │█
- Keys and tokens       │  │ │ value with a password, press                                                         │ │█
- API                   │  │ │ Encrypt.                                                                             │ │█
- Notifications      26 │  │ │                                                                                      │ │█
- Account               │  │ └──────────────────────────────────────────────────────────────────────────────────────┘ │█
-                       │  └──────────────────────────────────────────────────────────────────────────────────────────┘█
- + Rent servers        │                                                                                              █
- Guide                 │  ┌──────────────────────────────────────────────────────────────────────────────────────────┐█
- Support               │  │ Metadata                                                                                 │█
-                       │  │ owner  ops                                                                               │█
-                       │  └──────────────────────────────────────────────────────────────────────────────────────────┘█
-                       │                                                                                              █
-                       │  ┌──────────────────────────────────────────────────────────────────────────────────────────┐█
-                       │  │ Value                                                                                    │█
-                       │  │ Value                                                                                    │█
-                       │  │ │ •••••••••••• (Not read yet) [Show value] [Copy value]                                  │█
-                       │  │ ⚿ Read only on Show value or Copy; hiding it removes it from this page.                  │
-                       │  │                                                                                          │
+ Schedules             │  ── About this entry ─────────────────────────────────────────────────────────────────────────
+ Scripts               │  Belongs to     Personal                         Updated        Oct 23, 2026, 4:40 PM
+ Logs                  │  Encryption     Not marked as encrypted          Created        Oct 20, 2026, 9:15 AM
+ Tunnels               │  Size           44 B                             Other details  1 detail
+ Notes                 │
+ AI                    │  ─────────────────────────────────────────────────────────────────────────────────────────────
+ VMs                   │
+                       │  Protect with a password         [Encrypt…]
+Account                │  No encryption is recorded for
+ Plans & Billing       │  this entry. To protect this
+ Referrals             │  value with a password, press
+ Keys and tokens       │  Encrypt.
+ API                   │
+ Notifications      26 │
+ Account               │
+                       │  ── Metadata ─────────────────────────────────────────────────────────────────────────────────
+ + Rent servers        │  owner  ops
+ Guide                 │
+ Support               │
+                       │  ── Value ────────────────────────────────────────────────────────────────────────────────────
+                       │  Value
+                       │  │ •••••••••••• (Not read yet) [Show value] [Copy value]
+                       │  ⚿ Read only on Show value or Copy; hiding it removes it from this page.
+                       │
+                       │  ▸ How is the value read, and what about encrypted values?
+                       │
+                       │
+                       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

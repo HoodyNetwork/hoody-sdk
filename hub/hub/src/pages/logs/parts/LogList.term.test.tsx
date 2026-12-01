@@ -90,13 +90,17 @@ test('Tab leaves the list and comes back to it: its rows are a stop in the focus
   const { s, frame } = await open();
   close = () => s.close();
   expect(rowsOf(frame).length).toBeGreaterThan(5);
-  // The cursor row draws ▌ while the list has the focus and › while something else has it.
-  const mark = () => (rowsOf(s.frame)[0] ?? '').match(/([▌›]) \d\d:\d\d:\d\d/)?.[1] ?? '';
+  // The cursor row draws ▌ while the list has the focus and no mark while something else has it (the mark comes back
+  // on the same row with the focus).
+  const mark = () => (rowsOf(s.frame)[0] ?? '').match(/(▌) \d\d:\d\d:\d\d/)?.[1] ?? '';
+  // The list takes the first focus, or the first Tab reaches it.
+  for (let i = 0; i < 160 && mark() !== '▌'; i++) await s.keys.press('tab');
+  expect(mark()).toBe('▌');
   let away = false;
   let back = false;
   for (let i = 0; i < 160 && !back; i++) {
     await s.keys.press('tab');
-    if (mark() === '›') away = true;
+    if (mark() === '') away = true;
     else if (away && mark() === '▌') back = true;
   }
   expect(s.failures).toEqual([]);
@@ -131,7 +135,7 @@ test('Jump to newest takes the cursor to the newest row; the next live row keeps
   act(nodes().find((n) => n.role === 'row')!, 'focus');
   for (let i = 0; i < 14; i++) await s.keys.press('down');
   frame = await s.settle();
-  expect(rowsOf(frame)[0]).not.toMatch(/[▌›] \d\d:\d\d:\d\d/);
+  expect(rowsOf(frame)[0]).not.toMatch(/▌ \d\d:\d\d:\d\d/);
   const pill = /\d+ new · Jump to newest/;
   for (let i = 0; i < 40 && !pill.test(frame); i++) { await wait(250); frame = await s.settle(); }
   expect(frame).toMatch(pill);
@@ -139,7 +143,10 @@ test('Jump to newest takes the cursor to the newest row; the next live row keeps
   frame = await s.settle();
   // The cursor is on the first (newest) row, and stays there when the next live rows arrive: an old active row (the one
   // walked to) would pull the view back down, Live would pause again and the pill come back.
-  const onFirst = /^[^\d]*[▌›] \d\d:\d\d:\d\d/;
+  // The mark is drawn only while the list has the keys (the pill had them and is gone): Tab back to the list first.
+  const onFirst = /^[^\d]*▌ \d\d:\d\d:\d\d/;
+  const anyMark = (f: string): boolean => rowsOf(f).some((r) => /▌ \d\d:\d\d:\d\d/.test(r));
+  for (let i = 0; i < 160 && !anyMark(frame); i++) { await s.keys.press('tab'); frame = await s.settle(); }
   expect(rowsOf(frame)[0]).toMatch(onFirst);
   // More than two live intervals: new rows arrive (the clock that stamps them may be the fixture's or the real one, so
   // the rows are not told apart by time), and the cursor stays on the first row with no pill.

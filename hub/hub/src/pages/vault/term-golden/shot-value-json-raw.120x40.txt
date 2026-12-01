@@ -1,35 +1,35 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Vault                                               ▸ Use with your agent   + New entry   [⋯]
+ Home                  │  Vault                                               [Use with your agent]   + New entry   [⋯]
  Computers             │
  Files                 │  ‹ Vault  Esc
  Bots                  │  app.config                                                       ⧉ copy [✎ Replace value] [⋯]
  Board                 │
- Demo                  │  ┌───────────────────────────────────────────────────────────────────────────────────────────┐
-▌Vault                 │  │ About this entry                                                                          │
-                       │  │ Belongs to     Personal                       Updated        Oct 23, 2026, 4:40 PM        │
-On atlas ▾             │  │ Encryption     Not marked as encrypted        Created        Oct 20, 2026, 9:15 AM        │
- Programs              │  │ Size           69 B                           Other details  None                         │
- Schedules             │  │                                                                                           │
- Scripts               │  │ ┌───────────────────────────────────────────────────────────────────────────────────────┐ │
- Logs                  │  │ │                                                                                       │ │
- Tunnels               │  │ │ Protect with a password         [Encrypt…]                                            │ │
- Notes                 │  │ │ No encryption is recorded for                                                         │ │
- AI                    │  │ │ this entry. To protect this                                                           │ │
- VMs                   │  │ │ value with a password, press                                                          │ │
-                       │  │ │ Encrypt.                                                                              │ │
-Account                │  │ │                                                                                       │ │
- Plans & Billing       │  │ └───────────────────────────────────────────────────────────────────────────────────────┘ │
- Referrals             │  └───────────────────────────────────────────────────────────────────────────────────────────┘
- Keys and tokens       │
- API                   │  ┌───────────────────────────────────────────────────────────────────────────────────────────┐
- Notifications      26 │  │ Value                                                                                     │
- Account               │  │ Value    Formatted  ‹ Raw ›                                                               │
-                       │  │ │ {"retries":3,"hosts":["a.example","b.example"],"tls":{"verify":true}}                   │
- + Rent servers        │  │   [Hide value] [Copy value]                                                               │
- Guide                 │  │ ⚿ Read only on Show value or Copy; hiding it removes it from this page.                   │
- Support               │  │                                                                                           │
-                       │  │ ▸ How is the value read, and what about encrypted values?                                 │
-                       │  └───────────────────────────────────────────────────────────────────────────────────────────┘
+ Demo                  │  ── About this entry ─────────────────────────────────────────────────────────────────────────
+▌Vault                 │  Belongs to     Personal                         Updated        Oct 23, 2026, 4:40 PM
+                       │  Encryption     Not marked as encrypted          Created        Oct 20, 2026, 9:15 AM
+On atlas ▾             │  Size           69 B                             Other details  None
+ Programs              │
+ Schedules             │  ─────────────────────────────────────────────────────────────────────────────────────────────
+ Scripts               │
+ Logs                  │  Protect with a password         [Encrypt…]
+ Tunnels               │  No encryption is recorded for
+ Notes                 │  this entry. To protect this
+ AI                    │  value with a password, press
+ VMs                   │  Encrypt.
+                       │
+Account                │
+ Plans & Billing       │
+ Referrals             │  ── Value ────────────────────────────────────────────────────────────────────────────────────
+ Keys and tokens       │  Value  ( ) Formatted  (•) Raw
+ API                   │  │ {"retries":3,"hosts":["a.example","b.example"],"tls":{"verify":true}}
+ Notifications      26 │    [Hide value] [Copy value]
+ Account               │  ⚿ Read only on Show value or Copy; hiding it removes it from this page.
+                       │
+ + Rent servers        │  ▸ How is the value read, and what about encrypted values?
+ Guide                 │
+ Support               │
+                       │
+                       │
                        │
                        │
                        │

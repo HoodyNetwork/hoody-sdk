@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  Notifications
+ Computers             │  Messages about your account: computers, rentals, sign-in and keys.
+ Files                 │  ‹ Notifications  Esc
+ Bots                  │  API token created
+ Board                 │  Security and keys Nov 11, 2026, 8:34 AM Read
+ Demo                  │
+ Vault                 │  A new API token "ci-deploy" was created on your account. If you didn't make this change,
+                       │  revoke it right away under Keys and tokens in the Hub.
+On atlas ▾             │
+ Programs              │  │ i This row stands for 3 notices that say the same thing. This one is the   [Show each one]
+ Schedules             │  │   newest.
+ Scripts               │
+ Logs                  │
+ Tunnels               │
+ Notes                 │
+ AI                    │
+ VMs                   │
+                       │
+Account                │
+ Plans & Billing       │
+ Referrals             │
+ Keys and tokens       │
+ API                   │
+▌Notifications      11 │
+ Account               │
+                       │
+ + Rent servers        │
+ Guide                 │
+ Support               │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │  ─────────────────────────────────────────────────────────────────────────────────────────────
+                       │                                                          [Not you? Revoke it]   Review tokens
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

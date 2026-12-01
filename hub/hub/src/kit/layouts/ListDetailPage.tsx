@@ -314,8 +314,9 @@ export interface DetailHeaderProps {
   meta?: ReactNode;
   /** Primary plus up to 2 buttons, primary last. */
   actions?: ReactNode;
-  /** Everything else, in the ⋯ menu: the last control of the header's end, after the pane control, drawn as a ghost
-   * IconButton like it. */
+  /** Everything else, in the ⋯ menu: the header's end, before the pane control (Close or Hide list stays the last
+   * control, as a Drawer's ×), drawn as the bordered three-dot button (3:1 or more on every ground, WCAG 1.4.11): it
+   * holds the irreversible actions (Delete, Remove, Copy with a new secret), so it is never a ghost. */
   menu?: readonly MenuEntry[];
   /** The ⋯ menu's name ("Actions for atlas"); defaults to "More actions". */
   menuLabel?: string;
@@ -397,13 +398,14 @@ export function DetailHeader({ title, leading, status, meta, actions, menu, menu
   const [anchor, narrow] = useContentNarrow(XS_PX);
   useStickyHeight(ref);
   const band = computerColor({ color: accent });
-  // The end group (pane control, ⋯): drawn only with a control in it (one pane draws no pane control). On a wrapped
+  // The end group (⋯, pane control): drawn only with a control in it (one pane draws no pane control). On a wrapped
   // header (stacked, or under 600 px) it keeps the name row and the page's buttons go below, so it comes first in the
   // DOM there too and Tab follows what is seen; on one line it ends the header.
   const paneCtl = pane && !pane.onePane;
   const end =
     paneCtl || (menu && menu.length > 0) ? (
       <div className={s.detailEnd} data-detail-end="">
+        {menu && menu.length > 0 && <ActionMenu items={menu} label={menuLabel} />}
         {paneCtl && pane.mode === 'fill' && (
           <IconButton
             className={s.paneCtl}
@@ -414,7 +416,6 @@ export function DetailHeader({ title, leading, status, meta, actions, menu, menu
           />
         )}
         {paneCtl && pane.mode === 'side' && <IconButton className={s.paneCtl} icon="x" label={t('listDetail.close')} onPress={pane.close} shortcut="Esc" />}
-        {menu && menu.length > 0 && <ActionMenu items={menu} label={menuLabel} plain />}
       </div>
     ) : null;
   const wrapped = stacked || narrow;
@@ -465,15 +466,24 @@ export interface DetailFooterProps {
   /** The actions, primary last; they wrap, and each takes its own line in a narrow pane. None (a footer that only says
    *  why nothing can be done here) draws no action row. */
   children?: ReactNode;
+  /** One reversible action (Pause) at the start edge, at its own width: its box never moves or resizes when the buttons
+   *  after it change (Check again giving way to Edit, labels of other widths), so a second tap on a button that was just
+   *  replaced never lands on it. Shown off, not left out, while it cannot act. */
+  start?: ReactNode;
 }
 
 /** The parts of a detail footer: pass it as ListDetailPage's `detailFooter` or DetailPage's `footer`. */
-export function DetailFooter({ notice, children }: DetailFooterProps) {
-  const hasActions = Children.toArray(children).length > 0;
+export function DetailFooter({ notice, start, children }: DetailFooterProps) {
+  const hasActions = Children.toArray(children).length > 0 || (start !== undefined && start !== null && start !== false);
   return (
     <div className={s.footerParts}>
       {notice && <div className={s.footerNotice}>{notice}</div>}
-      {hasActions && <div className={s.footerActions}>{children}</div>}
+      {hasActions && (
+        <div className={s.footerActions}>
+          {start !== undefined && start !== null && start !== false && <div className={s.footerStart}>{start}</div>}
+          {children}
+        </div>
+      )}
     </div>
   );
 }

@@ -4,6 +4,7 @@
 import { AnatomySection, Button, Drawer, EmptyState, useStrings } from '@kit';
 import type { ReactNode } from 'react';
 import { OrderList } from '../widgets';
+import { CardsList } from './CardsList';
 import { LAYOUT_IN_MEMORY } from './customizeWords';
 import strings from '../strings.en.json';
 import s from './home.module.css';
@@ -17,10 +18,12 @@ interface Props {
   /** The Add a web widget section, under the list. */
   add?: ReactNode;
   onReset: () => void;
+  /** Nothing to reset: every card shows, in the default order. Reset is then off (it would change nothing). */
+  isDefault?: boolean;
   onDone: () => void;
 }
 
-export function Customize({ all, hiddenKeys, onToggle, onMove, onMoveTo, add, onReset, onDone }: Props) {
+export function Customize({ all, hiddenKeys, onToggle, onMove, onMoveTo, add, onReset, isDefault = false, onDone }: Props) {
   const t = useStrings(strings);
   return (
     <Drawer overlayId="home-customize-drawer" resizeKey="home-customize"
@@ -31,7 +34,7 @@ export function Customize({ all, hiddenKeys, onToggle, onMove, onMoveTo, add, on
       subtitle={LAYOUT_IN_MEMORY ? t('customize.body.term') : t('customize.body')}
       footer={
         <>
-          <Button variant="ghost" onPress={onReset}>
+          <Button variant="ghost" onPress={onReset} isDisabled={isDefault}>
             {t('customize.reset')}
           </Button>
           <Button variant="primary" onPress={onDone}>
@@ -41,13 +44,19 @@ export function Customize({ all, hiddenKeys, onToggle, onMove, onMoveTo, add, on
       }
     >
       <div className={s.customizeBody}>
-        <AnatomySection id="home-cards" title={t('customize.cards')}>
-          {all.length === 0 ? (
-            <EmptyState size="sm" icon="sliders" title={t('customize.none')} />
-          ) : (
-            <OrderList all={all} hiddenKeys={hiddenKeys} onToggle={onToggle} onMove={onMove} onMoveTo={onMoveTo} />
-          )}
-        </AnatomySection>
+        {/* The terminal drawer holds this one list (no web widget can be added there): the drawer's own title names it,
+            so no section heading or rule is stacked under the drawer's (parts/CardsList). */}
+        {LAYOUT_IN_MEMORY ? (
+          <CardsList all={all} hiddenKeys={hiddenKeys} onToggle={onToggle} onMove={onMove} onMoveTo={onMoveTo} />
+        ) : (
+          <AnatomySection id="home-cards" title={t('customize.cards')}>
+            {all.length === 0 ? (
+              <EmptyState size="sm" icon="sliders" title={t('customize.none')} />
+            ) : (
+              <OrderList all={all} hiddenKeys={hiddenKeys} onToggle={onToggle} onMove={onMove} onMoveTo={onMoveTo} />
+            )}
+          </AnatomySection>
+        )}
         {add}
       </div>
     </Drawer>

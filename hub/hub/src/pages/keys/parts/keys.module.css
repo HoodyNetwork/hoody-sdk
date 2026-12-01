@@ -81,15 +81,19 @@
 .muted {
   color: var(--hx-muted);
 }
+
+/* In the inspector's spec list a value sits at the row's end: so do these rows of chips and links. */
 .realmChips {
   display: flex;
   gap: var(--sp-1);
   flex-wrap: wrap;
+  justify-content: flex-end;
 }
 .whereLinks {
   display: flex;
   gap: var(--sp-3);
   flex-wrap: wrap;
+  justify-content: flex-end;
 }
 .stateCell {
   display: inline-flex;

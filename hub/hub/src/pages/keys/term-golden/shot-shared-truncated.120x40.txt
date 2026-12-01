@@ -1,9 +1,9 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Keys and tokens                                     ▸ Use with your agent   Share this realm
- Computers             │  A key lets your agent, the CLI or the SDK act for you. Give each one its own key, with an end
- Files                 │  date.
- Bots                  │    API keys 7 keys    SSH keys  ▸ Shared access 2 shares
- Board                 │  ─────────────────────────────────────────────────────────────────────────────────────────────
+ Home                  │  Keys and tokens                                     [Use with your agent]   Share this realm
+ Computers             │  A key lets your agent, the CLI or the SDK act for you. Give each one its
+ Files                 │  own key, with an end date.
+ Bots                  │   API keys 7 keys   SSH keys   Shared access 2 shares
+ Board                 │  ─────────────────────────────━━━━━━━━━━━━━━━━━━━━━━━━────────────────────────────────────────
  Demo                  │
  Vault                 │  People you share a realm with can reach every computer in it. That
                        │  includes computers added later. They get the rights you chose for that
@@ -14,10 +14,10 @@ On atlas ▾             │  share. Program addresses saved from them keep work
  Logs                  │
  Tunnels               │  SHARED NOW
  Notes                 │
- AI                    │  / Search                                                    2 shares  ↻ Refresh  View options
+ AI                    │  / Search                                                2 shares  [↻ Refresh]  View options ▾
  VMs                   │
                        │    Shared with ↓         Ends                          Can Stop sharing
-Account                │  › Anyone you send it t… 2026-11-14 07:00 UTC              Not managed here. [Stop sharing…]
+Account                │    Anyone you send it t… 2026-11-14 07:00 UTC              Not managed here. [Stop sharing…]
  Plans & Billing       │    Anyone you send it t… 2026-11-12 05:00 UTC              Not managed here. [Stop sharing…]
  Referrals             │
 ▌Keys and tokens       │

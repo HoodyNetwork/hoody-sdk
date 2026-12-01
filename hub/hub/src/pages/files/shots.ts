@@ -66,7 +66,7 @@ export default [
   // The right pane before a computer is picked; side=b shows it on a phone (panes=two: one pane is the default).
   { name: 'pick', path: `${A}&ap=%2Fsrv&panes=two&side=b` },
   // The right pane's computer picker open (the kit ComputerPicker; a sheet on a phone).
-  { name: 'pick-open', path: `${A}&ap=%2Fsrv&b=atlas.00a1&side=b`, act: [{ click: 'role=button[name=/^atlas .* Right pane: computer$/]' }, { waitFor: 'role=dialog' }] },
+  { name: 'pick-open', path: `${A}&ap=%2Fsrv&b=atlas.00a1&side=b`, act: [{ click: 'role=button[name=/^atlas .* (Right pane|To): computer$/]' }, { waitFor: 'role=dialog' }] },
   { name: 'error', state: 'error', path: A },
   { name: 'unreadable', state: 'notJson', path: A },
   { name: 'loading', state: 'loading', path: A },
@@ -110,7 +110,7 @@ export default [
   ] },
   { name: 'create-pending', path: ADA, act: [NEW, { fill: 'role=textbox[name="Name"]', text: 'lost' }, { click: 'role=button[name="Create"]' }, { waitFor: 'text=This may have gone through >> nth=0' }] },
   { name: 'held-pending', state: 'heldSlow', path: ADA, act: [NEW, { fill: 'role=textbox[name="Name"]', text: 'lost' }, { click: 'role=button[name="Create"]' }, { waitFor: 'text=This may have gone through >> nth=0' }, { press: 'Escape' }, { waitFor: 'text=Making the folder lost may have gone through.' }] },
-  { name: 'changes-off', state: 'tokenRead', path: ADA, act: [{ waitFor: 'text=Changes are turned off in this Hub session.' }] },
+  { name: 'changes-off', state: 'tokenRead', path: ADA, act: [{ waitFor: 'text=This Hub session can read files, not change them.' }] },
   // Read-only actions (preview, find, the row menu's links).
   { name: 'ro-menu-file', extra: ['1024-light'], path: `${A}&ap=%2Fsrv%2Fapp`, act: [...roMenu('server.js'), { waitFor: 'role=menuitem[name=/Open in editor/]' }] },
   { name: 'ro-menu-folder', path: `${A}&ap=%2Fsrv`, act: [...roMenu('media'), { waitFor: 'role=menuitem[name=/Download as .zip/]' }] },

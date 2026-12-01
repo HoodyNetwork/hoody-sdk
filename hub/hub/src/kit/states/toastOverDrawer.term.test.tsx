@@ -14,11 +14,11 @@ test('the sign-in step at 120x40: after Open, the address toast covers no line o
   await s.settle();
   const sem = await import('../../term/prim/semantics');
   const tree = () => { const r = s!.renderer as unknown as { root: never; stdin: never }; return sem.semanticsOf({ root: r.root, stdin: r.stdin }); };
-  const press = async (role: 'button' | 'link' | 'menuitemradio' | 'option', name: string | RegExp) => { sem.act(sem.getByRole(tree(), role, { name }), 'press'); await new Promise((r) => setTimeout(r, 150)); return s!.settle(); };
+  const press = async (role: 'button' | 'link' | 'radio' | 'option', name: string | RegExp) => { sem.act(sem.getByRole(tree(), role, { name }), 'press'); await new Promise((r) => setTimeout(r, 150)); return s!.settle(); };
   // The chooser opens on the ready models: Show: All lists the providers that need setup, and such a model's row opens
   // its provider's setup step.
-  await press('button', 'Show Ready');
-  await press('menuitemradio', 'All');
+  // The drawer takes the content pane, so the Show choice has the room to be drawn whole (its three segments).
+  await press('radio', 'All');
   const before = await press('option', 'OpenRouter Auto');
   expect(before).toContain('Finish sign-in');
   // What the step draws below its Open control, each on its own line.

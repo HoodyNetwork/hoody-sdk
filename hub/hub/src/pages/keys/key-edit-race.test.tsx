@@ -15,6 +15,7 @@ import { routes } from "./routes";
 import { editBodies, liveGate, keys as rows, sent } from "./fixtures";
 import page from "./page";
 import strings from "./strings.en.json";
+import { pickInsp } from "./testInsp";
 import type { RawToken } from "./types";
 import type * as Data from "./data";
 
@@ -57,7 +58,7 @@ const settle = (ms = 50) => new Promise((r) => setTimeout(r, ms));
 const openEdit = async (state: string) => {
   await renderPage(page, { state });
   await openRow(/ci-deploy/);
-  await userEvent.click(await screen.findByRole("button", { name: strings["act.edit"] }));
+  await userEvent.click(await screen.findByRole("button", { name: strings["act.editKey"] }));
   const d = await screen.findByRole("dialog", { name: /^Edit / });
   const f = within(d).getByLabelText(strings["nk.name"]);
   await userEvent.clear(f);
@@ -141,7 +142,7 @@ describe("keys: Edit, admission in one tick", () => {
   it("Delete while an edit is on its way sends nothing", async () => {
     await renderPage(page, { state: "liveThenHeld" });
     await openRow(/ci-deploy/);
-    await userEvent.click(await screen.findByRole("button", { name: strings["act.delete"] }));
+    await pickInsp(strings["act.deleteKey"], "ci-deploy");
     const dlg = await screen.findByRole("alertdialog");
     const done = await editLive();
     await userEvent.click(within(dlg).getByRole("button", { name: strings["del.go"] }));
@@ -175,7 +176,7 @@ describe("keys: Edit, admission in one tick", () => {
   it("an edit live when Delete is confirmed that turns held meanwhile never lets the delete out", async () => {
     await renderPage(page, { state: "liveThenHeld" });
     await openRow(/ci-deploy/);
-    await userEvent.click(await screen.findByRole("button", { name: strings["act.delete"] }));
+    await pickInsp(strings["act.deleteKey"], "ci-deploy");
     const dlg = await screen.findByRole("alertdialog");
     const done = await editLive();
     turnsHeld(done);
@@ -225,7 +226,7 @@ describe("keys: Edit, admission in one tick", () => {
   }, 30000);
 
   // The held check is sender-neutral. A delete of this key held by another
-  // page's sender, or by a hold that records no sender (an older build's), still holds Save back; so do a pause held
+  // page's sender, or by a hold that records no sender, still holds Save back; so do a pause held
   // by another sender, and, the other way, another sender's edit holds back Delete.
   const otherSender = defineMutation<{ id: string }>(routes.remove, {
     name: "test-other-page",
@@ -247,7 +248,7 @@ describe("keys: Edit, admission in one tick", () => {
     input: (v) => ({ params: { id: v.id }, body: v.body }),
     page: "account",
   });
-  /** Drops `field` from every stored change record (as an older build stored them), then reloads core's store. */
+  /** Drops `field` from every stored change record (a record without that field), then reloads core's store. */
   const forget = (field: "by" | "identity") => {
     const strip = (x: unknown): unknown => {
       if (Array.isArray(x)) return x.map(strip);
@@ -311,7 +312,7 @@ describe("keys: Edit, admission in one tick", () => {
   it("an edit of the key held by another page's sender refuses an open Delete with the held reason", async () => {
     await renderPage(page, { state: "liveThenHeld" });
     await openRow(/ci-deploy/);
-    await userEvent.click(await screen.findByRole("button", { name: strings["act.delete"] }));
+    await pickInsp(strings["act.deleteKey"], "ci-deploy");
     const dlg = await screen.findByRole("alertdialog");
     await act(async () => void (await otherEdit.run({ id: ci.id, body: { alias: "from-b" } })));
     await settle();
@@ -321,7 +322,7 @@ describe("keys: Edit, admission in one tick", () => {
     expect(sent.remove).toBe(0);
   }, 30000);
 
-  it("a delete held with no key recorded (an older build's hold) refuses Save for every key", async () => {
+  it("a delete held with no key recorded refuses Save for every key", async () => {
     const d = await openEdit("liveThenHeld");
     let p: Promise<unknown> = Promise.resolve();
     act(() => {

@@ -16,6 +16,7 @@
   "outcome.toastTitleOf": "对 {{subject}} 的更改可能已生效",
   "outcome.toastBody": "服务器确认前窗口已关闭。重试前先检查。",
   "form.unsaved": "未保存的更改",
+  "form.noChanges": "尚无更改。",
   "form.saved": "已保存",
   "form.save": "保存",
   "form.saving": "正在保存……",

@@ -1,12 +1,11 @@
  ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  Referrals                                                      [Program rules]
- Invite people to Hoody. When they pay for servers by card or crypto, you earn
- Referral credit.
+ Invite people to Hoody. When they pay for servers by card or crypto, you
+ earn Referral credit.
  ┌───────────────────────────────────────────────────────────────────────────┐█
- │ Joining is paused                                                         │█
- │ Joining is paused for now. Check back later.                              │█
+ │ Joining is paused                                                ! Paused │█
+ │ Check back later.                                                         │█
  └───────────────────────────────────────────────────────────────────────────┘█
-
 
  ┌───────────────────────────────────────────────────────────────────────────┐
  │ What you earn                                                             │
@@ -15,10 +14,11 @@
  │ ✓ Credit pays for servers; Creators may ask to withdraw it                │
  └───────────────────────────────────────────────────────────────────────────┘
 
-
- ┌───────────────────────────────────────────────────────────────────────────┐
- │ Levels                                                                    │
- │ Your share depends on your level. Each purchase earns at the level of the │
- │ month it's activated.                                                     │
- │ ┌──────────────────────────────────┐  ┌─────────────────────────────────┐ │
+ ── Levels ───────────────────────────────────────────────────────────────────
+ Your share depends on your level. Each purchase earns at the level of
+ the month it's activated.
+ ┌────────────────────────────────────┐  ┌───────────────────────────────────┐
+ │ Referrer                           │  │ Creator                           │
+ │ 5%                                 │  │ 10%                               │
+ │ of what the people you invite pay  │  │ from the month after 11 or more   │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

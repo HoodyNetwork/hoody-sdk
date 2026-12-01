@@ -134,5 +134,8 @@
   "pick.g.yours": "Size ait",
   "pick.g.folder": "Bu klasör",
   "pick.g.other": "Diğer",
-  "pick.manage": "Ajanları yönet"
+  "pick.manage": "Ajanları yönet",
+  "pick.useAgent": "Ajanı kullan",
+  "pick.picked": "Seçilen: {{name}}.",
+  "pick.already": "Bu sohbette zaten kullanılıyor."
 }

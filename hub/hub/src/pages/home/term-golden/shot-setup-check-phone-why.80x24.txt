@@ -1,0 +1,24 @@
+ ≡  ▐━┓ HOODY                   ◆ All realms ▾  No computers yet ▾  [A]  ^K · ?
+ Welcome, Ada
+ ■ All realms
+
+ ── Complete the check for your free server ──────────────────────────────────█
+ One more step: please complete this check on a phone. Open the check on      █
+ your phone, or open it here and scan the code with your phone's camera.      █
+                                                                              █
+ ⇗ A short check in a browser is needed to claim your free server. Open       █
+ the Hub in a browser and sign in.                                            █
+ [c Copy link] [r QR code]                                                    █
+ https://hub.example.test/auth/home?realm=all#/home?setup=1                   █
+                                                                              ▀
+ ▾ Why do we ask this?
+   Scripts sign up in bulk to collect free servers; a phone step is
+   easy for you and hard to fake at scale. No phone number needed.
+   Why a phone?
+ ─────────────────────────────────────────────────────────────────────────────
+ Your own computers in the cloud, each with an                        [× Hide]
+ AI agent. Reach them from anywhere.
+
+ ⇗ The tour is an animated page that plays on the web Hub.
+ [c Copy link] [r QR code]
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

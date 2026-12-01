@@ -325,7 +325,7 @@ export function ConnectDrawer({ target, onClose, trip = null }: { target: Connec
 export function EditDrawer({ account, onClose }: { account: Account | null; onClose: () => void }) {
   const t = useStrings(strings);
   return (
-    <Drawer resizeKey="ai-endpoint-edit" isOpen={account !== null} onOpenChange={(o) => !o && onClose()} title={t('ep.editTitle', { provider: account?.label ?? '' })} size="sm">
+    <Drawer resizeKey="ai-endpoint-edit" isOpen={account !== null} onOpenChange={(o) => !o && onClose()} title={t('ep.editTitle', { provider: account?.label ?? '' })} size="sm" height="fit">
       {account && <EndpointEdit providerId={account.id} onSaved={onClose} />}
     </Drawer>
   );

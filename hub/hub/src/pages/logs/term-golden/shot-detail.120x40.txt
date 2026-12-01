@@ -1,32 +1,32 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Logs                                                 ▸ Use with your agent  [See what failed]
- Computers             │  55 events failed in the last hour. 19 kinds of problem.
- Files                 │
- Bots                  │  ‹ Logs  Esc
- Board                 │  Files: opened  ● OK
- Demo                  │
- Vault                 │  ┌───────────────────────────────────────────────────────────────────────────────────────────┐
-                       │  │ WHAT HAPPENED                                                                             │
-On atlas ▾             │  │ OK · Nov 11, 08:46 AM · 68 ms · Visits                                                    │
- Programs              │  └───────────────────────────────────────────────────────────────────────────────────────────┘
- Schedules             │
- Scripts               │  [Around this moment] [This computer]  ✦ Explain  [⋯]
-▌Logs                  │
+ Home                  │  Logs                                                 [Use with your agent]  [See what failed]
+ Computers             │  55 events failed in the last hour; 99 had a problem. 19 kinds of
+ Files                 │  problem.
+ Bots                  │
+ Board                 │  ‹ Logs  Esc
+ Demo                  │  Files: opened  ● OK
+ Vault                 │
+                       │  ┌───────────────────────────────────────────────────────────────────────────────────────────┐
+On atlas ▾             │  │ WHAT HAPPENED                                                                             │
+ Programs              │  │ OK · Nov 11, 08:46 AM · 68 ms · Visits                                                    │
+ Schedules             │  └───────────────────────────────────────────────────────────────────────────────────────────┘
+ Scripts               │
+▌Logs                  │  [Around this moment] [This computer]  ✦ Explain  [⋯]
  Tunnels               │
- Notes                 │  Request
- AI                    │  Time             2026-11-11T08:46:57.000Z  ⧉ copy
- VMs                   │  Method           GET  ⧉ copy
-                       │  Status           200  ⧉ copy
-Account                │  Request ID       e3f5…5d29 ⧉
- Plans & Billing       │  Visitor address  93.184.216.225
- Referrals             │  Program          files  ⧉ copy
- Keys and tokens       │
- API                   │  Address          /download/backup.tar.gz  ⧉ copy
- Notifications      26 │
+ Notes                 │
+ AI                    │  Request
+ VMs                   │  Time             2026-11-11T08:46:57.000Z  ⧉ copy
+                       │  Method           GET  ⧉ copy
+Account                │  Status           200  ⧉ copy
+ Plans & Billing       │  Request ID       e3f5…5d29 ⧉
+ Referrals             │  Visitor address  93.184.216.225
+ Keys and tokens       │  Program          files  ⧉ copy
+ API                   │
+ Notifications      26 │  Address          /download/backup.tar.gz  ⧉ copy
  Account               │
-                       │  Details
- + Rent servers        │  Level  info  ⧉ copy
- Guide                 │
+                       │
+ + Rent servers        │  Details
+ Guide                 │  Level  info  ⧉ copy
  Support               │
                        │
                        │

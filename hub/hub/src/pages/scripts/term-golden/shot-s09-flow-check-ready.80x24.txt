@@ -1,0 +1,24 @@
+ ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ New script
+ ✓1 What it does  ✓2 Where it answers  ✓3 Write it  ▌4 Check it
+  5 Make it live
+ ──────────────────────────────────────────────────────────────────────────────
+ ── Check it ─────────────────────────────────────────────────────────────────█
+ This is what goes live. Read the summary; the code is below if you want      █
+ it.                                                                          █
+ ┌───────────────────────────────────────────────────────────────────────────┐█
+ │ THE CHECK                                                                 │█
+ │ No problems found in the code.                                            │
+ └───────────────────────────────────────────────────────────────────────────┘
+
+ Where it answers
+ At               /notes
+ On               atlas
+ Runs             Only when its address is called
+ Who can call it  Anyone with the address: the code has no key line (//
+                  @token)
+ Link             No public link
+ ──────────────────────────────────────────────────────────────────────────────
+ Nothing is live yet. You confirm on the next step.
+ [Back]                                                    [Cancel]   Continue
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

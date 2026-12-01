@@ -34,7 +34,7 @@ test('the soft segment is reached by the arrows, Enter shows its reason, and not
   f = await t.settle();
   expect(f).toContain('Available once you have a paid server.');
   expect(got).toEqual([]);
-  expect(f).toContain('▸ Buy a new server');
+  expect(f).toContain('(•) Buy a new server');
   // The hard-off segment past it is never reached: one more Right keeps the focus (and the tip) on the soft one.
   t.mockInput.pressArrow('right');
   f = await t.settle();

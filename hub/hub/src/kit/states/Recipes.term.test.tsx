@@ -46,13 +46,13 @@ test('"the connection is back" comes from the host: a host online event retries,
   }
 });
 
-// Fails on the old States.term.tsx: an empty state drew its icon's stand-in WORD beside the title
+// An empty state draws only its icon's mark beside the title, never the icon's stand-in WORD
 // ("lock You don't have access to this", "lock No sessions"); the lock has no terminal symbol (icons.glyphs.ts).
 test('an empty state draws a symbol icon but never an icon\'s stand-in word', async () => {
   const t = await drawTest(<FocusRoot><NoAccessState size="sm" /><EmptyState size="compact" icon="lock" title="No sessions" /><EmptyState size="sm" icon="warn" title="Check this" /></FocusRoot>, { width: 60, height: 8 });
   const rows = (await t.settle()).split('\n').map((r) => r.trimEnd());
-  expect(rows[0]).toBe("You don't have access to this");
-  expect(rows.some((r) => r === 'No sessions')).toBe(true);
+  expect(rows[0]).toBe("· You don't have access to this");
+  expect(rows.some((r) => r === '· No sessions')).toBe(true);
   expect(rows.some((r) => r === '! Check this')).toBe(true);
   expect(rows.join('\n')).not.toContain('lock');
   t.renderer.destroy();

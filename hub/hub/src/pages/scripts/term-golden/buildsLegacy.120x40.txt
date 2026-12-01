@@ -1,33 +1,34 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Scripts                                                 ▸ Use with your agent   + New script
- Computers             │  Small programs on your computers that answer an address or run on a schedule.
- Files                 │
- Bots                  │  ▾ Being built on this device · 2                                                            █
- Board                 │     A new script                             ● An earlier assistant request atlas 1 hour ago █
- Demo                  │     [Open] [Discard]                                                                         █
- Vault                 │     Every Monday at 9:00, count last we… ● Building Running a code check atlas 3 minutes ago █
-                       │     [Open] [Stop] [Discard]                                                                  █
-On atlas ▾             │                                                                                              █
+ Home                  │  Scripts                                                 [Use with your agent]   + New script
+ Computers             │  Small programs on your computers that answer an address or run on a
+ Files                 │  schedule.
+ Bots                  │
+ Board                 │  ▾ Being built on this device · 2                                                            █
+ Demo                  │     A new script                             ● An earlier assistant request atlas 1 hour ago █
+ Vault                 │     [Open] [Discard]                                                                         █
+                       │     Every Monday at 9:00, count last we… ● Building Running a code check atlas 3 minutes ago █
+On atlas ▾             │     [Open] [Stop] [Discard]                                                                  █
  Programs              │                                                                                              █
- Schedules             │  / Search                   Status ▾  Computer ▾                                             █
-▌Scripts               │  10 scripts  [Recently deleted · 2]  ↻ Refresh  View options                                 █
- Logs                  │                                                                                              █
- Tunnels               │      Script ↑                    Status          Address                     Calls, 24 h     █
- Notes                 │  ▾ atlas · 7                                                                                 █
- AI                    │  ▌   Daily digest  Idea          ● Working       /daily-digest                        30    ⋯█
- VMs                   │      Health check                ● Working       /health                           5,120    ⋯█
-                       │      Notify me  Idea             ● Working       /notify                               9    ⋯█
-Account                │      Old report                  ● Turned off    /old-report                           —    ⋯█
- Plans & Billing       │      Order status                ● Failing       /orders/:id           1,290 · 61 failed    ⋯█
- Referrals             │      Stripe webhook              ● Working       /webhooks/stripe          88 · 2 failed    ⋯█
- Keys and tokens       │      Weather lookup              ● Working       /weather                 412 · 3 failed    ⋯█
- API                   │                                                                                              █
- Notifications      26 │  ▾ borealis · 3                                                                              █
- Account               │      i Runs an older Scripts program. You can read and test its scripts. To change them,     █
-                       │        update the computer.                                                                  █
- + Rent servers        │      ────────────────────────────────────────────────────────────────────────────────────────█
- Guide                 │      Daily digest  Read-only     —               /daily-digest                         —    ⋯▀
- Support               │      Order status  Read-only     —               /orders/:id                           —    ⋯
+ Schedules             │                                                                                              █
+▌Scripts               │  / Search                   Status ▾  Computer ▾                                             █
+ Logs                  │  10 scripts  [Recently deleted · 2]  [↻ Refresh]  View options ▾                             █
+ Tunnels               │                                                                                              █
+ Notes                 │      Script ↑                    Status          Address                     Calls, 24 h     █
+ AI                    │  ▾ atlas · 7                                                                                 █
+ VMs                   │  ▌   Daily digest  Idea          ● Working       /daily-digest                        30    ⋯█
+                       │      Health check                ● Working       /health                           5,120    ⋯█
+Account                │      Notify me  Idea             ● Working       /notify                               9    ⋯█
+ Plans & Billing       │      Old report                  ● Turned off    /old-report                           —    ⋯█
+ Referrals             │      Order status                ✗ Failing       /orders/:id           1,290 · 61 failed    ⋯█
+ Keys and tokens       │      Stripe webhook              ● Working       /webhooks/stripe          88 · 2 failed    ⋯█
+ API                   │      Weather lookup              ● Working       /weather                 412 · 3 failed    ⋯█
+ Notifications      26 │                                                                                              █
+ Account               │  ▾ borealis · 3                                                                              █
+                       │      i Runs an older Scripts program. You can read and test its scripts. To change them,     █
+ + Rent servers        │        update the computer.                                                                  ▀
+ Guide                 │      ────────────────────────────────────────────────────────────────────────────────────────
+ Support               │      Daily digest  Read-only     —               /daily-digest                         —    ⋯
+                       │      Order status  Read-only     —               /orders/:id                           —    ⋯
                        │      Weather lookup  Read-only   —               /weather                              —    ⋯
                        │
                        │  ▾ cedar · 0
@@ -36,5 +37,4 @@ Account                │      Old report                  ● Turned off    /o
                        │
                        │  ▾ harbor · 0
                        │      i Keeps its scripts private from the Hub. Allow access in the computer's settings to see
-                       │        them.
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

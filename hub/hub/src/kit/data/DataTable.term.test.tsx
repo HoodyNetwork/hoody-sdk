@@ -128,7 +128,9 @@ test('sorting: a header press sorts ascending, then descending, with its arrow',
   const shown = sizes();
   expect(shown).toEqual([...shown].sort((a, b) => b - a));
   expect(shown[shown.length - 1]).toBe(0);
-  expect(line(f, /row-0 /)).toMatch(/^[▌›]/);
+  // The header was pressed with the pointer: the table does not have the keys, so it draws no cursor mark; the row
+  // stays in view.
+  expect(line(f, /row-0 /)).toMatch(/^ {2}row-0 /);
   t.renderer.destroy();
 });
 
@@ -218,8 +220,9 @@ test('states: loading, error with Try again, no match with Clear filters, nothin
   let retried = 0;
   t = await draw(<Table data={undefined} error={new Error('x')} onRetry={() => retried++} />);
   // The error's mapped reason (a thrown Error reads as no answer from the server) and its Details beside Try again.
-  expect(t.captureCharFrame()).toMatch(/✗ Things: No answer from the server/);
-  expect(t.captureCharFrame()).toMatch(/Try again {2}▸ Details/);
+  expect(t.captureCharFrame()).toMatch(/✗ Things *\n {2}No answer from the server/);
+  expect(t.captureCharFrame()).toMatch(/\[Try again\]/);
+  expect(t.captureCharFrame()).toMatch(/▸ Details/);
   const ry = t.captureCharFrame().split('\n').findIndex((l) => l.includes('Try again'));
   await t.mockMouse.click(t.captureCharFrame().split('\n')[ry]!.indexOf('Try again') + 1, ry);
   await t.settle();
@@ -309,7 +312,7 @@ test('5,000 rows: only the lines in view are drawn; End reaches the last, the sc
   t.renderer.destroy();
 }, 60000);
 
-test('"/" focuses the search; typing filters; Esc gives the keys back to the rows', async () => {
+test('"/" focuses the search; typing filters; Esc clears it first, a second Esc gives the keys back to the rows', async () => {
   const t = await draw(<Table search="Search things" />);
   t.mockInput.pressKey('/');
   await t.settle();
@@ -317,14 +320,47 @@ test('"/" focuses the search; typing filters; Esc gives the keys back to the row
   let f = await t.settle();
   expect(f).toMatch(/row-2 /);
   expect(f).not.toMatch(/row-1 /);
+  // The first Esc clears the text and stays in the field (the web's search field; focus-keys.md), the rows come back.
+  t.mockInput.pressEscape();
+  await new Promise((r) => setTimeout(r, 150));
+  f = await t.settle();
+  expect(f).toMatch(/row-1 /);
+  // The second Esc leaves the field for the rows: j moves the cursor and is not typed.
   t.mockInput.pressEscape();
   await new Promise((r) => setTimeout(r, 150));
   await t.settle();
   t.mockInput.pressKey('j');
   f = await t.settle();
-  // j moved the cursor (row-20 is the second match), it was not typed into the search
-  expect(f).toMatch(/▌ row-20/);
+  // The cursor stood on row-2 (the filter's first match): j moved it one row down; the search stays empty.
+  expect(f).toMatch(/▌ row-3 /);
+  expect(f).toContain('/ Search things');
+  t.mockInput.pressKey('/');
+  await t.settle();
+  for (const c of 'row-2') t.mockInput.pressKey(c);
+  await t.settle();
+  // Down gives the keys to the rows and keeps the text.
+  t.mockInput.pressArrow('down');
+  await t.settle();
+  t.mockInput.pressKey('j');
+  f = await t.settle();
+  // j went to the rows (the cursor is on a match), it was not typed into the search
+  expect(f).toMatch(/▌ row-2/);
   expect(f).not.toContain('row-2j');
+  t.renderer.destroy();
+});
+
+test('Enter in the search with no row left stays in the field', async () => {
+  const t = await draw(<Table search="Search things" />);
+  t.mockInput.pressKey('/');
+  await t.settle();
+  for (const c of 'zzz') t.mockInput.pressKey(c);
+  await t.settle();
+  t.mockInput.pressEnter();
+  await t.settle();
+  // No row to go to: the next letter is still typed into the search.
+  t.mockInput.pressKey('q');
+  const f = await t.settle();
+  expect(f).toContain('zzzq');
   t.renderer.destroy();
 });
 
@@ -745,7 +781,8 @@ async function openView(t: TestTerm): Promise<string> {
   await t.mockMouse.click(lines[y]!.indexOf('View'), y);
   return t.settle();
 }
-const focusedLine = (f: string) => f.split('\n').find((l) => l.includes('▸')) ?? '';
+// The menu's cursor line (the table behind it has no cursor while the menu holds the keys).
+const focusedLine = (f: string) => f.split('\n').find((l) => l.includes('▌')) ?? '';
 
 test('inside a locked form no key or command changes the selection (the web table blocks it)', async () => {
   const changes: string[][] = [];

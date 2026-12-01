@@ -1,24 +1,24 @@
- ≡  ▐━┓ HOODY                              ◆ Personal ▾  ○ atlas ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY                        ◆ Personal ▾  All computers ▾  [A]  ^K · ?
  Good morning, Ada                              [i What is Hoody?]  [Customize]
- ■ Personal · · atlas (Stopped) · SG n12
+ ■ Personal
 
- ┌───────────────────────────────────────────────────────────────────────────┐█
- │ │ Ask atlas to…                                                     [Ask] │█
- │                                                                           │█
- │ [Install the popular coding agents] [Keep my app running after restarts]  │█
- │ [What is running on atlas?] [Back up my files daily] [Create a bot that…] │█
- └───────────────────────────────────────────────────────────────────────────┘█
- ┌───────────────────────────────────────────────────────────────────────────┐
- │ Your computer                                                  View all › │
- │ atlas ● Stopped SG n12 [▷ Start]                                          │
- │                                                                           │
- │ Terminal ⇗                                                                │
- │ Desktop ⇗                                                                 │
- │ Files ⇗                                                                   │
- │ Browser ⇗                                                                 │
- │                                                                           │
- │ Start atlas to open its programs.                           All computers │
- └───────────────────────────────────────────────────────────────────────────┘
- ┌────────────────────────────────────┐ ┌────────────────────────────────────┐
- │ Start something                    │ │ Bots                    View all › │
+ ── Pick a computer ──────────────────────────────────────────────────────────█
+ Choose the computer this dashboard should show.                              █
+ [atlas] [orion] [All computers]                                              █
+ ── Your computer ─────────────────────────────────────────────── View all › ─█
+ · No computer selected                                                       █
+   Pick a computer                                                            █
+ ── Start something ─────────────────── ── Bots ───────────────── View all › ─█
+                                          Chief · atlas               [Review]█
+ New Bot             Open the Board       ◆ Waiting for you                   █
+ Assistants that     Programs,            Support · atlas            i Working
+ work on your        terminals and        Digest · atlas  i 2 messages waiting
+ computers           displays side by     Ledger · cinder             ! Paused
+                     side                 Scout · cinder                · Idle
+
+ New script          New schedule
+ Saved commands you  Run something
+ can run again       every hour, day or
+                     week
+
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

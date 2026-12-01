@@ -203,6 +203,8 @@
   "pu.files.empty": "保留中のファイルはありません。",
   "start": "起動",
   "notRunning.title": "コンピューターは停止中",
+  "paused.title": "コンピューターは一時停止中",
+  "paused.body": "ストレージを確認または変更するには、コンピューターを再開してください。",
   "noAddress.title": "アドレスはまだありません",
   "why.unread": "一覧全体の読み取りを待っています。",
   "why.busy": "別の変更を処理中です。",

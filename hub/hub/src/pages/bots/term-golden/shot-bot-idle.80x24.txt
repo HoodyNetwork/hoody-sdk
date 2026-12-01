@@ -1,5 +1,5 @@
  ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
- Bots                                                     ▸ Use with your agent
+ Bots                                                     [Use with your agent]
  ‹ Bots  Esc
 
    i Task report ·  Read deploy log  · on atlas

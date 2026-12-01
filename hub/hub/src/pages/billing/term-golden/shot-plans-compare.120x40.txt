@@ -1,9 +1,9 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Plans & Billing                                                                  + Add funds
+ Home                  │  Plans & Billing                ! Balance $42.50  Low · 1 server on hold unpaid   + Add funds
  Computers             │  Upgrade a server, rent a whole machine, and see what you pay.
  Files                 │
- Bots                  │  ▸ Plans    Bare metal    Wallet & usage
- Board                 │  ─────────────────────────────────────────────────────────────────────────────────────────────
+ Bots                  │   Plans   Bare metal   Wallet & usage
+ Board                 │  ━━━━━━━──────────────────────────────────────────────────────────────────────────────────────
  Demo                  │  │ ✗ fra-7: On hold — will be deleted Nov 17, 2026 UTC                              [Pay now]
  Vault                 │
                        │  │ Medium                ✓ 2 of your servers │  │ Large                                     │
@@ -11,11 +11,11 @@ On atlas ▾             │  │ $29 / month                               │ 
  Programs              │  │ Paid monthly from your wallet             │  │ Paid monthly from your wallet             │
  Schedules             │  │ [Choose Medium]                           │  │ [Choose Large]                            │
  Scripts               │  │ Computers                               8 │  │ Computers                              16 │█
- Logs                  │  │ CPU cores                               4 │  │ CPU cores                               8 │█
+ Logs                  │  │ vCPU cores                              4 │  │ vCPU cores                              8 │█
  Tunnels               │  │ Memory                               8 GB │  │ Memory                              16 GB │█
  Notes                 │  │ Disk                               160 GB │  │ Disk                               320 GB │█
  AI                    │  │ Hardware                  Shared hardware │  │ Hardware                  Shared hardware │█
- VMs                   │  │ Free AI                        Pro 10×    │  │ Free AI                        Pro 20×    │
+ VMs                   │  │ Free AI                        Pro 10×    │  │ Free AI                        Pro 20×    │▀
                        │  │                                █████░░░░░ │  │                                ██████████ │
 Account                │  │ Locations                                 │  │ Locations                                 │
 ▌Plans & Billing       │  │ DE Frankfurt, Germany                     │  │ DE Frankfurt, Germany                     │
@@ -29,7 +29,7 @@ Account                │  │ Locations                                 │  �
  Guide                 │  ┃ A whole machine for you alone                                                            ┃
  Support               │  ┃ From $30 a month                                                                         ┃
                        │  ┃ Hardware                 Dedicated hardware   Locations  Pick a listing and its location ┃
-                       │  ┃ Cores                                  4–32   Memory                        32 GB–512 GB ┃
+                       │  ┃ Dedicated cores                        4–32   Memory                        32 GB–512 GB ┃
                        │  ┃ Disk                        500 GB–19.75 TB   Countries                                4 ┃
                        │  ┃                                                                                          ┃
                        │  ┃ [Browse machines →]                                                                      ┃

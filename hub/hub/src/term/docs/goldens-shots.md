@@ -19,8 +19,30 @@ A case is one thing the page gate draws. The cases of a page come from the files
 | The first case whose frame shows the fixture web origin (a hand-off) | `<case>-no-origin` | The same case with no web origin, once per page, so the path form of a hand-off has a golden too. |
 
 The steps are replayed on the terminal before the frame is judged; a shot with a step the terminal cannot replay is
-listed as skipped ([gates.md](gates.md)). Also no case: a shot with a `realm`, a shot with `computer: false`, and a
-shot with neither steps nor a `path` (its state is already a case).
+listed as skipped ([gates.md](gates.md)). Also no case: a shot with neither steps nor a `path` (its state is already
+a case).
+
+### A case opens where its state is seen
+
+The fixtures boot in the Personal realm with a current computer, and a state case opens the page's own path. A state
+that is seen somewhere else says where, and the gate draws it there:
+
+- A shot's `realm` (`'all'` or a realm id) and `computer: false` are carried by its case, and the render boots that
+  world, as the web shot does.
+- A shot that names only a state and a world (`{ name: 'setup-invite', state: 'invite', realm: 'all' }`) is that
+  state's case: the state `invite` is drawn in All realms, and no `shot-setup-invite` is drawn beside it.
+- A page's `fixtures.ts` may export `stateOpens`, a state name to a `path`, a `realm` or `computer: false`
+  (`StateOpen` in `src/app/fixtures.ts`). It wins over a shot.
+
+```ts
+export const stateOpens: Readonly<Record<string, StateOpen>> = {
+  projectExpired: { path: '/projects' },
+  detailExpired: { path: '?sel=atlas.00a1' },
+};
+```
+
+A state case must draw its own state. One whose frames equal the default state's at 80x24 and 120x40 fails
+(`state-same-as-default`, [gates.md](gates.md)): the gate would compare the default screen again under another name.
 
 Each case is drawn at 80x24 and at 120x40. `schedules` has 42 cases, so 84 frames.
 

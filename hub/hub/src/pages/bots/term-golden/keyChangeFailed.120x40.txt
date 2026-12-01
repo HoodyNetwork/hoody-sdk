@@ -1,12 +1,12 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Bots                                                       ▸ Use with your agent   + New Bot
+ Home                  │  Bots                                                       [Use with your agent]   + New Bot
  Computers             │  Every Bot on your running computers, and the page of each one.
  Files                 │
 ▌Bots                  │  Bots              Working now    ! Need you    In chat apps
  Board                 │  23                1              2             3
  Demo                  │  on 2 computers    Show           Show          Show
  Vault                 │
-                       │  / Search                   Filters                          23 Bots  ↻ Refresh  View options█
+                       │  / Search                   Filters ▾                    23 Bots  [↻ Refresh]  View options ▾█
 On atlas ▾             │                                                                                              █
  Programs              │  ▌ C Chief                                                      ● Waiting for you [Answer] ⋯██
  Schedules             │      Asked you something: answer to let it go on                                            ██
@@ -28,7 +28,7 @@ Account                │    S Support                                         
  + Rent servers        │    S Scout                                                                 ● Idle          ⋯░█
  Guide                 │      Last active 19 days ago · Watches deploys and reports failures · cinder · Acme client  ░█
  Support               │       · Model gpt-5                                                                         ░█
-                       │      Telegram  Public link                                                                  ░█
+                       │      Telegram  Public link                                                                  ░▀
                        │    N Notes                                                                 ● Idle          ⋯░
                        │      Last active 19 days ago · Files meeting notes where they belong · atlas · Personal     ░
                        │       · Model Hoody Free                                                                    ░
@@ -36,5 +36,5 @@ Account                │    S Support                                         
                        │
                        │  1–20 of 23 ‹ ›
                        │
-                       │  Questions
+                       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

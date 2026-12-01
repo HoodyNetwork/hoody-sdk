@@ -426,6 +426,8 @@ function ValuePanel({ partition, entryKey, onValueRead }: { partition: Partition
             <Form layout="bare" busy={opening} onSubmit={shown.copy ? openAndCopy : () => void open()}>
             <SecretInput
               focusOnError
+              // eslint-disable-next-line jsx-a11y/no-autofocus -- mounts only after the person asked to read an encrypted value: the password it needs is the next thing they type
+              autoFocus
               label={t('value.password')}
               description={t('value.encryptedNote')}
               value={password}

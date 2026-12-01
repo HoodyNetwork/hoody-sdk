@@ -1,6 +1,6 @@
 // "Use it as a proxy": the computer's proxy address (masked on screen, copied whole) and setup for browsers, scripts
 // and the ways to change the exit. The page keeps the address, Copy and the warning; the rest is in "How to connect":
-// the address and its values on the top plate, one choice of browser or tool, and "Good to know" rows under them.
+// the address on top with its values folded under it, one choice of browser or tool, and "Good to know" open last.
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -31,6 +31,9 @@ const BROWSERS = { firefox: 'proxy.tab.firefox', chrome: 'proxy.tab.chromeEdge',
 /** One choice of a kit SegmentedControl (the browser, the tool), by the group's name and the choice's label. */
 const choice = (group: string, label: string) => within(screen.getByRole('radiogroup', { name: group })).getByRole('radio', { name: label });
 const pick = async (group: string, label: string) => userEvent.click(choice(group, label));
+/** The trigger of a kit Disclosure in the drawer, by its title (the button's name starts with the title). */
+const fold = (d: HTMLElement, title: string) => within(d).getByRole('button', { name: (n: string) => n.startsWith(title) });
+const openFold = async (d: HTMLElement, title: string) => userEvent.click(fold(d, title));
 /** Opens the "Change the exit" tab of an open How to connect. */
 const openExit = async () => userEvent.click(screen.getByRole('tab', { name: strings['proxy.exit.tab'] }));
 /** Opens "How to connect" on For scripts (the commands are the second group); returns the drawer. */
@@ -277,17 +280,29 @@ describe('Proxy: use it in your browser', () => {
     }
   });
 
-  it('the values one by one on the top plate: HTTPS, the server (shown masked, copied whole), port 443, no sign-in, what it reaches', async () => {
+  it('the values one by one, folded under the address: HTTPS, the server (shown masked, copied whole), port 443, no sign-in, what it reaches', async () => {
     render(<Proxy c={c} />);
     const d = await openBrowser();
-    const plate = within(d).getByRole('group', { name: strings['proxy.v.label'] });
-    expect(plate).toHaveTextContent(name('proxy.v.sentence'));
-    // The verdict never claims the computer's own address outright: an exit set elsewhere changes where traffic leaves.
-    expect(plate.querySelector('p')?.textContent).toMatch(/unless you set another exit/);
-    expect(plate).toHaveTextContent(name('proxy.secret'));
+    // The address leads, under its own heading, with what it does and its one warning.
+    expect(within(d).getByRole('heading', { name: strings['proxy.v.label'] })).toBeInTheDocument();
+    // It never claims the computer's own address outright: an exit set elsewhere changes where traffic leaves.
+    expect(name('proxy.v.sentence')).toMatch(/unless you set another exit/);
+    expect(within(d).getByText(name('proxy.v.sentence'))).toBeVisible();
+    // The warning is in view before any fold opens (a closed fold keeps its children mounted, hidden).
+    expect(within(d).getByText(name('proxy.secret'))).toBeVisible();
+    const plate0 = d.querySelector(`dl[aria-label="${strings['proxy.values.title']}"]`);
+    if (plate0) expect(plate0).not.toBeVisible();
+    // The fold's heading is one level below the section's, in the drawer's outline.
+    const level = (el: HTMLElement) => Number(el.closest('h1,h2,h3,h4,h5,h6')?.tagName.slice(1) ?? (el.tagName.match(/^H(\d)$/)?.[1] ?? 0));
+    expect(level(fold(d, strings['proxy.values.title']))).toBe(level(within(d).getByRole('heading', { name: strings['proxy.v.label'] })) + 1);
+    await openFold(d, strings['proxy.values.title']);
+    const plate = d.querySelector(`dl[aria-label="${strings['proxy.values.title']}"]`) as HTMLElement;
+    expect(plate).not.toBeNull();
+    expect(plate).toBeVisible();
     for (const k of ['proxy.values.type', 'proxy.values.host', 'proxy.values.port', 'proxy.values.signin', 'proxy.values.reaches', 'proxy.values.reach'] as const) expect(plate).toHaveTextContent(strings[k]);
-    // What an app that asks for them should choose stays said, under Good to know.
-    expect(d).toHaveTextContent(strings['proxy.values.help']);
+    // What an app that asks for them should choose stays said, under Good to know, and points at the fold by its title.
+    expect(within(d).getByText(strings['proxy.values.help'])).toBeVisible();
+    for (const k of ['proxy.values.help', 'proxy.phone.help'] as const) expect(strings[k]).toContain(strings['proxy.values.title']);
     await press(strings['proxy.copyField'].replace('{{what}}', `${strings['proxy.values.host']}`));
     expect(written.at(-1)).toBe(host());
     await press(strings['proxy.copyField'].replace('{{what}}', `${strings['proxy.values.port']}`));
@@ -316,31 +331,58 @@ describe('Proxy: use it in your browser', () => {
     expect(d.textContent).not.toContain(c.id);
   });
 
-  it('Safari and phones get no steps: they are listed but cannot be chosen, and one Good to know row says why', async () => {
+  it('Safari and phones get no steps: they are no choices, and their Good to know rows, open with nothing to press, say why', async () => {
     render(<Proxy c={c} />);
     const d = await openBrowser();
-    for (const k of ['proxy.tab.safari', 'proxy.tab.phone'] as const) {
-      expect(choice(strings['proxy.browser.pick'], strings[k])).toBeDisabled();
-      await userEvent.click(choice(strings['proxy.browser.pick'], strings[k])).catch(() => undefined);
-      expect(choice(strings['proxy.browser.pick'], strings['proxy.tab.firefox'])).toBeChecked();
-    }
+    // Only the three with steps are choices, by name; nothing disabled sits in the strip.
+    const radios = within(screen.getByRole('radiogroup', { name: strings['proxy.browser.pick'] })).getAllByRole('radio');
+    expect(radios.map((r) => r.textContent)).toEqual([strings['proxy.tab.firefox'], strings['proxy.tab.chromeEdge'], strings['proxy.tab.system']]);
+    for (const r of radios) expect(r).not.toBeDisabled();
+    // Good to know is open: its Safari and Phones rows are the only place those users learn what to use instead.
     const good = within(d).getByRole('group', { name: strings['proxy.good.title'] });
-    expect(good).toHaveTextContent(strings['proxy.good.safari']);
-    expect(good).toHaveTextContent(strings['proxy.safari.help']);
-    expect(good).toHaveTextContent(strings['proxy.phone.help']);
+    expect(good).toBeVisible();
+    for (const k of ['proxy.good.safari', 'proxy.good.phones', 'proxy.safari.help', 'proxy.phone.help'] as const) expect(within(good).getByText(strings[k])).toBeVisible();
     // The why stays visible whichever tab is open.
     await userEvent.click(within(d).getByRole('tab', { name: strings['proxy.scripts'] }));
     expect(within(d).getByRole('group', { name: strings['proxy.good.title'] })).toHaveTextContent(strings['proxy.safari.help']);
   });
 
-  it('the foot says how to check a setup and opens the address checker', async () => {
+  it('the foot says in one short line how to check a setup and opens the address checker; Good to know says it whole', async () => {
     render(<Proxy c={c} />);
     const d = await openBrowser();
-    expect(d).toHaveTextContent(name('proxy.check'));
+    const reason = d.querySelector('[data-drawer-reason]');
+    expect(reason?.textContent).toBe(strings['proxy.checkShort']);
+    expect(strings['proxy.checkShort']).toMatch(/through the proxy/);
+    const good = within(d).getByRole('group', { name: strings['proxy.good.title'] });
+    expect(within(good).getByText(strings['proxy.good.check'])).toBeVisible();
+    expect(within(good).getByText(name('proxy.check'))).toBeVisible();
     expect(within(d).getByRole('link', { name: new RegExp(strings['proxy.check.open'].replace(/\./g, '\\.')) }).getAttribute('href')).toBe('https://ip.hoody.com');
     // The foot's Close is there beside the drawer's own close (x), which the kit also names Close.
     expect(within(d).getAllByRole('button', { name: strings['proxy.close'] }).length).toBeGreaterThanOrEqual(2);
   });
 
+  it('one quiet panel: no verdict plate, only the values folded, Good to know open after the steps, no yellow button', async () => {
+    render(<Proxy c={c} />);
+    const d = await openBrowser();
+    // The address is no longer a boxed plate with a headline sentence.
+    expect(within(d).queryByRole('group', { name: strings['proxy.v.label'] })).toBeNull();
+    // The values start folded, so the steps come right after the address; Good to know is no fold.
+    expect(fold(d, strings['proxy.values.title'])).toHaveAttribute('aria-expanded', 'false');
+    expect(fold(d, strings['proxy.values.title'])).toHaveTextContent(strings['proxy.values.desc']);
+    expect(within(d).queryByRole('button', { name: (n: string) => n.startsWith(strings['proxy.good.title']) })).toBeNull();
+    // The steps' panel follows the folded values, and Good to know comes after it.
+    const panel = within(d).getByRole('tabpanel');
+    const good = within(d).getByRole('group', { name: strings['proxy.good.title'] });
+    expect(fold(d, strings['proxy.values.title']).compareDocumentPosition(panel) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(panel.compareDocumentPosition(good) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // No yellow anywhere in the drawer: the checker link is drawn secondary.
+    expect(d.querySelector('[data-variant="primary"]')).toBeNull();
+    const checker = within(d).getByRole('link', { name: new RegExp(strings['proxy.check.open'].replace(/\./g, '\\.')) });
+    expect(checker).toHaveAttribute('data-variant', 'secondary');
+    // A panel of steps: the footer holds Close and the checker, drawn secondary.
+    const foot = d.querySelector('footer');
+    expect(foot).not.toBeNull();
+    expect(within(foot as HTMLElement).getAllByRole('button').map((b) => b.textContent)).toEqual([strings['proxy.close']]);
+    expect(within(foot as HTMLElement).getByRole('link', { name: new RegExp(strings['proxy.check.open'].replace(/\./g, '\\.')) })).toBeInTheDocument();
+  });
 });
-

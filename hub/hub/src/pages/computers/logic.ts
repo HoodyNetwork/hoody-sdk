@@ -137,7 +137,7 @@ export function serverKey(c: Computer): string {
   return String(c.server_id ?? c.server?.id ?? c.server_name ?? c.server?.name ?? '');
 }
 
-export function serverLabel(c: Computer): { name: string; place: string; cc?: string } {
+export function serverLabel(c: Pick<Computer, 'server_name' | 'server'>): { name: string; place: string; cc?: string } {
   const sv = c.server ?? {};
   const out: { name: string; place: string; cc?: string } = {
     name: String(sv.name ?? c.server_name ?? ''),
@@ -169,14 +169,45 @@ export function stripSplit(list: readonly Computer[], t: (k: 'strip.split' | 'st
   return [t('strip.split', { running: n.running, stopped: n.stopped, failed: n.failed }), n.starting > 0 ? t('strip.starting', { count: n.starting }) : null, n.other > 0 ? t('strip.other', { count: n.other }) : null].filter(Boolean).join(' · ');
 }
 
-export function sizeParts(c: Computer): { cores: number | null; ramGb: number | null } {
+export function sizeParts(c: Computer): { cores: number | null; ramGb: number | null; kind: CpuKind } {
   const sp = c.server?.specs;
-  return { cores: typeof sp?.cpu_cores === 'number' ? sp.cpu_cores : null, ramGb: typeof sp?.ram_gb === 'number' ? sp.ram_gb : null };
+  return { cores: typeof sp?.cpu_cores === 'number' ? sp.cpu_cores : null, ramGb: typeof sp?.ram_gb === 'number' ? sp.ram_gb : null, kind: cpuKind(serverKindOf(c)) };
 }
 
-/** "8 cores · 16 GB RAM", either part left out when the computer does not say (never "0 GB"); sizes by formatStorage. */
-export function sizeText(sz: { cores: number | null; ramGb: number | null }, t: (k: 'size.cores' | 'size.ram', v: Record<string, string | number>) => string): string {
-  return [sz.cores !== null ? t('size.cores', { count: sz.cores }) : null, sz.ramGb !== null ? t('size.ram', { size: formatStorage(sz.ramGb) }) : null].filter(Boolean).join(' · ');
+/** What a count of cores is, by the hardware: shared hardware (a free slice, a paid slice of a shared host) counts
+ *  vCPUs; a whole machine counts its own dedicated cores; a kind the row does not say keeps the plain "cores", never a
+ *  guess. */
+export type CpuKind = 'shared' | 'dedicated' | 'unknown';
+
+/** The cores' kind from either kind spelling (the computer row's `slice`, the server list's `subserver`). */
+export function cpuKind(kind: 'free' | 'slice' | 'subserver' | 'metal' | null | undefined): CpuKind {
+  if (kind === 'free' || kind === 'slice' || kind === 'subserver') return 'shared';
+  return kind === 'metal' ? 'dedicated' : 'unknown';
+}
+
+/** A server row's cores' kind: a free slice is shared whatever its kind says. */
+export function serverCpuKind(x: Pick<Server, 'free' | 'kind'>): CpuKind {
+  return x.free ? 'shared' : cpuKind(x.kind);
+}
+
+/** A count of cores in words: "4 vCPU" on shared hardware, "8 dedicated cores" on a whole machine, "8 cores" when the
+ *  kind is not known. */
+export function coresText(n: number, kind: CpuKind, t: (k: 'size.cores' | 'size.vcpu' | 'size.dedicated', v: Record<string, string | number>) => string): string {
+  if (kind === 'shared') return t('size.vcpu', { n });
+  return t(kind === 'dedicated' ? 'size.dedicated' : 'size.cores', { count: n });
+}
+
+/** A server's cores and memory in one phrase (the new-computer picker and summary): "8 vCPU, 32 GB RAM", "8 dedicated
+ *  cores, 32 GB RAM", or "8 cores, 32 GB RAM" when the kind is not known; `ram` is already formatted. */
+export function specsText(cpu: number, ram: string, kind: CpuKind, t: (k: 'server.specs' | 'server.specsVcpu' | 'server.specsDedicated', v: Record<string, string | number>) => string): string {
+  if (kind === 'shared') return t('server.specsVcpu', { cpu, ram });
+  return t(kind === 'dedicated' ? 'server.specsDedicated' : 'server.specs', { count: cpu, ram });
+}
+
+/** "4 vCPU · 16 GB RAM" (or "8 dedicated cores" on a whole machine, "8 cores" when the kind is not known), either part
+ *  left out when the computer does not say (never "0 GB"); sizes by formatStorage. */
+export function sizeText(sz: { cores: number | null; ramGb: number | null; kind?: CpuKind }, t: (k: 'size.cores' | 'size.vcpu' | 'size.dedicated' | 'size.ram', v: Record<string, string | number>) => string): string {
+  return [sz.cores !== null ? coresText(sz.cores, sz.kind ?? 'unknown', t) : null, sz.ramGb !== null ? t('size.ram', { size: formatStorage(sz.ramGb) }) : null].filter(Boolean).join(' · ');
 }
 
 export function projectName(projects: readonly Project[] | undefined, id: string): string {
@@ -185,6 +216,46 @@ export function projectName(projects: readonly Project[] | undefined, id: string
 
 export function serverFull(s: Pick<Server, 'cap'>): boolean {
   return !!s.cap && s.cap.max > 0 && s.cap.used >= s.cap.max;
+}
+
+/** The page's paid subscription of a server: the one that names the server's id. Never by name (a name can come back
+ *  on another server). null when none is listed, or the list is not known. */
+export function subOf(server: Pick<Server, 'id'>, subs: readonly Subscription[] | undefined): Subscription | null {
+  if (!server.id) return null;
+  return (subs ?? []).find((x) => !!x.server_id && x.server_id === server.id) ?? null;
+}
+
+/** States whose server is gone or never came: deleted (host_wiped), closed or deleted after an unpaid hold
+ *  (terminated), never delivered (delivery_failed). The id and name may stay on the row; there is no server to open. */
+const SUB_NO_SERVER: ReadonlySet<string> = new Set(['host_wiped', 'terminated', 'delivery_failed']);
+
+/** The id of the server a subscription pays for, when there is one to open: it names a server and is not closed. */
+export function subServerId(sub: Pick<Subscription, 'state' | 'server_id'>): string | null {
+  return sub.server_id && !SUB_NO_SERVER.has(sub.state) ? sub.server_id : null;
+}
+
+/** The Servers row of a paid subscription's server, made from the subscription alone. The servers list holds rentals
+ *  and free slices, never a paid subserver (it has no rental), so this is its only row: its id, name and place as the
+ *  subscription gives them, a subserver (a subscription only ever pays for one), and nothing else. The server panel reads
+ *  the rest by the server's id. null while the subscription names no server (being set up) or has none to open (closed,
+ *  deleted, never delivered: subServerId). */
+export function subServer(sub: Pick<Subscription, 'state' | 'server_id' | 'server_name' | 'region'>): Server | null {
+  if (!subServerId(sub) || !sub.server_id || !sub.server_name) return null;
+  const cc = sub.region?.country;
+  return { id: sub.server_id, name: sub.server_name, place: sub.region?.city ?? '', ...(cc ? { cc } : {}), cpu: null, ram: null, disk: null, free: false, days: null, status: '', cap: null, kind: 'subserver' };
+}
+
+/** Days left as a rank: none given (a current free slice or a paid subserver), or not a number, ranks above any count. */
+const daysRank = (d: number | null): number => (d === null || Number.isNaN(d) ? Infinity : d);
+
+/** Of the rows that match (a server's rentals), the one with the most days left: no days given comes before any count,
+ *  and an ended rental shows 0. */
+export function pickRow(rows: readonly Server[], match: (r: Server) => boolean): Server | undefined {
+  return rows.filter(match).sort((a, b) => {
+    const x = daysRank(a.days);
+    const y = daysRank(b.days);
+    return x === y ? 0 : x > y ? -1 : 1;
+  })[0];
 }
 
 /** Servers a new computer may land on: active and with room. */
@@ -202,7 +273,8 @@ export function copyRoom(servers: readonly Server[] | undefined, source: Pick<Co
   if (!id) return [];
   const listed = (servers ?? []).find((x) => x.id === id);
   if (listed) return offered([listed]);
-  return [{ id, name: source.server_name || source.server?.name || '', place: source.server?.city ?? '', ...(source.server?.country ? { cc: source.server.country } : {}), cpu: null, ram: null, disk: null, free: false, days: null, status: '', cap: null }];
+  const shown = serverLabel(source); // named, placed and flagged as the Computers list shows the row's server
+  return [{ id, name: shown.name, place: shown.place, ...(shown.cc ? { cc: shown.cc } : {}), cpu: null, ram: null, disk: null, free: false, days: null, status: '', cap: null }];
 }
 
 // ── program links of a computer ────────────────────────────────────────────────────────
@@ -312,8 +384,9 @@ export function subView(sub: { state: string; auto_renew?: boolean; delete_at?: 
   const op = !!sub.active_operation_id;
   if (sub.state === 'past_due') return { key: op ? (sub.auto_renew === false ? 'stStoppingOff' : 'stStopping') : 'stPastDue', tone: 'warn', pay: !op };
   if (sub.state === 'held') {
+    // Paid (no deletion date): nothing is owed and starting it again is free, so it is a caution, never an alarm (as Billing).
     const paid = sub.delete_at === null;
-    return { key: paid ? (op ? 'stResuming' : 'stResumeFailed') : sub.delete_at ? 'stHeld' : 'stHeldNoDate', tone: 'danger', pay: !paid };
+    return { key: paid ? (op ? 'stResuming' : 'stResumeFailed') : sub.delete_at ? 'stHeld' : 'stHeldNoDate', tone: paid ? 'warn' : 'danger', pay: !paid };
   }
   return { key: SUB_STATE_KEY[sub.state] ?? 'stOther', tone: sub.state === 'active' ? 'ok' : 'neutral', pay: false };
 }

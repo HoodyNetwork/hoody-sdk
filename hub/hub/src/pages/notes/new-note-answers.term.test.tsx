@@ -1,6 +1,7 @@
 // New note's definite answers in the terminal, and how the dialog is reached. A create that definitely did not apply
 // (nothing sent, Notes refused it) says so in the dialog and gives the title back: the field can be typed again and the
-// primary is Create, never Send again or Check again; Create then sends a new note with a new id. A 409 (the id was
+// primary is Create, never Send again or Check again; Create then sends a new note with a new id. A refusal the same
+// Create would only meet again (no right to add notes there) leaves Create off instead, its reason the answer. A 409 (the id was
 // taken) is the one resend the flow makes, under a new id (flows.createNote), and the note it makes opens. The command
 // palette's `/notes?new=1` opens New note once and drops the key, so closing it leaves it closed. The fixture Api is
 // wrapped to count what reaches Notes.
@@ -63,7 +64,6 @@ async function create(title: string): Promise<void> {
 
 const DEFINITE = [
   { fx: 'createNotSent', head: forms['outcome.notSent'], words: strings['new.notSent'] },
-  { fx: 'createFailed', head: forms['outcome.failed'], words: strings['new.cantAdd'] },
   { fx: 'createProtected', head: forms['outcome.failed'], words: strings['new.protected'] },
 ] as const;
 
@@ -96,6 +96,28 @@ for (const c of DEFINITE) {
     clean(s);
   }, 180_000);
 }
+
+test('createFailed: the refusal is said, the title can be typed again, and Create stays off (it would be refused again)', async () => {
+  s = await renderPage({ page: 'notes', fx: 'createFailed', cols: 120, rows: 40, afterBoot: countCalls });
+  await s.settle();
+  await create(TITLE);
+  expect(sends).toHaveLength(1);
+  expect(said(forms['outcome.failed'])).toBeGreaterThan(0);
+  expect(said(strings['new.cantAdd'])).toBeGreaterThan(0);
+  expect(said(forms['outcome.pending'])).toBe(0);
+  expect(all('button', forms['outcome.check'])).toHaveLength(0);
+  const field = all('textbox', strings['new.field']);
+  expect(field[0]!.states.disabled).toBeUndefined();
+  expect(field[0]!.value).toBe(TITLE);
+  expect(all('button', strings['new.create'], { disabled: false })).toHaveLength(0);
+  // Pressed anyway (and Enter in the field), it sends nothing.
+  act(all('button', strings['new.create'])[0]!, 'press', undefined, { force: true });
+  await s.settle();
+  await s.keys.press('enter');
+  await s.settle();
+  expect(sends).toHaveLength(1);
+  clean(s);
+}, 180_000);
 
 test('createTaken: the id was taken, so it is sent once more under a new id, and the note opens', async () => {
   s = await renderPage({ page: 'notes', fx: 'createTaken', cols: 120, rows: 40, afterBoot: countCalls });

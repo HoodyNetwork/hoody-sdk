@@ -1,39 +1,39 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │  New script
  Computers             │
- Files                 │  Step 2 of 5 · Where it answers  ████░░░░░░
- Bots                  │   ✓ What it does ▸2 Where it answers  3 Build it  4 Check it  5 Make it live
- Board                 │  ─────────────────────────────────────────────────────────────────────────────────────────────
- Demo                  │  ▸ Your script so far                                                                        █
- Vault                 │  ┌──────────────────────────────────────────────────────────────────────────────────────────┐█
-                       │  │ Where does it answer?                                                                    │█
-On atlas ▾             │  │ People and programs call your script at its address.                                     │█
- Programs              │  │ │ ● atlas ▾                                                                              │█
- Schedules             │  │ Address                                                                                  │█
-▌Scripts               │  │ │ /count-last-week                                                                ✓ Free │█
- Logs                  │  │ https://atlas-exec-1.cloud.example.test/count-last-week ⧉ copy                           │█
- Tunnels               │  │ The exec-1 part is this computer's script program, where the script runs.                │█
- Notes                 │  │ When it runs                                                                             │█
- AI                    │  │ ┌─────────────────────────────────────────┐ ┌─────────────────────────────────────────┐  │█
- VMs                   │  │ │ (•) Only when its address is called     │ │ ( ) Also on a schedule                  │  │█
-                       │  │ │     It runs each time someone or a      │ │     It also runs by itself at the times │  │█
-Account                │  │ │     program calls its address.          │ │     you set, and still answers its      │  │█
- Plans & Billing       │  │ │                                         │ │     address.                            │  │█
- Referrals             │  │ └─────────────────────────────────────────┘ └─────────────────────────────────────────┘  │█
- Keys and tokens       │  │ [□ off] Also make a public link                                                          │█
- API                   │  │         Once the script is live, make a link anyone can open. Off by default.            │█
- Notifications      26 │  └──────────────────────────────────────────────────────────────────────────────────────────┘█
- Account               │                                                                                              █
-                       │  Questions                                                                                   █
- + Rent servers        │  ▸ What is a script?                                                                         █
- Guide                 │  ▸ Do I need to know how to code?                                                            █
- Support               │  ▸ What can a script do?                                                                     █
-                       │  ▸ How does the assistant write a script?                                                    █
-                       │  ▸ How do I make a script run on a schedule?                                                 █
-                       │  ▸ What is a public link, and how is its name chosen?                                        █
-                       │  ▸ How does a script key work?                                                               █
-                       │  ▸ Where do I keep secrets such as passwords or API keys?                                    █
+ Files                 │  ✓1 What it does  ▌2 Where it answers   3 Build it   4 Check it   5 Make it live
+ Bots                  │  ─────────────────────────────────────────────────────────────────────────────────────────────
+ Board                 │  ▸ Your script so far
+ Demo                  │  ── Where does it answer? ────────────────────────────────────────────────────────────────────
+ Vault                 │  People and programs call your script at its address.
+                       │  ┃ ● atlas ▾
+On atlas ▾             │  Address
+ Programs              │  │ /count-last-week                                                                     ✓ Free
+ Schedules             │  https://atlas-exec-1.cloud.example.test/count-last-week ⧉ copy
+▌Scripts               │  The exec-1 part is this computer's script program, where the script runs.
+ Logs                  │  When it runs
+ Tunnels               │  ┌────────────────────────────────────────────┐ ┌────────────────────────────────────────────┐
+ Notes                 │  │ (•) Only when its address is called        │ │ ( ) Also on a schedule                     │
+ AI                    │  │     It runs each time someone or a program │ │     It also runs by itself at the times    │
+ VMs                   │  │     calls its address.                     │ │     you set, and still answers its         │
+                       │  │                                            │ │     address.                               │
+Account                │  └────────────────────────────────────────────┘ └────────────────────────────────────────────┘
+ Plans & Billing       │  [□ off] Also make a public link
+ Referrals             │          Once the script is live, make a link anyone can open. Off by default.
+ Keys and tokens       │
+ API                   │
+ Notifications      26 │  Questions
+ Account               │  ▸ What is a script?
+                       │  ▸ Do I need to know how to code?
+ + Rent servers        │  ▸ What can a script do?
+ Guide                 │  ▸ How does the assistant write a script?
+ Support               │  ▸ How do I make a script run on a schedule?
+                       │  ▸ What is a public link, and how is its name chosen?
+                       │  ▸ How does a script key work?
+                       │  ▸ Where do I keep secrets such as passwords or API keys?
                        │  ▸ What are magic comments, and what do the settings do?
+                       │  ▸ Can I undo a change or bring back a deleted script?
+                       │
                        │  ─────────────────────────────────────────────────────────────────────────────────────────────
                        │  The assistant writes the code next. You check it before it goes live.
                        │  [Back]                                                                   [Cancel]   Build it

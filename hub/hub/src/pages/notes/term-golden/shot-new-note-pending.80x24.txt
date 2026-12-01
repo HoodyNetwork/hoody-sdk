@@ -1,24 +1,24 @@
  ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
- Notes                                      ▸ Use with your agent   + New note
- The notes on your computers. Everyone who opens Notes on a computer shares the
- same notes.
- / Search ┌──────────────────────────────────────────────────────────┐w options
+ Notes                                      [Use with your agent]   + New note
+ The notes on your computers. Everyone who opens Notes on a computer
+ shares the same notes.
+ / Search ┌──────────────────────────────────────────────────────────┐options ▾
      Title│ New note                                           Esc × │
  ▾ atlas ·│ ──────────────────────────────────────────────────────── │        █
- ›   Weekl│ On atlas, in Work. Everyone who opens Notes on this      │       ⋯█
-     Deplo│ computer will see it.                                    │       ⋯█
-     Readi│                                                          │       ⋯█
-     Meeti│ Title (unavailable)                                      │       ⋯█
-     Trip │ │ Q4 plan                                                │       ⋯█
-     Backu│                                                          │       ⋯█
- ▾ boreali│ [Stop tracking this note]                                │        █
-     Stagi│                                                          │       ⋯█
-     Custo│ ◷ This may have gone through                             │       ⋯█
-     Launc│ The Hub could not confirm whether the note was created.  │       ⋯█
-     Open │ Check again before adding it a second time.              │       ⋯█
-   cedar T│                                                          │        █
-   dune Th│ [Check again]                                            │mputers █
+     Weekl│                                                          │       ⋯█
+     Deplo│ Title (unavailable)                                      │       ⋯█
+     Readi│ │ Q4 plan                                              █ │       ⋯█
+     Meeti│                                                        █ │       ⋯█
+     Trip │ ◷ This may have gone through                           █ │       ⋯█
+     Backu│ The Hub could not confirm whether the note was created.█ │       ⋯█
+ ▾ boreali│ Check again before adding it a second time. Keep the   █ │        █
+     Stagi│ Hub open until it is confirmed. Once the Hub is closed █ │       ⋯█
+     Custo│ it can no longer check this note, so it could be       █ │       ⋯█
+     Launc│ created twice.                                         █ │       ⋯█
+     Open │                                                        █ │       ⋯█
+   cedar T│ [Check again]                                          █ │        █
+   dune Th│ Stop tracking this note                                █ │mputers █
    ember T│                                                          │omputers█
-   fjord T│                                                 [Cancel] │        █
-   granite└──────────────────────────────────────────────────────────┘ Notes  ░
+   fjord T│                                                  [Close] │        █
+   granite└──────────────────────────────────────────────────────────┘ Notes ⇗░
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

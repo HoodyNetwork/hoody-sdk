@@ -1,40 +1,40 @@
- ▐━┓ HOODY┃ Support chat                                                                                          Esc ×
- Home     ┃ Telegram
- Computers┃ ───────────────────────────────────────────────────────────────────────────────────────────────────────────
- Files    ┃ │ Setup                 ┌────────────────────────────────────────────────────────────────────────────────┐█
-▌Bots     ┃ │▌People                │ People                                                         + Add a person  │█
- Board    ┃ │ Chats                 │ People join by sending the owner code or a pairing code to the Bot in a        │█
- Demo     ┃ │ Settings              │ private message.                                                               │█
- Vault    ┃                         │› Ana…                                                                  [Edit] ⋯│█
-          ┃                         │  Can  Owner   Talk to the Bot   Stop and steer work   Decide approvals         │█
-On atlas ▾┃                         │                                                                                │█
- Programs ┃                         │  Ben                                                                   [Edit] ⋯│█
- Schedules┃                         │  Can  Talk to the Bot   Stop and steer work                                    │█
- Scripts  ┃                         │                                                                                │█
- Logs     ┃                         │  User ID 5151003…                                                      [Edit] ⋯│█
- Tunnels  ┃                         │  Can  Talk to the Bot                                                          │█
- Notes    ┃                         │                                                                                │█
- AI       ┃                         └────────────────────────────────────────────────────────────────────────────────┘█
- VMs      ┃                                                                                                           █
-          ┃                                                                                                           █
-Account   ┃                         ┌────────────────────────────────────────────────────────────────────────────────┐█
- Plans & B┃                         │ Invite someone                                                                 │█
- Referrals┃                         │ BACK HERE ──────────────────────────────────────────────────────────────────── │█
- Keys and ┃                         │ 01  Pick their rights and create the code.                                     │█
- API      ┃                         │ 02  Send the code to the person.                                               │█
- Notificat┃                         │                                                                                │█
- Account  ┃                         │ IN THEIR CHAT APP ──────────────────────────────────────────────────────────── │█
-          ┃                         │ 03  They send it to @atlas_support_bot in a private Telegram chat.             │█
- + Rent se┃                         │ The code                                            Works once, for 15 minutes │█
- Guide    ┃                         │ ────────────────────────────────────────────────────────────────────────────── │█
- Support  ┃                         │ How you send it                                               Any way you like │█
-          ┃                         │ ────────────────────────────────────────────────────────────────────────────── │█
-          ┃                         │ Once it is used                                      They show up in this list │█
-          ┃                         │ ────────────────────────────────────────────────────────────────────────────── │█
-          ┃                         │ Rights                                                                         │█
-          ┃                         │ [x] Talk to the Bot                                                            │█
-          ┃                         │ [ ] Stop and steer work                                                        │█
-          ┃                         │ [ ] Decide approvals                                                           │█
-          ┃                         │                                                                                │█
-          ┃                         │ [ ] Make their chat the home chat                                              │
- Tab move ┃                         │                                                                                │
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │ Support chat                                                                         [× Close]
+ Computers             │ Telegram
+ Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
+▌Bots                  │                                                                                              █
+ Board                 │ │ Setup                 ── People ────────────────────────────────────────  + Add a person  ─█
+ Demo                  │ │▌People                People join by sending the owner code or a pairing code to the Bot in█
+ Vault                 │ │ Chats                 a private message.                                                   █
+                       │ │ Settings                Ana…                                                       [Edit] ⋯█
+On atlas ▾             │                           Can  Owner   Talk to the Bot   Stop and steer work                 █
+ Programs              │                            Decide approvals                                                  █
+ Schedules             │                                                                                              █
+ Scripts               │                           Ben                                                        [Edit] ⋯█
+ Logs                  │                           Can  Talk to the Bot   Stop and steer work                         █
+ Tunnels               │                                                                                              █
+ Notes                 │                           User ID 5151003…                                           [Edit] ⋯█
+ AI                    │                           Can  Talk to the Bot                                               █
+ VMs                   │                                                                                              █
+                       │                                                                                              █
+Account                │                                                                                              █
+ Plans & Billing       │                                                                                              █
+ Referrals             │                         ── Invite someone ───────────────────────────────────────────────────█
+ Keys and tokens       │                         BACK HERE ───────────────────────────────────────────────────────────█
+ API                   │                         01  Pick their rights and create the code.                           █
+ Notifications      26 │                         02  Send the code to the person.                                     █
+ Account               │                                                                                              █
+                       │                         IN THEIR CHAT APP ───────────────────────────────────────────────────█
+ + Rent servers        │                         03  They send it to @atlas_support_bot in a private Telegram chat.   █
+ Guide                 │                         The code                                   Works once, for 15 minutes█
+ Support               │                         ─────────────────────────────────────────────────────────────────────█
+                       │                         How you send it                                      Any way you like█
+                       │                         ─────────────────────────────────────────────────────────────────────█
+                       │                         Once it is used                             They show up in this list█
+                       │                         ─────────────────────────────────────────────────────────────────────█
+                       │                         Rights                                                               █
+                       │                         [x] Talk to the Bot
+                       │                         [ ] Stop and steer work
+                       │                         [ ] Decide approvals
+                       │
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

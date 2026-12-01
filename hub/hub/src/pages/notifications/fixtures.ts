@@ -93,6 +93,152 @@ function make(n: number, offset: number, read: boolean): Notice[] {
 const unread = make(26, 0, false);
 const archive = make(40, 30, true);
 
+// ---- the feed: notices as the platform words them today (state `feed`) ----
+// Their titles are the platform's own (events.ts lists them), so each one shows its kind, its level only where that
+// matters, and where it leads; the three token notices fold into one row. Times are relative to the moment the
+// fixtures load (the frozen clock in golden frames), so "Today" and "Earlier this week" hold whenever they are drawn.
+const FEED_NOW = Date.now();
+/** The oldest of the rows meant for "Today", in minutes. */
+const TODAY_SPAN = 100;
+// Loaded in the first minutes of a day, the "Today" rows keep their order and move closer to now, so they are still
+// today's.
+const todayScale = Math.min(1, (FEED_NOW - new Date(FEED_NOW).setHours(0, 0, 0, 0)) / ((TODAY_SPAN + 1) * 60_000));
+const feedAgo = (min: number) => new Date(FEED_NOW - (min <= TODAY_SPAN ? min * todayScale : min) * 60_000).toISOString();
+const DAY = 24 * 60;
+/** What a row carries on the wire beyond the fields every notice has (a notice for everyone, the notice's own link). */
+const wireExtra = new Map<string, Record<string, unknown>>();
+const FAILED = fixtureWorld.computers.find((c) => c.status === 'failed') ?? fixtureWorld.computers[0];
+const RENTED = fixtureWorld.servers.find((v) => v.days !== null && v.days <= 7) ?? fixtureWorld.servers[0];
+const STARTED = fixtureWorld.computers.find((c) => c.status === 'creating') ?? fixtureWorld.computers[0];
+const projectOf = (id: string | undefined) => fixtureWorld.projects.find((p) => p.id === id)?.name ?? fixtureWorld.projects[0]?.name ?? '';
+
+interface FeedSeed {
+  title: string;
+  message: string;
+  severity: Severity;
+  type: NoticeType;
+  /** Minutes before FEED_NOW. */
+  min: number;
+  extra?: Record<string, unknown>;
+}
+function feedRows(seeds: readonly FeedSeed[], offset: number, read: boolean): Notice[] {
+  return seeds.map((x, i) => {
+    const id = `${(0x5e0000 + offset + i).toString(16).padStart(6, '0')}${'0'.repeat(18)}`;
+    if (x.extra) wireExtra.set(id, x.extra);
+    return { id, title: x.title, message: x.message, severity: x.severity, type: x.type, at: feedAgo(x.min), read };
+  });
+}
+const tokenCreated = (alias: string, min: number): FeedSeed => ({
+  title: 'API token created',
+  message: `A new API token "${alias}" was created on your account. If you didn't make this change, revoke it right away under Keys and tokens in the Hub.`,
+  severity: 'INFO',
+  type: 'ANNOUNCEMENT',
+  min,
+});
+const NEWS_MESSAGE = [
+  'Hoody SDK and CLI 1.0.2 is out: the TypeScript SDK, the **hoody** command and the Hub in one package.',
+  '',
+  '- The SDK for TypeScript and JavaScript.',
+  '- The **hoody** command for your terminal.',
+  '- The Hub, opened from your terminal.',
+  '',
+  'Update with your package manager, then read what changed.',
+].join('\n');
+const feedUnread = feedRows(
+  [
+    { title: 'Computer failed', message: `${FAILED?.name} on ${FAILED?.server_name} entered FAILED state (host reported error). Try restarting it from Computers in the Hub.`, severity: 'ERROR', type: 'STATUS_UPDATE', min: 14 },
+    { title: 'Server rental expiring soon', message: `Your rental of ${RENTED?.name} (${RENTED?.city}) ends in ${RENTED?.days ?? 3} days. Renew before then to keep it running.`, severity: 'WARNING', type: 'STATUS_UPDATE', min: 95 },
+    {
+      title: 'Hoody SDK and CLI 1.0.2',
+      message: NEWS_MESSAGE,
+      severity: 'INFO',
+      type: 'ANNOUNCEMENT',
+      min: 22,
+      extra: { is_global: true, display: 'inbox', link_url: 'https://github.com/HoodyNetwork/hoody-sdk/releases', link_label: 'Release notes' },
+    },
+    ...fixtureWorld.keys.slice(0, 3).map((k, i) => tokenCreated(k.alias, 26 + i * 2)),
+    { title: 'Two-factor authentication enabled', message: 'Two-factor authentication is now active on your account.', severity: 'SUCCESS', type: 'ANNOUNCEMENT', min: 41 },
+    {
+      title: 'Payment received',
+      message: 'Your payment of $50.00 was added to your wallet. Your balance is now $84.50.',
+      severity: 'SUCCESS',
+      type: 'BILLING',
+      min: 1 * DAY + 180,
+      extra: { link_url: '/billing?view=wallet', link_label: 'Open wallet' },
+    },
+    { title: 'Support reply', message: 'You have a new reply in a support ticket. Sign in to read it.', severity: 'INFO', type: 'STATUS_UPDATE', min: 2 * DAY },
+    { title: 'Paid server renewed', message: `Your paid server on ${fixtureWorld.servers[0]?.name} was renewed for 1 month. $12.00 was charged to your wallet.`, severity: 'SUCCESS', type: 'BILLING', min: 3 * DAY },
+    {
+      title: `Computer '${STARTED?.name}' is now running`,
+      message: `Your computer '${STARTED?.name}' in project '${projectOf(STARTED?.project_id)}' has successfully started and is now running.`,
+      severity: 'SUCCESS',
+      type: 'STATUS_UPDATE',
+      min: 4 * DAY,
+    },
+    { title: 'Added to project', message: `You've been added to project "${fixtureWorld.projects[1]?.name}" with editor access.`, severity: 'INFO', type: 'ANNOUNCEMENT', min: 12 * DAY },
+  ],
+  0,
+  false,
+);
+/** The feed state's notices by what they show (shots.ts and tests address them). */
+export const FEED = {
+  failed: feedUnread[0]?.id ?? '',
+  news: feedUnread[2]?.id ?? '',
+  token: feedUnread[3]?.id ?? '',
+} as const;
+// What the platform tells every account while something is wrong: marked an error, news all the same. Its sentence
+// holds one address the Hub may open and one it may not.
+const incidentUnread = feedRows(
+  [
+    {
+      title: 'Network incident in Frankfurt',
+      message: 'Computers on fra-7 may be unreachable. We are working on it.\n\nFollow it on https://status.hoody.com/incidents or at https://status.hoody.com.example.org/incidents.',
+      severity: 'ERROR',
+      type: 'STATUS_UPDATE',
+      min: 12,
+      extra: { is_global: true, display: 'both' },
+    },
+  ],
+  0x200,
+  false,
+);
+export const INCIDENT = incidentUnread[0]?.id ?? '';
+// A notice whose sentence holds an address on the same site as the notice's own link, to another page of it: the two
+// controls that open them must not share a name.
+const twoLinksUnread = feedRows(
+  [
+    {
+      title: 'Notification settings moved',
+      message: 'Choose what reaches you on https://hoody.com/notifications.',
+      severity: 'INFO',
+      type: 'ANNOUNCEMENT',
+      min: 5,
+      extra: { is_global: true, display: 'inbox', link_url: 'https://hoody.com/support' },
+    },
+  ],
+  0x300,
+  false,
+);
+export const TWO_LINKS = twoLinksUnread[0]?.id ?? '';
+const feedArchive = feedRows(
+  [
+    { title: 'Server rental confirmed', message: `${RENTED?.name} (${RENTED?.city}). Rented for 30 days.`, severity: 'SUCCESS', type: 'STATUS_UPDATE', min: 20 * DAY },
+    // News whose link has no words of its own: the Hub names it by where it goes.
+    {
+      title: 'Hoody SDK and CLI 1.0.1',
+      message: 'Hoody SDK and CLI 1.0.1 is out. It starts faster and fixes the sign-in from a terminal.',
+      severity: 'INFO',
+      type: 'ANNOUNCEMENT',
+      min: 24 * DAY,
+      extra: { is_global: true, display: 'inbox', link_url: 'https://github.com/HoodyNetwork/hoody-sdk' },
+    },
+    { title: 'Password changed', message: "Your account password was just changed. If you didn't make this change, sign in and revoke active sessions immediately.", severity: 'WARNING', type: 'ANNOUNCEMENT', min: 26 * DAY },
+    { title: 'Computer failed', message: `${FAILED?.name} on ${FAILED?.server_name} entered FAILED state (host reported error). Try restarting it from Computers in the Hub.`, severity: 'ERROR', type: 'STATUS_UPDATE', min: 31 * DAY },
+  ],
+  40,
+  true,
+);
+
 // The fake server's memory of acknowledgements for this session (tests reset it with resetFixtureServer).
 const acked = new Set<string>();
 /** Every mark-read the fixture server answered done, in order (tests count re-sends). */
@@ -134,7 +280,7 @@ export function resetFixtureServer(): void {
   allAcked = false;
 }
 
-const wire = (n: Notice, read = n.read) => ({ id: n.id, title: n.title, message: n.message, severity: n.severity, type: n.type, created_at: n.at, is_read: read });
+const wire = (n: Notice, read = n.read) => ({ id: n.id, title: n.title, message: n.message, severity: n.severity, type: n.type, created_at: n.at, is_read: read, ...wireExtra.get(n.id) });
 const isAcked = (n: Notice) => allAcked || acked.has(n.id);
 
 /** The list route over these boxes; `total` overrides the unread count (capped). */
@@ -367,8 +513,16 @@ export default defineFixtures({
   default: 'many',
   states: {
     many: state(normal()),
+    // The platform's own notices: what needs the person, news from Hoody with its link, a fold of three alike.
+    feed: state([...list(feedUnread, feedArchive), ...acks('done')]),
     empty: state([...list([], []), ...acks('done')]),
     'caught-up': state([...list([], archive), ...acks('done')]),
+    // Unread notices and nothing read yet: the archive is empty.
+    'no-archive': state([...list(feedUnread.slice(0, 2), []), ...acks('done')]),
+    // One notice for every account, marked an error.
+    incident: state([...list(incidentUnread, []), ...acks('done')]),
+    // A sentence address and the notice's own link, both on hoody.com.
+    'two-links': state([...list(twoLinksUnread, []), ...acks('done')]),
     capped: state([...list(unread, archive, 312), ...acks('done')]),
     loading: state([reply(routes.list, answers.slow({ data: [] }, 600_000)), ...acks('done')]),
     error: state([reply(routes.list, answers.refused(500, 'SERVER_ERROR')), ...acks('done')]),

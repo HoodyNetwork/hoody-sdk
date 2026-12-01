@@ -5,16 +5,20 @@
 // next for the switch shows as the section's notices, above both groups.
 // The KVM row says what its state means for VMs in its help, so nothing repeats the switch: while the switch shows there
 // is no separate KVM fact; without it (the row does not say whether KVM is on) the same row shows the state as a value.
-// A server kind that could not be checked is a Server row that says "Not known" and why; it is never called shared.
+// A server kind that could not be checked is a Server row that says "Not known"; it is never called shared. That, and
+// KVM on but not available inside, are warnings with their next step (Check again; Open Computers), in the section's
+// notices, never muted help under the switch. Memory held by something the page cannot match to a VM is a warning
+// line under Room for VMs.
 // The switch is the KVM flow of kvm.ts: on a stopped computer it acts (turning off is confirmed), on a running one it
 // asks to stop the computer first; turning on is refused here only on what the computer's row proves (kvm-logic.ts).
 // The section stays on screen whatever the gate says (stopped, expired, shared, unreachable, unreadable): KVM is changed
 // here.
 import {
-  AnatomySection, Band, Button, ConfirmDialog, Facts, formatBytes, HeldBand, Outcome, SettingGroup, SettingRow, SettingSwitch, SubSection,
-  useStrings, type Fact, type SectionState,
+  AnatomySection, Band, Button, ConfirmDialog, Facts, formatBytes, HeldBand, LinkButton, Outcome, SettingGroup, SettingRow, SettingSwitch, SubSection,
+  usePageLink, useStrings, type Fact, type SectionState,
 } from '@kit';
 import { isFramed } from '@core';
+import { links as computersLinks } from '../../computers/links';
 import type { Host } from '../data';
 import { useKvmFacts, useKvmFlow, type KvmFlow, type KvmTarget } from '../kvm';
 import { kvmAction, kvmRefusal } from '../kvm-logic';
@@ -28,6 +32,7 @@ export function KvmSection({ host }: { host: Host }) {
   const t = useStrings(strings);
   const kvmFacts = useKvmFacts(host);
   const flow = useKvmFlow(host.recheck);
+  const computers = usePageLink('computers');
   const facts: HostFacts | null = host.facts.kind === 'ok' ? host.facts.facts : null;
   const ready = host.state.kind === 'ready' ? host.state : null;
   const caps: Caps | null = ready ? ready.caps : null;
@@ -87,7 +92,6 @@ export function KvmSection({ host }: { host: Host }) {
     framed && action?.kind === 'turn' ? t('kvm.why.framed')
     : blocked ? t(`kvm.why.${blocked}`)
     : waiting ? t('kvm.why.wait')
-    : kvm === 'notInside' ? t('host.note.notInside')
     : kvm === 'off' && facts?.kind !== 'shared' ? t('host.note.kvmOff')
     : kvm === 'on' ? t('host.note.kvmOn')
     : undefined;
@@ -108,14 +112,30 @@ export function KvmSection({ host }: { host: Host }) {
   // One list of read-only facts for the card: the kind of server first, then the room VMs share (memory, counts, disk).
   // It sits in "Room for VMs" once the VM program answered; before that the server facts alone close the KVM block.
   const roomFacts: Fact[] = [...hostFacts, ...items];
-  const kindNote = kindUnknown ? t('host.note.kindUnknown') : undefined;
-  const roomNote = caps && unmatchedPart(caps) ? t('host.note.unmatched') : undefined;
+  const unmatched = caps !== null && unmatchedPart(caps);
+  // Where the computer is restarted: its own page in Computers (none when this load does not serve that page).
+  const computerHref = computers ? (host.handle ? computersLinks.item(host.handle) : computersLinks.list) : undefined;
+  // What keeps VMs from working here that the person can act on: warnings with their step, after the switch's own.
+  const warnings = (kvm === 'notInside' || kindUnknown) ? (
+    <>
+      {kvm === 'notInside' && (
+        <Band tone="warn" /* noDetails: a fact both reads agree on, no rejection */ actions={computerHref ? <LinkButton size="sm" href={computerHref}>{t('st.openComputers')}</LinkButton> : undefined}>
+          {t('host.note.notInside')}
+        </Band>
+      )}
+      {kindUnknown && (
+        <Band tone="warn" /* noDetails: the computer's row did not say its server's kind, no rejection */ actions={<Button size="sm" busy={host.checking} onPress={host.recheck}>{t('st.check')}</Button>}>
+          {t('host.note.kindUnknown')}
+        </Band>
+      )}
+    </>
+  ) : null;
   // What is held, refused or next for the KVM switch: the section's notices, above both blocks (never between them).
   const noticed = target !== null && (held !== null || (result !== null && result.outcome !== 'done') || next !== null);
   const notices =
-    target !== null && noticed ? (
+    (target !== null && noticed) || warnings ? (
       <>
-        {held !== null && (
+        {target !== null && held !== null && (
           <HeldBand
             overlayId="vms-kvm-held-dismiss"
             text={t(heldKey(held.what, held.want), { name: target.name })}
@@ -125,18 +145,19 @@ export function KvmSection({ host }: { host: Host }) {
             onDismiss={() => flow.dismiss(target.id)}
           />
         )}
-        {held === null && result !== null && result.outcome !== 'done' && <KvmOutcome flow={flow} id={target.id} name={target.name} />}
-        {next !== null && (
+        {target !== null && held === null && result !== null && result.outcome !== 'done' && <KvmOutcome flow={flow} id={target.id} name={target.name} />}
+        {target !== null && next !== null && (
           <Band tone="neutral" actions={next === 'start' ? <Button size="sm" onPress={() => flow.start(target)} isDisabled={framed}>{t('kvm.start')}</Button> : undefined}>
             {t(next === 'start' ? (kvmFacts?.kvm ? 'kvm.done.on' : 'kvm.done.off') : next === 'on' ? 'kvm.next.on' : 'kvm.next.off', { name: target.name })}
           </Band>
         )}
+        {warnings}
       </>
     ) : undefined;
   return (
     <AnatomySection id="vms-computer" title={t('host.title')} description={t('host.about')} state={state} notices={notices}>
-      {(hasKvmRow || kindUnknown || (!caps && hostFacts.length > 0)) && (
-        <SubSection title={t('host.facts')} description={kindNote}>
+      {(hasKvmRow || (!caps && hostFacts.length > 0)) && (
+        <SubSection title={t('host.facts')}>
           {hasKvmRow && (
             // The row keeps the kit's form measure: its switch sits at the end of a form-width row, never at the far edge
             // of the full-width card.
@@ -160,7 +181,8 @@ export function KvmSection({ host }: { host: Host }) {
         </SubSection>
       )}
       {caps && (
-        <SubSection title={t('host.room')} description={roomNote}>
+        <SubSection title={t('host.room')}>
+          {unmatched && <Band tone="warn" size="table" /* noDetails: a fact of the VM program's answer, no rejection */>{t('host.note.unmatched')}</Band>}
           {/* One grid for every fact: three cells to a row on a wide panel, one on a phone. */}
           <Facts label={t('host.room')} items={roomFacts} columns={2} />
         </SubSection>

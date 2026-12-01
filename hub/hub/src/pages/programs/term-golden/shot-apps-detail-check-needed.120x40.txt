@@ -1,5 +1,5 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Programs                                             ▸ Use with your agent   + Launch an app
+ Home                  │  Programs                                             [Use with your agent]   + Launch an app
  Computers             │  Apps on atlas: programs you open only when you need them.
  Files                 │  ‹ Programs  Esc
  Bots                  │  sqlite-web  ● Check needed
@@ -17,21 +17,21 @@ On atlas ▾             │  │   [Check again]
  AI                    │   $ sqlite_web data.db
  VMs                   │
                        │
-Account                │  Stop or remove
- Plans & Billing       │  ┌───────────────────────────────────────────────────────────────────────────────────────────┐
- Referrals             │  │                                                                                           │
- Keys and tokens       │  │ Stop sqlite-web                 [■ Stop]                                                  │
- API                   │  │ It closes the app and anything                                                            │
- Notifications      26 │  │ unsaved in it. You can open it                                                            │
- Account               │  │ again later.                                                                              │
-                       │  │                                                                                           │
- + Rent servers        │  │ This Open may still be going    [Stop tracking]                                           │
- Guide                 │  │ through                                                                                   │
- Support               │  │ It may still be opening.                                                                  │
-                       │  │ Opening it again may start a                                                              │
-                       │  │ second copy.                                                                              │
-                       │  │                                                                                           │
-                       │  └───────────────────────────────────────────────────────────────────────────────────────────┘
+Account                │  ── Stop or remove ───────────────────────────────────────────────────────────────────────────
+ Plans & Billing       │
+ Referrals             │  Stop sqlite-web                 [■ Stop]
+ Keys and tokens       │  It closes the app and anything
+ API                   │  unsaved in it. You can open it
+ Notifications      26 │  again later.
+ Account               │
+                       │  This Open may still be going    [Stop tracking]
+ + Rent servers        │  through
+ Guide                 │  It may still be opening.
+ Support               │  Opening it again may start a
+                       │  second copy.
+                       │
+                       │
+                       │
                        │
                        │
                        │

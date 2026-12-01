@@ -1,4 +1,4 @@
 {
-  "term.note.reason": "Une note est une page du programme Notes affichée dans un cadre du navigateur. Un terminal ne peut pas l’afficher.",
-  "term.note.what": "Page de Notes"
+  "term.note.reason": "Une note est une page du programme Notes, qu’un terminal ne peut pas afficher. Le bouton ci-dessus ouvre la note elle-même.",
+  "term.note.what": "Liste des notes"
 }

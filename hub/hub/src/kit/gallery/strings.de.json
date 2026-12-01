@@ -172,6 +172,12 @@
   "f.nameDesc": "Kleinbuchstaben, Ziffern und Bindestriche.",
   "f.size": "Datenträgergröße",
   "f.unit": "GB",
+  "f.amount": "Betrag",
+  "f.amountCode": "USD",
+  "f.amountDesc": "Von $5.00 bis $2,000.00.",
+  "f.amountError": "Gib einen Betrag von $5.00 bis $2,000.00 ein.",
+  "f.amountPicks": "Schnellbeträge",
+  "f.amountNeeded": "Benötigt · {{amount}}",
   "f.region": "Standort",
   "f.image": "Image",
   "f.imagePh": "Images suchen",
@@ -239,5 +245,11 @@
   "outcome.notSentBody": "Offline. Dieser Browser hat nichts gesendet.",
   "outcome.signedOutTitle": "Deine Anmeldung bei OpenRouter wurde beendet",
   "outcome.signedOutBody": "Es wurde nichts geändert. Melde dich erneut an, um den Vorgang abzuschließen.",
-  "outcome.signIn": "Erneut anmelden"
+  "outcome.signIn": "Erneut anmelden",
+  "readout.label": "Guthaben",
+  "readout.name": "Guthaben der Geldbörse",
+  "readout.low": "Niedrig · Nächste Verlängerung $12.00 am 9. Dez.",
+  "readout.pending": "Aufladung ausstehend",
+  "readout.reading": "Guthaben wird gelesen…",
+  "readout.failed": "Guthaben nicht verfügbar"
 }

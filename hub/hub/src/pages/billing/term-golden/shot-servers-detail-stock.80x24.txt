@@ -1,23 +1,23 @@
  ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
- Plans & Billing  Balance $250                                    [+ Add funds]
+ Plans & Billing
+ ! Balance $250.00  Low · 1 server on hold unpaid  [+ Add funds]
  Upgrade a server, rent a whole machine, and see what you pay.
-   Plans  ▸ Bare metal    Wallet & usage
- ──────────────────────────────────────────────────────────────────────────────
+  Plans   Bare metal   Wallet & usage
+ ────────━━━━━━━━━━━━──────────────────────────────────────────────────────────
  │ ✗ fra-7: On hold — will be deleted Nov 17, 2026 UTC               [Pay now]
  ‹ Plans & Billing  Esc
- Frankfurt L  ● Instant delivery*                                             █
- DE Falkenstein · instant delivery*                                           █
-                                                                              ▀
+ AMD Ryzen 9 5950X                                                            █
+ Falkenstein, Saxony, Germany · instant delivery*                             █
+
+
+ Your order
  Term
  (•) $69 for 30 days
  ( ) $189 for 90 days
  ( ) $690 for 365 days
 
-
- Your order
  Rental                                                                    $69
  ─────────────────────────────────────────────────────────────────────────────
- Total first payment                                                       $69
  ──────────────────────────────────────────────────────────────────────────────
  Your balance covers it
                                                               Rent this server

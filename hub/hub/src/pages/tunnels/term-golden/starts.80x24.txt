@@ -1,15 +1,11 @@
  ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
- Tunnels                            ▸ Use with your agent   + Connect a laptop
- Put a laptop app online through atlas, or let atlas reach a service on your
- laptop.
+ Tunnels                            [Use with your agent]   + Connect a laptop
+ Put a laptop app online through atlas, or let atlas reach a service on
+ your laptop.
 
-         ┌─────────────────────────────────────────────────────────────┐
-         │ Nothing is connected                                        │
-         │                                                             │
-         │ The tunnel program starts by itself when a laptop connects. │
-         │                                                             │
-         │ How tunnels work                                            │
-         └─────────────────────────────────────────────────────────────┘
+ · Nothing is connected
+   The tunnel program starts by itself when a laptop connects.
+   How tunnels work
 
 
  Questions
@@ -21,4 +17,8 @@
  ▸ Why did my tunnel fail to open?
  ▸ Why doesn't a web address load?
  ▸ What does "Reconnecting or closing" mean?
+
+
+
+
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

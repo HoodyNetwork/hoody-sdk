@@ -1,40 +1,40 @@
- ▐━┓ HOODY HUB                          ┃ Buy a plan                                                              Esc ×
- Home                  │  Plans & Billin┃ Small · $12.00 / month
- Computers             │  Upgrade a serv┃ ─────────────────────────────────────────────────────────────────────────────
- Files                 │                ┃ Loading…
- Bots                  │  ▸ Plans    Bar┃ ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
- Board                 │  ──────────────┃ ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
- Demo                  │  │ ✗ fra-7: On ┃ ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
- Vault                 │                ┃ ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
-                       │  ▸ Buy a new se┃ ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
-On atlas ▾             │                ┃
- Programs              │  ┌─────────────┃ Location
- Schedules             │  │ Free        ┃ │ Automatic (best available) ▾
- Scripts               │  │ $0 / month  ┃ Hoody picks a location with room when you confirm.
- Logs                  │  │ Your free se┃
- Tunnels               │  │ Free server ┃
- Notes                 │  │ ✓ You keep i┃
- AI                    │  │ Computers   ┃
- VMs                   │  │ Hardware    ┃
-                       │  │ Free AI     ┃
-Account                │  │             ┃
-▌Plans & Billing       │  │ Locations   ┃
- Referrals             │  │ No choice of┃
- Keys and tokens       │  │ Next: Small.┃
- API                   │  │ computers.  ┃
- Notifications      26 │  │             ┃
- Account               │  │             ┃
-                       │  │             ┃
- + Rent servers        │  └─────────────┃
- Guide                 │                ┃
- Support               │  ┌─────────────┃
-                       │  │ Medium      ┃
-                       │  │ $29 / month ┃
-                       │  │ Paid monthly┃
-                       │  │ [Choose Medi┃
-                       │  │ Computers   ┃
-                       │  │ CPU cores   ┃
-                       │  │ Memory      ┃
-                       │  │ Disk        ┃
-                       │  │ Hardware    ┃ ─────────────────────────────────────────────────────────────────────────────
- Tab move · Enter open · Ctrl+K commands┃                                                  [Cancel]   Confirm purchase
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │ Buy a plan                                                                           [× Close]
+ Computers             │ Small · $12.00 / month
+ Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Bots                  │
+ Board                 │ ◷ Loading…
+ Demo                  │ ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
+ Vault                 │ ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
+                       │ ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
+On atlas ▾             │ ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
+ Programs              │ ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
+ Schedules             │
+ Scripts               │ Location
+ Logs                  │ │ Automatic (best available) ▾
+ Tunnels               │ Hoody picks a location with room when you confirm.
+ Notes                 │
+ AI                    │
+ VMs                   │
+                       │
+Account                │
+▌Plans & Billing       │
+ Referrals             │
+ Keys and tokens       │
+ API                   │
+ Notifications      26 │
+ Account               │
+                       │
+ + Rent servers        │
+ Guide                 │
+ Support               │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │ ──────────────────────────────────────────────────────────────────────────────────────────────
+                       │                                                                   [Cancel]   Confirm purchase
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

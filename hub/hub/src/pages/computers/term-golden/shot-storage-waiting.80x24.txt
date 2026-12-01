@@ -1,24 +1,24 @@
  ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
- Computers                            ▸ Use with your agent  [+ Get a computer]
- ▸ Computers    Servers    Projects
- ──────────────────────────────────────────────────────────────────────────────
+ Computers                            [Use with your agent]  [+ Get a computer]
+  Computers   Servers   Projects
+ ━━━━━━━━━━━───────────────────────────────────────────────────────────────────
  ‹ Computers  Esc
  atlas  ● Running                                         [Open terminal ⇗] [⋯]
  SG n12 · Home base · █  Personal ·  Current computer
 
-  Overview  Connect  Permissions  Ports & addresses  Desktop  Network  Run
-  Programs  Backups ▸Storage
- ──────────────────────────────────────────────────────────────────────────────
- ┌───────────────────────────────────────────────────────────────────────────┐█
- │ At a glance                                                               │█
- │ Connected storage  2 connected                                            │█
- │ Open as folders    1 open                                                 │█
- │ Waiting to upload  2 files, 2 KB                                          │█
- └───────────────────────────────────────────────────────────────────────────┘
+ ‹ 4   Desktop   Network   Run   Programs   Backups   Storage
+ ────────────────────────────────────────────────────━━━━━━━━━─────────────────
+ ── At a glance ──────────────────────────────────────────────────────────────█
+ Connected storage  2 connected          Waiting to upload  2 files, 2 KB     █
+ Open as folders    1 open                                                    █
+                                                                              █
+ ── Waiting to upload ────────────────────────────────────────────────────────█
+ Files written to a storage folder that have not reached the storage yet,     █
+ to deliver, download or discard.                                             █
+   Folder            State                Files  Waiting since                █
+   Backups box       ! Held       2 files, 2 KB  Oct 26, 2026      [Deliver] ⋯
 
- ┌───────────────────────────────────────────────────────────────────────────┐
- │ Waiting to upload                                                         │
- │ Files written to a storage folder that have not reached the storage yet,  │
- │ to deliver, download or discard.                                          │
- │  Folder             State               Files Waiting since               │
+ ── Connected storage ──────────────────────────────────────  + Add storage  ─
+ Connect storage you have elsewhere, then open it as a folder on this
+ computer.
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

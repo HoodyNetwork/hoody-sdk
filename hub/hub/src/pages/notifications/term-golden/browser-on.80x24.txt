@@ -1,23 +1,23 @@
  ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  Notifications                                                [✓ Mark all read]
  Messages about your account: computers, rentals, sign-in and keys.
- ▸ Inbox 26    Notices    Get notified
- ──────────────────────────────────────────────────────────────────────────────
- / Search               Filters              26 unread  ↻ Refresh  View options
-   [ ] Level       Notice                                    When ↓
- ▌•[ ]  ✗          Computer atlas stopped                    19 days ago     ⋯█
-  •[ ]  ✓          Payment received for borealis             19 days ago     ⋯█
-  •[ ]  !          Server cedar rental ends in 3 days        19 days ago     ⋯█
-  •[ ]  ✓          Computer dune is running                  19 days ago     ⋯█
-  •[ ]  i          Planned maintenance for ember             19 days ago     ⋯█
-  •[ ]  i          Renewal coming up for fjord               19 days ago     ⋯█
-  •[ ]  !          Storage share granite expires tomorrow    19 days ago     ⋯█
-  •[ ]  i          Hoody news: harbor                        20 days ago     ⋯░
-  •[ ]  ✗          Computer golden-gazelle stopped           20 days ago     ⋯░
-  •[ ]  ✓          Payment received for rapid-raven          20 days ago     ⋯░
-  •[ ]  !          Server proud-koala rental ends in 3 days  20 days ago     ⋯░
-  •[ ]  ✓          Computer gentle-raven is running          20 days ago     ⋯░
-  •[ ]  i          Planned maintenance for dandy-coyote      20 days ago     ⋯░
+  Inbox 26   Notices   Get notified
+ ━━━━━━━━━━────────────────────────────────────────────────────────────────────
+ / Search               Filters ▾
+ 26 unread  [Show oldest first]  (•) Unread  ( ) Archive  [↻ Refresh]
+ View options ▾
+ ▾ Needs you · 10                                                             █
+ ▌•   Computer atlas stopped                    19 days ago [Open Computers] ⋯█
+      ✗ Error  atlas stopped after running out of memory on n12. Start it     ░
+      again from Computers, or open the logs to see what happened.            ░
+  •   Server cedar rental ends in 3 days        19 days ago   [Open Billing] ⋯░
+      ! Warning  Your rental of cedar ends on Oct 26. Extend it from Market to░
+      keep your computers running.                                            ░
+  •   Storage share granite expires tomorrow    19 days ago [Open Computers] ⋯░
+      ! Warning  The share "granite" expires tomorrow.                        ░
+  •   Computer golden-gazelle stopped           20 days ago [Open Computers] ⋯░
+      ✗ Error  golden-gazelle stopped after running out of memory on ash-3.   ░
+      Start it again from Computers, or open the logs to see what happened.   ░
  1–25 of 26 ‹ ›
   New notices appear here and are counted    [How it works] [Dismiss this tip]
   beside Notifications in the sidebar.

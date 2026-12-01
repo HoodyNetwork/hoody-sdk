@@ -315,7 +315,9 @@ export const ENV_RULES = Object.freeze({
   TERM_IDLE_DEBUG: (v) => FLAG.test(v), TERM_IDLE_FILE: absPath, TERM_CACHE: absPath,
   // The documented settings a gate reads: the colour tier (prim/tokens.ts tierFromEnv), the bun-types directory
   // (typecheck.ts) and the golden first-frame wait (goldens.ts FIRST_FRAME_MS).
-  HUB_TERM_COLOUR: (v) => v === 'truecolor' || v === 'ansi16' || v === 'mono', HUB_TERM_BUN_TYPES: absPath, HUB_GOLDEN_FIRST_FRAME_MS: (v) => INT.test(v),
+  HUB_TERM_COLOUR: (v) => v === 'truecolor' || v === 'ansi256' || v === 'ansi16' || v === 'mono', HUB_TERM_BUN_TYPES: absPath, HUB_GOLDEN_FIRST_FRAME_MS: (v) => INT.test(v),
+  // The Hub vitest settings (vite.config.mts): the worker count and the module cache switch.
+  HUB_VT_WORKERS: (v) => /^[1-9]\d{0,2}$/.test(v), HUB_FS_CACHE: (v) => FLAG.test(v),
   HUB_CACHE_DIR: absPath, HUB_TERM_CACHE: absPath, HUB_TRANSFORM_CACHE: (v) => FLAG.test(v), HUB_WORK_DIR: absPath, HUB_GATE_SLOTS: absPath, HUB_GATE_SLOT_HELD: (v) => v === '1', HUB_TERM_IO_LOCK: absPath,
   HUB_NET_FENCE: (v) => v === 'runner' || v === 'test', HUB_SCENARIO: (v) => /^[\w.,/@+=-]{0,512}$/.test(v),
   HUB_PAGE: (v) => WORD.test(v), HUB_CHECK_PAGE: (v) => WORD.test(v), HUB_SDK_ROOT: absPath, HUB_SDK_DRIFT: (v) => FLAG.test(v),

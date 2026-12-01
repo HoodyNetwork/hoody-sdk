@@ -1,17 +1,17 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │  Notifications
  Computers             │  Messages about your account: computers, rentals, sign-in and keys.
- Files                 │  ▸ Inbox    Notices    Get notified
- Bots                  │  ─────────────────────────────────────────────────────────────────────────────────────────────
+ Files                 │   Inbox   Notices   Get notified
+ Bots                  │  ━━━━━━━──────────────────────────────────────────────────────────────────────────────────────
  Board                 │
- Demo                  │             ┌──────────────────────────────────────────────────────────────────────┐
- Vault                 │             │ Notifications are kept in the account                                │
-                       │             │                                                                      │
-On atlas ▾             │             │ Your notifications open when you sign in with your account. They are │
- Programs              │             │ not available with an access key.                                    │
- Schedules             │             │                                                                      │
- Scripts               │             │ [Leave the Hub]                                                      │
- Logs                  │             └──────────────────────────────────────────────────────────────────────┘
+ Demo                  │
+ Vault                 │  · Notifications are kept in the account
+                       │    Your notifications open when you sign in with your account. They are not
+On atlas ▾             │    available with an access key.
+ Programs              │
+ Schedules             │    [Leave the Hub]
+ Scripts               │
+ Logs                  │
  Tunnels               │
  Notes                 │
  AI                    │

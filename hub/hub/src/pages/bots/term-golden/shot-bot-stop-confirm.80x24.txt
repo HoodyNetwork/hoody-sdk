@@ -1,13 +1,13 @@
  ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
- Bots                                                     ▸ Use with your agent
+ Bots                                                     [Use with your agent]
  ‹ Bots  Esc
    i Task report ·  Read deploy log  · on atlas
    The dep┌──────────────────────────────────────────────────────────┐st
-   raising│ Stop what the Bot is doing?                        Esc × │
+   raising│ Stop what Chief is doing?                          Esc × │
    19 days│ ──────────────────────────────────────────────────────── │
           │ Asks the reply the Bot was working on at Nov 11, 2026,   │
           │ 9:00 AM to stop, if it is still running. Tasks it        │
-          │ started keep running; stop them under Work in progress.  │thing.
+          │ started keep running; stop them under Work.              │thing.
           │                                                          │
           │                                     [Cancel]   Stop now  │
    Underst└──────────────────────────────────────────────────────────┘

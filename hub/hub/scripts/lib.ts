@@ -122,7 +122,7 @@ export function cacheBase(sub: string, root: string = API_ROOT): string {
   return nodeModulesOutside(root) ? path.join(root, 'hub', '.term-cache', sub.replace(/^\./, '')) : path.join(root, 'node_modules', sub);
 }
 
-/** Per-name scratch: Vite cache, tsbuildinfo, Playwright output. */
+/** Per-name scratch: Vite cache, Playwright output. (hub:check keeps tsc's build info in hub/.cache/tsc/<name>.) */
 export function workDir(agent: string): string {
   const base = process.env.HUB_WORK_DIR ?? cacheBase('.cache/hub-work');
   const d = path.join(base, agent);

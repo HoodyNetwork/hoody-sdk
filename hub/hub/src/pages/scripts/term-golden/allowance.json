@@ -8,5 +8,27 @@
   "domUnsupported": [],
   "consoleErrors": [],
   "tableFaults": [],
+  "sameAsDefault": [
+    "addressTaken",
+    "aiAccount",
+    "aiDown",
+    "aiIdentity",
+    "aiLogin",
+    "aiLoginAdmin",
+    "aiLoginBusy",
+    "aiLoginComputer",
+    "aiLoginDisabled",
+    "aiLoginKey",
+    "aiLoginNotBox",
+    "aiLoginOther",
+    "aiLoginRenew",
+    "aiLoginUnknown",
+    "conflict",
+    "failedOps",
+    "folder3",
+    "invalid",
+    "pendingOps",
+    "testFails"
+  ],
   "untranslatable": 0
 }

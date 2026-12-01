@@ -1,6 +1,7 @@
 // The page header in the terminal: breadcrumbs (folded to "‹ Parent" when narrow), the title line with its meta, the
 // actions and the primary on the end side (they move under the title when the row cannot hold both), then the
-// subtitle and the context line, each one flowing line of text and links (never one block per piece).
+// subtitle and the context line, each one flowing line of text and links (never one block per piece), at most the
+// reading measure wide (prim Measure): a description never runs the width of a wide screen.
 import { useRef, useState, type ReactNode } from 'react';
 import type { BoxRenderable } from '../../term/prim/otui';
 import type * as Web from './PageHeader';
@@ -8,6 +9,7 @@ import { Button } from '../controls/Button';
 import { Link } from '../controls/Link';
 import { Box, Text, usePaneSize } from '../../term/prim';
 import { HeaderPanelSlot, Inline, useTermSize } from './termParts';
+import { Measure } from '@term/kit';
 import { useStrings } from '../strings';
 import kitStrings from '../strings.en.json';
 import { NARROW_COLS, SHORT_ROWS } from './termBreaks';
@@ -80,8 +82,8 @@ export const PageHeader: typeof Web.PageHeader = ({ title, subtitle, context, me
         {end}
       </Box>
       {panel}
-      {size !== 'sm' && subtitle !== undefined && subtitle !== null && subtitle !== false && <Inline>{subtitle}</Inline>}
-      {size !== 'sm' && context !== undefined && context !== null && context !== false && <Inline>{context}</Inline>}
+      {size !== 'sm' && subtitle !== undefined && subtitle !== null && subtitle !== false && <Measure><Inline>{subtitle}</Inline></Measure>}
+      {size !== 'sm' && context !== undefined && context !== null && context !== false && <Measure><Inline>{context}</Inline></Measure>}
     </Box>
   );
 };

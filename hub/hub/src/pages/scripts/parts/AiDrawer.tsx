@@ -2,7 +2,7 @@
 // worth knowing, the checker's verdict), then put it in the editor. Nothing is saved from here: the proposal
 // becomes the editor's text and goes through the same check and Save as a hand edit.
 // Known secrets in the code are masked before anything is sent and restored byte for byte in the answer.
-import { Button, CodeBlock, Drawer, EmptyState, ItemList, Panel, ProblemList, Stack, SubSection, TextField, Verdict, VerdictMark, useStrings } from '@kit';
+import { Button, CodeBlock, Drawer, EmptyState, ItemList, ProblemList, Section, Stack, SubSection, TextField, Verdict, VerdictMark, useStrings } from '@kit';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useValidate } from '../data';
 import { changesOf, diff, extract, folderOf, verdictOf, type Verdict as CheckVerdict } from '../logic';
@@ -34,6 +34,9 @@ interface Proposal {
   code: string;
   summary: string;
   warn: 'vanished' | 'duplicated' | null;
+  /** The script the proposal was asked against (the asked text, secrets put back): once the editor holds another text, it is
+   *  not this proposal's script any more, and Use this change is off. */
+  base: string;
 }
 
 export function AiDrawer({ isOpen, onClose, item, comp, current, readFailed = false, failure, canUse = true, onUse }: AiDrawerProps) {
@@ -47,6 +50,8 @@ export function AiDrawer({ isOpen, onClose, item, comp, current, readFailed = fa
   const [note, setNote] = useState<string | null>(null);
   // Which proposal's review is current: a verdict that comes back for an older proposal (or after the drawer closed) is not shown.
   const seq = useRef(0);
+  // The words the drawer put in itself (a fix's prefill): closing over them untouched loses nothing.
+  const prefill = useRef('');
   const failing = item.status === 'failing';
   // Send signs the agent in first when it is signed out and the box is ticked; the ask goes after the proof.
   // The drawer's open lifetime is the sign-in's view: closing it drops a pending ask and the next opening starts ticked.
@@ -59,9 +64,15 @@ export function AiDrawer({ isOpen, onClose, item, comp, current, readFailed = fa
       setProposal(null);
       setVerdict(null);
       setNote(null);
+      setText('');
       return;
     }
-    setText((prev) => prev || (failing && failure?.error ? t('ai.fixPrefill', { error: failure.error }) : ''));
+    const fill = failing && failure?.error ? t('ai.fixPrefill', { error: failure.error }) : '';
+    setText((prev) => {
+      if (prev && prev !== prefill.current) return prev;
+      prefill.current = fill;
+      return fill;
+    });
   }, [isOpen, failing, failure, t]);
 
   const secrets = useMemo(() => (current ? detectLiterals(current) : []), [current]);
@@ -88,7 +99,7 @@ export function AiDrawer({ isOpen, onClose, item, comp, current, readFailed = fa
     const u = unmask(x.code, m.map);
     if (u.unknown.length > 0) return setNote(t('ai.err.unknown'));
     const mine = ++seq.current;
-    setProposal({ code: u.text, summary: x.summary, warn: u.vanished.length ? 'vanished' : u.duplicated.length ? 'duplicated' : null });
+    setProposal({ code: u.text, summary: x.summary, warn: u.vanished.length ? 'vanished' : u.duplicated.length ? 'duplicated' : null, base: unmask(m.text, m.map).text });
     const v = await validate.mutateAsync({ code: u.text, exec: folderOf(item.path) }).catch(() => null);
     if (seq.current === mine) setVerdict(verdictOf(v?.data ?? null));
   };
@@ -126,7 +137,18 @@ export function AiDrawer({ isOpen, onClose, item, comp, current, readFailed = fa
   const changes = useMemo(() => (proposal && current ? changesOf(current, proposal.code) : []), [proposal, current]);
   const d = useMemo(() => (proposal && current ? diff(current, proposal.code) : null), [proposal, current]);
   const stat = d && !('tooBig' in d) ? d : null;
-  const usable = proposal !== null && verdict?.verdict === 'ready' && proposal.warn === null;
+  const usable = proposal !== null && verdict?.verdict === 'ready' && proposal.warn === null && current === proposal.base;
+  // Use this change waits while another ask is on its way (a repeat Send, its sign-in first, or another tab's ask here): the
+  // proposal on screen may be replaced by what comes back.
+  const useOff = !usable || !canUse || ask.busy || ask.locked || signIn.busy;
+  // Why Send cannot go now, in this panel's words (empty when it can): the sign-in box's Try again says it.
+  const blocked = current === null || (readFailed && !current) ? t('retryWhy.loading') : !current ? t('retryWhy.code') : !text.trim() ? t('retryWhy.words') : ask.locked ? t('retryWhy.asking') : '';
+  const sendOff = !current || !text.trim() || ask.locked || signIn.busy || !signIn.canPress;
+  const sendButton = (variant: 'primary' | 'secondary') => (
+    <Button key="send" variant={variant} icon="sparkle" busy={ask.busy || signIn.busy} isDisabled={sendOff} onPress={() => void send()}>
+      {t('ai.send')}
+    </Button>
+  );
 
   return (
     <Drawer resizeKey="scripts-ai-drawer"
@@ -135,39 +157,38 @@ export function AiDrawer({ isOpen, onClose, item, comp, current, readFailed = fa
       title={t(failing ? 'ai.titleFix' : 'ai.title')}
       subtitle={t('ai.sub', { name: item.name })}
       size="lg"
-      dirty={text.trim() !== '' && proposal === null}
-      footer={
-        <>
-          <Button variant="ghost" onPress={onClose}>
-            {t('ai.close')}
-          </Button>
+      dirty={proposal !== null || (text.trim() !== '' && text !== prefill.current)}
+      // One primary per state: Send until there is a proposal, then Use this change (Send stays as the way to ask again).
+      // Close is the kit's Cancel, so it asks first over unsent words, as × and Esc do.
+      cancel={t('ai.close')}
+      primary={
+        proposal ? (
           <Button
+            key="use"
             variant="primary"
             icon="check"
-            isDisabled={!usable || !canUse}
+            isDisabled={useOff}
             onPress={() => {
-              if (proposal && canUse) onUse(proposal.code);
+              if (useOff || !proposal) return;
+              onUse(proposal.code);
               onClose();
             }}
           >
             {t('ai.use')}
           </Button>
-        </>
+        ) : (
+          sendButton('primary')
+        )
       }
+      secondary={ask.busy ? <Button key="stop" variant="ghost" onPress={() => void ask.stop()}>{t('ai.stop')}</Button> : proposal ? sendButton('secondary') : undefined}
     >
       <Stack gap={4}>
         <TextField label={t('ai.ask')} description={secrets.length > 0 ? t('ai.masked', { count: secrets.length }) : t('ai.askBody')} value={text} onChange={setText} multiline rows={4} />
-        <AgentSignIn comp={comp} state={signIn} button={t('ai.send')} myself={false} blocked={current === null || (readFailed && !current) ? t('retryWhy.loading') : !current ? t('retryWhy.code') : !text.trim() ? t('retryWhy.words') : ask.locked ? t('retryWhy.asking') : ''} />
-        <div className={s.actions}>
-          <Button icon="sparkle" busy={ask.busy || signIn.busy} isDisabled={!current || !text.trim() || ask.locked || signIn.busy || !signIn.canPress} onPress={() => void send()}>
-            {t('ai.send')}
-          </Button>
-          {ask.busy ? <Button variant="ghost" onPress={() => void ask.stop()}>{t('ai.stop')}</Button> : null}
-        </div>
+        <AgentSignIn comp={comp} state={signIn} button={t('ai.send')} myself={false} blocked={blocked} />
         <ChangeBanner out={ask.out} what="ask" onDismiss={ask.settle} onCheck={checkAsk} onForce={ask.force} />
         {note ? <p className={s.hint} role="status">{note}{/* one-line live hint */}</p> : null}
         {proposal ? (
-          <Panel title={t('ai.proposal')} description={proposal.summary || undefined} className={s.proposal}>
+          <Section title={t('ai.proposal')} description={proposal.summary || undefined}>
             <Stack gap={3}>
               {/* The checker's word on this proposal, one plate: ready, a fix needed, still checking, or no answer. */}
               <Verdict label={t('review.title')}>
@@ -198,7 +219,7 @@ export function AiDrawer({ isOpen, onClose, item, comp, current, readFailed = fa
                 </div>
               ) : null}
             </Stack>
-          </Panel>
+          </Section>
         ) : !ask.busy && !note ? (
           <EmptyState size="sm" icon="sparkle" title={t('ai.empty')} body={t('ai.emptyBody')} />
         ) : null}

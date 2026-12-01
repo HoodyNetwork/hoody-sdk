@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │ fra-7                                                                                [× Close]
+▌Computers             │ Frankfurt · A slice of a shared host · Payment overdue
+ Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Bots                  │                                                                                              █
+ Board                 │ ┌───────────────────────────────────────────────────────────────────────────────────────────┐█
+ Demo                  │ │ THIS SERVER                                                                               │█
+ Vault                 │ │ This server is not in your list right now, so only what the                               │█
+                       │ │ Servers view already knew is shown.                                                       │█
+On atlas ▾             │ └───────────────────────────────────────────────────────────────────────────────────────────┘█
+ Programs              │                                                                                              █
+ Schedules             │ ── About this server ────────────────────────────────────────────────────────────────────────█
+ Scripts               │ Plan                                                                                   · Paid█
+ Logs                  │ ─────────────────────────────────────────────────────────────────────────────────────────────█
+ Tunnels               │ Place                                                                            DE Frankfurt█
+ Notes                 │ ─────────────────────────────────────────────────────────────────────────────────────────────█
+ AI                    │ Status                                                                        Payment overdue█
+ VMs                   │ ─────────────────────────────────────────────────────────────────────────────────────────────█
+                       │                                                                                              █
+Account                │                                                                                              █
+ Plans & Billing       │ ── Usage ────────────────────────────────────────────────────────────────────────────────────█
+ Referrals             │ CPU and memory are shared with the other computers on fra-7; none is                         █
+ Keys and tokens       │ reserved for this one. Disk space comes from the same server, and a                          █
+ API                   │ computer can have its own disk limit.                                                        █
+ Notifications      26 │ Live usage is not available for this server right now.                                       █
+ Account               │                                                                                              █
+                       │                                                                                              █
+ + Rent servers        │ ── Computers on this server ─────────────────────────────────────────────────────────────────█
+ Guide                 │ borealis ›                                                                                   █
+ Support               │ ember ›                                                                                      █
+                       │                                                                                              █
+                       │                                                                                              █
+                       │ ── Renewal and billing ──────────────────────────────────────────────────────────────────────▀
+                       │ Subscription                                                                ● Payment overdue
+                       │ ─────────────────────────────────────────────────────────────────────────────────────────────
+                       │ Unpaid since                                                                     Oct 20, 2026
+                       │ ─────────────────────────────────────────────────────────────────────────────────────────────
+                       │ ──────────────────────────────────────────────────────────────────────────────────────────────
+                       │ Unpaid since Oct 20, 2026                                                             Pay now
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

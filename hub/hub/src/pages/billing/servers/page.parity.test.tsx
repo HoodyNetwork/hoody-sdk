@@ -67,16 +67,16 @@ describe('the Featured order', () => {
   it('is the list order until a column header sorts it', async () => {
     await renderPage(page, { path: '/billing?view=servers' });
     const table = await screen.findByRole('table', { name: strings['tab.listings'] });
-    await within(table).findByRole('row', { name: /Frankfurt L/ });
+    await within(table).findByRole('row', { name: /AMD Ryzen 9 5950X/ });
     const names = () => within(table).getAllByRole('row').slice(1).map((r) => r.textContent ?? '');
-    expect(names()[0]).toMatch(/^Frankfurt L/);
-    expect(names().at(-1)).toMatch(/^Ashburn S/);
-    expect(names().findIndex((n) => n.includes(strings['kind.offer']))).toBeGreaterThan(names().findIndex((n) => n.startsWith('Frankfurt S')));
+    expect(names()[0]).toMatch(/^AMD Ryzen 9 5950X/); // l01
+    expect(names().at(-1)).toMatch(/^Intel Xeon E-2124/); // u01, not for sale
+    expect(names().findIndex((n) => n.includes(strings['kind.offer']))).toBeGreaterThan(names().findIndex((n) => n.startsWith('AMD Ryzen 7 5700X')));
     const header = within(table).getByRole('columnheader', { name: new RegExp(strings['col.from']) });
     await userEvent.click(within(header).getByRole('button'));
     // Cheapest or dearest first, as the header says (the kit picks the first direction).
     await waitFor(() => expect(header.getAttribute('aria-sort')).toMatch(/ascending|descending/));
-    expect(names()[0]).toMatch(header.getAttribute('aria-sort') === 'ascending' ? /^Singapore S/ : /^Ashburn XL/);
+    expect(names()[0]).toMatch(header.getAttribute('aria-sort') === 'ascending' ? /^Intel Core i5-13500/ : /^AMD EPYC 9354P/);
   });
 });
 

@@ -406,3 +406,18 @@ test('@send a lost close shows the pending banner', async ({ page }) => {
   await (await pressClose(page)).click();
   await expect(page.getByText(strings['close.unknown'])).toBeVisible();
 });
+
+test('@reveal a message brought into view lands below the sticky ticket header', async ({ page }) => {
+  // The thread brings a message into view at its start (the newest on open, a possible match): its author line must not
+  // sit under the ticket's header, which stays pinned at the top of the pane.
+  await gotoHub(page, '/support?sel=' + '0000000000000000' + (0x6720a1b2 + 7).toString(16));
+  await expect(page.getByText('Message number 60 of the long thread.')).toBeVisible();
+  const target = page.locator('li', { hasText: 'Message number 20 of the long thread.' });
+  await target.evaluate((el) => el.scrollIntoView({ block: 'start' }));
+  await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+  const head = await page.getByRole('region', { name: kit['listDetail.detail'] }).locator('header:has([data-hub-title])').boundingBox();
+  const item = await target.boundingBox();
+  expect(head).not.toBeNull();
+  expect(item).not.toBeNull();
+  expect(item!.y).toBeGreaterThanOrEqual(head!.y + head!.height - 1);
+});

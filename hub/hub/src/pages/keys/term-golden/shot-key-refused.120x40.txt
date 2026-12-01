@@ -1,40 +1,40 @@
- ▐━┓ HOODY HUB                          ┃ New key                                                                 Esc ×
- Home                  │  Keys and token┃ Made in Personal
- Computers             │  A key lets you┃ ─────────────────────────────────────────────────────────────────────────────
- Files                 │  date.         ┃
- Bots                  │  ▸ API keys 5 k┃ Basics
- Board                 │  ──────────────┃ Name
- Demo                  │  i Keys that wo┃ ┃ ci
- Vault                 │                ┃ ✗ You already have a key with this name. Pick another name.
-                       │  / Search      ┃
-On atlas ▾             │  3 keys · 1 exp┃
- Programs              │                ┃ Realms
- Schedules             │    Name ↑      ┃
- Scripts               │  › ci-deploy   ┃ Works in                        Only Personal
- Logs                  │    hoody-agent ┃ It cannot see or change
- Tunnels               │    sdk-readonly┃ anything in other realms.
- Notes                 │                ┃ ▸ Which realms can a key work in?
- AI                    │                ┃
- VMs                   │                ┃
-                       │                ┃ Limits
-Account                │                ┃ Ends
- Plans & Billing       │                ┃ ‹ Never ›  90 days    1 year    On a date
- Referrals             │                ┃ Allowed IPv4 addresses
-▌Keys and tokens       │                ┃ │ 203.0.113.7, 198.51.100.0/24
- API                   │                ┃ Comma separated. Empty works anywhere.
- Notifications      26 │                ┃ [Add my IP]
- Account               │                ┃ [ ] This key can make other keys
-                       │                ┃     Its keys never get more than it has.
- + Rent servers        │                ┃
- Guide                 │                ┃
- Support               │                ┃ Access
-                       │  Questions     ┃ ┌────────────────────────────────────┐ ┌────────────────────────────────────┐
-                       │  ▸ Can I see a ┃ │ (•) Full                           │ │ ( ) Choose rights                  │
-                       │  ▸ What is an A┃ │     Everything you can do in the   │ │     Only what you tick.            │
-                       │  ▸ Which realms┃ │     realms this key works in,      │ │                                    │
-                       │  ▸ What can a k┃ │     billing and payments included. │ │                                    │
-                       │  ▸ When does a ┃ └────────────────────────────────────┘ └────────────────────────────────────┘
-                       │  ▸ How does the┃ ▸ What can a key do?
-                       │  ▸ What does sh┃
-                       │  ▸ What do I se┃ ─────────────────────────────────────────────────────────────────────────────
- Tab move · Enter open · Ctrl+K commands┃                                                          [Cancel]   Make key
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │ New key                                                                              [× Close]
+ Computers             │ Made in Personal
+ Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Bots                  │                                                                                              █
+ Board                 │                                                                                              █
+ Demo                  │ Basics                                                                                       █
+ Vault                 │ Name                                                                                         █
+                       │ ┃ ci                                                                                         █
+On atlas ▾             │ ✗ You already have a key with this name. Pick another name.                                  █
+ Programs              │                                                                                              █
+ Schedules             │                                                                                              █
+ Scripts               │ Realms                                                                                       █
+ Logs                  │                                                                                              █
+ Tunnels               │ Works in                        Only Personal                                                █
+ Notes                 │ It cannot see or change                                                                      █
+ AI                    │ anything in other realms.                                                                    █
+ VMs                   │ ▸ Which realms can a key work in?                                                            █
+                       │                                                                                              █
+Account                │                                                                                              █
+ Plans & Billing       │ Limits                                                                                       █
+ Referrals             │ Ends                                                                                         █
+▌Keys and tokens       │ (•) Never  ( ) 90 days  ( ) 1 year  ( ) On a date                                            █
+ API                   │ Allowed IPv4 addresses                                                                       █
+ Notifications      26 │ │ 203.0.113.7, 198.51.100.0/24                                                               █
+ Account               │ Comma separated. Empty works anywhere.                                                       █
+                       │ [Add my IP]                                                                                  █
+ + Rent servers        │ [ ] This key can make other keys                                                             █
+ Guide                 │     Its keys never get more than it has.
+ Support               │
+                       │
+                       │ Access
+                       │ ┌──────────────────────────────────────────┐ ┌──────────────────────────────────────────┐
+                       │ │ (•) Full                                 │ │ ( ) Choose rights                        │
+                       │ │     Everything you can do in the realms  │ │     Only what you tick.                  │
+                       │ │     this key works in, billing and       │ │                                          │
+                       │ │     payments included.                   │ │                                          │
+                       │ ──────────────────────────────────────────────────────────────────────────────────────────────
+                       │                                                                           [Cancel]   Make key
+ Typing · Esc leaves the field · Ctrl+K commands

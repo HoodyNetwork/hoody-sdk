@@ -1,27 +1,27 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Programs                                             ▸ Use with your agent   + Launch an app
+ Home                  │  Programs                                             [Use with your agent]   + Launch an app
  Computers             │  Open ports and aliases on atlas
- Files                 │    Running programs    Apps  ▸ Ports & aliases
- Bots                  │  ─────────────────────────────────────────────────────────────────────────────────────────────
+ Files                 │   Running programs   Apps   Ports & aliases
+ Bots                  │  ──────────────────────────━━━━━━━━━━━━━━━━━──────────────────────────────────────────────────
  Board                 │
- Demo                  │  ┌──────────────────────────────────────────────────────────────────────────────────────────┐█
- Vault                 │  │ Open ports                                                                               │█
-                       │  │ Every port a program listens on. Web ports get an address you can open or share.         │█
-On atlas ▾             │  │Nothing is listening                                                                      │█
-▌Programs              │  │Start a program that opens a port, and it shows                                           │█
- Schedules             │  │up here.                                                                                  │█
- Scripts               │  │ 1 port Hoody uses itself is not shown.                                                   │█
- Logs                  │  └──────────────────────────────────────────────────────────────────────────────────────────┘█
- Tunnels               │  ┌──────────────────────────────────────────────────────────────────────────────────────────┐█
- Notes                 │  │ Aliases and domains                                                       [Create alias] │█
- AI                    │  │ Short addresses that point to a web port or a program. Each one can also open at a       │█
- VMs                   │  │ domain you own.                                                                          │█
-                       │  │No aliases yet                                                                            │█
-Account                │  │Create one for any web port, for example port                                             │█
- Plans & Billing       │  │3000 as my-shop. Nothing needs to be running on                                           │█
- Referrals             │  │it yet.                                                                                   │█
- Keys and tokens       │  │  ▸ How do I use my own domain?                                                           │█
- API                   │  └──────────────────────────────────────────────────────────────────────────────────────────┘█
+ Demo                  │  ── Open ports ──────────────────────────────────────────────────────────────────────────────█
+ Vault                 │  Every port a program listens on. Web ports get an address you can open                      █
+                       │  or share.                                                                                   █
+On atlas ▾             │  · Nothing is listening                                                                      █
+▌Programs              │    Start a program that opens a port, and it shows                                           █
+ Schedules             │    up here.                                                                                  █
+ Scripts               │  1 port Hoody uses itself is not shown.                                                      █
+ Logs                  │                                                                                              █
+ Tunnels               │  ── Aliases and domains ──────────────────────────────────────────────────── [Create alias] ─█
+ Notes                 │  Short addresses that point to a web port or a program. Each one can also                    █
+ AI                    │  open at a domain you own.                                                                   █
+ VMs                   │  · No aliases yet                                                                            █
+                       │    Create one for any web port, for example port                                             █
+Account                │    3000 as my-shop. Nothing needs to be running on                                           █
+ Plans & Billing       │    it yet.                                                                                   █
+ Referrals             │    ▸ How do I use my own domain?                                                             █
+ Keys and tokens       │                                                                                              █
+ API                   │                                                                                              █
  Notifications      26 │                                                                                              █
  Account               │  Questions                                                                                   █
                        │  ▸ What is a program, and what are Running programs and Apps?                                █

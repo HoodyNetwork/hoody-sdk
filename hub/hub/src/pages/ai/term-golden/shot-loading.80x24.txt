@@ -2,23 +2,23 @@
   Chats   Agents   Automations   Knowledge  ▌Settings
  ▌Models & keys   Connections & MCP   Rules & hooks
  Models & keys                                            + Connect an account
- ▌Default model  Accounts  Claude Code  Hoody AI allowance  Spending   2 ›
- ──────────────────────────────────────────────────────────────────────────────
- ┌───────────────────────────────────────────────────────────────────────────┐█
- │ Default model                                                             │█
- │ The model your AI helper and your Bots use unless told otherwise.         │█
- │ Loading…                                                                  │
- │ ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                             │
- │ ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                       │
- └───────────────────────────────────────────────────────────────────────────┘
- ┌───────────────────────────────────────────────────────────────────────────┐
- │ Accounts                                                                  │
- │ The AI providers this computer can use, and how each one connects.        │
- │ / Search                                                        ↻ Refresh │
- │ ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░                          │
- │ ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░                          │
- │ ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░                          │
- │ ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░                          │
- └───────────────────────────────────────────────────────────────────────────┘
- ┌───────────────────────────────────────────────────────────────────────────┐
+  Default model   Accounts   Claude Code   Hoody AI allowance   Spending    2 ›
+ ━━━━━━━━━━━━━━━───────────────────────────────────────────────────────────────
+ ── Default model ────────────────────────────────────────────────────────────█
+ The model your AI helper and your Bots use unless told otherwise.            █
+ ◷ Loading…                                                                   █
+ ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                             █
+ ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
+ ── Accounts ─────────────────────────────────────────────────────────────────
+ The AI providers this computer can use, and how each one connects.
+ / Search                                                          [↻ Refresh]
+ ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
+ ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
+ ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
+ ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
+ ── Claude Code ──────────────────────────────────────────────────────────────
+ Use your own Claude plan through Claude Code on this computer.
+ · Choose a realm
+   This computer is in more than one realm. A realm
+   is a separate space with its own computers, keys
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

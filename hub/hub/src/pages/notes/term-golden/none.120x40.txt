@@ -1,15 +1,15 @@
  ▐━┓ HOODY HUB                                          ◆ Personal ▾  No computers yet ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Notes                                                                   ▸ Use with your agent
- Computers             │  The notes on your computers. Everyone who opens Notes on a computer shares the same notes.
- Files                 │
- Bots                  │               ┌─────────────────────────────────────────────────────────────────┐
- Board                 │               │ Notes live on your computers                                    │
- Demo                  │               │                                                                 │
- Vault                 │               │ Notes are saved on a computer. Get a computer to start writing  │
-                       │               │ notes.                                                          │
-On this computer       │               │                                                                 │
- Programs              │               │  Get a computer                                                 │
- Schedules             │               └─────────────────────────────────────────────────────────────────┘
+ Home                  │  Notes                                                                   [Use with your agent]
+ Computers             │  The notes on your computers. Everyone who opens Notes on a computer
+ Files                 │  shares the same notes.
+ Bots                  │
+ Board                 │
+ Demo                  │  · Notes live on your computers
+ Vault                 │    Notes are saved on a computer. Get a computer to start writing notes.
+                       │
+On this computer       │     Get a computer
+ Programs              │
+ Schedules             │
  Scripts               │
  Logs                  │
  Tunnels               │

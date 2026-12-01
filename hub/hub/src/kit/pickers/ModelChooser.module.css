@@ -34,12 +34,18 @@
   position: sticky;
   inset-block-start: 0;
   z-index: var(--z-raised);
+  display: flex;
+  gap: var(--sp-2);
+  align-items: center;
   padding-block: var(--sp-1);
   background: var(--hx-card);
 }
 
-/* The field takes the chooser's width (the kit caps a page search; here the field is the view's own). */
+/* The field takes the chooser's width (the kit caps a page search; here the field is the view's own), less the
+   Filters button beside it. */
 .searchRow > .searchField {
+  flex: 1 1 auto;
+  min-width: 0;
   max-width: none;
 }
 

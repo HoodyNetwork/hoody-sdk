@@ -1,24 +1,24 @@
-┃ New VM inside atlas                                                     Esc ×
-┃ ─────────────────────────────────────────────────────────────────────────────
-┃ │ │ Sets the starting sizes and     ( ) Windows 11                       │ │
-┃ │ │ what the system needs to        ( ) Windows Server                   │ │
-┃ │ │ start.                          ( ) Other                            │ │
-┃ │ │                                                                      │ │
-┃ │ └──────────────────────────────────────────────────────────────────────┘ │
-┃ └──────────────────────────────────────────────────────────────────────────┘
-┃                                                                             █
-┃ ┌──────────────────────────────────────────────────────────────────────────┐█
-┃ │ What goes on the disk                                                    │█
-┃ │ ┌──────────────────────────────────────────────────────────────────────┐ │█
-┃ │ │                                                                      │ │█
-┃ │ │ Start from                      ( ) Install from an image            │ │
-┃ │ │                                 ( ) A template                       │ │
-┃ │ │                                 (•) An empty disk                    │ │
-┃ │ │                                 ( ) A copy of another VM             │ │
-┃ │ │                                 ( ) A disk file on this computer     │ │
-┃ │ │                                                                      │ │
-┃ │ └──────────────────────────────────────────────────────────────────────┘ │
-┃ └──────────────────────────────────────────────────────────────────────────┘
-┃ ─────────────────────────────────────────────────────────────────────────────
-┃ ✗ Didn't go through
-┃ A VM with this name exists already. Pick another name.   [Cancel]  Create VM
+ New VM inside atlas                                                  [× Close]
+ ──────────────────────────────────────────────────────────────────────────────
+ Name                            ┃ new-1
+ Lower-case letters, digits and
+ hyphens. It cannot be changed   ✗ A VM inside this computer has this name
+ later.                            already.                                   ▄
+                                                                              █
+ System                          (•) Linux                                    █
+ Sets the starting sizes and     ( ) Windows 11                               █
+ what the system needs to        ( ) Windows Server                           █
+ start.                          ( ) Other                                    █
+                                                                              ▀
+
+ ─────────────────────────────────────────────────────────────────────────────
+ ── What goes on the disk ────────────────────────────────────────────────────
+
+ Start from                      ( ) Install from an image
+                                 ( ) A template
+                                 (•) An empty disk
+                                 ( ) A copy of another VM
+                                 ( ) A disk file on this computer
+ ──────────────────────────────────────────────────────────────────────────────
+ ✗ Didn't go through
+ A VM with this name exists already. Pick another name.    [Cancel]  Create VM

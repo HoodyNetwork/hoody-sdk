@@ -180,9 +180,9 @@ export default defineFixtures({
     'press-pending': [reply(routes.overview, answers.ok(many)), ...presses(answers.pending5xx()), reply(routes.restartReceipt, receiptUnknown), ...sandboxRules, aliasRule],
     // Presses stay unknown, so the held op (and the port it was sent for) can be read.
     paged: list(paged),
-    'system-range': [reply(routes.overview, answers.ok(withSysRange)), ...presses(answers.pending5xx()), reply(routes.restartReceipt, receiptUnknown)],
+    'system-range': [reply(routes.overview, answers.ok(withSysRange)), ...presses(answers.pending5xx()), reply(routes.restartReceipt, receiptUnknown), ...sandboxRules, aliasRule],
     // A restart that may have gone through, whose receipt then proves it applied.
-    'receipt-done': [reply(routes.overview, answers.ok(many)), ...presses(answers.pending5xx()), reply(routes.restartReceipt, receiptDone)],
+    'receipt-done': [reply(routes.overview, answers.ok(many)), ...presses(answers.pending5xx()), reply(routes.restartReceipt, receiptDone), ...sandboxRules, aliasRule],
     // A stop of web that may have gone through; every read of the list after it shows web stopped.
     'press-proved': [
       reply(routes.overview, (req) => {
@@ -195,9 +195,11 @@ export default defineFixtures({
       }),
       ...presses(answers.pending5xx()),
       reply(routes.restartReceipt, receiptUnknown),
+      ...sandboxRules,
+      aliasRule,
     ],
     // A restart that may have gone through, whose receipt then says it stopped and did not start again.
-    'receipt-failed': [reply(routes.overview, answers.ok(many)), ...presses(answers.pending5xx()), reply(routes.restartReceipt, receiptFailed)],
+    'receipt-failed': [reply(routes.overview, answers.ok(many)), ...presses(answers.pending5xx()), reply(routes.restartReceipt, receiptFailed), ...sandboxRules, aliasRule],
     'press-failed': [reply(routes.overview, answers.ok(many)), ...presses(answers.refused(409, 'START_FAILED')), reply(routes.restartReceipt, receiptDone), ...sandboxRules, aliasRule],
     'press-slow': [reply(routes.overview, answers.ok(many)), ...presses(answers.ok({ ok: true }, 4000)), reply(routes.restartReceipt, receiptDone), ...sandboxRules, aliasRule],
     // New program's send has no answer (502): the drawer holds it, and Check again reads the list (never there).

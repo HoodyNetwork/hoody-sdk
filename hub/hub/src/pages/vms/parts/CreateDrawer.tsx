@@ -6,15 +6,18 @@
 // A create whose answer was lost, or that the computer answered with a server error, may have gone through: the form
 // gives way to a band naming what was sent, with Check again (reads the VM list, never sends) and Stop tracking. The
 // list is read every few seconds for the first minute; a read that shows the VM opens it, one that proves it was not
-// made brings the form back as typed. In a Hub shown inside another page nothing is sent, and the form says so.
+// made brings the form back as typed. While it is held the footer offers Close only: nothing can be sent or discarded.
+// A refusal about the name (taken, not valid) marks the Name field and moves the focus there, until the name changes.
+// In a Hub shown inside another page nothing is sent, and the form says so.
 import { refusal } from '@core';
-import { Band, Disclosure, Drawer, Facts, Form, FormFooter, formatBytes, HeldBand, NumberField, RadioGroup, Select, SettingGroup, SettingRow, SettingSwitch, Stack, TextField, Verdict, Widget, useStrings, type Fact, type OutcomeLike } from '@kit';
+import { Band, Disclosure, Drawer, DrawerCancel, Facts, Form, FormFooter, formatBytes, HeldBand, NumberField, RadioGroup, Select, SettingGroup, SettingRow, SettingSwitch, Stack, TextField, Verdict, Widget, useStrings, type Fact, type OutcomeLike } from '@kit';
 import { useEffect, useRef, useState } from 'react';
 import { freshVmList, useCreateGate, useCreateVm, useImages, useTemplates } from '../create';
 import { BOUNDS, check, copySources, createVerdict, DEFAULT_FORM, gates, memoryRoomMib, resolve, sentOf, sizeOf, SOURCES, SYSTEMS, type CreateForm, type CreateSent, type Field, type FieldError } from '../create-logic';
 import type { Host, VmListRead } from '../data';
 import { POLL_FAST_MS, vmCode, type VmCode } from '../logic';
 import strings from '../strings.en.json';
+import { SUMMARY_LINE } from './shape';
 
 const MIB = 1024 * 1024;
 const GIB = 1024 * MIB;
@@ -22,6 +25,8 @@ const GIB = 1024 * MIB;
 const CODES = ['AlreadyExists', 'SpecInvalid', 'NameInvalid', 'OperationInProgress', 'SourceBusy', 'NotFound', 'DisplayRangeExhausted', 'DisplayInUse', 'DisplayUnavailable', 'Orphaned'] as const;
 type OwnCode = (typeof CODES)[number];
 const ownCode = (c: VmCode | null): OwnCode | null => CODES.find((k) => k === c) ?? null;
+/** The refusals about the name itself, and the Name field's words for each. */
+const NAME_REFUSALS: Partial<Record<OwnCode, 'create.error.nameTaken' | 'create.refused.NameInvalid'>> = { AlreadyExists: 'create.error.nameTaken', NameInvalid: 'create.refused.NameInvalid' };
 /** How long after a send the form reads the VM list by itself (reads only); after it, the person's Check again does. */
 const AUTO_CHECK_MS = 60_000;
 /** The first field the plate names as missing, in the form's order. */
@@ -63,6 +68,8 @@ export function CreateDrawer({ isOpen, host, list, onClose, onMade }: {
   // The press's own read of the VM list (right before a send): under way, or why it sent nothing.
   const [preflight, setPreflight] = useState<{ readonly why: 'reading' | 'listUnread' | 'noId' | 'copyReplaced'; readonly name: string } | null>(null);
   const reading = preflight?.why === 'reading';
+  // The name the last create was sent with: a refusal about the name marks the field while it still says that name.
+  const [sentName, setSentName] = useState<string | null>(null);
   useEffect(() => {
     if (made === null) return;
     // After this render's effects: the drawer's own leave guard has let go of the typed values by then. A VM made on a
@@ -83,6 +90,7 @@ export function CreateDrawer({ isOpen, host, list, onClose, onMade }: {
     setNotMade(null);
     setSettling(null);
     setPreflight(null);
+    setSentName(null);
     create.reset();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen]);
@@ -201,6 +209,7 @@ export function CreateDrawer({ isOpen, host, list, onClose, onMade }: {
     const same = got.data.filter((x) => x.name === name);
     if (same.some((x) => x.vmId === null)) { setPreflight({ why: 'noId', name }); return; }
     setPreflight(null);
+    setSentName(name);
     const x = await create.run({ target, name, body: r.body, before: same.map((y) => y.vmId as string), at: Date.now() });
     // Made on the computer of the press: its screen opens only while the form is open on that computer.
     if (x.outcome === 'done' && openRef.current && computerRef.current === target.container.id) setMade({ name, computer: target.container.id });
@@ -208,6 +217,8 @@ export function CreateDrawer({ isOpen, host, list, onClose, onMade }: {
 
   const failedCode = create.outcome?.kind === 'failed' ? ownCode(vmCode({ code: create.outcome.code })) : null;
   const ownWords = failedCode !== null;
+  // A refusal about the name, while the field still holds the name it was about: the field's own error.
+  const nameKey = failedCode !== null && !held && sentName !== null && sentName === form.name ? NAME_REFUSALS[failedCode] : undefined;
   const outcome: OutcomeLike | undefined = create.outcome && !held && create.outcome.kind !== 'done'
     ? { kind: create.outcome.kind, ...(failedCode !== null ? { message: t(`create.refused.${failedCode}`) } : {}) }
     : undefined;
@@ -298,7 +309,9 @@ export function CreateDrawer({ isOpen, host, list, onClose, onMade }: {
       size="lg"
       dirty={touched && heldName === null && made === null}
       footer={
-        <FormFooter
+        // Held: the band above is the whole body, so the footer is Close only (no Unsaved changes, no Create VM that
+        // cannot be pressed, nothing to discard: what was typed comes back if a read proves it was not made).
+        held ? <DrawerCancel label={t('power.close')} /> : <FormFooter
           dirty={touched && made === null}
           requireDirty={false}
           submitDisabled={!!create.held || gate.framed}
@@ -332,13 +345,13 @@ export function CreateDrawer({ isOpen, host, list, onClose, onMade }: {
         <Form layout="bare" busy={create.busy || reading} onSubmit={() => void submit()}>
           <Stack gap={4}>
             {top ? <Band tone={top.tone} size="table" /* noDetails: the form's own state (shown inside another page, still checking, the press's own list read sent nothing, or a fresh read showed the VM was not made); a failed list read has no details worth showing */>{top.text}</Band> : null}
-            <Verdict label={t('create.sum.label')} facts={facts.length > 0 ? <Facts label={t('create.sum.label')} items={facts} columns={2} /> : undefined} next={missing !== undefined && errors[missing] ? t(`create.next.${errors[missing]}`) : undefined}>
+            <Verdict label={t('create.sum.label')} facts={facts.length === 0 ? undefined : <Facts label={t('create.sum.label')} items={SUMMARY_LINE ? factsLine(facts) : facts} columns={2} />} next={missing !== undefined && errors[missing] ? t(`create.next.${errors[missing]}`) : undefined}>
               {t('create.sum', { system: t(`create.system.${form.system}`), name: computer })}
             </Verdict>
 
             <Widget size="l" fit><SettingGroup variant="field" title={t('create.g.vm')}>
               <SettingRow label={t('create.name')} help={t('create.name.help')}>
-                {(ids) => <TextField aria-label={t('create.name')} aria-describedby={ids.helpId} mono value={form.name} onChange={(v) => patch({ name: v })} errorMessage={err('name')} spellCheck="false" autoComplete="off" />}
+                {(ids) => <TextField aria-label={t('create.name')} aria-describedby={ids.helpId} mono value={form.name} onChange={(v) => patch({ name: v })} placeholder={t('create.name.placeholder')} errorMessage={err('name') ?? (nameKey ? t(nameKey) : undefined)} focusOnError={nameKey !== undefined} spellCheck="false" autoComplete="off" />}
               </SettingRow>
               <SettingRow label={t('create.system')} help={t('create.system.help')} align="start">
                 <RadioGroup
@@ -409,3 +422,7 @@ export function CreateDrawer({ isOpen, host, list, onClose, onMade }: {
     </Drawer>
   );
 }
+
+/** The summary's facts as one run of words ("Memory 2 GB · CPUs 2 · …"), where a grid would take the screen: one wide
+ *  fact under the plate's own label, so it needs no label of its own. */
+const factsLine = (facts: readonly Fact[]): Fact[] => [{ label: '', value: facts.map((f) => `${f.label} ${String(f.value ?? '')}`).join(' · '), wide: true }];

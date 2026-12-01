@@ -33,11 +33,13 @@ import {
   useAttemptsVersion,
   useChangesVersion,
   realmSetOf,
+  hostEnv,
+  useCore,
 } from '@core';
 import { countryFlag, useShellData } from '@kit';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { links as scripts } from '../scripts/links';
-import { beingMade, homeState, keyCountOf, redeemProves, unresolvedLines, retryProves, type Facts, type HeldLine, type UnresolvedInput } from './logic';
+import { POLL_MS, POLLS, beingMade, homeState, keyCountOf, redeemProves, unresolvedLines, retryProves, type Facts, type HeldLine, type UnresolvedInput } from './logic';
 import { useWidgetPrefs } from './parts/useWidgetPrefs';
 
 // review / reviewDenied: the free server is given after a review (pending / declined). held / heldClaim: it is on hold
@@ -84,6 +86,12 @@ export interface Overview {
   accountEmpty?: boolean;
   /** Present only while the account has no computer: what is blocking the first one ('provisioning' while unread). */
   setup?: SetupKind;
+  /** The free server is the account's and its computer has not reached the list yet: `setup` is 'provisioning', and
+   *  the page checks for it for about an hour, then offers Check again (it never turns into 'stalled': nothing here
+   *  needs a new setup). */
+  setupComing?: boolean;
+  /** setupComing only: when the claim was seen (ms since the epoch); the checks and "Checking for N min" count from it. */
+  setupComingSince?: number;
   /** The setup state as the server answered it; absent while unread or failed (never the 'provisioning' fallback). */
   setupRead?: SetupKind;
   /** 'reinstalled' only: core's read of the server list (core reinstalledOffers says what it offers). */
@@ -146,10 +154,9 @@ function firstName(name: string | undefined): string | undefined {
   return word === word.toLowerCase() ? word.charAt(0).toUpperCase() + word.slice(1) : word;
 }
 
-// The countries a server's flag is shown for (the flag itself is kit countryFlag: the emoji on the web, the code in a
-// terminal, where the emoji is two cells wide and font-dependent).
-const FLAGGED: ReadonlySet<string> = new Set(['SG', 'DE', 'US', 'FR', 'GB', 'NL', 'FI', 'JP', 'CA', 'AU']);
-const flagOf = (country: string): string | undefined => (FLAGGED.has(country) ? countryFlag(country) : undefined);
+// A server's flag, for every country: kit countryFlag (the emoji on the web, which the Hub's flag face draws on every
+// system; the code in a terminal, where the emoji is two cells wide and font-dependent). No code, no flag.
+const flagOf = (country: string): string | undefined => countryFlag(country) || undefined;
 
 interface Row extends HomeComputer {
   projectId: string;
@@ -221,11 +228,44 @@ export function inRealm<T extends { id: string; status: unknown; projectId: stri
   });
 }
 
+/** Once a terminal saw the free server become the account's, the page checks for the computer every `ms`, `max`
+ *  times, then every `slowMs`, until `untilMs` after the claim was seen; then it stops and offers Check again (tests
+ *  shorten them). */
+export const ownedPoll = { ms: POLL_MS, max: POLLS, slowMs: 60_000, untilMs: 3_600_000 };
+// The setup states that end away from the page (core SETUP_AWAY: on the list, the free-server check and its review,
+// a passed check).
+const AWAY: readonly string[] = ['waiting', 'checkRequired', 'checkPhone', 'checkPassed', 'checkReview', 'checkWaiting'];
+
+/**
+ * A terminal hears no return to the page, so core reads the away-ending setup states again by itself (setup.ts, Home's
+ * awayPoll). When such a read then says the free server is the account's (setup answers 'empty' with `claimed`: claim
+ * reason already_claimed), the computer is on its way but the list read before it still says none. From then until it
+ * arrives the page shows the computer being prepared and checks for it (view.tsx Setup), never "you have no computers,
+ * get one". Only on evidence: this mount saw an away state for the shown account, then a claimed answer (reason none
+ * is no claim). It ends when the computer exists anywhere in the account (a row in this view, or the account-wide read
+ * of a named realm), or on any later state that is neither away nor claimed; it is then forgotten, so a list that is
+ * empty again later never starts it over. A realm switch alone does not end it: the claim is the account's. Never on a
+ * web page (a return to it reads again). `since`: when the claim was seen (the checks' clock).
+ */
+function useComingComputer(o: { account: boolean; empty: boolean; rows: number; state: { kind: string; claimed?: boolean; accountComputers?: boolean | null } | undefined; shownAccount: string }): { coming: boolean; since: number | undefined } {
+  const seen = useRef<{ account: string; since?: number } | null>(null);
+  const st = o.state;
+  if (seen.current && seen.current.account !== o.shownAccount) seen.current = null;
+  const arrived = o.rows > 0 || (st?.kind === 'empty' && st.accountComputers === true);
+  if (arrived) seen.current = null;
+  else if (st && AWAY.includes(st.kind)) seen.current = { account: o.shownAccount };
+  else if (st && !(st.kind === 'empty' && st.claimed === true)) seen.current = null;
+  const coming = hostEnv().browserPage !== true && o.account && o.empty && seen.current !== null && st?.kind === 'empty' && st.claimed === true;
+  if (coming && seen.current && seen.current.since === undefined) seen.current.since = Date.now();
+  return { coming, since: coming ? seen.current?.since : undefined };
+}
+
 /** setupAsked: the page was opened for the free-server panel (links.setup, ?setup=1): a held account's panel shows
  *  whatever realm is shown. */
 export function useOverview(o: { setupAsked?: boolean } = {}): OverviewResult {
   const realms = useRealms();
   const shell = useShellData();
+  const core = useCore();
   const current = useCurrentComputer();
   const account = useCan('account');
   const { prefs, status: prefsStatus } = useWidgetPrefs();
@@ -238,8 +278,18 @@ export function useOverview(o: { setupAsked?: boolean } = {}): OverviewResult {
   // Empty only when the answer is the whole list: a realm whose computers sit beyond page 1 is not empty.
   const empty = !!rows && rows.length === 0 && whole;
   const keys = keysQ.use(undefined, { enabled: account && !!rows });
-  const setup = useSetupState({ enabled: account && empty });
+  // Home follows a setup through: it alone reads the away-ending states again by itself (core setup.ts).
+  const setup = useSetupState({ enabled: account && empty, awayPoll: true });
   const setupAsked = o.setupAsked === true;
+  const { coming, since: comingSince } = useComingComputer({ account, empty, rows: rows?.length ?? 0, state: setup.data, shownAccount: core.account ?? '' });
+  // Check again on a setup state never read: while it reads, the query has no answer and no error, so the last error
+  // stands until the new answer comes (the notice and its focused Check again stay; a skeleton never replaces them).
+  const lastSetupError = useRef<{ account: string; error: unknown } | null>(null);
+  const shownAccountKey = core.account ?? '';
+  if (setup.data !== undefined || (lastSetupError.current && lastSetupError.current.account !== shownAccountKey)) lastSetupError.current = null;
+  if (setup.isError && setup.data === undefined) lastSetupError.current = { account: shownAccountKey, error: setup.error };
+  else if (!setup.isFetching) lastSetupError.current = null;
+  const setupError = setup.data === undefined ? lastSetupError.current?.error ?? null : null;
 
   const data = useMemo<Overview | undefined>(() => {
     if (!rows) return undefined;
@@ -258,7 +308,10 @@ export function useOverview(o: { setupAsked?: boolean } = {}): OverviewResult {
     // The one computer is the shown one only when the list is whole (another may sit on a later page).
     const pickedId = rows.find((c) => c.id === current?.container.id)?.id ?? (rows.length === 1 && whole ? rows[0]?.id : undefined);
     // No setup state read yet (or none readable) is no state: never "being prepared" (unread waits on the skeleton, failed is the read error).
-    const sk: SetupKind | undefined = !accountEmpty || !state || state.kind === 'empty' ? undefined
+    // The free server became the account's a moment ago (seen here): its computer is being prepared, whatever the
+    // list read before it says.
+    const sk: SetupKind | undefined = !accountEmpty || !state ? undefined
+      : state.kind === 'empty' ? (coming ? 'provisioning' : undefined)
       : state.kind === 'invite' && state.signupCodeFailed ? 'inviteFailed'
       : state.kind === 'review' && state.denied ? 'reviewDenied'
       : state.kind === 'held' && state.claim ? 'heldClaim'
@@ -271,7 +324,8 @@ export function useOverview(o: { setupAsked?: boolean } = {}): OverviewResult {
       realm: { id: realms.selected, name, all },
       computers: rows.map(({ id, name: n, running, state: st, displayState, handle, flag, country, city, server }) => ({ id, name: n, running, state: st, displayState, handle, flag, country, city, server })),
       pickedId,
-      accountEmpty: accountEmpty && state?.kind !== 'empty', // 'empty' is the empty realm view; facts.computer keeps the proven absence
+      accountEmpty: accountEmpty && (state?.kind !== 'empty' || coming), // 'empty' is the empty realm view; facts.computer keeps the proven absence
+      ...(sk === 'provisioning' && state?.kind === 'empty' ? { setupComing: true, setupComingSince: comingSince } : {}),
       setup: sk,
       setupRead: accountEmpty && state ? sk : undefined,
       ...(sk === 'reinstalled' ? { setupRoom: state?.room ?? null } : {}),
@@ -298,16 +352,17 @@ export function useOverview(o: { setupAsked?: boolean } = {}): OverviewResult {
         lastDataAt: list.isError && list.dataUpdatedAt ? new Date(list.dataUpdatedAt).toISOString() : undefined,
       },
     };
-  }, [rows, realms, shell.account?.name, current, account, prefs, prefsStatus, keys.data, keys.isError, setup.data, setup.isError, setup.error, setupAsked, empty, whole, list.isError, list.error, list.dataUpdatedAt]);
+  }, [rows, realms, shell.account?.name, current, account, prefs, prefsStatus, keys.data, keys.isError, setup.data, setup.isError, setup.error, setupAsked, empty, whole, coming, comingSince, list.isError, list.error, list.dataUpdatedAt]);
 
   const refetch = useCallback(async () => {
-    const rs = await Promise.all([list.refetch(), empty ? setup.refetch() : undefined]);
+    // A read under way is waited for, never cut short by the next check (a slow list read would never finish).
+    const rs = await Promise.all([list.refetch({ cancelRefetch: false }), empty ? setup.refetch({ cancelRefetch: false }) : undefined]);
     return rs.every((r) => !r || !r.isError);
   }, [list, setup, empty]);
   // An account with no computer whose setup state is not read yet waits on the skeleton; one that could not be read is the read error.
-  const setupUnread = !!data?.accountEmpty && account && setup.isPending && !setup.data;
+  const setupUnread = !!data?.accountEmpty && account && setup.isPending && !setup.data && setupError === null;
   return { data, isPending: list.isPending || setupUnread, isFetching: list.isFetching || setup.isFetching, // An account with no computer whose setup state could not be read is unknown, never "provisioning".
-    error: rows ? (empty && account && setup.isError && !setup.data ? setup.error : null) : list.error, refetch };
+    error: rows ? (empty && account && setupError !== null ? setupError : null) : list.error, refetch };
 }
 
 /** One change's controls for the setup panel (core's unknown-outcome lock under the hood). */

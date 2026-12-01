@@ -13,12 +13,13 @@ import page from '../page';
 import billingStrings from '../strings.en.json';
 import { BALANCE, NOT_HELD, holdSuspension, knownBalance } from './data';
 import { resHeads } from './fixtures';
-import { money } from './logic';
 import strings from './strings.en.json';
 
 type Client = Awaited<ReturnType<typeof renderPage>>['queryClient'];
 const BANNED = () => Object.assign(new Error('refused'), { status: 403, code: 'ACCOUNT_BANNED' });
 const queries = (qc: Client, part: string) => qc.getQueryCache().getAll().filter((q) => JSON.stringify(q.queryKey).includes(part));
+/** The header plate's amount for the default wallet: the general balance with its cents. */
+const HEADER_BALANCE = '$250.00';
 const details = () => screen.queryAllByRole('button', { name: kit['err.details'] });
 const bands = () => screen.queryAllByText(billingStrings['band.suspendedTitle']);
 /** Every TanStack read has settled (only the reservations walk, outside TanStack, may still be on its way). */
@@ -214,7 +215,7 @@ describe('a balance that is not current is not known', () => {
     BALANCE.freshMs = 400;
     try {
       const { queryClient } = await renderPage(page, { path: '/billing?view=servers&sel=l01' });
-      expect(await screen.findByText(money(25000))).toBeInTheDocument();
+      expect(await screen.findByText(HEADER_BALANCE)).toBeInTheDocument();
       expect(await screen.findByText(strings['buy.enough'])).toBeInTheDocument();
       const qs = queries(queryClient, 'servers.balance');
       expect(qs.length).toBeGreaterThan(0);
@@ -222,13 +223,13 @@ describe('a balance that is not current is not known', () => {
       const reads = qs.map((x) => vi.spyOn(x, 'fetch').mockImplementation(() => new Promise(() => {})));
       await waitFor(() => expect(reads.some((r) => r.mock.calls.length > 0)).toBe(true), { timeout: 5000 });
       expect(qs.every((x) => x.state.fetchStatus === 'idle')).toBe(true);
-      await waitFor(() => expect(screen.queryByText(money(25000))).toBeNull());
+      await waitFor(() => expect(screen.queryByText(HEADER_BALANCE)).toBeNull());
       expect(screen.queryByText(strings['buy.enough'])).toBeNull();
       for (const r of reads) r.mockRestore();
       await act(async () => {
         await Promise.all(qs.map((x) => x.fetch()));
       });
-      expect(await screen.findByText(money(25000))).toBeInTheDocument();
+      expect(await screen.findByText(HEADER_BALANCE)).toBeInTheDocument();
       expect(screen.getByText(strings['buy.enough'])).toBeInTheDocument();
     } finally {
       BALANCE.freshMs = freshMs;
@@ -237,25 +238,25 @@ describe('a balance that is not current is not known', () => {
 
   it('a refetch on its way: no old amount and no enough verdict, then the new answer', async () => {
     const { queryClient } = await renderPage(page, { path: '/billing?view=servers&sel=l01' });
-    expect(await screen.findByText(money(25000))).toBeInTheDocument();
+    expect(await screen.findByText(HEADER_BALANCE)).toBeInTheDocument();
     expect(await screen.findByText(strings['buy.enough'])).toBeInTheDocument();
     const qs = queries(queryClient, 'servers.balance');
     expect(qs.length).toBeGreaterThan(0);
     await act(async () => {
       for (const x of qs) x.setState({ fetchStatus: 'fetching' });
     });
-    await waitFor(() => expect(screen.queryByText(money(25000))).toBeNull());
+    await waitFor(() => expect(screen.queryByText(HEADER_BALANCE)).toBeNull());
     expect(screen.queryByText(strings['buy.enough'])).toBeNull();
-    expect(screen.queryByText(strings['balance.failed'])).toBeNull();
+    expect(screen.queryByText(billingStrings['balance.failed'])).toBeNull();
     await act(async () => {
       for (const x of qs) x.setState({ fetchStatus: 'idle', dataUpdatedAt: Date.now() });
     });
-    expect(await screen.findByText(money(25000))).toBeInTheDocument();
+    expect(await screen.findByText(HEADER_BALANCE)).toBeInTheDocument();
   });
 
   it('an answer cached from an earlier visit is read again on return, and shown as known only once answered', async () => {
     const { queryClient, router } = await renderPage(page, { path: '/billing?view=servers&sel=l01' });
-    expect(await screen.findByText(money(25000))).toBeInTheDocument();
+    expect(await screen.findByText(HEADER_BALANCE)).toBeInTheDocument();
     const qs = queries(queryClient, 'servers.balance');
     await act(async () => {
       for (const x of qs) x.setState({ dataUpdatedAt: 1 });
@@ -265,7 +266,7 @@ describe('a balance that is not current is not known', () => {
       await router.navigate({ href: '/billing?view=servers&sel=l01' });
     });
     await waitFor(() => expect(qs.every((x) => x.state.dataUpdatedAt > 1)).toBe(true));
-    expect(await screen.findByText(money(25000))).toBeInTheDocument();
+    expect(await screen.findByText(HEADER_BALANCE)).toBeInTheDocument();
     expect(screen.getByText(strings['buy.enough'])).toBeInTheDocument();
   });
 });

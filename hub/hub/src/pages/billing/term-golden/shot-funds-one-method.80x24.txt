@@ -1,0 +1,24 @@
+ Add funds                                                            [× Close]
+ Money you add goes to your wallet.
+ ──────────────────────────────────────────────────────────────────────────────
+ Amount                                                                       █
+ │ $ 20                                                                    USD█
+ From $5.00 to $10,000.00.                                                    █
+                                                                              █
+ [$10] [✓ $20] [$50] [$100]                                                   █
+                                                                              █
+ Payment method  Card                                                         █
+                                                                              █
+ How you pay     Pay on the provider's page. Your wallet gets exactly what you█
+                 pay once the provider confirms.                              █
+                                                                              █
+ You add                                                                $20.00█
+ Wallet balance now                                                     $42.50█
+ ─────────────────────────────────────────────────────────────────────────────█
+ Balance after                                                          $62.50█
+                                                                              █
+ ▸ How does adding funds work?                                                █
+                                                                              █
+ You pay on the provider's own page. By continuing you agree to the Terms of
+ ──────────────────────────────────────────────────────────────────────────────
+                                                [Cancel]   Continue to payment

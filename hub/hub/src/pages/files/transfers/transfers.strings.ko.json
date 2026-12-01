@@ -3,6 +3,7 @@
   "tab.transfers": "전송",
   "tab.storage": "스토리지",
   "storage.pick.title": "탐색에서 컴퓨터 선택",
+  "storage.sharesElsewhere": "공유 폴더는 웹의 Hub에서 관리해요.",
   "storage.pick.body": "여기에는 “탐색”의 “출처” 창에서 선택한 컴퓨터의 스토리지가 표시돼요.",
   "storage.for": "“탐색”의 “출처” 창에서 선택한 {{name}} 컴퓨터에 연결된 스토리지예요.",
   "tabs.label": "파일 섹션",

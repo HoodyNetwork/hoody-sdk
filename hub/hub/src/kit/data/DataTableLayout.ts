@@ -340,7 +340,9 @@ const LABEL_GLYPH = 6.6;
 
 let canvas: CanvasRenderingContext2D | null | undefined;
 
-const LABEL_FONT = '400 11px "Geist Mono", ui-monospace, monospace';
+/** Each canvas font names the Hub's flag face second, as the stacks of tokens.css do, so a cell holding a country flag
+ *  is measured as it is drawn (kit/flagFont.test.ts holds the two together). */
+export const LABEL_FONT = '400 11px "Geist Mono", "Twemoji Country Flags", ui-monospace, monospace';
 
 /** Text advance in px in `font`; without a canvas (SSR, a test without one, the terminal), `glyph` px per character. */
 export function measure(text: string, font = LABEL_FONT, glyph = LABEL_GLYPH): number {
@@ -358,7 +360,7 @@ export function measure(text: string, font = LABEL_FONT, glyph = LABEL_GLYPH): n
 }
 
 /** Table cell text: --t-body (400 13px, the text face) and --t-mono (400 12px Geist Mono). */
-export const CELL_FONT = { sans: '400 13px "Geist", system-ui, sans-serif', mono: '400 12px "Geist Mono", ui-monospace, monospace' } as const;
+export const CELL_FONT = { sans: '400 13px "Geist", "Twemoji Country Flags", system-ui, sans-serif', mono: '400 12px "Geist Mono", "Twemoji Country Flags", ui-monospace, monospace' } as const;
 /** Advance per character when no canvas can measure: about 0.55em of 13 px text, 0.6em of 12 px mono. */
 const CELL_GLYPH = { sans: 7.2, mono: 7.2 } as const;
 /** A cell's own side padding (--sp-3 each side). */
@@ -415,6 +417,19 @@ export function fitWidth(texts: Iterable<string>, opts: { mono?: boolean; extra?
 export function headerWidth(label: string, sortable: boolean): number {
   const text = label.toUpperCase();
   return Math.ceil(measure(text) + text.length * LABEL_TRACKING + HEADER_PAD + (sortable ? SORT_ICON : 0));
+}
+
+/** A header label as the two lines it may break into (ColumnMeta.headerWraps): split at its last space, so
+ * "Cores / threads" is ["Cores /", "threads"]. A label with no space is one line. */
+export function headerLines(label: string): [string] | [string, string] {
+  const at = label.trimEnd().lastIndexOf(' ');
+  if (at <= 0) return [label];
+  return [label.slice(0, at).trimEnd(), label.slice(at + 1)];
+}
+
+/** The width a header that may break onto two lines needs: its wider line, padding and sort icon included. */
+export function headerWrapWidth(label: string, sortable: boolean): number {
+  return Math.max(...headerLines(label).map((line) => headerWidth(line, sortable)));
 }
 
 // ── List presentation ─────────────────────────────────────────────────────────────────

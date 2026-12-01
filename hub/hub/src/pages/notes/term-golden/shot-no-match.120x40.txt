@@ -1,13 +1,13 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Notes                                                     ▸ Use with your agent   + New note
- Computers             │  The notes on your computers. Everyone who opens Notes on a computer shares the same notes.
- Files                 │
- Bots                  │  / zzzz                     Computer ▾                        0 notes  ↻ Refresh  View options
- Board                 │
+ Home                  │  Notes                                                     [Use with your agent]   + New note
+ Computers             │  The notes on your computers. Everyone who opens Notes on a computer
+ Files                 │  shares the same notes.
+ Bots                  │
+ Board                 │  / zzzz                     Computer ▾                    0 notes  [↻ Refresh]  View options ▾
  Demo                  │
- Vault                 │  Nothing matches these filters
-                       │  Clear filters
-On atlas ▾             │
+ Vault                 │
+                       │  · Nothing matches these filters
+On atlas ▾             │    [Clear filters]
  Programs              │
  Schedules             │
  Scripts               │

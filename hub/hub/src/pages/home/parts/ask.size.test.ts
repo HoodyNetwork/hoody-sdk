@@ -22,7 +22,8 @@ describe('Home Ask field height', () => {
   it('the field and the Ask button share one height', () => {
     expect(rule(kit, '.box').match(/(?:^|\s)height: ([^;]+);/)?.[1]).toBe('var(--ctl-h-md)');
     expect(tokens.match(/^\s*--ctl-h-md: ([^;]+);/m)?.[1], 'the field box height is the control height').toBe('var(--ctl-h)');
-    expect(strip, 'Ask is a kit primary Button at the toolbar size').toMatch(/<Button type="submit" variant="primary" size="toolbar" className=\{s\.askBtn\}>/);
+    // Primary while the computer runs; the quiet look while it does not (asking then has to wait).
+    expect(strip, 'Ask is a kit Button at the toolbar size').toMatch(/<Button type="submit" variant=\{up \? 'primary' : 'secondary'\} size="toolbar" className=\{s\.askBtn\}>/);
     expect(css, 'Home sets no height on the Ask button').not.toMatch(/\.askBtn[^{]*\{[^}]*(?:block-size|height|--btn-|--plate)/);
     expect(rule(button, '.button.toolbar')).toMatch(/--plate-h: var\(--tb-ctl-h\);/);
     expect(rule(button, '.button')).toMatch(/block-size: var\(--plate-h\);/);

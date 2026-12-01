@@ -1,24 +1,24 @@
-┃ New key                                                                 Esc ×
-┃ Made in Personal
-┃ ─────────────────────────────────────────────────────────────────────────────
-┃ │ ◷ The key may have been made
-┃ │   The Hub got no answer. Nothing was sent a second time. If the key was
-┃ │   made, its secret can’t be shown again.
-┃ │   No new key of this name is in the list yet. It may still be on its way:
-┃ │   check again in a moment. Stop tracking only if you are sure no key was
-┃ │   made.
-┃
-┃
-┃
-┃
-┃
-┃
-┃
-┃
-┃
-┃
-┃
-┃
-┃
-┃ ─────────────────────────────────────────────────────────────────────────────
-┃                                     [Stop tracking]  [Close]   ↻ Check again
+ New key                                                              [× Close]
+ Made in Personal
+ ──────────────────────────────────────────────────────────────────────────────
+ │ ◷ The key may have been made
+ │   The Hub got no answer. Nothing was sent a second time. If the key was
+ │   made, its secret can’t be shown again.
+ │   No new key of this name is in the list yet. It may still be on its way:
+ │   check again in a moment. Stop tracking only if you are sure no key was
+ │   made.
+
+
+
+
+
+
+
+
+
+
+
+
+
+ ──────────────────────────────────────────────────────────────────────────────
+                                      [Stop tracking]  [Close]   ↻ Check again

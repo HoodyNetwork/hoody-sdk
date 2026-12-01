@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                          ◆ Personal ▾  No computers yet ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  Computers                                                               [Use with your agent]
+▌Computers             │  Your computers: start them, open a terminal, and manage access.
+ Files                 │   Computers   Servers   Projects
+ Bots                  │  ━━━━━━━━━━━──────────────────────────────────────────────────────────────────────────────────
+ Board                 │
+ Demo                  │
+ Vault                 │  · Complete the check for your free server
+                       │    We're adding free servers. Complete a short check to get in line for
+On this computer       │    one.
+ Programs              │
+ Schedules             │    [↻ Check again]
+ Scripts               │
+ Logs                  │  ┌───────────────────────────────────────────────────────────────────────────────────────────┐
+ Tunnels               │  │ ⇗ The free-server check runs in a web browser. When it's done, press Check again.         │
+ Notes                 │  │ Open the free-server check on the web:                                                    │
+ AI                    │  │ https://hub.example.test/auth/home?realm=f1f1…f1f1#/home?setup=1                          │
+ VMs                   │  │ [c Copy link] [r QR code]                                                                 │
+                       │  └───────────────────────────────────────────────────────────────────────────────────────────┘
+Account                │
+ Plans & Billing       │
+ Referrals             │  Questions
+ Keys and tokens       │  ▸ What does a new computer come with?
+ API                   │  ▸ What are realms and projects?
+ Notifications      26 │  ▸ Who can open my computer's programs?
+ Account               │  ▸ How does the firewall work, and what does No internet block?
+                       │  ▸ How do I use a computer as a proxy, and what is an exit?
+ + Rent servers        │  ▸ How do I use my own domain for a web address?
+ Guide                 │  ▸ How do I get a shell on my computer?
+ Support               │  ▸ What is the difference between a snapshot and a zip backup?
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

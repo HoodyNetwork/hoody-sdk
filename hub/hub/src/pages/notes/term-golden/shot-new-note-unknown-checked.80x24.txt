@@ -1,24 +1,24 @@
  ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
- Notes                                      ▸ Use with your agent   + New note
- The notes on your computers. Everyone who opens Notes on a computer shares the
- same notes.
- / Search ┌──────────────────────────────────────────────────────────┐w options
+ Notes                                      [Use with your agent]   + New note
+ The notes on your computers. Everyone who opens Notes on a computer
+ shares the same notes.
+ / Search ┌──────────────────────────────────────────────────────────┐options ▾
      Title│ New note                                           Esc × │
  ▾ atlas ·│ ──────────────────────────────────────────────────────── │        █
- ›   Weekl│ On atlas, in Work. Everyone who opens Notes on this      │       ⋯█
-     Deplo│ computer will see it.                                    │       ⋯█
-     Readi│                                                          │       ⋯█
-     Meeti│ Title (unavailable)                                      │       ⋯█
-     Trip │ │ Q4 plan                                                │       ⋯█
-     Backu│                                                          │       ⋯█
- ▾ boreali│ [Stop tracking this note]                                │        █
-     Stagi│                                                          │       ⋯█
-     Custo│ ◷ This may have gone through                             │       ⋯█
-     Launc│ Not confirmed yet. It may still arrive, or it may not    │       ⋯█
-     Open │ have gone through.                                       │       ⋯█
-   cedar T│                                                          │        █
-   dune Th│ [Check again]                                            │mputers █
+     Weekl│ computer will see it.                                    │       ⋯█
+     Deplo│                                                        █ │       ⋯█
+     Readi│ Title (unavailable)                                    █ │       ⋯█
+     Meeti│ │ Q4 plan                                              █ │       ⋯█
+     Trip │                                                        █ │       ⋯█
+     Backu│ ◷ This may have gone through                           █ │       ⋯█
+ ▾ boreali│ Not confirmed yet. It may still arrive, or it may not  █ │        █
+     Stagi│ have gone through. Keep the Hub open until it is       █ │       ⋯█
+     Custo│ confirmed. Once the Hub is closed it can no longer     █ │       ⋯█
+     Launc│ check this note, so it could be created twice.         █ │       ⋯█
+     Open │                                                        █ │       ⋯█
+   cedar T│ [Check again]                                          █ │        █
+   dune Th│ Stop tracking this note                                █ │mputers █
    ember T│                                                          │omputers█
-   fjord T│                                                 [Cancel] │        █
-   granite└──────────────────────────────────────────────────────────┘ Notes  ░
+   fjord T│                                                  [Close] │        █
+   granite└──────────────────────────────────────────────────────────┘ Notes ⇗░
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

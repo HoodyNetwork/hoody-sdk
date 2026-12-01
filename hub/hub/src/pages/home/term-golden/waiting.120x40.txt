@@ -1,40 +1,40 @@
- ▐━┓ HOODY HUB                                          ◆ Personal ▾  No computers yet ▾  [A]  Ctrl+K commands · ? keys
-▌Home                  │  Good morning, Ada                                                          [i What is Hoody?]
- Computers             │  ■ Personal
+ ▐━┓ HOODY HUB                                        ◆ All realms ▾  No computers yet ▾  [A]  Ctrl+K commands · ? keys
+▌Home                  │  Welcome, Ada
+ Computers             │  ■ All realms
  Files                 │
- Bots                  │                                                                                              █
- Board                 │                                                                                              █
+ Bots                  │  ── You're on the list for a free server ────────────────────────────────────────────────────█
+ Board                 │  ● On the list                                                                               █
  Demo                  │                                                                                              █
- Vault                 │             ┌────────────────────────────────────────────────────────────────────┐           █
-                       │             │ Personal has no computers yet                                      │           █
-On this computer       │             │                                                                    │           █
- Programs              │             │ Each realm has its own computers. Get one for this realm, or show  │           █
- Schedules             │             │ all your realms.                                                   │           █
- Scripts               │             │                                                                    │           █
- Logs                  │             │  Get a computer   [Show all realms]                                │           █
- Tunnels               │             └────────────────────────────────────────────────────────────────────┘           █
+ Vault                 │  We'll add a free server to your account automatically when one becomes                      █
+                       │  available. You don't need to do anything.                                                   █
+On this computer       │                                                                                              █
+ Programs              │  │ ◷ It can be a few minutes from now or a few days from now.                                █
+ Schedules             │                                                                                              █
+ Scripts               │  │ i We'll email you when your server is ready.                                              █
+ Logs                  │                                                                                              █
+ Tunnels               │   Explore the guide   [View paid plans]                                                      █
  Notes                 │                                                                                              █
- AI                    │                                                                                              █
- VMs                   │                                                                                              █
-                       │  ┌────────────────────────────────────────────┐ ┌───────────────────────────────────────────┐█
-Account                │  │ Bots                            View all › │ │ Billing                        View all › │█
- Plans & Billing       │  │ ◆ Chief · atlas ◆ Waiting for you [Review] │ │ $42.50                                    │█
- Referrals             │  │ i Support · atlas                i Working │ │ Wallet balance                            │█
- Keys and tokens       │  │ i Digest · atlas      i 2 messages waiting │ │                                           │█
- API                   │  │ ! Ledger · cinder                 ! Paused │ │ SERVERS                                   │█
- Notifications      26 │  │ · Scout · cinder                    · Idle │ │ ✗ fra-7 Unpaid since Oct 20, 2… ✗ On hold │█
- Account               │  │                                            │ │ ✓ n12                 Renews Nov 22, 2026 │█
-                       │  │                                            │ │ ✓ Singapore M Runs until Dec 5, 2026, th… │█
- + Rent servers        │  └────────────────────────────────────────────┘ └───────────────────────────────────────────┘█
+ AI                    │  ────────────────────────────────────────────────────────────────────────────────────────────█
+ VMs                   │  Your own computers in the cloud, each with an                                       [× Hide]█
+                       │  AI agent. Reach them from anywhere.                                                         █
+Account                │                                                                                              █
+ Plans & Billing       │  ⇗ The tour is an animated page that plays on the web Hub.  [c Copy link] [r QR code]        █
+ Referrals             │  https://hub.example.test/auth/home?realm=all#/onboarding                                    █
+ Keys and tokens       │                                                                                              █
+ API                   │  ────────────────────────────────────────────────────────────────────────────────────────────█
+ Notifications      26 │  HOW HOODY FITS TOGETHER                                                                     █
+ Account               │                                                                                              █
+                       │  1. Realms                                                                                   █
+ + Rent servers        │     Separate spaces for work, a client or a project. The menu at the top picks one.          █
  Guide                 │                                                                                              █
- Support               │  ┌────────────────────────────────────────────┐ ┌───────────────────────────────────────────┐█
-                       │  │ Notifications                   View all › │ │ Your realms                               │█
-                       │  │ ✗ Computer atlas stopped       19 days ago │ │ Each realm is a separate space. Pick      │▀
-                       │  │ ✓ Payment received for boreal… 19 days ago │ │ one to see only its computers.            │
-                       │  │ ! Server cedar rental ends in… 19 days ago │ │    All realms                             │
-                       │  │ ✓ Computer dune is running     19 days ago │ │  █ Personal          Showing 3 computers  │
-                       │  │ Mark all read                              │ │  █ Acme client               3 computers  │
-                       │  │                                            │ │  █ Lab                       2 computers  │
-                       │  └────────────────────────────────────────────┘ └───────────────────────────────────────────┘
-                       │
+ Support               │  2. Computers                                                                                █
+                       │     Real Linux machines that you own, each with its own address.                             █
+                       │                                                                                              █
+                       │  3. On each computer                                                                         █
+                       │     Programs at their own link, a terminal, scripts, schedules and an AI agent that works    █
+                       │     there.                                                                                   █
+                       │                                                                                              █
+                       │  4. Bots                                                                                     █
+                       │     Assistants that work on your computers, reached by link, Telegram, Slack, Discord or the █
+                       │     API. They can ask you before risky steps.
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

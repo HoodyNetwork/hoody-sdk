@@ -1,6 +1,5 @@
-// The page's questions on a short page sit at the bottom of its scroll area, in flow (the web's
-// `margin-block-start: auto` on `.faq` / `.listFaq`); on a long page they follow the content and scroll with it, and
-// they never sit right under a short list in the middle of a tall screen.
+// The page's questions follow its content after one blank row, on a short page as on a long one (where they scroll
+// with it): they are never pushed to the bottom of the pane across a band of empty rows.
 import { afterEach, expect, test } from 'bun:test';
 import type { ReactNode } from 'react';
 import { drawTest, type TestTerm } from '../../term/prim/testing';
@@ -28,16 +27,19 @@ const pages: Record<string, (n: number) => ReactNode> = {
 
 for (const [w, h] of [[80, 24], [320, 90]] as const) {
   for (const [name, page] of Object.entries(pages)) {
-    test(`${name} at ${w}x${h}, short: the questions end on the last row`, async () => {
+    test(`${name} at ${w}x${h}, short: the questions follow the content, never pushed to the last row`, async () => {
       const f = await lines(() => page(3), w, h);
-      expect(f.some((l) => l.includes('line 3'))).toBe(true);
+      const content = f.findLastIndex((l) => l.includes('line 3'));
+      expect(content).toBeGreaterThanOrEqual(0);
       const last = f.findLastIndex((l) => l.trim() !== '');
       expect(f[last]).toContain('Last question?');
-      // A dashboard's questions keep the row under them that its cards' row gap gives (wide only).
-      const under = h - 1 - last;
-      expect(under).toBe(name === 'dashboard' && w >= 160 ? 1 : 0);
-      // The free rows sit between the content and the questions, not under them.
-      expect(f.findIndex((l) => l.includes('Questions'))).toBe(last - 2);
+      // No band of free rows between the content and the questions: they start within a few rows of it (a card's
+      // bottom border, one blank row, a dashboard's row gap).
+      const at = f.findIndex((l) => l.includes('Questions'));
+      expect(at).toBeGreaterThan(content);
+      expect(at - content).toBeLessThanOrEqual(4);
+      // The free rows are under the questions.
+      if (h >= 40) expect(h - 1 - last).toBeGreaterThan(4);
     });
     test(`${name} at ${w}x${h}, long: the questions follow the content, off the first screen`, async () => {
       const f = await lines(() => page(h * 2), w, h);

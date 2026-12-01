@@ -6,8 +6,8 @@
  Board                 │  boreal-1  ● Active                                                                   [✎ Edit]
 ▌Demo                  │  Ben Okafor
  Vault                 │
-                       │  ▸Overview  Activity
-On atlas ▾             │  ─────────────────────────────────────────────────────────────────────────────────────────────
+                       │   Overview   Activity
+On atlas ▾             │  ━━━━━━━━━━───────────────────────────────────────────────────────────────────────────────────
  Programs              │  Details
  Schedules             │  Owner    Ben Okafor                             Size     1.4 GB
  Scripts               │  Updated  Oct 22, 2026, 5:00 AM

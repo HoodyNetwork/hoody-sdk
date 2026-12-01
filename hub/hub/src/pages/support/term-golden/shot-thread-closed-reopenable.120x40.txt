@@ -3,15 +3,15 @@
  Computers             │
  Files                 │  ‹ Support  Esc
  Bots                  │  How do I add a domain?  · Closed                                                          [⋯]
- Board                 │  · Networking 0000…a1b5
+ Board                 │  Networking 0000…a1b5
  Demo                  │
- Vault                 │
-                       │   You Nov 1, 2026, 3:00 AM
-On atlas ▾             │   Where do I add my own domain?
- Programs              │
- Schedules             │
- Scripts               │   Hoody support Nov 1, 2026, 3:50 AM
- Logs                  │   Open Domains in the left menu: https://docs.hoody.com/domains ⇗ explains each step.
+ Vault                 │  You · Nov 1, 2026, 3:00 AM
+                       │  Where do I add my own domain?
+On atlas ▾             │
+ Programs              │  │ Hoody support · Nov 1, 2026, 3:50 AM
+ Schedules             │  │ Open Domains in the left menu: https://docs.hoody.com/domains ⇗ explains each step.
+ Scripts               │
+ Logs                  │
  Tunnels               │
  Notes                 │
  AI                    │
@@ -28,12 +28,12 @@ Account                │
  + Rent servers        │
  Guide                 │
 ▌Support               │
+                       │
+                       │
                        │  ─────────────────────────────────────────────────────────────────────────────────────────────
                        │  Closed on Nov 1, 2026. Reply within 30 days of closing to open it again.
                        │  Your reply
                        │  │
-                       │
-                       │
                        │
                        │  0 of 4,000 · Plain text. Never paste passwords, keys or tokens.
                        │                                                                                          Send

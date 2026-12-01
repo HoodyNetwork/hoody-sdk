@@ -9,11 +9,13 @@ import strings from './strings.en.json';
 let s: PageSession | null = null;
 afterEach(() => { s?.close(); s = null; });
 
-/** The text inside the card on each frame line (between the card's borders), trimmed; null for a line outside it. */
+/** The card's text on each frame line, trimmed: between the card's borders when it is framed, else the pane's row
+ *  after the sidebar's rule (at 120 columns the pane is under 100 and the card is a titled rule); null for a line of
+ *  neither. */
 const cardLines = (frame: string): (string | null)[] =>
   frame.split('\n').map((l) => {
     const parts = l.split('│');
-    return parts.length >= 4 ? parts[2]!.trim() : null;
+    return parts.length >= 4 ? parts[2]!.trim() : parts.length >= 2 ? parts.slice(1).join('│').replace(/[█▀▄░]/g, '').trim() : null;
   });
 const indexOf = (lines: (string | null)[], start: string): number => lines.findIndex((l) => l !== null && l.startsWith(start));
 

@@ -70,3 +70,15 @@
 .prose > p { margin: 0; }
 
 .lead { font-weight: var(--fw-semibold); }
+
+/* Heard, not drawn (the kit recipe, Button.module.css .srOnly): the words' reason, announced as typing reveals it. */
+.srOnly {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  margin: calc(-1 * var(--bw));
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

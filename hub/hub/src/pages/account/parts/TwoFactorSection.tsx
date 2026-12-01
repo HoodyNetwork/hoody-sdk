@@ -1,9 +1,11 @@
 // Two-step sign-in as setting rows: the state, the backup codes left and the actions, then the "ask for a code
-// when API keys change" switch. An unreadable status says so; it never guesses "off". A change whose outcome
-// is unknown replaces the actions with "May have gone through · Check again" until the status is read back.
-import { Button, OutcomeBanner, Row, SettingRow, Skeleton, Stack, StatusPill, Switch, Why, useStrings } from '@kit';
+// when API keys change" switch. An unreadable status is one failure block with one Try again; it never guesses "off". A
+// change whose outcome is unknown replaces the actions with a banner above the row that names the change and offers
+// Check again, until the status is read back. An account with no password is told to set one first: turning two-step
+// sign-in on asks for it.
+import { Button, OutcomeBanner, Row, SettingRow, Skeleton, StatusPill, Switch, Why, useStrings } from '@kit';
 import { useEffect, useRef, useState } from 'react';
-import { pressContext, provenBy, type ShownHold, useNewCodes, useSetGate, useStartSetup, useTurnOff, useTwoFactor, useVerifySetup } from '../data';
+import { pressContext, provenBy, type ShownHold, useNewCodes, useProfile, useSetGate, useStartSetup, useTurnOff, useTwoFactor, useVerifySetup } from '../data';
 import { pageFaq } from '../faq';
 import { errorKey, limitWords, refusal } from '../logic';
 import strings from '../strings.en.json';
@@ -16,6 +18,8 @@ export interface TwoFactorSectionProps {
 export function TwoFactorSection({ onOpen }: TwoFactorSectionProps) {
   const t = useStrings(strings);
   const status = useTwoFactor();
+  // Only a profile that says so counts (one that could not be read, or does not report it, keeps the usual words).
+  const noPassword = useProfile().data?.hasPassword === false;
   const gate = useSetGate();
   const anyLock = useAnyPending();
   const start = useStartSetup();
@@ -93,9 +97,16 @@ export function TwoFactorSection({ onOpen }: TwoFactorSectionProps) {
   // hold that arrived after it gets Check again only, until a Check again reads it too.
   const snap = shown.current;
   const forgettable = (held.codes && snap?.codes != null) || (startOnly && snap?.setup != null);
+  // The banner names the change it is about when exactly one is held; with several, or one held by another part of the
+  // page, it keeps the kit's own title.
+  const heldOps = (['off', 'codes', 'setup', 'gate'] as const).filter((op) => held[op]);
+  // A held setup names its step: the last one turns two-step sign-in on, the first only starts the setup.
+  const heldKey = (op: (typeof heldOps)[number]) => (op === 'setup' && !verify.pending ? '2fa.held.start' : (`2fa.held.${op}` as const));
+  const heldTitle = heldOps.length === 1 && heldOps[0] ? t(heldKey(heldOps[0])) : undefined;
   const banner = (
     <OutcomeBanner
       kind="pending"
+      title={heldTitle}
       known={unsure && forgettable ? t('check.unknown') : undefined}
       checkLine={unsure && forgettable ? t('check.checkLineNoProof') : undefined}
       stopLine={unsure && forgettable ? t('check.stopLine') : undefined}
@@ -138,17 +149,18 @@ export function TwoFactorSection({ onOpen }: TwoFactorSectionProps) {
     return (
       <>
         {pending && banner}
-        <SettingRow
-          label={t('2fa.title')}
-          help={t('2fa.unreadHelp')}
+        {/* One failure block (its mark, the words, one Try again), never a setting row with the title as its label. */}
+        <OutcomeBanner
+          kind="failed"
+          title={t('2fa.unreadLine')}
+          body={t('2fa.unreadHelp')}
+          error={status.error}
           actions={
-            <Button size="sm" onPress={() => void status.refetch()}>
+            <Button size="sm" busy={status.isFetching} onPress={() => void status.refetch()}>
               {t('sum.tryAgain')}
             </Button>
           }
-        >
-          {t('2fa.unreadLine')}
-        </SettingRow>
+        />
       </>
     );
   }
@@ -156,9 +168,11 @@ export function TwoFactorSection({ onOpen }: TwoFactorSectionProps) {
   const label = f.enabled ? t('2fa.on') : f.setupUnfinished ? t('2fa.unfinished') : t('2fa.off');
   return (
     <>
+      {/* Above the row and as wide as the section: the banner never squeezes into the value column. */}
+      {pending && banner}
       <SettingRow
         label={t('2fa.title')}
-        help={t(f.enabled ? '2fa.leadOn' : '2fa.leadOff')}
+        help={t(f.enabled ? '2fa.leadOn' : noPassword ? '2fa.leadOffNoPassword' : '2fa.leadOff')}
         // While a change may have gone through its banner takes the actions' place: nothing is offered twice.
         actions={
           pending ? undefined : f.enabled ? (
@@ -169,62 +183,66 @@ export function TwoFactorSection({ onOpen }: TwoFactorSectionProps) {
               </Button>
             </>
           ) : (
-            <Button variant="primary" onPress={() => onOpen('setup')}>
+            // With no password the first step is Set a password (the Password row): Turn on is not the next thing to press.
+            <Button variant={noPassword ? 'secondary' : 'primary'} onPress={() => onOpen('setup')}>
               {t(f.setupUnfinished ? '2fa.restart' : '2fa.turnOn')}
             </Button>
           )
         }
       >
-        <Stack gap={3} align="start">
-          <Row gap={2} wrap>
-            <StatusPill tone={f.enabled ? 'ok' : f.setupUnfinished ? 'warn' : 'neutral'} dot={f.enabled}>
-              {label}
-            </StatusPill>
-            {f.enabled && f.codesLeft !== null && (
-              <StatusPill tone={f.codesLeft <= 2 ? 'warn' : 'neutral'}>{t('2fa.codesLeft', { n: f.codesLeft })}</StatusPill>
-            )}
-          </Row>
-          {pending && banner}
-        </Stack>
+        <Row gap={2} wrap>
+          <StatusPill tone={f.enabled ? 'ok' : f.setupUnfinished ? 'warn' : 'neutral'} dot={f.enabled}>
+            {label}
+          </StatusPill>
+          {f.enabled && f.codesLeft !== null && (
+            <StatusPill tone={f.codesLeft <= 2 ? 'warn' : 'neutral'}>{t('2fa.codesLeft', { n: f.codesLeft })}</StatusPill>
+          )}
+        </Row>
       </SettingRow>
       {f.enabled && (
-        <SettingRow label={t('2fa.gate')} help={t('2fa.gateHelp')}>
-          <Switch
-            label={t('2fa.gateSwitch')}
-            isSelected={f.gate}
-            isDisabled={gate.running || pending || locks.get('gate') !== undefined}
-            onChange={(on) => {
-              setGateError(null);
-              if (!on) {
-                onOpen('gate-off');
-                return;
-              }
-              // One send at a time, here or from a page this one replaced: nothing goes while one is out.
-              if (gate.running || locks.get('gate') !== undefined) return;
-              const ep = locks.sent('gate');
-              void gate.run({ enabled: true }).then((r) => {
-                // BUSY: the send that is still out is this mount's own, and settles its own lock. READ_BACK_FIRST: an earlier send of
-                // the change (an earlier mount, another tab) is still out and has no lock here: it is pending here too (the banner above
-                // offers Check again), never a failure and never a press that silently does nothing.
-                if (r.outcome === 'not_sent' && r.code === 'BUSY') return;
-                if (r.outcome === 'not_sent' && r.code === 'READ_BACK_FIRST') {
-                  locks.settle('gate', true, ep);
-                  return;
-                }
-                // An unknown outcome locks the switch (the banner above offers Check again); it is never shown as failed.
-                locks.settle('gate', r.outcome === 'pending', ep);
-                if (r.outcome === 'done') void status.refetch();
-                else if (r.outcome === 'failed' || r.outcome === 'not_sent') {
-                  const key = errorKey(refusal(r), 'none');
-                  // Too many tries says the wait when the answer named one.
-                  const wait = limitWords(refusal(r));
-                  setGateError(key !== 'err.tooMany' ? t(key) : wait.key === 'err.tooManyWait' ? t(wait.key, wait.vars) : t(wait.key));
-                }
-              });
-            }}
-          />
+        <>
+          <SettingRow label={t('2fa.gate')} help={t('2fa.gateHelp')}>
+            {(ids) => (
+              <Switch
+                // The row's label names the switch, and its help describes it.
+                labelledBy={ids.nameId}
+                aria-describedby={ids.helpId}
+                isSelected={f.gate}
+                isDisabled={gate.running || pending || locks.get('gate') !== undefined}
+                onChange={(on) => {
+                  setGateError(null);
+                  if (!on) {
+                    onOpen('gate-off');
+                    return;
+                  }
+                  // One send at a time, here or from a page this one replaced: nothing goes while one is out.
+                  if (gate.running || locks.get('gate') !== undefined) return;
+                  const ep = locks.sent('gate');
+                  void gate.run({ enabled: true }).then((r) => {
+                    // BUSY: the send that is still out is this mount's own, and settles its own lock. READ_BACK_FIRST: an earlier send of
+                    // the change (an earlier mount, another tab) is still out and has no lock here: it is pending here too (the banner above
+                    // offers Check again), never a failure and never a press that silently does nothing.
+                    if (r.outcome === 'not_sent' && r.code === 'BUSY') return;
+                    if (r.outcome === 'not_sent' && r.code === 'READ_BACK_FIRST') {
+                      locks.settle('gate', true, ep);
+                      return;
+                    }
+                    // An unknown outcome locks the switch (the banner above offers Check again); it is never shown as failed.
+                    locks.settle('gate', r.outcome === 'pending', ep);
+                    if (r.outcome === 'done') void status.refetch();
+                    else if (r.outcome === 'failed' || r.outcome === 'not_sent') {
+                      const key = errorKey(refusal(r), 'none');
+                      // Too many tries says the wait when the answer named one.
+                      const wait = limitWords(refusal(r));
+                      setGateError(key !== 'err.tooMany' ? t(key) : wait.key === 'err.tooManyWait' ? t(wait.key, wait.vars) : t(wait.key));
+                    }
+                  });
+                }}
+              />
+            )}
+          </SettingRow>
           {gateError && <OutcomeBanner kind="failed" body={gateError} onDismiss={() => setGateError(null)} />}
-        </SettingRow>
+        </>
       )}
       <Why question={t('2fa.why.q')} faq={{ item: pageFaq(t).byId.twoStep, label: t('2fa.more') }}>
         {t('2fa.why.a')}

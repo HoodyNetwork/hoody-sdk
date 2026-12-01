@@ -1,24 +1,17 @@
-┃ Settings for Chief                                                      Esc ×
-┃ Model, behaviour, guardrails and voice.
-┃ ─────────────────────────────────────────────────────────────────────────────
-┃ │ The Bot itself        ┌───────────────────────────────────────────────────┐
-┃ │▌Model                 │ Model                           [Helpers' models] │
-┃ │ Behaviour             │ The model the Bot itself answers you with.        │
-┃ │ Voice                 │ Helpers it starts don't use it.                   │
-┃ │ The helpers it        │ Ready to use                                      │
-┃ │ starts                │                                                   │
-┃ │ Helpers               │ ┃ / gemini                                  ×     │
-┃ │ Guardrails and        │                                                   │
-┃ │ limits                │ Showing 1 of 1                                    │
-┃ │ Advanced              │                                                   │
-┃                         │  Can't tell yet · 1                               │
-┃                         │  ( ) Gemini 3 Pro                                 │
-┃                         │      Can't tell if it runs here                   │
-┃                         │                                                   │
-┃                         │ ▸ Do the Bot's helpers use this model?            │
-┃                         └───────────────────────────────────────────────────┘
-┃
-┃
-┃
-┃
-┃
+ Settings for Chief                                                   [× Close]
+ Model, behaviour, guardrails and voice.
+ ──────────────────────────────────────────────────────────────────────────────
+ │ The Bot itself        ── Model ───────────────────────── [Helpers' models] ─
+ │▌Model                 The model the Bot itself answers you with. Helpers it
+ │ Behaviour             starts don't use it.
+ │ Voice                 Ready to use
+ │ The helpers it
+ │ starts                ┃ / gemini                                  ×
+ │ Helpers
+ │ Guardrails and        Showing 1 of 1
+ │ limits
+ │ Advanced               Can't tell yet · 1
+                          ( ) Gemini 3 Pro
+                              Can't tell if it runs here
+
+                         ▸ Do the Bot's helpers use this model?

@@ -284,7 +284,9 @@ describe('the overview and the load', () => {
     await userEvent.click(hint);
     const drawer = await screen.findByRole('dialog', { name: hintStrings['hint.title'] });
     expect(drawer).toHaveAttribute('data-hub-overlay', 'agent-hint');
-    expect(drawer).toHaveTextContent(hintStrings['hint.api.what']);
+    // The page's own lead leads the Can do tab (the header line is the same on every page).
+    await userEvent.click(within(drawer).getByRole('tab', { name: hintStrings['hint.tab.can'] }));
+    expect(within(drawer).getByRole('tabpanel')).toHaveTextContent(hintStrings['hint.api.what']);
   });
 
   it('the control stays in the header on the Overview, whose first section says how to add the Hoody skill', async () => {

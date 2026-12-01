@@ -49,7 +49,11 @@ describe('programs list: ports, end times and empty values', () => {
   it('a failed read uses the kit title and keeps the page subtitle', async () => {
     await renderPage(page, { state: 'error' });
     expect(await screen.findByText("This didn't load")).toBeInTheDocument();
-    expect(screen.getByText('On atlas')).toBeInTheDocument();
+    // The line still reads "On atlas", and the computer's name in it is the link it is above the list.
+    expect(screen.getAllByText((_, el) => el?.textContent === 'On atlas').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('atlas').some((el) => el.closest('a, button, [role="link"]') !== null)).toBe(true);
+    // The state's own Try again is the action here: the header offers no Launch an app beside it.
+    expect(screen.queryByRole('button', { name: strings.runApp })).toBeNull();
   });
 
   it("Reload is the list's own refresh (DataTable onRefresh), in its toolbar, not the page header", async () => {

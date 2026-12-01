@@ -17,8 +17,12 @@ import { act, renderPage, screen, userEvent, waitFor, within } from '@app/testin
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { parseNoticeList, READ_ALL_LOCK, READ_LOCK, routes, useMarkRead } from './data';
 import { doneAckSends, lostAckSends, resetAbuseFixtures, resetFixtureServer, setListDown } from './fixtures';
+import kitStrings from '@kit/strings.en.json';
+import { inboxTestkit } from './inbox.testkit';
 import page from './page';
 import strings from './strings.en.json';
+
+const { firstRowIds, pickRows } = inboxTestkit(kitStrings);
 
 const w = vi.hoisted(() => ({ body: null as unknown, split: false, slow: false, marks: 0 }));
 /** While `w.body` is set, every list read answers 200 with that body. */
@@ -134,8 +138,10 @@ describe('the Inbox count', () => {
     await userEvent.type(await screen.findByRole('searchbox', undefined, T), 'Payment received for borealis');
     const table = await screen.findByRole('table', {}, T);
     await waitFor(() => expect(within(table).getAllByRole('row', { name: /Payment received for borealis/ })).toHaveLength(1), T);
-    expect(await screen.findByText('1 unread', undefined, T)).toBeInTheDocument();
+    // The search leaves the other unread notices out of sight, so the count says of how many (25: one is read now).
+    expect(await screen.findByText('1 of 25 unread', undefined, T)).toBeInTheDocument();
     expect(screen.queryByText('0 unread')).toBeNull();
+    expect(screen.queryByText(/^0 of /)).toBeNull();
   });
 
   it('a capped box: a read row kept in it is not counted as unread', async () => {
@@ -151,7 +157,7 @@ describe('a switch of account during a bulk Mark read', () => {
     const { router } = await renderPage(page, { state: 'ack-slow-pending' });
     const table = await screen.findByRole('table', {}, T);
     await within(table).findAllByRole('row', { name: /Computer atlas stopped/ }, T);
-    for (const b of (await within(table).findAllByRole('checkbox')).slice(1, 3)) await userEvent.click(b);
+    await pickRows((await firstRowIds()).slice(0, 2));
     const bulk = screen.queryAllByRole('button', { name: strings.read }).filter((b) => !b.closest('table') && !b.closest('[role="region"]'));
     expect(bulk).toHaveLength(1);
     await userEvent.click(bulk[0]!);
@@ -176,14 +182,15 @@ describe('Inbox actions belong to the account shown when they started (A, B, the
     w.slow = true;
     const table = await screen.findByRole('table', {}, T);
     await within(table).findAllByRole('row', { name: /Computer atlas stopped/ }, T);
-    for (const b of (await within(table).findAllByRole('checkbox')).slice(1, 3)) await userEvent.click(b);
+    await pickRows((await firstRowIds()).slice(0, 2));
     const bulkButton = () => screen.queryAllByRole('button', { name: strings.read }).filter((b) => !b.closest('table') && !b.closest('[role="region"]'))[0];
     await userEvent.click(bulkButton()!);
     await waitFor(() => expect(w.marks).toBe(1), T);
     away();
     // The old run's first answer is still out: A's own bulk button is not held by it.
     const fresh = await screen.findByRole('table', {}, T);
-    for (const b of (await within(fresh).findAllByRole('checkbox')).slice(3, 4)) await userEvent.click(b);
+    expect(fresh).toBeInTheDocument();
+    await pickRows((await firstRowIds()).slice(2, 3));
     await waitFor(() => expect(bulkButton()).toBeDefined(), T);
     expect(bulkButton()).not.toHaveAttribute('aria-disabled', 'true');
     // Past the old answer: the old run sent nothing more.
@@ -196,7 +203,7 @@ describe('Inbox actions belong to the account shown when they started (A, B, the
     w.slow = true;
     const table = await screen.findByRole('table', {}, T);
     await within(table).findAllByRole('row', { name: /Computer atlas stopped/ }, T);
-    for (const b of (await within(table).findAllByRole('checkbox')).slice(1, 3)) await userEvent.click(b);
+    await pickRows((await firstRowIds()).slice(0, 2));
     const bulkButton = () => screen.queryAllByRole('button', { name: strings.read }).filter((b) => !b.closest('table') && !b.closest('[role="region"]'))[0];
     await userEvent.click(bulkButton()!);
     await waitFor(() => expect(w.marks).toBe(1), T);

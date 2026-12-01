@@ -62,7 +62,7 @@ test('a first read that failed: the table name with the mapped reason, Try again
   const t = await drawTest(<FocusRoot><Routed><DataTable label="Things" data={undefined} error={failure} columns={columns} getRowId={(r: Row) => r.id} onRetry={() => {}} /></Routed></FocusRoot>, { width: 90, height: 14 });
   try {
     const f = await t.settle();
-    expect(f, f).toContain('✗ Things: It no longer exists, or it was moved.');
+    expect(f, f).toMatch(/✗ Things *\n {2}It no longer exists, or it was moved\./);
     expect(f, f).toContain('Try again');
     expect(f, f).toContain('Details');
     expect(f, f).not.toContain('raw server text');

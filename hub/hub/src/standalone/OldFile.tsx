@@ -1,5 +1,5 @@
 // OldFile.tsx: what a one-file Hub below its Hoody's `hub_file_min` shows (build.ts): the file is out of date, the two
-// build numbers as facts, and one link to download the current file from the same Hoody (`<origin>/auth/hoody-hub.html`,
+// build numbers as facts (this file's with its version, when its page names one), and one link to download the current file from the same Hoody (`<origin>/auth/hoody-hub.html`,
 // which the API answers as an attachment; nothing is fetched by this page).
 //   - OldFile: the card body, used by the sign-in card in place of every sign-in way.
 //   - mountOldFile: a Hub opened from a saved session (appStart.ts), shown INSTEAD of the Hub: the Hub is never loaded
@@ -12,7 +12,7 @@ import { hubLocale } from '@kit/lang';
 import { useStrings } from '@kit/strings';
 import { HUB_FILE_NAME } from '@core/origin';
 import { adoptInjectedStyles } from '../app/csp-styles';
-import { HUB_FILE_BUILD } from './build';
+import { fileVersion, HUB_FILE_BUILD } from './build';
 import { Card } from './Card';
 import s from './FirstRun.module.css';
 import strings from './strings.en.json';
@@ -24,6 +24,7 @@ const downloadUrl = (origin: string | null): string | null => (origin && /^https
 export function OldFile({ floor, origin, kept = false }: { floor: number; origin: string | null; kept?: boolean }) {
   const t = useStrings(strings);
   const url = downloadUrl(origin);
+  const version = fileVersion();
   return (
     <>
       <p className={s.text}>{t('old.body')}</p>
@@ -33,7 +34,7 @@ export function OldFile({ floor, origin, kept = false }: { floor: number; origin
         layout="spec"
         label={t('old.facts')}
         items={[
-          { label: t('old.thisFile'), value: t('old.build', { n: HUB_FILE_BUILD }) },
+          { label: t('old.thisFile'), value: version ? t('old.versionBuild', { version, n: HUB_FILE_BUILD }) : t('old.build', { n: HUB_FILE_BUILD }) },
           { label: t('old.needs'), value: t('old.buildOrLater', { n: floor }) },
         ]}
       />

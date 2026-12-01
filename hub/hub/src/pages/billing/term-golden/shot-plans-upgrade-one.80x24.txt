@@ -1,11 +1,12 @@
  ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
- Plans & Billing                                                   + Add funds
+ Plans & Billing
+ ! Balance $42.50  Low · 1 server on hold unpaid   + Add funds
  Upgrade a server, rent a whole machine, and see what you pay.
- ▸ Plans    Bare metal    Wallet & usage
- ──────────────────────────────────────────────────────────────────────────────
+  Plans   Bare metal   Wallet & usage
+ ━━━━━━━───────────────────────────────────────────────────────────────────────
  │ ✗ fra-7: On hold — will be deleted Nov 17, 2026 UTC               [Pay now]
-   Buy a new server  ▸ Upgrade a server 1    n12 · Small                      █
-                                 Keeps yearly billing · brief restart in place▀
+ ( ) Buy a new server  (•) Upgrade a server 1  n12 · Small                    █
+                                 Keeps yearly billing · brief restart in place
 
  ┌────────────────────────────────────┐  ┌───────────────────────────────────┐
  │ Free                               │  │ Small                 ✓ Your plan │
@@ -14,11 +15,10 @@
  │ Not an upgrade for n12             │  │ Nov 22, 2026                      │
  │ Computers                        3 │  │ Current plan                      │
  │ Hardware           Shared hardware │  │ Computers                       3 │
- │ Free AI                 Free 1×    │  │ CPU cores                       2 │
+ │ Free AI                 Free 1×    │  │ vCPU cores                      2 │
  │                         █░░░░░░░░░ │  │ Memory                       4 GB │
  │ Locations                          │  │ Disk                        60 GB │
  │ No choice of location              │  │ Hardware          Shared hardware │
  │                                    │  │ Free AI                Plus 4×    │
  │                                    │  │                        ██░░░░░░░░ │
- │                                    │  │ Locations                         │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -44,6 +44,8 @@ export function PasswordSheet({ open, onClose, onChanged, onUnsure }: PasswordSh
   const [again, setAgain] = useState('');
   const [errors, setErrors] = useState<PasswordErrors & { server?: string }>({});
   const [banner, setBanner] = useState<string | null>(null);
+  // One form per send: an answered send empties the fields, and the form that follows starts at its first field.
+  const [round, setRound] = useState(0);
   // The read-back could not tell: the change may have gone through (never worded as a failure).
   const [unsure, setUnsure] = useState(false);
   // The last Start over found its holds already replaced or freed: nothing was dismissed.
@@ -99,6 +101,9 @@ export function PasswordSheet({ open, onClose, onChanged, onUnsure }: PasswordSh
     setCurrent('');
     setNext('');
     setAgain('');
+    // The three fields are empty again: the next thing to type is the current password, so the form starts over with
+    // the focus there (a new form mounts and its first field takes the focus, as when the drawer opened).
+    setRound((n) => n + 1);
     locks.settle('password', stillOut(r), ep);
     if (r.outcome === 'done') {
       onChanged();
@@ -143,7 +148,7 @@ export function PasswordSheet({ open, onClose, onChanged, onUnsure }: PasswordSh
       }}
       title={t('pw.title')}
       subtitle={noPassword ? undefined : t('pw.signsOut')}
-      size="sm"
+      size="sm" height="fit"
       dirty={!held && !noPassword && Boolean(current || next || again)}
       busy={change.running}
       footer={
@@ -197,6 +202,7 @@ export function PasswordSheet({ open, onClose, onChanged, onUnsure }: PasswordSh
       {noPassword ? <NoPasswordBanner asks="change" error={passwordRefusal} /> : banner && <div className={s.banner}><OutcomeBanner kind="failed" title={t('pw.failedTitle')} body={banner} /></div>}
       {!noPassword && (
         <form
+          key={round}
           id={FORM}
           className={s.form}
           onSubmit={(e) => {

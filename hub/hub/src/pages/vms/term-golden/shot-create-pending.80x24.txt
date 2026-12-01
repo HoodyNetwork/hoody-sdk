@@ -1,24 +1,24 @@
-┃ New VM inside atlas                                                     Esc ×
-┃ ─────────────────────────────────────────────────────────────────────────────
-┃ ◷ A VM named new-1 may have been created       [Check again]  [Stop tracking]
-┃   inside atlas.
-┃
-┃
-┃
-┃
-┃
-┃
-┃
-┃
-┃
-┃
-┃
-┃
-┃
-┃
-┃
-┃
-┃
-┃
-┃ ─────────────────────────────────────────────────────────────────────────────
-┃ ● Unsaved changes                                        [Cancel]  Create VM
+ New VM inside atlas                                                  [× Close]
+ ──────────────────────────────────────────────────────────────────────────────
+ ◷ A VM named new-1 may have been created inside [Check again]  [Stop tracking]
+   atlas.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+ ──────────────────────────────────────────────────────────────────────────────
+                                                                        [Close]

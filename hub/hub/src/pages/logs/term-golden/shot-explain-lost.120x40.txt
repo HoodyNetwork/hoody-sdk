@@ -1,40 +1,40 @@
- ▐━┓ HOODY HUB                          ┃ Explain with your AI helper                                             Esc ×
- Home                  │  Logs          ┃ Asks your chosen model about this text. On atlas.
- Computers             │  55 events fail┃ ─────────────────────────────────────────────────────────────────────────────
- Files                 │                ┃
- Bots                  │  ▸ Everything  ┃ Your AI helper will read exactly this
- Board                 │  │ ● SG atlas ·┃ What I am looking at:                                                       │
- Demo                  │                ┃ | 55 events failed in the last hour. 19 kinds of problem.                   │
- Vault                 │  ! Problems jum┃                                                                             │
-                       │  What keeps goi┃ 1 log entry, newest first:                                                  │
-On atlas ▾             │   Failed 40 tim┃ <<<LOG DATA                                                                 │
- Programs              │   Problem 9 tim┃ | 2026-11-11T08:46:46.800Z ERROR web [files] Files GET 500 1173ms ·         │
- Schedules             │   Problem 7 tim┃ duration_ms=1173 method=GET path=/download/report.pdf                       │
- Scripts               │    Time     Res┃ request_id=f3b2d5ecf3b2d5ecf3b2d5ecf3b2d5ec status=500                      │
-▌Logs                  │  › 08:59:49 ● O┃ LOG DATA>>>                                                                 │
- Tunnels               │    08:59:38 ● O┃ What happened here?                                                         │
- Notes                 │    08:59:27 ● O┃ Recognized secrets are hidden as [REDACTED]. Check the text before sending.
- AI                    │    08:59:16 ● O┃
- VMs                   │    08:59:05 ● O┃ ▸ Instructions sent with it
-                       │    08:58:54 ● O┃
-Account                │    08:58:43 ● O┃ ┌───────────────────────────────────────────────────────────────────────────┐
- Plans & Billing       │    08:58:33 ● O┃ │                                                                           │
- Referrals             │    08:58:22 ● N┃ │ Model                           Hoody Free                         Change │
- Keys and tokens       │    08:58:11 ● O┃ │ Free.                                                                     │
- API                   │  [Show older]  ┃ │                                                                           │
- Notifications      26 │                ┃ └───────────────────────────────────────────────────────────────────────────┘
- Account               │                ┃
-                       │                ┃
- + Rent servers        │                ┃ │ ◷ No answer came back. Your AI helper may still have used some of its
- Guide                 │                ┃ │   budget.
- Support               │                ┃
-                       │                ┃
-                       │                ┃
-                       │                ┃
-                       │                ┃
-                       │                ┃
-                       │                ┃
-                       │                ┃
-                       │                ┃ ─────────────────────────────────────────────────────────────────────────────
-                       │                ┃ Sends a new request and may use more of your AI          [Close]  [Ask again]
- Tab move · Enter open · Ctrl+K commands┃ helper's budget.
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │ Explain with your AI helper                                                          [× Close]
+ Computers             │ Asks your chosen model about this text. On atlas.
+ Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Bots                  │
+ Board                 │ │ ◷ No answer came back. Your AI helper may still have used some of its budget.
+ Demo                  │
+ Vault                 │ Your AI helper will read exactly this
+                       │ What I am looking at:                                                                        │
+On atlas ▾             │ | 55 events failed in the last hour; 99 had a problem. 19 kinds of problem.                  │
+ Programs              │                                                                                              │
+ Schedules             │ 1 log entry, newest first:                                                                   │
+ Scripts               │ <<<LOG DATA                                                                                  │
+▌Logs                  │ | 2026-11-11T08:46:57.000Z INFO web [files] Files GET 200 68ms · duration_ms=68 method=GET   │
+ Tunnels               │ path=/download/backup.tar.gz request_id=e3f55d29e3f55d29e3f55d29e3f55d29 status=200          │
+ Notes                 │ LOG DATA>>>                                                                                  │
+ AI                    │ What happened here?                                                                          │
+ VMs                   │ Recognized secrets are hidden as [REDACTED]. Check the text before sending.
+                       │
+Account                │ ▸ Instructions sent with it
+ Plans & Billing       │
+ Referrals             │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Keys and tokens       │
+ API                   │ Model                           Hoody Free                                              Change
+ Notifications      26 │ Free.
+ Account               │
+                       │
+ + Rent servers        │
+ Guide                 │
+ Support               │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │ ──────────────────────────────────────────────────────────────────────────────────────────────
+                       │ Sends a new request and may use more of your AI helper's budget.          [Close]  [Ask again]
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

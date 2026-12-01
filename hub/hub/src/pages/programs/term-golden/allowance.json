@@ -8,5 +8,28 @@
   "domUnsupported": [],
   "consoleErrors": [],
   "tableFaults": [],
+  "sameAsDefault": [
+    "add-unknown",
+    "aliases-fail-once",
+    "board",
+    "no-open",
+    "open-error",
+    "open-held",
+    "ports-avahi",
+    "ports-empty",
+    "ports-error",
+    "ports-loading",
+    "ports-long",
+    "ports-long-noscripts",
+    "ports-odd-urls",
+    "ports-own-agent",
+    "press-failed",
+    "press-pending",
+    "press-proved",
+    "press-slow",
+    "receipt-done",
+    "receipt-failed",
+    "stop-pending"
+  ],
   "untranslatable": 0
 }

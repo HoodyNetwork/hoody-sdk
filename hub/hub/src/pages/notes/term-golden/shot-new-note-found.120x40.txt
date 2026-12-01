@@ -1,14 +1,14 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Notes                                                     ▸ Use with your agent   + New note
+ Home                  │  Notes                                                     [Use with your agent]   + New note
  Computers             │
  Files                 │  ‹ Notes  Esc
  Bots                  │  Q4 plan                                                          [⇗ Open outside the Hub] [⋯]
- Board                 │  atlas · Changed now
+ Board                 │  atlas · Work · Changed now
  Demo                  │
  Vault                 │   ┌─────────────────────────────────────────────────────────────────────────────────────────┐
-                       │   │ ⇗ A note is a page of the Notes program in a browser frame, which a terminal cannot     │
-On atlas ▾             │   │ draw.                                                                                   │
- Programs              │   │ Open the Notes page on the web:                                                         │
+                       │   │ ⇗ A note is a page of the Notes program, which a terminal cannot draw. The button above │
+On atlas ▾             │   │ opens the note itself.                                                                  │
+ Programs              │   │ Open the Notes list on the web:                                                         │
  Schedules             │   │ https://hub.example.test/auth/home?realm=f1f1…f1f1&computer=c0a7…00a1#/notes            │
  Scripts               │   │ [c Copy link] [r QR code]                                                               │
  Logs                  │   └─────────────────────────────────────────────────────────────────────────────────────────┘
@@ -33,8 +33,8 @@ Account                │
                        │
                        │
                        │
-                       │
-                       │
-                       │
-                       │
+                       │                                                  ┌────────────────────────────────────── F6 ─┐
+                       │                                                  │ ✓ “Q4 plan” was created on      × Dismiss │
+                       │                                                  │   atlas.                                  │
+                       │                                                  └───────────────────────────────────────────┘
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

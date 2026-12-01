@@ -1,24 +1,24 @@
-┃ Buy a plan                                                              Esc ×
-┃ Small
-┃ ─────────────────────────────────────────────────────────────────────────────
-┃
-┃    ✓
-┃
-┃ This already went through earlier
-┃
-┃ This request was already made on Nov 10, 2026 and
-┃ charged $12.00 then. Nothing new was charged now.
-┃
-┃ Your new server is in Frankfurt, Germany.
-┃
-┃
-┃
-┃
-┃
-┃
-┃
-┃
-┃
-┃
-┃ ─────────────────────────────────────────────────────────────────────────────
-┃ [Done]   View servers
+ Buy a plan                                                           [× Close]
+ Small
+ ──────────────────────────────────────────────────────────────────────────────
+
+    ✓
+
+ This already went through earlier
+
+ This request was already made on Nov 10, 2026 and
+ charged $12.00 then. Nothing new was charged now.
+
+ Your new server is in Frankfurt, Germany.
+
+
+
+
+
+
+
+
+
+
+ ──────────────────────────────────────────────────────────────────────────────
+                                                         [Done]   View servers

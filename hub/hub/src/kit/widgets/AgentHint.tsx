@@ -11,12 +11,14 @@
 //     or made here);
 //   Can do: the operations the Hoody skill offers on this page's things ("On this page"), then what the same agent
 //     can do everywhere in Hoody ("Everywhere else": the same groups on every page), and what its sign-in limits.
-// The footer keeps the Guide link and "Hide on this page" (remembered per page in this browser).
+// The header line is one sentence for every page (the page's own "what it can do" leads the Can do tab); "Hide on this
+// page" (remembered per page in this browser) is an icon action in the header. The footer keeps the Guide link at its
+// start and, on Prompts only, the main prompt's two actions: Copy and the one primary, Ask Hoody Agent.
 import { useId, useMemo, useState, type ReactNode } from 'react';
 import { capture, isFramed, useRealms } from '@core';
 import { askOn, focusAskDock, useAskDock } from '../ask';
-import { Button } from '../controls/Button';
-import { Link, TextButton } from '../controls/Link';
+import { Button, IconButton } from '../controls/Button';
+import { Link } from '../controls/Link';
 import { usePageLink } from '../../shell/pageLinks';
 import { Tabs } from '../controls/Tabs';
 import { Facts, type Fact } from '../data/Display';
@@ -81,6 +83,7 @@ function PageHint({ page, facts }: AgentHintProps) {
   const [hidden, setHidden] = useState(() => readHiddenHints().has(page));
   const [open, setOpen] = useState(false);
   const [tab, setTab] = useState<TabId>('prompts');
+  const ask = askState(t);
   if (hidden) return null;
   const close = () => setOpen(false);
   const hide = () => {
@@ -97,25 +100,22 @@ function PageHint({ page, facts }: AgentHintProps) {
         isOpen={open}
         onOpenChange={setOpen}
         title={t('hint.title')}
-        subtitle={t(k(`hint.${page}.what`))}
+        // Never invites Ask while Ask cannot take a prompt here (off, or a framed Hub): then only Copy is offered.
+        subtitle={ask.on ? t('hint.subShort') : t('hint.subCopy')}
         size="md"
         resizeKey="agent-hint"
         overlayId="agent-hint"
-        footer={
-          <>
-            <span className={s.footStart}>
-              <Link href={SKILLS_GUIDE_HREF} variant="nav" onPress={close}>
-                {t('hint.guide')}
-              </Link>
-            </span>
-            {/* In a span: a quiet text action keeps its own width, where a footer's buttons would grow on a phone. */}
-            <span className={s.footEnd}>
-              <TextButton icon="eye-off" onPress={hide}>
-                {t('hint.hide')}
-              </TextButton>
-            </span>
-          </>
+        actions={<IconButton icon="eye-off" label={t('hint.hide')} onPress={hide} />}
+        // The drawer's own footer slots: the Guide link at the start (its own row on top on a phone), and on Prompts
+        // only the main prompt's Copy and the one primary, Ask Hoody Agent, last (on top when they stack). The other
+        // tabs have nothing to ask. No Cancel: the header's close does that.
+        cancel={false}
+        outcome={
+          <Link href={SKILLS_GUIDE_HREF} variant="nav" onPress={close}>
+            {t('hint.guide')}
+          </Link>
         }
+        {...(tab === 'prompts' ? { secondary: <MainCopy page={page} facts={facts} />, primary: <MainAsk page={page} facts={facts} close={close} /> } : {})}
       >
         <Tabs<TabId>
           label={t('hint.tabs')}
@@ -175,6 +175,35 @@ function useHandToAgent(page: AgentHintPage, scope: AgentHintScope, close: () =>
   };
 }
 
+/** The main prompt's Copy, in the drawer footer while Prompts shows (for the person's own agent). The short label: Copy
+ *  and Ask Hoody Agent share one footer row down to a phone. */
+function MainCopy({ page, facts }: { page: AgentHintPage; facts: AgentHintFacts }) {
+  const t = useStrings(strings);
+  const target = agentHintTarget(t, agentHintScope(page, facts));
+  return <CopyButton text={mainPrompt(t, page, target, 'remote')} withLabel label={t('hint.copyShort')} size="md" />;
+}
+
+/** The footer's one primary while Prompts shows: Ask Hoody Agent with the main prompt (the Hoody Agent's wording), off
+ *  with its true reason when Ask cannot take it. */
+function MainAsk({ page, facts, close }: { page: AgentHintPage; facts: AgentHintFacts; close: () => void }) {
+  const t = useStrings(strings);
+  const scope = agentHintScope(page, facts);
+  const target = agentHintTarget(t, scope);
+  const ask = askState(t);
+  const hand = useHandToAgent(page, scope, close);
+  const title = t(k(`hint.${page}.title.main`));
+  return (
+    <Button
+      variant="primary"
+      icon="sparkle"
+      aria-label={t('hint.askNamed', { title })}
+      {...(ask.on ? { onPress: () => hand(mainPrompt(t, page, target, 'hoody')) } : { isDisabled: true, disabledReason: ask.reason })}
+    >
+      {t('hint.ask')}
+    </Button>
+  );
+}
+
 function PromptsTab({ page, facts, close }: { page: AgentHintPage; facts: AgentHintFacts; close: () => void }) {
   const t = useStrings(strings);
   const realms = useRealms();
@@ -185,17 +214,18 @@ function PromptsTab({ page, facts, close }: { page: AgentHintPage; facts: AgentH
   const tintOf = (id: string) => realms.rows?.find((r) => r.id === id)?.tint || '';
   const mainTitle = t(k(`hint.${page}.title.main`));
   const mainId = useId();
-  const main = { remote: mainPrompt(t, page, target, 'remote'), hoody: mainPrompt(t, page, target, 'hoody') };
+  const mainText = mainPrompt(t, page, target, 'remote');
   const starters = AGENT_HINT_STARTERS[page].map((id) => ({
     id,
     title: t(k(`hint.${page}.title.${id}`)),
     remote: starterPrompt(t, page, id, target, 'remote'),
     hoody: starterPrompt(t, page, id, target, 'hoody'),
   }));
-  const askButton = (title: string, text: string, primary: boolean) => (
+  // A starter's Ask is quiet: the one primary is the main prompt's, in the footer.
+  const askButton = (title: string, text: string) => (
     <Button
-      variant={primary ? 'primary' : 'ghost'}
-      size={primary ? 'md' : 'sm'}
+      variant="ghost"
+      size="sm"
       icon="sparkle"
       aria-label={t('hint.askNamed', { title })}
       {...(ask.on ? { onPress: () => hand(text) } : { isDisabled: true, disabledReason: ask.reason })}
@@ -228,10 +258,6 @@ function PromptsTab({ page, facts, close }: { page: AgentHintPage; facts: AgentH
           </span>
           <p className={s.heroSub}>{t('hint.main.sub')}</p>
         </div>
-        <div className={s.heroActions}>
-          {askButton(mainTitle, main.hoody, true)}
-          <CopyButton text={main.remote} withLabel label={t('hint.copyMain')} size="md" />
-        </div>
         <Facts
           className={s.howto}
           columns={1}
@@ -242,7 +268,7 @@ function PromptsTab({ page, facts, close }: { page: AgentHintPage; facts: AgentH
           ]}
         />
         <p className={s.promptText} data-prompt="main">
-          {main.remote}
+          {mainText}
         </p>
       </div>
       <div className={s.startersHead}>{t('hint.prompts.starters')}</div>
@@ -252,7 +278,7 @@ function PromptsTab({ page, facts, close }: { page: AgentHintPage; facts: AgentH
             <div className={s.promptHead}>
               <span className={s.promptTitle}>{p.title}</span>
               <span className={s.promptActions}>
-                {askButton(p.title, p.hoody, false)}
+                {askButton(p.title, p.hoody)}
                 <CopyButton text={p.remote} label={t('hint.copyPrompt', { title: p.title })} />
               </span>
             </div>
@@ -371,6 +397,7 @@ function CanTab({ page }: { page: AgentHintPage }) {
   const everywhere = t('hint.can.everywhere');
   return (
     <div className={s.stack}>
+      <p className={s.lead}>{t(k(`hint.${page}.what`))}</p>
       <p className={s.lead}>{t('hint.can.lead')}</p>
       <div role="group" aria-label={here} className={s.canPart} data-can="here">
         <span className={s.canHead} aria-hidden="true">

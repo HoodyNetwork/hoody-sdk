@@ -1,22 +1,22 @@
  ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
- Bots                                                     ▸ Use with your agent
+ Bots                                                     [Use with your agent]
  ‹ Bots  Esc
    SG atlas    Hoody Free  · Allow everything is off +2                       ▄
                                         ┌─ Where this Bot lives ───────────────┐
- ▸ Activity    Link and keys    Chat app│   n12 Singapore    Acme client       │
- ───────────────────────────────────────│ This Bot   atl. It starts its tasks  │
-                                        │ runs on    as there. With permission │
-  Activity ● Up to date [ ] Hide task up│               it can also use the    │
-                                   Load │               other computers of its │
-                       Sam ·  Telegram  │               realm; you choose      │
-                       Can you check why│               which under Settings,  │
-                       19 days ago      │               Guardrails and limits. │
-                                        │ The default Bot of a realm answers   │
-   I opened a task to read the deploy lo│ when something asks for a Bot        │
-   it now.                              │ without naming one. If you delete    │
-   19 days ago                          │ it, a new empty one is made the next │
-                                        │ time it is needed.                   │
-   i Update ·  Read deploy log  · on atl└──────────────────────────────────────┘
+  Activity   Link and keys   Chat apps 2│   n12 Singapore    Acme client       │
+ ━━━━━━━━━━─────────────────────────────│ This Bot runs on atlas. It starts    │
+                                        │ its tasks there. With permission it  │
+  Activity ● Up to date [ ] Hide task up│ can also use the other computers of  │
+                                   Load │ its realm; you choose which under    │
+                       Sam ·  Telegram  │ Settings, Guardrails and limits.     │
+                       Can you check why│ The default Bot of a realm answers   │
+                       19 days ago      │ when something asks for a Bot        │
+                                        │ without naming one. If you delete    │
+   I opened a task to read the deploy lo│ it, a new empty one is made the next │
+   it now.                              │ time it is needed.                   │
+   19 days ago                          └──────────────────────────────────────┘
+
+   i Update ·  Read deploy log  · on atlas
    ┌───────────────────────────────────────────────────────────────────────┐
    │ Message the Bot                                                       │
    └───────────────────────────────────────────────────────────────────────┘

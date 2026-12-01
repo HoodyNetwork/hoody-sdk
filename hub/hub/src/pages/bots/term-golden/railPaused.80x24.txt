@@ -1,5 +1,5 @@
  ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
- Bots                                        ▸ Use with your agent   + New Bot
+ Bots                                        [Use with your agent]   + New Bot
  Every Bot on your running computers, and the page of each one.
  Bots                                     Working now
  5                                        0
@@ -8,7 +8,7 @@
  ! Need you                               In chat apps
  3                                        2
  3 paused after a sign-in change          Show
- / Search               Filters                2 Bots  ↻ Refresh  View options█
+ / Search               Filters ▾          2 Bots  [↻ Refresh]  View options ▾█
  ‖ sunny-red-lemur: 2 Bots are paused after a sign-in change.         [Resume]█
  ─────────────────────────────────────────────────────────────────────────────█
  ‖ glad-silver-falcon: 1 Bot is paused after a sign-in change.        [Resume]█

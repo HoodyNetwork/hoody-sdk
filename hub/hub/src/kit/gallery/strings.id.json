@@ -172,6 +172,12 @@
   "f.nameDesc": "Huruf kecil, angka, dan tanda hubung.",
   "f.size": "Ukuran disk",
   "f.unit": "GB",
+  "f.amount": "Jumlah",
+  "f.amountCode": "USD",
+  "f.amountDesc": "Dari $5.00 sampai $2,000.00.",
+  "f.amountError": "Masukkan jumlah dari $5.00 sampai $2,000.00.",
+  "f.amountPicks": "Jumlah cepat",
+  "f.amountNeeded": "Diperlukan · {{amount}}",
   "f.region": "Region",
   "f.image": "Image",
   "f.imagePh": "Cari image",
@@ -239,5 +245,11 @@
   "outcome.notSentBody": "Anda sedang offline. Tidak ada yang dikirim dari browser ini.",
   "outcome.signedOutTitle": "Sesi masuk Anda di OpenRouter berakhir",
   "outcome.signedOutBody": "Tidak ada perubahan. Masuk lagi untuk menyelesaikannya.",
-  "outcome.signIn": "Masuk lagi"
+  "outcome.signIn": "Masuk lagi",
+  "readout.label": "Saldo",
+  "readout.name": "Saldo dompet",
+  "readout.low": "Rendah · Perpanjangan berikutnya $12.00 pada 9 Des",
+  "readout.pending": "Isi ulang tertunda",
+  "readout.reading": "Membaca saldo…",
+  "readout.failed": "Saldo tidak tersedia"
 }

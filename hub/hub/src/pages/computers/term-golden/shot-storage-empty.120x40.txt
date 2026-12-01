@@ -1,31 +1,31 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Computers                                           ▸ Use with your agent  [+ Get a computer]
+ Home                  │  Computers                                           [Use with your agent]  [+ Get a computer]
 ▌Computers             │
- Files                 │  ▸ Computers    Servers    Projects
- Bots                  │  ─────────────────────────────────────────────────────────────────────────────────────────────
+ Files                 │   Computers   Servers   Projects
+ Bots                  │  ━━━━━━━━━━━──────────────────────────────────────────────────────────────────────────────────
  Board                 │
  Demo                  │  ‹ Computers  Esc
  Vault                 │  atlas  ● Running                                                        [Open terminal ⇗] [⋯]
                        │  SG n12 · Home base · █  Personal ·  Current computer
 On atlas ▾             │
- Programs              │   Overview  Connect  Permissions  Ports & addresses  Desktop  Network  Run  Programs  Backups
- Schedules             │  ▸Storage
- Scripts               │  ─────────────────────────────────────────────────────────────────────────────────────────────
- Logs                  │  ┌───────────────────────────────────────────────────────────────────────────────────────────┐
- Tunnels               │  │ At a glance                                                                               │
- Notes                 │  │ Connected storage  None                       Waiting to upload  Nothing                  │
- AI                    │  │ Open as folders    None                                                                   │
- VMs                   │  └───────────────────────────────────────────────────────────────────────────────────────────┘
+ Programs              │  ‹ 3   Ports & addresses   Desktop   Network   Run   Programs   Backups   Storage
+ Schedules             │  ────────────────────────────────────────────────────────────────────────━━━━━━━━━────────────
+ Scripts               │  ── At a glance ──────────────────────────────────────────────────────────────────────────────
+ Logs                  │  Connected storage  None                         Waiting to upload  Nothing
+ Tunnels               │  Open as folders    None
+ Notes                 │
+ AI                    │
+ VMs                   │  ── Connected storage ──────────────────────────────────────────────────────  + Add storage  ─
+                       │  Connect storage you have elsewhere, then open it as a folder on this
+Account                │  computer.
+ Plans & Billing       │  Keys, passwords and tokens you enter go only to this computer's files program, once, and are
+ Referrals             │  kept there in a private file. The Hub never keeps them.
+ Keys and tokens       │  · No storage connected yet.
+ API                   │    Works with Amazon S3, Google Drive, Dropbox,
+ Notifications      26 │    Microsoft OneDrive, Box, MEGA and 98 more
+ Account               │
                        │
-Account                │  ┌───────────────────────────────────────────────────────────────────────────────────────────┐
- Plans & Billing       │  │ Connected storage                                                          + Add storage  │
- Referrals             │  │ Connect storage you have elsewhere, then open it as a folder on this computer.            │
- Keys and tokens       │  │ Keys, passwords and tokens you enter go only to this computer's files program, once, and  │
- API                   │  │ are kept there in a private file. The Hub never keeps them.                               │
- Notifications      26 │  │No storage connected yet.                                                                  │
- Account               │  │Works with Amazon S3, Google Drive, Dropbox,                                               │
-                       │  │Microsoft OneDrive, Box, MEGA and 93 more                                                  │
- + Rent servers        │  └───────────────────────────────────────────────────────────────────────────────────────────┘
+ + Rent servers        │
  Guide                 │
  Support               │
                        │

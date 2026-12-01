@@ -214,5 +214,14 @@
   "faq.withdraw.q": "Puis-je retirer mon crédit ?",
   "faq.withdraw.a": "Seuls les comptes au niveau Creator peuvent demander à recevoir leur crédit de parrainage en argent. La demande de retrait se fait auprès du support Hoody.",
   "faq.creator.q": "Comment le niveau Creator est-il calculé ?",
-  "faq.creator.a": "Un client compte si vous l’avez parrainé, s’il vous a rapporté du crédit de parrainage devenu actif avant le début du mois et si ce crédit n’a pas été intégralement repris à la suite de remboursements ou de vérifications du compte. Le calcul couvre toute la période de parrainage. Votre niveau du mois est fixé d’après ce total lors du traitement du premier achat éligible du mois. D’ici là, le niveau affiché est provisoire. Vous avez le niveau Creator pour le mois si vous atteignez ou dépassez le seuil requis."
+  "faq.creator.a": "Un client compte si vous l’avez parrainé, s’il vous a rapporté du crédit de parrainage devenu actif avant le début du mois et si ce crédit n’a pas été intégralement repris à la suite de remboursements ou de vérifications du compte. Le calcul couvre toute la période de parrainage. Votre niveau du mois est fixé d’après ce total lors du traitement du premier achat éligible du mois. D’ici là, le niveau affiché est provisoire. Vous avez le niveau Creator pour le mois si vous atteignez ou dépassez le seuil requis.",
+  "support.open": "Ouvrir le support",
+  "token.signOut": "Se déconnecter",
+  "link.notEarning": "Vos codes ne parrainent personne tant que ce compte ne gagne rien.",
+  "first.paused.mark": "En pause",
+  "first.paused.next": "Revenez plus tard.",
+  "create.placeholder": "par exemple, my-shop",
+  "create.empty": "Saisissez d’abord un code.",
+  "create.held": "Vérifiez d’abord le code envoyé : il a peut-être déjà été créé.",
+  "create.refused": "Modifiez le code pour réessayer."
 }

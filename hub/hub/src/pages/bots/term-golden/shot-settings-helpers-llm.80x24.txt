@@ -1,24 +1,24 @@
-┃ Settings for Chief                                                      Esc ×
-┃ Model, behaviour, guardrails and voice.
-┃ ─────────────────────────────────────────────────────────────────────────────
-┃ │ The Bot itself        ┌──────────────────────────────────────────────────┐█
-┃ │ Model                 │ Who does the work                                │█
-┃ │ Behaviour             │ The helpers this Bot starts to do the work, and  │█
-┃ │ Voice                 │ the models they run on. The Bot's own model is   │█
-┃ │ The helpers it        │ not passed on.                                   │█
-┃ │ starts                │ The Bot may give work to                         │▀
-┃ │▌Helpers               │ ┌──────────────────────────────────────────────┐ │
-┃ │ Guardrails and        │ │                                              │ │
-┃ │ limits                │ │ Hoody models                                 │ │
-┃ │ Advanced              │ │ Helpers that run on the models of this       │ │
-┃                         │ │ computer.                                    │ │
-┃                         │ │ [■ on ]                                      │ │
-┃                         │ │                                              │ │
-┃                         │ │ Claude Code                                  │ │
-┃                         │ │ Helpers that run in Claude Code on this      │ │
-┃                         │ │ computer.                                    │ │
-┃                         │ │ [□ off]                                      │ │
-┃                         │ │                                              │ │
-┃                         │ │ New helpers run on                           │ │
-┃ ─────────────────────────────────────────────────────────────────────────────
-┃ [Discard] [Cancel]  Save
+ Settings for Chief                                                   [× Close]
+ Model, behaviour, guardrails and voice.
+ ──────────────────────────────────────────────────────────────────────────────
+ │ The Bot itself        ── Who does the work ────────────────────────────────█
+ │ Model                 The helpers this Bot starts to do the work, and the  █
+ │ Behaviour             models they run on. The Bot's own model is not passed█
+ │ Voice                 on.                                                  █
+ │ The helpers it        ── The Bot may give work to ─────────────────────────█
+ │ starts                                                                     █
+ │▌Helpers               Hoody models                                         █
+ │ Guardrails and        Helpers that run on the models of this computer.
+ │ limits                [■ on ]
+ │ Advanced
+                         Claude Code
+                         Helpers that run in Claude Code on this computer.
+                         [□ off]
+
+                         New helpers run on
+                         Applies to new helpers after you save; helpers at
+                         work keep theirs. The Bot learns of it in its next
+                         message.
+                         Every new helper runs on Hoody models.
+ ──────────────────────────────────────────────────────────────────────────────
+                                                      [Discard] [Cancel]  Save

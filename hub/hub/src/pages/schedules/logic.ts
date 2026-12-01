@@ -4,7 +4,7 @@
 import { stringOrEmpty as str } from '@core';
 import { hash53 } from '@core/pure';
 import { cleanAgentText, shownText } from '@kit';
-import { cronRecognise as recognise, cronToExpr as toExpr, hubLocale, type CronKit as Kit, type CronPreset as Preset } from '@kit/pure';
+import { cronNextRuns, cronRecognise as recognise, cronToExpr as toExpr, hubLocale, type CronKit as Kit, type CronPreset as Preset } from '@kit/pure';
 import { routeName, toHandoff } from '../scripts/links';
 
 // ── Raw shapes (what the kits answer; only the fields read here) ─────────────────────────────
@@ -57,7 +57,8 @@ export interface RawCurl {
   next_run?: string | number | null;
   last_run?: string | number | null;
   last_status?: string;
-  request: { url?: string; method?: string };
+  /** Curl leaves `data` and `form` null and `json` out when the request has no body. */
+  request: { url?: string; method?: string | null; data?: unknown; json?: unknown; form?: unknown };
 }
 export interface RawLoop {
   id: string;
@@ -147,7 +148,7 @@ const DOTS = '••••';
 const CTRL = String.raw`\u0000-\u0008\u000e-\u001f\u007f-\u009f`;
 const VAL = `("[^"${CTRL}]*"|'[^'${CTRL}]*'|[^\\s'"&;|${CTRL}]+)`;
 const MASKS: [RegExp, string][] = [
-  // From each `://`, not from each letter: a start per letter was quadratic (80k characters of hex took 6 s, and it froze the tab).
+  // Scan from each `://`, not from each letter: a start per letter is quadratic on long inputs (and freezes the tab).
   [new RegExp(`(?<=[a-z0-9+.-]://)[^\\s/@'"${CTRL}]+@`, 'gi'), `${DOTS}@`],
   // A value is never exactly the scheme word: when the token after it starts with an escape, the value stops there, and masking the
   // scheme instead would leave the token for no reading to find. Only the whole word, where a value would end: a value
@@ -193,11 +194,14 @@ export function mask(text: unknown): string {
   return written;
 }
 
-/** A web request is named by method and host only: never userinfo, path, query or headers. */
-export function curlTarget(req: { url?: string; method?: string } | undefined): { method: string; host: string } {
-  const m = /^[a-z][a-z0-9+.-]*:\/\/(?:[^/?#@]*@)?([^/?#:]+|\[[^\]]+\])/i.exec(str(req?.url));
-  const meth = str(req?.method).toUpperCase() || 'GET';
-  return { method: /^[A-Z]{1,10}$/.test(meth) ? meth : 'GET', host: m?.[1]?.toLowerCase() ?? '' };
+/** A web request is named by method and host only: never userinfo, path, query or headers. With no method saved,
+ *  Curl sends POST when the request has a body (data, json or form) and GET otherwise. */
+export function curlTarget(req: RawCurl['request'] | undefined): { method: string; host: string } {
+  const m = /^[a-z][a-z0-9+.-]*:\/\/(?:[^/?#@]*@)?(\[[^\]]+\]|[^/?#:[]+)/i.exec(str(req?.url));
+  const body = req != null && (req.data != null || req.json !== undefined || req.form != null);
+  const fallback = body ? 'POST' : 'GET';
+  const meth = str(req?.method).toUpperCase() || fallback;
+  return { method: /^[A-Z]{1,10}$/.test(meth) ? meth : fallback, host: m?.[1]?.toLowerCase() ?? '' };
 }
 
 // ── Rows ────────────────────────────────────────────────────────────────────────────────
@@ -205,7 +209,7 @@ export function curlTarget(req: { url?: string; method?: string } | undefined): 
 export type SrcKind = 'timer' | 'cron' | 'raw' | 'exec' | 'curl' | 'loop';
 export type KindFilter = 'commands' | 'scripts' | 'web' | 'loops';
 
-export type Next = { at: number } | { k: 'paused' | 'expired' | 'reboot' | 'tz' | 'never' | 'needs' | 'none' | 'off' | 'unknown' | 'scheduled' | 'running' | 'error' | 'ended' | 'stopped' };
+export type Next = { at: number } | { k: 'paused' | 'expired' | 'reboot' | 'tz' | 'never' | 'needs' | 'none' | 'invalid' | 'off' | 'unknown' | 'scheduled' | 'running' | 'error' | 'ended' | 'stopped' };
 export interface Last {
   k: string;
   at?: number | null;
@@ -243,10 +247,19 @@ export interface SchedRow {
   confirm?: 'resume' | 'once' | undefined;
   /** What a write needs to name the entry. */
   ref: Record<string, string | number | null | undefined>;
+  /** A web request's method and host (never its path, query or headers), when the address has a host. */
+  target?: { method: string; host: string };
 }
 
 function base(src: SrcKind, kind: KindFilter, id: string, lab: Label, extra: Partial<SchedRow>): SchedRow {
   return { src, kind, key: `${src}:${id}`, label: lab, sched: {}, next: { k: 'unknown' }, upcoming: [], last: { k: 'unknown' }, paused: false, attention: false, can: {}, ref: {}, ...extra };
+}
+
+/** A five-field expression with a field out of its range (hour 24): the computer can never run it. Names and macros,
+ *  which only the computer reads, are never judged here. */
+export function badExpr(expr: string): boolean {
+  const p = cronNextRuns(expr, 0, 0, 1);
+  return !p.ok && p.field !== null;
 }
 
 const lastRun = (rs: RawCronRun[]): RawCronRun | null => rs.find((r) => r.status !== 'running') ?? null;
@@ -256,12 +269,13 @@ export interface CronCtx {
   caps: Caps;
 }
 
-/** Commands and agent timers. Timers never read Worked and offer no Run now and no Edit. */
+/** Commands and agent timers. Timers never read Worked and offer no Run now and no Edit. A timer is the agent's, so the
+ *  Kind filter lists it under Agent with the loops, never under Commands (the tag beside its name says Agent timer). */
 function cronRow(e: RawCronEntry, c: CronCtx): SchedRow {
   const timer = timerName(e.name) !== null;
   const runs = e.last_run && !c.runs.some((x) => x.run_id === e.last_run?.run_id) ? [...c.runs, e.last_run] : c.runs;
   const caps = c.caps;
-  const r = base(timer ? 'timer' : 'cron', 'commands', `${e.user}/${e.id}`, label(e.name, e.command), {
+  const r = base(timer ? 'timer' : 'cron', timer ? 'loops' : 'commands', `${e.user}/${e.id}`, label(e.name, e.command), {
     sched: { expr: str(e.schedule), human: str(e.schedule_human), zone: 'system', preset: recognise('cron', e.schedule) },
     // `cmd`: a fingerprint of the stored command (never its text): an editor opened without a revision sees a command
     // changed elsewhere as a change, as it does the schedule and the name.
@@ -284,10 +298,12 @@ function cronRow(e: RawCronEntry, c: CronCtx): SchedRow {
     : e.warnings?.length ? { k: 'never' }
     : nx === undefined ? { k: 'needs' }
     : first !== null ? { at: first }
+    // No run listed, and the line itself is why: a field is out of range. Said as that, never as a quiet "Not scheduled".
+    : badExpr(str(e.schedule)) ? { k: 'invalid' }
     : { k: 'none' };
   r.upcoming = e.enabled === false ? [] : (nx ?? []).flatMap((x) => ms(x) ?? []).slice(0, 5);
   r.paused = e.enabled === false;
-  r.attention = ['failed', 'lost'].includes(r.last.k);
+  r.attention = ['failed', 'lost'].includes(r.last.k) || ('k' in r.next && r.next.k === 'invalid');
   r.can = { pause: true, del: true, history: true, edit: !timer, run: !timer && !!caps.run_now && e.enabled !== false && !e.expired };
   if (!timer && !caps.run_now) r.runWhy = 'needs_cron';
   return r;
@@ -337,6 +353,7 @@ function curlRow(j: RawCurl): SchedRow {
     next: j.enabled === false ? { k: 'paused' } : next !== null ? { at: next } : { k: 'none' },
     last: ls !== undefined && own(CURL_LAST, ls) ? { k: CURL_LAST[ls] ?? 'unknown', at } : at !== null ? { k: 'started', at } : { k: 'not_started' },
     ref: { job: j.id },
+    ...(t.host ? { target: t } : {}),
   });
   r.paused = j.enabled === false;
   r.attention = r.last.k === 'failed';
@@ -396,9 +413,12 @@ export function merge(rows: readonly SchedRow[]): SchedRow[] {
     const y = at(b);
     if ((x !== null) !== (y !== null)) return x !== null ? -1 : 1;
     if (x !== null && y !== null && x !== y) return x - y;
-    return nameOf(a).localeCompare(nameOf(b), hubLocale()) || (a.key < b.key ? -1 : a.key > b.key ? 1 : 0);
+    return nameOf(a).localeCompare(nameOf(b), hubLocale(), { numeric: true }) || (a.key < b.key ? -1 : a.key > b.key ? 1 : 0);
   });
 }
+
+/** The saved line has a field out of range: it is listed, and it never runs. */
+export const isInvalid = (r: SchedRow): boolean => 'k' in r.next && r.next.k === 'invalid';
 
 export type SourceKey = 'cron' | 'exec' | 'curl' | 'loop';
 export const SOURCE_KEYS: readonly SourceKey[] = ['cron', 'exec', 'curl', 'loop'];
@@ -440,8 +460,15 @@ export function model(raw: RawSchedules, mine = 'utc'): Model {
     if (!s.complete) unchecked.push(k);
   }
   const zone = raw.utcOffset ?? mine;
-  const today = dayIndex(now, zone);
-  const failedToday = today === null ? 0 : merged.filter((r) => r.attention && r.last.at != null && dayIndex(r.last.at, zone) === today).length;
+  // A line that can never run needs a look, but it did not fail today: only a row whose last run went wrong counts.
+  // "Today" is the day on the clock the row's History is written in (UTC for scripts and web requests, else the
+  // computer's), so the count and the History rows beside it always agree.
+  const failedToday = merged.filter((r) => {
+    if (!r.attention || (isInvalid(r) && !['failed', 'lost'].includes(r.last.k)) || r.last.at == null) return false;
+    const z = r.sched.zone === 'utc' ? 'utc' : zone;
+    const today = dayIndex(now, z);
+    return today !== null && dayIndex(r.last.at, z) === today;
+  }).length;
   const first = merged[0];
   return {
     rows: merged,

@@ -343,7 +343,7 @@ export function Snapshots({ vm }: { vm: VmReady }) {
           onOpenChange={(o) => !o && !take.busy && setTaking(false)}
           title={t('snap.take.title', { vm: name })}
           subtitle={t('snap.take.slow')}
-          size="sm"
+          size="sm" height="fit"
           dirty={false}
           footer={
             <FormFooter

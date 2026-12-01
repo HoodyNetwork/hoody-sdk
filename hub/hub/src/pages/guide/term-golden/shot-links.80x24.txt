@@ -1,24 +1,24 @@
  ≡  ▐━┓ HOODY  Guide                       ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
   Ask your agent  Connect  Skills  Build your own ▌Every link  Bots  Tools
   Try this  Realms  Topics  Keyboard  Look
- │ Every program of the picked computer has its own address. Anyone with an  │
- │ address can reach that program, so share them only with people you have   │
- │ given access to.                                                          │
- │ Terminal                                                                  │
- │                                                                           │
- │ https://6a00…0001-c0a7…00a1-terminal-1.n12.fixture.invalid                │
- │                                                                           │ ▄
- │ ⧉ copy [Open Terminal]                                                    │ ▀
- │ Display         https://6a00…0001-c0a7…00a1-display-1.n12.fixture.invalid │
- │                                                                           │
- │ ⧉ copy [Open Display]                                                     │
- │ Files           https://6a00…0001-c0a7…00a1-files-1.n12.fixture.invalid   │
- │                                                                           │
- │ ⧉ copy [Open Files]                                                       │
- │ Browser         https://6a00…0001-c0a7…00a1-browser-1.n12.fixture.invalid │
- │                                                                           │
- │ ⧉ copy [Open Browser]                                                     │
- │ Code            https://6a00…0001-c0a7…00a1-code-1.n12.fixture.invalid    │
- │                                                                           │
- │ ⧉ copy [Open Code]                                                        │
+ address can reach that program, so share them only with people you have
+ given access to.
+ Terminal        https://6a00…0001-c0a7…00a1-terminal-1.n12.fixture.invalid
+
+ ⧉ copy [Open Terminal]
+ Display         https://6a00…0001-c0a7…00a1-display-1.n12.fixture.invalid
+                                                                               ▄
+ ⧉ copy [Open Display]                                                         ▀
+ Files           https://6a00…0001-c0a7…00a1-files-1.n12.fixture.invalid
+
+ ⧉ copy [Open Files]
+ Browser         https://6a00…0001-c0a7…00a1-browser-1.n12.fixture.invalid
+
+ ⧉ copy [Open Browser]
+ Code            https://6a00…0001-c0a7…00a1-code-1.n12.fixture.invalid
+
+ ⧉ copy [Open Code]
+ Notes           https://6a00…0001-c0a7…00a1-notes-1.n12.fixture.invalid
+
+ ⧉ copy [Open Notes]
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

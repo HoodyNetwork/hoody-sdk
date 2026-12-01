@@ -1,24 +1,24 @@
-┃ How to connect                                                          Esc ×
-┃ Send traffic through atlas from a browser, an app or a script.
-┃ ─────────────────────────────────────────────────────────────────────────────
-┃ ┌──────────────────────────────────────────────────────────────────────────┐█
-┃ │ PROXY ADDRESS                                                            │█
-┃ │ Traffic sent here leaves from atlas's address, unless you set            │▀
-┃ │ another exit.                                                            │
-┃ │ Works like a password: anyone with it can use atlas's proxy.             │
-┃ │ https://6a00…0001-c0a7…00a1-egress-1.n12.fixture.invalid:443 ⧉ copy      │
-┃ │ Type     HTTPS ⧉ copy                                                    │
-┃ │ Server   6a00…0001-c0a7…00a1-egress-1.n12.fixture.invalid ⧉ copy         │
-┃ │ Port     443 ⧉ copy                                                      │
-┃ │ Sign-in  None. Leave user name and password empty: the address itself is │
-┃ │          the key.                                                        │
-┃ │ Reaches  Public IPv4 addresses only, unless you set another exit         │
-┃ └──────────────────────────────────────────────────────────────────────────┘
-┃
-┃ ▸ Use it in your browser    For scripts    Change the exit
-┃ ────────────────────────────────────────────────────────────────────────────
-┃ ─────────────────────────────────────────────────────────────────────────────
-┃ To check a setup, open https://ip.hoody.com      [Close]  [Open ip.hoody.com]
-┃ through it. It shows the address sites see:
-┃ atlas's own address, or its exit's if you set
-┃ one.
+ How to connect                                                       [× Close]
+ Send traffic through atlas from a browser, an app or a script.
+ ──────────────────────────────────────────────────────────────────────────────
+                                                                              █
+ Proxy address                                                                █
+ Traffic sent here leaves from atlas's address, unless you set another exit.  █
+ https://6a00…0001-c0a7…00a1-egress-1.n12.fixture.invalid:443 ⧉ copy          ▀
+ ! Works like a password: anyone with it can use atlas's proxy.
+ ▸ The values, one by one
+   Type, server, port and sign-in, for an app or extension that asks for them.
+
+  Use it in your browser   For scripts   Change the exit
+ ━━━━━━━━━━━━━━━━━━━━━━━━─────────────────────────────────────────────────────
+ (•) Firefox  ( ) Chrome and Edge  ( ) Whole computer
+
+
+ Set it up in Firefox
+ ON YOUR COMPUTER ────────────────────────────────────────────────────────────
+ 01  Save the proxy file to your computer.                              ⧉ copy
+
+ IN FIREFOX ──────────────────────────────────────────────────────────────────
+ ──────────────────────────────────────────────────────────────────────────────
+ To check a setup, open this site through the      [Close]  [Open ip.hoody.com]
+ proxy.

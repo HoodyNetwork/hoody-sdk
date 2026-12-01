@@ -1,12 +1,12 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │  Schedules
  Computers             │
- Files                 │               ! Not allowed in
- Bots                  │
- Board                 │               atlas doesn't let the Hub in, so its schedules can't be shown here.
+ Files                 │
+ Bots                  │  ✗ Not allowed in
+ Board                 │    atlas doesn't let the Hub in, so its schedules can't be shown here.
  Demo                  │
- Vault                 │               [Try again]
-                       │
+ Vault                 │    [Try again]
+                       │    ▸ Details
 On atlas ▾             │
  Programs              │
 ▌Schedules             │

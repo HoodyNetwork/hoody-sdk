@@ -466,7 +466,7 @@ async function child(page: string): Promise<PageOut> {
   process.stderr.write = ((c: string | Uint8Array) => { side.stdio.push(typeof c === 'string' ? c : Buffer.from(c).toString('utf8')); return true; }) as typeof process.stderr.write;
   try {
     const { renderPage } = await import(path.join(import.meta.dir, 'render.ts')) as typeof RenderMod;
-    const { casesOf } = await import(path.join(import.meta.dir, 'goldens.ts')) as typeof GoldensMod;
+    const { casesOf, worldBoot } = await import(path.join(import.meta.dir, 'goldens.ts')) as typeof GoldensMod;
     const sem = await import(path.join(SRC, 'term/prim/semantics.ts')) as Sem;
     // Clipboard (OSC 52), the title and every other engine control, from the first render on (a page may copy or set
     // the title while it mounts): the engine's own classes are wrapped, resolved from hub/src as the Hub resolves them.
@@ -495,9 +495,10 @@ async function child(page: string): Promise<PageOut> {
     let replayed = 0;
     const notReplayed: Array<{ label: string; why: string }> = [];
     // One state: drawn at 120x40 and 80x24, flow steps (if any), canaries typed, reveals pressed, side channels read.
-    const drive = async (label: string, fxName: string | null, at: string | undefined, steps: readonly string[], acting?: readonly ReplayStep[], waitForText?: string): Promise<void> => {
+    const drive = async (label: string, fxName: string | null, at: string | undefined, steps: readonly string[], acting?: readonly ReplayStep[], waitForText?: string, world: { realm?: string; computer?: false } = {}): Promise<void> => {
       side.console.length = 0; side.stdio.length = 0; side.osc.length = 0; side.clipboard.length = 0;
-      const s = await renderPage({ page, fx: fxName, cols: 120, rows: 40, ...(at ? { path: at } : {}) });
+      // The case's own world (goldens.ts worldBoot), so the screen scanned is the screen the page gate stores.
+      const s = await renderPage({ page, fx: fxName, cols: 120, rows: 40, ...(at ? { path: at } : {}), ...worldBoot(world) });
       try {
         const r = s.renderer as unknown as { root: unknown; stdin: unknown };
         const root = (): SemanticsMod.SemRoot => ({ root: r.root, stdin: r.stdin } as never);
@@ -653,13 +654,13 @@ async function child(page: string): Promise<PageOut> {
       } finally { s.close(); }
     };
     let typedTotal = 0;
-    for (const c of cases) await drive(c.name, c.fx, c.path, [], c.steps, c.waitForText);
+    for (const c of cases) await drive(c.name, c.fx, c.path, [], c.steps, c.waitForText, c);
     const flows = (SECRET_FLOWS[page] ?? []).filter((f) => !only || only.test(`${f.case}+${f.name}`));
     const all0 = await casesOf(page);
     for (const f of flows) {
       const c = all0.find((x) => x.name === f.case);
       if (!c) { flowErrors.push(`flow ${f.name}: the page has no case ${f.case}`); continue; }
-      await drive(`${f.case}+${f.name}`, c.fx, c.path, f.steps);
+      await drive(`${f.case}+${f.name}`, c.fx, c.path, f.steps, undefined, undefined, c);
     }
     if (!hooked.table || !hooked.rules) throw new Error(`secrets.ts: not loaded through the hook: ${Object.entries(hooked).filter(([, v]) => !v).map(([k]) => k).join(', ')} (the gate would be blind)`);
     const needles = new Map<string, Needle>();

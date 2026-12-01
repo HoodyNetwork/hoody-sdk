@@ -1,11 +1,11 @@
  ≡  ▐━┓ HOODY                 ◆ Personal ▾  Computers not loaded ▾  [A]  ^K · ?
- Plans & Billing                                                   + Add funds
+ Plans & Billing                 ✗ Balance unavailable Try again   + Add funds
  Upgrade a server, rent a whole machine, and see what you pay.
-   Plans    Bare metal  ▸ Wallet & usage
- ──────────────────────────────────────────────────────────────────────────────
+  Plans   Bare metal   Wallet & usage
+ ─────────────────────━━━━━━━━━━━━━━━━─────────────────────────────────────────
                                                                               █
    WALLET                                                                     █
-   ! Couldn't read your balances. · Try again                                 █
+   ✗ Couldn't read your balances. · [Try again]                               █
                                                                               █
                                                                               █
    GITHUB BONUS  $10.00 in Wallet credit is available.                        █
@@ -18,7 +18,7 @@
  What you pay for, when it renews, and what needs you.
  What happens when auto-renew is off
 
- / Search               Filters                                      ↻ Refresh
+ / Search               Filters ▾                                  [↻ Refresh]
 
- ✗ Server subscriptions: No answer from the server. Check your connection,
+ ✗ Server subscriptions
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -1,40 +1,40 @@
- ▐━┓ HOODY HUB                          ┃ Buy a plan                                                              Esc ×
- Home                  │  Plans & Billin┃ Small
- Computers             │  Upgrade a serv┃ ─────────────────────────────────────────────────────────────────────────────
- Files                 │                ┃ │ ✗ Purchase not completed
- Bots                  │  ▸ Plans    Bar┃ │   The purchase didn't go through. Nothing was charged.
- Board                 │  ──────────────┃
- Demo                  │  │ ✗ fra-7: On ┃ Reference op_9…zz71 ⧉
- Vault                 │                ┃
-                       │  ▸ Buy a new se┃
-On atlas ▾             │                ┃
- Programs              │  ┌─────────────┃
- Schedules             │  │ Free        ┃
- Scripts               │  │ $0 / month  ┃
- Logs                  │  │ Your free se┃
- Tunnels               │  │ Free server ┃
- Notes                 │  │ ✓ You keep i┃
- AI                    │  │ Computers   ┃
- VMs                   │  │ Hardware    ┃
-                       │  │ Free AI     ┃
-Account                │  │             ┃
-▌Plans & Billing       │  │ Locations   ┃
- Referrals             │  │ No choice of┃
- Keys and tokens       │  │ Next: Small.┃
- API                   │  │ computers.  ┃
- Notifications      26 │  │             ┃
- Account               │  │             ┃
-                       │  │             ┃
- + Rent servers        │  └─────────────┃
- Guide                 │                ┃
- Support               │  ┌─────────────┃
-                       │  │ Medium      ┃
-                       │  │ $29 / month ┃
-                       │  │ Paid monthly┃
-                       │  │ [Choose Medi┃
-                       │  │ Computers   ┃
-                       │  │ CPU cores   ┃
-                       │  │ Memory      ┃
-                       │  │ Disk        ┃
-                       │  │ Hardware    ┃ ─────────────────────────────────────────────────────────────────────────────
- Tab move · Enter open · Ctrl+K commands┃ [Close]   Try again
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │ Buy a plan                                                                           [× Close]
+ Computers             │ Small
+ Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Bots                  │
+ Board                 │ │ ✗ Purchase not completed
+ Demo                  │ │   The purchase didn't go through. Nothing was charged.
+ Vault                 │
+                       │ Reference op_9…zz71 ⧉
+On atlas ▾             │
+ Programs              │
+ Schedules             │
+ Scripts               │
+ Logs                  │
+ Tunnels               │
+ Notes                 │
+ AI                    │
+ VMs                   │
+                       │
+Account                │
+▌Plans & Billing       │
+ Referrals             │
+ Keys and tokens       │
+ API                   │
+ Notifications      26 │
+ Account               │
+                       │
+ + Rent servers        │
+ Guide                 │
+ Support               │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │ ──────────────────────────────────────────────────────────────────────────────────────────────
+                       │                                                                           [Close]   Try again
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

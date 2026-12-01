@@ -803,23 +803,25 @@ export function useKeyReader(): () => Promise<RawList | null> {
 }
 
 // Recovery reads are core's fresh reads (readFresh): one flight per query, the load in flight is cancelled, an
-// overlapping press joins the open flight, and only a network answer from after the flight began counts.
-async function freshList(): Promise<RawList | null> {
-  return (await listQ.readFresh())?.data ?? null;
+// overlapping press joins the open flight, and only a network answer from after the flight began counts. `own`: a
+// send-time check joins no flight and sends its own read, so its answer is from after the press.
+async function freshList(o?: { own?: boolean }): Promise<RawList | null> {
+  return (await listQ.readFresh(undefined, o?.own ? { own: true } : undefined))?.data ?? null;
 }
 
-/** useKeyReader() in the shape the tabs read: an answer or an error, never a stale cache. */
-export function useFreshList(): () => Promise<{
+/** useKeyReader() in the shape the tabs read: an answer or an error, never a stale cache. `own`: the read is the
+ *  check of a send (an edit's re-read before its PUT): it never joins a list read sent before the press. */
+export function useFreshList(): (o?: { own?: boolean }) => Promise<{
   data: RawList | undefined;
   error: boolean;
 }> {
-  return async () => {
+  return async (o) => {
     // A read can be cancelled by the list's own refresh, or fail once: a recovery asks again before saying it
     // could not read (a real outage still ends as an error after the last try).
     let data: RawList | null = null;
     for (let i = 0; i < 3 && !data; i++) {
       if (i) await new Promise((r) => setTimeout(r, 200 * i));
-      data = await freshList();
+      data = await freshList(o);
     }
     return { data: data ?? undefined, error: !data };
   };

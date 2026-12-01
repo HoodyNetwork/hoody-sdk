@@ -1,11 +1,11 @@
  ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
- Schedules                              ▸ Use with your agent   + New schedule
- 2 schedules on atlas · next: Nightly backup in 9 hours · Computers ›
- 3 programs running ›
- / Search schedules     Filters            2 schedules  ↻ Refresh  View options
+ Schedules                              [Use with your agent]   + New schedule
+ 2 schedules on atlas · next: Nightly backup in 9 hours
+ Computers › · 3 programs running ›
+ / Search schedules     Filters ▾      2 schedules  [↻ Refresh]  View options ▾
    Name                        Next run ↑      Last result               On
- ▌   Nightly backup   Command  in 9 hours      ● Worked            [■ on ]    ⋯
-     rotate-logs   Command     in 2 days       ● Worked            [■ on ]    ⋯
+ ▌   Nightly backup   Command  in 9 hours      ✓ Worked            [■ on ]    ⋯
+     rotate-logs   Command     in 3 days       ✓ Worked            [■ on ]    ⋯
 
 
 

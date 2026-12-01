@@ -1,5 +1,5 @@
 import { afterEach, expect, test } from 'bun:test';
-import { drawTest, type TestTerm } from '../../term/prim/testing';
+import { drawTest, openTab, type TestTerm } from '../../term/prim/testing';
 import { Text } from '../../term/prim';
 import { routed } from './termHarness';
 import { __resetKeptScroll } from './termScroll';
@@ -65,7 +65,7 @@ test('DetailPage: tabs keep the open one in ?tab=; ←/→ open the next', async
   t!.mockInput.pressArrow('right');
   const f = await t!.settle();
   expect(f).toContain('history body');
-  expect(f).toContain('▸History');
+  expect(openTab(f)).toBe('History');
   expect((router.state.location.search as Record<string, string>).tab).toBe('hist');
 });
 
@@ -91,7 +91,8 @@ test('SettingsPage wide: a section menu beside the sections; j walks it and writ
 test('SettingsPage narrow: the menu is a strip above the sections', async () => {
   const { frame } = await draw(() => <SettingsPage header={{ title: 'Account' }} sections={SECTIONS} />, 70, 16);
   const lines = frame.split('\n');
-  const strip = lines.findIndex((l) => l.includes('▌Profile'));
+  expect(openTab(frame)).toBe('Profile');
+  const strip = lines.findIndex((l) => l.includes('━')) - 1;
   expect(lines[strip]).toContain('Security');
   expect(lines[strip]).toContain('Delete account');
 });
@@ -169,7 +170,7 @@ test('DashboardPage: cards drawn by a component (the web\'s display:contents) st
   expect(strip).not.toContain('A');
   const a = lines.find((l) => l.includes('A body 0'))!;
   expect(a).toContain('B body 0');
-  expect(a).toContain('┌'); // C's own card holds the inner one, in the same line
+  expect(a).toContain('── inner '); // C's own card holds the inner one in the same line, as a titled rule: no box in a box
   // 160 cols = 3 tracks: A, B, C fill the first line; D (m) is alone on the next and widens to the end.
   const d = lines.find((l) => l.includes('D body 0'))!;
   expect(d.trimEnd().length).toBeGreaterThan(150);
@@ -190,9 +191,11 @@ test('WizardPage: steps, progress, footer; a done step goes back; useWizardStep 
     );
   }
   const { frame, router } = await draw(() => <W />, 120, 20, '/page?step=members');
-  expect(frame).toContain('Step 2 of 3 · Members');
-  expect(frame).toMatch(/✓ Name/);
-  expect(frame).toMatch(/▸2 Members/);
+  // The step list says it all: done, current, to come. The web's "Step 2 of 3" line is not drawn a second time.
+  expect(frame).not.toContain('Step 2 of 3');
+  expect(frame).toMatch(/✓1 Name/);
+  expect(frame).toMatch(/▌2 Members/);
+  expect(frame).toMatch(/ 3 Review/);
   expect(frame).toContain('body of Members');
   expect(frame).toContain('[Back]');
   t!.mockInput.pressTab();

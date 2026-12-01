@@ -129,7 +129,8 @@ export function ComputerCard(p: ComputerCardProps) {
                   </svg>
                   <div>
                     <b>{sz.cores}</b>
-                    <span>{t('card.cores', { count: sz.cores })}</span>
+                    {/* "vCPU" keeps its own case (the label style uppercases); dedicated or plain cores by the server's kind. */}
+                    <span className={sz.kind === 'shared' ? s.asWritten : undefined}>{sz.kind === 'shared' ? t('card.vcpu') : t(sz.kind === 'dedicated' ? 'card.dedicated' : 'card.cores', { count: sz.cores })}</span>
                   </div>
                 </div>
               ) : null}

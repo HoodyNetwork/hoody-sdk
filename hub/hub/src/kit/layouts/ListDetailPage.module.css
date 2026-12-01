@@ -324,10 +324,24 @@
   min-width: 0;
 }
 
+/* DetailFooter `start`: one reversible action at its own width on the start edge, the rest after it at the end. Its box
+   is the same whatever follows (a primary that changes label or width), so a tap meant for the button after it never
+   lands on it. */
+.footerStart {
+  display: flex;
+  flex: none;
+  margin-inline-end: auto;
+}
+
+/* A narrow footer (a phone): the buttons grow to fill the row and share it while their labels fit (Pause beside
+   Edit key); a label that does not fit wraps, and each button then takes a whole row. One button fills the row. */
 @container detailfoot (width < 400px) {
-  .footerActions {
-    flex-direction: column;
-    align-items: stretch;
+  .footerActions > * {
+    flex: 1 1 auto;
+  }
+
+  .footerActions > .footerStart {
+    flex: none;
   }
 }
 

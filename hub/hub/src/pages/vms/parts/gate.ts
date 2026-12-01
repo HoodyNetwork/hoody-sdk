@@ -1,5 +1,6 @@
 // The states in which the VMs of a computer cannot be shown at all: it is stopped, expired, on a shared server, its
-// VM program does not answer, or it answers in a shape this Hub does not read (never called unreachable). One hook, so the list and a VM's own screen say the same thing and offer the same way
+// access rules keep the Hub out of its VM program (401 or 403), its VM program does not answer, or it answers in a
+// shape this Hub does not read (the last two never called each other). One hook, so the list and a VM's own screen say the same thing and offer the same way
 // out; each draws it as the page's notice (a kit Band), with the "This computer" section still on screen.
 // Null: the VM program answers, or is still being asked, and the screen shows its own state.
 import { usePageLink, useStrings } from '@kit';
@@ -9,16 +10,16 @@ import type { Host } from '../data';
 import strings from '../strings.en.json';
 
 export interface Gate {
-  readonly kind: 'stopped' | 'expired' | 'shared' | 'unreachable' | 'unreadable';
+  readonly kind: 'stopped' | 'expired' | 'shared' | 'refused' | 'unreachable' | 'unreadable';
   readonly tone: 'neutral' | 'warn';
   /** The sentence. */
   readonly text: string;
-  /** Where the person can go from here (shared: the bare-metal servers on offer; stopped and expired: the computer's own
-   *  page); none when this load does not serve that page. */
+  /** Where the person can go from here (shared: the bare-metal servers on offer; stopped, expired and refused: the
+   *  computer's own page, where its access rules are set); none when this load does not serve that page. */
   readonly href?: string;
-  /** unreachable, unreadable: reads again. */
+  /** refused, unreachable, unreadable: reads again. */
   readonly recheck?: { readonly run: () => void; readonly busy: boolean };
-  /** unreachable, unreadable: the rejection, for Details. */
+  /** refused, unreachable, unreadable: the rejection, for Details. */
   readonly error?: unknown;
 }
 
@@ -35,6 +36,8 @@ export function useGate(host: Host): Gate | null {
       return { kind: 'expired', tone: 'warn', text: t('st.expired', { name }), href: computer };
     case 'shared':
       return { kind: 'shared', tone: 'neutral', text: t('st.shared', { name }), href: billing ? billingLinks.servers() : undefined };
+    case 'refused':
+      return { kind: 'refused', tone: 'warn', text: t('st.refused', { name }), href: computer, recheck: { run: host.recheck, busy: host.checking }, error: host.capsError };
     case 'unreachable':
       return { kind: 'unreachable', tone: 'warn', text: t('st.unreachable', { name }), recheck: { run: host.recheck, busy: host.checking }, error: host.capsError };
     case 'unreadable':

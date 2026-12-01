@@ -27,8 +27,11 @@ export const allow: PageAllow = {
   },
   'layout.text': {
     'parts/Limits.tsx overlay:support-new': 1,
+    // The message head's author span moved out of Thread.tsx with MessageItem (its terminal sibling needs a file of its
+    // own); Thread.tsx's row went down by the same one.
+    'parts/Message.tsx': 1,
     'parts/ReplyBox.tsx': 1,
-    'parts/Thread.tsx': 3,
+    'parts/Thread.tsx': 2,
     'view.tsx': 1,
   },
   'ui.pageLook': {

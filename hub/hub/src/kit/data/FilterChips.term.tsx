@@ -5,13 +5,14 @@ import { useContext, useEffect, useMemo, useRef, useState, type ReactElement } f
 import type * as Web from './FilterChips';
 import { Box, Text, TextInput, useBoxSize, useFocusable, useFocusControl, type Focusable, type Key } from '../../term/prim';
 import { focusMark } from '../../term/prim/FocusInk';
+import { gutterText, PickerFace } from '@term/kit';
 import { cellWidth } from '../../term/prim/TableCells';
 import { TableMark } from '../../term/prim/TableMark';
 import { Layer, useAnchor } from '../../term/prim/Overlay';
-import { iconMark } from './termIcons';
 import { mergeRefs, useSem, type Sem } from '../../term/prim/semantics';
 import type { BoxRenderable } from '../../term/prim/otui';
 import { SegmentedControl } from '../controls/SegmentedControl';
+import { rowNeed } from '../controls/termSegmented';
 import { useStrings } from '../strings';
 import kitStrings from '../strings.en.json';
 import chipStrings from './FilterChips.strings.en.json';
@@ -49,7 +50,7 @@ function Opt({ label, on, mark, first, onPick, onClose, list, at, hint, role = '
   useEffect(() => { if (first) f.focus(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <Box dir="row" boxRef={ref} onPress={() => { f.focus(); onPick(); }} bg={f.focused ? 'selected' : undefined} gap={1}>
-      <TableMark colour="blueText" width={2}>{f.focused ? '▸' : ' '}</TableMark>
+      <TableMark colour="focus" width={2}>{gutterText(f.focused ? 'cursor' : 'none')}</TableMark>
       {mark !== undefined && <TableMark colour="ok" width={3}>{mark}</TableMark>}
       <Text colour={f.focused ? 'ink' : 'muted'} bold={on}>{label}</Text>
       {hint && <Text colour="faint">{hint}</Text>}
@@ -219,10 +220,9 @@ function ClearAll({ label, onPress }: { label: string; onPress: () => void }) {
   );
 }
 
-/** Cells the segmented row draws (SegmentedControl: "‹ " or two spaces, the label, its count, " ›" or two spaces). */
+/** Cells the segmented row draws: the SegmentedControl's own count for the same items (its radios, words and gaps). */
 function segmentedRow(f: FilterChip, anyLabel: string): number {
-  const words = [...(f.required ? [] : [anyLabel]), ...f.options.map((o) => (o.count !== undefined ? `${o.label} ${o.count}` : o.label))];
-  return words.reduce((n, w) => n + cellWidth(w) + 4, 0);
+  return rowNeed([...(f.required ? [] : [{ label: anyLabel }]), ...f.options.map((o) => ({ label: o.label, count: o.count }))]);
 }
 
 export const FilterChips: typeof Web.FilterChips = ({ filters, onClearAll, bar, clearOf, focusAfterClear }) => {
@@ -285,9 +285,9 @@ export const FiltersButton: typeof Web.FiltersButton = ({ filters, onClearAll, i
   return (
     <Box dir="column" shrink={0}>
       <Box dir="row" boxRef={anchor.ref}>
-        <Box dir="row" boxRef={ref} onPress={() => { f.focus(); setOpen((o) => !o); }} bg={f.focused ? 'selected' : undefined}>
-          {iconMark('filter') ? <TableMark colour="faint">{`${iconMark('filter')} `}</TableMark> : null}
-          <Text colour={active ? 'ink' : 'muted'} bold={active > 0} underline={f.focused}>{iconOnly && active ? String(active) : words}</Text>
+        {/* A trigger that opens a list: "Filters ▾" (prim PickerFace), bold while a filter is set. */}
+        <Box dir="row" boxRef={ref} onPress={() => { f.focus(); setOpen((o) => !o); }}>
+          <PickerFace label={<Text colour={f.focused ? undefined : active ? 'ink' : 'muted'} bold={active > 0}>{iconOnly && active ? String(active) : words}</Text>} focused={f.focused} />
         </Box>
       </Box>
       <Layer open={open} kind="popover" place={{ at: 'anchor', anchor: anchor.rect, side: 'bottom', align: 'start', width: Math.max(28, ...filters.map(panelWidth)) }} initialFocus="none" padX={1} onEscape={() => { setOpen(false); f.focus(); }} onOutside={() => setOpen(false)}>

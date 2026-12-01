@@ -1,0 +1,24 @@
+ ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ Plans & Billing
+ ! Balance $42.50  Low · 1 server on hold unpaid   + Add funds
+ Upgrade a server, rent a whole machine, and see what you pay.
+  Pla┌────────────────────────────────────────────────────────────────────┐
+ ────│ Extend n12                                                   Esc × │────
+ │ ✗ │ ────────────────────────────────────────────────────────────────── │ow]
+     │   If this server's price has gone down since you rented it, you    │   █
+   WA│   pay the lower price. The confirmation shows the exact amount     │   █
+   $4│   when it arrives.                                                 │   █
+   Pa│ New end date                                         Dec 12, 2026  │   ▀
+     │ ─────────────────────────────────────────────────────────────────  │
+     │ Charged now, at most                                       $35.00  │
+   GI│                                                                    │
+   [C│ Wallet balance                                             $42.50█ │
+   Li│                                                                  █ │
+     │ ✗ This didn't go through                                         █ │
+     │ The price changed since you opened this. Nothing was charged.    █ │
+     │ Check the new price, then extend again.                          █ │
+ Serv│                                                                  █ │
+ What│                                                                    │
+ What│                                           [Close]   Extend rental  │
+     └────────────────────────────────────────────────────────────────────┘
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

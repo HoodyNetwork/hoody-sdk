@@ -97,7 +97,7 @@ export function parseNoticeList(r: unknown, box: Box): NoticePage | null {
   const read = box === 'archive';
   const ok = w.data.every((x) => !!x && typeof x === 'object' && typeof (x as { id?: unknown }).id === 'string' && (x as { id: string }).id !== '' && (x as { is_read?: unknown }).is_read === read);
   if (!ok) return null;
-  const rows = w.data.map(notificationRow);
+  const rows = w.data.map((x) => notificationRow(x));
   // Contradictions: one notice twice, a row the box cannot hold (its read state), or more rows than the box holds.
   if (new Set(rows.map((n) => n.id)).size !== rows.length || total < rows.length) return null;
   return { box, rows, total };

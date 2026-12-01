@@ -286,6 +286,9 @@
     "result.HELD": "Nothing was sent: this device is still tracking an earlier send. Try again.",
     "check.notFound": "{{computer}} has no record of it yet. It may still arrive; check again later. Only the Hub that sent it can send it again."
   },
+  "pages/referrals/strings.en.json": {
+    "token.signOut": "Leave the Hub"
+  },
   "pages/notifications/strings.en.json": {
     "an.notSent": "Nothing was sent: this device couldn't keep track of the reply. Try again.",
     "an.held.elsewhere": "Another Hub on this device is still sending it. Wait for it, or check again.",
@@ -309,7 +312,8 @@
     "desktop.slow.body": "It may still be starting, or it cannot be shown inside the Hub. Open it outside the Hub to see what it says.",
     "use.newTab": "Outside the Hub",
     "desktop.unknown.onWay": "A Stop is still on its way, maybe from another Hub. This changes when it answers.",
-    "desktop.reopened.body": "It was started again after you stopped it here, maybe from another Hub or after the computer restarted. Show it, or stop it."
+    "desktop.reopened.body": "It was started again after you stopped it here, maybe from another Hub or after the computer restarted. Show it, or stop it.",
+    "zero.checkPhone.body": "One more step: please complete this check on a phone. Open the address below on your phone to do it."
   },
   "pages/computers/snapshots/strings.en.json": {
     "zip.lede": "Each folder comes as one .zip, straight from {{name}}, downloaded outside the Hub.",

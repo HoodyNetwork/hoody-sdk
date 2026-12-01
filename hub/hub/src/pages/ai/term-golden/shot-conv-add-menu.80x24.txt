@@ -5,7 +5,7 @@
 ────────────────────────────────────────────────────────────────────────────────
 
  ┌──────────────────────────────────────────────┐
- │›    Attach a file                            │
+ │▌    Attach a file                            │
  │       Add images (up to 4, 4 MB each) or text│
  │       files (up to 24 KB)                    │
  │     From a computer…                         │

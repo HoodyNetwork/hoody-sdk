@@ -2,6 +2,7 @@
 // over the page at the screen root with a scrim that closes them on a click; while one is open it has every key (the
 // layer's key gate stops them before the shell's keymap and the page). Each shell overlay edits its own text
 // (useLineEdit) and reads keys in the web's shape (hubKey), so no engine focus moves into it and back.
+import { gutterText } from '../prim/Gutter';
 import { createContext, type ReactNode, useContext, useEffect, useRef, useState } from 'react';
 import { Box, Text, useTerminalSize, type Colour } from '../prim';
 import { graphemes, scrollStart } from '../prim/Caret';
@@ -221,18 +222,21 @@ export function PickList({ items, active, onPick, onHover, rows }: { items: read
 }
 
 function Row({ item, on, onPress, onOver }: { item: PickItem; on: boolean; onPress: () => void; onOver: (() => void) | undefined }) {
-  const mark = on ? '▸ ' : '  ';
+  // The list cursor (prim Gutter): "▌" in the focus colour on the active row, which stands whole on the `selected`
+  // plate; a blank cell otherwise, so no label shifts. The checked item's "✓" is a column of its own at the row's end.
+  const mark = <Text colour="focus" shrink={0}>{gutterText(on ? 'cursor' : 'none') + ' '}</Text>;
   // A row that cannot be picked is faint and dim (the kit Button's disabled look): faint alone is no colour in mono.
   return (
     // A plain box, not a focusable: the overlay owns the keys, and a click must not move the page's focus.
     <Box dir="row" height={1} onPress={item.disabled ? undefined : onPress} bg={on ? 'selected' : undefined} {...(onOver && !item.disabled ? { raw: { onMouseMove: onOver } } : {})}>
-      {item.swatch ? <Text colour={item.disabled ? 'faint' : on ? 'blueText' : 'ink'} bold={on} dim={item.disabled} shrink={0}>{mark + (item.checked ? '✓ ' : '')}</Text> : null}
+      {mark}
       {item.swatch ? <Box shrink={0} width={3}><FieldSwatch value={item.swatch} /></Box> : null}
-      <Text colour={item.disabled ? 'faint' : on ? 'blueText' : 'ink'} bold={on} dim={item.disabled} truncate grow={1} shrink={1}>
-        {(item.swatch ? '' : mark + (item.checked ? '✓ ' : '')) + item.label}
+      <Text colour={item.disabled ? 'faint' : 'ink'} bold={on} dim={item.disabled} truncate grow={1} shrink={1}>
+        {item.label}
         {item.detail ? <Text colour="faint">{'  ' + item.detail}</Text> : null}
       </Text>
       {item.keys && item.keys.length > 0 && <Text colour="faint">{' ' + item.keys.join(' ')}</Text>}
+      {item.checked ? <Text colour="ok" shrink={0}>{' ✓'}</Text> : null}
     </Box>
   );
 }

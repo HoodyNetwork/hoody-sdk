@@ -1,40 +1,40 @@
  ▐━┓ HOODY HUB            Guide                                  ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │                              ┌──────────────────────────────────────────────────────────────┐
- Computers             │  │ Ask your agent            │ Tools                                                        │
- Files                 │  │ Connect                   │ The tools, for when you want to see or touch. Each one opens │
- Bots                  │  │ Skills                    │ on the computer picked in the top bar: atlas.                │
- Board                 │  │ Build your own            │ Agent                                                        │
- Demo                  │  │ Every link                │ Your AI next to your files. Watch it, steer it.              │
- Vault                 │  │ Bots                      │ New conversation  Docs                                       │
-                       │  │▌Tools                     │                                                              │
-On atlas ▾             │  │ Try this                  │ Terminal                                                     │
- Programs              │  │ Realms                    │ A full shell in a tab, shared with your agent.               │
- Schedules             │  │ Topics                    │ Open  [Put Terminal on Board]  Docs                          │
- Scripts               │  │ Keyboard                  │                                                              │
- Logs                  │  │ Look                      │ Display                                                      │
- Tunnels               │                              │ The computer's desktop, live, on any device.                 │
- Notes                 │   [j] [k] move between       │ Open  [Put Display on Board]  Docs                           │
- AI                    │   sections                   │                                                              │
- VMs                   │                              │ Files                                                        │
-                       │                              │ Browse, edit and download what is on disk.                   │
-Account                │                              │ Open  [Put Files on Board]  Docs                             │
- Plans & Billing       │                              │                                                              │
- Referrals             │                              │ Browser                                                      │
- Keys and tokens       │                              │ A real browser your agent can drive.                         │
- API                   │                              │ Open  [Put Browser on Board]  Docs                           │ █
- Notifications      26 │                              │                                                              │ █
- Account               │                              │ Board                                                        │ █
-                       │                              │ Your own grid of tools, side by side.                        │
- + Rent servers        │                              │ Open                                                         │
-▌Guide                 │                              │                                                              │
- Support               │                              │ Bots                                                         │
-                       │                              │ Give your agent a link, a QR and keys.                       │
-                       │                              │ Open  Docs                                                   │
-                       │                              │                                                              │
-                       │                              │ More programs                                                │
-                       │                              │ Code, SQLite, Pipe, Exec, Cron and others. Open any of them  │
-                       │                              │ from Programs.                                               │
-                       │                              │ Browse programs  [Put Code on Board]  [Put SQLite on Board]  │
-                       │                              └──────────────────────────────────────────────────────────────┘
+ Home                  │                              ── Tools ───────────────────────────────────────────────────────
+ Computers             │  │ Ask your agent            The tools, for when you want to see or touch. Each one opens on
+ Files                 │  │ Connect                   the computer picked in the top bar: atlas.
+ Bots                  │  │ Skills                    Agent
+ Board                 │  │ Build your own            Your AI next to your files. Watch it, steer it.
+ Demo                  │  │ Every link                New conversation  Docs
+ Vault                 │  │ Bots
+                       │  │▌Tools                     Terminal
+On atlas ▾             │  │ Try this                  A full shell in a tab, shared with your agent.
+ Programs              │  │ Realms                    Open  [Put Terminal on Board]  Docs
+ Schedules             │  │ Topics
+ Scripts               │  │ Keyboard                  Display
+ Logs                  │  │ Look                      The computer's desktop, live, on any device.
+ Tunnels               │                              Open  [Put Display on Board]  Docs
+ Notes                 │   [j] [k] move between
+ AI                    │   sections                   Files
+ VMs                   │                              Browse, edit and download what is on disk.
+                       │                              Open  [Put Files on Board]  Docs
+Account                │
+ Plans & Billing       │                              Browser
+ Referrals             │                              A real browser your agent can drive.
+ Keys and tokens       │                              Open  [Put Browser on Board]  Docs
+ API                   │                                                                                               █
+ Notifications      26 │                              Board                                                            █
+ Account               │                              Your own grid of tools, side by side.                            █
+                       │                              Open
+ + Rent servers        │
+▌Guide                 │                              Bots
+ Support               │                              Give your agent a link, a QR and keys.
+                       │                              Open  Docs
                        │
+                       │                              More programs
+                       │                              Code, SQLite, Pipe, Exec, Cron and others. Open any of them from
+                       │                              Programs.
+                       │                              Browse programs  [Put Code on Board]  [Put SQLite on Board]
+                       │
+                       │
+                       │                              ── Try this ────────────────────────────────────────────────────
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -2,39 +2,39 @@
  Home                  │  Account
  Computers             │  Your profile, how you sign in, and where you are signed in.
  Files                 │
- Bots                  │  ▌Profile  Password  Two-step sign-in  Passcode lock  Sign-in sessions  Agent sign-in   6 ›
- Board                 │  ─────────────────────────────────────────────────────────────────────────────────────────────
+ Bots                  │   Profile   Password   Two-step sign-in   Passcode lock   Sign-in sessions    7 ›
+ Board                 │  ━━━━━━━━━────────────────────────────────────────────────────────────────────────────────────
  Demo                  │  ┌───────────────────────────────────────────────────────────────────────────────────────┐█
  Vault                 │  │ Security                                                                              │█
                        │  │ ✓ ┌──────────────────────────────────────────────────────────┐                        │█
 On atlas ▾             │  │ ✓ │ ! End all other sessions?                          Esc × │                        │█
  Programs              │  │ i │ ──────────────────────────────────────────────────────── │               [Review] │█
- Schedules             │  └───│ Other browsers and devices are signed out.               │────────────────────────┘
+ Schedules             │  └───│ Other browsers and devices are signed out.               │────────────────────────┘▀
  Scripts               │      │                                                          │
- Logs                  │  ┌───│                       [Cancel]  [End all other sessions] │────────────────────────┐
- Tunnels               │  │ Pr└──────────────────────────────────────────────────────────┘                        │
- Notes                 │  │                                                                                       │
- AI                    │  │ Display name                    Ada                             [Change display name] │
- VMs                   │  │                                                                                       │
-                       │  │ Username                        ada                                                   │
-Account                │  │                                                                                       │
- Plans & Billing       │  │ Email                           ada@example.com ✓ Verified             [Change email] │
- Referrals             │  │                                                                                       │
- Keys and tokens       │  │ Member since                    Mar 14, 2025                                          │
- API                   │  │                                                                                       │
- Notifications      26 │  │ Account ID                      64f0…0001 ⧉                                           │
-▌Account               │  │ Account deletion goes through support.                                                │
-                       │  └───────────────────────────────────────────────────────────────────────────────────────┘
- + Rent servers        │
- Guide                 │  ┌───────────────────────────────────────────────────────────────────────────────────────┐
- Support               │  │ Password                                                                              │
-                       │  │                                                                                       │
-                       │  │ Password                        [Change password]                                     │
-                       │  │ Changing it signs you out                                                             │
-                       │  │ everywhere.                                                                           │
-                       │  └───────────────────────────────────────────────────────────────────────────────────────┘
+ Logs                  │  ── P│                       [Cancel]  [End all other sessions] │─────────────────────────
+ Tunnels               │      └──────────────────────────────────────────────────────────┘
+ Notes                 │  Display name                    Ada                                 [Change display name]
+ AI                    │
+ VMs                   │  Username                        ada
                        │
-                       │  ┌───────────────────────────────────────────────────────────────────────────────────────┐
-                       │  │ Two-step sign-in                                                                      │
-                       │  │                                                                                       │
+Account                │  Email                           ada@example.com ✓ Verified                 [Change email]
+ Plans & Billing       │
+ Referrals             │  Member since                    Mar 14, 2025
+ Keys and tokens       │
+ API                   │  Account ID                      64f0…0001 ⧉
+ Notifications      26 │  Account deletion goes through support.
+▌Account               │
+                       │
+ + Rent servers        │  ── Password ─────────────────────────────────────────────────────────────────────────────
+ Guide                 │
+ Support               │  Password                        [Change password]
+                       │  Changing it signs you out
+                       │  everywhere.
+                       │
+                       │
+                       │  ── Two-step sign-in ─────────────────────────────────────────────────────────────────────
+                       │
+                       │  Two-step sign-in                ● On                        [New backup codes] [Turn off]
+                       │  Signing in asks for a code      · Backup codes left: 8
+                       │  from your authenticator app,
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

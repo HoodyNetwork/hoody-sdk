@@ -1,11 +1,12 @@
  ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
- Logs                                  ▸ Use with your agent  [See what failed]
- 55 events failed in the last hour.
- ▸ Everything    Visits    Bots    Changes    Scripts    Programs   [More ▾]
+ Logs                                  [Use with your agent]   See what failed
+ 55 events failed in the last hour; 99 had a problem.
+ │ Everything ▾                                                        [More ▾]
  │ ● SG atlas · █ Personal ▾ Result ▾  When: 1 hour │ / Search
                                                      [□ off] Live [Refresh] [⋯]
  ! Problems jumped around Nov 11, 08:46 AM (41 in a short  [Around this moment]
    span).
+ i Too many reads at once. Still reading this computer's activity…
    Time     Result   From    What happened
  ▌ 08:35:00          Changes Computer started
    06:25:00          Changes Computer renamed
@@ -14,7 +15,6 @@
    ── Tuesday, November 10 ──
    23:55:00          Changes Computer stopped
    21:45:00          Changes Program started
-
 
 
 

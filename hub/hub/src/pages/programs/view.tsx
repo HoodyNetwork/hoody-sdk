@@ -28,9 +28,10 @@ import { EditNote, useEditProgram } from './parts/EditProgram';
 import { RemoveNote, useRemoveProgram } from './parts/RemoveProgram';
 import { removeBusy, removeStore } from './parts/remove';
 import { nameCell, TabsBlock } from './parts/NameCell';
+import { IDLE_PORT_PLAIN, KIND_FIELD, NAME_META, PORTS_META, PORT_LABELLED, STATE_FIRST_FOCUS, UP_COLUMN, stateMeta } from './parts/listPlan';
 import { PortsTab, type ProgramsTab } from './parts/PortsTab';
 import { isHeld, opKey, opsStore, useOps, type Op } from './parts/ops';
-import { endsText, stateLabel } from './parts/words';
+import { endsShort, endsText, stateLabel } from './parts/words';
 import strings from './strings.en.json';
 import sbStrings from './sandbox/strings.en.json';
 import { sandboxColumns } from './sandbox/SandboxChip';
@@ -378,17 +379,20 @@ export default function ProgramsPage() {
   // A row's ports: a range with how many parts run, or its one port. A single port opens its address in a new tab (the
   // kit Link: a program address is secret by shape, so it is a button that shows only the port number and never puts
   // the address in the page); with no address yet, the number.
+  // Where listPlan says so (the terminal), a program that is not up shows the number as plain text, since nothing
+  // answers at its address, and a list row says what the number is ("Port 3000": line 2 has no column header).
   const portsCell = useCallback(
-    (r: Row) => {
+    (r: Row, list = false) => {
       if (r.range) return r.parts.length > 0 ? t('ports.range', { range: rangeText(r.range), up: r.partsUp, n: rangeSize(r.range) }) : rangeText(r.range);
       if (r.port === null) return '';
-      const url = addressOf(r.port);
+      const words = list && PORT_LABELLED ? t('pa.aliases.port', { port: portText(r.port) }) : portText(r.port);
+      const url = IDLE_PORT_PLAIN && !stateTest(r, 'running') ? '' : addressOf(r.port);
       return url ? (
         <Link href={url} variant="nav">
-          {portText(r.port)}
+          {words}
         </Link>
       ) : (
-        portText(r.port)
+        words
       );
     },
     [t, addressOf],
@@ -404,7 +408,7 @@ export default function ProgramsPage() {
     [t],
   );
   const changeOrPorts = useCallback(
-    (r: Row): ReactNode => {
+    (r: Row, list = false): ReactNode => {
       // Only one of the two can be working or not known (each waits for the other), and that one comes first: its
       // Check again must not sit behind the other's settled refusal.
       const rm = remove.attempt(r.key);
@@ -412,16 +416,28 @@ export default function ProgramsPage() {
       if (ed && (edit.busy(r.key) || !rm)) return <EditNote attempt={ed} compact onCheck={(a) => edit.check(r.key, a)} onDismiss={(a) => edit.dismiss(r.key, a)} />;
       if (rm) return <RemoveNote attempt={rm} compact onCheck={(a) => remove.check(r.key, a)} onDismiss={(a) => remove.dismiss(r.key, a)} />;
       const op = ops.get(r.key);
-      return op ? <OpNote op={op} name={r.name} compact onCheck={(o) => void onCheck(r, o)} onDismiss={(o) => onDismiss(r, o)} /> : portsCell(r);
+      return op ? <OpNote op={op} name={r.name} compact onCheck={(o) => void onCheck(r, o)} onDismiss={(o) => onDismiss(r, o)} /> : portsCell(r, list);
     },
     [ops, onCheck, onDismiss, portsCell, remove, edit],
+  );
+
+  // The State cell's words. Where the list has no Up column (listPlan UP_COLUMN: the terminal), they also say how long
+  // the program has been up, or when a temporary one ends, in the short wording ("Running · Ends 09:40 AM").
+  const stateWords = useCallback(
+    (r: Row): string => {
+      const state = stateLabel(t, r.state, r.exitCode);
+      if (UP_COLUMN) return state;
+      const up = r.up !== null ? duration(r.up) : r.ends !== null ? endsShort(t, r.ends) : '';
+      return up ? `${state} · ${up}` : state;
+    },
+    [t],
   );
 
   const columns = useMemo(
     () => [
       col.accessor('name', {
         header: t('col.name'),
-        meta: { pinned: true },
+        meta: NAME_META,
         cell: (c) => {
           const r = c.row.original;
           return nameCell({ attention: !!r.attention, attentionLabel: t('summary.attention', { count: 1 }), name: r.name || t('unnamed') });
@@ -429,61 +445,71 @@ export default function ProgramsPage() {
       }),
       // List rows only: on a phone row the name keeps line 1 beside the state and truncates first, and the kind
       // leads line 2. A table says the kind once, in its group rows (Temporary programs, System programs).
-      col.display({
-        id: 'kind',
-        header: t('col.kind'),
-        meta: { list: 'meta', table: false },
-        cell: (c) => {
-          const r = c.row.original;
-          if (r.scope === 'system') return <StatusPill>{t('systemTag')}</StatusPill>;
-          if (r.scope === 'temporary') return <StatusPill>{t('tempTag')}</StatusPill>;
-          return null;
-        },
-      }),
+      // Not in the terminal (listPlan KIND_FIELD): its group rows say the kind, and line 2 keeps the place for Sandbox.
+      ...(KIND_FIELD
+        ? [
+            col.display({
+              id: 'kind',
+              header: t('col.kind'),
+              meta: { list: 'meta', table: false },
+              cell: (c) => {
+                const r = c.row.original;
+                if (r.scope === 'system') return <StatusPill>{t('systemTag')}</StatusPill>;
+                if (r.scope === 'temporary') return <StatusPill>{t('tempTag')}</StatusPill>;
+                return null;
+              },
+            }),
+          ]
+        : []),
       col.display({
         id: 'state',
         header: t('col.state'),
-        meta: { width: '164px', priority: 1, list: 'status' },
+        meta: stateMeta(stateWords),
         cell: (c) => {
           const r = c.row.original;
           return (
             <StatusPill tone={tone(r.state)} dot>
-              {stateLabel(t, r.state, r.exitCode)}
+              {stateWords(r)}
             </StatusPill>
           );
         },
       }),
       // A table cell with nothing to say shows the dash (t('none')), never a blank; a list row leaves the field out,
       // so Up and Ports each have a table column and a list field.
-      col.display({
-        id: 'up',
-        header: t('col.up'),
-        // 210: "Ends in 40 minutes (05:48 PM)" needs 206 (as measured).
-        meta: { align: 'end', width: '210px', priority: 2, list: false },
-        cell: (c) => upCell(c.row.original) ?? t('none'),
-      }),
-      col.display({
-        id: 'upList',
-        header: t('col.up'),
-        meta: { list: 'meta', table: false },
-        cell: (c) => upCell(c.row.original),
-      }),
+      // Not in the terminal (listPlan UP_COLUMN): its State cell says it.
+      ...(UP_COLUMN
+        ? [
+            col.display({
+              id: 'up',
+              header: t('col.up'),
+              // 210: "Ends in 40 minutes (05:48 PM)" needs 206 (as measured).
+              meta: { align: 'end', width: '210px', priority: 2, list: false },
+              cell: (c) => upCell(c.row.original) ?? t('none'),
+            }),
+            col.display({
+              id: 'upList',
+              header: t('col.up'),
+              meta: { list: 'meta', table: false },
+              cell: (c) => upCell(c.row.original),
+            }),
+          ]
+        : []),
       // The row's last change sent from here while it is in flight (OpNote: working, Unsure with Check again, a
       // failure with Dismiss), else its ports: one place in a table and in a list row, so no column stands empty
       // waiting for a change. Priority 1: the note and its Check again never drop; kit tableFits turns the table into a
       // list first. The row's actions are the kit row actions: one inline (Start, else Restart), the
-      // rest in ⋯. 248: "Unsure · Check again" beside the working mark fits without a cut.
+      // rest in ⋯. Its width is listPlan's: "Unsure · Check again" beside the working mark fits without a cut.
       col.display({
         id: 'ports',
         header: t('col.ports'),
-        meta: { width: '248px', priority: 1, list: false },
+        meta: PORTS_META,
         cell: (c) => changeOrPorts(c.row.original) || t('none'),
       }),
       col.display({
         id: 'portsList',
         header: t('col.ports'),
         meta: { list: 'meta', table: false },
-        cell: (c) => changeOrPorts(c.row.original),
+        cell: (c) => changeOrPorts(c.row.original, true),
       }),
       ...sandboxColumns(col, t('none')),
       col.display({
@@ -505,7 +531,7 @@ export default function ProgramsPage() {
         },
       }),
     ],
-    [t, upCell, changeOrPorts],
+    [t, upCell, stateWords, changeOrPorts],
   );
 
   const view = useDataView<Row>({
@@ -553,11 +579,15 @@ export default function ProgramsPage() {
   };
   // One accent on screen: while the list is empty its own EmptyState carries Launch an app, so the header's goes.
   const noPrograms = m !== null && m.rows.length === 0;
-  const header = (subtitle?: ReactNode, add = false) => ({
+  // A state's own action takes the first focus where listPlan says so (the terminal), so Enter does what the key line
+  // says; the web keeps the browser's own first focus.
+  const firstFocus = STATE_FIRST_FOCUS ? ({ autoFocus: true } as const) : {};
+  // `primary: false`: a state whose own action leads (Try again, How to update) keeps the one accent for it.
+  const header = (subtitle?: ReactNode, add = false, primary = true) => ({
     title: t('title'),
     ...(subtitle ? { subtitle } : {}),
     actions: add ? <>{hint}<NewProgram target={scope.target} onAdded={onAdded} startDone={byId.startDone} keepOrOnce={byId.keepOrOnce} openAsked={newAsk.asked} onOpenTaken={newAsk.take} /></> : hint,
-    ...(add && noPrograms ? {} : { primary: { label: t('runApp'), icon: 'plus' as const, onPress: launchApp } }),
+    ...((add && noPrograms) || !primary ? {} : { primary: { label: t('runApp'), icon: 'plus' as const, onPress: launchApp } }),
     // Every page this header heads draws the tab bar (Running / Apps) directly under it.
     tabsFollow: true,
   });
@@ -607,7 +637,9 @@ export default function ProgramsPage() {
       : [undefined, t('st.failed', { name })];
     return (
       <PageFrame>
-        <PageHeader {...header(t('subtitle.on', { name }))} />
+        {/* The list could not be read: no Launch an app here (the state's own action is the one to press), and the
+            computer's name stays the link it is above the list. */}
+        <PageHeader {...header(undefined, false, false)} context={tp('subtitle.on', { name: <ComputerLink name={name} handle={handle} underlined /> })} />
         {tabs}
         {/* The computer did not answer at all (core reachOf): the shared not-reachable state, never "couldn't read".
             Old version: retrying cannot help, so the Guide's update steps lead. */}
@@ -625,7 +657,7 @@ export default function ProgramsPage() {
           {...(title ? { title } : {})}
           body={body}
           {...(kind === 'old' ? {} : { onRetry: () => void overview.refetch() })}
-          {...(kind === 'old' && guideLink ? { secondary: <Button variant="primary" onPress={openGuide}>{t('st.oldGuide')}</Button> } : {})}
+          {...(kind === 'old' && guideLink ? { secondary: <Button variant="primary" onPress={openGuide} {...firstFocus}>{t('st.oldGuide')}</Button> } : {})}
         />
         )}
       </PageFrame>
@@ -665,7 +697,7 @@ export default function ProgramsPage() {
       title={t('empty.none.title')}
       body={t('empty.none.body', { name })}
       size="sm"
-      action={<Button variant="primary" onPress={launchApp}>{t('runApp')}</Button>}
+      action={<Button variant="primary" onPress={launchApp} {...firstFocus}>{t('runApp')}</Button>}
       {...(guideLink ? { secondary: <Button onPress={openGuide}>{t('empty.guide')}</Button> } : {})}
     />
   );
@@ -710,7 +742,9 @@ export default function ProgramsPage() {
       mode="side"
       storageKey="programs"
       faq={{ items }}
-      header={{ ...header(undefined, true), context: summary }}
+      // One accent per screen: while the open program offers Start a port (its Ports section's own primary), the
+      // header's Launch an app turns quiet.
+      header={{ ...header(undefined, true), context: summary, ...(current?.range && current.can.portStart ? { primaryQuiet: true } : {}) }}
       toolbar={tabs}
       list={
         <DataTable

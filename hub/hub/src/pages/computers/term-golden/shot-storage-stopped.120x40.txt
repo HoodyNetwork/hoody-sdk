@@ -1,22 +1,22 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Computers                                           ▸ Use with your agent  [+ Get a computer]
+ Home                  │  Computers                                           [Use with your agent]  [+ Get a computer]
 ▌Computers             │
- Files                 │  ▸ Computers    Servers    Projects
- Bots                  │  ─────────────────────────────────────────────────────────────────────────────────────────────
+ Files                 │   Computers   Servers   Projects
+ Bots                  │  ━━━━━━━━━━━──────────────────────────────────────────────────────────────────────────────────
  Board                 │
  Demo                  │  ‹ Computers  Esc
  Vault                 │  cedar  ● Stopped                                                  ▷ Start  [Make current] [⋯]
                        │  SG n12 · Home base · █  Personal
 On atlas ▾             │
- Programs              │   Overview  Connect  Permissions  Ports & addresses  Desktop  Network  Run  Programs  Backups
- Schedules             │  ▸Storage
- Scripts               │  ─────────────────────────────────────────────────────────────────────────────────────────────
- Logs                  │  ┌───────────────────────────────────────────────────────────────────────────────────────────┐
- Tunnels               │  │ Connected storage                                                                         │
- Notes                 │  │ ■ The computer is stopped                                                                 │
- AI                    │  │ Start the computer to see or change its storage.                                          │
- VMs                   │  │  ▷ Start                                                                                  │
-                       │  └───────────────────────────────────────────────────────────────────────────────────────────┘
+ Programs              │  ‹ 3   Ports & addresses   Desktop   Network   Run   Programs   Backups   Storage
+ Schedules             │  ────────────────────────────────────────────────────────────────────────━━━━━━━━━────────────
+ Scripts               │  ── Connected storage ────────────────────────────────────────────────────────────────────────
+ Logs                  │  · The computer is stopped
+ Tunnels               │    Start the computer to see or change its storage.
+ Notes                 │     ▷ Start
+ AI                    │
+ VMs                   │
+                       │
 Account                │
  Plans & Billing       │
  Referrals             │

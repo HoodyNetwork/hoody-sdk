@@ -1,24 +1,24 @@
  ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
- Computers                            ▸ Use with your agent   + Get a computer
- Your computers: start them, open a terminal, and manage access.
- ▸ Computers    Servers    Projects
- ──────────────────────────────────────────────────────────────────────────────
- Computers 6 · 3 running · 2 stopped · 1 failed    Servers 3                  █
- / Search computers     Filters                                               █
- 6 computers  [ ] Show usage  Ask the Agent  ↻ Refresh  View options          █
- ▌ █ atlas · Home base · Current                                   ● Running ⋯█
-    █ Personal  · SG n12 · Singapore · 4 cores · 8 GB RAM                     █
-   █ borealis · Acme storefront                                    ● Running ⋯█
-    █ Acme client  · DE fra-7 · Frankfurt · 2 cores · 4 GB RAM                █
-   █ cedar · Home base                                             ● Stopped ⋯█
-    █ Personal  · SG n12 · Singapore · 2 cores · 4 GB RAM                     █
-   █ ember · Acme storefront                                        ● Failed ⋯█
-    █ Acme client  · DE fra-7 · Frankfurt · 2 cores · 4 GB RAM                █
-   █ fjord · Home base                                              ● Paused ⋯█
-    █ Personal  · US ash-3 · Ashburn · 1 core · 2 GB RAM                      ▀
-   █ granite · Acme storefront                                     ● Running ⋯
-    █ Acme client  · SG n12 · Singapore · 4 cores · 16 GB RAM
+ Computers                               [Use with your agent]   + New project
+ Projects group your computers. Each computer is in one project.
+  Computers   Servers   Projects
+ ──────────────────────━━━━━━━━━━──────────────────────────────────────────────
+ / Search projects                      3 projects  [↻ Refresh]  More actions ▾
+ ▌ █ Acme storefront                                                          ⋯
+   3 computers › · No access rules · Only you ·  █ Acme client
+   █ Experiments                                                              ⋯
+   0 computers · No access rules · Only you ·  █ Lab
+   █ Home base  First project                                                 ⋯
+   3 computers › · No access rules · Only you ·  █ Personal
 
  Questions
  ▸ What does a new computer come with?
+ ▸ What are realms and projects?
+ ▸ Who can open my computer's programs?
+ ▸ How does the firewall work, and what does No internet block?
+ ▸ How do I use a computer as a proxy, and what is an exit?
+ ▸ How do I use my own domain for a web address?
+ ▸ How do I get a shell on my computer?
+ ▸ What is the difference between a snapshot and a zip backup?
+
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

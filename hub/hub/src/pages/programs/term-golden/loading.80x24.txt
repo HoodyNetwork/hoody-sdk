@@ -1,9 +1,9 @@
  ≡  ▐━┓ HOODY                 ◆ Personal ▾  … Loading computers… ▾  [A]  ^K · ?
- Programs             ▸ Use with your agent  [+ New program]   + Launch an app
+ Programs             [Use with your agent]  [+ New program]   + Launch an app
  Reading programs on atlas…
- ▸ Running programs    Apps    Ports & aliases
- ──────────────────────────────────────────────────────────────────────────────
- / Search programs      Filters                                      ↻ Refresh█
+  Running programs   Apps   Ports & aliases
+ ━━━━━━━━━━━━━━━━━━────────────────────────────────────────────────────────────
+ / Search programs      Filters ▾                                  [↻ Refresh]█
  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░                             █
  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░                             █
  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░                             █

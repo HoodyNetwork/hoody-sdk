@@ -1,10 +1,10 @@
  ≡  ▐━┓ HOODY  AI             ◆ Personal ▾  Computers not loaded ▾  [A]  ^K · ?
   New chat
  ▌✦ Chats ●     Agents     Automations     Knowledge     Settings
- / Search               Filters
- 5 chats  ‹ This computer ›  All computers    ↻ Refresh
+ / Search               Filters ▾
+ 5 chats  (•) This computer  ( ) All computers  [↻ Refresh]
  ▾ Needs you · 1
- ›     Deploy the staging site                                       last month
+       Deploy the staging site                                       last month
  ▾ Today · 2
        Fix the failing checkout tests                             2 minutes ago
        Review the release notes                                     3 hours ago

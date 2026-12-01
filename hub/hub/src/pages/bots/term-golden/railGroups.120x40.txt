@@ -1,12 +1,12 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Bots                                                       ▸ Use with your agent   + New Bot
+ Home                  │  Bots                                                       [Use with your agent]   + New Bot
  Computers             │  Every Bot on your running computers, and the page of each one.
  Files                 │
 ▌Bots                  │  Bots              Working now    ! Need you    In chat apps
  Board                 │  22                1              3             3
  Demo                  │  on 7 computers    Show           Show          Show
  Vault                 │
-                       │  / Search                   Filters                          21 Bots  ↻ Refresh  View options█
+                       │  / Search                   Filters ▾                    21 Bots  [↻ Refresh]  View options ▾█
 On atlas ▾             │  ‖ computer-2: 1 Bot is paused after a sign-in change.                               [Resume]█
  Programs              │  ────────────────────────────────────────────────────────────────────────────────────────────█
  Schedules             │                                                                                              █
@@ -27,7 +27,7 @@ Account                │       · computer-4 · Personal · Model Hoody Free
                        │      2 messages to read next · Writes the daily summary of what changed                     ░█
  + Rent servers        │       · computer-2 · Acme client · Model Hoody Free                                         ░█
  Guide                 │      Only here in the Hub                                                                   ░█
- Support               │    S Scout                                                                 ● Idle          ⋯░█
+ Support               │    S Scout                                                                 ● Idle          ⋯░▀
                        │      Last active 19 days ago · Watches deploys and reports failures                         ░
                        │       · computer-3 · Acme client · Model gpt-5                                              ░
                        │      Telegram  Public link                                                                  ░

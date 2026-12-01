@@ -135,9 +135,13 @@ export default defineFixtures({
       schedules: { data: base({ curl: missing('stopped'), exec: missing('old'), loop: { ...missing('private'), caps } }) },
       ...same,
     },
+    // A source whose read failed: reading it again may list it, so its line offers that.
+    'source-failed': { computer: { data: computer }, schedules: { data: base({ curl: missing('failed') }) }, ...same },
     // The agent's platform login is gone (restriction_unknown): its loops can't be read.
     'signed-out': { computer: { data: computer }, schedules: { data: base({ loop: { ...missing('signed_out'), caps } }) }, ...same },
-    // Nothing listed yet, and a source did not answer: still a way to add one.
+    // Nothing listed yet, and a source did not answer: still a way to add one, and its line offers Check again.
+    'unread-empty': { computer: { data: computer }, schedules: { data: base({ cron: { ...complete([]), hand: [], caps }, exec: complete([]), curl: missing('failed'), loop: { ...complete([]), caps } }) }, ...same },
+    // Nothing listed yet, and a source did not answer (Curl is stopped, so its saved jobs are not listed): still a way to add one.
     'partial-empty': { computer: { data: computer }, schedules: { data: base({ cron: { ...complete([]), hand: [], caps }, exec: complete([]), curl: missing('stopped'), loop: { ...complete([]), caps } }) }, ...same },
     'history-empty': { computer: { data: computer }, schedules: { data: base() }, ...same, 'history:cron:user/a1': { data: { runs: [] } } },
     'history-error': { computer: { data: computer }, schedules: { data: base() }, ...same, 'history:cron:user/a1': { error: 'server' } },

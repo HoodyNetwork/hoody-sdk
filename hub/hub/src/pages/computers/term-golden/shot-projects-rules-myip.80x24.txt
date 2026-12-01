@@ -1,24 +1,24 @@
-┃ Permissions of Acme storefront                                          Esc ×
-┃ ─────────────────────────────────────────────────────────────────────────────
-┃
-┃ ┌──────────────────────────────────────────────────────────────────────────┐
-┃ │                                                                          │
-┃ │ Change project rules                                                     │
-┃ │ ( ) No project rules                                             [Save…] │
-┃ │     Each computer decides with its own rules. Computers without          │
-┃ │     rules of their own become open to anyone with their                  │█
-┃ │     address; the others lose the groups and rules they                   │█
-┃ │     inherited.                                                           │█
-┃ │ (•) Only my IP                                                           │█
-┃ │     Computers without rules of their own open only from the              │█
-┃ │     address you use now. Computers with rules of their own               │█
-┃ │     inherit this group.                                                  │█
-┃ │     SG 203.0.113.7 · Singapore ⧉ copy (i)                                │█
-┃ │     ! Access rules take IPv4 addresses only. If your IP address          │█
-┃ │       changes (another Wi-Fi, mobile data, a VPN), the programs          │█
-┃ │       stop opening for you. You can still change this rule in            │█
-┃ │       the Hub from any network, once signed in: it doesn't               │█
-┃ │       apply to the Hub or the Hoody API.                                 │
-┃ │ ( ) Only these IPs                                                       │
-┃ │     Computers without rules of their own open only from the              │
-┃ │     addresses you list. Computers with rules of their own                │
+ Permissions of Acme storefront                                       [× Close]
+ ──────────────────────────────────────────────────────────────────────────────
+ └───────────────────────────────────────────────────────────────────────────┘
+
+ ─────────────────────────────────────────────────────────────────────────────
+
+ Change project rules
+ ( ) No project rules                                                  [Save…]█
+     Each computer decides with its own rules. Computers without              █
+     rules of their own become open to anyone with their address; the         █
+     others lose the groups and rules they inherited.                         █
+ (•) Only my IP                                                               █
+     Computers without rules of their own open only from the address          █
+     you use now. Computers with rules of their own inherit this              █
+     group.                                                                   █
+     SG 203.0.113.7 · Singapore ⧉ copy (i)                                    █
+     ! Access rules take IPv4 addresses only. If your IP address              █
+       changes (another Wi-Fi, mobile data, a VPN), the programs stop         █
+       opening for you. You can still change this rule in the Hub             █
+       from any network, once signed in: it doesn't apply to the Hub          █
+       or the Hoody API.
+ ( ) Only these IPs
+     Computers without rules of their own open only from the
+     addresses you list. Computers with rules of their own inherit

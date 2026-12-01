@@ -68,6 +68,7 @@ export const InfoTip: typeof Web.InfoTip = ({ text, subject, faq, children }) =>
         <Pressable
           dir="row"
           shrink={0}
+          aside
           handle={handle}
           sem={{ name: term ? (plainText(children) || subject || t('info.more')) : subject ? t('info.about', { subject }) : t('info.more'), expanded: shown !== null }}
           onPress={() => (mode === 'pinned' ? hide() : show('pinned'))}

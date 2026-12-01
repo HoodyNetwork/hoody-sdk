@@ -1,40 +1,40 @@
- ▐━┓ HOODY HUB                          ┃ Buy a plan                                                                  ×
- Home                  │  Plans & Billin┃ Small · $12.00 / month
- Computers             │  Upgrade a serv┃ ─────────────────────────────────────────────────────────────────────────────
- Files                 │                ┃
- Bots                  │  ▸ Plans    Bar┃ Wallet balance                                                        $42.50
- Board                 │  ──────────────┃
- Demo                  │  │ ✗ fra-7: On ┃ What you get
- Vault                 │                ┃ Computers                                                                  3
-                       │  ▸ Buy a new se┃ ────────────────────────────────────────────────────────────────────────────
-On atlas ▾             │                ┃ CPU cores                                                                  2
- Programs              │  ┌─────────────┃ ────────────────────────────────────────────────────────────────────────────▄
- Schedules             │  │ Free        ┃ Memory                                                                  4 GB█
- Scripts               │  │ $0 / month  ┃ ────────────────────────────────────────────────────────────────────────────█
- Logs                  │  │ Your free se┃ Disk                                                                   60 GB█
- Tunnels               │  │ Free server ┃ ────────────────────────────────────────────────────────────────────────────█
- Notes                 │  │ ✓ You keep i┃ Disk speed                                   400 MiB/s read, 200 MiB/s write█
- AI                    │  │ Computers   ┃ ────────────────────────────────────────────────────────────────────────────█
- VMs                   │  │ Hardware    ┃ Network                                                             500 Mbps█
-                       │  │ Free AI     ┃ ────────────────────────────────────────────────────────────────────────────█
-Account                │  │             ┃ Snapshots per computer                                                     3█
-▌Plans & Billing       │  │ Locations   ┃ ────────────────────────────────────────────────────────────────────────────█
- Referrals             │  │ No choice of┃ Custom computer URLs                                                       6█
- Keys and tokens       │  │ Next: Small.┃ ────────────────────────────────────────────────────────────────────────────█
- API                   │  │ computers.  ┃ Bot URLs                                                                   3█
- Notifications      26 │  │             ┃ ────────────────────────────────────────────────────────────────────────────█
- Account               │  │             ┃ Free AI                                                                   4×█
-                       │  │             ┃ ────────────────────────────────────────────────────────────────────────────█
- + Rent servers        │  └─────────────┃                                                                             █
- Guide                 │                ┃ Location (unavailable)                                                      █
- Support               │  ┌─────────────┃ │ Automatic (best available) ▾                                              █
-                       │  │ Medium      ┃ Right now that is Frankfurt, Germany. The location is set when you confirm. █
-                       │  │ $29 / month ┃                                                                             █
-                       │  │ Paid monthly┃ Renews on Dec 11, 2026 at $12.00 a month from your wallet.                  █
-                       │  │ [Choose Medi┃ If a renewal isn't paid, the server is stopped and kept 7 days, then        █
-                       │  │ Computers   ┃ permanently deleted.                                                        █
-                       │  │ CPU cores   ┃                                                                             █
-                       │  │ Memory      ┃ [x] I understand this purchase is not eligible for a customer-requested     █
-                       │  │ Disk        ┃     refund, and I agree to the Terms of Service and Privacy Policy.         █
-                       │  │ Hardware    ┃ ─────────────────────────────────────────────────────────────────────────────
- Tab move · Enter open · Ctrl+K commands┃ Charging your wallet — don't quit the Hub.
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │ Buy a plan                                                                           [× Close]
+ Computers             │ Small · $12.00 / month
+ Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Bots                  │ Wallet balance                                                                         $42.50
+ Board                 │
+ Demo                  │ What you get
+ Vault                 │ Computers                                                                                   3
+                       │ ─────────────────────────────────────────────────────────────────────────────────────────────
+On atlas ▾             │ vCPU cores                                                                                  2
+ Programs              │ ─────────────────────────────────────────────────────────────────────────────────────────────
+ Schedules             │ Memory                                                                                   4 GB
+ Scripts               │ ─────────────────────────────────────────────────────────────────────────────────────────────▄
+ Logs                  │ Disk                                                                                    60 GB█
+ Tunnels               │ ─────────────────────────────────────────────────────────────────────────────────────────────█
+ Notes                 │ Disk speed                                                    400 MiB/s read, 200 MiB/s write█
+ AI                    │ ─────────────────────────────────────────────────────────────────────────────────────────────█
+ VMs                   │ Network                                                                              500 Mbps█
+                       │ ─────────────────────────────────────────────────────────────────────────────────────────────█
+Account                │ Snapshots per computer                                                                      3█
+▌Plans & Billing       │ ─────────────────────────────────────────────────────────────────────────────────────────────█
+ Referrals             │ Custom computer URLs                                                                        6█
+ Keys and tokens       │ ─────────────────────────────────────────────────────────────────────────────────────────────█
+ API                   │ Bot URLs                                                                                    3█
+ Notifications      26 │ ─────────────────────────────────────────────────────────────────────────────────────────────█
+ Account               │ Free AI                                                                                    4×█
+                       │ ─────────────────────────────────────────────────────────────────────────────────────────────█
+ + Rent servers        │                                                                                              █
+ Guide                 │ Location (unavailable)                                                                       █
+ Support               │ │ Automatic (best available) ▾                                                               █
+                       │ Right now that is Frankfurt, Germany. The location is set when you confirm.                  █
+                       │                                                                                              █
+                       │ Renews on Dec 11, 2026 at $12.00 a month from your wallet.                                   █
+                       │ If a renewal isn't paid, the server is stopped and kept 7 days, then permanently deleted.    █
+                       │                                                                                              █
+                       │ [x] I understand this purchase is not eligible for a customer-requested refund, and I agree  █
+                       │     to the Terms of Service and Privacy Policy.                                              █
+                       │ ──────────────────────────────────────────────────────────────────────────────────────────────
+                       │ Charging your wallet — don't quit the Hub.
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

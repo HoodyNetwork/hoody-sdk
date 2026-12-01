@@ -1,6 +1,6 @@
 // Button.term: the web component's observable behaviours, each held here.
-// - a button is [Label]; a solid one (primary, blue, filled danger) is ' Label ' at md and '[Label]' at sm/xs (size
-//   honoured), bold; icons are not drawn
+// - a button is [Label]; a solid one (primary, filled danger) is ' Label ' on its fill at every size, bold (in mono,
+//   where no fill is drawn, '[Label]' bold); an icon is its glyph
 // - Enter and Space press: onPress(event) with a press-shaped event (type 'press')
 // - isDisabled (no reason): skipped by Tab, no press
 // - busy: "…" before the label, no press; it stays a Tab stop (React Aria isPending keeps the focus)
@@ -12,6 +12,7 @@
 import { expect, test } from 'bun:test';
 import { drawTest, type TestTerm } from '../../term/prim/testing';
 import { Box, FocusRoot, Text } from '../../term/prim';
+import { setColourTier, setThemeMode } from '../../term/prim/tokens';
 import { Button, IconButton, LinkButton } from './Button';
 import { getByRole, semanticsOf } from '../../term/prim/semantics';
 import { InlineActions, SuggestionActions } from '../layouts/anatomy/ActionBar';
@@ -51,9 +52,26 @@ test('looks and sizes', async () => {
   const f = t.captureCharFrame();
   expect(f).toContain('[Cancel]');
   expect(f).toMatch(/^ Save /m);
-  expect(f).toContain('[Small]');
+  expect(f).toMatch(/^ Small /m);
   expect(f).toContain('[+ Ask Ctrl+J]');
   t.renderer.destroy();
+});
+
+test('mono: the primary is reverse video and bold, a pad cell each side; a plain button keeps its brackets', async () => {
+  setColourTier('mono');
+  try {
+    const t = await drawTest(<FocusRoot><Box dir="column"><Button variant="primary">Save</Button><Button>Cancel</Button></Box></FocusRoot>, { width: 40, height: 3 });
+    const f = t.captureCharFrame();
+    expect(f.split('\n')[0]!.trimEnd()).toBe(' Save');
+    expect(f).toContain('[Cancel]');
+    const spans = (t.captureSpans().lines as unknown as { spans: { text: string; attributes?: number }[] }[]).flatMap((l) => l.spans);
+    // OpenTUI's attribute bits: 1 bold, 32 inverse.
+    expect((spans.find((x) => x.text.includes('Save'))!.attributes ?? 0) & 33).toBe(33);
+    expect((spans.find((x) => x.text.includes('Cancel'))!.attributes ?? 0) & 1).toBe(0);
+    t.renderer.destroy();
+  } finally {
+    setColourTier('truecolor');
+  }
 });
 
 test('press, disabled, busy', async () => {
@@ -249,3 +267,23 @@ test('a link button and an info mark keep the caller\'s aria-describedby', async
   expect(info).toContain('Counts every computer.');
   t.renderer.destroy();
 });
+
+test('a solid button\'s shortcut reads on its fill in every colour tier (3:1 or more)', async () => {
+  type Ink = { toInts(): number[] };
+  const lum = (c: Ink): number => { const [r, g, b] = c.toInts().slice(0, 3).map((v) => { const x = v! / 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!; };
+  const ratio = (a: Ink, b: Ink): number => { const [x, y] = [lum(a), lum(b)]; return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+  try {
+    for (const tier of ['truecolor', 'ansi256', 'ansi16'] as const) for (const theme of ['dark', 'light'] as const) for (const variant of ['primary', 'dangerSolid'] as const) {
+      setColourTier(tier); setThemeMode(theme);
+      // Not focused: a second button holds the focus, so the first shows its own fill.
+      const t = await drawTest(<FocusRoot><Box dir="row" gap={2}><Button variant="ghost">x</Button><Button variant={variant} shortcut="Mod+S">Save</Button></Box></FocusRoot>, { width: 40, height: 2 });
+      await t.settle();
+      const spans = (t.captureSpans().lines[0] as unknown as { spans: { text: string; fg: Ink; bg: Ink }[] }).spans;
+      t.renderer.destroy();
+      const hint = spans.find((sp) => sp.text.includes('Ctrl+S'));
+      expect(hint).toBeDefined();
+      expect([tier, theme, variant, ratio(hint!.fg, hint!.bg) >= 3]).toEqual([tier, theme, variant, true]);
+    }
+  } finally { setColourTier('truecolor'); setThemeMode('dark'); }
+});
+

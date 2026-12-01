@@ -5,36 +5,36 @@
  Bots                  │  Models & keys                                                          [+ Connect an account]
  Board                 │  atlas uses Claude Sonnet for chat and Hoody Free for Bots.
  Demo                  │
- Vault                 │  ▌Default model  Accounts  Claude Code  Hoody AI allowance  Spending  Advanced  Questions
-                       │  ─────────────────────────────────────────────────────────────────────────────────────────────
+ Vault                 │   Default model   Accounts   Claude Code   Hoody AI allowance   Spending   Advanced    1 ›
+                       │  ━━━━━━━━━━━━━━━──────────────────────────────────────────────────────────────────────────────
 On atlas ▾             │  ┌───────────────────────────────────────────────────────────────────────────────────────┐█
  Programs              │  │ Now using                                                                             │█
  Schedules             │  │ Claude Sonnet                                                                         │█
  Scripts               │  │                                                                                       │█
- Logs                  │  │ │ ! Claude Sonnet needs a key from Anthropic   [Connect Anthropic]  [Use Hoody Free]  │█
+ Logs                  │  │ │ ! Claude Sonnet needs a key from Anthropic    Connect Anthropic   [Use Hoody Free]  │█
  Tunnels               │  │ │   before it can answer.                                                             │█
- Notes                 │  └───────────────────────────────────────────────────────────────────────────────────────┘▀
+ Notes                 │  └───────────────────────────────────────────────────────────────────────────────────────┘█
 ▌AI                    │
- VMs                   │  ┌───────────────────────────────────────────────────────────────────────────────────────┐
-                       │  │ Default model                                                                         │
-Account                │  │ The model your AI helper and your Bots use unless told otherwise.                     │
- Plans & Billing       │  │ ┌───────────────────────────────────────────────────────────────────────────────────┐ │
- Referrals             │  │ │                                                                                   │ │
- Keys and tokens       │  │ │ AI helper and tasks             Claude Sonnet  Needs a key               [Change] │ │
- API                   │  │ │ The model for chat and                                                            │ │
- Notifications      26 │  │ │ everyday work on this                                                             │ │
- Account               │  │ │ computer.                                                                         │ │
-                       │  │ │                                                                                   │ │
- + Rent servers        │  │ │ Bots                            Hoody Free  Included                     [Change] │ │
- Guide                 │  │ │ Bots follow the default.                                                          │ │
- Support               │  │ │                                                                                   │ │
-                       │  │ └───────────────────────────────────────────────────────────────────────────────────┘ │
-                       │  └───────────────────────────────────────────────────────────────────────────────────────┘
+ VMs                   │  ── Default model ────────────────────────────────────────────────────────────────────────
+                       │  The model your AI helper and your Bots use unless told otherwise.
+Account                │  ─────────────────────────────────────────────────────────────────────────────────────────
+ Plans & Billing       │
+ Referrals             │  AI helper and tasks             Claude Sonnet  Needs a key                       [Change]
+ Keys and tokens       │  The model for chat and
+ API                   │  everyday work on this
+ Notifications      26 │  computer.
+ Account               │
+                       │  Bots                            Hoody Free  Included                             [Change]
+ + Rent servers        │  Bots follow the default.
+ Guide                 │
+ Support               │
                        │
-                       │  ┌───────────────────────────────────────────────────────────────────────────────────────┐
-                       │  │ Accounts                                                                              │
-                       │  │ The AI providers this computer can use, and how each one connects.                    │
-                       │  │ / Search                                                        2 accounts  ↻ Refresh │
-                       │  │                                                                                       │
-                       │  │   Provider        How it connects               Status          Used by               │
+                       │  ── Accounts ─────────────────────────────────────────────────────────────────────────────
+                       │  The AI providers this computer can use, and how each one connects.
+                       │  / Search                                                          2 accounts  [↻ Refresh]
+                       │
+                       │    Provider         How it connects                Status           Used by
+                       │    H Hoody AI       Included with Hoody            ● Ready          2 Bots
+                       │    O OpenAI         Your key                       ● Ready          1 Bot                ⋯
+                       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

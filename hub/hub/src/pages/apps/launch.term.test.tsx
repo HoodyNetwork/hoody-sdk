@@ -5,9 +5,13 @@
 // |---|---|---|
 // | 1 | /apps lands on Programs with the Apps tab chosen; "Apps are in Programs now" is not left on screen | 'an old /apps link …' |
 // | 2 | An open app's Open hands its whole web address to the host browser, once; the page stays on the Apps tab | 'Open on an open app …' |
-// | 3 | Coding agents: one badge each (Installed, Not installed, Couldn't check); Open on one that is not installed says so and starts nothing | 'Coding agents: …' |
+// | 3 | Coding agents: one badge each (Installed, Not installed, Couldn't check); Enter on one that is not installed (pick and open) says so and starts nothing | 'Coding agents: …' |
 // | 4 | Options from a Find row, then Back: Launch an app again, with the words typed before | 'Options, then Back …' |
-// | 5 | A launch whose answer is lost: the drawer closes, the details say it may have gone through, with Check again, never "failed"; a second Open of the same app is held and starts nothing | 'a launch whose answer is lost …' |
+// | 6 | A press on another agent's radio after a click on the first agent's name: Enter opens the agent the radio picked (the agents' rows are built anew on every render), never the first | 'a press on Codex CLI's radio …' |
+// | 5 | A launch whose answer is lost (the row picked, then the footer's Open app): the drawer closes, the details say it may have gone through, with Check again, never "failed"; a second open of the same app (Enter on its row) is held and starts nothing | 'a launch whose answer is lost …' |
+//
+// Launch an app is a picker: a row draws no Open. A press on its radio picks it, the footer's Open app opens the pick,
+// and Enter on a row does both.
 //
 // The launcher's list is module state (parts/ops.ts) that a fixture session never clears, so each test starts from an
 // empty one and leaves none behind.
@@ -54,8 +58,11 @@ async function open(fx: string, path: string, o: { cols?: number; rows?: number;
 const appsTab = (): SemNode | undefined => flat(tree()).find((n) => n.role === 'tab' && n.name === programs['tab.apps']);
 const launcher = (): SemNode | undefined => dialog(strings['launch.title']);
 const JUPYTER = 'JupyterLab';
-/** JupyterLab's row in Launch an app with its inline Open (none while the drawer is closed). */
-const findRow = (): SemNode | undefined => { const d = launcher(); return d ? rowWith(JUPYTER, 'button', strings['act.open'], d) : undefined; };
+/** JupyterLab's row in Launch an app's found apps (its "Ready to install" chip; the row of the same name under Opened
+ *  recently is another list), with its ⋯ (Options); none while the drawer is closed. */
+const findRow = (): SemNode | undefined => { const d = launcher(); return d ? rows(JUPYTER, d).find((r) => r.name.includes(strings['src.catalogue']) && inside(r, 'button', kit['table.rowActions']) !== undefined) : undefined; };
+/** The drawer's one primary: opens the picked row. */
+const openApp = (): SemNode | undefined => inside(launcher(), 'button', strings['pick.open']);
 
 for (const [w, h] of [[80, 24], [120, 40]] as const) {
   test(`${w}x${h}: an old /apps link lands on the Apps tab of Programs, and its "moved" note is not left on screen`, async () => {
@@ -86,7 +93,7 @@ test('Open on an open app hands its whole web address to the host browser, once;
 test('Coding agents: one badge each, and Open on one that is not installed says so and starts nothing', async () => {
   await open('many', '/apps?tab=find');
   await until(() => launcher() !== undefined && says(strings['agents.badge.unchecked']));
-  const card = (name: string): SemNode | undefined => flat(launcher()?.children ?? []).find((n) => n.role === 'listitem' && n.name.includes(name));
+  const card = (name: string): SemNode | undefined => flat(launcher()?.children ?? []).find((n) => n.role === 'row' && n.name.includes(name));
   // Claude Code is on the computer; Codex CLI's whole answer has no such program; Gemini CLI's answer came in part and
   // OpenCode's source failed, so neither can be said to be missing.
   expect(card('Claude Code')?.name).toContain(strings['agents.badge.installed']);
@@ -97,12 +104,34 @@ test('Coding agents: one badge each, and Open on one that is not installed says 
 
   const missing = fill(strings['agents.notInstalled'], { name: 'Codex CLI' });
   expect(says(missing)).toBe(false);
-  await press(inside(card('Codex CLI'), 'button', strings['act.open']));
+  // Enter on the row picks it and opens it (no row draws Open).
+  await press(card('Codex CLI'));
   await until(() => says(missing));
-  expect(card('Codex CLI')?.name).toContain(missing);
+  // The answer shows under the agents, inside the launcher.
+  expect(flat(launcher()?.children ?? []).some((n) => n.name.includes(missing))).toBe(true);
   // Nothing was opened: the launcher stays, and no launch was listed.
   expect(launcher()).toBeDefined();
   expect(ops.get().launches).toEqual([]);
+  clean();
+}, 240_000);
+
+test('a press on Codex CLI\'s radio after a click on Claude Code\'s name: Enter opens Codex CLI, never Claude Code', async () => {
+  await open('many', '/apps?tab=find');
+  const agentRow = (name: string): SemNode | undefined => { const d = launcher(); return d ? rows(name, d).find((r) => flat(r.children).some((c) => c.role === 'radio')) : undefined; };
+  await until(() => agentRow('Claude Code')?.name.includes(strings['agents.badge.installed']) === true);
+  const claude = agentRow('Claude Code')!;
+  // A click on Claude Code's name: the list takes the focus, and the cursor and the pick are Claude Code.
+  await s!.click(claude.box[0] + 8, claude.box[1]);
+  await s!.settle();
+  await press(flat(agentRow('Codex CLI')!.children).find((c) => c.role === 'radio'));
+  expect(says(fill(strings['pick.picked'], { name: 'Codex CLI' }))).toBe(true);
+  await s!.keys.press('return');
+  const missing = fill(strings['agents.notInstalled'], { name: 'Codex CLI' });
+  await until(() => says(missing));
+  // Codex CLI was opened (its program is not there, so it says so); Claude Code was not.
+  expect(says(missing)).toBe(true);
+  expect(ops.get().launches.map((l) => l.app ?? l.name)).toEqual([]);
+  expect(launcher()).toBeDefined();
   clean();
 }, 240_000);
 
@@ -136,7 +165,10 @@ test('Options, then Back: Launch an app shows again with the words typed before'
 test('a launch whose answer is lost: the details say it may have gone through, never "failed", and a second Open starts nothing', async () => {
   await open('launch-pending', '/apps?tab=find&q=jupyter');
   await until(() => findRow() !== undefined);
-  await press(inside(findRow(), 'button', strings['act.open']));
+  // Pick the row (its radio), then the footer's Open app.
+  await press(inside(findRow(), 'radio', kit['table.selectRow']));
+  expect(ops.get().launches).toEqual([]);
+  await press(openApp());
 
   const title = fill(strings['outcome.launch.title'], { name: JUPYTER });
   const banner = (): SemNode | undefined => flat(tree()).find((n) => n.role === 'alert' && n.name.includes(title));
@@ -158,7 +190,8 @@ test('a launch whose answer is lost: the details say it may have gone through, n
   const launch = flat(tree()).find((n) => n.role === 'button' && n.name.includes(strings['launch.action']) && n.actions.includes('press'));
   await press(launch);
   await until(() => findRow() !== undefined);
-  await press(inside(findRow(), 'button', strings['act.open']));
+  // Enter on the row: pick and open in one step.
+  await press(findRow());
   await until(() => says(strings['note.held']));
   expect(launcher()).toBeUndefined();
   expect(says(strings['note.held'])).toBe(true);

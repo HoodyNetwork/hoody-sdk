@@ -3,6 +3,10 @@
 // announced on every change), so it is there from the first render and after every drawer closes, and no read of the page
 // can show, hide or bring back a hold. A machine is mounted only to ACT (Check again, the confirmed resend, Dismiss): those are offered when
 // the machine has restored the same record and core says no POST of it is out.
+// While this tab's own first request is still out (the ordinary wait for the payment page) the band is calm ("Setting
+// up your top-up"): nothing is known to be wrong yet. Every other case keeps the warning: a request that ended without
+// an answer, a send again (the first answer is already lost) and a request another tab has out (this tab cannot know
+// how that one is going).
 import { Button, ConfirmDialog } from '@kit';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { type HeldTopUp, leaveTo, noteTopUpEnded, topUpEndedHere, type TopUpShown, useTopUp, useTopUpHeld } from '../data';
@@ -82,7 +86,10 @@ function HeldTopUpActions({ t, held, banned, onStalled }: { t: T; held: HeldTopU
     return () => clearInterval(timer);
   }, [restored, onStalled]);
 
-  const sending = held.sending;
+  // Only this tab's own first send, as the page that sent it says (`first`, data.ts): the band keeps no rule of its
+  // own. It counts as being sent until its record is gone: its answer may be in, with core about to drop the record.
+  const calm = held.first;
+  const sending = held.sending || calm;
   const amount = usd(held.amount);
   // `shown`: the held top-up the resend dialog was opened for (only that one is sent, and only while its amount is
   // the one the band and the dialog stated).
@@ -125,7 +132,9 @@ function HeldTopUpActions({ t, held, banned, onStalled }: { t: T; held: HeldTopU
         }}
       />
       <Band
-        tone="warn"
+        /* The ordinary wait for the payment page is a notice; the warning is for an answer that is lost or cannot be
+           known here. */
+        tone={calm ? 'info' : 'warn'}
         /* noDetails: the outcome of the send is unknown, which is core's held record, not a rejection; Check again only looks (evidence, never the held request's own answer) */
         dataAttr="topup-unknown"
         outcome="pending"
@@ -152,7 +161,11 @@ function HeldTopUpActions({ t, held, banned, onStalled }: { t: T; held: HeldTopU
           </>
         }
       >
-        <strong>{amount === '—' ? t('band.topupTitle') : t('band.topupTitleAmount', { amount })}</strong>{' '}
+        <strong>
+          {calm
+            ? amount === '—' ? t('band.topupSendingTitle') : t('band.topupSendingTitleAmount', { amount })
+            : amount === '—' ? t('band.topupTitle') : t('band.topupTitleAmount', { amount })}
+        </strong>{' '}
         <span className={s.muted}>{sending ? t('band.sendingBody') : t('band.topupBody')}</span>
         {word && !sending && <span className={s.muted}> {say(t, word)}</span>}
         {refused && <span className={s.muted}> {t('band.forgetRefused')}</span>}

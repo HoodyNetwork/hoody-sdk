@@ -1,6 +1,8 @@
 {
   "hint.label": "エージェントで使う",
   "hint.title": "エージェントで使う",
+  "hint.subShort": "Hoody Agent に頼むか、自分のエージェント用にプロンプトをコピーします。",
+  "hint.subCopy": "自分のエージェント用にプロンプトをコピーします。",
   "hint.tabs": "エージェントで使う",
   "hint.tab.prompts": "プロンプト",
   "hint.tab.setup": "設定する",
@@ -22,6 +24,7 @@
   "hint.ask.off": "このHubではHoody Agentがオフです。プロンプトをコピーして、自分のエージェントで使ってください。",
   "hint.ask.framed": "Hoody Agentを使うには、Hubを別のタブで開く必要があります。プロンプトをコピーするか、Hubを別のタブで開いてください。",
   "hint.copyMain": "エージェント用にコピー",
+  "hint.copyShort": "プロンプトをコピー",
   "hint.copyPrompt": "プロンプトをコピー：{{title}}",
   "hint.actsOn": "操作対象",
   "hint.fact.computer": "コンピューター",

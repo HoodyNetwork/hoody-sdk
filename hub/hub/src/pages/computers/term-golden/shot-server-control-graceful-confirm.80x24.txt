@@ -1,24 +1,24 @@
-┃ n12                                                                     Esc ×
-┃ ─────────────────────────────────────────────────────────────────────────────
-┃ │ CPU and memory are shared with the other computers on n12; none is       │
-┃ │ reserved for this one. Disk space comes from the same server, and a      │
-┃ │ comput┌──────────────────────────────────────────────────────────┐       │
-┃ │ ██████│ ! Reboot n12?                                      Esc × │PU 37% │
-┃ │       │ ──────────────────────────────────────────────────────── │       │
-┃ │ ██████│ Your running computers on n12 are stopped cleanly, then  │ry 61% │
-┃ │       │ the server restarts. Computers set to start              │       │▄
-┃ │ ██████│ automatically (the default) start again after the        │sk 48% │█
-┃ └───────│ reboot; computers with automatic start turned off stay   │───────┘█
-┃         │ stopped. Until then they are offline, usually for        │        █
-┃ ┌───────│ several minutes. Nothing is sent until you confirm.      │───────┐█
-┃ │ Comput│                                                          │       │█
-┃ │ atlas │ i 3 of your computers are on this server.                │       │█
-┃ │ cedar │                                                          │       │█
-┃ │ granit│                                       [Cancel]  [Reboot] │       │█
-┃ └───────└──────────────────────────────────────────────────────────┘───────┘
-┃
-┃ ┌──────────────────────────────────────────────────────────────────────────┐
-┃ │ Server control ⓘ                                                         │
-┃ │ Uptime                                                             [Run] │
-┃ │   How long the server has been running.                                  │
-┃ │ Graceful reboot · Asks before running                          [Reboot…] │
+ n12                                                                  [× Close]
+ Singapore · Dedicated bare-metal server · Active
+ ──────────────────────────────────────────────────────────────────────────────
+ ─────────────────────────────────────────────────────────────────────────────
+          ┌──────────────────────────────────────────────────────────┐
+ ── Usage │ ! Reboot n12?                                      Esc × │────────
+ CPU and m│ ──────────────────────────────────────────────────────── │
+ reserved │ Your running computers on n12 are stopped cleanly, then  │
+ computer │ the server restarts. Computers set to start              │
+ █████████│ automatically (the default) start again after the        │ CPU 37%█
+          │ reboot; computers with automatic start turned off stay   │        █
+ █████████│ stopped. Until then they are offline, usually for        │mory 61%█
+          │ several minutes. Nothing is sent until you confirm.      │        █
+ █████████│                                                          │Disk 48%█
+          │ i 3 of your computers are on this server.                │        █
+ ── Comput│                                                          │────────█
+ atlas ›  │                                       [Cancel]  [Reboot] │        █
+ cedar ›  └──────────────────────────────────────────────────────────┘
+ granite ›
+
+ ── Server control ⓘ ─────────────────────────────────────────────────────────
+ Uptime                                                                  [Run]
+   How long the server has been running.
+ Graceful reboot · Asks before running                               [Reboot…]

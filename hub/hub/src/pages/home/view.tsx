@@ -13,6 +13,7 @@ import {
   Link,
   LinkButton,
   Skeleton,
+  Band,
   TextButton,
   Widget,
   useContributions,
@@ -30,7 +31,7 @@ import { links as computers } from '../computers/links';
 import { links as guide } from '../guide/links';
 import { links as tour } from '../onboarding/links';
 import { links as homeLinks } from './links';
-import { useHideChecklist, useOverview, useUnresolved, type HomeComputer, type Overview } from './data';
+import { ownedPoll, useHideChecklist, useOverview, useUnresolved, type HomeComputer, type Overview } from './data';
 import { pageFaq } from './faq';
 import {
   arrange,
@@ -48,6 +49,7 @@ import {
   opensTour,
   shouldPoll,
   POLL_MS,
+  listedBeyond,
   stepFocus,
   stepsFrom,
   titleOf,
@@ -233,16 +235,17 @@ export default function HomePage() {
     >
       {overview.isPending ? (
         <Loading />
-      ) : overview.error || !ov || !mode ? (
+      ) : !ov || !mode ? (
         <section className={s.canvas}>
           {/* A setup send that may have gone through is the account's hold, not the list's: its band and warned Stop
               tracking stay while no read answers (HeldSetup reads the setup locks only; nothing here sends again). */}
           <HeldSetup />
-          {/* With the list read (ov), the read that failed is the account's setup state: the words say that, never "your computers". */}
-          <ErrorState title={t(ov ? 'setupFailed.title' : 'failed.title')} body={t(ov ? 'setupFailed.body' : 'failed.body')} onRetry={() => void reread()} retrying={overview.isFetching} />
+          {/* The list could not be read: nothing else on the page can be said. (With the list read, a failed setup read
+              stands in its own place and the rest of the page stays: Body.) */}
+          <ErrorState title={t('failed.title')} body={t('failed.body')} error={overview.error} onRetry={() => void reread()} retrying={overview.isFetching} />
         </section>
       ) : (
-        <Body ov={ov} mode={mode} welcome={welcome} onHideWelcome={hideWelcome} customizing={customizing} onCustomize={toggleCustomize} onDoneCustomizing={() => setCustomize(undefined, { replace: true })} onReread={reread} />
+        <Body ov={ov} mode={mode} welcome={welcome} onHideWelcome={hideWelcome} customizing={customizing} onCustomize={toggleCustomize} onDoneCustomizing={() => setCustomize(undefined, { replace: true })} onReread={reread} setupError={overview.error} retrying={overview.isFetching} />
       )}
     </DashboardPage>
   );
@@ -292,6 +295,9 @@ interface BodyProps {
   onCustomize: () => void;
   onDoneCustomizing: () => void;
   onReread: () => Promise<boolean>;
+  /** Setup only: the setup state could not be read (the rejection), with nothing read before. */
+  setupError?: unknown;
+  retrying?: boolean;
 }
 
 /** Needs you, from reads already made: account sessions only. */
@@ -306,7 +312,8 @@ function Needs({ ov, mode }: { ov: Overview; mode: HomeMode }) {
   return <NeedsYou items={items} realm={ov.realm} />;
 }
 
-function Body({ ov, mode, welcome, onHideWelcome, customizing, onCustomize, onDoneCustomizing, onReread }: BodyProps) {
+function Body({ ov, mode, welcome, onHideWelcome, customizing, onCustomize, onDoneCustomizing, onReread, setupError, retrying }: BodyProps) {
+  const t = useStrings(strings);
   const acct = useShellData().account;
   // The dashboard's own state (a hidden checklist, latched milestones) is the shown account's: keyed by its id, not by a
   // display name two accounts may share.
@@ -321,12 +328,19 @@ function Body({ ov, mode, welcome, onHideWelcome, customizing, onCustomize, onDo
   const heldSetup = <HeldSetup />;
   // The state's own control comes first (SetupPanel, the chooser), Needs you right after it.
   if (mode === 'setup')
-    return <Setup key={accountKey} ov={ov} onReread={onReread} needs={needs} welcome={welcome} onHideWelcome={onHideWelcome} />;
+    return <Setup key={accountKey} ov={ov} onReread={onReread} needs={needs} welcome={welcome} onHideWelcome={onHideWelcome} error={setupError} retrying={retrying} />;
   return (
     <>
       {mode === 'pick-one' && <PickOne ov={ov} />}
       {heldSetup}
       {needs}
+      {/* The list was read and the account's setup state was not (a named realm with no computers): the error says
+          so in its own place, with what the server answered behind Details, and every card stays. */}
+      {setupError ? (
+        <Band tone="warn" error={setupError} actions={<TextButton onPress={() => void onReread()} busy={retrying}>{t('setup.capacity.again')}</TextButton>}>
+          {t('setupFailed.title')}
+        </Band>
+      ) : null}
       {mode === 'empty-realm' && <EmptyRealm realm={ov.realm} />}
       <Dashboard key={`${shownAccount}|${ov.realm.id}`} ov={ov} mode={mode} welcome={welcome} onHideWelcome={onHideWelcome} customizing={customizing} onCustomize={onCustomize} onDoneCustomizing={onDoneCustomizing} />
     </>
@@ -345,38 +359,64 @@ function EmptyShared({ ov }: { ov: Overview }) {
 /** The all-realms account with no computer: provisioning polls until the first computer shows up; the Welcome (map
  *  only: no computer to place or open) and how Hoody fits together sit right under the setup panel (whose
  *  own control stays first). */
-function Setup({ ov, onReread, needs, welcome, onHideWelcome }: { ov: Overview; onReread: () => Promise<boolean>; needs: ReactNode; welcome: boolean; onHideWelcome: () => void }) {
+function Setup({ ov, onReread, needs, welcome, onHideWelcome, error, retrying }: { ov: Overview; onReread: () => Promise<boolean>; needs: ReactNode; welcome: boolean; onHideWelcome: () => void; error?: unknown; retrying?: boolean }) {
   const t = useStrings(strings);
+  // Answered checks so far. A check is armed only after the last one answered: a read that fails stops them (the
+  // panel then offers Check again, and an answered Check again starts them again).
   const [polls, setPolls] = useState(0);
+  const [halted, setHalted] = useState(false);
   // No read setup state is never "being prepared": the page shows the skeleton or the read error before this, and
   // anything else lands on the read error with Try again.
   const kind = ov.setup;
   const guideLink = usePageTarget('guide', guide.guide);
+  // A computer that is the account's and on its way (ov.setupComing) is checked for often at first, then slowly, until
+  // about an hour after the claim was seen; then the checks stop and the panel offers Check again. It is never shown
+  // as stalled: nothing here needs a new setup.
+  const coming = ov.setupComing === true;
+  const since = ov.setupComingSince;
+  // The latest onReread, read when the timer fires: a new function on each draw must not start the wait over (a page
+  // that draws again more often than the wait would never check).
+  const rereadRef = useRef(onReread);
+  rereadRef.current = onReread;
+  const over = coming && since !== undefined && Date.now() - since >= ownedPoll.untilMs;
   useEffect(() => {
-    if (!kind || !shouldPoll(kind, polls)) return;
+    if (!kind || halted || over || !(coming || shouldPoll(kind, polls))) return;
+    let live = true;
     const timer = setTimeout(() => {
-      setPolls((n) => n + 1);
-      void onReread();
-    }, POLL_MS);
-    return () => clearTimeout(timer);
-  }, [kind, polls, onReread]);
-  if (!kind)
-    return (
-      <section className={s.canvas}>
-        <ErrorState /* noDetails: no setup state was read, not a rejection; no error to show */ title={t('setupFailed.title')} body={t('setupFailed.body')} onRetry={() => void onReread()} />
-        {/* No panel to hold it: a setup send that may have gone through keeps its band and its Stop tracking. */}
-        <HeldSetup />
-      </section>
-    );
-  const shown = effectiveSetup(kind, polls);
+      void rereadRef.current().then((ok) => {
+        if (!live) return;
+        if (ok) setPolls((n) => n + 1);
+        else setHalted(true);
+      });
+    }, coming ? (polls < ownedPoll.max ? ownedPoll.ms : ownedPoll.slowMs) : POLL_MS);
+    return () => { live = false; clearTimeout(timer); };
+  }, [kind, polls, coming, halted, over]);
+  // Check again from the panel: a read that answers starts the checks again.
+  const recheck = useCallback(async () => {
+    const ok = await rereadRef.current();
+    if (ok) { setHalted(false); setPolls((n) => n + 1); }
+    return ok;
+  }, []);
+  // The setup state could not be read: the read error stands where the panel would (with what the server answered
+  // behind Details when it is a rejection), and the rest of the setup page stays: how Hoody fits together reads no
+  // setup state, so one failed read does not empty the page.
+  const shown = kind ? (coming ? kind : effectiveSetup(kind, polls)) : undefined;
   return (
     <>
-      <SetupPanel kind={shown} room={ov.setupRoom ?? null} releaseAt={ov.setupReleaseAt} deniedReason={ov.setupDeniedReason} refusedMessage={ov.setupRefusedMessage} unknown={ov.setupUnknown === true} unknownError={ov.setupError} ageSec={ov.setupAgeSec ?? 0} polls={polls} onReread={onReread} onRestart={() => setPolls(0)} />
+      {shown ? (
+        <SetupPanel kind={shown} room={ov.setupRoom ?? null} releaseAt={ov.setupReleaseAt} deniedReason={ov.setupDeniedReason} refusedMessage={ov.setupRefusedMessage} unknown={ov.setupUnknown === true} unknownError={ov.setupError} ageSec={ov.setupAgeSec ?? 0} polls={polls} since={coming ? since : undefined} stopped={halted || over} onReread={recheck} onRestart={() => { setPolls(0); setHalted(false); }} />
+      ) : (
+        <section className={s.canvas}>
+          <ErrorState title={t('setupFailed.title')} body={t('setupFailed.body')} error={error ?? undefined} onRetry={() => void onReread()} retrying={retrying} />
+          {/* No panel to hold it: a setup send that may have gone through keeps its band and its Stop tracking. */}
+          <HeldSetup />
+        </section>
+      )}
       {needs}
-      {welcome && <Welcome openAction="none" onHide={onHideWelcome} />}
+      {shown && welcome && <Welcome openAction="none" onHide={onHideWelcome} />}
       <Widget size="l" className={h.fitsCard}>
         <div className={h.fitsBody}>
-          <FitsTogether titleKey={fitsTitleKey(shown)} headingId="home-fits-setup" />
+          <FitsTogether titleKey={shown ? fitsTitleKey(shown) : 'intro.title'} headingId="home-fits-setup" />
           {/* Waiting's panel already leads with the Guide: one link to it per screen. */}
           {guideLink && shown !== 'waiting' && (
             <div>
@@ -397,8 +437,11 @@ function PickOne({ ov }: { ov: Overview }) {
   const t = useStrings(strings);
   const link = usePageLink('computers');
   const list = tileTarget(link, computers.list);
+  // No computer to offer (the part of a long list Home read holds none of this realm's): the card says why and leads
+  // to Computers, which reads the whole list. It never asks to choose among nothing.
+  const far = listedBeyond(ov);
   return (
-    <Widget size="l" title={t('pick.title')} description={t('pick.body')}>
+    <Widget size="l" title={t('pick.title')} description={far ? t('pick.far', { realm: ov.realm.all ? t('context.allRealms') : ov.realm.name }) : t('pick.body')}>
       {list && (
         <div className={s.pickRow}>
           {!list.asPage &&
@@ -407,8 +450,8 @@ function PickOne({ ov }: { ov: Overview }) {
                 {c.name}
               </LinkButton>
             ))}
-          <LinkButton variant={list.asPage ? 'primary' : 'ghost'} iconEnd="arrow-right" href={list.href}>
-            {list.asPage ? t('intro.openPage') : t('pick.all')}
+          <LinkButton variant={list.asPage || far ? 'primary' : 'ghost'} iconEnd="arrow-right" href={list.href}>
+            {list.asPage || far ? t('intro.openPage') : t('pick.all')}
           </LinkButton>
         </div>
       )}
@@ -450,7 +493,7 @@ function Dashboard({ ov, mode, welcome, onHideWelcome, customizing, onCustomize,
   const { widgets } = useContributions();
   const cards = useMemo<(Card | UrlCard)[]>(
     () => [
-      ...toContributions(withoutRepeats(widgets, mode)),
+      ...toContributions(withoutRepeats(widgets, mode, listedBeyond(ov))),
       ...web.cards,
       ...homeCards(
         {
@@ -465,7 +508,7 @@ function Dashboard({ ov, mode, welcome, onHideWelcome, customizing, onCustomize,
     ],
     // `steps` is rebuilt every render; its done flags are what matter.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [widgets, web.cards, account, mode, welcome, hiddenChecklist, steps.map((x) => `${x.id}${x.done}${x.unknown}`).join(), setRealm, realms.rows?.length, t],
+    [widgets, web.cards, account, mode, ov.computers.length, ov.listWhole, welcome, hiddenChecklist, steps.map((x) => `${x.id}${x.done}${x.unknown}`).join(), setRealm, realms.rows?.length, t],
   );
   const { all, shown } = arrange(cards, prefs);
   // One primary per screen: Open leads unless another control holds it. A stopped or paused computer gets its Start or
@@ -530,7 +573,7 @@ function Dashboard({ ov, mode, welcome, onHideWelcome, customizing, onCustomize,
           onHide={onHideWelcome}
         />
       )}
-      {!welcome && computer && account && <AskStrip name={computer.name} />}
+      {!welcome && computer && account && <AskStrip name={computer.name} state={computer.running ? 'running' : computer.state === 'starting' ? 'starting' : computer.displayState === 'stopped' ? 'stopped' : 'down'} />}
       {customizing && (
         <Customize
           all={all}
@@ -540,6 +583,7 @@ function Dashboard({ ov, mode, welcome, onHideWelcome, customizing, onCustomize,
           onMoveTo={(key, to) => moveTo(all, key, to)}
           add={<AddWidget onAdd={web.add} full={web.full} realmKnown={web.realmKnown} />}
           onReset={reset}
+          isDefault={prefs.order.length === 0 && prefs.hidden.length === 0}
           onDone={onDoneCustomizing}
         />
       )}

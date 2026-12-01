@@ -1,40 +1,40 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Tunnels                                                                 ▸ Use with your agent
- Computers             │  Put a laptop app online through atlas, or let atlas reach a service on your laptop.
- Files                 │
+ Home                  │  Tunnels                                                                 [Use with your agent]
+ Computers             │  Put a laptop app online through atlas, or let atlas reach a service on
+ Files                 │  your laptop.
  Bots                  │
- Board                 │             ┌──────────────────────────────────────────────────────────────────────┐
- Demo                  │             │ No tunnel program                                                    │
- Vault                 │             │                                                                      │
-                       │             │ This computer has no tunnel program. Tunnels need the tunnel program │
-On atlas ▾             │             │ on atlas.                                                            │
- Programs              │             │                                                                      │
- Schedules             │             │ [Open its programs]  How tunnels work                                │
- Scripts               │             └──────────────────────────────────────────────────────────────────────┘
+ Board                 │
+ Demo                  │
+ Vault                 │  · No tunnel program
+                       │    This computer has no tunnel program. Tunnels need the tunnel program on
+On atlas ▾             │    atlas.
+ Programs              │
+ Schedules             │    [Open its programs]  How tunnels work
+ Scripts               │
  Logs                  │
 ▌Tunnels               │
- Notes                 │
- AI                    │
- VMs                   │
-                       │
-Account                │
- Plans & Billing       │
- Referrals             │
- Keys and tokens       │
- API                   │
+ Notes                 │  Questions
+ AI                    │  ▸ What is a tunnel for?
+ VMs                   │  ▸ Should I put a laptop app online or bring a laptop service in?
+                       │  ▸ Which port on the computer should I use?
+Account                │  ▸ Which ports does the Hub warn about?
+ Plans & Billing       │  ▸ When do I tick the password box?
+ Referrals             │  ▸ Why did my tunnel fail to open?
+ Keys and tokens       │  ▸ Why doesn't a web address load?
+ API                   │  ▸ What does "Reconnecting or closing" mean?
  Notifications      26 │
  Account               │
                        │
  + Rent servers        │
  Guide                 │
  Support               │
-                       │  Questions
-                       │  ▸ What is a tunnel for?
-                       │  ▸ Should I put a laptop app online or bring a laptop service in?
-                       │  ▸ Which port on the computer should I use?
-                       │  ▸ Which ports does the Hub warn about?
-                       │  ▸ When do I tick the password box?
-                       │  ▸ Why did my tunnel fail to open?
-                       │  ▸ Why doesn't a web address load?
-                       │  ▸ What does "Reconnecting or closing" mean?
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

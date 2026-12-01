@@ -7,34 +7,34 @@
  Demo                  │  deploy-check  ● On
  Vault                 │  Check a deploy before it goes out.
                        │
-On atlas ▾             │  Use                                                                                         █
- Programs              │  [■ on ] Agents can use this skill                                                           █
- Schedules             │          Turns deploy-check on or off for every agent in this realm. It does not change      █
- Scripts               │          trust.                                                                              █
- Logs                  │  On, but not trusted: agents see its name only and its commands do not run.                  █
- Tunnels               │  What on and trusted mean                                                                    █
- Notes                 │                                                                                              █
-▌AI                    │  Trust                                                                                       █
- VMs                   │  ┌──────────────────────────────────────────────────────────────────────────────────────────┐█
-                       │  │                                                                                          │█
-Account                │  │ ! Not trusted                                                        [Review and trust…] │█
- Plans & Billing       │  │ Installed and not trusted: its                                                           │█
- Referrals             │  │ description and instructions                                                             │█
- Keys and tokens       │  │ are withheld and its commands                                                            │█
- API                   │  │ do not run.                                                                              │█
- Notifications      26 │  │                                                                                          │█
- Account               │  └──────────────────────────────────────────────────────────────────────────────────────────┘█
-                       │  ┌──────────────────────────────────────────────────────────────────────────────────────────┐█
- + Rent servers        │  │ Files in this skill ⓘ                                                                    │█
- Guide                 │  │ SKILL.md                                                                          [Read] │█
- Support               │  │   Markdown                                                                               │█
-                       │  │ This skill has no other files.                                                           │█
-                       │  └──────────────────────────────────────────────────────────────────────────────────────────┘█
-                       │  Details                                                                                     █
-                       │  Installed from          skill hub · hoody/deploy-check                                      █
-                       │  Where                   Your skills                                                         █
-                       │  Tools it asks for (a    None                                                                █
+On atlas ▾             │  Use
+ Programs              │  [■ on ] Agents can use this skill
+ Schedules             │          Turns deploy-check on or off for every agent in this realm. It does not change trust.
+ Scripts               │  On, but not trusted: agents see its name only and its commands do not run.
+ Logs                  │  What on and trusted mean
+ Tunnels               │
+ Notes                 │  ── Trust ────────────────────────────────────────────────────────────────────────────────────
+▌AI                    │
+ VMs                   │  ! Not trusted                                                             [Review and trust…]
+                       │  Installed and not trusted: its
+Account                │  description and instructions
+ Plans & Billing       │  are withheld and its commands
+ Referrals             │  do not run.
+ Keys and tokens       │
+ API                   │
+ Notifications      26 │  ── Files in this skill ⓘ ────────────────────────────────────────────────────────────────────
+ Account               │  SKILL.md                                                                               [Read]
+                       │    Markdown
+ + Rent servers        │  This skill has no other files.
+ Guide                 │
+ Support               │  Details
+                       │  Installed from          skill hub · hoody/deploy-check
+                       │  Where                   Your skills
+                       │  Tools it asks for (a    None
                        │  hint)
                        │
                        │  Folder                  /home/ada/.hoody/skills/deploy-check  ⧉ copy
+                       │  Runs when it loads      git status --short
+                       │  (once trusted)
+                       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

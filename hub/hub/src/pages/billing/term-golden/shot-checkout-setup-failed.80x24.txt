@@ -1,24 +1,24 @@
-┃ Buy a plan                                                              Esc ×
-┃ Small
-┃ ─────────────────────────────────────────────────────────────────────────────
-┃
-┃    !
-┃
-┃ Setup failed
-┃
-┃ We charged $12.00 to your wallet, but setting up
-┃ your server failed. Give support this reference.
-┃
-┃ sub_…1f03 ⧉
-┃
-┃
-┃
-┃
-┃
-┃
-┃
-┃
-┃
-┃
-┃ ─────────────────────────────────────────────────────────────────────────────
-┃ [Done]   View servers
+ Buy a plan                                                           [× Close]
+ Small
+ ──────────────────────────────────────────────────────────────────────────────
+
+    !
+
+ Setup failed
+
+ We charged $12.00 to your wallet, but setting up
+ your server failed. Give support this reference.
+
+ sub_…1f03 ⧉
+
+
+
+
+
+
+
+
+
+
+ ──────────────────────────────────────────────────────────────────────────────
+                                                         [Done]   View servers

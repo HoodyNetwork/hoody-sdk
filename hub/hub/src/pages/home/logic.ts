@@ -109,6 +109,13 @@ export function homeMode(ov: Overview): HomeMode {
   return 'ready';
 }
 
+/** Pick-one with nothing to pick: the list answer is not the whole list and the part read holds none of the shown
+ *  realm's computers. Home then says so and leads to Computers (which reads every page); it offers no chooser and no
+ *  card that would repeat "pick a computer". */
+export function listedBeyond(ov: Pick<Overview, 'computers' | 'listWhole'>): boolean {
+  return ov.computers.length === 0 && !ov.listWhole;
+}
+
 /** True while a provisioning setup should be read again. */
 export function shouldPoll(kind: SetupKind | undefined, polls: number): boolean {
   return kind === 'provisioning' && polls < POLLS;

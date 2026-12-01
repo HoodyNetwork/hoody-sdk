@@ -1,9 +1,9 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Keys and tokens                                     ▸ Use with your agent  [Share this realm]
- Computers             │  A key lets your agent, the CLI or the SDK act for you. Give each one its own key, with an end
- Files                 │  date.
- Bots                  │    API keys 5 keys    SSH keys  ▸ Shared access 0 shares
- Board                 │  ─────────────────────────────────────────────────────────────────────────────────────────────
+ Home                  │  Keys and tokens                                     [Use with your agent]  [Share this realm]
+ Computers             │  A key lets your agent, the CLI or the SDK act for you. Give each one its
+ Files                 │  own key, with an end date.
+ Bots                  │   API keys 5 keys   SSH keys   Shared access 0 shares
+ Board                 │  ─────────────────────────────━━━━━━━━━━━━━━━━━━━━━━━━────────────────────────────────────────
  Demo                  │
  Vault                 │  People you share a realm with can reach every computer in it. That
                        │  includes computers added later. They get the rights you chose for that
@@ -12,12 +12,12 @@ On atlas ▾             │  share. Program addresses saved from them keep work
  Schedules             │
  Scripts               │  SHARED NOW
  Logs                  │
- Tunnels               │  Nothing shared yet
- Notes                 │  Give someone access to this realm for a day, a
- AI                    │  week or a month. You send them a short text or a
- VMs                   │  sign-in link, and they confirm before anything
-                       │  opens.
-Account                │   Share this realm
+ Tunnels               │  · Nothing shared yet
+ Notes                 │    Give someone access to this realm for a day, a
+ AI                    │    week or a month. You send them a short text or a
+ VMs                   │    sign-in link, and they confirm before anything
+                       │    opens.
+Account                │     Share this realm
  Plans & Billing       │
  Referrals             │
 ▌Keys and tokens       │

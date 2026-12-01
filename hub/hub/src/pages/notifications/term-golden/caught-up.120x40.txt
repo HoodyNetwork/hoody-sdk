@@ -1,17 +1,17 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │  Notifications
  Computers             │  Messages about your account: computers, rentals, sign-in and keys.
- Files                 │  ▸ Inbox    Notices    Get notified
- Bots                  │  ─────────────────────────────────────────────────────────────────────────────────────────────
+ Files                 │   Inbox   Notices   Get notified
+ Bots                  │  ━━━━━━━──────────────────────────────────────────────────────────────────────────────────────
  Board                 │
- Demo                  │  / Search                   ‹ Unread ›  Archive    Kind ▾  Level ▾
- Vault                 │  0 unread  ↻ Refresh  View options
-                       │
-On atlas ▾             │                                    ┌────────────────────────┐
- Programs              │                                    │ ✓ You’re all caught up │
- Schedules             │                                    │                        │
- Scripts               │                                    │ [Open the archive]     │
- Logs                  │                                    └────────────────────────┘
+ Demo                  │
+ Vault                 │  · You’re all caught up
+                       │    Notifications you have read are in the Archive.
+On atlas ▾             │
+ Programs              │    [Open the archive]
+ Schedules             │
+ Scripts               │
+ Logs                  │
  Tunnels               │
  Notes                 │
  AI                    │

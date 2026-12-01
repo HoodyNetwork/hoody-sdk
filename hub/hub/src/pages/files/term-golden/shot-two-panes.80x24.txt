@@ -1,14 +1,14 @@
  ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
- Files                         ▸ Use with your agent    One pane  ‹ Two panes ›
+ Files                       [Use with your agent]  ( ) One pane  (•) Two panes
  The folders on your computers.
- ▸ Browse    Storage    Transfers    Use from your PC                         █
- ─────────────────────────────────────────────────────────────────────────────█
- ‹ From ›  To                                                                 █
+  Browse   Storage   Transfers   Use from your PC                             █
+ ━━━━━━━━─────────────────────────────────────────────────────────────────────█
+ (•) From  ( ) To                                                             █
                                                                               █
  [Up one folder] │ ● SG atlas · █ Personal ▾ / › srv › app                    █
                                               [Find] [New folder] [Upload] [⋯]█
                                                                               █
- / Search               Filters               3 items  ↻ Refresh  View options█
+ / Search               Filters ▾         3 items  [↻ Refresh]  View options ▾█
    [ ] Name                      Size Modified                Kind ↑          █
  ▌ [ ] public                         Oct 23, 2025, 6:13 AM   Folder         ⋯█
    [ ] package.json             612 B Oct 23, 2025, 5:13 AM   File           ⋯█

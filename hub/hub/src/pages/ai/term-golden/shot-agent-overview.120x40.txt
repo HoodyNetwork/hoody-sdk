@@ -6,17 +6,17 @@
  Board                 │  reviewer   Shipped copy                                            [New chat with this agent]
  Demo                  │  Reviews a change before it ships
  Vault                 │
-                       │  ┌──────────────────────────────────────────────────────────────────────────────────────────┐█
-On atlas ▾             │  │                                                                                          │█
- Programs              │  │ Model                           The chat's model                          [Change model] │█
- Schedules             │  │                                                                                          │█
- Scripts               │  │ Reasoning effort                │ Model default ▾                                        │█
- Logs                  │  │ How much the model thinks                                                                │█
- Tunnels               │  │ before it answers. Model                                                                 │█
- Notes                 │  │ default uses the model's own                                                             │█
-▌AI                    │  │ level.                                                                                   │█
- VMs                   │  │                                                                                          │█
-                       │  └──────────────────────────────────────────────────────────────────────────────────────────┘█
+                       │  ────────────────────────────────────────────────────────────────────────────────────────────█
+On atlas ▾             │                                                                                              █
+ Programs              │  Model                           The chat's model                              [Change model]█
+ Schedules             │                                                                                              █
+ Scripts               │  Reasoning effort                │ Model default ▾                                           █
+ Logs                  │  How much the model thinks                                                                   █
+ Tunnels               │  before it answers. Model                                                                    █
+ Notes                 │  default uses the model's own                                                                █
+▌AI                    │  level.                                                                                      █
+ VMs                   │                                                                                              █
+                       │                                                                                              █
 Account                │                                                                                              █
  Plans & Billing       │  Turn limit  No limit set                                                                    █
  Referrals             │  Tools       Every tool                                                                      █
@@ -35,6 +35,6 @@ Account                │                                                      
                        │
                        │  ▸ How does this tool list work?
                        │  │ / Search by name, ID or description…
-                       │  ‹ All 6 ›  On 6    Off 0    Changed 0    Can change things 3
+                       │  (•) All 6  ( ) On 6  ( ) Off 0  ( ) Changed 0  ( ) Can change things 3
                        │  ▸ Coding · 5 of 5 on  Files, shell, search and code · 3 read only
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

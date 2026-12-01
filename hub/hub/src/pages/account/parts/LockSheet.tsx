@@ -276,7 +276,7 @@ export function LockSheet({ mode, onClose, onDone }: LockSheetProps) {
       title={title}
       // What removing does is the drawer's subtitle, not a body paragraph.
       subtitle={mode === 'lock-remove' ? t('lock.removeBody') : undefined}
-      size="sm"
+      size="sm" height="fit"
       dirty={Boolean(current || pass || again)}
       busy={running}
       footer={

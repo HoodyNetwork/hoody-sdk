@@ -14,7 +14,7 @@ import { PassThrough } from 'node:stream';
 import { Component, createElement, type ReactNode } from 'react';
 import { createCliRenderer, createRoot, type CliRenderer } from '../prim/engine';
 import { safeDiagnostic } from '../prim/safe';
-import { setThemeMode, themeFromEnv, themeMode, type ColourTier, type ThemeMode } from '../prim/tokens';
+import { setTermPalette, setThemeMode, themeFromEnv, themeMode, type ColourTier, type PartialPalette, type ThemeMode } from '../prim/tokens';
 import { ALLOW_ALL, SecretScreenCtx, screenAsk, type SecretScreenAsk } from './secret-screen-ctx';
 
 export type TermExit =
@@ -136,9 +136,9 @@ export function describeCrash(e: unknown): string {
 
 /**
  * The input the renderer reads, held while a resize is on its way: the renderer re-lays out a resize only after a short
- * debounce, so a click sent right after one was hit-tested on the old layout (the PTY defect: a click on Logs right
- * after a resize missed). Bytes that arrive between the terminal's resize and the first frame drawn at the new size are
- * kept and given to the renderer then, in order (at most HOLD_MAX_MS).
+ * debounce, so a click sent right after one would be hit-tested on the old layout. Bytes that arrive between the
+ * terminal's resize and the first frame drawn at the new size are kept and given to the renderer then, in order (at most
+ * HOLD_MAX_MS).
  */
 const HOLD_MAX_MS = 400;
 function heldInput(src: NodeJS.ReadStream, out: NodeJS.WriteStream) {
@@ -155,16 +155,68 @@ function heldInput(src: NodeJS.ReadStream, out: NodeJS.WriteStream) {
     held = null;
     for (const c of chunks ?? []) gate.write(c);
   };
-  const onData = (c: Buffer | string) => { const b = typeof c === 'string' ? Buffer.from(c) : c; if (held) held.push(b); else gate.write(b); };
+  const taps = new Set<(bytes: string) => void>();
+  const onData = (c: Buffer | string) => {
+    const b = typeof c === 'string' ? Buffer.from(c) : c;
+    for (const t of [...taps]) t(b.toString('latin1'));
+    if (held) held.push(b); else gate.write(b);
+  };
   const onResize = () => { held ??= []; if (timer) clearTimeout(timer); timer = setTimeout(release, HOLD_MAX_MS); };
   src.on('data', onData);
   out.on('resize', onResize);
   return {
     stdin: gate as NodeJS.ReadStream,
+    /** Sees the terminal's bytes as they arrive (they go on to the renderer as before); absent when the input is no terminal. */
+    tap: src.isTTY === true ? (seen: (bytes: string) => void) => { taps.add(seen); return () => { taps.delete(seen); }; } : undefined,
     /** The renderer drew a frame: when it was laid out at the new size, the held input goes. */
     drawnAfterResize: release,
-    off: () => { src.off('data', onData); out.off('resize', onResize); if (timer) clearTimeout(timer); held = null; (src as { pause?: () => void }).pause?.(); gate.end(); },
+    off: () => { src.off('data', onData); out.off('resize', onResize); if (timer) clearTimeout(timer); held = null; taps.clear(); (src as { pause?: () => void }).pause?.(); gate.end(); },
   };
+}
+
+/** The longest the first frame waits for the terminal's palette (16-colour tier only): reached only by a terminal
+ *  that answers nothing at all, not even what it is. */
+export const PALETTE_WAIT_MS = 500;
+/** The palette question: the 16 entries (OSC 4), the terminal's own text and ground (OSC 10, 11), then "what are
+ *  you", the DA1 query, twice. Every terminal answers DA1, and answers in the order asked: the second DA1 reply seen means
+ *  every colour answer that is coming has come (the first may be the reply to the engine's own, earlier DA1). */
+export const PALETTE_QUERY = [...Array(16).keys()].map((i) => `\x1b]4;${i};?\x07`).join('') + '\x1b]10;?\x07\x1b]11;?\x07\x1b[c\x1b[c';
+const OSC_COLOUR = /\x1b\](4;(\d+)|10|11);(?:rgb:([0-9a-f]{1,4})\/([0-9a-f]{1,4})\/([0-9a-f]{1,4})|#([0-9a-f]{6}))(?:\x07|\x1b\\)/gi;
+const DA1_REPLY = /\x1b\[\?[0-9;]*c/g;
+const channel = (h: string): string => Math.round((parseInt(h, 16) / (16 ** h.length - 1)) * 255).toString(16).padStart(2, '0');
+/**
+ * Asks the terminal for its palette and takes what it answers: null when its ground did not come (nothing can be
+ * measured without it), else the ground with whichever entries and text colour came (prim tokens pickAnsi16 falls
+ * back per entry). It never waits for an answer that is not coming: it ends at the second DA1 reply, or at once when
+ * all 18 colours are in; `waitMs` bounds a terminal that says nothing. `tap` sees the terminal's bytes as they arrive
+ * (they still go to the renderer, which drops replies it did not ask for).
+ */
+export function askPalette(io: { write: (s: string) => void; tap: (seen: (bytes: string) => void) => () => void }, waitMs = PALETTE_WAIT_MS): Promise<PartialPalette | null> {
+  return new Promise((resolve) => {
+    let buf = '';
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let off = (): void => {};
+    const read = (): { p: PartialPalette | null; full: boolean; told: number } => {
+      const slots: (string | null)[] = Array<string | null>(16).fill(null);
+      let fg: string | null = null;
+      let bg: string | null = null;
+      for (const m of buf.matchAll(OSC_COLOUR)) {
+        const hex = (m[6] ? '#' + m[6] : '#' + channel(m[3]!) + channel(m[4]!) + channel(m[5]!)).toLowerCase();
+        if (m[1] === '10') fg = hex; else if (m[1] === '11') bg = hex; else if (Number(m[2]) < 16) slots[Number(m[2])] = hex;
+      }
+      return { p: bg === null ? null : { slots, fg, bg }, full: bg !== null && fg !== null && slots.every((x) => x !== null), told: buf.match(DA1_REPLY)?.length ?? 0 };
+    };
+    const end = (): void => { clearTimeout(timer); off(); resolve(read().p); };
+    try {
+      off = io.tap((bytes) => {
+        buf = (buf + bytes).slice(-16384);
+        const now = read();
+        if (now.full || now.told >= 2) end();
+      });
+      timer = setTimeout(end, waitMs);
+      io.write(PALETTE_QUERY);
+    } catch { end(); }
+  });
 }
 
 /** How long the first frame waits for the terminal to say what its background is. */
@@ -177,7 +229,7 @@ export async function terminalTheme(renderer: { themeMode?: ThemeMode | null; wa
   } catch { return null; }
 }
 
-const NO_INPUT = { stdin: undefined, drawnAfterResize: () => {}, off: () => {} };
+const NO_INPUT = { stdin: undefined, tap: undefined, drawnAfterResize: () => {}, off: () => {} };
 
 export async function runTerm(o: TermRunOptions): Promise<TermRun> {
   const input = o.createRenderer ? NO_INPUT : heldInput(o.stdin ?? proc().stdin, o.stdout ?? proc().stdout);
@@ -220,6 +272,12 @@ export async function runTerm(o: TermRunOptions): Promise<TermRun> {
   // it draws the theme that is set.
   const themeBefore = themeMode();
   if (!o.createRenderer) setThemeMode((await terminalTheme(renderer)) ?? themeFromEnv(proc().env) ?? 'dark');
+  // The 16-colour tier draws the user's own palette: asked once, each role then takes the first slot that reads on it
+  // (prim tokens pickAnsi16). No answer: the static table, safe on the stock palettes. Only a terminal is asked.
+  if (!o.createRenderer && o.colourTier === 'ansi16' && input.tap) {
+    const out = o.stdout ?? proc().stdout;
+    setTermPalette(await askPalette({ write: (q) => { out.write(q); }, tap: input.tap }));
+  }
   const root = createRoot(renderer);
   let settle!: (x: TermExit) => void;
   const closed = new Promise<TermExit>((r) => { settle = r; });
@@ -238,6 +296,8 @@ export async function runTerm(o: TermRunOptions): Promise<TermRun> {
     renderer.off('resize', onRendererResize);
     input.off();
     setThemeMode(themeBefore);
+    // The palette was this terminal's: the next mount in this process asks its own.
+    setTermPalette(null);
     // Bounded wait for the restore to drain; the bound's timer goes as soon as the renderer closed (no timer outlives a mount).
     let bound: ReturnType<typeof setTimeout> | undefined;
     await Promise.race([renderer.closed.catch(() => {}), new Promise((r) => { bound = setTimeout(r, o.drainMs ?? 2000); })]);

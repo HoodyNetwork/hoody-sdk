@@ -2,16 +2,16 @@
  Home                  │  Support                                                                        [+ New ticket]
  Computers             │
  Files                 │  ‹ Support  Esc
- Bots                  │  Invoice shows the wrong country  ● Waiting for support                                    [⋯]
- Board                 │  · Billing 0000…a1b4
+ Bots                  │  Invoice shows the wrong country  ◷ Waiting for support                                    [⋯]
+ Board                 │  Billing 0000…a1b4
  Demo                  │
- Vault                 │
-                       │   You Nov 2, 2026, 12:00 PM
-On atlas ▾             │   The invoice for October lists Germany, but my billing address is in Austria.
- Programs              │
- Schedules             │
- Scripts               │   You Nov 11, 2026, 9:00 AM
- Logs                  │   Any news on this?
+ Vault                 │  You · Nov 2, 2026, 12:00 PM
+                       │  The invoice for October lists Germany, but my billing address is in Austria.
+On atlas ▾             │
+ Programs              │  You · Nov 11, 2026, 9:00 AM
+ Schedules             │  Any news on this?
+ Scripts               │
+ Logs                  │
  Tunnels               │
  Notes                 │
  AI                    │
@@ -32,7 +32,7 @@ Account                │
                        │  │   copy.
                        │  │   Stop tracking this message: the draft unlocks. If it did go through, sending it again
                        │  │   can post it twice.
-                       │  │   [Check again]  [Open it]  [Stop tracking]
+                       │  │   [Check again]  [Show the message]  [Stop tracking]
                        │  Your reply (read only)
                        │  ┃ Any news on this?                                                                         │
                        │  17 of 4,000 · Plain text. Never paste passwords, keys or tokens.

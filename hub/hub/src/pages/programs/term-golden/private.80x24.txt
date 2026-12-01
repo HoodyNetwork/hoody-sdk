@@ -1,14 +1,14 @@
  ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
- Programs                              ▸ Use with your agent   + Launch an app
+ Programs                                                 [Use with your agent]
  On atlas
- ▸ Running programs    Apps    Ports & aliases
- ──────────────────────────────────────────────────────────────────────────────
-    ! The Hub can't read its programs
+  Running programs   Apps   Ports & aliases
+ ━━━━━━━━━━━━━━━━━━────────────────────────────────────────────────────────────
+ ✗ The Hub can't read this computer's programs
+   Ask the owner of atlas for access, or open it from the account that owns
+   it.
+   [Try again]
 
-    Ask the owner of atlas for access, or open it from the account that owns
-    it.
 
-    [Try again]
 
 
 

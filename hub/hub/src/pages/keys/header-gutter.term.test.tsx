@@ -19,7 +19,9 @@ for (const [cols, rows] of [[80, 24], [120, 40]] as const) {
     s = await renderPage({ page: 'keys', cols, rows });
     const frame = await s.settle();
     const title = col(frame, /Keys and tokens(?!\s+◆)/);
-    const tabs = col(frame, /(▸ )?API keys/);
+    // The strip starts on that column too: the open first tab's bar (its label is one pad cell in).
+    const tabs = col(frame, /━{3,}/);
+    expect(col(frame, /API keys/)).toBe(tabs + 1);
     const search = col(frame, /\/ Search/);
     expect(title).toBe(search);
     expect(tabs).toBe(search);

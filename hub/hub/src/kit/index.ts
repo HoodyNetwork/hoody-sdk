@@ -36,6 +36,8 @@ export type { OutcomeKind, OutcomeLike } from './outcome';
 export { PageHeader, Toolbar, ToolbarScope, Breadcrumbs } from './layouts/PageHeader';
 export { ContentRegion } from './layouts/ContentRegion';
 export type { PageHeaderProps, Crumb, ToolbarSize } from './layouts/PageHeader';
+export { HeaderReadout } from './layouts/HeaderReadout';
+export type { HeaderReadoutProps } from './layouts/HeaderReadout';
 export { Stack, Row } from './layouts/Stack';
 export { PageBlock } from './layouts/PageBlock';
 export type { StackProps, RowProps } from './layouts/Stack';
@@ -67,7 +69,7 @@ export type { ColumnDef, SortingState } from '@tanstack/react-table';
 
 export { TextField, SearchField, Switch, Checkbox, CheckboxGroup, Fieldset } from './forms/fields';
 export type { CheckboxGroupProps, FieldsetProps } from './forms/fields';
-export { FormSection } from './forms/FormSection';
+export { DOCKED_SCROLLS, FormSection } from './forms/FormSection';
 export type { FormSectionProps } from './forms/FormSection';
 export { Lead, type LeadProps } from './layouts/Lead';
 
@@ -145,7 +147,9 @@ export { Faq, FaqLink } from './layouts/Faq';
 export type { FaqItem, FaqSpec, FaqProps, FaqLinkProps } from './layouts/Faq';
 export { Why } from './layouts/Why';
 export type { WhyProps } from './layouts/Why';
-export { type RowNeed, useContainerNarrow, useMedia, useReloadOnReturn, useRowFit } from './media';
+export { type RowNeed, useContainerNarrow, useMedia, useReloadOnReturn, useRowFit, useShortScreen } from './media';
+// Giving the focus to the first control inside a box that just opened (a chooser under its Change button).
+export { useFocusInto } from './focusInto';
 export { motionOff, perfOn, usePerf } from './perf';
 export type { CanvasPageProps } from './layouts/Layouts';
 export { Splitter } from './layouts/Splitter';
@@ -219,6 +223,7 @@ export { DateTimeField, normalizeDate, type DateTimeFieldProps } from './forms/D
 export { ScheduleField, type ScheduleFieldProps } from './forms/ScheduleField';
 export { PathField, type PathEntry, type PathFieldProps, type PathReads } from './forms/PathField';
 export { DateField, type DateFieldProps } from './forms/DateField';
+export { AmountField, type AmountFieldProps, type AmountPick } from './forms/AmountField';
 export { ColorPicker, normalizeHexColor, PRESET_COLORS, randomPresetColor, type ColorPickerProps } from './forms/ColorPicker';
 export { SshKeyHelp, SshKeyFinish, guessKeyOs, sshKeyCommands, type KeyOs, type SshKeyHelpProps, type SshKeyFinishProps } from './forms/SshKeyHelp';
 export { IpAllowlistField, readIpFrom, type IpAllowlistFieldProps } from './forms/IpAllowlistField';

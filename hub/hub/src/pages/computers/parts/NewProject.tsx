@@ -1,10 +1,12 @@
 // New project inside Get a computer: made right there, in the Project row, so the form being filled stays. The row's
 // action opens a small form in the row (a name; a random preset colour, changed later in Projects), sent once through
 // the same change as the Projects drawer (one lock, so a lost create held there is held here too). Only a done answer
-// to this opening's own send hands its name up, with the drawer's selection generation taken at the send, and the
-// drawer picks that project once the list shows it (the API refuses a second project with the same name) unless a
-// project was picked by hand since. A held create that core later clears by proof (its own read-back, or Check again,
-// in this opening or a later one) never changes the selection: it says the project was created, with Select. A refusal
+// to this opening's own send hands up the id the answer names, with the drawer's selection generation taken at the
+// send, and the drawer picks that project once the list shows that id, unless a project was picked by hand since. Never
+// a name: the list also holds projects shared by other owners, who may use the same one. A held create that core later
+// clears by proof (its own read-back, or Check again, in this opening or a later one), or a done answer naming no id,
+// never changes the selection: it says the project was created, with Select while exactly one listed project of that
+// name is new since the press (none or two: the person picks it in the list). A refusal
 // hands nothing up, so a same-named project made elsewhere meanwhile is never picked; Dismiss shows nothing. While it
 // is sent the drawer is busy too: it neither closes, switches to Copy, nor sends the computer.
 import { Band, Button, Outcome, randomPresetColor, Row, Stack, TextField, useStrings } from '@kit';
@@ -17,6 +19,26 @@ import { refusal, useRunner } from './runner';
 
 const MAX_NAME = 100;
 const TAKEN = 'DUPLICATE_ALIAS';
+const HEX24 = /^[0-9a-f]{24}$/;
+
+/** A project made from here that was not picked for the person: its name and the ids listed at the press. */
+interface Proven { name: string; before: readonly string[] | undefined }
+
+/** The id of the project a done create answer names (the API answers `{ data: { id } }`); null when it names none. */
+function madeIdOf(answer: unknown): string | null {
+  const rec = (x: unknown) => (x && typeof x === 'object' ? (x as Record<string, unknown>) : null);
+  const a = rec(answer);
+  const id = rec(a?.data)?.id ?? a?.id;
+  return typeof id === 'string' && HEX24.test(id) ? id : null;
+}
+
+/** The one listed project a made project can be: its name, and an id the list did not hold at the press. Null while
+ *  the list holds none, holds two (another owner's shared project new since then), or the press kept no list. */
+function madeRow(projects: readonly Project[] | undefined, p: Proven): string | null {
+  if (!p.before) return null;
+  const rows = (projects ?? []).filter((x) => x.name === p.name && !p.before!.includes(x.id));
+  return rows.length === 1 ? rows[0]!.id : null;
+}
 
 /** Shown in the Project row of Get a computer, under the project field: the new project's form while `open`, a held
  *  create, or "was created" with Select; nothing otherwise. The row's own button opens it (the drawer keeps `open`, and
@@ -30,10 +52,10 @@ export function NewProject({ projects, inRealm, open, onOpenChange, pickGen, onW
   onOpenChange: (open: boolean) => void;
   /** The drawer's selection generation now (a project picked by hand moves it). */
   pickGen: () => number;
-  /** A project of this name was made from here: pick it once the list holds it, unless the selection moved since `gen`. */
-  onWant: (name: string, gen: number) => void;
-  /** The person pressed Select on a project proved made: a pick by hand. */
-  onSelect: (name: string) => void;
+  /** The project with this id was made from here: pick it once the list holds it, unless the selection moved since `gen`. */
+  onWant: (id: string, gen: number) => void;
+  /** The person pressed Select on the project proved made, named by its id: a pick by hand. */
+  onSelect: (id: string) => void;
   /** The create is in flight (the drawer holds its close and its own send). */
   onBusy: (busy: boolean) => void;
   /** A create may have gone through: the held band shows here, and the row offers no second New project. */
@@ -63,8 +85,8 @@ export function NewProject({ projects, inRealm, open, onOpenChange, pickGen, onW
   const held = create.held;
   // A shown hold that core clears (its read-back or Check again proved it) says the project was created, with Select;
   // one the person dismissed says nothing.
-  const shownHeld = useRef<{ name: string; dismissed: boolean } | null>(null);
-  const [proven, setProven] = useState<string | null>(null);
+  const shownHeld = useRef<{ name: string; before: readonly string[] | undefined; dismissed: boolean } | null>(null);
+  const [proven, setProven] = useState<Proven | null>(null);
   const heldName = held ? String(held.name ?? '') : null;
   useEffect(() => {
     onHeld(heldName !== null);
@@ -76,12 +98,12 @@ export function NewProject({ projects, inRealm, open, onOpenChange, pickGen, onW
   }, [open]);
   useEffect(() => {
     const was = shownHeld.current;
-    if (heldName !== null) shownHeld.current = was?.name === heldName ? was : { name: heldName, dismissed: false };
+    if (heldName !== null) shownHeld.current = was?.name === heldName ? was : { name: heldName, before: keptBefore(held?.before), dismissed: false };
     else {
       shownHeld.current = null;
       if (was && !was.dismissed && was.name) {
         // Made: the form it was sent from is done with, as after a done answer.
-        setProven(was.name);
+        setProven({ name: was.name, before: was.before });
         setOpen(false);
         setName('');
         setTaken(false);
@@ -106,24 +128,28 @@ export function NewProject({ projects, inRealm, open, onOpenChange, pickGen, onW
     );
   }
   const offer = t(inRealm ? 'create.newProject' : 'proj.new');
-  // A held create proved made: the project is listed, and Select picks it.
+  // A create proved made (or answered done without an id): Select picks the one listed project it can be, never a
+  // same-named project another owner shares; with none or more than one, the note stays and the person picks.
+  const provenId = proven === null ? null : madeRow(projects, proven);
   const provenNote = proven === null ? null : (
     <Band
       size="table"
       /* noDetails: a create that was proved made; nothing was refused */
       actions={
-        <Button
-          size="sm"
-          onPress={() => {
-            onSelect(proven);
-            setProven(null);
-          }}
-        >
-          {t('newp.select')}
-        </Button>
+        provenId === null ? undefined : (
+          <Button
+            size="sm"
+            onPress={() => {
+              onSelect(provenId);
+              setProven(null);
+            }}
+          >
+            {t('newp.select')}
+          </Button>
+        )
       }
     >
-      {t('newp.proven', { name: proven })}
+      {t('newp.proven', { name: proven.name })}
     </Band>
   );
   if (!open) return provenNote;
@@ -140,11 +166,14 @@ export function NewProject({ projects, inRealm, open, onOpenChange, pickGen, onW
   const send = () => {
     if (!valid || create.busy) return;
     const gen = pickGen();
-    void create.run({ name: clean, color: randomPresetColor(), before: idsBefore(projects), realm: pressRealm(hostRealm) }).then((r) => {
+    const before = idsBefore(projects);
+    void create.run({ name: clean, color: randomPresetColor(), before, realm: pressRealm(hostRealm) }).then((r) => {
       if (!alive.current) return;
       if (r.outcome === 'done') {
-        onWant(clean, gen);
+        const id = madeIdOf(r.data);
         shut();
+        if (id !== null) onWant(id, gen);
+        else setProven({ name: clean, before });
       } else if (r.outcome === 'failed' && r.code === TAKEN) setTaken(true);
     });
   };

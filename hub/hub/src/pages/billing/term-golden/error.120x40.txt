@@ -1,19 +1,19 @@
  ▐━┓ HOODY HUB                                      ◆ Personal ▾  Computers not loaded ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Plans & Billing                                                                  + Add funds
+ Home                  │  Plans & Billing                                ✗ Balance unavailable Try again   + Add funds
  Computers             │  Upgrade a server, rent a whole machine, and see what you pay.
  Files                 │
- Bots                  │  ▸ Plans    Bare metal    Wallet & usage
- Board                 │  ─────────────────────────────────────────────────────────────────────────────────────────────
+ Bots                  │   Plans   Bare metal   Wallet & usage
+ Board                 │  ━━━━━━━──────────────────────────────────────────────────────────────────────────────────────
  Demo                  │
- Vault                 │  ▸ Buy a new server    Upgrade a server                                                      █
+ Vault                 │  (•) Buy a new server  ( ) Upgrade a server                                                  █
                        │                                                                                              █
-On this computer       │  ┌───────────────────────────────────────────┐  ! Couldn't load the offer.                   █
- Programs              │  │ Free                          ✓ Your plan │  No answer from the server. Check your        █
- Schedules             │  │ $0 / month                                │  connection, then try again.                  █
- Scripts               │  │ Included with your account                │  [Try again]                                  █
- Logs                  │  │ Free server details                       │  ▸ Details                                    █
+On this computer       │  ┌───────────────────────────────────────────┐  ✗ Couldn't load the offer.                   █
+ Programs              │  │ Free                          ✓ Your plan │    No answer from the server. Check your      █
+ Schedules             │  │ $0 / month                                │    connection, then try again.                █
+ Scripts               │  │ Included with your account                │    [Try again]                                █
+ Logs                  │  │ Free server details                       │    ▸ Details                                  █
  Tunnels               │  │ Computers                               3 │                                               █
- Notes                 │  │ Hardware                  Shared hardware │
+ Notes                 │  │ Hardware                  Shared hardware │                                               ▀
  AI                    │  │ Free AI                           Free 1× │
  VMs                   │  │                                   █       │
                        │  │ Locations                                 │
@@ -25,7 +25,7 @@ Account                │  │ No choice of location                     │
  Notifications       2 │  ┃ A whole machine for you alone                                                            ┃
  Account               │  ┃ From $30 a month                                                                         ┃
                        │  ┃ Hardware                 Dedicated hardware   Locations  Pick a listing and its location ┃
- + Rent servers        │  ┃ Cores                                  4–32   Memory                        32 GB–512 GB ┃
+ + Rent servers        │  ┃ Dedicated cores                        4–32   Memory                        32 GB–512 GB ┃
  Guide                 │  ┃ Disk                        500 GB–19.75 TB   Countries                                4 ┃
  Support               │  ┃                                                                                          ┃
                        │  ┃ [Browse machines →]                                                                      ┃
@@ -35,6 +35,6 @@ Account                │  │ No choice of location                     │
                        │  Compare plans
                        │
                        │
-                       │  ✗ Compare plans: No answer from the server. Check your connection, then try again.
-                       │  Try again  ▸ Details
+                       │  ✗ Compare plans
+                       │    No answer from the server. Check your connection, then try again.
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

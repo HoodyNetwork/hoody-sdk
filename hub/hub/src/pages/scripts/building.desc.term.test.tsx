@@ -15,7 +15,8 @@ afterEach(() => { s?.close(); s = null; });
 
 const BUILDS = [
   { start: 'Turn the store', computer: 'borealis', age: '40 minutes ago', actions: '[Open] [Discard]' },
-  { start: 'Warn me when', computer: 'atlas', age: '12 minutes ago', actions: '[Open] [Discard]' },
+  // A build that is ready to check: Open is its primary action, drawn as a fill (a pad cell each side, no brackets).
+  { start: 'Warn me when', computer: 'atlas', age: '12 minutes ago', actions: ' Open  [Discard]' },
   { start: 'Every Monday', computer: 'atlas', age: '3 minutes ago', actions: '[Open] [Stop] [Discard]', step: 'Running a code check' },
 ] as const;
 

@@ -1,10 +1,10 @@
  ≡  ▐━┓ HOODY                 ◆ Personal ▾  Computers not loaded ▾  [A]  ^K · ?
  Schedules
-                  ! Schedules couldn't load
+ ✗ Schedules couldn't load
+   This computer couldn't be checked right now.
+   [Try again]
+   ▸ Details
 
-                  This computer couldn't be checked right now.
-
-                  [Try again]
 
 
 

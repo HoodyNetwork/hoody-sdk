@@ -3,16 +3,16 @@
  Computers             │  web-1  ● Running                                                              Shut down   [⋯]
  Files                 │  A VM inside atlas.
  Bots                  │
- Board                 │  ▸Overview  Screen  Ports  Storage  Snapshots  Settings  Logs
- Demo                  │  ─────────────────────────────────────────────────────────────────────────────────────────────
- Vault                 │  ┌───────────────────────────────────────────────────────────────────────────────────────────┐
-                       │  │ Overview                                                                                  │
-On atlas ▾             │  │ Memory                2 GB                    Disk connection       VirtIO                │
- Programs              │  │ CPUs                  2                       Screen                On                    │
- Schedules             │  │ Disk                  20 GB                   Open ports            2                     │
- Scripts               │  │ Starts with           UEFI                    Starts with computer  Yes                   │
- Logs                  │  │ TPM                   No                                                                  │
- Tunnels               │  └───────────────────────────────────────────────────────────────────────────────────────────┘
+ Board                 │   Overview   Screen   Ports   Storage   Snapshots   Settings   Logs
+ Demo                  │  ━━━━━━━━━━───────────────────────────────────────────────────────────────────────────────────
+ Vault                 │  ── Overview ─────────────────────────────────────────────────────────────────────────────────
+                       │  Memory                2 GB                      Disk connection       VirtIO
+On atlas ▾             │  CPUs                  2                         Screen                On
+ Programs              │  Disk                  20 GB                     Open ports            2
+ Schedules             │  Starts with           UEFI                      Starts with computer  Yes
+ Scripts               │  TPM                   No
+ Logs                  │
+ Tunnels               │
  Notes                 │
  AI                    │
 ▌VMs                   │

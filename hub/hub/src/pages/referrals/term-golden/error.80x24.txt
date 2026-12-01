@@ -1,13 +1,13 @@
  ≡  ▐━┓ HOODY                 ◆ Personal ▾  Computers not loaded ▾  [A]  ^K · ?
  Referrals                                                      [Program rules]
  Your referral codes, Referral credit and history.
-                ! Couldn't load your referral program.
+ ✗ Couldn't load your referral program.
+   The server had a problem. Try again in a moment.
+   [Try again]
+   ▸ Details
 
-                The server had a problem. Try again in a moment.
 
-                [Try again]
 
-                ▸ Details
 
 
 

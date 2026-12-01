@@ -1,0 +1,5 @@
+{
+  "archive.back_one": "Mensajes anteriores, {{count}} página antes de la más reciente. Solo lectura.",
+  "archive.back_many": "Mensajes anteriores, {{count}} páginas antes de la más reciente. Solo lectura.",
+  "archive.back_other": "Mensajes anteriores, {{count}} páginas antes de la más reciente. Solo lectura."
+}

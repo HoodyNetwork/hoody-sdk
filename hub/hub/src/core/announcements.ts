@@ -21,7 +21,7 @@
 //     1 to 8 s later and only while the tab is in sight. A bar whose revision this tab session has not shown yet and
 //     whose views (the API's, or this browser's own when larger) already reach its budget is not drawn: it is closed
 //     with the reason auto_views. Once a tab session has shown it, it stays for the rest of that session.
-//   - Every bar shown is reported as seen (the operator's "shown" count), whether or not it has a view budget.
+//   - Every bar shown is reported as seen (the "shown" count), whether or not it has a view budget.
 //   - Cross-tab: the summary cache (notifications.ts) and the close record, both through the storage event.
 //   - Storage goes through hostEnv only (the terminal reaches none of this: its shell draws no bars).
 import { useSyncExternalStore } from 'react';
@@ -35,7 +35,8 @@ import { isoTime } from './shape';
 import { liveAt, type Announcement } from './announcements.pure';
 
 export {
-  ANNOUNCEMENT_HUB_PATHS, ANNOUNCEMENT_WEB_HOSTS, BAR_KINDS, MAX_BARS, barRank, liveAt, parseBar, parseBars, safeAnnouncementLink, sortAnnouncements,
+  ANNOUNCEMENT_HUB_PATHS, ANNOUNCEMENT_SDK_REPOSITORY_URL, ANNOUNCEMENT_WEB_HOSTS, BAR_KINDS, MAX_BARS, barRank, isAnnouncementSdkRepositoryLink, liveAt, parseBar, parseBars,
+  safeAnnouncementLink, sortAnnouncements,
   type Announcement, type AnnouncementLink, type BarDisplay, type BarKind,
 } from './announcements.pure';
 

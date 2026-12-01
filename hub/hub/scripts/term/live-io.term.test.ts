@@ -1,5 +1,5 @@
-// live-io.ts: the development launcher's mount I/O. Its colour tier follows the shipped runner's rule (the launcher
-// once kept an older copy that read only TERM=…-truecolor wrongly), the cells reach stdout and keys come from stdin.
+// live-io.ts: the development launcher's mount I/O. Its colour tier follows the shipped runner's rule, the cells reach
+// stdout and keys come from stdin.
 import { expect, test } from 'bun:test';
 import { EventEmitter } from 'node:events';
 import { launcherHttp, liveIo } from './live-io';
@@ -11,12 +11,15 @@ function streams() {
   return { out, inp, written };
 }
 
-test('the launcher\'s colour tier: an explicit HUB_TERM_COLOUR wins, a truecolor TERM suffix is truecolor, NO_COLOR is mono', () => {
+test('the launcher\'s colour tier: an explicit HUB_TERM_COLOUR wins, a truecolor TERM suffix is truecolor, a 256-colour TERM is the 256 tier, NO_COLOR is mono', () => {
   const { out, inp } = streams();
   const tier = (env: Record<string, string | undefined>) => liveIo(out as never, inp as never, env).colourTier;
   expect(tier({ TERM: 'foot-truecolor' })).toBe('truecolor');
   expect(tier({ TERM: 'xterm-direct' })).toBe('truecolor');
-  expect(tier({ TERM: 'xterm-256color' })).toBe('ansi16');
+  expect(tier({ TERM: 'xterm-256color' })).toBe('ansi256');
+  expect(tier({ TERM: 'tmux-256color', COLORTERM: 'truecolor' })).toBe('truecolor');
+  expect(tier({ TERM: 'xterm' })).toBe('ansi16');
+  expect(tier({ TERM: 'xterm', HUB_TERM_COLOUR: 'ansi256' })).toBe('ansi256');
   expect(tier({ TERM: 'xterm-256color', HUB_TERM_COLOUR: 'truecolor' })).toBe('truecolor');
   expect(tier({ COLORTERM: 'truecolor', HUB_TERM_COLOUR: 'ansi16' })).toBe('ansi16');
   expect(tier({ NO_COLOR: '1', HUB_TERM_COLOUR: 'truecolor' })).toBe('mono');

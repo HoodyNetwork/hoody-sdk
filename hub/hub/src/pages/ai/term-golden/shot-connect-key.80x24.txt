@@ -1,24 +1,8 @@
-┃ ‹ Back                                                                  Esc ×
-┃ Connect an account
-┃ ─────────────────────────────────────────────────────────────────────────────
-┃ Google Gemini API key * (required)
-┃ ┃
-┃ Stored on atlas only. It is never shown again.
-┃
-┃ [Cancel]  Check and save
-┃
-┃
-┃
-┃
-┃
-┃
-┃
-┃
-┃
-┃
-┃
-┃
-┃
-┃
-┃
-┃
+ ‹ Back                                                               [× Close]
+ Connect an account
+ ──────────────────────────────────────────────────────────────────────────────
+ Google Gemini API key * (required)
+ ┃
+ Stored on atlas only. It is never shown again.
+
+ [Cancel]  Check and save

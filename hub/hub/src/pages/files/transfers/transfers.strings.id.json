@@ -3,6 +3,7 @@
   "tab.transfers": "Transfer",
   "tab.storage": "Penyimpanan",
   "storage.pick.title": "Pilih komputer di tab Telusuri",
+  "storage.sharesElsewhere": "Folder bersama dikelola di Hub versi web.",
   "storage.pick.body": "Penyimpanan di sini berlaku untuk komputer di sisi Dari pada tab Telusuri.",
   "storage.for": "Penyimpanan yang terhubung ke {{name}}, komputer di sisi Dari pada tab Telusuri.",
   "tabs.label": "Bagian di File",

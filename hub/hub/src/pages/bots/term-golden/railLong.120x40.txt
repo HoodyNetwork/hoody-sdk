@@ -1,12 +1,12 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Bots                                                       ▸ Use with your agent   + New Bot
+ Home                  │  Bots                                                       [Use with your agent]   + New Bot
  Computers             │  Every Bot on your running computers, and the page of each one.
  Files                 │
 ▌Bots                  │  Bots             Working now    ! Need you    In chat apps
  Board                 │  16               1              13            2
  Demo                  │  on 1 computer    Show           Show          Show
  Vault                 │
-                       │  / Search                   Filters                           4 Bots  ↻ Refresh  View options█
+                       │  / Search                   Filters ▾                     4 Bots  [↻ Refresh]  View options ▾█
 On atlas ▾             │  i a-computer-name-that-goes-on-and-on-and-on-to-sixty-three-chars: More Bots than the list  █
  Programs              │    can show.                                                                                 █
  Schedules             │  ────────────────────────────────────────────────────────────────────────────────────────────█
@@ -27,7 +27,7 @@ Account                │      Asked you something: answer to let it go on     
                        │       · a-computer-name-that-goes-on-and-on-and-on-to-sixty-three-chars · Acme client        █
  + Rent servers        │       · Model Hoody Free                                                                     █
  Guide                 │      Discord                                                                                 █
- Support               │    D Digest with a very long Bot name that keeps going past…  ● 2 messages waiting          ⋯█
+ Support               │    D Digest with a very long Bot name that keeps going past…  ● 2 messages waiting          ⋯▀
                        │      2 messages to read next · Writes the daily summary of what changed
                        │       · a-computer-name-that-goes-on-and-on-and-on-to-sixty-three-chars · Acme client
                        │       · Model Hoody Free

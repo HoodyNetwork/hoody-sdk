@@ -1,15 +1,15 @@
  ▐━┓ HOODY HUB                                          ◆ Personal ▾  No computers yet ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Programs                                                                ▸ Use with your agent
+ Home                  │  Programs                                                                [Use with your agent]
  Computers             │  The programs that run on your computers.
  Files                 │
- Bots                  │              ┌───────────────────────────────────────────────────────────────────┐
- Board                 │              │ No computers in this realm                                        │
- Demo                  │              │                                                                   │
- Vault                 │              │ Show all realms to see every computer on this account, or to get  │
-                       │              │ one.                                                              │
-On this computer       │              │                                                                   │
-▌Programs              │              │  Show all realms                                                  │
- Schedules             │              └───────────────────────────────────────────────────────────────────┘
+ Bots                  │
+ Board                 │  · No computers in this realm
+ Demo                  │    Show all realms to see every computer on this account, or to get one.
+ Vault                 │
+                       │     Show all realms
+On this computer       │
+▌Programs              │
+ Schedules             │
  Scripts               │
  Logs                  │
  Tunnels               │

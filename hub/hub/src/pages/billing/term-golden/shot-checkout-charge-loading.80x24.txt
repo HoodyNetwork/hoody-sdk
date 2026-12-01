@@ -1,24 +1,24 @@
-┃ Buy a plan                                                                  ×
-┃ Small · $12.00 / month
-┃ ─────────────────────────────────────────────────────────────────────────────
-┃ Snapshots per computer                                                     3
-┃ ────────────────────────────────────────────────────────────────────────────
-┃ Custom computer URLs                                                       6
-┃ ────────────────────────────────────────────────────────────────────────────
-┃ Bot URLs                                                                   3
-┃ ────────────────────────────────────────────────────────────────────────────
-┃ Free AI                                                                   4×
-┃ ────────────────────────────────────────────────────────────────────────────
-┃
-┃ Location (unavailable)
-┃ │ Automatic (best available) ▾
-┃ Right now that is Frankfurt, Germany. The location is set when you confirm. █
-┃                                                                             █
-┃ Renews on Dec 11, 2026 at $12.00 a month from your wallet.                  █
-┃ If a renewal isn't paid, the server is stopped and kept 7 days, then        █
-┃ permanently deleted.                                                        █
-┃                                                                             █
-┃ [x] I understand this purchase is not eligible for a customer-requested     █
-┃     refund, and I agree to the Terms of Service and Privacy Policy.         █
-┃ ─────────────────────────────────────────────────────────────────────────────
-┃ Charging your wallet — don't quit the Hub.
+ Buy a plan                                                           [× Close]
+ Small · $12.00 / month
+ ──────────────────────────────────────────────────────────────────────────────
+ Snapshots per computer                                                      3
+ ─────────────────────────────────────────────────────────────────────────────
+ Custom computer URLs                                                        6
+ ─────────────────────────────────────────────────────────────────────────────
+ Bot URLs                                                                    3
+ ─────────────────────────────────────────────────────────────────────────────
+ Free AI                                                                    4×
+ ─────────────────────────────────────────────────────────────────────────────
+
+ Location (unavailable)
+ │ Automatic (best available) ▾
+ Right now that is Frankfurt, Germany. The location is set when you confirm.  █
+                                                                              █
+ Renews on Dec 11, 2026 at $12.00 a month from your wallet.                   █
+ If a renewal isn't paid, the server is stopped and kept 7 days, then         █
+ permanently deleted.                                                         █
+                                                                              █
+ [x] I understand this purchase is not eligible for a customer-requested      █
+     refund, and I agree to the Terms of Service and Privacy Policy.          █
+ ──────────────────────────────────────────────────────────────────────────────
+ Charging your wallet — don't quit the Hub.

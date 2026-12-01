@@ -31,7 +31,8 @@ interface Place {
 export function placesOf(c: Computer): Place[] {
   const handle = handleOf(c);
   return [
-    { id: 'files', icon: 'files', href: files.at(handle), current: false },
+    // Files reads its list only so far (a realm past that limit): the exact id lets it read this computer by itself.
+    { id: 'files', icon: 'files', href: `${files.at(handle)}&cid=${encodeURIComponent(c.id)}`, current: false },
     { id: 'schedules', icon: 'schedules', href: schedules.list, current: true },
     { id: 'logs', icon: 'logs', href: logs.computer(handle), current: false },
     { id: 'bots', icon: 'bot', href: bots.byComputer(handle), current: false },

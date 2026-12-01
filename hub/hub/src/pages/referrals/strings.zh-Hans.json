@@ -208,5 +208,14 @@
   "faq.withdraw.q": "我可以把额度提现吗？",
   "faq.withdraw.a": "只有 Creator 级别的账号可申请将推荐额度提取为现金。Creator 需联系 Hoody 客户支持咨询提现。",
   "faq.creator.q": "Creator 资格如何计算？",
-  "faq.creator.a": "客户须由你邀请，并为你带来在当月开始前已生效的推荐额度，且该额度未因退款或账号审核而被全额撤回，才计入人数。统计涵盖此前所有符合条件的客户。每月第一笔符合条件的购买处理时，按该人数确定你当月的级别。在此之前，显示的级别仅供预览，仍可能变动。达到 Creator 人数门槛后，你当月就是 Creator。"
+  "faq.creator.a": "客户须由你邀请，并为你带来在当月开始前已生效的推荐额度，且该额度未因退款或账号审核而被全额撤回，才计入人数。统计涵盖此前所有符合条件的客户。每月第一笔符合条件的购买处理时，按该人数确定你当月的级别。在此之前，显示的级别仅供预览，仍可能变动。达到 Creator 人数门槛后，你当月就是 Creator。",
+  "support.open": "打开支持页",
+  "token.signOut": "退出登录",
+  "link.notEarning": "你的账号无法获得奖励时，名下所有邀请码均无法计入邀请。",
+  "first.paused.mark": "已暂停",
+  "first.paused.next": "请稍后再来查看。",
+  "create.placeholder": "例如：my-shop",
+  "create.empty": "请先输入邀请码。",
+  "create.held": "请先检查已发送的邀请码：它可能已经创建。",
+  "create.refused": "更改邀请码后再试。"
 }

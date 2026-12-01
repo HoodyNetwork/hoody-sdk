@@ -1,40 +1,40 @@
- ▐━┓ HOODY HUB                          ┃ Buy a plan                                                              Esc ×
- Home                  │  Plans & Billin┃ Small
- Computers             │  Upgrade a serv┃ ─────────────────────────────────────────────────────────────────────────────
- Files                 │                ┃ │ ◷ We couldn't confirm Small
- Bots                  │  ▸ Plans    Bar┃ │   We couldn't confirm the purchase. It may already have gone through.
- Board                 │  ──────────────┃ │   Check again only looks for it and sends nothing.
- Demo                  │  │ ✗ fra-7: On ┃ │   [Check again]  [Send the same request again]
- Vault                 │  │ ◷ Small may ┃
-                       │  │   We could n┃ If the earlier request never reached us, this one goes through now and
-On atlas ▾             │                ┃ charges up to $12.00. If it did, you get its result and nothing new is
- Programs              │  ▸ Buy a new se┃ charged.
- Schedules             │                ┃
- Scripts               │  ┌─────────────┃
- Logs                  │  │ Free        ┃
- Tunnels               │  │ $0 / month  ┃
- Notes                 │  │ Your free se┃
- AI                    │  │ Free server ┃
- VMs                   │  │ ✓ You keep i┃
-                       │  │ Computers   ┃
-Account                │  │ Hardware    ┃
-▌Plans & Billing       │  │ Free AI     ┃
- Referrals             │  │             ┃
- Keys and tokens       │  │ Locations   ┃
- API                   │  │ No choice of┃
- Notifications      26 │  │ Next: Small.┃
- Account               │  │ computers.  ┃
-                       │  │             ┃
- + Rent servers        │  │             ┃
- Guide                 │  │             ┃
- Support               │  └─────────────┃
-                       │                ┃
-                       │  ┌─────────────┃
-                       │  │ Medium      ┃
-                       │  │ $29 / month ┃
-                       │  │ Paid monthly┃
-                       │  │ [Choose Medi┃
-                       │  │ Computers   ┃
-                       │  │ CPU cores   ┃
-                       │  │ Memory      ┃ ─────────────────────────────────────────────────────────────────────────────
- Tab move · Enter open · Ctrl+K commands┃ [Close]
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │ Buy a plan                                                                           [× Close]
+ Computers             │ Small
+ Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Bots                  │
+ Board                 │ │ ◷ We couldn't confirm Small
+ Demo                  │ │   We couldn't confirm the purchase. It may already have gone through. Check again only
+ Vault                 │ │   looks for it and sends nothing.
+                       │ │   [Check again]  [Send the same request again]
+On atlas ▾             │
+ Programs              │ If the earlier request never reached us, this one goes through now and charges up to $12.00.
+ Schedules             │ If it did, you get its result and nothing new is charged.
+ Scripts               │
+ Logs                  │
+ Tunnels               │
+ Notes                 │
+ AI                    │
+ VMs                   │
+                       │
+Account                │
+▌Plans & Billing       │
+ Referrals             │
+ Keys and tokens       │
+ API                   │
+ Notifications      26 │
+ Account               │
+                       │
+ + Rent servers        │
+ Guide                 │
+ Support               │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │ ──────────────────────────────────────────────────────────────────────────────────────────────
+                       │                                                                                        [Close]
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -1,26 +1,26 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Programs                                             ▸ Use with your agent   + Launch an app
+ Home                  │  Programs                                             [Use with your agent]   + Launch an app
  Computers             │  Open ports and aliases on atlas
- Files                 │    Running programs    Apps  ▸ Ports & aliases
- Bots                  │  ─────────────────────────────────────────────────────────────────────────────────────────────
+ Files                 │   Running programs   Apps   Ports & aliases
+ Bots                  │  ──────────────────────────━━━━━━━━━━━━━━━━━──────────────────────────────────────────────────
  Board                 │
- Demo                  │  ┌──────────────────────────────────────────────────────────────────────────────────────────┐█
- Vault                 │  │ Open ports                                                                               │█
-                       │  │ Every port a program listens on. Web ports get an address you can open or share.         │█
-On atlas ▾             │  │ ! This didn't load                                                                       │█
-▌Programs              │  │ The server had a problem. Try again in a moment.                                         │█
- Schedules             │  │ [Try again]                                                                              │█
- Scripts               │  │ ▸ Details                                                                                │█
- Logs                  │  └──────────────────────────────────────────────────────────────────────────────────────────┘█
- Tunnels               │  ┌──────────────────────────────────────────────────────────────────────────────────────────┐█
- Notes                 │  │ Aliases and domains                                                       [Create alias] │█
- AI                    │  │ Short addresses that point to a web port or a program. Each one can also open at a       │█
- VMs                   │  │ domain you own.                                                                          │█
-                       │  │ ! This didn't load                                                                       │█
-Account                │  │ The server had a problem. Try again in a moment.                                         │█
- Plans & Billing       │  │ [Try again]                                                                              │█
- Referrals             │  │ ▸ Details                                                                                │█
- Keys and tokens       │  └──────────────────────────────────────────────────────────────────────────────────────────┘█
+ Demo                  │  ── Open ports ──────────────────────────────────────────────────────────────────────────────█
+ Vault                 │  Every port a program listens on. Web ports get an address you can open                      █
+                       │  or share.                                                                                   █
+On atlas ▾             │  ✗ This didn't load                                                                          █
+▌Programs              │    The server had a problem. Try again in a moment.                                          █
+ Schedules             │    [Try again]                                                                               █
+ Scripts               │    ▸ Details                                                                                 █
+ Logs                  │                                                                                              █
+ Tunnels               │  ── Aliases and domains ──────────────────────────────────────────────────── [Create alias] ─█
+ Notes                 │  Short addresses that point to a web port or a program. Each one can also                    █
+ AI                    │  open at a domain you own.                                                                   █
+ VMs                   │  ✗ This didn't load                                                                          █
+                       │    The server had a problem. Try again in a moment.                                          █
+Account                │    [Try again]                                                                               █
+ Plans & Billing       │    ▸ Details                                                                                 █
+ Referrals             │                                                                                              █
+ Keys and tokens       │                                                                                              █
  API                   │                                                                                              █
  Notifications      26 │  Questions                                                                                   █
  Account               │  ▸ What is a program, and what are Running programs and Apps?                                █

@@ -1,24 +1,24 @@
  ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
- Virtual machines                             ▸ Use with your agent   + New VM
+ Virtual machines                             [Use with your agent]   + New VM
  Full machines that run inside atlas.
- ▸ VMs    Images    KVM on computers
- ──────────────────────────────────────────────────────────────────────────────
- ┌───────────────────────────────────────────────────────────────────────────┐█
- │ This computer                                                             │█
- │ VMs need a bare-metal server, with KVM on for the computer.               │█
- │                                                                           │█
- │ KVM                                                                       │█
- │ ┌───────────────────────────────────────────────────────────────────────┐ │█
- │ │                                                                       │ │█
- │ │ Run VMs on this computer        [■ on ]                               │ │█
- │ │ KVM is on for this computer.                                          │ │▀
- │ │                                                                       │ │
- │ └───────────────────────────────────────────────────────────────────────┘ │
- │                                                                           │
- │ Room for VMs                                                              │
- │ Server               Bare metal                                           │
- │ Memory for VMs       █████░░░░░ 7.8 GB of 16 GB in use                    │
- │ Largest VM to start  8 GB                                                 │
- │ Running VMs          ██░░░░░░░░ 3 of 16                                   │
- │ VM CPUs in use       ██░░░░░░░░ 8 of 64                                   │
+  VMs   Images   KVM on computers
+ ━━━━━─────────────────────────────────────────────────────────────────────────
+ ── VMs ──────────────────────────────────────────────────────────────────────█
+ / zzzz                 Filters ▾     0 of 17 VMs  [↻ Refresh]  View options ▾█
+                                                                              █
+ · No VMs match                                                               █
+   [Clear filters]                                                            █
+                                                                              █
+ ── This computer ────────────────────────────────────────────────────────────█
+ VMs need a bare-metal server, with KVM on for the computer.                  █
+                                                                              █
+ KVM                                                                          █
+ ─────────────────────────────────────────────────────────────────────────────
+
+ Run VMs on this computer        [■ on ]
+ KVM is on for this computer.
+
+
+ Room for VMs
+ Server               Bare metal
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

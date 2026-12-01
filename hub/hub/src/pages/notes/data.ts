@@ -1,7 +1,7 @@
 // The notes page's data. Live: the computer list goes through core (coreSource) and each computer's Notes through
 // coreApi (api() to its Notes program). Under the fixture transport (hub:dev, hub:shots, tests) the same hooks
 // answer from fixtures.ts. The rules are in logic.ts, the New note flow in flows.ts.
-import { computerState, containersRoute, coreSource, fixtureModeActive, pageFixtures, stringOrEmpty as str, useComputersAll } from '@core';
+import { computerState, containersRoute, coreSource, fixtureModeActive, pageFixtures, stringOrEmpty as str, useComputersAll, wholeFirstPage } from '@core';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Api, NotesApi } from './api';
 import { coreApi } from './coreApi';
@@ -23,29 +23,40 @@ export function toComputers(raw: unknown): Computer[] {
   return out;
 }
 
+/** The computers read: the first page's computers, and whether that page is the whole list (its own pagination says so, and
+ *  every row was readable), the only case where the page may say how many computers there are. */
+export interface ComputersRead {
+  list: Computer[];
+  whole: boolean;
+}
+
 /** The list as the page reads it: a body without a list is a read error, and so is an EMPTY first page of a longer list (a computer
  *  may be on a later page): neither is "no computers" (the page would say Get a computer). A non-empty page lists what it holds. */
-function readComputers(raw: unknown): Computer[] {
+export function readComputers(raw: unknown): ComputersRead {
   const d = rec(rec(raw).data ?? raw);
   if (!Array.isArray(d.computers) && !Array.isArray(raw)) throw { kind: 'unavailable', status: 0, code: 'BAD_LIST' };
   const out = toComputers(raw);
   const pages = rec(d.pagination).totalPages;
   const rows = Array.isArray(d.computers) ? d.computers.length : out.length;
   if (rows === 0 && (typeof pages === 'number' && pages > 1)) throw { kind: 'unavailable', status: 0, code: 'BAD_LIST' };
-  return out;
+  return { list: out, whole: wholeFirstPage(d, LIST_PAGE) && out.length === rows };
 }
+
+/** The computers list's first page (its pagination says whether the list goes on). */
+export const LIST_PAGE = 100;
 
 const source = coreSource(
   'notes',
-  { reads: { computers: { route: containersRoute, input: () => ({ query: { page: 1, limit: 100 } }), staleTime: 15_000, select: readComputers } } } as never,
+  { reads: { computers: { route: containersRoute, input: () => ({ query: { page: 1, limit: LIST_PAGE } }), staleTime: 15_000, select: readComputers } } } as never,
   // The ship build (__HUB_FIXTURES__ false) holds no fixture module: the fallback is given only in a fixture build,
   // the only build where coreSource answers from it (fixtureModeActive needs __HUB_FIXTURES__).
   pageFixtures('notes'),
 );
 
-/** The account's computers in the shown realm. */
+/** The account's computers in the shown realm (the first page): `data` the computers, `whole` whether that is all of them. */
 export function useComputers() {
-  return source.useQuery<Computer[]>('computers');
+  const { data, ...q } = source.useQuery<ComputersRead>('computers');
+  return { ...q, data: data?.list, whole: data?.whole === true };
 }
 
 /** The linked computer, as far as the list tells. `pending`: pages are still being read, so one not found yet is not known

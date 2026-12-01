@@ -46,6 +46,7 @@
   "old.thisFile": "此文件",
   "old.needs": "所需版本",
   "old.build": "构建版本 {{n}}",
+  "old.versionBuild": "{{version}}（构建版本 {{n}}）",
   "old.buildOrLater": "构建版本 {{n}} 或更高版本",
   "old.kept": "你仍处于登录状态，未做任何更改。",
   "old.download": "下载当前版本的 Hub",

@@ -10,15 +10,31 @@ import { BODY_MAX, bodyEmpty, bodyProblem, bodySize, type Ticket } from '../logi
 import strings from '../strings.en.json';
 import { AttemptBanner, answerOwed } from './Attempt';
 import s from './parts.module.css';
+import { replyRows } from './rows';
 import { StatusLine } from './Status';
 import { busyUntil, fieldError, refusalWords } from './words';
 
 export type ReplyEnd = 'messageCap' | 'closedForGood' | 'notFound';
 
-export function ReplyBox({ ticket, onEnd }: { ticket: Ticket; onEnd: (end: ReplyEnd) => void }) {
+export function ReplyBox({
+  ticket,
+  onEnd,
+  onShowMessage,
+  onDraft,
+}: {
+  ticket: Ticket;
+  onEnd: (end: ReplyEnd) => void;
+  onShowMessage?: (messageId: string) => void;
+  /** Whether the box holds words not sent yet: the thread keeps the box while it does. */
+  onDraft?: (has: boolean) => void;
+}) {
   const t = useStrings(strings);
+  const [focused, setFocused] = useState(false);
+  // Grown once it had the focus or text (a held send's too): it never shrinks back, so Send does not jump after a send.
+  const [grown, setGrown] = useState(false);
   const held = useHeld(replyLock(ticket.id));
   const [text, setText] = useState('');
+  useEffect(() => onDraft?.(text !== ''), [text, onDraft]);
   const [sending, setSending] = useState(false);
   const [result, setResult] = useState<SendResult | null>(null);
   const [cleaned, setCleaned] = useState(false);
@@ -46,6 +62,7 @@ export function ReplyBox({ ticket, onEnd }: { ticket: Ticket; onEnd: (end: Reply
   const lockedText = first ? (draftOf(first.id)?.body ?? text) : text;
   // The counter counts the text the field shows (a held send's draft, after the box was left and opened again), as the
   // API would store it.
+  if (!grown && (focused || lockedText !== '')) setGrown(true);
   const size = bodySize(lockedText);
   const problem = bodyProblem(size);
   const over = problem !== null;
@@ -134,7 +151,7 @@ export function ReplyBox({ ticket, onEnd }: { ticket: Ticket; onEnd: (end: Reply
           and the box stays, so the line is always in view beside the action it explains. */}
       <StatusLine ticket={ticket} />
       {held.filter(answerOwed).map((h) => (
-        <AttemptBanner key={h.id} held={h} />
+        <AttemptBanner key={h.id} held={h} {...(onShowMessage ? { onShowMessage } : {})} />
       ))}
       {cleaned && <p className={s.note} role="status">{t('thread.cleaned')}</p>} {/* reason: one-line note after a send */}
       {result && words && <OutcomeBanner kind="failed" body={words} error={result.error} attempt={result} onDismiss={() => setResult(null)} />}
@@ -142,7 +159,8 @@ export function ReplyBox({ ticket, onEnd }: { ticket: Ticket; onEnd: (end: Reply
       <TextField
         label={t('reply.label')}
         multiline
-        rows={4}
+        rows={replyRows({ focused: focused || grown, empty: lockedText === '' })}
+        onFocusChange={setFocused}
         value={lockedText}
         onChange={(v) => {
           setText(v);

@@ -1,34 +1,34 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │  Notifications
  Computers             │  Messages about your account: computers, rentals, sign-in and keys.
- Files                 │    Inbox 26    Notices  ▸ Get notified
- Bots                  │  ─────────────────────────────────────────────────────────────────────────────────────────────
+ Files                 │   Inbox 26   Notices   Get notified
+ Bots                  │  ─────────────────────━━━━━━━━━━━━━━──────────────────────────────────────────────────────────
  Board                 │
- Demo                  │   What you get notified about  Where you see them ▌Browser alerts  On your phone  Questions
- Vault                 │  ─────────────────────────────────────────────────────────────────────────────────────────────
-                       │  └───────────────────────────────────────────────────────────────────────────────────────┘
+ Demo                  │  ‹ 1   Where you see them   Browser alerts   On your phone   Questions
+ Vault                 │  ──────────────────────────━━━━━━━━━━━━━━━━───────────────────────────────────────────────────
+                       │
 On atlas ▾             │
- Programs              │  ┌───────────────────────────────────────────────────────────────────────────────────────┐
- Schedules             │  │ Browser alerts                                                                        │
- Scripts               │  │ Alerts are optional, and they are turned on in the Hub on the web.                    │
- Logs                  │  │ ⇗ Alerts are a browser feature: they show only while the Hub is open in a browser     │
- Tunnels               │  │ tab, so a terminal cannot show them.                                                  │
- Notes                 │  │ [c Copy link] [r QR code]                                                             │
- AI                    │  │ https://hub.example.test/auth/home?realm=f1f1…f1f1&computer=c0a7…00a1#/notifications  │
- VMs                   │  └───────────────────────────────────────────────────────────────────────────────────────┘
+ Programs              │
+ Schedules             │  ── Browser alerts ───────────────────────────────────────────────────────────────────────
+ Scripts               │  Alerts are optional, and they are turned on in the Hub on the web.
+ Logs                  │  ⇗ Alerts are a browser feature: they show only while the Hub is open in a browser tab, so
+ Tunnels               │  a terminal cannot show them.
+ Notes                 │  [c Copy link] [r QR code]
+ AI                    │  https://hub.example.test/auth/home?realm=f1f1…f1f1&computer=c0a7…00a1#/notifications/
+ VMs                   │  learn#browser
                        │
-Account                │  ┌───────────────────────────────────────────────────────────────────────────────────────┐
- Plans & Billing       │  │ On your phone                                                                         │
- Referrals             │  │ The Hub works in your phone’s browser. The bell and the Inbox can show                │
- Keys and tokens       │  │ new notices while the Hub is open and in front.                                       │
- API                   │  │                                                                                       │
-▌Notifications      26 │  │ Browser alerts depend on your phone’s browser. A test alert, where                    │
- Account               │  │ offered above, shows what yours does.                                                 │
-                       │  │                                                                                       │
- + Rent servers        │  │ iPhone and iPad · Android                                                             │
- Guide                 │  └───────────────────────────────────────────────────────────────────────────────────────┘
+Account                │
+ Plans & Billing       │  ── On your phone ────────────────────────────────────────────────────────────────────────
+ Referrals             │  The Hub works in your phone’s browser. The bell and the Inbox can show
+ Keys and tokens       │  new notices while the Hub is open and in front.
+ API                   │
+▌Notifications      26 │  Browser alerts depend on your phone’s browser. A test alert, where
+ Account               │  offered above, shows what yours does.
+                       │
+ + Rent servers        │  iPhone and iPad · Android
+ Guide                 │
  Support               │
-                       │
+                       │                                                                                           ▄
                        │  Questions                                                                                █
                        │  ▸ What am I notified about?                                                              █
                        │  ▸ How do the count and the Inbox work?                                                   █

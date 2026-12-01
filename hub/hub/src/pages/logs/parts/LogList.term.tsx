@@ -156,7 +156,10 @@ export const LogList: typeof Web.LogList = ({ t, snap, selected, onSelect, onOld
     const rest = lead ? `${title} ${lead.path}` : title;
     const isSel = selected === it.k;
     const isCur = it.k === cursorKey;
-    const bar = isCur && focus.focused ? '▌ ' : isCur ? '› ' : isSel ? '│ ' : '  ';
+    // The list cursor is the bar while the list has the focus. The page's own keys (j, k) move the cursor while the
+    // focus is on the bar above, so the row they act on keeps a resting mark there. The open entry is its `selected`
+    // ground, with no mark.
+    const bar = isCur && focus.focused ? '▌ ' : isCur ? '› ' : '  ';
     const geo = ip ? geoOf(ip) : null;
     const country = geo && geo.s === 'known' ? geo.country : '';
     const cell = (c: Col) => {

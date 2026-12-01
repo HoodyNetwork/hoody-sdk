@@ -12,8 +12,8 @@
 //     refuses is never read. select turns a body that is not a listing into an error (never an empty folder).
 //   - useFilesChange(kind) sends one change (new folder, rename, delete, copy or move of a file, move of a folder)
 //     through core's unknown-outcome lock, keyed by the computer: one change at a time on a computer, across every tab, while one
-//     is out or may have gone through (core refuses the press: BUSY, READ_BACK_FIRST, HELD_BY_OTHER). A hold an
-//     earlier build filed per path holds it back too (not_sent HELD_OVERLAP). verdictOf(identity) says what this tab's
+//     is out or may have gone through (core refuses the press: BUSY, READ_BACK_FIRST, HELD_BY_OTHER). A hold
+//     filed under a per-path key holds it back too (not_sent HELD_OVERLAP). verdictOf(identity) says what this tab's
 //     read-back proved for THAT send (its `op`, one per press), so the page can say it (not copied, another item
 //     there, not moved); a send settled elsewhere has no verdict here and is never shown as done.
 //   - An upload batch holds its computer (uploadLock, one per computer across tabs, uploadRun.ts) for as
@@ -21,7 +21,7 @@
 //     computer is refused (HELD_OVERLAP), and an upload is refused while a Files change is held or out there.
 //     Uploads do not pass core's change lock, so each side writes its own hold before it reads the other's: two
 //     tabs can never both send (both may refuse).
-import { api, can, onAuthPurge, outcomeOf, computerState, coreSource, heldAttempts, heldChanges, nobodysHeld, pickComputer, portAddress, queryClient, realmSetOf, routingNode, readBackAll, sendingChanges, sourceReads, useAttemptsVersion, useCan, useChangesVersion, useComputersAll, useCore, useLockedChange, stringOrEmpty as str, type HeldAttempt, type HeldChange, type HeldRow, type SourceTable } from '@core';
+import { api, can, onAuthPurge, outcomeOf, computerDisplayState, computerState, coreSource, heldAttempts, heldChanges, nobodysHeld, pickComputer, portAddress, queryClient, realmSetOf, routingNode, readBackAll, sendingChanges, sourceReads, useAttemptsVersion, useCan, useChangesVersion, useComputersAll, useCore, useLockedChange, stringOrEmpty as str, type HeldAttempt, type HeldChange, type HeldRow, type SourceTable } from '@core';
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { blockedPath, folderOf, joinPath, nameIn, parentOf, partsOf, rootListingOf, type Folder, type FreshFolder, type Rules } from './logic';
 import { copyDoneOf, copyJudge, deleteProved, mkdirProved, moveProved, presentAt, renameProved, transferDestOk, type CopyDone, type Listing, type MountRef, type Mounts } from './plan';
@@ -98,6 +98,9 @@ export function useFilesComputers(): FilesComputers {
 
 /** running | stopped (paused too) | starting | attention: core's four buckets. */
 export const stateOf = (c: FilesComputer) => computerState(c.status);
+/** Whether the computer is paused: the one state the coarse bucket folds into "stopped" that Files words apart, since
+ *  a paused computer is resumed, not started. */
+export const isPaused = (c: FilesComputer): boolean => computerDisplayState(c.status) === 'paused';
 
 /** The computer's files address (core portAddress, as Connect builds it), or '' while its server is unknown. */
 export const filesAddress = (c: FilesComputer): string => portAddress({ id: c.project_id }, { id: c.id, server_name: c.server_name }, 1, 'files');
@@ -316,7 +319,7 @@ export const copyReadsForTest = { copyReads, useHeldReads };
 export function rereadCopy(): Promise<boolean> { return readBackAll([copyReads]); }
 /** A Check again on the held changes one control shows: each shown send judged on its own (core's readBack({ hold }),
  *  query.ts readBackHold), so a press never settles a hold the control does not show; true only when every one was
- *  proved. Nothing shown, or a shown hold with no send token (an older build's), falls back to the whole read-back.
+ *  proved. Nothing shown, or a shown hold with no send token, falls back to the whole read-back.
  *  `out.notApplied`: true only when this read proved EVERY shown send not made and stored its release (core's
  *  readBack proof slot, query.ts readBackProof). A false answer alone never says so (a read that proved nothing, a
  *  hold another tab settled, a Dismiss, an account change); a bare read-back never does. */
@@ -337,7 +340,7 @@ export const copyProvesForTest = PROVES.copy;
 
 /** The lock key of every Files change: the computer alone (see FILES_LOCK). */
 export const filesLockKey = (v: Pick<ChangeVars, 'c'>): { computer: string } => ({ computer: v.c.id });
-/** A hold on this computer that core's lock does not refuse: one an earlier build filed under its per-path key. */
+/** A hold on this computer that core's lock does not refuse: one filed under a per-path key. */
 const heldOn = (computer: string) => heldChanges(FILES_LOCK).some((h) => obj(h.identity).computer === computer);
 const refuse = (code: string) => Promise.reject(Object.assign(new Error(code), { kind: 'not_sent', code }));
 export const identityOf = (kind: ChangeKind, v: ChangeVars): ChangeIdentity => ({
@@ -520,8 +523,8 @@ export function useFilesChange(kind: ChangeKind) {
       if (kind === 'rename' && blockedPath(joinPath(parentOf(v.path), v.to ?? '')) === 'long') return refuse('NOT_ADDRESSABLE');
       // A copy or move goes to a whole path on the same computer, never to the item itself or inside it.
       if (transfer(kind) && !transferDestOk(v.path, v.dest)) return refuse('NOT_ADDRESSABLE');
-      // Core's lock refused every change on this computer that is out or held under this build's key; a hold filed
-      // by an earlier build (per path) is not under it, and holds this send back too.
+      // Core's lock refused every change on this computer that is out or held under the computer's key; a hold filed
+      // per path is not under it, and holds this send back too.
       if (heldOn(v.c.id)) return refuse('HELD_OVERLAP');
       // Once a change is answered done, every folder listing kept for this computer is old news, the ones no pane
       // shows too (a folder a copy landed in, read by its dialog a moment ago): marked, never re-read here, so the
@@ -579,7 +582,7 @@ export function useHeldOn(computerId: string | undefined): readonly (HeldChange 
     .sort((a, b) => b.at - a.at);
 }
 
-/** Files changes held that name no computer (an older build's record, converted on load: no sender, no identity).
+/** Files changes held that name no computer (a record converted on load: no sender, no identity).
  *  One lock spans every computer (FILES_LOCK), so such a hold makes every Files change wait, and no computer's line
  *  shows it (useHeldOn needs a computer and a kind). Rows as core nobodysHeld gives them, for the warned Stop tracking
  *  that frees each by its hold token. */
@@ -590,6 +593,9 @@ export function useUnnamedHeld(): readonly HeldRow[] {
 
 /** Changes need an account session or a token with computers.actions.exec; read live. */
 export const useCanChange = (): boolean => useCan('computers.actions.exec');
+/** Delete reads the folders this computer shares before it offers a plan (DeletePlanner), so it also needs
+ *  resources.storage_shares; read live. */
+export const useCanSeeShares = (): boolean => useCan('resources.storage_shares');
 
 /** The parent folder of a change, to say where it was. */
 export const whereOf = (id: ChangeIdentity) => parentOf(id.path);

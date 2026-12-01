@@ -1,24 +1,24 @@
-┃ New key                                                                 Esc ×
-┃ Made in Personal
-┃ ─────────────────────────────────────────────────────────────────────────────
-┃ ‹ Never ›  90 days    1 year    On a date
-┃ Allowed IPv4 addresses
-┃ │ 203.0.113.7, 198.51.100.0/24
-┃ Comma separated. Empty works anywhere.
-┃ [Add my IP]
-┃ [ ] This key can make other keys                                            ▄
-┃     Its keys never get more than it has.                                    █
-┃                                                                             █
-┃                                                                             █
-┃ Access                                                                      █
-┃ ┌───────────────────────────────────┐ ┌───────────────────────────────────┐ █
-┃ │ ( ) Full                          │ │ (•) Choose rights                 │ ▀
-┃ │     Everything you can do in the  │ │     Only what you tick.           │
-┃ │     realms this key works in,     │ │                                   │
-┃ │     billing and payments          │ │                                   │
-┃ ┌──────────────────────┐            │ │                                   │
-┃ │›  Developer          │────────────┘ └───────────────────────────────────┘
-┃ └──────────────────────┘
-┃ ┃ dev                                                                      ▾
-┃ ─────────────────────────────────────────────────────────────────────────────
-┃                                                          [Cancel]   Make key
+ New key                                                              [× Close]
+ Made in Personal
+ ──────────────────────────────────────────────────────────────────────────────
+ Ends
+ (•) Never  ( ) 90 days  ( ) 1 year  ( ) On a date
+ Allowed IPv4 addresses
+ │ 203.0.113.7, 198.51.100.0/24
+ Comma separated. Empty works anywhere.                                       ▄
+ [Add my IP]                                                                  █
+ [ ] This key can make other keys                                             █
+     Its keys never get more than it has.                                     █
+                                                                              █
+                                                                              ▀
+ Access
+ ┌────────────────────────────────────┐ ┌────────────────────────────────────┐
+ │ ( ) Full                           │ │ (•) Choose rights                  │
+ │     Everything you can do in the   │ │     Only what you tick.            │
+ │     realms this key works in,      │ │                                    │
+ ┌──────────────────────┐ts included. │ │                                    │
+ │▌  Developer          │─────────────┘ └────────────────────────────────────┘
+ └──────────────────────┘
+ ┃ dev                                                                       ▾
+ ──────────────────────────────────────────────────────────────────────────────
+ Give the key a name.                                      [Cancel]   Make key

@@ -1,0 +1,186 @@
+/* HeaderReadout: a label and a value on one square plate, the height of a header button (--btn-h, raised to --touch-min
+   on a coarse pointer as a button is, so the plate and the button beside it are one height), on the field surface
+   with a hairline frame; an optional note one line under it. The plate's start edge takes the notice edge recipe of
+   Band and the Outcome block ("Edge bars"): the start border stays --bw-notice wide while toned, and the first
+   background layer paints --rd-edge over that border's box (the warning's hazard stripe); calm and danger paint a solid
+   bar in the border's own colour. Neutral keeps a plain hairline. The plate never grows the header: its text stays on one
+   line and is cut with an ellipsis. Sizes come from the header frame (PageHeader's `pagehead` container), never the
+   viewport. */
+.readout {
+  --readout-min: calc(var(--sp-10) + var(--sp-10) + var(--sp-8)); /* 168 px: the plate keeps it while loading */
+
+  display: inline-flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--sp-1);
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+
+.plate {
+  --rd-fill: var(--hx-field-bg);
+  --rd-line: var(--hx-panel-line);
+  --rd-bar: var(--rd-line);
+  --rd-edge: none;
+  --rd-start: var(--bw);
+
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  box-sizing: border-box;
+  min-inline-size: min(var(--readout-min), 100%);
+  block-size: max(var(--btn-h), var(--touch-min));
+  padding-inline: calc(var(--sp-3) + var(--bw) - var(--rd-start)) var(--sp-3);
+  border: var(--bw) solid var(--rd-line);
+  border-inline-start: var(--rd-start) solid var(--rd-bar);
+  border-radius: 0;
+  background: var(--rd-edge) 0 0 / var(--bw-notice) 100% no-repeat border-box, var(--rd-fill);
+  color: var(--hx-ink);
+  white-space: nowrap;
+}
+
+.plate:dir(rtl) {
+  background-position-x: 100%;
+}
+
+/* warn: the hazard stripe over a transparent start border. */
+.tone_warn .plate {
+  --rd-bar: transparent;
+  --rd-edge: var(--hx-warn-stripe);
+  --rd-start: var(--bw-notice);
+}
+
+/* pending: a calm neutral bar. */
+.tone_pending .plate {
+  --rd-bar: var(--hx-notice-calm-bar);
+  --rd-start: var(--bw-notice);
+}
+
+/* A failed read: the danger notice's tint, frame and solid bar, whatever the tone. */
+.failed .plate {
+  --rd-fill: var(--hx-notice-danger);
+  --rd-line: var(--hx-notice-danger-line);
+  --rd-bar: var(--hx-danger-fill);
+  --rd-edge: none;
+  --rd-start: var(--bw-notice);
+
+  justify-content: flex-start;
+  gap: var(--gap-dot);
+}
+
+/* The label: the kit's mono capitals, muted. It gives way first (an ellipsis) so the value is never cut. */
+.label {
+  flex: 0 1 auto;
+  min-inline-size: 0;
+  overflow: hidden;
+  color: var(--hx-muted);
+  font: var(--t-label);
+  letter-spacing: var(--tracking-caps);
+  text-overflow: ellipsis;
+  text-transform: var(--case-caps);
+}
+
+/* The value: the body face, semibold, figures of one width so a changing amount does not shift. */
+.value {
+  flex: none;
+  color: var(--hx-ink);
+  font-family: var(--font-text);
+  font-size: var(--fs-lg);
+  font-weight: var(--fw-semibold);
+  font-variant-numeric: tabular-nums;
+  line-height: var(--lh-box-body);
+}
+
+/* Reading: the Skeleton's quiet bar and sweep in the value's place, at a value's width. */
+.bar {
+  flex: none;
+  inline-size: calc(var(--sp-10) - var(--sp-1));
+  block-size: var(--sp-2);
+  border-radius: var(--r-1);
+  background-color: var(--hx-line);
+  background-image: linear-gradient(90deg, transparent 0%, var(--skeleton-hi) 50%, transparent 100%);
+  background-repeat: no-repeat;
+  background-size: 50% 100%;
+  animation: readout-sweep var(--dur-loop) linear infinite;
+}
+
+@keyframes readout-sweep {
+  from {
+    background-position: -100% 0;
+  }
+
+  to {
+    background-position: 200% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bar {
+    animation: none;
+    background-image: none;
+  }
+}
+
+.errorIcon {
+  flex: none;
+  color: var(--hx-danger-text);
+}
+
+.message {
+  flex: 0 1 auto;
+  min-inline-size: 0;
+  overflow: hidden;
+  color: var(--hx-ink);
+  font: var(--t-body-strong);
+  text-overflow: ellipsis;
+}
+
+.sep {
+  flex: none;
+  color: var(--hx-faint);
+}
+
+.retry {
+  flex: none;
+}
+
+/* The note: one muted line under the plate, cut with an ellipsis. */
+.note {
+  display: block;
+  min-inline-size: 0;
+  overflow: hidden;
+  color: var(--hx-muted);
+  font: var(--t-small);
+  font-variant-numeric: tabular-nums;
+  text-align: start;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* A narrow header (PageHeader puts its actions on a line of their own): the plate takes the room the primary beside it
+   leaves, and the note spans the header's whole width under them both. The readout stands at the start of that line,
+   so the header's inline size (cqi of the `pagehead` frame) is the note's line. */
+@container pagehead (width < 600px) {
+  .readout {
+    flex: 1 1 auto;
+  }
+
+  .note {
+    inline-size: 100cqi;
+    max-inline-size: none;
+  }
+
+  /* A failed read is said in full: its plate takes the whole line and the primary goes under it (PageHeader lets this
+     one state wrap), so the sentence and its retry are never cut on a phone. */
+  .failed {
+    flex-basis: 100%;
+  }
+}
+
+/* Forced colours drop the stripe image: the warning edge takes a system colour back. */
+@media (forced-colors: active) {
+  .tone_warn .plate {
+    --rd-bar: CanvasText;
+  }
+}

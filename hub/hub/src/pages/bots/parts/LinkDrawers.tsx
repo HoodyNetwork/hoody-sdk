@@ -53,7 +53,7 @@ export function GiveLinkDrawer({
     <Drawer overlayId="bots-give-link-drawer" resizeKey="bots-give-link"
       isOpen={open}
       onOpenChange={(o) => !o && onClose()}
-      size="sm"
+      size="sm" height="fit"
       title={t('giveLink.title')}
       subtitle={t('giveLink.desc', { name: bot.name })}
       dirty={label !== ''}
@@ -476,7 +476,7 @@ export function LimitsDrawer({
       isOpen={open && link !== null}
       onOpenChange={(o) => !o && onClose()}
       dirty={limitsEdited(link, cors, lim)}
-      size="sm"
+      size="sm" height="fit"
       title={t('linkSet.title')}
       subtitle={t('linkSet.desc')}
       footer={
@@ -606,7 +606,7 @@ export function RepointDrawer({
     <Drawer overlayId="bots-link-repoint-drawer" resizeKey="bots-link-repoint"
       isOpen={open}
       onOpenChange={(o) => !o && onClose()}
-      size="sm"
+      size="sm" height="fit"
       title={t('repoint.title')}
       subtitle={t('repoint.desc', { name: bot.name })}
       footer={

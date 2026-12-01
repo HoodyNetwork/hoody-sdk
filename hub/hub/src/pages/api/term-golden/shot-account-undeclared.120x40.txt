@@ -1,27 +1,27 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  API                                                                     ▸ Use with your agent
+ Home                  │  API                                                                     [Use with your agent]
  Computers             │
- Files                 │  ▸ Endpoints    Overview
- Bots                  │  ─────────────────────────────────────────────────────────────────────────────────────────────
+ Files                 │   Endpoints   Overview
+ Bots                  │  ━━━━━━━━━━━──────────────────────────────────────────────────────────────────────────────────
  Board                 │
  Demo                  │  ‹ API  Esc
  Vault                 │  POST /api/v1/users/auth/login
                        │  Login with username and password
 On atlas ▾             │
- Programs              │  ┌───────────────────────────────────────────────────────────────────────────────────────────┐
- Schedules             │  │ Authorisation                                                                             │
- Scripts               │  │ Sends your account token: set HOODY_TOKEN to a key from Keys and tokens.                  │
- Logs                  │  │ No token is documented; examples send your account token.                                 │
- Tunnels               │  └───────────────────────────────────────────────────────────────────────────────────────────┘
- Notes                 │  ┌───────────────────────────────────────────────────────────────────────────────────────────┐
- AI                    │  │ How to call it                                                                            │
- VMs                   │  │ No example for this request's shape: see the docs.                                        │
-                       │  └───────────────────────────────────────────────────────────────────────────────────────────┘
-Account                │  ┌───────────────────────────────────────────────────────────────────────────────────────────┐
- Plans & Billing       │  │ About this endpoint                                                                       │
- Referrals             │  │ Operation ID  api_login  ⧉ copy               Docs          https://docs.hoody.com/api/   │
- Keys and tokens       │  │ Service       Account API                                   authentication/               │
-▌API                   │  └───────────────────────────────────────────────────────────────────────────────────────────┘
+ Programs              │  ── Authorisation ────────────────────────────────────────────────────────────────────────────
+ Schedules             │  Sends your account token: set HOODY_TOKEN to a key from Keys and tokens.
+ Scripts               │  No token is documented; examples send your account token.
+ Logs                  │
+ Tunnels               │  ── How to call it ───────────────────────────────────────────────────────────────────────────
+ Notes                 │  No example for this request's shape: see the docs.
+ AI                    │
+ VMs                   │  ── About this endpoint ──────────────────────────────────────────────────────────────────────
+                       │  Operation ID  api_login  ⧉ copy                 Docs          https://docs.hoody.com/api/
+Account                │  Service       Account API                                     authentication/
+ Plans & Billing       │
+ Referrals             │
+ Keys and tokens       │
+▌API                   │
  Notifications      26 │
  Account               │
                        │

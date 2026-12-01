@@ -34,14 +34,22 @@ export function OpNote({ op, name, compact, onCheck, onDismiss, senderPath }: Op
   const [moved, setMoved] = useState(false);
   const v = { name: name || t('unnamed') };
   const unknownText = t(`op.unk.${op.act}` as Key, v);
-  const failText = (FAIL_CODES as readonly string[]).includes(op.code ?? '') ? t(`op.f.${op.code}` as Key, v) : t('op.f.generic', v);
+  // A Start that failed never ran: "was stopped but did not start again" is the restart's sentence. A start says what
+  // the program's own problem line says.
+  const failText =
+    op.code === 'START_FAILED' && op.act === 'start' ? `${t('problem.start', v)} ${t('problem.why')}`
+    : (FAIL_CODES as readonly string[]).includes(op.code ?? '') ? t(`op.f.${op.code}` as Key, v)
+    : t('op.f.generic', v);
 
   if (op.status === 'working') {
     // The words are the status (this span's text); the spinner is only the mark. A labelled Spinner before the same
-    // words is said twice in the terminal, whose Spinner draws its label.
+    // words is said twice in the terminal, whose Spinner draws its label. In the inspector the note names the press
+    // ("Stopping web…"): the header beside it still shows the state before it. A row's cell keeps the short words.
+    // A press on one port of a program keeps the short words: "Stopping api…" would be wrong while its other ports run.
+    const named = !compact && op.port === null && (op.act === 'start' || op.act === 'stop' || op.act === 'restart');
     return (
       <span role="status" /* reason: one-line note for a press under way; the kit Outcome has no working kind */ data-op="working">
-        <Spinner /> {t('op.working')}
+        <Spinner /> {named ? t(`op.w.${op.act}` as Key, v) : t('op.working')}
       </span>
     );
   }

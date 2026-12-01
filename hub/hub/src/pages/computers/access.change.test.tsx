@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { dropAskDraft, splitAskContext, useAskDock } from '@kit/ask';
 import { renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { accessAddElsewhere, accessReadCount, computers, resetAccess } from './fixtures';
-import { CHANGE_MAX } from './parts/access.logic';
+import { CHANGE_MAX, EXPLAIN_QUESTION } from './parts/access.logic';
 import { makeSecret } from './parts/access.picked';
 import { resetAccessAsks } from './parts/AccessDrawer';
 import ask from '@kit/widgets/AskAgent.strings.en.json';
@@ -30,7 +30,8 @@ async function openAsk() {
   const panel = await screen.findByRole('tabpanel', undefined, { timeout: 30000 });
   await userEvent.click(await within(panel).findByRole('button', { name: /^Ask the Agent/ }, SLOW));
   const d = await screen.findByRole('dialog', undefined, SLOW);
-  await within(d).findByRole('button', { name: ask['aa.explain'] }, SLOW);
+  // Its one primary: Explain, or Send to the Agent while words are kept from before.
+  await within(d).findByRole('button', { name: new RegExp(`^(${ask['aa.explain']}|${ask['aa.send']})$`) }, SLOW);
   return d;
 }
 async function write(d: HTMLElement, text: string) {
@@ -78,6 +79,26 @@ describe('computers: change who can open with the Agent', () => {
     expect(text).not.toContain(SECOND.project_id);
   });
 
+  it("words typed: 'Your request' shows what Send sends (the words as its title, the change instructions behind the fold), never Explain's", async () => {
+    const REQ = 'let only my team open the terminal';
+    const d = await openDrawer(SECOND);
+    const summary = strings['acc.agent.oneSummary'];
+    expect(d).toHaveTextContent(summary);
+    await write(d, REQ);
+    expect(d).not.toHaveTextContent(summary);
+    expect(within(d).getAllByText(REQ).some((e) => e.tagName === 'P')).toBe(true);
+    await userEvent.click(within(d).getByRole('button', { name: ask['aa.requestExact'] }));
+    const exact = d.textContent ?? '';
+    expect(exact).toContain('hoody_proxy_permissions_set');
+    expect(exact).not.toContain(EXPLAIN_QUESTION.split('\n')[0] as string);
+    await userEvent.click(within(d).getByRole('button', { name: ask['aa.send'] }));
+    const parts = splitAskContext(draft()?.text ?? '');
+    // The same title and instructions as shown.
+    expect(parts.text.startsWith(REQ)).toBe(true);
+    expect(parts.text).toContain('hoody_proxy_permissions_set');
+    expect(parts.text).not.toContain(summary);
+  });
+
   it('a request over the limit says so and sends nothing; it is never cut', async () => {
     const d = await openDrawer(SECOND);
     await write(d, 'x'.repeat(CHANGE_MAX + 1));
@@ -97,7 +118,9 @@ describe('computers: change who can open with the Agent', () => {
   it('an empty request sends nothing', async () => {
     const d = await openDrawer(SECOND);
     await write(d, '   ');
-    await userEvent.click(within(d).getByRole('button', { name: ask['aa.send'] }));
+    // Spaces are no words: the one primary stays Explain, and nothing of them can be sent.
+    expect(within(d).queryByRole('button', { name: ask['aa.send'] })).toBeNull();
+    expect(within(d).getByRole('button', { name: ask['aa.explain'] })).toBeInTheDocument();
     expect(draft()).toBeUndefined();
   });
 
@@ -162,11 +185,11 @@ describe('computers: change who can open with the Agent', () => {
 
   it('an Explain that may have reached the Agent starts no watch, and holds Send too: one question at a time', async () => {
     const d = await openDrawer(SECOND);
-    await write(d, ASK);
     await userEvent.click(within(d).getByRole('button', { name: ask['aa.explain'] }));
     answer('unknown');
     await within(d).findByText(ask['aa.unknown']);
     expect(tabPanel()).not.toHaveTextContent(strings['acc.change.watching']);
+    await write(d, ASK);
     expect(within(d).getByRole('button', { name: ask['aa.send'] })).toBeDisabled();
   });
   it("Explain in the drawer is bound to the drawer's computer too", async () => {

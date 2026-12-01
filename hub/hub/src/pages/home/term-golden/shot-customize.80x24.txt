@@ -1,24 +1,24 @@
- ≡  ▐━┓ HOODY       ┃ Customize Home                                      Esc ×
- Good morning, Ada  ┃ Pick the cards and their order. Kept until you
- ■ Personal · ✓ atla┃ close the Hub.
-                    ┃ ─────────────────────────────────────────────────────────
- ┌──────────────────┃ ┌───────────────────────────────────────────────────────┐
- │ │ Ask atlas to…  ┃ │ Cards on Home                                         │
- │                  ┃ │ [■ on ] Your computer                         [↑] [↓] │
- │ [Install the popu┃ │ [■ on ] Start something                       [↑] [↓] │
- │ [What is running ┃ │ [■ on ] Bots                                  [↑] [↓] │
- └──────────────────┃ │ [■ on ] Billing                               [↑] [↓] │
- ┌──────────────────┃ │ [■ on ] Notifications                         [↑] [↓] │
- │ Your computer    ┃ │ [■ on ] Your realms                           [↑] [↓] │
- │ atlas ● Running S┃ │ [■ on ] Shortcuts                             [↑] [↓] │
- │                  ┃ └───────────────────────────────────────────────────────┘
- │ Terminal ⇗  ⧉ cop┃
- │ Desktop ⇗   ⧉ cop┃
- │ Files ⇗     ⧉ cop┃
- │ Browser ⇗   ⧉ cop┃
- │                  ┃
- │ Programs: 10 runn┃
- └──────────────────┃
- ┌──────────────────┃
- │ Start something  ┃ ─────────────────────────────────────────────────────────
- Tab move · Enter op┃ [Reset to default]   Done
+ Customize Home                                                       [× Close]
+ Pick the cards and their order. Kept until you close the Hub.
+ ──────────────────────────────────────────────────────────────────────────────
+ [■ on ] Your computer                                                  [↑] [↓]
+ [■ on ] Start something                                                [↑] [↓]
+ [■ on ] Bots                                                           [↑] [↓]
+ [■ on ] Billing                                                        [↑] [↓]
+ [■ on ] Notifications                                                  [↑] [↓]
+ [■ on ] Your realms                                                    [↑] [↓]
+ [■ on ] Shortcuts                                                      [↑] [↓]
+ Space turns a card on or off. [↑] and [↓] move it.
+
+ ⇗ Web widgets are added in the web Hub: a terminal card cannot show a web
+ page.
+ [c Copy link] [r QR code]
+ https://hub.example.test/auth/home?realm=f1f1…f1f1&computer=c0a7…00a1#/home
+
+
+
+
+
+
+ ──────────────────────────────────────────────────────────────────────────────
+                                                     [Reset to default]   Done

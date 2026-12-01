@@ -1,24 +1,24 @@
  ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
- Virtual machines                                         ▸ Use with your agent
+ Virtual machines                                         [Use with your agent]
  Full machines that run inside atlas.
- ▸ VMs    Images    KVM on computers
- ──────────────────────────────────────────────────────────────────────────────
- │ ! Cannot reach the VM service inside atlas. Check    [Check again]  Details
- │   that the computer and its VM program are running,
- │   and that its access rules let you in.
- ┌───────────────────────────────────────────────────────────────────────────┐█
- │ This computer                                                             │█
- │ VMs need a bare-metal server, with KVM on for the computer.               │█
- │                                                                           │█
- │ KVM                                                                       │█
- │ ┌───────────────────────────────────────────────────────────────────────┐ │█
- │ │                                                                       │ │█
- │ │ Run VMs on this computer        [■ on ]                               │ │▀
- │ │ KVM is on for this computer.                                          │ │
- │ │                                                                       │ │
- │ └───────────────────────────────────────────────────────────────────────┘ │
- │ Server  Bare metal                                                        │
- └───────────────────────────────────────────────────────────────────────────┘
- ┌───────────────────────────────────────────────────────────────────────────┐
- │ VMs                                                                       │
+  VMs   Images   KVM on computers
+ ━━━━━─────────────────────────────────────────────────────────────────────────
+ │ ! Cannot reach the VM service inside atlas. Check that the computer Details
+ │   and its VM program are running, and that its access rules let you
+ │   in.
+ ── VMs ──────────────────────────────────────────────────────────────────────█
+ · The VMs inside atlas cannot be shown yet.                                  █
+   Check that atlas is running and that its VM                                █
+   program is running inside it. Then check again.                            █
+    Check again                                                               █
+ ── This computer ────────────────────────────────────────────────────────────█
+ VMs need a bare-metal server, with KVM on for the computer.                  █
+                                                                              █
+ KVM                                                                          █
+ ─────────────────────────────────────────────────────────────────────────────
+
+ Run VMs on this computer        [■ on ]
+ KVM is on for this computer.
+
+ Server  Bare metal
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

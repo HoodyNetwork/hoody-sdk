@@ -1,15 +1,15 @@
  ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
- Programs             ▸ Use with your agent  [+ New program]   + Launch an app
+ Programs             [Use with your agent]  [+ New program]   + Launch an app
  19 programs on atlas · 11 running · 4 need a look
  ‹ Programs  Esc
  http-server  ● Running                                            [■ Stop] [⋯]
 
- ┌────────────────────────────────────────────────────────────────────────────┐
- │ At a glance                                                                │
- │ Kind   Temporary program                                                   │
- │ State  Running                                                             │
- │ Ends   in 40 minutes (09:40 AM)                                            │
- └────────────────────────────────────────────────────────────────────────────┘
+ ── At a glance ───────────────────────────────────────────────────────────────
+ Kind   Temporary program
+ State  Running
+ Ends   in 40 minutes (09:40 AM)
+
+
 
 
 

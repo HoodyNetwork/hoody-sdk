@@ -1,6 +1,6 @@
 // IpInfo: an IP address with its place at a glance, shared by Keys, Bots and Computers. The flag is the ISO country
-// code drawn as regional-indicator emoji (no image fetch); where the system does not draw flags (Windows draws two
-// letters), the code shows as text. Only the fields GET /api/v1/ip gives are shown; ipDetailsFrom() reads them from
+// code drawn as regional-indicator emoji (no image fetch), which the Hub's flag face draws on every system, Windows
+// included (kit/base.css). Only the fields GET /api/v1/ip gives are shown; ipDetailsFrom() reads them from
 // its answer and drops anything missing or of the wrong type.
 import { type ReactNode, useMemo } from 'react';
 import { Dialog as AriaDialog, DialogTrigger, Popover as AriaPopover } from 'react-aria-components';
@@ -16,23 +16,6 @@ import type { IpDetails } from './ipDetails';
 
 export { ipDetailsFrom, type IpDetails } from './ipDetails';
 
-let flagCache: boolean | null = null;
-/** Whether this system draws a flag for a regional-indicator pair: one glyph, narrower than its two letters. */
-function flagsDraw(): boolean {
-  if (flagCache !== null) return flagCache;
-  try {
-    const ctx = typeof document === 'undefined' ? null : document.createElement('canvas').getContext('2d');
-    if (!ctx) return (flagCache = false);
-    ctx.font = '16px sans-serif';
-    const pair = ctx.measureText('\u{1F1EB}\u{1F1F7}').width;
-    const one = ctx.measureText('\u{1F1EB}').width;
-    flagCache = pair > 0 && pair < one * 1.5;
-  } catch {
-    flagCache = false;
-  }
-  return flagCache;
-}
-
 function countryName(cc: string): string {
   try {
     return new Intl.DisplayNames([hubLocale()], { type: 'region' }).of(cc) ?? cc;
@@ -45,7 +28,8 @@ export interface IpInfoProps {
   details: IpDetails;
   /** A line under the details for this page (e.g. "allow lists take IPv4 only"). */
   note?: ReactNode;
-  /** 'auto' (default) draws the emoji flag only where the system draws flags; tests and stories pick one. */
+  /** 'auto' (default) and 'emoji' draw the flag (the Hub's flag face draws it on every system); 'code' shows the
+   *  two-letter code as text. */
   flags?: 'auto' | 'emoji' | 'code';
   className?: string;
 }
@@ -55,7 +39,7 @@ export interface IpInfoProps {
 export function IpInfo({ details: d, note, flags = 'auto', className }: IpInfoProps) {
   const t = useStrings(strings);
   const country = d.country ? countryName(d.country) : undefined;
-  const emoji = flags === 'emoji' || (flags === 'auto' && flagsDraw());
+  const emoji = flags !== 'code';
   const place = [d.city, d.region && d.region !== d.city ? d.region : undefined].filter(Boolean).join(', ');
   const label = t('ip.details', { ip: d.ip });
   const body = useMemo(() => {

@@ -24,32 +24,32 @@ const has = (rows: string[], name: string) => rows.some((r) => r.includes(name))
 describe('the spec filters', () => {
   it('disk type keeps only the listings with that kind of disk', async () => {
     const rows = await shown('/billing?view=servers&diskType=SSD');
-    expect(has(rows, 'Singapore M')).toBe(true);
-    expect(has(rows, 'Frankfurt L')).toBe(false);
+    expect(has(rows, 'Intel Xeon E-2288G')).toBe(true);
+    expect(has(rows, 'AMD Ryzen 9 5950X')).toBe(false);
   });
 
   it('bandwidth leaves out a listing below the minimum', async () => {
     const rows = await shown('/billing?view=servers&bandwidth=600..');
-    expect(has(rows, 'Singapore M')).toBe(false);
-    expect(has(rows, 'Frankfurt L')).toBe(true);
+    expect(has(rows, 'Intel Xeon E-2288G')).toBe(false);
+    expect(has(rows, 'AMD Ryzen 9 5950X')).toBe(true);
   });
 
   it('traffic counts unlimited as more than any allowance', async () => {
     const rows = await shown('/billing?view=servers&traffic=30..');
-    expect(has(rows, 'Singapore M')).toBe(false);
-    expect(has(rows, 'Frankfurt L')).toBe(true);
+    expect(has(rows, 'Intel Xeon E-2288G')).toBe(false);
+    expect(has(rows, 'AMD Ryzen 9 5950X')).toBe(true);
   });
 
   it('"Unlimited only" leaves out a capped listing', async () => {
     const rows = await shown('/billing?view=servers&unlimited=yes');
-    expect(has(rows, 'Singapore M')).toBe(false);
-    expect(has(rows, 'Frankfurt L')).toBe(true);
+    expect(has(rows, 'Intel Xeon E-2288G')).toBe(false);
+    expect(has(rows, 'AMD Ryzen 9 5950X')).toBe(true);
   });
 
   it('RAM type keeps only that type', async () => {
     const rows = await shown('/billing?view=servers&ramType=DDR5');
     expect(rows.length).toBeGreaterThan(0);
-    expect(rows.every((r) => r.includes('Tokyo M'))).toBe(true);
+    expect(rows.every((r) => r.includes('AMD Ryzen 9 7950X'))).toBe(true);
   });
 
   it('disk kinds come from each disk, else from the summary; unlimited traffic reads as the most', () => {
@@ -142,8 +142,8 @@ describe('the reservation inspector keeps its own selection key (rsel)', () => {
 describe('type filters match whatever the case', () => {
   it('a lowercase link matches and is rewritten in the filter’s spelling', async () => {
     const rows = await shown('/billing?view=servers&diskType=ssd&ramType=ddr4%20ecc');
-    expect(has(rows, 'Singapore M')).toBe(true);
-    expect(has(rows, 'Tokyo M')).toBe(false);
+    expect(has(rows, 'Intel Xeon E-2288G')).toBe(true);
+    expect(has(rows, 'AMD Ryzen 9 7950X')).toBe(false);
   });
 
   it('RAM types of any case or spacing key alike', () => {

@@ -1,24 +1,24 @@
-┃ Buy a plan                                                              Esc ×
-┃ Small
-┃ ─────────────────────────────────────────────────────────────────────────────
-┃ │ ✗ Purchase not completed
-┃ │   The purchase didn't go through. Nothing was charged.
-┃
-┃ Reference op_9…zz71 ⧉
-┃
-┃
-┃
-┃
-┃
-┃
-┃
-┃
-┃
-┃
-┃
-┃
-┃
-┃
-┃
-┃ ─────────────────────────────────────────────────────────────────────────────
-┃ [Close]   Try again
+ Buy a plan                                                           [× Close]
+ Small
+ ──────────────────────────────────────────────────────────────────────────────
+ │ ✗ Purchase not completed
+ │   The purchase didn't go through. Nothing was charged.
+
+ Reference op_9…zz71 ⧉
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+ ──────────────────────────────────────────────────────────────────────────────
+                                                           [Close]   Try again

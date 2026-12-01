@@ -1,12 +1,12 @@
  ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
- Programs             ▸ Use with your agent  [+ New program]   + Launch an app
+ Programs             [Use with your agent]  [+ New program]   + Launch an app
  19 programs on atlas · 11 running · 4 need a look
- ▸ Running programs    Apps    Ports & aliases
- ──────────────────────────────────────────────────────────────────────────────
- / zzzz                 Filters                          0 programs  ↻ Refresh█
+  Running programs   Apps   Ports & aliases
+ ━━━━━━━━━━━━━━━━━━────────────────────────────────────────────────────────────
+ / zzzz                 Filters ▾                      0 programs  [↻ Refresh]█
                                                                               █
- Nothing matches these filters                                                █
- Clear filters                                                                █
+ · Nothing matches these filters                                              █
+   [Clear filters]                                                            █
                                                                               █
                                                                               █
  Questions                                                                    █

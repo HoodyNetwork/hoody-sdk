@@ -1,4 +1,4 @@
 {
-  "term.note.reason": "Una nota è una pagina dell'app Note che si apre in un riquadro del browser. Il terminale non può visualizzarla.",
-  "term.note.what": "Pagina di Note"
+  "term.note.reason": "Una nota è una pagina dell'app Note, che il terminale non può visualizzare. Il pulsante qui sopra apre la nota stessa.",
+  "term.note.what": "Elenco di Note"
 }

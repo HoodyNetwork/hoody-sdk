@@ -1,24 +1,24 @@
-┃ Options for this chat                                                   Esc ×
-┃ On atlas. Approvals and Runs with are remembered for new chats; the
-┃ folder is for this chat only.
-┃ ─────────────────────────────────────────────────────────────────────────────
-┃ ┌──────────────────────────────────────────────────────────────────────────┐█
-┃ │                                                                          │█
-┃ │ Folder                          ┃ Home folder ▾                          │█
-┃ │ Fixed once the chat starts.                                              │█
-┃ │ Folder access (home folder or                                            │█
-┃ │ whole computer) is fixed when                                            │█
-┃ │ its first turn starts.                                                   │█
-┃ │                                                                          │█
-┃ │ Approvals                       ‹ Default ›  Ask every time              │█
-┃ │ This chat starts with Allow                                              │█
-┃ │ everything on: it approves                                               │█
-┃ │ actions for you, though some                                             │█
-┃ │ can still ask. Turn it off in                                            │█
-┃ │ the chat, or pick Ask every                                              │█
-┃ │ time here.                                                               │
-┃ │                                                                          │
-┃ │ Runs with                                                                │
-┃ │ The model chip picks the model.                                          │
-┃ ─────────────────────────────────────────────────────────────────────────────
-┃                                                                         Done
+ Options for this chat                                                [× Close]
+ On atlas. Approvals and Runs with are remembered for new chats; the
+ folder is for this chat only.
+ ──────────────────────────────────────────────────────────────────────────────
+ ─────────────────────────────────────────────────────────────────────────────█
+                                                                              █
+ Folder                          ┃ Home folder ▾                              █
+ Fixed once the chat starts.                                                  █
+ Folder access (home folder or                                                █
+ whole computer) is fixed when                                                █
+ its first turn starts.                                                       █
+                                                                              █
+ Approvals                       (•) Default  ( ) Ask every time              █
+ This chat starts with Allow                                                  █
+ everything on: it approves                                                   █
+ actions for you, though some                                                 █
+ can still ask. Turn it off in                                                █
+ the chat, or pick Ask every                                                  █
+ time here.                                                                   █
+
+ Runs with                       (•) Hoody models  ( ) Claude Code
+ The model chip picks the        ! Could not check Claude Code on Check again
+ ──────────────────────────────────────────────────────────────────────────────
+                                                                          Done

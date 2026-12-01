@@ -32,10 +32,29 @@ export function titledRowNeed(floor: number): RowNeed {
   return (el) => {
     let lack = 0;
     el.querySelectorAll<HTMLElement>('[data-hub-title]').forEach((title) => {
-      lack += Math.max(0, Math.min(title.scrollWidth, floor) - title.clientWidth);
+      const whole = Math.max(0, Math.min(title.scrollWidth, floor) - title.clientWidth);
+      lack += whole > 0 ? whole : fractionCut(title, floor);
     });
     return el.scrollWidth + lack;
   };
+}
+
+/**
+ * A title cut by less than a pixel: scrollWidth and clientWidth are rounded, so "api" in a 25.6 px box reads 26 and 26
+ * while the browser draws "a…", and the row's 1 px slack (overflows) would swallow the fraction anyway. The text's own
+ * width (a Range over it) against the title's content box sees it: a title short of the floor and cut at all makes
+ * the row 2 px short, so it steps down. 0 where the browser measures no boxes (jsdom).
+ */
+function fractionCut(title: HTMLElement, floor: number): number {
+  if (typeof document === 'undefined' || typeof document.createRange !== 'function') return 0;
+  const range = document.createRange();
+  range.selectNodeContents(title);
+  if (typeof range.getBoundingClientRect !== 'function') return 0;
+  const text = range.getBoundingClientRect().width;
+  const st = getComputedStyle(title);
+  const box = title.getBoundingClientRect().width - (parseFloat(st.paddingLeft) || 0) - (parseFloat(st.paddingRight) || 0) - (parseFloat(st.borderLeftWidth) || 0) - (parseFloat(st.borderRightWidth) || 0);
+  if (!(text > 0) || !(box > 0)) return 0;
+  return Math.min(text, floor) - box > 0.01 ? 2 : 0;
 }
 
 /** What a header row holds (title, meta, actions, by element count and text): a useRowFit `sig` for rows that only
@@ -251,4 +270,10 @@ export function useReloadOnReturn(reload: () => void, gapMs = 3000): void {
       window.removeEventListener('focus', back);
     };
   }, [gapMs]);
+}
+
+/** A screen too short to keep a block of extras open above a list: a terminal under 30 rows, where a page folds such a
+ *  block to one line so the list keeps the screen (media.term.ts). Never on the web: a page there scrolls. */
+export function useShortScreen(): boolean {
+  return false;
 }

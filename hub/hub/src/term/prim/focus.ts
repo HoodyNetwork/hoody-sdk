@@ -5,11 +5,36 @@
 // take it, to the shortcut handlers (useKeys), newest first.
 import { createContext, createElement, useContext, useEffect, useLayoutEffect, useMemo, useRef, useSyncExternalStore, type ReactElement, type ReactNode, type RefObject } from 'react';
 import { ScrollBoxClass, useKeyboard, useRenderer, type BoxRenderable, type KeyEvent } from './otui';
+import { useAppContext } from '@opentui/react';
 import { ClipboardHost } from './clipboard';
+import { ARRIVAL } from './arrival';
+
+/** How long a focus a closing layer gave back is followed through the layout's moves (setActive, sweep). */
+const GIVEN_BACK_MS = 1500;
+/** The scroll a node is drawn in (the nearest ancestor with a content and a scrollTop), or null. */
+type ScrollLike = { scrollTop: number; content: { y: number } };
+function scrollOf(n: unknown): ScrollLike | null {
+  for (let p = (n as { parent?: unknown }).parent as (Partial<ScrollLike> & { parent?: unknown }) | null | undefined; p; p = p.parent as typeof p) {
+    if (typeof p.scrollTop === 'number' && p.content && typeof p.content.y === 'number') return p as ScrollLike;
+  }
+  return null;
+}
+/** A node's row in its scroll's content (unchanged by scrolling), or its screen row outside a scroll. */
+const offIn = (n: { y: number }, box: ScrollLike | null): number => (box ? n.y - box.content.y : n.y);
 
 export type Key = KeyEvent;
 /** Returns true when it took the key. */
 export type KeyHandler = (k: Key) => boolean | void;
+/** The typing guard of a scope (the app's: shell/keymap.ts): printable keys that reach no control while nothing takes
+ *  typing are held back from the shortcuts for a moment, so a word typed into nothing never quits or navigates. */
+export interface KeyGuard {
+  /** Before the shortcut handlers: true holds the key back (it reaches none). */
+  block(k: Key): boolean;
+  /** No handler took the key. */
+  declined(k: Key): void;
+  /** The person moved the focus or clicked: whatever they type next is meant. */
+  clear(): void;
+}
 
 interface Item {
   id: number;
@@ -24,7 +49,16 @@ interface Item {
   editor?: boolean;
   /** The order of the FocusRegion it is in; NO_REGION outside any (sorted after every region). */
   region: number;
+  /** A handle (a pane's resize rule): reached by Tab or a click, never given a focus the store hands on. */
+  handle?: boolean;
+  /** A guarded action (it answers a request that waits for the person, or needs a confirm): never given a focus the
+   *  store hands on, and while one is on screen in the region nothing there is given one (successor). */
+  guarded?: boolean;
+  /** Where the focus is inside the node (a list's cursor row), in rows from the node's top; absent: the whole node. */
+  rect?: RefObject<(() => FocusRect | null) | undefined>;
 }
+/** The part of a focusable that holds the focus (a list's cursor row), in rows from its node's top. */
+export interface FocusRect { y: number; height: number }
 const NO_REGION = Number.POSITIVE_INFINITY;
 
 interface FocusStore {
@@ -37,7 +71,9 @@ interface FocusStore {
   inField(): boolean;
   register(item: Item): () => void;
   /** `auto`: an autoFocus nobody asked for (it never scrolls a following Scroll); default: Tab, a click, focus(). */
-  focus(id: number | null, how?: 'auto' | 'asked'): void;
+  /** `quiet`: the focus moves and nothing scrolls to it (the web's `focus({ preventScroll: true })`: a page that opens
+   *  with a field focused opens at its top). The first key the control takes brings it into view. */
+  focus(id: number | null, how?: 'auto' | 'asked', quiet?: boolean): void;
   focused(): number | null;
   /** How the current focus arrived. */
   how(): 'auto' | 'asked';
@@ -67,6 +103,43 @@ interface FocusStore {
   dropDisabled(id: number): void;
   /** After a frame (layout final): a focused thing under a hidden ancestor gives the focus to the nearest visible one. */
   sweep(): void;
+  /** A focusable that took the focus by its explicit autoFocus prop (`explicit`) or as a page's own list (implicit). */
+  autoFocus(id: number, explicit: boolean): void;
+  /** A person acted in this scope (a key, a click): from now on an explicit autoFocus is a reveal, not an opening. */
+  input(): void;
+  /** A control turned on: a focus() that asked for it while it was off takes effect. */
+  enabled(id: number): void;
+  /** How the focus last moved: 1 Tab (and F6), -1 Shift-Tab, 0 anything else. */
+  lastMove(): 1 | -1 | 0;
+  /** True while the focus is on a control the scope gave it to after the focused one was removed, and the person has
+   *  done nothing since (a control that shows a note when focused keeps it closed for this arrival). */
+  handed(): boolean;
+  /** The focused thing moved inside itself (a list cursor): the scrolls follow it again. */
+  reveal(id: number): void;
+  /** The inner rectangle of the focused thing (FocusRect), when it reports one. */
+  rectOf(id: number): FocusRect | null;
+  /** The first enabled tab stop in reading order that has a cell on screen; false when none is shown. */
+  focusFirstShown(within?: BoxRenderable | null, how?: 'auto' | 'asked'): boolean;
+  /** Forget a focus lost to an unmount (a route change: the new page decides its own first focus). */
+  forget(): void;
+  /** A tab strip picked a view drawn by another layout: the strip drawn next with the same tabs, in this scope, takes the
+   *  focus (Tabs.term.tsx). `null` drops it. Ended by forget() (a new page). */
+  carry(key: string | null): void;
+  /** The carry for `key`, taken once: when it was set (performance.now()), or null. */
+  takeCarry(key: string): number | null;
+  /** Once, after the next frame that lays the focused thing out: `cb` runs when that thing was focused without being
+   *  asked for (a layer's first stop at its opening) and has no cell on screen. Dropped when the focus moves first. */
+  onceUnshown(cb: () => void): void;
+  /** The Hub, not the person, put the focus where it is now (a layer's opening, a wizard's new step): the arrival guard
+   *  (arrival.ts) holds Enter and Space back from it for a moment. */
+  arrived(): void;
+  /** The arrival guard's answer for a key that something sees before the scope does (a layer's own Enter rule): true
+   *  when the key is held back. */
+  heldBack(k: Key): boolean;
+  /** True inside a listener call that tells again about a focus that did not move. */
+  retelling(): false | 'laid' | 'off';
+  /** Test probe (read only): the focused thing as the store sees it. */
+  probe(): { focused: number | null; how: 'auto' | 'asked'; node: BoxRenderable | null; editor: boolean; region: number; disabled: boolean };
 }
 
 type NodeLike = { x: number; y: number; width: number; height: number; /** The styled sizes (engine fields). */ _width?: unknown; _height?: unknown; parent?: NodeLike | null; visible?: boolean; hxFollowFocus?: boolean; /** A sticky box and its paint-only offset (jsx/sticky.ts). */ __hxSticky?: boolean; translateY?: number };
@@ -108,6 +181,23 @@ function clippedAway(node: NodeLike): boolean {
   return false;
 }
 
+/** True when at least one cell of the node (or of its rows `rect`) is on screen: inside every scroll box around it and
+ *  inside the root (the screen). A 0-size node counts as its one cell (an anchor). */
+export function shownNow(node: NodeLike, rect?: FocusRect | null): boolean {
+  let y0 = node.y + (rect ? rect.y : 0);
+  let y1 = rect ? y0 + Math.max(1, rect.height) : node.y + Math.max(1, node.height);
+  let x0 = node.x, x1 = node.x + Math.max(1, node.width);
+  let root: NodeLike = node;
+  for (let a = node.parent ?? null; a; a = a.parent ?? null) {
+    root = a;
+    if (a.visible === false) return false;
+    if (!((a as unknown) instanceof ScrollBoxClass)) continue;
+    x0 = Math.max(x0, a.x); y0 = Math.max(y0, a.y); x1 = Math.min(x1, a.x + a.width); y1 = Math.min(y1, a.y + a.height);
+  }
+  if (root !== node) { x0 = Math.max(x0, root.x); y0 = Math.max(y0, root.y); x1 = Math.min(x1, root.x + root.width); y1 = Math.min(y1, root.y + root.height); }
+  return x1 > x0 && y1 > y0;
+}
+
 /**
  * True when the node cannot be seen because of an ancestor (or itself): `visible: false` (display none, visibility
  * hidden, a Box `hidden`), or, once laid out, an ancestor with no width or no height (a collapsed container). A thing
@@ -126,7 +216,7 @@ function hiddenAt(node: NodeLike, laidOut: boolean): boolean {
   return false;
 }
 
-function createFocusStore(): FocusStore {
+function createFocusStore(guardRef: { current: KeyGuard | undefined } = { current: undefined }, edgeRef: { current: ((by: 1 | -1) => boolean) | undefined } = { current: undefined }): FocusStore {
   const items = new Map<number, Item>();
   const listeners = new Set<() => void>();
   const keys: RefObject<KeyHandler>[] = [];
@@ -140,6 +230,62 @@ function createFocusStore(): FocusStore {
   let collapsed = new Set<number>();
   /** Where each item was last seen drawn: the place a lost focus is given back near. */
   const lastAt = new Map<number, { x: number; y: number }>();
+  /** A person has pressed a key or clicked in this scope. Before that, an autoFocus only fills an empty focus (the
+   *  first wins: a page or layer opening); after it, an explicit autoFocus is a reveal and takes the focus (React's). */
+  let inputSeen = false;
+  /** A person has pressed a key or clicked in this scope since the page was opened (forget() ends it): only then is a
+   *  removed focus handed on. A focus the page itself set on arrival and then removed (a view shown while the data
+   *  loads) is dropped, as before: handing it on marked whatever stood nearest. */
+  let acted = false;
+  /** The focused thing was removed (unmounted) and nothing took its place yet: the next frame hands the focus on
+   *  (successor) when the person had put it there. */
+  let lost: { at: { x: number; y: number } | undefined; region: number; how: 'auto' | 'asked' } | null = null;
+  /** The focus moved before its node was laid out: once laid out, the scrolls are told again (they follow it). */
+  let revealDue = false;
+  /** Frames the focused thing has waited for its first layout (a two-step layout gives it no size at first). */
+  let waited = 0;
+  /** focus() asked for a control while it was off: given when it turns on (enabled), dropped on the person's next move. */
+  let offAsk: { id: number; how: 'auto' | 'asked' } | null = null;
+  /** How the focus last moved: Tab (1), Shift-Tab (-1), anything else (0). A stop that stands for a scope beside this one
+   *  (the Ask pane's door) enters it at its first or last stop accordingly. */
+  let lastBy: 1 | -1 | 0 = 0;
+  /** The control the Hub itself focused, and when (arrival.ts): Enter and Space on it are ignored for ARRIVAL.ms, and a
+   *  key held down stays ignored until it is let go. Ended by any other key, a focus move or a click. */
+  let placed: { id: number; at: number; held: number } | null = null;
+  let unshown: { id: number; cb: () => void } | null = null;
+  /** True while the listeners are told again about a focus that did not move (its layout is final now, or it turned
+   *  off): a scroll follows it again, but nobody moved the focus. */
+  let retold: false | 'laid' | 'off' = false;
+  /** `laid`: the focused thing has its place now (a scroll follows it). `off`: it turned off under the focus (nothing
+   *  moved and no scroll follows: the watchers only read its state again). */
+  const retell = (why: 'laid' | 'off'): void => { retold = why; try { emit(); } finally { retold = false; } };
+  /** The control the scope itself gave the focus to after the focused one was removed (the successor), until the
+   *  person does anything: a control that shows a note when focused does not show it for this arrival. */
+  let handed: number | null = null;
+  /** The focus a closing layer gave back to this scope, and where it was then in its scroll's content: a layout that
+   *  moves it there before the person acts (a band drawn above it as the layer goes) is followed by the scrolls (sweep),
+   *  so it never ends below the fold. It ends with the person's first key, a click, a scroll they make (the wheel: the
+   *  scroll moved and the control did not move in its content), a new focus, forget(), or after GIVEN_BACK_MS. */
+  let uncovered: { id: number; off: number; box: ScrollLike | null; top: number; at: number } | null = null;
+  /** A control asked for while off that turned on while this scope was not the active one: given when it is. */
+  let enabledLater: number | null = null;
+  /** The control focused quietly (no scroll): its first key brings it into view. */
+  let quietOn: number | null = null;
+  /** A tab strip's pick carried to the strip the next layout draws (carry, takeCarry). */
+  let carried: { key: string; at: number } | null = null;
+  const place = (id: number | null): void => { placed = id === null ? null : { id, at: ARRIVAL.now(), held: Number.NEGATIVE_INFINITY }; };
+  /** The arrival guard's answer for one key: true when it is Enter or Space on the control the Hub just focused, inside
+   *  the guard's moment or still held since. */
+  const heldBack = (k: Key): boolean => {
+    if (!placed || placed.id !== current || ARRIVAL.ms <= 0 || k.ctrl || k.meta) return false;
+    const editor = items.get(placed.id)?.editor === true;
+    if (!(k.name === 'return' || k.name === 'linefeed' || (k.name === 'space' && !editor))) return false;
+    const t = ARRIVAL.now();
+    if (!(t - placed.at < ARRIVAL.ms || t - placed.held < ARRIVAL.repeatMs || (k as { repeated?: boolean }).repeated === true)) return false;
+    placed.held = t;
+    return true;
+  };
+  const shownItem = (i: Item): boolean => { const n = i.node.current as unknown as NodeLike | null; return !!n && shownNow(n, i.rect?.current?.() ?? null); };
   const emit = () => { for (const l of listeners) l(); };
   /** `sized` false: only `visible: false` and styled zero sizes count, not the last frame's layout. */
   const hidden = (i: Item, sized = true): boolean => i.node.current !== null && ((sized && collapsed.has(i.id)) || hiddenAt(i.node.current as unknown as NodeLike, false));
@@ -148,31 +294,76 @@ function createFocusStore(): FocusStore {
   const survivor = (at: { x: number; y: number } | undefined, except: number): number | null => {
     const all = ordered().filter((i) => i.id !== except && i.tabStop.current);
     const own = all.filter((i) => i.region === items.get(except)?.region);
-    const list = own.length > 0 ? own : all;
+    const pool = own.length > 0 ? own : all;
+    // A stop the person can see first: handing the focus to one below the fold would scroll the page under them.
+    const seen = pool.filter(shownItem);
+    const list = seen.length > 0 ? seen : pool;
+    if (list.length === 0) return null;
+    if (!at) return list[0]!.id;
+    const after = list.find((i) => i.node.current!.y > at.y || (i.node.current!.y === at.y && i.node.current!.x >= at.x));
+    return (after ?? list[list.length - 1]!).id;
+  };
+  /** Where a removed focused thing's focus goes: the shown tab stop of its region at or after its place, else the last
+   *  before it; any stop of the region when none is shown; null when the region has none. */
+  const successor = (at: { x: number; y: number } | undefined, region: number): number | null => {
+    const stops = ordered().filter((i) => i.tabStop.current && !i.disabled.current && !i.handle);
+    const own = stops.filter((i) => i.region === region);
+    if (own.length === 0) return null;
+    const seen = own.filter(shownItem);
+    // A guarded action is on screen (a card that waits for the person's answer): the view was drawn again around it,
+    // and nothing there takes the keyboard by itself. The focus goes to nothing; the person moves to what they want.
+    if (seen.some((i) => i.guarded)) return null;
+    const list = (seen.length > 0 ? seen : own).filter((i) => !i.guarded);
     if (list.length === 0) return null;
     if (!at) return list[0]!.id;
     const after = list.find((i) => i.node.current!.y > at.y || (i.node.current!.y === at.y && i.node.current!.x >= at.x));
     return (after ?? list[list.length - 1]!).id;
   };
   const ordered = (): Item[] =>
-    [...items.values()].filter((i) => !i.disabled.current && i.node.current && !hidden(i) && (i.id === current || (i.tabStop.current && !clippedAway(i.node.current as unknown as NodeLike))))
+    [...items.values()].filter((i) => (i.id === current || !i.disabled.current) && i.node.current && !hidden(i) && (i.id === current || (i.tabStop.current && !clippedAway(i.node.current as unknown as NodeLike))))
       // Region first (never NaN: equal regions, Infinity included, compare by place), then its row in the order (orderY: a
       // stop scrolled out of a following scroll counts on the scroll's edge), then its own row (flowY: a sticky box's own place).
       .sort((a, b) => (a.region === b.region ? 0 : a.region < b.region ? -1 : 1) || (orderY(a.node.current as unknown as NodeLike) - orderY(b.node.current as unknown as NodeLike)) || (flowY(a.node.current as unknown as NodeLike) - flowY(b.node.current as unknown as NodeLike)) || (a.node.current!.x - b.node.current!.x) || a.id - b.id);
+  /** The focus goes to this stop by the scope's own choice (focusFirst, focusDomId): the same bookkeeping as focus(). An
+   *  asked one is told again once it is laid out, so a scroll follows a control focused before its layout. */
+  const take = (id: number, by: 'auto' | 'asked'): void => {
+    start = null; lost = null; offAsk = null;
+    if (current === id) return;
+    current = id; how = by; waited = 0; placed = null; unshown = null; handed = null; quietOn = null;
+    if (by === 'asked') revealDue = true;
+    emit();
+  };
   const move = (by: 1 | -1) => {
+    inputSeen = true;
+    acted = true;
+    lost = null;
+    offAsk = null;
+    carried = null;
+    placed = null;
+    unshown = null;
+    handed = null;
+    lastBy = by;
     const from = fromStart(by);
     if (from) { current = from.id; how = 'asked'; emit(); return; }
     const list = ordered();
     if (list.length === 0) return;
     const at = list.findIndex((i) => i.id === current);
+    // A scope that is one stop of a bigger cycle (the Ask pane beside the page): Tab past its last stop leaves it.
+    if (at >= 0 && ((by === 1 && at === list.length - 1) || (by === -1 && at === 0)) && edgeRef.current?.(by) === true) return;
     current = list[at < 0 ? (by === 1 ? 0 : list.length - 1) : (at + by + list.length) % list.length]!.id;
     how = 'asked';
     emit();
   };
   const moveRegion = (by: 1 | -1): boolean => {
-    const stops = ordered().filter((i) => i.tabStop.current);
+    const stops = ordered().filter((i) => i.tabStop.current && !i.disabled.current);
     const regions = [...new Set(stops.map((i) => i.region))];
     if (regions.length < 2) return false;
+    inputSeen = true;
+    acted = true;
+    lost = null;
+    placed = null;
+    handed = null;
+    lastBy = 1;
     // Nothing focused: F6 enters the last region (in the shell the page, as the web's skip link), Shift-F6 the first.
     const at = current === null ? (by === 1 ? regions.length - 2 : 1) : regions.indexOf(items.get(current)?.region ?? NO_REGION);
     const to = regions[(at + by + regions.length) % regions.length]!;
@@ -244,16 +435,31 @@ function createFocusStore(): FocusStore {
         if (current === item.id) {
           current = null;
           start = at ? { at, region: item.region } : null;
+          // Handed on at the next frame (sweep) unless something takes it first (an autoFocus mounted in its place).
+          lost = { at, region: item.region, how };
           emit();
         }
       };
     },
-    focus(id, by = 'asked') {
+    focus(id, by = 'asked', quiet = false) {
+      lastBy = 0;
       // A disabled thing (or one gone) never takes the focus, by Tab, click or focus().
       // Nor one under a hidden ancestor (known before layout only by `visible: false`; the sweep catches collapsed
       // sizes). One that draws no box yet (a table still loading) may take it: it shows the focus once drawn.
-      if (id !== null) { const it = items.get(id); if (!it || it.disabled.current || hidden(it, false)) return; start = null; }
-      if (current !== id) { current = id; how = by; emit(); }
+      if (id !== null) {
+        const it = items.get(id);
+        // Asked for while off (an approval card's Deny during its arming moment): kept, and given when it turns on, unless
+        // the person moved the focus meanwhile (enabled below).
+        if (it && it.disabled.current && !hidden(it, false)) { offAsk = { id, how: by }; return; }
+        if (!it || it.disabled.current || hidden(it, false)) return;
+        start = null; lost = null; offAsk = null;
+      }
+      if (current !== id) {
+        current = id; how = by; waited = 0; placed = null; handed = null;
+        quietOn = quiet && id !== null ? id : null;
+        if (quietOn !== null) { revealDue = false; retell('off'); }
+        else { if (by === 'asked') revealDue = true; emit(); }
+      }
       // Asked again for the thing that already has it, while this root is inactive (a click on the page's focused row
       // under an entered pane): nothing moves, but the person asked for this root, and its watchers hear it.
       else if (!on && by === 'asked' && id !== null) { how = by; reasks++; emit(); }
@@ -262,36 +468,40 @@ function createFocusStore(): FocusStore {
     how: () => how,
     focused: () => current,
     active: () => on,
-    setActive(v) { if (on !== v) { on = v; emit(); } },
-    inField: () => (current !== null && items.get(current)?.editor === true),
+    setActive(v) {
+      if (on === v) return;
+      on = v;
+      const n = v && current !== null ? items.get(current)?.node.current : null;
+      const box = n ? scrollOf(n) : null;
+      uncovered = n && current !== null ? { id: current, off: offIn(n, box), box, top: box?.scrollTop ?? 0, at: ARRIVAL.now() } : null;
+      emit();
+      if (v && enabledLater !== null) { const e = enabledLater; enabledLater = null; this.enabled(e); }
+    },
+    // A field that is off takes no typing: it is not "in a field" (the shell's shortcuts work, nothing reads as typing).
+    inField: () => { const it = current === null ? undefined : items.get(current); return it?.editor === true && it.disabled.current !== true; },
     moveFocus: (by) => move(by),
     moveRegion,
     focusFirst(within, by = 'asked') {
       const inside = (n: unknown): boolean => { for (let x = n as { parent?: unknown } | null; x; x = (x.parent as { parent?: unknown } | null | undefined) ?? null) if (x === (within as unknown)) return true; return false; };
-      const first = ordered().filter((i) => i.tabStop.current && (!within || inside(i.node.current)))[0];
+      const first = ordered().filter((i) => i.tabStop.current && !i.disabled.current && (!within || inside(i.node.current)))[0];
       if (!first) return false;
-      start = null;
-      if (current !== first.id) { current = first.id; how = by; emit(); }
+      take(first.id, by);
       return true;
     },
     focusDomId(domId, by = 'asked') {
       let it: Item | undefined;
       for (const i of items.values()) if (i.domId?.current === domId && !i.disabled.current && !hidden(i, false)) { it = i; break; }
       if (!it) return false;
-      start = null;
-      if (current !== it.id) { current = it.id; how = by; emit(); }
+      take(it.id, by);
       return true;
     },
     focusFrom(node) { pendingFrom = node as unknown as NodeLike; },
     dropDisabled(id) {
+      // Inert focus: a control that turns off under the focus KEEPS it (drawn focused, takes no key, no press), so the
+      // person sees where they are and Tab goes on from there; it acts again once it is on (a switch whose change is
+      // held, a Send while it sends). The focus never goes to nothing, where every typed key would run a page shortcut.
       if (current !== id) return;
-      const it = items.get(id);
-      const n = it?.node.current as unknown as NodeLike | null | undefined;
-      // Still drawn (only disabled): Tab goes on from its place (fromStart); not drawn, no place: Tab starts at the top.
-      start = n ? { node: n, region: it!.region, self: id } : null;
-      current = null;
-      how = 'asked';
-      emit();
+      retell('off');
     },
     sweep() {
       const next0 = new Set<number>();
@@ -301,35 +511,167 @@ function createFocusStore(): FocusStore {
         const n = i.node.current;
         if (n && !hidden(i)) lastAt.set(i.id, { x: n.x, y: n.y });
       }
-      if (pendingFrom) { const n = pendingFrom; pendingFrom = null; if (!(n as { isDestroyed?: boolean }).isDestroyed) applyFrom(n); }
+      if (pendingFrom) { const n = pendingFrom; pendingFrom = null; if (!(n as { isDestroyed?: boolean }).isDestroyed) applyFrom(n); lost = null; }
+      // A focus the person put somewhere and that was removed: handed to the nearest shown stop of its region at or
+      // after its place (Confirm swapped for Done, a wizard step swapped for the next), never dropped to nothing.
+      // Not while another scope has the keys (the Ask pane beside the page, a layer over it): the hand-off waits for this
+      // scope to be active again, so a page that redraws behind the pane never takes the keyboard from it.
+      if (current === null && lost && !on) return;
+      if (current === null && lost) {
+        const l = lost;
+        lost = null;
+        if (l.how === 'asked' && acted) {
+          const next = successor(l.at, l.region);
+          // Shown already: nothing scrolls for it (a page that just scrolled to its own error note is left there).
+          if (next !== null) {
+            const shown = shownItem(items.get(next)!);
+            current = next; how = 'asked'; start = null; revealDue = !shown; waited = 0; handed = next; place(next);
+            // On screen: told as a focus that scrolls nothing. Else told now and again once it has its place.
+            if (shown) retell('off'); else emit();
+            return;
+          }
+        }
+      }
       if (current === null) return;
       const it = items.get(current);
-      if (!it || !hidden(it)) return;
+      if (!it) return;
+      if (!hidden(it)) {
+        waited = 0;
+        if (unshown) {
+          const u = unshown;
+          unshown = null;
+          if (u.id === current && how === 'auto' && !shownItem(it)) { u.cb(); return; }
+        }
+        // Focused before its layout (a reveal): the scrolls are told again once it has its place.
+        // Not under a layer: a scope that is not the active one tells its scrolls when it is active again (setActive),
+        // and a page moved under an open menu is a page the person did not move.
+        if (revealDue) { revealDue = false; if (on) retell('laid'); return; }
+        // Given back by a closing layer and moved since by the layout: the scrolls follow it (once per move).
+        if (uncovered !== null) {
+          const u = uncovered;
+          if (u.id !== current || ARRIVAL.now() - u.at > GIVEN_BACK_MS || (u.box !== null && u.box.scrollTop !== u.top)) uncovered = null;
+          else {
+            const off = offIn(it.node.current!, u.box);
+            if (off !== u.off) { u.off = off; if (on && how === 'asked') retell('laid'); if (u.box) u.top = u.box.scrollTop; }
+          }
+        }
+        return;
+      }
       // An auto focus nobody asked for (a list's first row under a detail that replaced it), or one never drawn where a
       // person could see it, is dropped, as the web's autoFocus on a display:none element focuses nothing. Handing it on
       // put the focus in the top bar or the sidebar, and which one depended on frame timing.
       const at = lastAt.get(current);
+      // Never drawn yet: a content laid out in two steps (a scroll measuring its content) has no size on its first frame.
+      // It is given three frames before it is judged hidden (the approval card's Deny lost its arrival focus here).
+      if (!at && !it.node.current?.isDestroyed && waited < 3 && !hiddenAt(it.node.current as unknown as NodeLike, false)) { waited++; return; }
+      waited = 0;
       if (how === 'auto' || !at) { current = null; emit(); return; }
+      // Hidden in place while another scope has the keys: handed on once this scope is active again.
+      if (!on) return;
       const next = survivor(at, current);
       if (next !== current) { current = next; emit(); }
     },
     nodeOf: (id) => items.get(id)?.node.current ?? null,
+    autoFocus(id, explicit) {
+      const cur = current === null ? undefined : items.get(current);
+      // Free: nothing focused, or an inert (disabled) thing holds it.
+      const free = current === null || cur?.disabled.current === true;
+      // A reveal after the person acted (Show swapped for Hide, a password row opened): an explicit autoFocus takes the
+      // focus as React's does on the web, except from a text field the person is typing in.
+      const steal = explicit && inputSeen && !(cur?.editor === true && cur.disabled.current !== true);
+      if (!free && !steal) return;
+      // Not the active scope (the Ask pane has the keys): never a move told as the person's. It only fills a free focus.
+      if (!on) { if (free) this.focus(id, 'auto'); return; }
+      // It inherits how the focus it replaces was put there: a person's focus is followed into view, an opening's is not.
+      const by: 'auto' | 'asked' = ((acted && lost?.how === 'asked') || cur !== undefined || (explicit && inputSeen)) ? 'asked' : 'auto';
+      this.focus(id, by);
+      // Revealed under the person's press (not a page's or layer's opening): that press must not also press it.
+      if (inputSeen && current === id) place(id);
+    },
+    input() { uncovered = null; carried = null; enabledLater = null; inputSeen = true; acted = true; offAsk = null; placed = null; unshown = null; handed = null; guardRef.current?.clear(); },
+    lastMove: () => lastBy,
+    enabled(id) {
+      if (offAsk?.id !== id) return;
+      // Not the active scope: the ask waits for it (setActive), so the page never takes the keys from the Ask pane.
+      if (!on) { enabledLater = id; return; }
+      const ask = offAsk;
+      offAsk = null;
+      const cur = current === null ? undefined : items.get(current);
+      // Also over an opening focus nobody can see (a layer's first stop below the fold, while its resting control was
+      // still off): the control asked for takes it once it is on.
+      if (current === null || cur?.disabled.current === true || (how === 'auto' && cur !== undefined && !shownItem(cur))) { this.focus(id, ask.how); if (current === id) place(id); }
+    },
+    // Told after the next frame (sweep), when the moved cursor is laid out: a scroll told now would read the old rows.
+    // A cursor the person moved (a key in a list that took the focus on its own at opening) is the person's focus from
+    // then on: the scroll follows it, as after a Tab.
+    reveal(id) { if (current === id) { revealDue = true; if (acted) how = 'asked'; } },
+    rectOf: (id) => items.get(id)?.rect?.current?.() ?? null,
+    focusFirstShown(within, by = 'asked') {
+      const inside = (n: unknown): boolean => { for (let x = n as { parent?: unknown } | null; x; x = (x.parent as { parent?: unknown } | null | undefined) ?? null) if (x === (within as unknown)) return true; return false; };
+      // The first stop in reading order, and only when it is on screen: a later stop that happens to be shown (a footer's
+      // Cancel under a body whose first field is below the fold) would put Tab past the whole body.
+      const first = ordered().filter((i) => i.tabStop.current && !i.disabled.current && (!within || inside(i.node.current)))[0];
+      if (!first || !shownItem(first)) return false;
+      take(first.id, by);
+      return true;
+    },
+    // A new page: nothing the person did on the old one counts here. Its autoFocus is an opening again (it fills an
+    // empty focus, takes none and scrolls nothing), and no pending ask, reveal, hand-off or Tab starting point crosses over.
+    carry(key) { carried = key === null ? null : { key, at: performance.now() }; },
+    takeCarry(key) { if (!on) return null; const c = carried; if (c === null || c.key !== key) return null; carried = null; return c.at; },
+    forget() { uncovered = null; enabledLater = null; lost = null; start = null; pendingFrom = null; acted = false; inputSeen = false; offAsk = null; unshown = null; revealDue = false; placed = null; handed = null; },
+    retelling: () => retold,
+    handed: () => current !== null && handed === current,
+    arrived() { place(current); },
+    heldBack,
+    onceUnshown(cb) { unshown = current === null ? null : { id: current, cb }; },
+    probe() { const it = current === null ? undefined : items.get(current); return { focused: current, how, node: it?.node.current ?? null, editor: it?.editor === true, region: it?.region ?? NO_REGION, disabled: it?.disabled.current === true }; },
     subscribe(l) { listeners.add(l); return () => listeners.delete(l); },
     addKeys(h) { keys.push(h); return () => { const i = keys.indexOf(h); if (i >= 0) keys.splice(i, 1); }; },
     dispatch(k) {
-      if (k.name === 'tab') { move(k.shift ? -1 : 1); k.preventDefault?.(); return; }
-      if (k.name === 'f6' && !k.ctrl && !k.meta && moveRegion(k.shift ? -1 : 1)) { k.preventDefault?.(); return; }
+      // Any key is the person acting: a focus given back is no longer followed (PageDown is theirs to keep).
+      uncovered = null;
+      const guard = guardRef.current;
+      if (k.name === 'tab') { guard?.clear(); move(k.shift ? -1 : 1); k.preventDefault?.(); return; }
+      if (k.name === 'f6' && !k.ctrl && !k.meta && moveRegion(k.shift ? -1 : 1)) { guard?.clear(); k.preventDefault?.(); return; }
+      inputSeen = true;
+      acted = true;
+      offAsk = null;
+      handed = null;
+      // A strip's carry is for the layout its own pick draws: any later key of the person's ends it.
+      carried = null;
       const item = current === null ? undefined : items.get(current);
-      if (item?.disabled.current) { current = null; emit(); }
+      // The arrival guard: Enter and Space on a control the Hub just focused are ignored (in a text field only Enter:
+      // a space there is text), and a held key keeps being ignored until it is let go.
+      if (placed) {
+        if (heldBack(k)) { k.preventDefault?.(); return; }
+        placed = null;
+      }
+      // An inert (disabled) focused thing takes no key; the shortcuts still run.
+      if (item?.disabled.current) { /* inert: no key of its own */ }
       // An item decides itself (a field returns true AND lets its engine editor act); a taken shortcut is
       // preventDefault'ed so an engine field still holding engine focus never also edits or submits.
-      else if (item && item.onKey.current?.(k) === true) return;
+      else if (item && item.onKey.current?.(k) === true) {
+        if (item.editor) guard?.clear();
+        // Typed into a field focused without a scroll: the field is brought into view (a browser does the same).
+        if (quietOn === item.id) { quietOn = null; revealDue = true; }
+        return;
+      }
+      // Typing into nothing: held back from every shortcut (q, the g jumps, a page's letters) while the guard is up.
+      if (guard?.block(k)) { k.preventDefault?.(); return; }
       for (let i = keys.length - 1; i >= 0; i--) if (keys[i]!.current(k) === true) { k.preventDefault?.(); return; }
+      guard?.declined(k);
     },
   };
 }
 
 const Ctx = createContext<FocusStore | null>(null);
+/** Every mounted FocusRoot with the key source it listens to (test probe: which scope gets the keys). */
+const liveScopes = new Set<{ store: FocusStore; source: unknown }>();
+/** Test probe: each mounted scope, its key source, whether it is active, and what it has focused. */
+export function focusScopes(): { source: unknown; active: boolean; focused: number | null; how: 'auto' | 'asked'; node: BoxRenderable | null; editor: boolean; region: number; disabled: boolean }[] {
+  return [...liveScopes].map((e) => ({ source: e.source, active: e.store.active(), ...e.store.probe() }));
+}
 const RegionCtx = createContext<number>(NO_REGION);
 let nextId = 1;
 
@@ -358,8 +700,14 @@ function Keys({ store }: { store: FocusStore }): null {
  * The focus scope. `active={false}`: this root takes no key at all (Tab, the focused thing's keys, its shortcuts), as a
  * page under an open modal; its focused thing stays focused for when it is active again (capture/restore for free).
  */
-export function FocusRoot({ children, active = true }: { children?: ReactNode; active?: boolean }): ReactElement {
-  const store = useMemo(createFocusStore, []);
+export function FocusRoot({ children, active = true, guard, onEdge }: { children?: ReactNode; active?: boolean; /** The typing guard (the app's page scope only). */ guard?: KeyGuard; /** Tab past the last (1) or first (-1) stop: true when the scope's owner moved the focus out (no wrap). */ onEdge?: (by: 1 | -1) => boolean }): ReactElement {
+  const guardRef = useRef<KeyGuard | undefined>(guard);
+  guardRef.current = guard;
+  const edgeRef = useRef(onEdge);
+  edgeRef.current = onEdge;
+  const store = useMemo(() => createFocusStore(guardRef, edgeRef), []);
+  const app = useAppContext();
+  useEffect(() => { const e = { store, source: app.keyHandler as unknown }; liveScopes.add(e); return () => { liveScopes.delete(e); }; }, [store, app.keyHandler]);
   // Before paint, so a frame never shows the page's focus mark under a layer that just opened.
   useLayoutEffect(() => store.setActive(active), [store, active]);
   return createElement(Ctx.Provider, { value: store }, createElement(RegionCtx.Provider, { value: NO_REGION }, createElement(Keys, { store }), createElement(ClipboardHost), children));
@@ -369,12 +717,17 @@ export interface Focusable {
   focused: boolean;
   /** Give this to the Box that draws the thing (its place decides the Tab order). */
   ref: RefObject<BoxRenderable | null>;
-  focus(): void;
+  /** `quiet`: without scrolling to it (the web's `preventScroll`); its first key brings it into view. */
+  focus(o?: { quiet?: boolean }): void;
   /** Gives the focus up when this thing has it (nothing has it afterwards). */
   blur(): void;
+  /** The focus moved inside this thing (a list cursor): scrolls bring its FocusRect into view again. */
+  reveal?(): void;
+  /** A click on it: the person acted (focus, and the scope counts it as input). */
+  pointer?(): void;
 }
 
-export function useFocusable(o: { onKey?: KeyHandler; disabled?: boolean; auto?: boolean; tabStop?: boolean; /** A text editor (inField). */ editor?: boolean; /** The web element's id, for FocusControl.focusDomId. */ domId?: string } = {}): Focusable {
+export function useFocusable(o: { onKey?: KeyHandler; disabled?: boolean; /** true: a page's own list (fills an empty focus at opening only); 'explicit': a control's autoFocus prop (also a reveal after the person acted). */ auto?: boolean | 'explicit'; tabStop?: boolean; /** A text editor (inField). */ editor?: boolean; /** The web element's id, for FocusControl.focusDomId. */ domId?: string; /** The rows inside the node that hold the focus (a list's cursor row). */ rect?: () => FocusRect | null; /** A handle (a pane's resize rule): never given a focus the store hands on from a removed control. */ handle?: boolean; /** A guarded action: never given a handed-on focus, and none is handed on in its region while it is on screen. */ guarded?: boolean } = {}): Focusable {
   const store = useContext(Ctx);
   const region = useContext(RegionCtx);
   const id = useRef(0);
@@ -388,21 +741,27 @@ export function useFocusable(o: { onKey?: KeyHandler; disabled?: boolean; auto?:
   tabStop.current = o.tabStop !== false;
   const domId = useRef(o.domId);
   domId.current = o.domId;
+  const rect = useRef(o.rect);
+  rect.current = o.rect;
   useEffect(() => {
     if (!store) return;
-    const off = store.register({ id: id.current, node, onKey, disabled, tabStop, domId, region, ...(o.editor ? { editor: true } : {}) });
-    if (o.auto && store.focused() === null) store.focus(id.current, 'auto');
+    const off = store.register({ id: id.current, node, onKey, disabled, tabStop, domId, region, rect, ...(o.editor ? { editor: true } : {}), ...(o.handle ? { handle: true } : {}), ...(o.guarded ? { guarded: true } : {}) });
+    if (o.auto) store.autoFocus(id.current, o.auto === 'explicit');
     return off;
   }, [store, o.auto, region]);
   // Becoming disabled while focused gives the focus up (an inert control never keeps editing or pressing); the next Tab
   // goes on from where it is (a Send that turns off after its send: Tab reaches the control after it, not the top bar).
-  useEffect(() => { if (store && o.disabled === true && store.focused() === id.current) store.dropDisabled(id.current); }, [store, o.disabled]);
+  useEffect(() => {
+    if (!store) return;
+    if (o.disabled === true) { if (store.focused() === id.current) store.dropDisabled(id.current); }
+    else store.enabled(id.current);
+  }, [store, o.disabled]);
   const focused = useSyncExternalStore(
     store ? store.subscribe : noSub,
     // Drawn focused only while its root is active: under a menu or dialog the page shows no focus (it comes back).
     () => (store ? store.active() && store.focused() === id.current : false),
   );
-  return { focused, ref: node, focus: () => store?.focus(id.current), blur: () => { if (store?.focused() === id.current) store.focus(null); } };
+  return { focused, ref: node, focus: (o?: { quiet?: boolean }) => store?.focus(id.current, 'asked', (o as { quiet?: unknown } | undefined)?.quiet === true), blur: () => { if (store?.focused() === id.current) store.focus(null); }, reveal: () => store?.reveal(id.current), pointer: () => { store?.input(); store?.focus(id.current); } };
 }
 const noSub = () => () => {};
 
@@ -455,6 +814,27 @@ export interface FocusControl {
   blur(): void;
   /** True when the focused thing is a text editor (a field, the compose box). */
   inField(): boolean;
+  /** As focusFirst, but only a stop with a cell on screen; false when none is shown. */
+  focusFirstShown(within?: BoxRenderable | null, how?: 'auto' | 'asked'): boolean;
+  /** A route change: a focus lost with the old page is not handed on into the new one. */
+  forget(): void;
+  /** A tab strip picked a view drawn by another layout: the strip drawn next with the same tabs, in this scope, takes the
+   *  focus (Tabs.term.tsx). `null` drops it. Ended by forget() (a new page). */
+  carry(key: string | null): void;
+  /** The carry for `key`, taken once: when it was set (performance.now()), or null. */
+  takeCarry(key: string): number | null;
+  /** How the focus last moved in this scope: 1 Tab or F6, -1 Shift-Tab, 0 anything else (a click, focus()). */
+  lastMove(): 1 | -1 | 0;
+  /** True while the focus is on a control the scope gave it to after the focused one was removed, and the person has
+   *  done nothing since (a control that shows a note when focused keeps it closed for this arrival). */
+  handed(): boolean;
+  /** The Hub put the focus where it is now (not the person): Enter and Space are held back from it for a moment. */
+  arrived(): void;
+  /** True when the arrival guard holds this key back (asked by something that sees keys before the scope does). */
+  heldBack(k: Key): boolean;
+  /** Once, after the focused thing is laid out: `cb` runs when it was focused without being asked for and has no cell on
+   *  screen (a layer's first stop below the fold). Dropped when the focus moves first. */
+  onceUnshown(cb: () => void): void;
 }
 export function useFocusControl(): FocusControl {
   const store = useContext(Ctx);
@@ -469,6 +849,15 @@ export function useFocusControl(): FocusControl {
     containsFocus: (box: BoxRenderable | null) => containsFocusIn(store, box),
     blur: () => store?.focus(null),
     inField: () => store?.inField() ?? false,
+    focusFirstShown: (within?: BoxRenderable | null, how?: 'auto' | 'asked') => store?.focusFirstShown(within, how) ?? false,
+    forget: () => store?.forget(),
+    carry: (key: string | null) => store?.carry(key),
+    takeCarry: (key: string) => store?.takeCarry(key) ?? null,
+    lastMove: () => store?.lastMove() ?? 0,
+    handed: () => store?.handed() ?? false,
+    arrived: () => store?.arrived(),
+    heldBack: (k: Key) => store?.heldBack(k) ?? false,
+    onceUnshown: (cb: () => void) => store?.onceUnshown(cb),
   }), [store]);
 }
 
@@ -495,13 +884,13 @@ export function useFocusWithin(ref: RefObject<BoxRenderable | null>, cb: (inside
 }
 
 /** Calls `cb` with the drawn node of whatever gets the focus (null when nothing has it), and how it got it. */
-export function useFocusedNode(cb: (node: BoxRenderable | null, how: 'auto' | 'asked', reasks: number) => void): void {
+export function useFocusedNode(cb: (node: BoxRenderable | null, how: 'auto' | 'asked', reasks: number, rect: FocusRect | null, /** `'laid'`: told again about a focus that did not move and has its place (scrolls follow it). `'off'`: nothing follows (it turned off under the focus, or it was focused quietly). */ again: false | 'laid' | 'off') => void): void {
   const store = useContext(Ctx);
   const live = useRef(cb);
   live.current = cb;
   useEffect(() => {
     if (!store) return;
-    return store.subscribe(() => { const id = store.focused(); live.current(id === null ? null : store.nodeOf(id), store.how(), store.reasks()); });
+    return store.subscribe(() => { const id = store.focused(); live.current(id === null ? null : store.nodeOf(id), store.how(), store.reasks(), id === null ? null : store.rectOf(id), store.retelling()); });
   }, [store]);
 }
 

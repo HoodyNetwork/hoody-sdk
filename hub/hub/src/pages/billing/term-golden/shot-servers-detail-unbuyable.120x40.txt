@@ -1,39 +1,39 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Plans & Billing  Balance $250                                                    + Add funds
+ Home                  │  Plans & Billing               ! Balance $250.00  Low · 1 server on hold unpaid   + Add funds
  Computers             │  Upgrade a server, rent a whole machine, and see what you pay.
  Files                 │
- Bots                  │    Plans  ▸ Bare metal    Wallet & usage
- Board                 │  ─────────────────────────────────────────────────────────────────────────────────────────────
+ Bots                  │   Plans   Bare metal   Wallet & usage
+ Board                 │  ────────━━━━━━━━━━━━─────────────────────────────────────────────────────────────────────────
  Demo                  │
  Vault                 │  │ ✗ fra-7: On hold — will be deleted Nov 17, 2026 UTC                              [Pay now]
                        │  ‹ Plans & Billing  Esc
-On atlas ▾             │  Ashburn S  · Not for sale                                                                   █
- Programs              │  US Ashburn · delivery time not listed                                                       █
+On atlas ▾             │  Intel Xeon E-2124  · Not for sale                                                           █
+ Programs              │  Ashburn, Saxony, United States · delivery time not listed                                   █
  Schedules             │                                                                                              █
- Scripts               │  Delivery                                                        Delivery time is not listed.█
- Logs                  │  ────────────────────────────────────────────────────────────────────────────────────────────█
+ Scripts               │  Left in stock  None left                                                                    █
+ Logs                  │  Delivery       Delivery time is not listed.                                                 █
  Tunnels               │                                                                                              █
- Notes                 │  Processor                                                                  Intel Xeon E-2124█
- AI                    │  ────────────────────────────────────────────────────────────────────────────────────────────█
- VMs                   │  Cores                                                                    2 cores · 4 threads█
-                       │  ────────────────────────────────────────────────────────────────────────────────────────────█
-Account                │  Geekbench multi-core                                                                   8,000█
-▌Plans & Billing       │  ────────────────────────────────────────────────────────────────────────────────────────────█
- Referrals             │  Memory                                                                                  4 GB█
+ Notes                 │  CPU                Memory      Storage    Bandwidth                                         █
+ AI                    │  2 / 4              4 GB        80 GB      1 Gbit/s                                          █
+ VMs                   │  cores / threads    DDR4 ECC    SSD        Unlimited traffic                                 █
+                       │                                                                                              █
+Account                │                                                                                              █
+▌Plans & Billing       │  Processor                                                                                   █
+ Referrals             │  Geekbench multi-core                                                                   8,000█
  Keys and tokens       │  ────────────────────────────────────────────────────────────────────────────────────────────█
- API                   │  Memory type                                                                         DDR4 ECC█
- Notifications      26 │  ────────────────────────────────────────────────────────────────────────────────────────────█
- Account               │  Memory speed                                                                       3,200 MHz█
-                       │  ────────────────────────────────────────────────────────────────────────────────────────────▀
- + Rent servers        │  Disks                                                                              80 GB SSD
- Guide                 │  ────────────────────────────────────────────────────────────────────────────────────────────
- Support               │  Storage in total                                                                       80 GB
-                       │  ────────────────────────────────────────────────────────────────────────────────────────────
+ API                   │                                                                                              █
+ Notifications      26 │                                                                                              █
+ Account               │  Memory                                                                                      █
+                       │  Size and type                                                                  4 GB DDR4 ECC
+ + Rent servers        │  ────────────────────────────────────────────────────────────────────────────────────────────
+ Guide                 │  Speed                                                                              3,200 MHz
+ Support               │  ────────────────────────────────────────────────────────────────────────────────────────────
+                       │
+                       │
+                       │  Network
                        │  Bandwidth                                                                           1 Gbit/s
                        │  ────────────────────────────────────────────────────────────────────────────────────────────
                        │  Monthly traffic                                                                    Unlimited
-                       │  ────────────────────────────────────────────────────────────────────────────────────────────
-                       │  IPv4 addresses                                                                             1
                        │  ─────────────────────────────────────────────────────────────────────────────────────────────
                        │  This server isn't for sale right now.
                        │                                                             [See similar servers]  [Add funds]

@@ -2,23 +2,23 @@
  Good morning, Ada                              [i What is Hoody?]  [Customize]
  ■ Personal · ✓ atlas (Running) · SG n12
 
- ember needs a look. 1 Bot is waiting for you.                                █
+ │ ! Needs you                                                                █
+ │ ember needs a look  [Open ember]                                           █
+ │ 1 Bot is waiting for you  [Review]                                         █
+ ─────────────────────────────────────────────────────────────────────────────█
+ │ Ask atlas to…                                                          Ask █
                                                                               █
-   ! Needs you    ember needs a look in Personal                      [Open]  █
-                  1 Bot is waiting for you in Personal              [Review]  █
-                                                                              █
- ┌───────────────────────────────────────────────────────────────────────────┐▀
- │ │ Ask atlas to…                                                     [Ask] │
- │                                                                           │
- │ [Install the popular coding agents] [Keep my app running after restarts]  │
- │ [What is running on atlas?] [Back up my files daily] [Create a bot that…] │
- └───────────────────────────────────────────────────────────────────────────┘
- ┌───────────────────────────────────────────────────────────────────────────┐
- │ Your computer                                                  View all › │
- │ atlas ● Running SG n12                                                    │
- │                                                                           │
- │ Terminal ⇗  ⧉ copy [QR] [Put Terminal on Board]                           │
- │ Desktop ⇗   ⧉ copy [QR] [Put Desktop on Board]                            │
- │ Files ⇗     ⧉ copy [QR] [Put Files on Board]                              │
- │ Browser ⇗   ⧉ copy [QR] [Put Browser on Board]                            │
+ [Install the popular coding agents] [Keep my app running after restarts]     █
+ [What is running on atlas?] [Back up my files daily] [Create a bot that…]
+ ── Your computer ─────────────────────────────────────────────── View all › ─
+ atlas ● Running · SG n12
+
+ Terminal ⇗  ⧉ copy [QR] [Put Terminal on Board]
+ Desktop ⇗   ⧉ copy [QR] [Put Desktop on Board]
+ Files ⇗     ⧉ copy [QR] [Put Files on Board]
+ Browser ⇗   ⧉ copy [QR] [Put Browser on Board]
+
+ Programs: 0 running ! 2 need a look
+ ── Start something ─────────────────── ── Bots ───────────────── View all › ─
+                                          Chief · atlas               [Review]
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

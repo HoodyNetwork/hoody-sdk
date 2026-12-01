@@ -1,24 +1,24 @@
-┃ Settings for Chief                                                      Esc ×
-┃ Model, behaviour, guardrails and voice.
-┃ ─────────────────────────────────────────────────────────────────────────────
-┃ │ The Bot itself        ┌───────────────────────────────────────────────────┐
-┃ │ Model                 │ Voice                                             │
-┃ │ Behaviour             │ Speaking to this Bot and hearing it answer.       │
-┃ │▌Voice                 │ ┌───────────────────────────────────────────────┐ │
-┃ │ The helpers it        │ │ VOICE CHECK                                   │ │
-┃ │ starts                │ │ Voice has not been checked yet.               │ │
-┃ │ Helpers               │ └───────────────────────────────────────────────┘ │
-┃ │ Guardrails and        │ ┌───────────────────────────────────────────────┐ │
-┃ │ limits                │ │                                               │ │
-┃ │ Advanced              │ │ Run a check                                   │ │
-┃                         │ │ [Check it works]                              │ │
-┃                         │ │                                               │ │
-┃                         │ │ Choose the models and voice myself            │ │
-┃                         │ │ The Bot uses the default voices. Press Check  │ │
-┃                         │ │ it works to see if they are ready.            │ │
-┃                         │ │ [□ off]                                       │ │
-┃                         │ │                                               │ │
-┃                         │ └───────────────────────────────────────────────┘ │
-┃                         └───────────────────────────────────────────────────┘
-┃ ─────────────────────────────────────────────────────────────────────────────
-┃ [Discard] [Cancel]  Save
+ Settings for Chief                                                   [× Close]
+ Model, behaviour, guardrails and voice.
+ ──────────────────────────────────────────────────────────────────────────────
+ │ The Bot itself        ── Voice ─────────────────────────────────────────────
+ │ Model                 Speaking to this Bot and hearing it answer.
+ │ Behaviour             ┌────────────────────────────────────────────────────┐
+ │▌Voice                 │ VOICE CHECK                                        │
+ │ The helpers it        │ Voice has not been checked yet.                    │
+ │ starts                └────────────────────────────────────────────────────┘
+ │ Helpers               ──────────────────────────────────────────────────────
+ │ Guardrails and
+ │ limits                Run a check
+ │ Advanced              [Check it works]
+
+                         Choose the models and voice myself
+                         The Bot uses the default voices. Press Check it works
+                         to see if they are ready.
+                         [□ off]
+
+
+
+
+ ──────────────────────────────────────────────────────────────────────────────
+                                                      [Discard] [Cancel]  Save

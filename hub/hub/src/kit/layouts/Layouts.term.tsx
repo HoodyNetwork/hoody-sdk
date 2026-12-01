@@ -15,8 +15,7 @@ import { useLocationHash, usePathname, useSearchParam } from '../nav';
 import { ActionMenu } from '../overlays/Overlays';
 import { useStrings } from '../strings';
 import kitStrings from '../strings.en.json';
-import { Box, PaneSize, Scroll, Text, useBoxSize, useFocusable, type Key } from '../../term/prim';
-import { cellWidth } from '@term/prim';
+import { Box, PaneSize, Scroll, Text, useBoxSize, useFocusControl, useFocusable, type Key } from '../../term/prim';
 import { TAB_MORE_CELLS, tabWindow } from '../controls/Tabs.pure';
 import type { BoxRenderable } from '../../term/prim/otui';
 import { TableHome } from '../../term/prim/TableHome';
@@ -30,11 +29,11 @@ import { PageHeader, PrimaryButton } from './PageHeader';
 import { useDetailPane } from './pane';
 import { ASIDE_COLS, ASIDE_W, CAPPED_PAGE_COLS, CONTENT_MAX_COLS, FORM_MAX_COLS, SETTINGS_RAIL_COLS, SETTINGS_RAIL_W, SHORT_ROWS, WIZARD_STEPS_COLS, dashTracks } from './termBreaks';
 import { Inline, QuestionsLast, say, useFocusSem, useTermSize, PageBlock } from './termParts';
-import { PageBody, revealAnchor, useRegionRows, type ScrollOwner } from './termScroll';
+import { PageBody, revealAnchor, type ScrollOwner } from './termScroll';
 import { TabStrip } from './termTabs';
 import { ViewStrip } from './views';
 import { useWizardStep as useStep } from './wizardStep';
-import { focusInk, useHoverFill } from '@term/kit';
+import { CardFrame, Measure, useCardFramed, focusInk, useHoverFill, TabRule, TabFace, tabFaceCells, GLYPH, TAB_LEAD_CELLS, tabUnder } from '@term/kit';
 
 export type { PageLoadingProps, PanelProps, CardTone, CanvasPageProps, TablePageProps, DetailTab, DetailPageProps, SettingsSection, SettingsPageProps, DashboardPageProps, WidgetProps, WizardStep, WizardPageProps, TileProps, WizardStepOptions, WizardFooterProps } from './Layouts';
 export { SettingRow } from '../forms/SettingRow';
@@ -49,23 +48,24 @@ const TONE_LINE = { default: 'line', warn: 'warn', danger: 'danger' } as const;
 
 // ── Panel, Section ───────────────────────────────────────────────────────────────────────
 
+/** A card's tone as CardFrame takes it. */
+const cardTone = (tone: 'default' | 'warn' | 'danger'): 'warn' | 'danger' | undefined => (tone === 'default' ? undefined : tone);
+
+// A card (kit CardFrame): the title in the top border, the actions at its end; a titled rule on a narrow pane or
+// inside another card. A warn or danger card puts its tone's mark before the title (reads in mono).
 export const Panel: typeof Web.Panel = ({ title, description, actions, flush, tone = 'default', notice, children }) => (
-  <Box dir="column" border borderColour={TONE_LINE[tone]} padX={flush ? 0 : 1} shrink={0}>
-    {(title || actions) && (
-      <Box dir="row" wrap gapX={2} justify="between" padX={flush ? 1 : 0}>
-        <Box dir="column" shrink={1}>
-          <Box dir="row" gap={1}>
-            {tone !== 'default' && <Text colour={TONE_LINE[tone]} bold>{TONE_MARK[tone]}</Text>}
-            {title ? <Box sem={{ role: 'heading', level: 2, ...(typeof title === 'string' ? { name: title } : {}) }}>{say(title, { bold: true })}</Box> : null}
-          </Box>
-          {description !== undefined && description !== null && <Inline>{description}</Inline>}
-        </Box>
-        {actions && <Box dir="row" gap={2} align="center">{actions}</Box>}
-      </Box>
-    )}
+  <CardFrame tone={cardTone(tone)} padX={flush ? 0 : 1}
+    title={title || tone !== 'default' ? (
+      <>
+        {tone !== 'default' && <Text colour={TONE_LINE[tone]} bold shrink={0}>{TONE_MARK[tone]}</Text>}
+        {title ? <Box shrink={1} sem={{ role: 'heading', level: 2, ...(typeof title === 'string' ? { name: title } : {}) }}>{say(title, { bold: true, truncate: true })}</Box> : null}
+      </>
+    ) : undefined}
+    end={actions || undefined}>
+    {description !== undefined && description !== null && <Box padX={flush ? 1 : 0}><Measure><Inline>{description}</Inline></Measure></Box>}
     {children}
     {notice && <Box padX={flush ? 1 : 0}><Inline>{notice}</Inline></Box>}
-  </Box>
+  </CardFrame>
 );
 
 export const Section: typeof Web.Section = ({ title, description, actions, children }) => {
@@ -128,8 +128,8 @@ export const TablePage: typeof Web.TablePage = ({ header, views, notice, stats, 
       {/* The page's view switch closes the header, as on the web (no gap row between them). */}
       <PageHeader {...header} tabsFollow={header.tabsFollow ?? views !== undefined} />
       {views && <PageBlock><ViewStrip views={views} /></PageBlock>}
-      {/* With questions the page scrolls as one document, the table growing with its rows (the web's rule); under a
-          short table they sit at the bottom of the scroll area. */}
+      {/* With questions the page scrolls as one document, the table growing with its rows (the web's rule); the
+          questions follow it. */}
       {faq ? <PageBody keep={keep}><QuestionsLast faq={<Faq faq={faq} titleLevel={2} />}>{rows}</QuestionsLast></PageBody> : rows}
     </Box>
   );
@@ -140,20 +140,18 @@ export const TablePage: typeof Web.TablePage = ({ header, views, notice, stats, 
 function DetailGrid({ aside, faq, state, empty, inPane, children }: { aside?: ReactNode; faq?: Web.DetailPageProps['faq']; state?: Web.DetailPageProps['state']; empty?: Web.DetailPageProps['empty']; inPane: boolean; children: ReactNode }) {
   const [size, onSize] = useBoxSize();
   const beside = aside !== undefined && (size?.width ?? 0) >= ASIDE_COLS;
-  // The questions of a short detail sit at the bottom of its scroll area, in flow (the web's
-  // `.detailMain > .faq`): the grid is at least the area's height and the free rows go above them. Beside a facts rail
-  // the main column keeps its own height (`.withAside > .detailMain { align-self: start }`): they follow the content.
-  const region = useRegionRows();
-  const last = faq !== undefined && !beside;
+  // The questions follow the detail's content after one blank row, never pinned to the bottom of the scroll area (the
+  // kit's rule for every page's questions, termParts QuestionsLast).
+  const gapRows = useGapRows();
   const main = (
     <Box dir="column" grow={1} shrink={1} minWidth={0} gap={0}>
       <StateBody state={state} empty={empty} primary={undefined}>{children}</StateBody>
-      {last && <Box grow={1} shrink={1} minHeight={0} />}
+      {faq && gapRows > 0 && <Box height={1} shrink={0} />}
       {faq && <Faq faq={faq} titleLevel={inPane ? 3 : 2} />}
     </Box>
   );
   return (
-    <Box dir={beside ? 'row' : 'column'} gap={beside ? 2 : 0} onSize={onSize} shrink={0} {...(last ? { minHeight: region ?? 0 } : {})}>
+    <Box dir={beside ? 'row' : 'column'} gap={beside ? 2 : 0} onSize={onSize} shrink={0}>
       {/* Facts rail: beside the main column on the end side when there is room; above it otherwise (the web's order). */}
       {aside !== undefined && !beside && <Box dir="column" shrink={0}>{aside}</Box>}
       {main}
@@ -251,7 +249,7 @@ const TOP_ANCHOR = 'hub-settings-top';
 const anchorOf = (id: string): string => `hub-set-${id}`;
 
 /** One entry of a section menu: Tab reaches the current one (the web's roving tabindex); j/k and the arrows walk. */
-function MenuEntry({ title, current, onPress, onWalk, register }: { title: string; current: boolean; onPress: () => void; onWalk: (step: 1 | -1) => void; register: (f: (() => void) | null) => void }): ReactNode {
+function MenuEntry({ title, current, onPress, onWalk, register, strip }: { title: string; current: boolean; onPress: () => void; onWalk: (step: 1 | -1) => void; register: (f: (() => void) | null) => void; strip?: boolean }): ReactNode {
   const f = useFocusable({
     // Tab reaches the current entry only (roving tab stop); the others take keys once focused (j/k, a press).
     tabStop: current,
@@ -268,7 +266,10 @@ function MenuEntry({ title, current, onPress, onWalk, register }: { title: strin
   const hover = useHoverFill(false, f.focused);
   return (
     <Box dir="row" boxRef={ref} shrink={0} {...hover} onPress={() => { f.focus(); onPress(); }}>
-      <Text truncate colour={current ? 'ink' : 'muted'} bold={current} {...focusInk(f.focused)}>{current ? '▌' : ' '}{title} </Text>
+      {strip
+        // The strip is a row of tabs (the shown section over the heavy run of the rule); the rail marks its current entry.
+        ? <TabFace label={title} open={current} focused={f.focused} />
+        : <Text truncate colour={current ? 'ink' : 'muted'} bold={current} {...focusInk(f.focused)}>{current ? GLYPH.current : ' '}{title} </Text>}
     </Box>
   );
 }
@@ -365,9 +366,11 @@ export const SettingsPage = (<K extends string = string>({ header, views, notice
   const rail = entries.length > 1;
   const railBeside = rail && width >= SETTINGS_RAIL_COLS;
   const summaryBeside = summary !== undefined && width >= ASIDE_COLS + (railBeside ? SETTINGS_RAIL_W : 0);
-  // The strip's room is the page's width inside its one-cell padding; an entry is its mark, its title and a space.
+  // The strip's room is the page's width inside its one-cell padding, less its lead cell; an entry is a tab.
+  const stripWidths = entries.map((x) => tabFaceCells(x.title));
+  const shownAt = Math.max(0, entries.findIndex((x) => x.id === shown));
   const stripWin = width > 0
-    ? tabWindow(entries.map((x) => cellWidth(x.title) + 2), Math.max(0, entries.findIndex((x) => x.id === shown)), width - 2)
+    ? tabWindow(stripWidths, shownAt, width - 2 - TAB_LEAD_CELLS)
     : { from: 0, to: entries.length };
   const menu = rail && (
     railBeside ? (
@@ -382,13 +385,17 @@ export const SettingsPage = (<K extends string = string>({ header, views, notice
       // Narrow: the web's phone strip, one row that never wraps (the web scrolls it sideways between edge chevrons).
       // Wider than its room, it folds as kit Tabs do: a window around the shown section, "‹ n" / "n ›" counting the
       // sections out of view (Layouts.strip.term.test.tsx). Before the page is measured, every section.
-      <Box dir="row" shrink={0} border={['bottom']} borderColour="line" sem={{ role: 'navigation', name: t('settings.sections') }}>
-        {stripWin.from > 0 ? <Text colour="muted">{`‹ ${stripWin.from} `.padEnd(TAB_MORE_CELLS)}</Text> : null}
-        {entries.slice(stripWin.from, stripWin.to).map((x) => (
-          <MenuEntry key={x.id} title={x.title} current={x.id === shown} onPress={() => jump(x.id, false)} onWalk={walk}
-            register={(fn) => { if (fn) focusers.current.set(x.id, fn); }} />
-        ))}
-        {stripWin.to < entries.length ? <Text colour="muted">{` ${entries.length - stripWin.to} ›`.padStart(TAB_MORE_CELLS)}</Text> : null}
+      <Box dir="column" shrink={0} sem={{ role: 'navigation', name: t('settings.sections') }}>
+        <Box dir="row" shrink={0}>
+          {TAB_LEAD_CELLS > 0 ? <Text>{' '.repeat(TAB_LEAD_CELLS)}</Text> : null}
+          {stripWin.from > 0 ? <Text colour="muted">{`‹ ${stripWin.from} `.padEnd(TAB_MORE_CELLS)}</Text> : null}
+          {entries.slice(stripWin.from, stripWin.to).map((x) => (
+            <MenuEntry key={x.id} strip title={x.title} current={x.id === shown} onPress={() => jump(x.id, false)} onWalk={walk}
+              register={(fn) => { if (fn) focusers.current.set(x.id, fn); }} />
+          ))}
+          {stripWin.to < entries.length ? <Text colour="muted">{` ${entries.length - stripWin.to} ›`.padStart(TAB_MORE_CELLS)}</Text> : null}
+        </Box>
+        <TabRule under={width > 0 ? tabUnder(stripWidths, shownAt, stripWin.from, stripWin.to, TAB_LEAD_CELLS + (stripWin.from > 0 ? TAB_MORE_CELLS : 0)) : null} />
       </Box>
     )
   );
@@ -464,6 +471,8 @@ const DashCtx = createContext<DashGrid | null>(null);
 export const DashboardPage: typeof Web.DashboardPage = ({ header, notice, children, faq }) => {
   const keep = useKeepKey();
   const gap = useGapRows();
+  // Framed cards are parted by the grid's row gap; cards drawn as titled rules keep their own blank row under them.
+  const framed = useCardFramed();
   const [size, onSize] = useBoxSize();
   const width = size?.width ?? 0;
   const tracks = dashTracks(width);
@@ -490,7 +499,7 @@ export const DashboardPage: typeof Web.DashboardPage = ({ header, notice, childr
     };
   }, [width, tracks, fullRows]);
   const tiles = (
-    <Box dir="row" wrap gapX={1} gapY={gap} shrink={0} boxRef={grid} onSize={(w, h) => { onSize(w, h); fullRows(); }}>
+    <Box dir="row" wrap gapX={1} gapY={framed ? gap : 0} shrink={0} boxRef={grid} onSize={(w, h) => { onSize(w, h); fullRows(); }}>
       <DashCtx.Provider value={size ? ctx : null}>{size ? children : null}</DashCtx.Provider>
     </Box>
   );
@@ -502,8 +511,8 @@ export const DashboardPage: typeof Web.DashboardPage = ({ header, notice, childr
       </Capped>
       <PageBody keep={keep}>
         <Capped>
-          {/* A short dashboard's questions sit at the bottom of the scroll area, in flow. */}
-          {faq ? <QuestionsLast faq={<Box shrink={0} padY={gap > 0 ? 1 : 0}><Faq faq={faq} titleLevel={2} /></Box>}>{tiles}</QuestionsLast> : tiles}
+          {/* The questions follow the cards. */}
+          {faq ? <QuestionsLast faq={<Faq faq={faq} titleLevel={2} />}>{tiles}</QuestionsLast> : tiles}
         </Capped>
       </PageBody>
     </Box>
@@ -519,33 +528,32 @@ export const Widget: typeof Web.Widget = ({ size = 'm', viewAll, menu, actions, 
   // height; it fills a row it sits in only if that row asks (align stretch).
   const cell = dash ? { width: dash.cells(Math.min(dash.tracks, WIDGET_SPAN[size])), grow: 1, shrink: 1, minWidth: 0 } : { grow: 0 };
   const hasHead = title !== undefined || actions !== undefined || viewAll !== undefined || (menu !== undefined && menu.length > 0);
+  const hasEnd = actions !== undefined || viewAll !== undefined || (menu !== undefined && menu.length > 0);
   const link = viewAll && <Link href={viewAll.href}>{`${viewAll.label ?? t('widget.viewAll')} ›`}</Link>;
   return (
     // `fit`: as high as its content (no stretching to the row's tallest card); `level`: the body takes the card's height.
     // Only in a dashboard's line: in a column of cards (a form's groups in a drawer) `start` is the WIDTH, and a card
     // as wide as its content is not the web's (there `fit` only drops the least height): a group of setting rows in
     // it flipped between side by side and stacked for ever, and one wider than the drawer was cut at its edge.
-    <Box dir="column" boxRef={box} border borderColour={TONE_LINE[tone]} padX={flush ? 0 : 1} {...cell} alignSelf={fit && dash ? 'start' : undefined}>
-      {hasHead && (
-        <Box dir="row" gap={2} justify="between" padX={flush ? 1 : 0}>
-          <Box dir="column" shrink={1}>
-            <Box dir="row" gap={1}>
-              {tone !== 'default' && <Text colour={TONE_LINE[tone]} bold>{TONE_MARK[tone]}</Text>}
-              {say(title, { bold: true, truncate: true })}
-            </Box>
-            {description !== undefined && description !== null && <Inline>{description}</Inline>}
-          </Box>
-          <Box dir="row" gap={2} shrink={0}>
-            {actions}
-            {viewAll && !viewAll.end && link}
-            {menu && menu.length > 0 && <ActionMenu items={menu} size="sm" />}
-            {viewAll?.end && link}
-          </Box>
-        </Box>
-      )}
+    <CardFrame boxRef={box} tone={cardTone(tone)} padX={flush ? 0 : 1} box={{ ...cell, ...(fit && dash ? { alignSelf: 'start' } : {}) }}
+      title={hasHead && ((title !== undefined && title !== '') || tone !== 'default') ? (
+        <>
+          {tone !== 'default' && <Text colour={TONE_LINE[tone]} bold shrink={0}>{TONE_MARK[tone]}</Text>}
+          {say(title, { bold: true, truncate: true })}
+        </>
+      ) : undefined}
+      end={hasEnd ? (
+        <>
+          {actions}
+          {viewAll && !viewAll.end && link}
+          {menu && menu.length > 0 && <ActionMenu items={menu} size="sm" />}
+          {viewAll?.end && link}
+        </>
+      ) : undefined}>
+      {description !== undefined && description !== null && <Box padX={flush ? 1 : 0}><Measure><Inline>{description}</Inline></Measure></Box>}
       <DashCtx.Provider value={null}>{level ? <Box dir="column" grow={1}>{children}</Box> : children}</DashCtx.Provider>
       {notice && <Box padX={flush ? 1 : 0}><Inline>{notice}</Inline></Box>}
-    </Box>
+    </CardFrame>
   );
 };
 
@@ -578,10 +586,11 @@ export const WizardFooter: typeof Web.WizardFooter = ({ back, primary, secondary
   );
 };
 
-/** A done step: pressable when the page lets a person go back to it. */
+/** One step of a wizard: "✓1 Name" done, "▌2 Colour" current (the current mark of a vertical set), " 3 Members" to
+ *  come; the lead cell is always there, so the numbers line up in a column. A done step is pressable when the page lets
+ *  a person go back to it. */
 function StepItem({ n, label, name = label, state, onPress }: { n: number; label: string; name?: string; state: 'done' | 'current' | 'next'; onPress?: () => void }): ReactNode {
   const f = useFocusable({ disabled: !onPress, onKey: (k) => (k.name === 'return' || k.name === 'space' ? (onPress?.(), true) : false) });
-  const mark = state === 'done' ? '✓' : String(n);
   const ref = useFocusSem(f, onPress
     ? { role: 'button', name }
     : { role: 'listitem', name: label, ...(state === 'current' ? { current: 'step' } : {}) });
@@ -589,8 +598,8 @@ function StepItem({ n, label, name = label, state, onPress }: { n: number; label
   const hover = useHoverFill(!onPress, f.focused);
   return (
     <Box dir="row" boxRef={ref} shrink={0} {...hover} onPress={onPress ? () => { f.focus(); onPress(); } : undefined}>
-      <Text colour={state === 'current' ? 'ink' : state === 'done' ? 'ok' : 'faint'} bold={state === 'current'} {...focusInk(f.focused)}>
-        {state === 'current' ? '▸' : ' '}{mark} {label}{' '}
+      <Text colour={state === 'current' ? 'ink' : 'muted'} bold={state === 'current'} {...focusInk(f.focused)}>
+        {state === 'done' ? <Text colour="ok">✓</Text> : state === 'current' ? GLYPH.current : ' '}{n} {label}{'  '}
       </Text>
     </Box>
   );
@@ -611,6 +620,21 @@ export const WizardPage: typeof Web.WizardPage = ({ header, steps, current, onSt
   const besideSummary = summary !== undefined && width >= ASIDE_COLS + (besideSteps ? 22 : 0);
   // The body starts at its top on every step change (the web moves focus into the new step).
   const bodyKey = `${keep}#step-${current}`;
+  // A real step change moves the focus into the new step, to its first stop (the web's wizardFocusTarget): never on the
+  // first mount or a re-render. The control that sent the person on (Next, Enter in a field) is gone with its step.
+  const focusCtl = useFocusControl();
+  const stepBox = useRef<BoxRenderable | null>(null);
+  const shownStep = useRef(current);
+  useEffect(() => {
+    if (shownStep.current === current) return;
+    shownStep.current = current;
+    // The Next press that brought the step must not also press its first control (the arrival guard), nor the footer
+    // button kept in Next's place when the step has no control of its own (Next turned Create on a review step): the
+    // guard is put on whatever has the focus at once, and again on the step's first control once it is laid out.
+    focusCtl.arrived();
+    const id = setTimeout(() => { focusCtl.focusFirst(stepBox.current, 'asked'); focusCtl.arrived(); }, 0);
+    return () => clearTimeout(id);
+  }, [current, focusCtl]);
   const list = (
     <Box dir={besideSteps ? 'column' : 'row'} wrap={!besideSteps} shrink={0} width={besideSteps ? 22 : undefined} border={besideSteps ? ['right'] : ['bottom']} borderColour="line" sem={{ role: 'list', name: t('wizard.steps') }}>
       {steps.map((x, i) => (
@@ -618,21 +642,18 @@ export const WizardPage: typeof Web.WizardPage = ({ header, steps, current, onSt
       ))}
     </Box>
   );
-  const pct = Math.round(((current + 1) / Math.max(1, steps.length)) * 100);
   return (
     <Box dir="column" grow={1} padX={1} minHeight={0} onSize={onSize}>
       <PageHeader {...header} />
-      {/* The web's compact line: "Step 2 of 4 · Details" and a progress bar (text, so it reads in mono). */}
-      <Box dir="row" gap={2} shrink={0}>
-        <Text colour="muted" sem={{ role: 'status' }}>{t('wizard.step', { n: current + 1, total: steps.length })}{step ? ` · ${step.label}` : ''}</Text>
-        <Text colour="blueText">{'█'.repeat(Math.round(pct / 10))}<Text colour="line">{'░'.repeat(10 - Math.round(pct / 10))}</Text></Text>
-      </Box>
+      {/* The web's compact line ("Step 2 of 4 · Details" and a progress bar) says what the step list under it already
+          shows (done, current, to come): here it is the list's status for a reader, with no row of its own. */}
+      <Box height={0} shrink={0} sem={{ role: 'status', name: `${t('wizard.step', { n: current + 1, total: steps.length })}${step ? ` · ${step.label}` : ''}` }} />
       {notice}
       <Box dir={besideSteps ? 'row' : 'column'} grow={1} minHeight={0} gap={besideSteps ? 1 : 0}>
         {list}
         <PageBody key={bodyKey} keep={bodyKey}>
           {hasAside && !besideAside ? <Disclosure title={asideTitle ?? ''}>{aside}</Disclosure> : null}
-          {children}
+          <Box dir="column" shrink={0} boxRef={stepBox}>{children}</Box>
           {summary !== undefined && !besideSummary && <Box dir="column" border borderColour="line" padX={1} shrink={0}>{summary}</Box>}
           {faq && <Faq faq={faq} titleLevel={2} />}
           {footNote}

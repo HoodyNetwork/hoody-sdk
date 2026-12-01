@@ -14,9 +14,11 @@ export interface SourceStripProps {
   showAll: boolean;
   onToggleAll: () => void;
   onRetry: (kinds: FindSource[]) => void;
+  /** false: the toggle for what is left out is drawn elsewhere (Launch an app's picker, under its list). */
+  toggle?: boolean;
 }
 
-export function SourceStrip({ view, showAll, onToggleAll, onRetry }: SourceStripProps) {
+export function SourceStrip({ view, showAll, onToggleAll, onRetry, toggle = true }: SourceStripProps) {
   const t = useStrings(strings);
   const failed = view.statuses.filter((x) => x.state === 'failed').map((x) => x.source);
   return (
@@ -42,7 +44,7 @@ export function SourceStrip({ view, showAll, onToggleAll, onRetry }: SourceStrip
           {t('src.retry')}
         </Button>
       ) : null}
-      {view.hidden > 0 || showAll ? (
+      {toggle && (view.hidden > 0 || showAll) ? (
         <Button size="sm" variant="ghost" icon="eye" onPress={onToggleAll}>
           {showAll ? t('src.hidden.hide') : t('src.hidden.show', { count: view.hidden })}
         </Button>

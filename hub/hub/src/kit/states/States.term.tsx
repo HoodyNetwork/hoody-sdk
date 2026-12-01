@@ -1,25 +1,25 @@
 // Loading, empty, error and outcome states in the terminal. Same decisions as the web (States.tsx): the same unknown-outcome rules
 // through errorDetails.pure (pending facts take over the surface), the same default words, the same slots. What differs
-// is the drawing: an icon is its glyph (icons.glyphs.ts), a card is a bordered box, a skeleton is static bars (no
-// animation: an idle terminal app must stay idle), a dismiss that needs a warning asks in the kit's ConfirmDialog, as on the web.
+// is the drawing: an empty or failed state is the kit's one state block (prim StateBlock: the tone's mark and a bold
+// title, the body and the actions two cells in; left-aligned, never centred, never framed), a skeleton is static bars
+// in muted (no animation: an idle terminal app must stay idle), a dismiss that needs a warning asks in the kit's ConfirmDialog, as on the web.
 import { Children, Fragment, isValidElement, useEffect, useRef, useState, type ReactNode } from 'react';
 import type * as Web from './States';
 import { Button } from '../controls/Button';
 import { ConfirmDialog } from '../overlays/Dialog';
 import { useStopQuestion } from './stopQuestion';
 import { useRevealInDialog } from '../overlays/termReveal';
-import { TextButton } from '../controls/Link';
 import { Icon, type IconName } from '../icons';
-import { ICON_GLYPHS } from '../icons.glyphs';
 import { OUTCOME_ICON, type OutcomeKind } from '../outcome';
 import { useStrings } from '../strings';
 import kitStrings from '../strings.en.json';
 import { Box, Text, useBoxSize, type Colour } from '../../term/prim';
 import { cellWidth } from '@term/prim';
+import { StateBlock, stateMark } from '@term/kit';
 import { ErrorDetails } from './ErrorDetails';
 import { useTermSize } from '../layouts/termParts';
 import { KIND_OUTCOME, errorSentence, pendingFacts, shownKind, useErrorInfo } from './errorDetails.pure';
-import { useEmptyPlace, useInRail } from './emptyScope';
+import { useInRail } from './emptyScope';
 import stateStrings from './strings.en.json';
 
 export type { SkeletonProps, EmptyStateProps, ErrorStateProps, OutcomeBannerProps, SkeletonTableCell } from './States';
@@ -49,7 +49,7 @@ export const Skeleton: typeof Web.Skeleton = ({ rows = 6, variant = 'rows', colu
   // words, and a box no wider than the words draws no bars ("Plans & Billing  Loading…" on one line, not a full-width
   // bar on rows of its own).
   const [box, onSize] = useBoxSize();
-  const words = t('state.loading');
+  const words = `${stateMark('loading')} ${t('state.loading')}`;
   const room = (box?.width ?? 0) > cellWidth(words) ? (box?.width ?? 0) : 0;
   // Never taller than the screen can show; never a screenful of bars on a short terminal.
   const n = Math.max(1, Math.min(variant === 'widget' ? Math.min(rows, 3) : rows, Math.max(2, height - 10)));
@@ -65,10 +65,10 @@ export const Skeleton: typeof Web.Skeleton = ({ rows = 6, variant = 'rows', colu
   return (
     <Box dir="column" shrink={0} onSize={onSize} sem={{ role: 'status' }}>
       {/* The words a screen reader hears on the web, shown: a terminal has no live region, and a bare bar says nothing. */}
-      <Text colour="faint">{words}</Text>
-      {room > 0 && head && <Text colour="line" truncate>{bar(room, variant === 'widget' ? 32 : 40)}{variant === 'detail' ? `  ${bar(8, 100)}` : ''}</Text>}
+      <Text colour="muted">{words}</Text>
+      {room > 0 && head && <Text colour="muted" dim truncate>{bar(room, variant === 'widget' ? 32 : 40)}{variant === 'detail' ? `  ${bar(8, 100)}` : ''}</Text>}
       {room > 0 && Array.from({ length: n }, (_, i) => (
-        <Text key={i} colour="line" truncate>
+        <Text key={i} colour="muted" dim truncate>
           {variant === 'table'
             ? Array.from({ length: cols }, (_, c) => cell(c, widthAt(i * 3 + c * 7))).join('  ').trimEnd()
             : bar(room, widthAt(i))}
@@ -99,43 +99,31 @@ export const TableSkeletonBody: typeof Web.TableSkeletonBody = () => <></>;
  *  are shown, as Skeleton shows them above. */
 export const LoadingNote: typeof Web.LoadingNote = () => {
   const t = useStrings(kitStrings);
-  return <Box shrink={0} sem={{ role: 'status' }}><Text colour="faint">{t('state.loading')}</Text></Box>;
+  return <Box shrink={0} sem={{ role: 'status' }}><Text colour="muted">{`${stateMark('loading')} ${t('state.loading')}`}</Text></Box>;
 };
-
-/** An empty state's icon is decoration beside its title (the web hides it from readers): a symbol is drawn, but an
- *  icon with only a stand-in word is not ("lock You don't have access to this" read as a sentence). */
-const emptyMark = (icon: IconName): ReactNode => (ICON_GLYPHS[icon].kind === 'glyph' ? <Icon name={icon} tone="muted" /> : null);
 
 /** The web's `.emptyBody { max-width: 48ch }`, in cells. */
 const EMPTY_BODY_MAX = 48;
+/** From this many rows a page-size state has one blank row above it. */
+const AIR_ROWS = 30;
 
-export const EmptyState: typeof Web.EmptyState = ({ icon = 'sparkle', title, body, action, secondary, hint, size: asked, place }) => {
+/** An empty state's icon is decoration on the web. Here the state's mark is its tone's: "!" for a warning (the
+ *  unreachable state), "·" for every other empty state; an icon's glyph is not drawn (one mark per tone, look.ts). */
+const emptyTone = (icon: IconName): 'warn' | 'empty' => (icon === 'warn' ? 'warn' : 'empty');
+
+export const EmptyState: typeof Web.EmptyState = ({ icon = 'sparkle', title, body, action, secondary, hint, size: asked }) => {
   const rail = useInRail();
-  const near = useEmptyPlace();
+  const { height } = useTermSize();
   const size = asked ?? (rail ? 'sm' : 'md');
-  if (size === 'compact') {
-    return (
-      <Box dir="row" gap={1} shrink={0} wrap>
-        {emptyMark(icon)}
-        <Text colour="muted">{title}</Text>
-        {action && <><Text colour="faint">·</Text>{action}</>}
-      </Box>
-    );
-  }
-  const at = place ?? near;
-  const card = rail ? asked === 'md' : size === 'md' || at === 'frame';
+  const acts = action || secondary ? <>{action}{secondary}</> : null;
+  if (size === 'compact') return <StateBlock size="line" tone={emptyTone(icon)} title={title} actions={action} />;
+  // One layout wherever it stands (the web's `place` chooses between a centred card and a list's frame: neither is
+  // drawn here). A page-size state gets a blank row above it when the terminal has rows to spare.
+  const text = slot(body);
   return (
-    <Box dir="column" gap={size === 'md' ? 1 : 0} shrink={0} padX={card ? 1 : 0} border={card} borderColour="line"
-      alignSelf={card && at !== 'frame' ? 'center' : 'stretch'} maxWidth={card && at !== 'frame' ? 72 : undefined}>
-      <Box dir="row" gap={1}>
-        {emptyMark(icon)}
-        <Text bold colour="ink">{title}</Text>
-      </Box>
-      {/* The web caps .emptyBody at 48ch (States.module.css); a sm state in a wide pane reads as one long line without it. */}
-      {size === 'sm' && slot(body) ? <Box dir="column" maxWidth={EMPTY_BODY_MAX}>{slot(body)}</Box> : slot(body)}
-      {(action || secondary) && <Box dir="row" gap={2} wrap>{action}{secondary}</Box>}
-      {slot(hint, 'faint')}
-    </Box>
+    <StateBlock tone={emptyTone(icon)} title={title} air={size === 'md' && !rail && height >= AIR_ROWS}
+      body={text ? <Box dir="column" maxWidth={size === 'sm' ? EMPTY_BODY_MAX : undefined}>{text}</Box> : null}
+      actions={acts} after={slot(hint, 'faint')} />
   );
 };
 
@@ -149,50 +137,25 @@ export const ErrorState: typeof Web.ErrorState = ({ title, body, onRetry, retryi
   const mapped = info && (pending || body !== null) ? errorSentence(info, errorWords, ts) : undefined;
   const text = own.body !== undefined ? own.body : (mapped ?? (own.title === undefined ? t('state.errorBody') : null));
   const retry = pending ? undefined : onRetry;
-  const icon = pending ? OUTCOME_ICON.pending : 'warn';
-  const tone: Colour = pending ? 'warn' : 'danger';
+  const { height } = useTermSize();
+  const stateTone = pending ? 'warn' as const : 'error' as const;
   if (size === 'compact') {
     return (
-      // The web's one line (.compact: icon, text, "·", the actions, gap sp-2). The words wrap in their own column (a
-      // wrapping row put "Try again" after the sentence, a blank gap row, then "Details" alone); the actions stay
-      // together on the first line, one cell apart. Never wider than its container (maxWidth): as a piece of a wrapping
-      // row (Billing's header meta) it was as wide as its sentence, so the words and "Try again" ran past the edge.
-      <Box dir="row" gap={1} shrink={0} maxWidth="100%" sem={{ role: 'alert' }}>
-        <Text colour={tone} bold shrink={0}><Icon name={icon} /></Text>
-        <Box dir="column" grow={1} shrink={1}>
-          <Text colour={pending ? 'ink' : 'danger'}>
-            {own.title ?? ts('state.compactError')}
-            {mapped ? <Text colour="muted">{' ' + mapped}</Text> : null}
-          </Text>
-        </Box>
-        {(retry || extra || info) && (
-          <Box dir="row" gap={1} shrink={0}>
-            {retry && <><Text colour="faint">·</Text><TextButton onPress={retry} isDisabled={retrying}>{t('action.retry')}</TextButton></>}
-            {extra}
-            {info && <ErrorDetails error={info} mode="button" />}
-          </Box>
-        )}
-      </Box>
+      // The one-line form: the mark, the words (they wrap in their own column), "·", then the actions together. Never
+      // wider than its container: as a piece of a wrapping row (Billing's header meta) it was as wide as its sentence.
+      <StateBlock size="line" tone={stateTone} sem={{ role: 'alert' }} lineInk={pending ? 'ink' : 'danger'}
+        title={<Text colour={pending ? 'ink' : 'danger'}>{own.title ?? ts('state.compactError')}{mapped ? <Text colour="muted">{' ' + mapped}</Text> : null}</Text>}
+        actions={retry || extra || info ? <>{retry && <Button size="sm" variant="ghost" onPress={retry} isDisabled={retrying}>{t('action.retry')}</Button>}{extra}{info && <ErrorDetails error={info} mode="button" />}</> : null} />
     );
   }
   return (
-    // md is the web's centred block (.empty .error .md), as EmptyState's: centred in its area, at most 72 cells, no
-    // border (the error card has none); sm stays a plain column, as EmptyState sm.
-    <Box dir="column" gap={size === 'md' ? 1 : 0} shrink={0} sem={{ role: 'alert' }}
-      alignSelf={size === 'md' ? 'center' : 'stretch'} maxWidth={size === 'md' ? 72 : undefined}>
-      <Box dir="row" gap={1}>
-        <Text colour={tone} bold><Icon name={icon} /></Text>
-        <Text bold colour={pending ? 'ink' : 'danger'}>{own.title ?? t('state.errorTitle')}</Text>
-      </Box>
-      {text !== null && slot(text)}
-      {(retry || extra) && (
-        <Box dir="row" gap={2} wrap>
-          {retry && <Button onPress={retry} busy={retrying}>{t('action.retry')}</Button>}
-          {extra}
-        </Box>
-      )}
-      {info && <ErrorDetails error={info} />}
-    </Box>
+    // The state block (sm and md alike): the mark in the tone's colour, the title in bold ink, the body and the actions
+    // two cells in; left-aligned, at most the reading measure wide.
+    <StateBlock tone={stateTone} sem={{ role: 'alert' }} air={size === 'md' && height >= AIR_ROWS}
+      title={own.title ?? t('state.errorTitle')}
+      body={text !== null ? slot(text) : null}
+      actions={retry || extra ? <>{retry && <Button onPress={retry} busy={retrying}>{t('action.retry')}</Button>}{extra}</> : null}
+      after={info ? <ErrorDetails error={info} /> : null} />
   );
 };
 
@@ -234,8 +197,8 @@ export const OutcomeBanner: typeof Web.OutcomeBanner = ({ kind: given, title: gi
   const tone = OUTCOME_TONE[kind];
   return (
     // maxWidth: never wider than its parent. In a row (a setting row's value cell, flex-end and wrapping) a banner that does
-    // not shrink would overflow the cell's start edge; the web's banner shrinks to the cell and wraps its words (AI default
-    // model, 80x24, failed-default layout-cut). shrink 0 stays for a column parent (never squashed in height).
+    // not shrink would overflow the cell's start edge; the web's banner shrinks to the cell and wraps its words.
+    // shrink 0 stays for a column parent (never squashed in height).
     <Box dir="column" border={['left']} borderColour={tone} padX={1} shrink={0} maxWidth="100%" boxRef={self as never /* contract-any: engine node type */} sem={{ role: kind === 'failed' || kind === 'pending' ? 'alert' : 'status' }}>
       <Box dir="row" gap={1}>
         <Text colour={tone} bold><Icon name={OUTCOME_ICON[kind]} /></Text>

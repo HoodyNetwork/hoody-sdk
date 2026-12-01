@@ -1,33 +1,34 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Plans & Billing                                                                  + Add funds
+ Home                  │  Plans & Billing               ! Balance $42.50  Low · 2 servers on hold unpaid   + Add funds
  Computers             │  Upgrade a server, rent a whole machine, and see what you pay.
  Files                 │
- Bots                  │  ▸ Plans    Bare metal    Wallet & usage
- Board                 │  ─────────────────────────────────────────────────────────────────────────────────────────────
+ Bots                  │   Plans   Bare metal   Wallet & usage
+ Board                 │  ━━━━━━━──────────────────────────────────────────────────────────────────────────────────────
  Demo                  │  │ ✗ clash-1: On hold — will be deleted Nov 17, 2026 UTC                            [Pay now]
  Vault                 │  │ ✗ clash-2: On hold — will be deleted Nov 17, 2026 UTC                            [Pay now]
-                       │  │ ✓ Payment received. Your wallet is topped up.           [Continue your payment]  [Dismiss]
-On atlas ▾             │
- Programs              │  ▸ Buy a new server    Upgrade a server                                                      █
- Schedules             │                                                                                              █
- Scripts               │  ┌───────────────────────────────────────────┐  ┌───────────────────────────────────────────┐█
- Logs                  │  │ Free                          ✓ Your plan │  │ Small                                     │█
- Tunnels               │  │ $0 / month                                │  │ $12 / month                               │▀
- Notes                 │  │ Your free server: ash-3                   │  │ Paid monthly from your wallet             │
- AI                    │  │ Free server details                       │  │ [Choose Small]                            │
- VMs                   │  │ ✓ You keep it when you buy more.          │  │ Computers                               3 │
-                       │  │ Computers                               3 │  │ CPU cores                               2 │
-Account                │  │ Hardware                  Shared hardware │  │ Memory                               4 GB │
-▌Plans & Billing       │  │ Free AI                        Free 1×    │  │ Disk                                60 GB │
- Referrals             │  │                                █░░░░░░░░░ │  │ Hardware                  Shared hardware │
- Keys and tokens       │  │ Locations                                 │  │ Free AI                        Plus 4×    │
- API                   │  │ No choice of location                     │  │                                ██░░░░░░░░ │
- Notifications      26 │  │ Next: Small. When you need more than 3    │  │ Locations                                 │
- Account               │  │ computers.                                │  │ DE Frankfurt, Germany                     │
-                       │  │                                           │  │ FI Helsinki, Finland  SG Singapore        │
- + Rent servers        │  │                                           │  │ Next: Medium. When 4 GB of memory or 3    │
- Guide                 │  │                                           │  │ computers get tight.                      │
- Support               │  └───────────────────────────────────────────┘  └───────────────────────────────────────────┘
+                       │  │ ✓ Payment received. Your wallet is topped up. Balance   [Continue your payment]  [Dismiss]
+On atlas ▾             │  │   $42.50.
+ Programs              │
+ Schedules             │  (•) Buy a new server  ( ) Upgrade a server                                                  █
+ Scripts               │                                                                                              █
+ Logs                  │  ┌───────────────────────────────────────────┐  ┌───────────────────────────────────────────┐█
+ Tunnels               │  │ Free                          ✓ Your plan │  │ Small                                     │█
+ Notes                 │  │ $0 / month                                │  │ $12 / month                               │▀
+ AI                    │  │ Your free server: ash-3                   │  │ Paid monthly from your wallet             │
+ VMs                   │  │ Free server details                       │  │ [Choose Small]                            │
+                       │  │ ✓ You keep it when you buy more.          │  │ Computers                               3 │
+Account                │  │ Computers                               3 │  │ vCPU cores                              2 │
+▌Plans & Billing       │  │ Hardware                  Shared hardware │  │ Memory                               4 GB │
+ Referrals             │  │ Free AI                        Free 1×    │  │ Disk                                60 GB │
+ Keys and tokens       │  │                                █░░░░░░░░░ │  │ Hardware                  Shared hardware │
+ API                   │  │ Locations                                 │  │ Free AI                        Plus 4×    │
+ Notifications      26 │  │ No choice of location                     │  │                                ██░░░░░░░░ │
+ Account               │  │ Next: Small. When you need more than 3    │  │ Locations                                 │
+                       │  │ computers.                                │  │ DE Frankfurt, Germany                     │
+ + Rent servers        │  │                                           │  │ FI Helsinki, Finland  SG Singapore        │
+ Guide                 │  │                                           │  │ Next: Medium. When 4 GB of memory or 3    │
+ Support               │  │                                           │  │ computers get tight.                      │
+                       │  └───────────────────────────────────────────┘  └───────────────────────────────────────────┘
                        │
                        │  ┌───────────────────────────────────────────┐  ┌───────────────────────────────────────────┐
                        │  │ Medium                ✓ 2 of your servers │  │ Large                                     │
@@ -35,6 +36,5 @@ Account                │  │ Hardware                  Shared hardware │  �
                        │  │ Paid monthly from your wallet             │  │ Paid monthly from your wallet             │
                        │  │ [Choose Medium]                           │  │ [Choose Large]                            │
                        │  │ Computers                               8 │  │ Computers                              16 │
-                       │  │ CPU cores                               4 │  │ CPU cores                               8 │
-                       │  │ Memory                               8 GB │  │ Memory                              16 GB │
+                       │  │ vCPU cores                              4 │  │ vCPU cores                              8 │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

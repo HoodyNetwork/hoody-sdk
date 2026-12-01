@@ -118,7 +118,7 @@ describe("keys: the realm search in the drawers (more than 7 realms)", () => {
       },
       { timeout: 10000, interval: 300 },
     );
-    await userEvent.click(await screen.findByRole("button", { name: strings["act.edit"] }));
+    await userEvent.click(await screen.findByRole("button", { name: strings["act.editKey"] }));
     const d = await screen.findByRole("dialog", { name: /^Edit / });
     const search = within(d).getByRole("searchbox", { name: strings["nk.findRealm"] });
     await userEvent.type(search, "Extra C{Enter}");
@@ -129,7 +129,8 @@ describe("keys: the realm search in the drawers (more than 7 realms)", () => {
     await pasteInto(field, ID);
     const save = within(d).getByRole("button", { name: strings["ed.go"] });
     await userEvent.click(save);
-    expect(await within(d).findByText(HINT)).toBeInTheDocument();
+    // The field and the summary's Works in row both say it.
+    expect(await within(d).findAllByText(HINT)).toHaveLength(2);
     await settle();
     expect(editBodies).toHaveLength(0);
     await userEvent.clear(field);

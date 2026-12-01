@@ -99,6 +99,15 @@ export function PageBody(p: PageBodyProps): ReactNode {
   return <OutletCtx.Provider value={null}><OwnerScroll {...p} /></OutletCtx.Provider>;
 }
 
+/** True when part of rows [top, top + height) of the content is in view under a sticky band (`pad` rows at the top or
+ *  the bottom of the view). */
+function underSticky(t: { top: number; height: number }, scrollTop: number, rows: number, pad: { top: number; bottom: number }): boolean {
+  const end = t.top + t.height;
+  const inTop = pad.top > 0 && t.top < scrollTop + pad.top && end > scrollTop;
+  const inBottom = pad.bottom > 0 && end > scrollTop + rows - pad.bottom && t.top < scrollTop + rows;
+  return inTop || inBottom;
+}
+
 type Up = { visible?: boolean; parent?: Up | null };
 /** True when the node or an ancestor is not drawn (`visible: false`, which a Box `hidden` sets). */
 function hiddenUp(node: unknown): boolean {
@@ -119,7 +128,7 @@ function OwnerScroll({ keep, keys = true, onScroll, children, standDown = false,
   // laid out); the first laid-out pass brings it into view and takes its row from there.
   // `seek`: a 'start' reveal asks for the first row, whatever row it got. On a page still short when it is revealed (a
   // deep link followed before the page's last rows were laid out) the scroll is clamped at the page's end and the
-  // anchor sits lower (AI "Advanced" opened 2 rows short of its place in 5 of 8 draws). While it seeks, its row is not
+  // anchor sits lower. While it seeks, its row is not
   // kept: as the page grows below it, it moves up with the page's end. The seeking ends on the first row, or where it
   // stands when the reader acts (a focus they moved: a click, Tab; what they open then grows the page under their
   // hand and must not move it); from then on the row is kept as above. No timer: the same on a slow machine.
@@ -174,12 +183,12 @@ function OwnerScroll({ keep, keys = true, onScroll, children, standDown = false,
   useKeys((k) => (keys && !standDown ? onKey(k) : false));
   // Focus moved (Tab, a click, focus()): the Scroll brings it into view; a sticky header or footer inside this owner
   // would still cover it, so it is moved clear of them too (the web gets this from scroll-padding on the page).
-  useFocusedNode((node, how) => {
+  useFocusedNode((node, how, _reasks, rect, again) => {
     const r = ref.current;
     // The reader moved the focus: a seeking anchor stays on the row it has. A focus dropped to nothing is not the
     // reader's move (landAnchor's own focusFrom right after its reveal, a focused control removed).
     const a = anchor.current;
-    if (a?.seek && how !== 'auto' && node && r && !r.isDestroyed) {
+    if (a?.seek && how !== 'auto' && node && !again && r && !r.isDestroyed) {
       const n = a.row === null ? undefined : r.findDescendantById(a.id);
       if (n) { a.row = n.y - r.content.y - r.scrollTop; a.seek = false; }
     }
@@ -189,8 +198,14 @@ function OwnerScroll({ keep, keys = true, onScroll, children, standDown = false,
     if (!inside) return;
     const pad = stickyPadding(r, node);
     if (pad.top === 0 && pad.bottom === 0) return;
-    const tgt = revealTarget(node, r); // a field's frame, so its label clears the sticky header too
-    const at = clearOfSticky({ top: tgt.y - r.content.y, height: tgt.height }, r.scrollTop, r.viewport.height, pad);
+    // A focusable with a cursor inside it (a table taller than the view): its cursor rows, not its top, clear the sticky.
+    const tgt = rect ? { y: node.y + rect.y, height: Math.max(1, rect.height) } : revealTarget(node, r); // a field's frame, so its label clears the sticky header too
+    const span = { top: tgt.y - r.content.y, height: tgt.height };
+    // Told without a follow (`'off'`: handed on from a removed control while on screen, turned off under the focus,
+    // focused quietly): the Scroll moves nothing for it, but a sticky band over it still hides it. Moved only when a
+    // sticky band covers part of it; one wholly out of view stays where it is.
+    if (again === 'off' && !underSticky(span, r.scrollTop, r.viewport.height, pad)) return;
+    const at = clearOfSticky(span, r.scrollTop, r.viewport.height, pad);
     if (at !== r.scrollTop) r.scrollTo(at);
   });
   useEffect(() => {

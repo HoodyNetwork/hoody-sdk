@@ -8,7 +8,7 @@ The web's `Qr.tsx` has a sibling: `src/kit/qr/Qr.term.tsx`. Shared code that ren
 - One cell per module across. Two modules per row, with half-block characters.
 - The quiet zone is exactly 4 modules on every side (`QR_QUIET`). It is part of the drawing.
 - Size in cells, from `qrCells(size)`: columns = size + 8, rows = (size + 8) / 2 rounded up.
-- Black on white in the truecolor and ansi16 tiers, so a phone reads it on any terminal theme. In mono it uses the
+- Black on white in every colour tier (truecolor, 256 and 16 colours), so a phone reads it on any terminal theme. In mono it uses the
   terminal's own foreground and background.
 - A code is never shrunk, wrapped or cut. A cut code does not scan.
 

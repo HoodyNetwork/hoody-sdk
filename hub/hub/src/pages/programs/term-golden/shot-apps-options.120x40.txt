@@ -1,40 +1,40 @@
- ▐━┓ HOODY HUB                          ┃ ‹ Back to Launch an app                                                 Esc ×
- Home                  │  Programs      ┃ Options for JupyterLab
- Computers             │  Apps on atlas:┃ Change how it opens this time.
- Files                 │    Running prog┃ ─────────────────────────────────────────────────────────────────────────────
- Bots                  │  ──────────────┃ Arguments
- Board                 │                ┃ ┃
- Demo                  │  / Search opene┃
- Vault                 │                ┃
-                       │    Name        ┃
-On atlas ▾             │  › JupyterLab R┃ One per line, passed exactly as typed.
-▌Programs              │    htop Install┃
- Schedules             │    Firefox Inst┃ Environment variables
- Scripts               │    VS Code Regi┃ Name and value pairs. Values stay hidden and are never saved.
- Logs                  │    Shared folde┃ [Add a variable]
- Tunnels               │    btop Install┃
- Notes                 │    sqlite-web p┃ Where it opens
- AI                    │    Open WebUI R┃ ( ) On the display
- VMs                   │                ┃ ( ) In a terminal
-                       │                ┃ (•) As a web page
-Account                │                ┃ Where the app opens, as far as Hoody can tell. You can change it.
- Plans & Billing       │                ┃
- Referrals             │                ┃
- Keys and tokens       │                ┃
- API                   │                ┃
- Notifications      26 │                ┃
- Account               │                ┃
-                       │                ┃
- + Rent servers        │                ┃
- Guide                 │                ┃
- Support               │                ┃
-                       │                ┃
-                       │                ┃
-                       │                ┃
-                       │                ┃
-                       │                ┃
-                       │                ┃
-                       │                ┃
-                       │                ┃
-                       │                ┃ ─────────────────────────────────────────────────────────────────────────────
- Typing · Esc leaves the field · Ctrl+K ┃ [Cancel]  Open
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │ ‹ Back to Launch an app                                                              [× Close]
+ Computers             │ Options for JupyterLab
+ Files                 │ Change how it opens this time.
+ Bots                  │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Board                 │
+ Demo                  │ Arguments
+ Vault                 │ ┃
+                       │
+On atlas ▾             │
+▌Programs              │
+ Schedules             │ One per line, passed exactly as typed.
+ Scripts               │
+ Logs                  │ Environment variables
+ Tunnels               │ Name and value pairs. Values stay hidden and are never saved.
+ Notes                 │ [Add a variable]
+ AI                    │
+ VMs                   │ Where it opens
+                       │ ( ) On the display
+Account                │ ( ) In a terminal
+ Plans & Billing       │ (•) As a web page
+ Referrals             │ Where the app opens, as far as Hoody can tell. You can change it.
+ Keys and tokens       │
+ API                   │
+ Notifications      26 │
+ Account               │
+                       │
+ + Rent servers        │
+ Guide                 │
+ Support               │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │ ──────────────────────────────────────────────────────────────────────────────────────────────
+                       │                                                                                [Cancel]  Open
+ Typing · Esc leaves the field · Ctrl+K commands

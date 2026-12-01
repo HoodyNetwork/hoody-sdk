@@ -230,12 +230,12 @@ export function CodeSheet<T, H extends ShownHold = ShownHold>({ resizeKey, open,
       }}
       title={title}
       subtitle={shownResult ? undefined : lead}
-      size="sm"
+      size="sm" height="fit"
       dirty={shownResult ? !saved : !held && Boolean(password || code)}
       busy={running}
       footer={
         shownResult ? (
-          <Button variant="primary" isDisabled={!saved} onPress={close}>
+          <Button variant="primary" isDisabled={!saved} disabledReason={saved ? undefined : t('2fa.reason.saved')} onPress={close}>
             {t('2fa.done')}
           </Button>
         ) : held ? (

@@ -1,15 +1,15 @@
  ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
- Programs                              ▸ Use with your agent   + Launch an app
+ Programs                                                 [Use with your agent]
  On atlas
- ▸ Running programs    Apps    Ports & aliases
- ──────────────────────────────────────────────────────────────────────────────
-                  ┌──────────────────────────────────────────┐
-                  │ ! atlas isn't reachable right now        │
-                  │                                          │
-                  │ It may be off, restarting or offline.    │
-                  │                                          │
-                  │ [↻ Try again]  [Open Computers]  Details │
-                  └──────────────────────────────────────────┘
+  Running programs   Apps   Ports & aliases
+ ━━━━━━━━━━━━━━━━━━────────────────────────────────────────────────────────────
+ ! atlas isn't reachable right now
+   It may be off, restarting or offline.
+   [↻ Try again]  [Open Computers]  Details
+
+
+
+
 
 
 

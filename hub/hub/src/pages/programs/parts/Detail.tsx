@@ -9,6 +9,7 @@ import { useId } from 'react';
 import { type Action, type Row as ProgramRow, ask, duration, tone } from '../logic';
 import strings from '../strings.en.json';
 import { Ports, type AliasesFailedProps } from './Addresses';
+import { PROBLEM_LOGS_ACTION } from './listPlan';
 import { OpNote } from './OpNote';
 import { type Op, isHeld } from './ops';
 import { EditDrawer, EditNote, type EditApi } from './EditProgram';
@@ -175,8 +176,13 @@ export function Detail({ row, systemFaq, op, confirm, onAct, onConfirm, onCancel
             tone={unknown ? 'warn' : 'danger'}
             size="table"
             /* noDetails: the program's state from the overview, not a rejection; no error to show */
-            // Logs is the header menu's: the note points at it and adds no second button.
-            actions={unknown && onRefresh ? <TextButton onPress={onRefresh}>{t('problem.refresh')}</TextButton> : undefined}
+            // Logs is the header menu's: the note points at it and adds no second button, except where listPlan says
+            // the note carries its own (the terminal, whose header folds Logs into its menu).
+            actions={
+              unknown && onRefresh ? <TextButton onPress={onRefresh}>{t('problem.refresh')}</TextButton>
+              : PROBLEM_LOGS_ACTION && onLogs && !unknown ? <TextButton onPress={() => onLogs(row, null)}>{t('action.logs')}</TextButton>
+              : undefined
+            }
           >
             {onLogs && !unknown ? `${problem} ${t('problem.why')}` : problem}
           </Band>

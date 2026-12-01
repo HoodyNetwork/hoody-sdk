@@ -1,40 +1,40 @@
  ▐━┓ HOODY HUB                                      ◆ Personal ▾  Computers not loaded ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Bots                                                                    ▸ Use with your agent
+ Home                  │  Bots                                                                    [Use with your agent]
  Computers             │  Every Bot on your running computers, and the page of each one.
  Files                 │
 ▌Bots                  │
- Board                 │                ! This didn't load
- Demo                  │
- Vault                 │                No answer from the server. Check your connection, then try again.
+ Board                 │
+ Demo                  │  ✗ This didn't load
+ Vault                 │    No answer from the server. Check your connection, then try again.
                        │
-On this computer       │                [Try again]
- Programs              │
- Schedules             │                ▸ Details
+On this computer       │    [Try again]
+ Programs              │    ▸ Details
+ Schedules             │
  Scripts               │
- Logs                  │
- Tunnels               │
- Notes                 │
- AI                    │
- VMs                   │
-                       │
-Account                │
- Plans & Billing       │
- Referrals             │
- Keys and tokens       │
- API                   │
+ Logs                  │  Questions
+ Tunnels               │  ▸ What is a Bot, and where does it run?
+ Notes                 │  ▸ What is the default Bot of a realm?
+ AI                    │  ▸ What is a link, and what do keys do?
+ VMs                   │  ▸ What do Other websites (CORS) and the call limits mean?
+                       │  ▸ What does Allow everything do, and what does mixed mean?
+Account                │  ▸ Who becomes the owner of a chat app, and how do others join?
+ Plans & Billing       │  ▸ What does the warning that privacy is on mean?
+ Referrals             │  ▸ What does the Bot read in a group?
+ Keys and tokens       │  ▸ Which model answers me, and which do the Bot's helpers use?
+ API                   │  ▸ What is the file that Save as HTML makes?
  Notifications       2 │
  Account               │
                        │
  + Rent servers        │
- Guide                 │  Questions
- Support               │  ▸ What is a Bot, and where does it run?
-                       │  ▸ What is the default Bot of a realm?
-                       │  ▸ What is a link, and what do keys do?
-                       │  ▸ What do Other websites (CORS) and the call limits mean?
-                       │  ▸ What does Allow everything do, and what does mixed mean?
-                       │  ▸ Who becomes the owner of a chat app, and how do others join?
-                       │  ▸ What does the warning that privacy is on mean?
-                       │  ▸ What does the Bot read in a group?
-                       │  ▸ Which model answers me, and which do the Bot's helpers use?
-                       │  ▸ What is the file that Save as HTML makes?
+ Guide                 │
+ Support               │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

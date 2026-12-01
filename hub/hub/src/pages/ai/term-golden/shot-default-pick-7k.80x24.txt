@@ -1,24 +1,14 @@
-┃ Choose a model                                                          Esc ×
-┃ For your AI helper and tasks
-┃ ─────────────────────────────────────────────────────────────────────────────
-┃ Choose a model
-┃
-┃ ┃ /  Search models and providers
-┃
-┃ Show: Ready  Provider ▾  Can ▾  Window ▾  List price, input ▾
-┃
-┃ 1 of 7,078 models
-┃
-┃  (•) Hoody Free Current · Recommended
-┃
-┃ [Add to favourites]  [Your own endpoint]
-┃
-┃
-┃
-┃
-┃
-┃
-┃
-┃
-┃
-┃
+ Choose a model                                                       [× Close]
+ For your AI helper and tasks
+ ──────────────────────────────────────────────────────────────────────────────
+ Choose a model
+
+ ┃ /  Search models and providers
+
+ Show: Ready  Provider ▾  Can ▾  Window ▾  List price, input ▾
+
+ 1 of 7,078 models
+
+  (•) Hoody Free Current · Recommended
+
+ [Add to favourites]  [Your own endpoint]

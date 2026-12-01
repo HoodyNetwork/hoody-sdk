@@ -127,12 +127,12 @@ describe('editor: preview with the computer offset unknown', () => {
     await waitFor(() => expect(describeKit).toHaveBeenCalledWith('0 8 * * *'), { timeout: 2000 });
     const dialog = screen.getByRole('dialog');
     expect(await within(dialog).findByText(strings['pv.zoneMine'])).toBeInTheDocument();
-    expect(within(dialog).queryByText(strings['pv.zoneComputer'])).toBeNull();
+    expect(within(dialog).queryByText(strings['tip.zoneSystem'])).toBeNull();
   });
   it('with the offset known, computes the runs here on the computer clock', async () => {
     render(<Editor {...props(rowOf({ name: 'Nightly', revision: 'r1' }), { zone: { offset: 2 * 3600, mine: 'UTC' } })} />);
     const dialog = screen.getByRole('dialog');
-    expect(await within(dialog).findByText(strings['pv.zoneComputer'])).toBeInTheDocument();
+    expect(await within(dialog).findByText(strings['tip.zoneSystem'])).toBeInTheDocument();
     expect(describeKit).not.toHaveBeenCalled();
   });
 });

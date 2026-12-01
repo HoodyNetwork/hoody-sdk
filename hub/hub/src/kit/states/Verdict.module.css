@@ -16,6 +16,13 @@
   color: var(--hx-ink);
 }
 
+/* framed={false}: the plate is already drawn around it (a docked FormSection summary): no frame, fill or padding. */
+.tone_calm.unframed {
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
 .top {
   display: flex;
   flex-wrap: wrap;

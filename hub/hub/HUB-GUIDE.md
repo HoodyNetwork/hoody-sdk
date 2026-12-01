@@ -67,7 +67,7 @@ Run these before you call a page done or ask for a review. Each one takes the pa
 
 1. `bun run hub:check --page <id>` runs the anatomy ratchet, then tsc (app, kit, shell, core and your page), eslint, stylelint, Vitest (your page and the conformance tests) and Playwright (every `*.spec.ts` in your page folder).
    - Errors in another page never block you. An error tsc reports in app, kit, shell or core is fixed there, in its own change; never work around it in the page.
-   - Playwright uses 2 workers. Vitest, tsc and eslint on their own are light.
+   - Playwright uses 2 workers and Vitest at most 12 by default ([AGENTS.md](AGENTS.md), "Commands"). tsc and eslint on their own are light.
    - A new page fails the terminal step (no golden, no allowance) until its terminal frames are recorded: from the app folder (`cd hub`), `NODE_ENV=test bun scripts/term/check.ts --page <id> --update`, then read the frames it wrote. What each failure means: `src/term/docs/gates.md`.
 2. `bun run hub:shots --page <id>` renders every state (see Shots). It writes `<id>/index.html` and `index.json` in the shots folder (`HUB_SHOTS_DIR`) with each PNG's time and problems. It fails a blank frame, and it moves PNGs that the current shot list no longer produces into `<id>/.old/`.
 
@@ -169,6 +169,23 @@ A form with five or more fields is cut into `FormSection`s (`kit/forms/FormSecti
 
 The ratchet `app/conformance.formsection.test.ts` counts, per file and overlay, a column of five or more kit fields outside a `FormSection` or `SettingGroup` (`form.flat`) and a hand-made group (`form.handGroup`: a `<fieldset>`, or an element with a page class named like a label). Its rows are in `app/conformance/formSection.debt.ts` and only shrink.
 
+### Side panels (Drawer)
+
+Every side panel reads the same way, top to bottom:
+- **Header**: the title and one quiet `subtitle` line saying what the panel is for; it describes the dialog to a screen reader. A lasting state replaces it ("Waiting to confirm your last change.", "Read-only in this realm"); a passing one ("Saving…") stays on the busy button.
+- **Width that fits**: `sm` (480) for one column of fields or one list, `md` (640) for a form with sections or a preview, `lg` (880) only for a section rail or wide content. A short form (one to five fields, one action) also takes `height="fit"`: on a desktop the panel is as tall as its content, so the footer sits under the last field; a phone keeps the full screen.
+- **Groups, not frames**: the panel is the frame. Fields sit in `FormSection`s or bare `SettingGroup`s; never put a framed card (`Widget`, a framed table, a `Verdict` around a framed table) inside a drawer.
+- **What you get**: a long create form ends in `FormSection kind="summary" docked`: one plate flush on the footer that stays in view while the form scrolls (on a phone it is the form's last section).
+- **One primary in the footer**, a verb and its object, with Cancel beside it. When it is off, the footer says why: the Drawer's `reason`, or `FormFooter explain` (an untouched form says "No changes yet." and the off button carries the same words). The Drawer's own `reason` line never shrinks to a word a row: when the buttons would leave it less than 160 px, it takes its own row above them. A `FormFooter` line takes its own row only when the footer is under 440 px; above that it shares the row and wraps.
+
+### Inspectors (a `ListDetailPage` detail pane)
+
+- **Header**: the name, its badge and one `meta` line for a lasting state ("Waiting to confirm your last change."). No row of buttons under the name.
+- **End of the header**: the bordered "More actions" button (`menu`), then the pane control (Close, or Hide list) last, as a Drawer's ×. The "More actions" button keeps its border at 3:1 or more in light and dark; it is never a ghost.
+- **More actions** holds what is rare or cannot be undone (Delete…, Copy with a new secret), the irreversible ones last and in the danger tone. Reversible actions (Pause, Resume, Stop) stay in the footer.
+- **Footer** (`detailFooter`, a `DetailFooter`): sticky under the pane, one primary (a verb and its object) with the reversible actions beside it. Leave `detailFooter` out when it would draw no button, so no empty bar shows. On a narrow pane the buttons share one row. Buttons that replace one another (Check again, then Edit) each carry their own `key`, so focus never carries onto a button the person did not press; when a pressed button goes, focus moves to the pane's title. A reversible action beside them (Pause) keeps its place and its box in both states, shown off while it cannot act, so a second tap on the swapped button never lands on it.
+- **Body**: a quiet `StatStrip` for the few numbers a person scans first, then the facts in a `SubSection` (`Facts layout="spec"`). A danger `SettingGroup` in the body is only for a page with no `menu`.
+
 ## Kit first (app/conformance.std.test.ts and its siblings)
 
 Where a rule has an allow-list, it only shrinks.
@@ -212,8 +229,10 @@ The Hub also runs in a terminal: `hub/src/term/` (hub-term) renders the same cor
   URL.
 - **Keys.** The shell and its keys (frame, Ask dock, leaving): `src/term/docs/shell.md`. How focus and screen keys
   work: `src/term/docs/focus-keys.md`. Screens add their own keys.
-- **Colour tiers.** `truecolor`, `ansi16` and `mono` (`NO_COLOR` or `TERM=dumb`; `HUB_TERM_COLOUR` picks one,
-  `src/term/prim/tokens.ts`); a screen must still read in mono (no meaning carried by colour alone).
+- **Colour tiers.** `truecolor`, `ansi256` (a `TERM` ending in `-256color`), `ansi16` and `mono` (`NO_COLOR` or
+  `TERM=dumb`; `HUB_TERM_COLOUR` picks one, `src/term/prim/tokens.ts`). On 16 colours the Hub names palette slots and
+  paints no ground, so the current row is reverse video there and in mono; a screen must still read in mono (no meaning
+  carried by colour alone).
 - **Running it.** `bun run hub:term-build` (the bundle), `bun run hub:term-dev` (a page on fixtures, in your terminal),
   `bun run hub:term-test` (the term tests only) and `bun run hub:term-check` (every terminal gate: graph rules, sibling
   contract, typecheck, tests, page goldens). One page or one file, and every flag: `src/term/README.md` and

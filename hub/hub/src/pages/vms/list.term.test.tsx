@@ -48,7 +48,7 @@ async function press(role: Role, name: string | RegExp): Promise<string> {
 }
 /** The row of the table named for this VM. */
 const rowOf = (vm: string): SemNode => {
-  const r = all('row', new RegExp(`(^|[› ])${vm} ●`))[0];
+  const r = all('row', new RegExp(`(^|[› ])${vm} [●!✗]`))[0]; // a VM that stopped answering carries the warn mark, a failed one the failure mark
   expect(r).toBeDefined();
   return r!;
 };
@@ -62,7 +62,8 @@ function clean(): void {
 // ── 1. This computer ─────────────────────────────────────────────────────────────────
 for (const [cols, rows] of [[120, 40], [80, 24]] as const) {
   test(`${cols}x${rows}: "This computer" shows the KVM switch on, what it means, the Server and the room for VMs`, async () => {
-    const frame = await open({ cols, rows });
+    // "This computer" follows the VM list in a terminal: tall enough to hold both, so the frame is read, not scrolled.
+    const frame = await open({ cols, rows: 60 });
     clean();
     expect(frame).toContain(strings['host.title']);
     const sw = all('switch', SWITCH);
@@ -71,9 +72,11 @@ for (const [cols, rows] of [[120, 40], [80, 24]] as const) {
     expect(says(strings['host.note.kvmOn'])).toBe(true);
     expect(serverRow()).toBe(strings['host.server.bare']);
     expect(frame).toContain(strings['host.room']);
-    // The memory meter is whole on its line, never broken over two.
-    expect(frame.split('\n').some((l) => l.includes('█████░░░░░'))).toBe(true);
-    expect(all('meter', /Memory for VMs/).length).toBe(1);
+    // The memory reading is whole on its line, never broken over two; its meter is drawn whole or, where the facts
+    // stand in two columns and the column has no room for it, not at all.
+    const memory = frame.split('\n').find((l) => l.includes('7.8 GB of 16 GB in use')) ?? '';
+    expect(memory).toMatch(/Memory for VMs\s+(█████░░░░░ )?7\.8 GB of 16 GB in use/);
+    expect(all('meter', /Memory for VMs/).length).toBe(/Memory for VMs\s+█/.test(memory) ? 1 : 0);
   }, 120_000);
 }
 
@@ -197,19 +200,20 @@ test('the list shows each VM with its state and the one action its state calls f
   expect(all('table', say('list.label', ATLAS)).length).toBe(1);
   const want: Array<[vm: string, state: string, action: string | null]> = [
     ['batch', strings['state.runFailed'], strings['power.start']],
-    ['import-1', strings['state.createFailed'], strings['delete.remove']],
+    ['import-1', strings['state.createFailed'], strings['delete.remove.go']],
     ['ghost', strings['state.orphaned'], null],
     ['build', strings['state.creating'], null],
     ['cache', strings['state.starting'], null],
     ['old-api', strings['state.stopping'], null],
     ['web-1', strings['state.running'], strings['power.stop']],
-    ['stuck', strings['state.running'], strings['power.forceStop']],
+    ['stuck', strings['state.stalled'], strings['power.forceStop']],
     ['db-1', strings['state.paused'], strings['power.resume']],
     ['win11', strings['state.stopped'], strings['power.start']],
   ];
   for (const [vm, state, action] of want) {
     const row = rowOf(vm);
-    expect(row.name).toContain(`${vm} ● ${state}`);
+    // A VM that stopped answering carries the warn mark, a failed one the failure mark, every other the steady dot.
+    expect(row.name).toContain(`${vm} ${vm === 'stuck' ? '!' : vm === 'batch' || vm === 'import-1' ? '✗' : '●'} ${state}`);
     const buttons = flat(row.children).filter((n) => n.role === 'button' && n.name !== 'Row actions');
     expect(buttons.map((b) => b.name)).toEqual(action ? [action] : []);
   }

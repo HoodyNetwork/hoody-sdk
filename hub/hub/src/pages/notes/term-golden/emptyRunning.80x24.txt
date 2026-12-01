@@ -1,15 +1,15 @@
  ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
- Notes                                      ▸ Use with your agent  [+ New note]
- The notes on your computers. Everyone who opens Notes on a computer shares the
- same notes.
-     ┌────────────────────────────────────────────────────────────────────┐
-     │ No notes yet                                                       │
-     │                                                                    │
-     │ Notes are saved on each of your computers, and none of them has a  │
-     │ note yet.                                                          │
-     │                                                                    │
-     │  + New note   [Open Notes]                                         │
-     └────────────────────────────────────────────────────────────────────┘
+ Notes                                                    [Use with your agent]
+ The notes on your computers. Everyone who opens Notes on a computer
+ shares the same notes.
+ · No notes yet
+   Notes are saved on each of your computers, and none of them has a note
+   yet.
+    + New note   [Open Notes on atlas]
+
+
+
+
 
 
 

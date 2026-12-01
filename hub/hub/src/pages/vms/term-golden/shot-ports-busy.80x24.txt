@@ -1,24 +1,24 @@
-┃ Ports of win11                                                          Esc ×
-┃ This list replaces the VM's ports. It applies when the VM next starts.
-┃ ─────────────────────────────────────────────────────────────────────────────
-┃ │ i Ports on the computer start at 1024. The first connection after the VM
-┃ │   starts can fail: try again.
-┃
-┃ │ TCP ▾          │ [−] 8080                 [+]
-┃ │ [−] 80                   [+] [Remove port 1]
-┃
-┃ [+ Add a port]
-┃
-┃
-┃
-┃
-┃
-┃
-┃
-┃
-┃
-┃ ─────────────────────────────────────────────────────────────────────────────
-┃ ✗ Didn't go through
-┃ Another change of this VM is under way. Try again in a
-┃ moment.                                                 [Cancel]  Save ports
-┃ Details
+ Ports of win11                                                       [× Close]
+ This list replaces the VM's ports. It applies when the VM next
+ starts.
+ ──────────────────────────────────────────────────────────────────────────────
+ │ i Ports on the computer start at 1024. The first connection after the VM
+ │   starts can fail: try again.
+
+ │ TCP ▾          │ [−] 8080                 [+] │ [−] 80                   [+]
+ [Remove port 1]
+
+ [+ Add a port]
+
+
+
+
+
+
+
+
+ ──────────────────────────────────────────────────────────────────────────────
+ ✗ Didn't go through
+ Another change of this VM is under way. Try again in a
+ moment.                                                  [Cancel]  Save ports
+ Details

@@ -1,12 +1,12 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │  Schedules
  Computers             │
- Files                 │              ! Your computers couldn't load
- Bots                  │
- Board                 │              The Hub couldn't read your list of computers, so it can't show one's
- Demo                  │              schedules yet.
+ Files                 │
+ Bots                  │  ✗ Your computers couldn't load
+ Board                 │    The Hub couldn't read your list of computers, so it can't show schedules
+ Demo                  │    yet.
  Vault                 │
-                       │              [Try again]
+                       │    [Try again]
 On atlas ▾             │
  Programs              │
 ▌Schedules             │

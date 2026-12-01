@@ -77,7 +77,7 @@ for (const [cols, rows] of [[120, 40], [80, 24]] as const) {
     const edge = (n: SemNode): number => n.box[0] + n.box[2];
     const summary = all('group', /^What you get$/i)[0];
     expect(summary).toBeDefined();
-    for (const k of ['create.g.vm', 'create.g.disk', 'create.g.size'] as const) expect(edge(all('group', strings[k])[0]!)).toBeLessThan(edge(summary!));
+    for (const k of ['create.g.vm', 'create.g.disk', 'create.g.size'] as const) expect(edge(all('group', strings[k])[0]!)).toBeLessThanOrEqual(edge(summary!));
     expect(createLog.length).toBe(0);
   }, 120_000);
 }

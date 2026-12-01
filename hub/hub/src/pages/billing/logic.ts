@@ -678,6 +678,39 @@ export function subRows(subs: readonly RawSub[], plans: readonly RawPlan[] | nul
     .map((s) => subRow(s, idx, now));
 }
 
+/** Why the header calls the balance low: servers on hold that are unpaid, or the first auto-renewal of the coming
+ *  week that the wallet no longer covers (its charge and its date, the API's own). */
+export type LowBalance = { kind: 'held'; count: number } | { kind: 'renewal'; cents: number; date: string };
+
+/** How far ahead a renewal counts for the low rule. */
+export const LOW_AHEAD_MS = 7 * 24 * 60 * 60 * 1000;
+
+/**
+ * The low rule of the header balance (the API has no such flag). Low when a paid server is on hold unpaid, or when
+ * the wallet with Referral credit (`spendableCents`) does not cover the auto-renewals due within a week, taken in the
+ * order they fall due: the first one it cannot pay is named. Nothing read, nothing said: a subscription whose renewal
+ * charge or date is not read counts for nothing, and a wallet that pays for nothing is never low, even at zero.
+ */
+export function lowBalance(subs: readonly RawSub[] | null | undefined, spendableCents: number | null, now: number = Date.now()): LowBalance | null {
+  const list = subs ?? [];
+  const held = list.filter((s) => s?.state === 'held' && cardView(s).pay === 'pay').length;
+  if (held > 0) return { kind: 'held', count: held };
+  if (spendableCents === null) return null;
+  const due = list
+    .flatMap((s) => {
+      const charge = s && TOGGLE.has(s.state) && s.auto_renew === true ? subTermsOf(s)?.renewal?.chargeCents : undefined;
+      const at = typeof s?.paid_through === 'string' ? new Date(s.paid_through).getTime() : NaN;
+      return isCount(charge) && charge > 0 && !Number.isNaN(at) && at > now && at - now <= LOW_AHEAD_MS ? [{ cents: charge, at, date: s.paid_through as string }] : [];
+    })
+    .sort((a, b) => a.at - b.at);
+  let left = spendableCents;
+  for (const d of due) {
+    if (d.cents > left) return { kind: 'renewal', cents: d.cents, date: d.date };
+    left -= d.cents;
+  }
+  return null;
+}
+
 /** The servers on hold that have something to press: Pay now, or Start it again. A held server with a change running has nothing to press yet. */
 export function heldRows(subs: readonly RawSub[], plans: readonly RawPlan[] | null | undefined, now: number = Date.now()): SubRow[] {
   return subRows(subs.filter((s) => s?.state === 'held'), plans, now).filter((r) => r.pay);
@@ -1217,6 +1250,12 @@ export function presets(methods: readonly TopUpMethod[]): number[] {
   return PRESETS.filter((n) => methods.some((m) => amountFits(`${n}.00`, m)));
 }
 
+/** The text is one of the quick amounts ("20", "20.00"): a picked amount, which the form may move to one the method takes. */
+export function isPresetAmount(raw: unknown): boolean {
+  const a = normalizeAmount(raw);
+  return a !== null && PRESETS.some((n) => `${n}.00` === a);
+}
+
 /** "12.5" → "12.50"; null when it is not an amount. */
 export function normalizeAmount(raw: unknown): string | null {
   const s = (raw == null ? '' : String(raw)).trim();
@@ -1259,6 +1298,33 @@ export function topupErrorOf(e: unknown, pending = false): TopUpError {
   if (x.framed === true) return { code: 'FRAMED_ACTION_REFUSED' };
   if (x.notSent === true) return { code: typeof x.code === 'string' && x.code ? x.code : 'NOT_SENT' };
   return typeof x.code === 'string' ? { code: x.code } : {};
+}
+
+/**
+ * The range an out-of-range refusal states, in USD as a method's own bounds are: the API's refusal answers with it
+ * (`data.min_usd`, `data.max_usd`), and core's own refusal carries the bounds it checked (`min`, `max`). Null for any
+ * other refusal and for a range that does not read as one (not two positive numbers, or no whole cent between them).
+ */
+export function refusedRange(e: unknown): Pick<TopUpMethod, 'min' | 'max'> | null {
+  const x = (e && typeof e === 'object' ? e : {}) as Record<string, unknown>;
+  const inner = (v: unknown): Record<string, unknown> => (v && typeof v === 'object' ? (v as Record<string, unknown>) : {});
+  const said = inner(inner(x.data).data);
+  const [min, max] = x.code === 'PAYMENT_AMOUNT_OUT_OF_RANGE' ? [said.min_usd, said.max_usd] : x.code === 'OUT_OF_RANGE' ? [x.min, x.max] : [null, null];
+  if (typeof min !== 'number' || typeof max !== 'number' || !Number.isFinite(min) || !Number.isFinite(max) || min <= 0 || max < min) return null;
+  const range = commerceRules.topUpCents({ min, max });
+  return range.min <= range.max ? { min, max } : null;
+}
+
+/**
+ * A method's range after a refusal stated one: the two ranges' common part, so the form never offers more than the
+ * method list allows (its maximum can be lower than one payment's) nor less than the refusal's minimum. With no whole
+ * cent in common the method list is the one that is out of date, and the stated range stands until it is read again.
+ */
+export function narrowedRange(listed: Pick<TopUpMethod, 'min' | 'max'>, stated: Pick<TopUpMethod, 'min' | 'max'> | null | undefined): Pick<TopUpMethod, 'min' | 'max'> {
+  if (!stated) return { min: listed.min, max: listed.max };
+  const both = { min: Math.max(listed.min, stated.min), max: Math.min(listed.max, stated.max) };
+  const range = commerceRules.topUpCents(both);
+  return range.min <= range.max ? both : { min: stated.min, max: stated.max };
 }
 
 export function topupWords(err: TopUpError | null | undefined): AttemptWord & { rekey?: boolean; unknown?: boolean } {

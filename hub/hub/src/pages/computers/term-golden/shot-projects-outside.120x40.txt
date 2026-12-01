@@ -1,12 +1,12 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Computers                                              ▸ Use with your agent   + New project
+ Home                  │  Computers                                              [Use with your agent]   + New project
 ▌Computers             │  Projects group your computers. Each computer is in one project.
- Files                 │    Computers    Servers  ▸ Projects
- Bots                  │  ─────────────────────────────────────────────────────────────────────────────────────────────
+ Files                 │   Computers   Servers   Projects
+ Bots                  │  ──────────────────────━━━━━━━━━━─────────────────────────────────────────────────────────────
  Board                 │
  Demo                  │  │ i Some projects here are not in this realm. They show because computers in this realm
  Vault                 │  │   belong to them. Rename or delete them from a realm they are in.
-                       │  / Search projects                                       3 projects  ↻ Refresh  … More actions
+                       │  / Search projects                                     3 projects  [↻ Refresh]  More actions ▾
 On atlas ▾             │
  Programs              │    █ Acme storefront  Not in this realm                                                      ⋯
  Schedules             │    3 computers › · No access rules · Only you ·  █ Acme client
@@ -19,22 +19,22 @@ On atlas ▾             │
                        │
 Account                │
  Plans & Billing       │
- Referrals             │
- Keys and tokens       │
- API                   │
- Notifications      26 │
- Account               │
-                       │
- + Rent servers        │
- Guide                 │
- Support               │
-                       │  Questions
-                       │  ▸ What does a new computer come with?
-                       │  ▸ What are realms and projects?
-                       │  ▸ Who can open my computer's programs?
-                       │  ▸ How does the firewall work, and what does No internet block?
+ Referrals             │  Questions
+ Keys and tokens       │  ▸ What does a new computer come with?
+ API                   │  ▸ What are realms and projects?
+ Notifications      26 │  ▸ Who can open my computer's programs?
+ Account               │  ▸ How does the firewall work, and what does No internet block?
                        │  ▸ How do I use a computer as a proxy, and what is an exit?
-                       │  ▸ How do I use my own domain for a web address?
-                       │  ▸ How do I get a shell on my computer?
-                       │  ▸ What is the difference between a snapshot and a zip backup?
+ + Rent servers        │  ▸ How do I use my own domain for a web address?
+ Guide                 │  ▸ How do I get a shell on my computer?
+ Support               │  ▸ What is the difference between a snapshot and a zip backup?
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

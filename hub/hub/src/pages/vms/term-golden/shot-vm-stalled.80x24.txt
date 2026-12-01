@@ -4,20 +4,20 @@
  A VM inside atlas.
  │ ! This VM stopped answering. Power off is the only way to stop it now;
  │   anything it has not saved is lost.
- ▸Overview  Screen  Ports  Storage  Snapshots  Settings  Logs
- ──────────────────────────────────────────────────────────────────────────────
- ┌────────────────────────────────────────────────────────────────────────────┐
- │ Overview                                                                   │
- │ Memory                1 GB                                                 │
- │ CPUs                  1                                                    │
- │ Disk                  20 GB                                                │
- │ Starts with           UEFI                                                 │
- │ TPM                   No                                                   │
- │ Disk connection       VirtIO                                               │
- │ Screen                On                                                   │
- │ Open ports            0                                                    │
- │ Starts with computer  No                                                   │
- └────────────────────────────────────────────────────────────────────────────┘
+  Overview   Screen   Ports   Storage   Snapshots   Settings   Logs
+ ━━━━━━━━━━────────────────────────────────────────────────────────────────────
+ ── Overview ──────────────────────────────────────────────────────────────────
+ Memory                1 GB               Disk connection       VirtIO
+ CPUs                  1                  Screen                On
+ Disk                  20 GB              Open ports            0
+ Starts with           UEFI               Starts with computer  No
+ TPM                   No
+
+
+
+
+
+
 
 
 

@@ -211,5 +211,14 @@
   "faq.withdraw.q": "Can I withdraw my credit?",
   "faq.withdraw.a": "Only accounts at the Creator level can ask to take Referral credit out as money: a Creator asks Hoody support about withdrawing their credit.",
   "faq.creator.q": "How is Creator counted?",
-  "faq.creator.a": "A customer counts when they are someone you referred, they have earned you Referral credit that became active before the month began, and that credit has not been fully taken back by refunds or account reviews. Counted over all time. Your level for each month is set from this count when that month's first qualifying purchase is processed; until then it's a preview and can still change. At the Creator number or more, you are a Creator for that month."
+  "faq.creator.a": "A customer counts when they are someone you referred, they have earned you Referral credit that became active before the month began, and that credit has not been fully taken back by refunds or account reviews. Counted over all time. Your level for each month is set from this count when that month's first qualifying purchase is processed; until then it's a preview and can still change. At the Creator number or more, you are a Creator for that month.",
+  "support.open": "Open Support",
+  "token.signOut": "Sign out",
+  "link.notEarning": "Your codes don't refer anyone while this account isn't earning.",
+  "first.paused.mark": "Paused",
+  "first.paused.next": "Check back later.",
+  "create.placeholder": "for example, my-shop",
+  "create.empty": "Type a code first.",
+  "create.held": "Check the code you sent first: it may already be made.",
+  "create.refused": "Change the code to try again."
 }

@@ -1,7 +1,7 @@
 // Tab order by region in the real shell (prim: test/focus-region.term.test.tsx). The web's DOM
 // order is sidebar, top bar, page (shell/AppShell.tsx), so Tab walks the sidebar, then the top bar, then the page,
-// and F6 jumps to the next region. Before: Tab followed drawn position over the whole screen, so it interleaved the
-// sidebar with the page row by row (Notes: New note was Tab stop 47 of 56; AI: 14 Tabs never reached the chat list).
+// and F6 jumps to the next region. Tab never follows drawn position over the whole screen (the sidebar and the page
+// row by row).
 import { afterAll, beforeAll, expect, setDefaultTimeout, test } from 'bun:test';
 import type { PageManifest } from '@kit/page';
 import { queryClient } from '@core';
@@ -56,12 +56,13 @@ function where(): { region: string; name: string } {
 const tab = async (shift = false) => { t!.mockInput.pressTab(shift ? { shift: true } : undefined); await t!.settle(); return where(); };
 const f6 = async (shift = false) => { t!.mockInput.pressKey('F6', shift ? { shift: true } : undefined); await t!.settle(); return where(); };
 
-const SIDEBAR = /^›|^On .+ ▾$/;
+/** The top bar's first stop (the realm switcher): every stop before it, from the sidebar's first row, is a sidebar row. */
+const TOP_BAR = /^◆ /;
 /** Puts the focus on the sidebar's first row, whatever the page focused on arrival (F6 goes round the regions). */
 async function toSidebar(): Promise<void> {
   let w = await f6();
-  for (let i = 0; i < 3 && w.name !== '›Home'; i++) w = await f6();
-  expect(w.name).toBe('›Home');
+  for (let i = 0; i < 3 && w.name !== 'Home'; i++) w = await f6();
+  expect(w.name).toBe('Home');
 }
 /** Tabs until `stop` says so (at most `max` Tabs); the stops passed, the last one included. */
 async function tabUntil(stop: (w: { region: string; name: string }) => boolean, max: number): Promise<{ region: string; name: string }[]> {
@@ -78,7 +79,7 @@ test('Notes: Tab walks the whole sidebar, then the top bar, then the page; New n
   const account = names.indexOf('Account menu');
   expect(names[names.length - 1]).toBe('New note');
   // Every stop before the top bar is a sidebar row: none of the page's controls is interleaved.
-  const realm = names.findIndex((n) => !SIDEBAR.test(n));
+  const realm = names.findIndex((n) => TOP_BAR.test(n));
   expect(realm).toBeGreaterThan(10);
   expect(names.slice(realm, account + 1)).toHaveLength(3);
   // The page starts right after the top bar's last control; New note is within 3 Tabs of the boundary (was stop 47 of 56).
@@ -86,7 +87,7 @@ test('Notes: Tab walks the whole sidebar, then the top bar, then the page; New n
   // Shift+Tab: the same stops backwards, back to the sidebar's first row.
   const back: string[] = [];
   for (let i = 0; i < names.length; i++) back.push((await tab(true)).name);
-  expect(back).toEqual([...names.slice(0, -1).reverse(), '›Home']);
+  expect(back).toEqual([...names.slice(0, -1).reverse(), 'Home']);
 });
 
 test('Notes: F6 jumps sidebar → top bar → page (the skip link); Shift+F6 goes back', async () => {
@@ -94,11 +95,12 @@ test('Notes: F6 jumps sidebar → top bar → page (the skip link); Shift+F6 goe
   await toSidebar();
   expect((await f6()).name).toMatch(/^◆ /);
   const first = await f6();
-  expect(SIDEBAR.test(first.name)).toBe(false);
+  expect(TOP_BAR.test(first.name)).toBe(false);
+  expect(first.name).not.toBe('Home');
   const seq = [first, ...(first.name === 'New note' ? [] : await tabUntil((w) => w.name === 'New note', 3))];
   expect(seq[seq.length - 1]!.name).toBe('New note');
   expect((await f6(true)).name).toMatch(/^◆ /);
-  expect((await f6(true)).name).toBe('›Home');
+  expect((await f6(true)).name).toBe('Home');
 });
 
 test('AI: the chat list is reached from the page boundary (14 Tabs never got there)', async () => {
@@ -121,13 +123,13 @@ test('a short terminal: Tab reaches every sidebar row, the ones below the fold i
     // The case: the sidebar's last rows are below the fold before Tab reaches them (24 rows, the least the shell draws
     // its frame in, leave the sidebar 22 rows; it has more).
     if (folded) expect(t!.captureCharFrame()).not.toContain('Rent servers');
-    const names = ['›Home'];
+    const names = ['Home'];
     for (let i = 0; i < 60; i++) {
       const w = await tab();
-      if (!SIDEBAR.test(w.name)) break;
+      if (TOP_BAR.test(w.name)) break;
       names.push(w.name);
       // The focused row is on the screen (the sidebar scrolls to it), never focused out of sight.
-      const label = w.name.replace(/^›/, '').replace(/ ▾$/, '').replace(/\s+\d+$/, '');
+      const label = w.name.replace(/^▌/, '').replace(/ ▾$/, '').replace(/\s+\d+$/, '');
       expect(t!.captureCharFrame()).toContain(label);
     }
     return names;

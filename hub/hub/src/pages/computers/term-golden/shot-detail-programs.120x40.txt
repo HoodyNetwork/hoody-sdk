@@ -1,33 +1,33 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Computers                                           ▸ Use with your agent  [+ Get a computer]
+ Home                  │  Computers                                           [Use with your agent]  [+ Get a computer]
 ▌Computers             │
- Files                 │  ▸ Computers    Servers    Projects
- Bots                  │  ─────────────────────────────────────────────────────────────────────────────────────────────
+ Files                 │   Computers   Servers   Projects
+ Bots                  │  ━━━━━━━━━━━──────────────────────────────────────────────────────────────────────────────────
  Board                 │
  Demo                  │  ‹ Computers  Esc
  Vault                 │  atlas  ● Running                                                        [Open terminal ⇗] [⋯]
                        │  SG n12 · Home base · █  Personal ·  Current computer
 On atlas ▾             │
- Programs              │   Overview  Connect  Permissions  Ports & addresses  Desktop  Network  Run ▸Programs  Backups
- Schedules             │   Storage
- Scripts               │  ─────────────────────────────────────────────────────────────────────────────────────────────
- Logs                  │  Programs running on atlas.
- Tunnels               │
- Notes                 │  [+ New program…] [+ Launch an app]
- AI                    │
- VMs                   │  / Search programs                                                       6 programs  ↻ Refresh
-                       │
-Account                │      Name ↑              State     Logs       Up for   Ports           At boot
- Plans & Billing       │  ▾ Needs a look · 1
- Referrals             │  ›   worker              ● Failed  Logs ›     —        —               On            [Start] ⋯
- Keys and tokens       │
- API                   │  ▾ Running · 1
- Notifications      26 │      web                 ● Running Logs ›     3d 2h    3000            On                    ⋯
- Account               │
-                       │  ▾ Stopped · 1
- + Rent servers        │      cron-sync           ● Stopped Logs ›     —        —               Off                   ⋯
- Guide                 │
- Support               │  ▸ System programs · 3
+ Programs              │  ‹ 3   Ports & addresses   Desktop   Network   Run   Programs   Backups   Storage
+ Schedules             │  ───────────────────────────────────────────────────━━━━━━━━━━────────────────────────────────
+ Scripts               │  Programs running on atlas.
+ Logs                  │
+ Tunnels               │  [+ New program…]  + Launch an app
+ Notes                 │
+ AI                    │  / Search programs                                                     6 programs  [↻ Refresh]
+ VMs                   │
+                       │      Name ↑              State     Logs       Up for   Ports           At boot
+Account                │  ▾ Needs a look · 1
+ Plans & Billing       │      worker              ✗ Failed  Logs ›     —        —               On            [Start] ⋯
+ Referrals             │
+ Keys and tokens       │  ▾ Running · 1
+ API                   │      web                 ● Running Logs ›     3d 2h    3000            On                    ⋯
+ Notifications      26 │
+ Account               │  ▾ Stopped · 1
+                       │      cron-sync           ● Stopped Logs ›     —        —               Off                   ⋯
+ + Rent servers        │
+ Guide                 │  ▸ System programs · 3
+ Support               │
                        │
                        │
                        │

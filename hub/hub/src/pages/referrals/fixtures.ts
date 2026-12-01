@@ -1,7 +1,7 @@
 // Fake-API states of the Referrals page for hub:dev, hub:shots, tests and specs: one fixture
 // per page state. Every link is the API's own (`https://api.hoody.com/auth/signup?ref=…`); the page shows it as given.
 // The check answers by the code asked: "maya-builds" is free, "taken-one" is taken, anything else follows the API's
-// own shape rule only in this fake (the page has none). The write states (Set C) keep one account per render: the
+// own shape rule only in this fake (the page has none). The write states keep one account per render: the
 // world starts again at the first program read of a render (a rule's attempt count starts at 1 per render), and a
 // write changes it, so the read-back after it shows what the server would. "lost" loses the answer of a write that did
 // not apply (it stays held: nothing proves it); "lostApplied" applies it and loses the answer.
@@ -175,6 +175,8 @@ export default defineFixtures({
     createTaken: world(MEMBER, { create: [409, 'REFERRAL_CODE_TAKEN'] }),
     /** Create refused: the account can't make codes now; the form hides and the program is read again. */
     createIssuanceBlocked: world(MEMBER, { create: [403, 'REFERRAL_CODE_ISSUANCE_BLOCKED'] }),
+    /** Create refused for going too fast: nothing about the code, so Create stays on for it. */
+    createTooFast: world(MEMBER, { create: [429, 'RATE_LIMITED'] }),
     /** The check is refused for going too fast; Create stays allowed. */
     check429: [me(MEMBER), check({ refuse: [429, null] })],
     /** The check fails for another reason (a 5xx): it says so, with Details; never silence. */

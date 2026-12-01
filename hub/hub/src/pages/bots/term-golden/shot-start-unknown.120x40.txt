@@ -1,5 +1,5 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Bots                                                                    ▸ Use with your agent
+ Home                  │  Bots                                                                    [Use with your agent]
  Computers             │  None of your computers is running. A Bot runs on a running computer.
  Files                 │
 ▌Bots                  │   │ ◷ Starting atlas may have gone through
@@ -7,34 +7,34 @@
  Demo                  │   │   first.
  Vault                 │   │   [Check again]  [Stop tracking]
                        │
-On atlas ▾             │             ┌──────────────────────────────────────────────────────────────────────┐
- Programs              │             │ ▷ None of your computers is running                                  │
- Schedules             │             │                                                                      │
- Scripts               │             │ A Bot runs on a running computer. Start one to see its Bots and make │
- Logs                  │             │ new ones.                                                            │
- Tunnels               │             │                                                                      │
- Notes                 │             │   Computer                               Start                       │
- AI                    │             │ › SG atlas                               [Start]                     │
- VMs                   │             │   DE boreal                              [Start]                     │
-                       │             │   US cinder                              [Start]                     │
-Account                │             └──────────────────────────────────────────────────────────────────────┘
- Plans & Billing       │
- Referrals             │
- Keys and tokens       │
- API                   │
- Notifications      26 │
- Account               │
+On atlas ▾             │
+ Programs              │  · None of your computers is running
+ Schedules             │    A Bot runs on a running computer. Start one to see its Bots and make new
+ Scripts               │    ones.
+ Logs                  │
+ Tunnels               │      Computer                                Start
+ Notes                 │      SG atlas                                [Start]
+ AI                    │      DE boreal                               [Start]
+ VMs                   │      US cinder                               [Start]
                        │
- + Rent servers        │
- Guide                 │  Questions
- Support               │  ▸ What is a Bot, and where does it run?
-                       │  ▸ What is the default Bot of a realm?
-                       │  ▸ What is a link, and what do keys do?
-                       │  ▸ What do Other websites (CORS) and the call limits mean?
-                       │  ▸ What does Allow everything do, and what does mixed mean?
+Account                │
+ Plans & Billing       │  Questions
+ Referrals             │  ▸ What is a Bot, and where does it run?
+ Keys and tokens       │  ▸ What is the default Bot of a realm?
+ API                   │  ▸ What is a link, and what do keys do?
+ Notifications      26 │  ▸ What do Other websites (CORS) and the call limits mean?
+ Account               │  ▸ What does Allow everything do, and what does mixed mean?
                        │  ▸ Who becomes the owner of a chat app, and how do others join?
-                       │  ▸ What does the warning that privacy is on mean?
-                       │  ▸ What does the Bot read in a group?
-                       │  ▸ Which model answers me, and which do the Bot's helpers use?
+ + Rent servers        │  ▸ What does the warning that privacy is on mean?
+ Guide                 │  ▸ What does the Bot read in a group?
+ Support               │  ▸ Which model answers me, and which do the Bot's helpers use?
                        │  ▸ What is the file that Save as HTML makes?
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

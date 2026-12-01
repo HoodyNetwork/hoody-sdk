@@ -60,6 +60,7 @@
   "files.read": "Leggi",
   "files.readName": "Leggi {{file}}",
   "files.readTitle": "{{name}}: SKILL.md",
+  "files.readSub": "Le istruzioni della skill, così come le legge l'agente. Sola lettura.",
   "files.readLabel": "SKILL.md",
   "files.readBad": "L'agente ha risposto senza includere il testo di questo file.",
   "files.readAgain": "Rileggi",

@@ -3,20 +3,6 @@
   color: var(--hx-muted);
 }
 
-/* Footer: the Guide link at the start, then the quiet Hide at the end. */
-.footStart {
-  display: flex;
-  flex: 1 1 auto;
-  align-items: center;
-  min-width: 0;
-}
-
-.footEnd {
-  display: flex;
-  flex: none;
-  align-items: center;
-}
-
 /* The tab strip sticks flush to the top of the drawer's scroller (over the body's own padding), on the drawer's ground,
    so a scrolled prompt never shows above it. */
 .tabs {
@@ -77,12 +63,12 @@
   overflow-wrap: anywhere;
 }
 
-/* The example prompts: one card each, title and Copy on top, the whole prompt under it in body type (it is English for
-   an agent, never the code look) and never cut. */
+/* The example prompts: bare rows split by a hairline, title and its actions on top, the whole prompt under it (it is
+   English for an agent, never the code look) and never cut. */
 .prompts {
   display: flex;
   flex-direction: column;
-  gap: var(--sp-3);
+  gap: 0;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -92,8 +78,12 @@
   display: flex;
   flex-direction: column;
   gap: var(--sp-1);
-  padding: var(--sp-2) var(--sp-1) var(--sp-3) var(--sp-3);
-  border: var(--bw) solid var(--hx-line-2);
+  padding-block: var(--sp-2) var(--sp-3);
+  border-block-end: var(--bw) solid var(--hx-line-2);
+}
+
+.prompt:first-child {
+  border-block-start: var(--bw) solid var(--hx-line-2);
 }
 
 .promptHead {
@@ -142,7 +132,8 @@
   border-block-end: var(--bw) solid var(--hx-line-2);
 }
 
-/* The main prompt: the tab's hero, an accent edge, its title, Ask Hoody Agent and Copy, the two ways, then the whole prompt. */
+/* The main prompt: the tab's hero, an accent edge, its title, the two ways, then the whole prompt (its Ask Hoody Agent and
+   Copy are the footer's). */
 .hero {
   display: flex;
   flex-direction: column;
@@ -176,13 +167,6 @@
   margin: 0;
   color: var(--hx-muted);
   font: var(--t-small);
-}
-
-.heroActions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--sp-2);
-  align-items: center;
 }
 
 .startersHead {

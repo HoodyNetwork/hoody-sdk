@@ -2,36 +2,36 @@
  Home                  │   Chats   Agents   Automations  ▌Knowledge   Settings
  Computers             │   Skills  ▌Instructions   Memory
  Files                 │  Instructions  ● On                                                               [Read again]
- Bots                  │  The text this realm's agents get with their instructions on this computer, and its on/off.
- Board                 │
+ Bots                  │  The text this realm's agents get with their instructions on this
+ Board                 │  computer, and its on/off.
  Demo                  │
- Vault                 │  ┌────────────────────────────────────────────────────────────────────────────────────────┐
-                       │  │                                                                                        │
-On atlas ▾             │  │ Give agents these instructions  [■ on ]                                                │
- Programs              │  │ On. This text is added                                                                 │
- Schedules             │  │ whenever an agent's                                                                    │
- Scripts               │  │ instructions are built, unless                                                         │
- Logs                  │  │ the chat's or agent's prompt                                                           │
- Tunnels               │  │ settings leave it out.                                                                 │
- Notes                 │  │                                                                                        │
-▌AI                    │  └────────────────────────────────────────────────────────────────────────────────────────┘
+ Vault                 │
+                       │  ──────────────────────────────────────────────────────────────────────────────────────────
+On atlas ▾             │
+ Programs              │  Give agents these instructions  [■ on ]
+ Schedules             │  On. This text is added
+ Scripts               │  whenever an agent's
+ Logs                  │  instructions are built, unless
+ Tunnels               │  the chat's or agent's prompt
+ Notes                 │  settings leave it out.
+▌AI                    │
  VMs                   │
-                       │  Instructions text
-Account                │  │ Answer in English.
- Plans & Billing       │    Keep pull requests small and explain why a change is needed.
- Referrals             │    Run the tests before you say a change is done.
- Keys and tokens       │
+                       │
+Account                │  Instructions text
+ Plans & Billing       │  │ Answer in English.
+ Referrals             │    Keep pull requests small and explain why a change is needed.
+ Keys and tokens       │    Run the tests before you say a change is done.
  API                   │
  Notifications      26 │
  Account               │
                        │
  + Rent servers        │
  Guide                 │
- Support               │  A chat picks up a change at its next turn; a helper or workflow step already running keeps
+ Support               │
+                       │  A chat picks up a change at its next turn; a helper or workflow step already running keeps
                        │  the version it started with.
                        │
                        │  [Discard]  Save
-                       │
                        │
                        │
                        │

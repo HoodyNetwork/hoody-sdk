@@ -87,7 +87,7 @@ test('with room: the field and its suffix sit beside the label', async () => {
 function Typed() {
   const [v, setV] = useState('amber');
   return (
-    <FocusRoot><Box dir="column" width={70}>
+    <FocusRoot><Box dir="column" width={66}>
       <SettingGroup variant="field" label="Bot">
         <SettingRow label="Name" help={HELP}>
           <TextField aria-label="Name" value={v} onChange={setV} {...(v.length > 5 ? { errorMessage: TOO_LONG } : {})} />
@@ -98,7 +98,7 @@ function Typed() {
 }
 
 test('typing across the stack: the error line stacks the row, the field keeps the focus and the next key lands', async () => {
-  term = await drawTest(<Typed />, { width: 72, height: 16 });
+  term = await drawTest(<Typed />, { width: 68, height: 16 });
   // Focused by Tab, not autoFocus: a field mounted anew would take an autoFocus again and hide the remount.
   await term.settle();
   await tabToName();
@@ -188,6 +188,6 @@ test('fills its line: a stacked field reaches the row\'s end, its suffix there',
   const r = await rowOf(70, true);
   const line = r.lines.find((l) => l.includes('Suggest another'))!;
   expect(r.value).toBeGreaterThan(r.label);
-  // The suffix ends the field, then the group's inset and border: no more than the inset's blank between them.
-  expect(line, r.lines.join('\n')).toMatch(/\[Suggest another name\] {1,2}│$/);
+  // The suffix ends the field at the group's end (a titled rule at this width: no border after it).
+  expect(line.trimEnd(), r.lines.join('\n')).toMatch(/\[Suggest another name\]$/);
 }, 60_000);

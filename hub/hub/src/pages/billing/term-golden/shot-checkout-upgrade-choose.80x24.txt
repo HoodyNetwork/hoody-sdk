@@ -1,24 +1,24 @@
-┃ Upgrade n12                                                             Esc ×
-┃ Choose plan
-┃ ─────────────────────────────────────────────────────────────────────────────
-┃ n12 is on Small. Pick a bigger plan for it:
-┃
-┃ New plan
-┃ (•) Medium · $29.00 / month
-┃     ×10 the free AI allowance
-┃ ( ) Large · $59.00 / month
-┃     ×20 the free AI allowance
-┃
-┃ Upgrades can't be undone: n12 can't move back to a smaller plan later.
-┃ What an upgrade does
-┃
-┃
-┃
-┃
-┃
-┃
-┃
-┃
-┃
-┃ ─────────────────────────────────────────────────────────────────────────────
-┃ [Cancel]   Next
+ Upgrade n12                                                          [× Close]
+ Choose plan
+ ──────────────────────────────────────────────────────────────────────────────
+ n12 is on Small. Pick a bigger plan for it:
+
+ New plan
+ (•) Medium · $29.00 / month
+     ×10 the free AI allowance
+ ( ) Large · $59.00 / month
+     ×20 the free AI allowance
+
+ Upgrades can't be undone: n12 can't move back to a smaller plan later.
+ What an upgrade does
+
+
+
+
+
+
+
+
+
+ ──────────────────────────────────────────────────────────────────────────────
+                                                               [Cancel]   Next

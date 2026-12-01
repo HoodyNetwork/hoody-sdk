@@ -1,40 +1,40 @@
- ▐━┓ HOODY┃ Settings for Chief                                                                                    Esc ×
- Home     ┃ Model, behaviour, guardrails and voice.
- Computers┃ ───────────────────────────────────────────────────────────────────────────────────────────────────────────
- Files    ┃ │ The Bot itself        ┌─────────────────────────────────────────────────────────────────────────────────┐
-▌Bots     ┃ │ Model                 │ Advanced                                                       [Set in Helpers] │
- Board    ┃ │ Behaviour             │ Read-only for now. Change these with the Hoody agent.                           │
- Demo     ┃ │ Voice                 │ Model routing        Off                 Waits for a reply    30 seconds        │
- Vault    ┃ │ The helpers it        │ Replies later        Off                 Realtime items kept  200               │
-          ┃ │ starts                └─────────────────────────────────────────────────────────────────────────────────┘
-On atlas ▾┃ │ Helpers
- Programs ┃ │ Guardrails and
- Schedules┃ │ limits
- Scripts  ┃ │▌Advanced
- Logs     ┃
- Tunnels  ┃
- Notes    ┃
- AI       ┃
- VMs      ┃
-          ┃
-Account   ┃
- Plans & B┃
- Referrals┃
- Keys and ┃
- API      ┃
- Notificat┃
- Account  ┃
-          ┃
- + Rent se┃
- Guide    ┃
- Support  ┃
-          ┃
-          ┃
-          ┃
-          ┃
-          ┃
-          ┃
-          ┃
-          ┃
-          ┃
- Tab move ┃
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │ Settings for Chief                                                                   [× Close]
+ Computers             │ Model, behaviour, guardrails and voice.
+ Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
+▌Bots                  │
+ Board                 │ │ The Bot itself        ── Advanced ─────────────────────────────────────── [Set in Helpers] ─
+ Demo                  │ │ Model                 Read-only for now. Change these with the Hoody agent.
+ Vault                 │ │ Behaviour             Model routing        Off
+                       │ │ Voice                 Replies later        Off
+On atlas ▾             │ │ The helpers it        Waits for a reply    30 seconds
+ Programs              │ │ starts                Realtime items kept  200
+ Schedules             │ │ Helpers
+ Scripts               │ │ Guardrails and
+ Logs                  │ │ limits
+ Tunnels               │ │▌Advanced
+ Notes                 │
+ AI                    │
+ VMs                   │
+                       │
+Account                │
+ Plans & Billing       │
+ Referrals             │
+ Keys and tokens       │
+ API                   │
+ Notifications      26 │
+ Account               │
+                       │
+ + Rent servers        │
+ Guide                 │
+ Support               │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

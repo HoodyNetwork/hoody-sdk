@@ -1,40 +1,40 @@
- ▐━┓ HOODY HUB                          ┃ New key                                                                 Esc ×
- Home                  │  Bots          ┃ A key lets one person or program call the link.
- Computers             │                ┃ ─────────────────────────────────────────────────────────────────────────────
- Files                 │  ‹ Bots  Esc   ┃ Name
-▌Bots                  │  Chief  ● Idle ┃ ┃ default
- Board                 │    SG atlas    ┃ Up to 32 letters, digits, spaces, dots, dashes or underscores.
- Demo                  │                ┃ ─────────────────────────────────────────────────────────────────────────────
- Vault                 │    Activity  ▸ ┃ Access
-                       │  ──────────────┃ Where the key may be used from, and until when.
-On atlas ▾             │                ┃
- Programs              │    ┌───────────┃ Allowed addresses
- Schedules             │    │ At a glanc┃ │ 203.0.113.7, 198.51.100.0/24
- Scripts               │    │ Link      ┃
- Logs                  │    │ Keys      ┃
- Tunnels               │    │ Limits    ┃ IPv4 addresses or ranges, one per line or separated by commas (up to 32).
- Notes                 │    │ Other webs┃ Empty means any address can use it.
- AI                    │    └───────────┃ [Add my IP]
- VMs                   │                ┃
-                       │                ┃ Expires on
-Account                │    ┌───────────┃ │ YYYY-MM-DD
- Plans & Billing       │    │ Keys      ┃ Optional. Leave it empty and the key never expires; a date you pick ends at
- Referrals             │    │ Whoever ho┃ the end of that day (UTC).
- Keys and tokens       │    │ its own.  ┃ Notes
- API                   │    │  Key      ┃ │
- Notifications      26 │    │› website w┃
- Account               │    │  ci checks┃
-                       │    │  old demo ┃ Only you see these.
- + Rent servers        │    └───────────┃
- Guide                 │                ┃ Note for the holder
- Support               │                ┃ │
-                       │    ┌───────────┃
-                       │    │ Addresses ┃
-                       │    │ Where apps┃ Shown to whoever uses this key, as plain text. Leave empty for none.
-                       │    │  Address f┃
-                       │    │› Chat page┃
-                       │    │  OpenAI-co┃
-                       │    │  Anthropic┃
-                       │    │  MCP      ┃
-                       │    │  Skill fil┃ ─────────────────────────────────────────────────────────────────────────────
- Typing · Esc leaves the field · Ctrl+K ┃                                                           [Cancel]  Make key
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │ New key                                                                              [× Close]
+ Computers             │ A key lets one person or program call the link.
+ Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
+▌Bots                  │
+ Board                 │ Name
+ Demo                  │ ┃ default
+ Vault                 │ Up to 32 letters, digits, spaces, dots, dashes or underscores.
+                       │ ──────────────────────────────────────────────────────────────────────────────────────────────
+On atlas ▾             │ Access
+ Programs              │ Where the key may be used from, and until when.
+ Schedules             │
+ Scripts               │ Allowed addresses
+ Logs                  │ │ 203.0.113.7, 198.51.100.0/24
+ Tunnels               │
+ Notes                 │
+ AI                    │ IPv4 addresses or ranges, one per line or separated by commas (up to 32). Empty means any
+ VMs                   │ address can use it.
+                       │ [Add my IP]
+Account                │
+ Plans & Billing       │ Expires on
+ Referrals             │ │ YYYY-MM-DD
+ Keys and tokens       │ Optional. Leave it empty and the key never expires; a date you pick ends at the end of that
+ API                   │ day (UTC).
+ Notifications      26 │ Notes
+ Account               │ │
+                       │
+ + Rent servers        │
+ Guide                 │ Only you see these.
+ Support               │
+                       │ Note for the holder
+                       │ │
+                       │
+                       │
+                       │ Shown to whoever uses this key, as plain text. Leave empty for none.
+                       │
+                       │
+                       │ ──────────────────────────────────────────────────────────────────────────────────────────────
+                       │                                                                            [Cancel]  Make key
+ Typing · Esc leaves the field · Ctrl+K commands

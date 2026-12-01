@@ -19,6 +19,7 @@
   "status.pending": "{{key}} … (then a page letter)",
   "status.again": "Press Ctrl+C again to leave",
   "status.noSearch": "This page has no search field",
+  "status.stray": "Nothing here takes typing. Tab moves to a field.",
   "status.noComputers": "No computer to pick",
   "status.noRealms": "No realm to pick",
   "rename.go": "Rename",

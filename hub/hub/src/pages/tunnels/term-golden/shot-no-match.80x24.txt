@@ -1,15 +1,12 @@
  ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
- Tunnels                            ▸ Use with your agent   + Connect a laptop
- Put a laptop app online through atlas, or let atlas reach a service on your
- laptop. 2 sessions connected to atlas · tunnel program running since 06:00 AM
- / zzzz                 Filters                            0 entries  ↻ Refresh
+ Tunnels                            [Use with your agent]   + Connect a laptop
+ Put a laptop app online through atlas, or let atlas reach a service on
+ your laptop. 2 sessions connected to atlas · tunnel program running
+ since 06:00 AM
+ / zzzz                 Filters ▾                        0 entries  [↻ Refresh]
 
- Nothing connected matches
- Clear filters
-
-
-
-
+ · Nothing connected matches
+   [Clear filters]
 
 
  Questions
@@ -21,4 +18,7 @@
  ▸ Why did my tunnel fail to open?
  ▸ Why doesn't a web address load?
  ▸ What does "Reconnecting or closing" mean?
+
+
+
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

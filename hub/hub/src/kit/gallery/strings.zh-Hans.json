@@ -172,6 +172,12 @@
   "f.nameDesc": "小写字母、数字和连字符。",
   "f.size": "磁盘大小",
   "f.unit": "GB",
+  "f.amount": "金额",
+  "f.amountCode": "USD",
+  "f.amountDesc": "$5.00 至 $2,000.00。",
+  "f.amountError": "请输入 $5.00 至 $2,000.00 之间的金额。",
+  "f.amountPicks": "快捷金额",
+  "f.amountNeeded": "所需 · {{amount}}",
   "f.region": "地域",
   "f.image": "镜像",
   "f.imagePh": "搜索镜像",
@@ -239,5 +245,11 @@
   "outcome.notSentBody": "你已离线。浏览器未发送任何内容。",
   "outcome.signedOutTitle": "你的 OpenRouter 登录会话已结束",
   "outcome.signedOutBody": "未更改任何内容。重新登录即可完成操作。",
-  "outcome.signIn": "重新登录"
+  "outcome.signIn": "重新登录",
+  "readout.label": "余额",
+  "readout.name": "钱包余额",
+  "readout.low": "偏低 · 下次续费 $12.00（12月9日）",
+  "readout.pending": "充值待处理",
+  "readout.reading": "正在读取余额…",
+  "readout.failed": "余额不可用"
 }

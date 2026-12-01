@@ -1,24 +1,5 @@
-┃ Find in /srv                                                            Esc ×
-┃ ─────────────────────────────────────────────────────────────────────────────
-┃ │ / app                                     ×  Find
-┃
-┃ ! Search is turned off for this computer's files program.
-┃
-┃
-┃
-┃
-┃
-┃
-┃
-┃
-┃
-┃
-┃
-┃
-┃
-┃
-┃
-┃
-┃
-┃
-┃
+ Find in /srv                                                         [× Close]
+ ──────────────────────────────────────────────────────────────────────────────
+ │ / app                                     ×  Find
+
+ ! Search is turned off for this computer's files program.

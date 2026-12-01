@@ -1,6 +1,8 @@
 {
   "hint.label": "Use with your agent",
   "hint.title": "Use with your agent",
+  "hint.subShort": "Ask Hoody Agent, or copy a prompt for your own agent.",
+  "hint.subCopy": "Copy a prompt for your own agent.",
   "hint.tabs": "Use with your agent",
   "hint.tab.prompts": "Prompts",
   "hint.tab.setup": "Set up",
@@ -22,6 +24,7 @@
   "hint.ask.off": "The Hoody Agent is turned off in this Hub. Copy the prompt for your own agent instead.",
   "hint.ask.framed": "The Hoody Agent works only when the Hub is open in its own tab. Copy the prompt, or open the Hub in its own tab.",
   "hint.copyMain": "Copy for your agent",
+  "hint.copyShort": "Copy prompt",
   "hint.copyPrompt": "Copy the prompt: {{title}}",
   "hint.actsOn": "Acts on",
   "hint.fact.computer": "Computer",

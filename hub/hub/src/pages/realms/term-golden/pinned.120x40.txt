@@ -1,15 +1,15 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │  New realm
- Computers             │  A separate space in your account, with its own computers, keys and settings.
- Files                 │
- Bots                  │  Step 1 of 3 · Name and colour  ███░░░░░░░
- Board                 │  ▸1 Name and colour  2 Computers  3 Create
+ Computers             │  A separate space in your account, with its own computers, keys and
+ Files                 │  settings.
+ Bots                  │
+ Board                 │  ▌1 Name and colour   2 Computers   3 Create
  Demo                  │  ─────────────────────────────────────────────────────────────────────────────────────────────
- Vault                 │                       ┌──────────────────────────────────────────────────┐
-                       │                       │ A shared-access session can't create realms      │
-On atlas ▾             │                       │                                                  │
- Programs              │                       │ Sign in with your own account to create a realm. │
- Schedules             │                       └──────────────────────────────────────────────────┘
+ Vault                 │
+                       │  · A shared-access session can't create realms
+On atlas ▾             │    Sign in with your own account to create a realm.
+ Programs              │
+ Schedules             │
  Scripts               │
  Logs                  │
  Tunnels               │

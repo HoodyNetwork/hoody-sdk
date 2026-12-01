@@ -1,35 +1,35 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │  Referrals                                                                     [Program rules]
- Computers             │  Invite people to Hoody. When they pay for servers by card or crypto, you earn Referral
- Files                 │  credit.
+ Computers             │  Invite people to Hoody. When they pay for servers by card or crypto, you
+ Files                 │  earn Referral credit.
  Bots                  │
- Board                 │  │ │ purchases and renewals activated in a month you're a Creator; a prepaid term keeps   │ │
- Demo                  │  │ │ the share of the month it was activated.                                             │ │
- Vault                 │  │ │ Credit already earned never changes with your level.                                 │ │
-                       │  │ └──────────────────────────────────────────────────────────────────────────────────────┘ │
-On atlas ▾             │  └──────────────────────────────────────────────────────────────────────────────────────────┘
- Programs              │
+ Board                 │  │ You're a Creator for a month when, before it began, 11 or more customers you referred    │
+ Demo                  │  │ earned you credit that wasn't all reversed. The Creator share applies to purchases and   │
+ Vault                 │  │ renewals activated in a month you're a Creator; a prepaid term keeps the share of the    │
+                       │  │ month it was activated.                                                                  │
+On atlas ▾             │  │ Credit already earned never changes with your level.                                     │
+ Programs              │  └──────────────────────────────────────────────────────────────────────────────────────────┘
  Schedules             │
- Scripts               │  ┌──────────────────────────────────────────────────────────────────────────────────────────┐
- Logs                  │  │ People you invited                                                                       │
- Tunnels               │  │ One or two people show as "Fewer than 3"; from 3 the exact number shows. Never who.      │
- Notes                 │  │ Signed up                 Paying                       Active                            │
- AI                    │  │ 7                         Fewer than 3                 Fewer than 3                      │
- VMs                   │  │ used one of your codes    made a qualifying payment    earned you credit recently        │
-                       │  └──────────────────────────────────────────────────────────────────────────────────────────┘
+ Scripts               │
+ Logs                  │  ── People you invited ──────────────────────────────────────────────────────────────────────
+ Tunnels               │  One or two people show as "Fewer than 3"; from 3 the exact number shows.
+ Notes                 │  Never who.
+ AI                    │  Signed up                 Paying                       Active
+ VMs                   │  7                         Fewer than 3                 Fewer than 3
+                       │  used one of your codes    made a qualifying payment    earned you credit recently
 Account                │
  Plans & Billing       │
-▌Referrals             │  ┌──────────────────────────────────────────────────────────────────────────────────────────┐
- Keys and tokens       │  │ Monthly                                                                                  │
- API                   │  │ The last 12 months, including credit still on hold. Months without earnings are not      │
- Notifications      26 │  │ listed.                                                                                  │
- Account               │  │                                                                       3 months  ↻ Refresh│
-                       │  │                                                                                          │
- + Rent servers        │  │  Month                                Earned                   Reversed                  │
- Guide                 │  │› Oct 2026                             $6.40                    $0.00                     │
- Support               │  │  Sep 2026                             $9.00                    $0.00                     │█
-                       │  │  Jul 2026                             $5.00                    $0.00                     │█
-                       │  └──────────────────────────────────────────────────────────────────────────────────────────┘█
+▌Referrals             │  ── Monthly ─────────────────────────────────────────────────────────────────────────────────
+ Keys and tokens       │  The last 12 months, including credit still on hold. Months without
+ API                   │  earnings are not listed.
+ Notifications      26 │                                                                         3 months  [↻ Refresh]
+ Account               │
+                       │    Month                                                  Earned                  Reversed
+ + Rent servers        │    Oct 2026                                                $6.40                     $0.00
+ Guide                 │    Sep 2026                                                $9.00                     $0.00   ▄
+ Support               │    Jul 2026                                                $5.00                     $0.00   █
+                       │                                                                                              █
+                       │                                                                                              █
                        │                                                                                              █
                        │  Questions                                                                                   █
                        │  ▸ How much do I earn?                                                                       █

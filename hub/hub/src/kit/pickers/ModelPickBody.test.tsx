@@ -206,7 +206,9 @@ describe('filters', () => {
   it('each value shows its count; the provider filter narrows the list to its rows', async () => {
     render(<Host />);
     await userEvent.click(screen.getByRole('radio', { name: /^All/ }));
-    await userEvent.click(screen.getByRole('button', { name: /^Provider/ }));
+    // The facets sit behind Filters beside the search; readiness stays the one row of its own.
+    await userEvent.click(screen.getByRole('button', { name: /^Filters/ }));
+    await userEvent.click(within(screen.getByRole('dialog', { name: 'Filters' })).getByRole('button', { name: /^Provider/ }));
     const anthropic = await screen.findByRole('menuitemcheckbox', { name: /^Anthropic/ });
     const n = Number(/(\d[\d,]*)\s*$/.exec(anthropic.textContent ?? '')?.[1]?.replace(/,/g, ''));
     expect(n).toBeGreaterThan(0);
@@ -214,6 +216,21 @@ describe('filters', () => {
     await userEvent.keyboard('{Escape}');
     await flush();
     expect(count()).toBe(`${n.toLocaleString('en')} of ${count()!.split(' of ')[1]}`);
+  });
+
+  it('one filter row that never wraps: readiness is the row, every facet sits behind Filters beside the search', async () => {
+    render(<Host />);
+    await flush();
+    const search = screen.getByRole('searchbox');
+    const filters = screen.getByRole('button', { name: /^Filters/ });
+    // Filters shares the search's row: their nearest common box holds no readiness switch (that is the row below).
+    let row = filters.parentElement;
+    while (row && !row.contains(search)) row = row.parentElement;
+    expect(row).not.toBeNull();
+    expect(within(row!).queryByRole('radio', { name: /^All/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Provider/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Window/ })).toBeNull();
+    expect(screen.getByRole('radio', { name: /^All/ })).toBeInTheDocument();
   });
 
   it('readiness and providers are remembered for the account; a search never is', async () => {

@@ -1,14 +1,14 @@
  ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
- Programs                              ▸ Use with your agent   + Launch an app
+ Programs                              [Use with your agent]   + Launch an app
  Apps on atlas: programs you open only when you need them.
-   Running programs  ▸ Apps    Ports & aliases
- ──────────────────────────────────────────────────────────────────────────────
- / Search opened apps   Filters                                       ↻ Refresh
+  Running programs   Apps   Ports & aliases
+ ───────────────────━━━━━━─────────────────────────────────────────────────────
+ / Search opened apps   Filters ▾                                   [↻ Refresh]
 
- ✗ Opened apps: No answer from the server. Check your connection, then try
- again.
- Try again  ▸ Details
-
+ ✗ Opened apps
+   No answer from the server. Check your connection, then try again.
+   [Try again]
+   ▸ Details
 
 
 

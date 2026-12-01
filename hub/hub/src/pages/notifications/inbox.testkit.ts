@@ -1,0 +1,84 @@
+// Test helpers for the Inbox's feed rows. A row shows one action beside it (where its notice leads); Mark read is in
+// the row's ⋯ menu, and the row checkboxes come with the view menu's "Select rows". A test file hands in the
+// kit's words (only test files import that table): `inboxTestkit(kitStrings)`.
+import { expect } from 'vitest';
+import { screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import tableStrings from '@kit/data/DataTable.strings.en.json';
+import strings from './strings.en.json';
+
+/** The kit words the helpers look controls up by. */
+interface KitWords {
+  'table.rowActions': string;
+  'table.selectRow': string;
+  'table.view': string;
+}
+
+export function inboxTestkit(kitStrings: KitWords) {
+  const T = { timeout: 8000 };
+
+  /** The feed. */
+  const feedTable = () => screen.findByRole('table', {}, T);
+  /** The feed's notice rows, in order (group heads left out). */
+  const noticeRows = (table: HTMLElement) => Array.from(table.querySelectorAll<HTMLElement>('tr[data-row-id]'));
+  const rowId = (row: HTMLElement) => row.getAttribute('data-row-id') as string;
+  /** The row of notice `id`, looked up again (a list answer redraws the rows). */
+  const rowOf = (id: string) =>
+    waitFor(() => {
+      const r = document.querySelector<HTMLElement>(`tr[data-row-id="${id}"]`);
+      if (!r) throw new Error(`no row ${id}`);
+      return r;
+    }, T);
+  /** The ids of the first rows drawn, once the feed has them. */
+  async function firstRowIds(n = 3): Promise<string[]> {
+    const table = await feedTable();
+    await waitFor(() => expect(noticeRows(table).length).toBeGreaterThanOrEqual(n), T);
+    return noticeRows(table).slice(0, n).map(rowId);
+  }
+
+  async function closeMenu() {
+    if (!screen.queryByRole('menu')) return;
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
+  }
+  /** Mark read in the ⋯ menu of notice `id` (the menu is left open, on that item). */
+  async function readItem(id: string): Promise<HTMLElement> {
+    await closeMenu();
+    await userEvent.click(within(await rowOf(id)).getByRole('button', { name: kitStrings['table.rowActions'] }));
+    return within(await screen.findByRole('menu')).getByRole('menuitem', { name: new RegExp(`^${strings.read}`) });
+  }
+  /** Press Mark read for notice `id`. */
+  async function pressRead(id: string) {
+    await userEvent.click(await readItem(id));
+  }
+  /** Whether Mark read is held off for notice `id`, and the words it gives for it. */
+  async function readHeld(id: string): Promise<{ held: boolean; text: string }> {
+    const item = await readItem(id);
+    const out = { held: item.getAttribute('aria-disabled') === 'true', text: item.textContent ?? '' };
+    await closeMenu();
+    return out;
+  }
+
+  /** Start picking rows (the view menu's command), unless the feed already shows its checkboxes. */
+  async function selectRows() {
+    const table = await feedTable();
+    if (within(table).queryAllByRole('checkbox', { name: kitStrings['table.selectRow'] }).length > 0) return;
+    await closeMenu();
+    await userEvent.click(screen.getByRole('button', { name: kitStrings['table.view'] }));
+    await userEvent.click(within(await screen.findByRole('menu')).getByRole('menuitem', { name: tableStrings['select.start'] }));
+    await waitFor(() => expect(within(table).queryAllByRole('checkbox', { name: kitStrings['table.selectRow'] }).length).toBeGreaterThan(0));
+  }
+  /** Pick the rows of these notices. */
+  async function pickRows(ids: readonly string[]) {
+    await selectRows();
+    for (const id of ids) await userEvent.click(within(await rowOf(id)).getByRole('checkbox', { name: kitStrings['table.selectRow'] }));
+  }
+  /** The bulk bar's Mark read (the inspector's button has the same name). */
+  const bulkReadButtons = () => screen.queryAllByRole('button', { name: strings.read }).filter((b) => !b.closest('table') && !b.closest('[role="region"]'));
+  async function bulkReadButton() {
+    await waitFor(() => expect(bulkReadButtons().length).toBe(1));
+    return bulkReadButtons()[0] as HTMLElement;
+  }
+
+  return { feedTable, noticeRows, rowId, rowOf, firstRowIds, closeMenu, readItem, pressRead, readHeld, selectRows, pickRows, bulkReadButtons, bulkReadButton };
+}

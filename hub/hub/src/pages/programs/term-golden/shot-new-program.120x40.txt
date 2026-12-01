@@ -1,40 +1,40 @@
- ▐━┓ HOODY HUB                          ┃ New program                                                             Esc ×
- Home                  │  Programs      ┃ Add program keeps it. Run now starts it once.
- Computers             │  19 programs on┃ ─────────────────────────────────────────────────────────────────────────────
- Files                 │  ▸ Running prog┃ How it runs                                                                 █
- Bots                  │  ──────────────┃ ┌───────────────────────────────────┐ ┌───────────────────────────────────┐ █
- Board                 │                ┃ │ (•) Keep it                       │ │ ( ) Run once                      │ █
- Demo                  │  / Search progr┃ │     Saved on this computer. Start │ │     Starts now and isn't kept.    │ █
- Vault                 │  19 programs  ↻┃ │     it when you like, or with the │ │     After it ends, its result     │ █
-                       │                ┃ │     computer.                     │ │     stays readable for 10         │ █
-On atlas ▾             │      Name      ┃ │                                   │ │     minutes.                      │ █
-▌Programs              │  ›   ! nightly-┃ └───────────────────────────────────┘ └───────────────────────────────────┘ █
- Schedules             │      ! worker  ┃ ▾ Which one should I pick?                                                  █
- Scripts               │      ! mystery ┃   Keep it for something you will start again, such as a server.             █
- Logs                  │        api     ┃   Run once for a single job.                                                █
- Tunnels               │        web     ┃   More about Keep it and Run once                                           █
- Notes                 │        backup  ┃                                                                             █
- AI                    │        docs-pre┃ Name * (required)                                                           █
- VMs                   │        legacy-c┃ │ __________________________________________________________________________█
-                       │        report-b┃ Letters, digits, dots, dashes and underscores. Each program on this computer█
-Account                │                ┃ has its own name.                                                           █
- Plans & Billing       │  ▾ Temporary pr┃                                                                             █
- Referrals             │        http-ser┃ Command * (required)                                                        █
- Keys and tokens       │                ┃ │ __________________________________________________________________________█
- API                   │  ▸ System progr┃ The whole command line, like node server.js. For your own code; system      █
- Notifications      26 │                ┃ services are managed elsewhere.                                             █
- Account               │  Questions     ┃                                                                             █
-                       │  ▸ What is a pr┃ Run as * (required)                                                         █
- + Rent servers        │  ▸ What are the┃ │ user                                                                      █
- Guide                 │  ▸ What is the ┃ The Linux account it runs under.                                            █
- Support               │  ▸ When does a ┃                                                                             █
-                       │  ▸ What does a ┃ Ports                                                                       █
-                       │  ▸ What do the ┃ ‹ No port ›  One port    A range: one copy per port                         █
-                       │  ▸ When do new ┃                                                                             ▀
-                       │  ▸ What if a ch┃ When it stops
-                       │  ▸ Which open p┃ ‹ Restart it after a failure ›  Always restart it    Leave it stopped
-                       │  ▸ Why are some┃
-                       │  ▸ What is the ┃ [□ off] Start with the computer
-                       │  ▸ How do I cre┃         It may also start when added.
-                       │  ▸ What happens┃ ─────────────────────────────────────────────────────────────────────────────
- Tab move · Enter open · Ctrl+K commands┃                                                       [Cancel]   Add program
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │ New program                                                                          [× Close]
+ Computers             │ Add program keeps it. Run now starts it once.
+ Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Bots                  │                                                                                              █
+ Board                 │ How it runs                                                                                  █
+ Demo                  │ ┌────────────────────────────────────────────┐ ┌────────────────────────────────────────────┐█
+ Vault                 │ │ (•) Keep it                                │ │ ( ) Run once                               │█
+                       │ │     Saved on this computer. Start it when  │ │     Starts now and isn't kept. After it    │█
+On atlas ▾             │ │     you like, or with the computer.        │ │     ends, its result stays readable for 10 │█
+▌Programs              │ │                                            │ │     minutes.                               │█
+ Schedules             │ └────────────────────────────────────────────┘ └────────────────────────────────────────────┘█
+ Scripts               │ ▾ Which one should I pick?                                                                   █
+ Logs                  │   Keep it for something you will start again, such as a server.                              █
+ Tunnels               │   Run once for a single job.                                                                 █
+ Notes                 │   More about Keep it and Run once                                                            █
+ AI                    │                                                                                              █
+ VMs                   │ Name * (required)                                                                            █
+                       │ │ ___________________________________________________________________________________________█
+Account                │ Letters, digits, dots, dashes and underscores. Each program on this computer has its own     █
+ Plans & Billing       │ name.                                                                                        █
+ Referrals             │                                                                                              █
+ Keys and tokens       │ Command * (required)                                                                         █
+ API                   │ │ ___________________________________________________________________________________________█
+ Notifications      26 │ The whole command line, like node server.js. For your own code; system services are managed  █
+ Account               │ elsewhere.                                                                                   █
+                       │                                                                                              █
+ + Rent servers        │ Run as * (required)                                                                          █
+ Guide                 │ │ user                                                                                       █
+ Support               │ The Linux account it runs under.                                                             █
+                       │                                                                                              █
+                       │ Ports
+                       │ (•) No port  ( ) One port  ( ) A range: one copy per port
+                       │
+                       │ When it stops
+                       │ (•) Restart it after a failure  ( ) Always restart it  ( ) Leave it stopped
+                       │
+                       │ ──────────────────────────────────────────────────────────────────────────────────────────────
+                       │                                                                        [Cancel]   Add program
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

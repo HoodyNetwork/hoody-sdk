@@ -31,6 +31,9 @@ describe('needs-you actions', () => {
     const s = await strip();
     expect(await s.findByRole('link', { name: strings['needs.computers.action'] })).toHaveAttribute('data-variant', 'secondary');
     expect(s.getByRole('link', { name: strings['needs.bots.action'] })).toHaveAttribute('data-variant', 'secondary');
+    // Their labels are Hub words, so they keep the theme's letter case as every other button (no data-literal).
+    expect(s.getByRole('link', { name: strings['needs.computers.action'] })).not.toHaveAttribute('data-literal');
+    expect(s.getByRole('link', { name: strings['needs.bots.action'] })).not.toHaveAttribute('data-literal');
   });
 
   it('with Computers hidden, the Bot line keeps its action and the computer line has none', async () => {

@@ -1,24 +1,24 @@
-┃ Reserve a server                                                        Esc ×
-┃ 1 Review 2 Confirm
-┃ ─────────────────────────────────────────────────────────────────────────────
-┃ Singapore M Singapore, SG
-┃
-┃  Rental                                                               $35.00
-┃  One-time setup fee                                                    $4.00
-┃  Total first payment                                                  $39.00
-┃  Wallet balance                                                       $42.50
-┃
-┃ This charges at most $39.00. If the price goes up, you are asked again.
-┃ If a pre-order cannot be delivered, Hoody may return the payment as Hoody
-┃ wallet credit while the reservation is still pending.
-┃
-┃ This adds a new server. Your free server ash-3 stays as it is.
-┃
-┃ [ ] I understand this purchase is not eligible for a customer-requested
-┃     refund, and I agree to the Terms of Service and Privacy Policy.
-┃
-┃
-┃
-┃
-┃ ─────────────────────────────────────────────────────────────────────────────
-┃                                                   [Cancel]   Confirm and pay
+ Reserve a server                                                     [× Close]
+ 1 Review 2 Confirm
+ ──────────────────────────────────────────────────────────────────────────────
+ Singapore M Singapore, SG
+
+  Rental                                                                $35.00
+  One-time setup fee                                                     $4.00
+  Total first payment                                                   $39.00
+  Wallet balance                                                        $42.50
+
+ This charges at most $39.00. If the price goes up, you are asked again.
+ If a pre-order cannot be delivered, Hoody may return the payment as Hoody
+ wallet credit while the reservation is still pending.
+
+ This adds a new server. Your free server ash-3 stays as it is.
+
+ [ ] I understand this purchase is not eligible for a customer-requested
+     refund, and I agree to the Terms of Service and Privacy Policy.
+
+
+
+
+ ──────────────────────────────────────────────────────────────────────────────
+                                                    [Cancel]   Confirm and pay

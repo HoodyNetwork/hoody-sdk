@@ -8,5 +8,16 @@
   "domUnsupported": [],
   "consoleErrors": [],
   "tableFaults": [],
+  "sameAsDefault": [
+    "disconnect",
+    "disconnect-gone",
+    "disconnect-lost",
+    "disconnect-lost-flaky",
+    "disconnect-lost-listed",
+    "disconnect-refused",
+    "disconnect-slow",
+    "drift",
+    "partial"
+  ],
   "untranslatable": 0
 }

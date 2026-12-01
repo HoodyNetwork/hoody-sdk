@@ -206,6 +206,11 @@
   text-transform: uppercase;
 }
 
+/* A unit written in a set case ("vCPU"): the label style without the uppercase. */
+.spec span.asWritten {
+  text-transform: none;
+}
+
 .usage {
   display: grid;
   gap: calc(var(--sp-1) + var(--sp-half) + var(--sp-px));

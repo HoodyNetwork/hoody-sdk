@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                 ◆ All realms ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  Files                                      [Use with your agent]  (•) One pane  ( ) Two panes
+ Computers             │  The folders on your computers.
+▌Files                 │   Browse   Storage   Transfers   Use from your PC
+ Bots                  │  ━━━━━━━━─────────────────────────────────────────────────────────────────────────────────────
+ Board                 │
+ Demo                  │  [Up one folder] │ ○ US dune · █ Lab ▾ /                               [+ New folder] [Upload]
+ Vault                 │
+                       │  · dune is starting. Its files show once it runs.
+On atlas ▾             │
+ Programs              │
+ Schedules             │  Questions
+ Scripts               │  ▸ How do I open a computer's files on my own device?
+ Logs                  │  ▸ How do I mount the files on Linux without a desktop?
+ Tunnels               │  ▸ Can I mount from the command line or from my code?
+ Notes                 │  ▸ What do I need to use a computer's files from my PC?
+ AI                    │  ▸ How do I put a folder from my PC into a computer?
+ VMs                   │  ▸ Which storage can I connect, and how do I sign in to Google Drive or Dropbox?
+                       │  ▸ What happens to files I write into a storage folder?
+Account                │  ▸ How much can I upload, copy or download at once?
+ Plans & Billing       │
+ Referrals             │
+ Keys and tokens       │
+ API                   │
+ Notifications      26 │
+ Account               │
+                       │
+ + Rent servers        │
+ Guide                 │
+ Support               │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

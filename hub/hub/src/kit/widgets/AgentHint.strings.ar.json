@@ -1,6 +1,8 @@
 {
   "hint.label": "الاستخدام مع وكيلك",
   "hint.title": "الاستخدام مع وكيلك",
+  "hint.subShort": "اسأل Hoody Agent، أو انسخ موجّهًا لوكيلك الخاص.",
+  "hint.subCopy": "انسخ موجّهًا لوكيلك الخاص.",
   "hint.tabs": "الاستخدام مع وكيلك",
   "hint.tab.prompts": "الموجّهات",
   "hint.tab.setup": "الإعداد",
@@ -22,6 +24,7 @@
   "hint.ask.off": "وكيل Hoody Agent معطّل في هذا Hub. انسخ الموجّه لاستخدامه مع وكيلك.",
   "hint.ask.framed": "لا يعمل Hoody Agent إلا حين يكون Hub مفتوحا في علامة تبويب مستقلة. انسخ الموجّه أو افتح Hub في علامة تبويب مستقلة.",
   "hint.copyMain": "انسخ لوكيلك",
+  "hint.copyShort": "انسخ الموجّه",
   "hint.copyPrompt": "انسخ الموجّه: {{title}}",
   "hint.actsOn": "نطاق العمل",
   "hint.fact.computer": "جهاز كمبيوتر",

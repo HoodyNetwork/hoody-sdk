@@ -1,24 +1,24 @@
-┃ Get a computer                                                          Esc ×
-┃ Something is missing. The box below says what.
-┃ ─────────────────────────────────────────────────────────────────────────────
-┃ ┌───────────────────────────────────┐ ┌───────────────────────────────────┐ █
-┃ │ (•) A new computer                │ │ ( ) A copy of one of yours        │ █
-┃ │     Debian 13, set up below.      │ │     Same files as the computer    │ █
-┃ │                                   │ │     you pick.                     │ █
-┃ └───────────────────────────────────┘ └───────────────────────────────────┘ █
-┃                                                                             █
-┃ ┌──────────────────────────────────────────────────────────────────────────┐█
-┃ │ YOU GET                                                                  │█
-┃ │ Not ready yet: there is no project to put it in.                         │
-┃ │ Make one under Project.                                                  │
-┃ │ Size      16 cores, 64 GB RAM, shared                                    │
-┃ │ System    Debian 13                                                      │
-┃ │ Software  Hoody Kit, Developer kit, Hoody AI                             │
-┃ └──────────────────────────────────────────────────────────────────────────┘
-┃
-┃ ┌──────────────────────────────────────────────────────────────────────────┐
-┃ │ Computer                                                                 │
-┃ │ ┌──────────────────────────────────────────────────────────────────────┐ │
-┃ │ │                                                                      │ │
-┃ ─────────────────────────────────────────────────────────────────────────────
-┃ [Cancel]  Get computer
+ Get a computer                                                       [× Close]
+ Something is missing. The box below says what.
+ ──────────────────────────────────────────────────────────────────────────────
+ ┌────────────────────────────────────┐ ┌────────────────────────────────────┐█
+ │ (•) A new computer                 │ │ ( ) A copy of one of yours         │█
+ │     Debian 13, set up below.       │ │     Same files as the computer you │█
+ │                                    │ │     pick.                          │█
+ └────────────────────────────────────┘ └────────────────────────────────────┘█
+                                                                              █
+ ── Computer ─────────────────────────────────────────────────────────────────█
+                                                                              █
+ Name                            │ noble-sage-raven   [Suggest another name]  █
+ Suggested for you. Keep it or
+ type your own.
+
+ Server                          │ SG n12 · Singapore ▾
+ Computers on a server share
+ its cores, memory and disk.
+
+ Project                         ! This realm has no project yet,
+ Groups computers. Its people      so a computer cannot be made
+ and access rules apply to this    here. Make a project in this
+ ──────────────────────────────────────────────────────────────────────────────
+ Not ready yet: there is no project to put it in.       [Cancel]  Get computer

@@ -1,33 +1,33 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Plans & Billing  Balance $250                                                    + Add funds
+ Home                  │  Plans & Billing               ! Balance $250.00  Low · 1 server on hold unpaid   + Add funds
  Computers             │  Upgrade a server, rent a whole machine, and see what you pay.
  Files                 │
- Bots                  │    Plans  ▸ Bare metal    Wallet & usage
- Board                 │  ─────────────────────────────────────────────────────────────────────────────────────────────
+ Bots                  │   Plans   Bare metal   Wallet & usage
+ Board                 │  ────────━━━━━━━━━━━━─────────────────────────────────────────────────────────────────────────
  Demo                  │
  Vault                 │  │ ✗ fra-7: On hold — will be deleted Nov 17, 2026 UTC                              [Pay now]
-                       │  ▸ Listings    Reservations
+                       │  (•) Listings  ( ) Reservations
 On atlas ▾             │  ! Pre-orders could not be loaded. Instant-delivery servers are shown.      Try again  Details
  Programs              │
  Schedules             │  *Usually ready in 5 seconds to 60 minutes. If it takes longer than 60 minutes, you get a
  Scripts               │  voucher.
  Logs                  │
- Tunnels               │  / Search servers           Filters                                       9 servers  ↻ Refresh
+ Tunnels               │  / Search servers           Filters ▾                                   9 servers  [↻ Refresh]
  Notes                 │  Whole machines for you alone, from $30/month.
  AI                    │
- VMs                   │    Server                 Location               Cores  RAM                            From
-                       │  ▌ Frankfurt L            DE Falkenstein            16  128 GB DDR4 ECC     $69 for 30 days
+ VMs                   │    Processor             Location           Cores / threads RAM                         From
+                       │  ▌ AMD Ryzen 9 5950X     DE Falkenstein             16 / 32 128 GB DDR4 ECC  $69 for 30 days
 Account                │    ✓ Featured ! 2 left
-▌Plans & Billing       │    Frankfurt M            DE Falkenstein             8  64 GB DDR4 ECC      $39 for 30 days
- Referrals             │    Tokyo L                JP Tokyo                  32  256 GB DDR4 ECC    $228 for 30 days
+▌Plans & Billing       │    AMD Ryzen 7 3700X     DE Falkenstein              8 / 16 64 GB DDR4 ECC   $39 for 30 days
+ Referrals             │    AMD EPYC 7502P        JP Tokyo                   32 / 64 256 GB DDR4 ECC $228 for 30 days
  Keys and tokens       │    ! 1 left
- API                   │    Singapore M            SG Singapore               8  64 GB DDR4 ECC      $89 for 30 days
- Notifications      26 │    Ashburn M              US Ashburn                12  96 GB DDR4 ECC      $79 for 30 days
- Account               │    Singapore S            SG Singapore               4  32 GB DDR4 ECC      $30 for 30 days
-                       │    Tokyo M                JP Tokyo                  16  128 GB DDR5        $119 for 30 days
+ API                   │    Intel Xeon E-2288G    SG Singapore                8 / 16 64 GB DDR4 ECC   $89 for 30 days
+ Notifications      26 │    Intel Xeon Gold 6226R US Ashburn                 12 / 24 96 GB DDR4 ECC   $79 for 30 days
+ Account               │    Intel Core i5-13500   SG Singapore                 4 / 8 32 GB DDR4 ECC   $30 for 30 days
+                       │    AMD Ryzen 9 7950X     JP Tokyo                   16 / 32 128 GB DDR5     $119 for 30 days
  + Rent servers        │    ! 3 left
- Guide                 │    Frankfurt S            DE Falkenstein             8  64 GB DDR4 ECC      $34 for 30 days
- Support               │    Ashburn S              US Ashburn                 2  4 GB DDR4 ECC          Not for sale
+ Guide                 │    AMD Ryzen 7 5700X     DE Falkenstein              8 / 16 64 GB DDR4 ECC   $34 for 30 days
+ Support               │    Intel Xeon E-2124     US Ashburn                   2 / 4 4 GB DDR4 ECC       Not for sale
                        │
                        │
                        │

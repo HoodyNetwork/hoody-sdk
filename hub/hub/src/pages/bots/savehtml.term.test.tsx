@@ -51,7 +51,7 @@ test('the chat page\'s How to use drawer: no Save as HTML, and its line names no
   // Control: the drawer is open on the chat page (its title).
   expect(frame).toContain('Chat page address');
   // The drawer's line wraps beside the list, so it is read in pieces: the old line has ", or scan", the web one does not.
-  expect(frame).toContain('Open it in a browser, or scan the code');
+  expect(frame).toContain('Open it in a browser, or scan the');
   expect(frame).toContain('with a phone.');
   expect(frame).not.toMatch(/save a\b|opens it\./);
   expect(saveAnywhere()).toEqual([]);

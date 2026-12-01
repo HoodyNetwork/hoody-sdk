@@ -23,7 +23,7 @@ export default scenarios('NoteFrame', loose(NoteFrame), {
       props: { src: 'https://example.com/note', title: 'Shopping', tabUrl: 'https://example.com/note', focus: true },
       mount: ((C: unknown, p: Record<string, unknown>) => atRoute(() => h(C as never, p), '/notes')) as never,
       steps: [],
-      expect: { nodes: [{ target: { text: 'A note is a page of the Notes program in a browser frame, which a terminal cannot draw.' } }] },
+      expect: { nodes: [{ target: { text: 'A note is a page of the Notes program, which a terminal cannot draw. The button above opens the note itself.' } }] },
     },
   ],
 });

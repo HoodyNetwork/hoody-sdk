@@ -11,7 +11,7 @@
 // sends no second "may have gone through" notice, and a support 503 with its own code stays a definite refusal.
 import { source, useAccount } from './data.pure';
 import type { ListParams } from './data.pure';
-export { supportTable, invalidateSupport, useAccount, useTickets, useThread, useLimits, CREATE_LOCK, replyLock, closeLock, BY_CREATE, BY_REPLY, BY_CLOSE, draftOf, metaOf, useHeld, useStopping, useCloseWait, clearCloseWaits, useReleasedDraft, clearReleasedDrafts, roomFor, keepAnswer, useUnclaimed, unclaimedLocksForTests, resetUnclaimedForTests, sendCreate, sendReply, stopTracking, closeTicket, closeLanded, readThreadLatest, readListFirst, checkAgain } from './data.pure';
+export { REREAD_MS, supportTable, invalidateSupport, useAccount, useTickets, useThread, useLimits, CREATE_LOCK, replyLock, closeLock, BY_CREATE, BY_REPLY, BY_CLOSE, draftOf, metaOf, useHeld, useStopping, useCloseWait, clearCloseWaits, useReleasedDraft, clearReleasedDrafts, roomFor, keepAnswer, useUnclaimed, unclaimedLocksForTests, resetUnclaimedForTests, sendCreate, sendReply, stopTracking, closeTicket, closeLanded, readThreadLatest, readListFirst, checkAgain } from './data.pure';
 export type { Draft, AttemptMeta, SendResult, Unclaimed, CloseResult, CheckHint } from './data.pure';
 import { useEffect, useMemo, useState } from 'react';
 import { hostEnv, useCore } from '@core';

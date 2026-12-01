@@ -1,12 +1,12 @@
  ≡  ▐━┓ HOODY                              ◆ Personal ▾  ○ atlas ▾  [A]  ^K · ?
- Programs                                                 ▸ Use with your agent
-         ┌─────────────────────────────────────────────────────────────┐
-         │ This computer is stopped                                    │
-         │                                                             │
-         │ atlas is not running. Its programs are listed once it runs. │
-         │                                                             │
-         │ [Open Computers]                                            │
-         └─────────────────────────────────────────────────────────────┘
+ Programs                                                 [Use with your agent]
+ · This computer is stopped
+   atlas is not running. Its programs are listed once it runs.
+   [Open Computers]
+
+
+
+
 
 
 

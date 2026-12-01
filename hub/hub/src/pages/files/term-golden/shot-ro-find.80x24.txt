@@ -1,24 +1,22 @@
-┃ Find in /home                                                           Esc ×
-┃ ─────────────────────────────────────────────────────────────────────────────
-┃ │ / a                                       ×  Find
-┃
-┃ 4 matches. A search looks at up to 50,000 items, so a very big folder may
-┃ hold more.
-┃
-┃
-┃ ada                                                                    [Open]
-┃ Folder
-┃
-┃
-┃ ada/projects/site/config.yaml                      [Show in folder] [Preview]
-┃ 340 B
-┃
-┃
-┃ ada/projects/README.md                             [Show in folder] [Preview]
-┃ 2 KB
-┃
-┃
-┃ ada/caf�                                                               [Open]
-┃ Can't act on this: its name has characters the Hub can't show exactly
-┃
-┃
+ Find in /home                                                        [× Close]
+ ──────────────────────────────────────────────────────────────────────────────
+ │ / a                                       ×  Find
+
+ 4 matches. A search looks at up to 50,000 items, so a very big folder may hold
+ more.
+
+
+ ada                                                                     [Open]
+ Folder
+
+
+ ada/projects/site/config.yaml                       [Show in folder] [Preview]
+ 340 B
+
+
+ ada/projects/README.md                              [Show in folder] [Preview]
+ 2 KB
+
+
+ ada/caf�                                                                [Open]
+ Can't act on this: its name has characters the Hub can't show exactly

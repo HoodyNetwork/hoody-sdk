@@ -1,24 +1,24 @@
- ≡  ▐━┓ HOODY       ┃ Ask the Agent about access to atlas                 Esc ×
- Computers          ┃ Starts a new conversation with the Agent on atlas.
- ▸ Computers    Serv┃ The answer shows in the Agent panel.
- ───────────────────┃ ─────────────────────────────────────────────────────────
- ‹ Computers  Esc   ┃                                                         █
- atlas  ● Running   ┃ Your request                                            █
- SG n12 · Home base ┃ Explain who can open atlas                              █
-                    ┃ The Agent explains who can open this computer's programs█
-  Overview  Connect ┃ and from where, what is blocked, and anything risky. It █
-  Programs  Backups ┃ changes nothing.                                        █
- ───────────────────┃ ▸ Exact instructions sent with it                 ⧉ copy█
- ┌──────────────────┃                                                         █
- │ ACCESS           ┃                                                         █
- │ Now: only connect┃ What the Agent reads                                    █
- │ Chosen here, in a┃  ▸ How access rules combine                      ⧉ copy █
- └──────────────────┃  ▸ atlas: access rules                           ⧉ copy █
-                    ┃ Passwords and keys are left out and ids are masked.     █
- ┌──────────────────┃                                                         ▀
- │ Who can open its ┃ Tell the Agent what you want
- │ ( ) Anyone with t┃ │
- │     No sign-in. A┃
- │     open that pro┃
- │ (•) Only my IP   ┃ ─────────────────────────────────────────────────────────
- Tab move · Enter op┃                                [Close]   ✦ Ask the Agent
+ Ask the Agent about access to atlas                                  [× Close]
+ Starts a new conversation with the Agent on atlas. The answer shows
+ in the Agent panel.
+ ──────────────────────────────────────────────────────────────────────────────
+                                                                              █
+ Your request                                                                 █
+ Explain who can open atlas                                                   █
+ The Agent explains who can open this computer's programs and from where, what█
+ is blocked, and anything risky. It changes nothing.                          █
+ ▸ Exact instructions sent with it                                      ⧉ copy█
+                                                                              █
+                                                                              █
+ What the Agent reads                                                         █
+  ▸ How access rules combine                                           ⧉ copy █
+  ▸ atlas: access rules                                                ⧉ copy █
+ Passwords and keys are left out and ids are masked.                          █
+                                                                              █
+ Tell the Agent what you want                                                 █
+ │                                                                            █
+
+
+ Example: only my office IP can open the terminal. The Agent gets your request
+ ──────────────────────────────────────────────────────────────────────────────
+                                                     [Close]   ✦ Ask the Agent

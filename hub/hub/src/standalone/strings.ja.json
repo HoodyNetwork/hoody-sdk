@@ -46,6 +46,7 @@
   "old.thisFile": "このファイル",
   "old.needs": "必要なビルド",
   "old.build": "ビルド{{n}}",
+  "old.versionBuild": "{{version}}（ビルド{{n}}）",
   "old.buildOrLater": "ビルド{{n}}以降",
   "old.kept": "ログインしたままです。変更はありません。",
   "old.download": "最新版のHubをダウンロード",

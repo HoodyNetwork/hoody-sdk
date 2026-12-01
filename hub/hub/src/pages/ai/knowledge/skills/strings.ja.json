@@ -58,6 +58,7 @@
   "files.read": "読む",
   "files.readName": "{{file}}を読む",
   "files.readTitle": "{{name}}：SKILL.md",
+  "files.readSub": "エージェントが読み込むスキルの指示です。読み取り専用です。",
   "files.readLabel": "SKILL.md",
   "files.readBad": "エージェントの応答にこのファイルの本文がありませんでした。",
   "files.readAgain": "再読み込み",

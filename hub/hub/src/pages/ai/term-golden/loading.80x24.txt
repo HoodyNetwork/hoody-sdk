@@ -1,12 +1,12 @@
  ≡  ▐━┓ HOODY  AI             ◆ Personal ▾  … Loading computers… ▾  [A]  ^K · ?
   New chat
  ▌✦ Chats     Agents     Automations     Knowledge     Settings
- / Search               Filters   ‹ This computer ›  All computers    ↻ Refresh
+ / Search               Filters ▾
+ (•) This computer  ( ) All computers  [↻ Refresh]
  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
-
 
 
 

@@ -1,0 +1,24 @@
+ ≡  ▐━┓ HOODY                        ◆ Personal ▾  All computers ▾  [A]  ^K · ?
+ Virtual machines                                         [Use with your agent]
+ Full machines that run inside one of your computers.
+ · No computer selected
+   Pick a computer in the top bar.
+   [Pick a computer]
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

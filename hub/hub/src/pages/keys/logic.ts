@@ -360,6 +360,27 @@ function assign(node: Tree[string] | undefined, add: Tree): Tree {
   return out;
 }
 
+/** Adds these true leaves to a tree in place. Returns the ones it could not add (a path through a leaf that is true:
+ *  the tree stays readable): an edit then refuses its rights group rather than drop them. */
+function withLeaves(tree: Tree, paths: readonly string[]): string[] {
+  const missed: string[] = [];
+  for (const p of paths) {
+    const parts = p.split(".");
+    let node: Tree | null = tree;
+    for (const part of parts.slice(0, -1)) {
+      const next: unknown = node[part];
+      if (next === undefined || next === false) node = (node[part] = {}) as Tree;
+      else if (next && typeof next === "object") node = next as Tree;
+      else { node = null; break; }
+    }
+    const last = parts[parts.length - 1] as string;
+    // A subtree where the leaf goes would be widened by a true: refuse that one too.
+    if (node && (node[last] === undefined || typeof node[last] === "boolean")) node[last] = true;
+    else missed.push(p);
+  }
+  return missed;
+}
+
 export function treeOf(paths: readonly string[]): Tree {
   const tree: Tree = {};
   for (const p of paths) {
@@ -420,6 +441,19 @@ export function toBody(
   cat: Catalogue | null,
   now: number,
 ): FormResult<Body> {
+  const r = draftBody(form, cat, now);
+  return Object.keys(r.errors).length ? { errors: r.errors } : { body: r.body };
+}
+
+/**
+ * The body a form would send and what still stops it (errors: {field: code}, empty when nothing does). toBody sends
+ * this body only when nothing stops it; New key's summary is drawn from it, so it says what the press sends.
+ */
+export function draftBody(
+  form: NewKeyForm,
+  cat: Catalogue | null,
+  now: number,
+): { body: Body; errors: Record<string, string> } {
   const errors: Record<string, string> = {};
   const body: Body = {};
   const name = str(form.name).trim();
@@ -492,9 +526,10 @@ export function toBody(
   // A wrong entry first; a list of valid entries past the Hub's limit says so in its own words ("many").
   if (list.errors.length) errors.ips = "bad";
   else if (list.tooMany) errors.ips = "many";
-  if (list.entries.length) body.ip_whitelist = list.entries;
+  // Only a list the press can send: a wrong or too long one is never shown as the addresses (nor as anywhere).
+  else if (list.entries.length) body.ip_whitelist = list.entries;
 
-  return Object.keys(errors).length ? { errors } : { body };
+  return { body, errors };
 }
 
 /**
@@ -537,6 +572,89 @@ function grantedRights(k: Pick<Key, "perms" | "vault" | "events">, cat: Catalogu
       (r !== "resources.vault" || k.vault) &&
       (r !== "resources.events" || k.events),
   );
+}
+
+/** The catalogue rights a body gives (its tree's leaves, vault and events as its own flags say): what the form's
+ *  summary counts. Full when it is Full's set (every right but the vault: newForm's Full, Edit's Full). */
+export function bodyRights(body: Body, cat: Catalogue): { rights: string[]; full: boolean } {
+  if (body.permission_template === FULL) return { rights: cat.rights.filter((r) => r !== "resources.vault"), full: true };
+  const rights = grantedRights({ perms: body.permissions ?? {}, vault: body.vault_access === true, events: body.event_access === true }, cat);
+  const fullSet = cat.rights.filter((r) => r !== "resources.vault");
+  return { rights, full: rights.length === fullSet.length && fullSet.every((r) => rights.includes(r)) };
+}
+
+/** The rights a key holds as stored: every true leaf of its tree (vault and events as its own flags say), whether the
+ *  catalogue lists it or not (admin.*, a right the catalogue no longer has). Never `resources.create_tokens`: making
+ *  keys is its own switch. What Edit's summary names as removed is counted from this, never from the catalogue. */
+export function heldLeaves(k: Pick<Key, "perms" | "vault" | "events">): string[] {
+  return trueLeaves(k.perms).filter(
+    (r) => r !== "resources.create_tokens" && (r !== "resources.vault" || k.vault) && (r !== "resources.events" || k.events),
+  );
+}
+
+/** The stored rights an edit cannot show as boxes (the catalogue does not list them): an access edit keeps them in the
+ *  tree it sends, so changing another right never takes them away unasked. */
+export function keptLeaves(k: Pick<Key, "perms" | "vault" | "events">, cat: Catalogue | null): string[] {
+  return cat ? heldLeaves(k).filter((r) => !cat.rights.includes(r)) : [];
+}
+
+/** The rights a body gives as true leaves (vault and events as its own flags say), without making keys: compared with
+ *  heldLeaves for what an edit adds and removes. */
+export function bodyLeaves(body: Body): string[] {
+  return trueLeaves(body.permissions).filter(
+    (r) =>
+      r !== "resources.create_tokens" &&
+      (r !== "resources.vault" || body.vault_access === true) &&
+      (r !== "resources.events" || body.event_access === true),
+  );
+}
+
+/** The key read again just before Save, against the key the drawer opened: true when a group the body replaces (its
+ *  rights with making keys, its realms, its addresses, its end) changed elsewhere meanwhile, so the replacement, built on
+ *  the old key, would undo that change. A group the body leaves out is not compared (the update keeps it). */
+export function keyMovedSince(was: Key, now: Key, body: Body): boolean {
+  const set = (a: readonly string[]) => [...new Set(a)].sort().join(" ");
+  const ms = (x: string | null) => (x ? Date.parse(x) : null);
+  return (
+    (body.permissions !== undefined && (set(heldLeaves(was)) !== set(heldLeaves(now)) || was.delegates !== now.delegates)) ||
+    (body.realm_ids !== undefined && (was.allRealms !== now.allRealms || was.noRealm !== now.noRealm || set(was.realms) !== set(now.realms))) ||
+    (body.ip_whitelist !== undefined && set(was.ips) !== set(now.ips)) ||
+    (body.expires_at !== undefined && ms(was.endsAt) !== ms(now.endsAt))
+  );
+}
+
+/** Whether an edit body is checked against a fresh read before it is sent (keyMovedSince): every group but the name. */
+export const editNeedsCheck = (body: Body): boolean =>
+  body.permissions !== undefined || body.realm_ids !== undefined || body.ip_whitelist !== undefined || body.expires_at !== undefined;
+
+/**
+ * The Edit form again after the key changed elsewhere (keyMovedSince): opened as the key is now (`fresh`, editForm),
+ * with the person's own changes kept on top. A field they did not touch takes the key's new value; a set of realms or
+ * rights takes the new set plus what they added, minus what they removed. Save then shows and sends the difference to
+ * the key as it is now, never a revert of what changed elsewhere.
+ */
+export function rebaseEdit(was: NewKeyForm, form: NewKeyForm, fresh: NewKeyForm): NewKeyForm {
+  const merge = (a: readonly string[], b: readonly string[], base: readonly string[]) => {
+    const added = b.filter((x) => !a.includes(x));
+    const removed = a.filter((x) => !b.includes(x));
+    return [...base.filter((x) => !removed.includes(x)), ...added.filter((x) => !base.includes(x))];
+  };
+  const pick = <F extends keyof NewKeyForm>(f: F) => (form[f] !== was[f] ? form[f] : fresh[f]);
+  const ends = form.ends !== was.ends || (form.ends === "date" && form.date !== was.date);
+  return {
+    ...fresh,
+    name: pick("name"),
+    worksIn: pick("worksIn"),
+    realm: form.realm,
+    picked: merge(was.picked, form.picked, fresh.picked),
+    access: pick("access"),
+    rights: merge(was.rights, form.rights, fresh.rights),
+    delegate: pick("delegate"),
+    ends: ends ? form.ends : fresh.ends,
+    date: ends ? form.date : fresh.date,
+    ips: form.ips.trim() !== was.ips.trim() ? form.ips : fresh.ips,
+    ...(form.realmDraft !== undefined ? { realmDraft: form.realmDraft } : {}),
+  };
 }
 
 /** The Edit form of a key: what the key is now, in New key's fields. Full when it holds exactly Full's rights (events
@@ -621,7 +739,25 @@ export function editBody(
   after: NewKeyForm,
   cat: Catalogue | null,
   now: number,
+  keep: readonly string[] = [],
 ): FormResult<Body> & { groups: EditGroup[] } {
+  const r = editDraft(before, after, cat, now, keep);
+  return Object.keys(r.errors).length ? { errors: r.errors, groups: r.groups } : { body: r.body, groups: r.groups };
+}
+
+/**
+ * The Edit body the form would send now, with what still stops it (errors: {field: code}, empty when nothing does) and
+ * the groups changed. editBody sends this body only when nothing stops it; Edit's summary is drawn from it, so a group
+ * that stops the press is never shown with a value it would not send. `keep`: the key's stored rights the catalogue
+ * does not list (keptLeaves): the rights tree sent keeps them, Full and Choose rights alike.
+ */
+export function editDraft(
+  before: NewKeyForm,
+  after: NewKeyForm,
+  cat: Catalogue | null,
+  now: number,
+  keep: readonly string[] = [],
+): { body: Body; errors: Record<string, string>; groups: EditGroup[] } {
   const groups = editChanges(before, after, cat);
   const errors: Record<string, string> = {};
   const body: Body = {};
@@ -652,16 +788,23 @@ export function editBody(
       if (!chosen.length) errors.rights = "none";
       else {
         const perms = treeOf(chosen);
-        if (after.delegate)
-          perms.resources = assign(perms.resources, { create_tokens: true });
-        body.permissions = perms;
-        body.vault_access = chosen.includes("resources.vault");
-        body.event_access = chosen.includes("resources.events");
+        if (withLeaves(perms, keep).length) errors.rights = "kept";
+        else {
+          if (after.delegate)
+            perms.resources = assign(perms.resources, { create_tokens: true });
+          body.permissions = perms;
+          body.vault_access = chosen.includes("resources.vault");
+          body.event_access = chosen.includes("resources.events");
+        }
       }
     } else {
-      body.permissions = fullPermissions(cat.full, after.delegate);
-      body.event_access = true;
-      body.vault_access = false;
+      const perms = fullPermissions(cat.full, after.delegate);
+      if (withLeaves(perms, keep).length) errors.rights = "kept";
+      else {
+        body.permissions = perms;
+        body.event_access = true;
+        body.vault_access = false;
+      }
     }
   }
   if (groups.includes("ends")) {
@@ -678,7 +821,7 @@ export function editBody(
     else if (list.tooMany) errors.ips = "many";
     else body.ip_whitelist = list.entries.length ? list.entries : ["*"];
   }
-  return Object.keys(errors).length ? { errors, groups } : { body, groups };
+  return { body, errors, groups };
 }
 
 /** A rights tree as the API stores one: plain objects (never arrays) down to boolean leaves, nothing else. A tree with a
@@ -806,6 +949,8 @@ const REFUSED = [
   "NO_KEY",
   "CHANGED",
   "NO_CHECK",
+  "EDIT_CHANGED",
+  "EDIT_NO_CHECK",
   "NOT_HERE",
   "NO_STORAGE",
   "HELD_OTHER",

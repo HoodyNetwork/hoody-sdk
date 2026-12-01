@@ -127,5 +127,7 @@
   "held.dismissBody": "确认操作未生效后再停止跟踪。如果操作已生效，再次发送会重复执行。",
   "held.dismissGo": "仍然停止跟踪",
   "held.elsewhere": "此操作是从其他标签页或页面发出的，只能在那里停止跟踪。",
-  "held.inFlight": "仍在等待响应。"
+  "held.inFlight": "仍在等待响应。",
+  "rule.met": "已满足",
+  "rule.unmet": "尚未满足"
 }

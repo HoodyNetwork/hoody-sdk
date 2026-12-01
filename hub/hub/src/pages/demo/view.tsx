@@ -284,7 +284,7 @@ function EditDrawer({ item, isNew, gone, attempt, onAttempt, onShown, onClose, r
       isOpen
       onOpenChange={(open) => (open ? undefined : onClose())}
       title={isNew ? t('edit.newTitle') : t('edit.title')}
-      size="sm"
+      size="sm" height="fit"
       dirty={dirty && outcome !== 'done'}
       busy={sending}
       footer={<FormFooter dirty={dirty} busy={sending} outcome={outcome} onCheck={check} onSubmit={submit} submitLabel={t('edit.save')} />}

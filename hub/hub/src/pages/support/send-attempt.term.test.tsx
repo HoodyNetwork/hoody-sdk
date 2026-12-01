@@ -194,7 +194,9 @@ test('a close whose answer is lost is held: Check again reads the ticket, it is 
   await until(() => says(strings['close.unknown']));
   expect(sent('close').length).toBe(1);
   expect(says(strings['close.unknown'])).toBe(true);
-  expect(says(PENDING)).toBe(true);
+  // A close's own title, never the reply's "This may have gone through".
+  expect(says(strings['close.pendingTitle'])).toBe(true);
+  expect(says(PENDING)).toBe(false);
   expect(says(FAILED)).toBe(false);
 
   const gets = sent('get').length;

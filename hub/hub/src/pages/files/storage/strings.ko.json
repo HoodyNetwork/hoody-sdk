@@ -203,6 +203,8 @@
   "pu.files.empty": "보관 중인 파일이 없어요.",
   "start": "시작",
   "notRunning.title": "컴퓨터 중지됨",
+  "paused.title": "컴퓨터 일시 중지됨",
+  "paused.body": "스토리지를 보거나 변경하려면 컴퓨터를 재개하세요.",
   "noAddress.title": "아직 주소 없음",
   "why.unread": "목록을 끝까지 읽을 때까지 기다려요.",
   "why.busy": "여기서 다른 변경 사항을 아직 처리 중이에요.",

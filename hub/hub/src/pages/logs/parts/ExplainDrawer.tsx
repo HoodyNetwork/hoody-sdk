@@ -7,10 +7,10 @@
 // fallback specs), the price line as facts, no endpoint and no trip to the AI page; setup happens inline. The
 // evidence goes to the flow on every change; Ask carries the snapshot this render shows and is judged on exactly that,
 // so the final action never judges an older snapshot than the one the chooser shows (Use it anyway syncs it first too).
-import { Button, Disclosure, Drawer, ModelChooser, OutcomeBanner, Prose, SettingGroup, SettingRow, Spinner, TextButton, Verdict, useClaudePlan, useModelCatalogue, type CatalogueReads, type ModelChooserProps, type PlanRead } from '@kit';
+import { Button, Disclosure, Drawer, ModelChooser, OutcomeBanner, Prose, SettingGroup, SettingRow, Spinner, TextButton, Verdict, useClaudePlan, useFocusInto, useModelCatalogue, type CatalogueReads, type ModelChooserProps, type PlanRead } from '@kit';
 import type { ComputerRow, Ctx, Target } from '@core';
 import { modelOptions } from '../pickers';
-import { useEffect, useMemo, useRef, useSyncExternalStore } from 'react';
+import { useEffect, useMemo, useRef, useSyncExternalStore, type RefObject } from 'react';
 import type { ExplainFlow, ExplainOut } from '../explain-flow';
 import s from './Logs.module.css';
 import type { T } from './words';
@@ -24,7 +24,6 @@ const READY_KEY: Record<string, string> = { unknown: 'explain.model.unknown', ne
 const OFFER = { endpoint: false, claude: false } as const;
 /** The refusals at Ask that open the chooser: focus moves into it, to the way out. */
 const OPENS_PICKER = new Set(['ineligible', 'gone', 'needs_setup', 'scope']);
-const FOCUSABLE = 'input:not([disabled]), button:not([disabled]), [tabindex="0"]';
 
 export interface ExplainDrawerProps {
   t: T;
@@ -53,9 +52,9 @@ export function ExplainDrawer({ t, flow, onClose, target = null, computer = null
   }, [flow, cat.evidence, cat.scope]);
   const pickerRef = useRef<HTMLDivElement>(null);
   const refusal = v?.out?.kind === 'judge' && v.picker && OPENS_PICKER.has(v.out.why) ? v.out : null;
-  useEffect(() => {
-    if (refusal) pickerRef.current?.querySelector<HTMLElement>(FOCUSABLE)?.focus();
-  }, [refusal]);
+  // Change opens the chooser under the model line: the focus goes into it (ChooserFocus), so it is brought into view
+  // and the next key lands there (on a short screen it opens below the fold, and nothing showed that it had opened).
+  const changed = useRef(false);
   if (!flow || !v) return null;
   const modelName = v.label || modelOptions(v.rows, (n) => t('explain.model.unnamed', { n })).find((o) => o.value === v.pick)?.label || t('explain.model.noName');
   const where = computer?.name || v.name || t('explain.judge.thisComputer');
@@ -73,6 +72,7 @@ export function ExplainDrawer({ t, flow, onClose, target = null, computer = null
   );
   const cost = v.cost ? t(('explain.' + v.cost[0]) as never, v.cost[1]) : '';
   const answer = out?.kind === 'answer' ? out : null;
+  const consent = (): void => { flow.setEvidence(cat.evidence, cat.scope); flow.consent(); };
   // What the AI helper reads, exactly, and the instructions sent with it.
   const payload = (
     <>
@@ -87,12 +87,17 @@ export function ExplainDrawer({ t, flow, onClose, target = null, computer = null
     </>
   );
   return (
-    <Drawer resizeKey="logs-explain-drawer" isOpen={!v.closed} onOpenChange={(o) => { if (!o) onClose(); }} title={t('explain.title')} subtitle={v.name ? t('explain.on', { name: v.name }) : undefined} size="md" footer={footer}>
+    <Drawer resizeKey="logs-explain-drawer" isOpen={!v.closed} onOpenChange={(o) => { if (!o) onClose(); }} title={t('explain.title')} subtitle={v.name ? t('explain.on', { name: v.name }) : undefined} size="md" footer={footer} /* an outcome of a sent request stands first: the body goes back up to it */ topNote={out && out.kind !== 'judge' ? out.kind : null}>
       <div className={s.drawer}>
         {/* Once an answer is in, it is the verdict at the top, and what was read folds away
             under it; before that, what will be read stays open: it is the consent view. */}
         {/* One polite region, mounted from the start, so the answer and its cut note are announced when they arrive. */}
-        <div aria-live="polite" data-explain-answer="">{answer && <AnswerVerdict t={t} out={answer} />}</div>
+        {/* The same place holds every other outcome of a request that was sent (still asking, no answer came back, the
+            model was busy): where the answer would be, first in the drawer, never under what was read and the model. */}
+        <div aria-live="polite" data-explain-answer="">
+          {answer && <AnswerVerdict t={t} out={answer} />}
+          {out && out.kind !== 'judge' && <Result t={t} out={out} model={modelName} where={where} onConsent={consent} />}
+        </div>
         {answer ? (
           <Disclosure title={t('explain.read')}>
             {payload}
@@ -104,7 +109,7 @@ export function ExplainDrawer({ t, flow, onClose, target = null, computer = null
           <SettingRow
             label={t('explain.model')}
             {...(cost ? { help: cost } : {})}
-            actions={<TextButton onPress={() => flow.togglePicker()} aria-expanded={v.picker}>{t('explain.model.change')}</TextButton>}
+            actions={<TextButton onPress={() => { changed.current = true; flow.togglePicker(); }} aria-expanded={v.picker}>{t('explain.model.change')}</TextButton>}
           >
             <span data-explain-model="">
               {v.loading ? t('explain.model.loading') : v.pick ? <b>{modelName}</b> : t('explain.model.none')}
@@ -113,6 +118,7 @@ export function ExplainDrawer({ t, flow, onClose, target = null, computer = null
           </SettingRow>
         </SettingGroup>
         <div>
+          <ChooserFocus box={pickerRef} refusal={refusal} open={v.picker} changed={changed} />
           {v.picker && (
             <div ref={pickerRef}>
             <ModelChooser
@@ -139,10 +145,26 @@ export function ExplainDrawer({ t, flow, onClose, target = null, computer = null
           )}
           {v.note && <OutcomeBanner kind="stale" title={t(v.note === 'unlisted' ? 'explain.unlisted' : 'explain.model.failed')} body={null} />}
         </div>
-        <Result t={t} out={out} model={modelName} where={where} onConsent={() => { flow.setEvidence(cat.evidence, cat.scope); flow.consent(); }} />
+        {/* What the Hub decided at Ask without sending (pick a model, set one up) stays by the model it is about. */}
+        {out?.kind === 'judge' && <Result t={t} out={out} model={modelName} where={where} onConsent={consent} />}
       </div>
     </Drawer>
   );
+}
+
+/** Moves the focus into the model chooser: when a refusal at Ask opened it (to the way out), and when Change did.
+ *  It draws nothing; it sits inside the drawer, whose focus the move belongs to. */
+function ChooserFocus({ box, refusal, open, changed }: { box: RefObject<HTMLDivElement | null>; refusal: unknown; open: boolean; changed: { current: boolean } }) {
+  const focusInto = useFocusInto();
+  useEffect(() => {
+    if (refusal) focusInto(box.current);
+  }, [refusal, focusInto, box]);
+  useEffect(() => {
+    if (!changed.current) return;
+    changed.current = false;
+    if (open) focusInto(box.current);
+  }, [open, focusInto, box, changed]);
+  return null;
 }
 
 /** Why Ask sent nothing (the judgement at Ask), in the drawer's words. */

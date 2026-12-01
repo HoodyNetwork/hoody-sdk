@@ -1,13 +1,13 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Bots                                                                    ▸ Use with your agent
+ Home                  │  Bots                                                                    [Use with your agent]
  Computers             │
  Files                 │  ‹ Bots  Esc
 ▌Bots                  │  Chief  ● Waiting for you                               [■ Stop] [Bot settings] [Details] [⋯]
  Board                 │    SG atlas    Hoody Free  · Allow everything is off +2
  Demo                  │
- Vault                 │  ▸ Activity    Link and keys    Chat apps 2 waiting    Work 2 open
-                       │  ────────────────────────────────────────────────────────────────────────────────────────────
-On atlas ▾             │     Advanced details
+ Vault                 │   Activity   Link and keys   Chat apps 2 waiting   Work 2 open
+                       │  ━━━━━━━━━━──────────────────────────────────────────────────────────────────────────────────
+On atlas ▾             │     ▸ Advanced details
  Programs              │
  Schedules             │     i Task report ·  Read deploy log  · on atlas
  Scripts               │     The deploy failed because the build step ran out of memory. I suggest raising the

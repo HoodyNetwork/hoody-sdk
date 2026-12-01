@@ -16,5 +16,22 @@
       "reason": "the terminal frame does not draw the state the web shot waits for; draw it in the .term sibling"
     }
   ],
+  "sameAsDefault": [
+    "browsePending",
+    "browserReadFailed",
+    "browserStartPending",
+    "browserUp",
+    "colours",
+    "expiredGone",
+    "flaky",
+    "needsLook",
+    "oneComputer",
+    "powerRefused",
+    "powerUnknown",
+    "rentalEnds",
+    "sessions",
+    "sessionsFailed",
+    "vmServers"
+  ],
   "untranslatable": 0
 }

@@ -1,24 +1,24 @@
  ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
- Virtual machines                             ▸ Use with your agent   + New VM
+ Virtual machines                             [Use with your agent]   + New VM
  Full machines that run inside atlas.
- ▸ VMs    Images    KVM on computers
- ──────────────────────────────────────────────────────────────────────────────
- ┌───────────────────────────────────────────────────────────────────────────┐█
- │ This computer                                                             │█
- │ VMs need a bare-metal server, with KVM on for the computer.               │█
- │                                                                           │█
- │ KVM                                                                       │█
- │ ┌───────────────────────────────────────────────────────────────────────┐ │█
- │ │                                                                       │ │
- │ │ Run VMs on this computer        [■ on ]                               │ │
- │ │ KVM is on for this computer.                                          │ │
- │ │                                                                       │ │
- │ └───────────────────────────────────────────────────────────────────────┘ │
- │                                                                           │
- │ Room for VMs                                                              │
- │ Server               Bare metal                                           │
- │ Memory for VMs       █████░░░░░ 7.8 GB of 16 GB in use                    │
- │ Largest VM to start  8 GB                                                 │
- │ Running VMs          ██░░░░░░░░ 3 of 16                                   │
- │ VM CPUs in use       ██░░░░░░░░ 8 of 64                                   │
+  VMs   Images   KVM on computers
+ ━━━━━─────────────────────────────────────────────────────────────────────────
+ ── VMs ──────────────────────────────────────────────────────────────────────█
+ i 1 VM on this page could not be read.                                       █
+ / Search               Filters ▾          17 VMs  [↻ Refresh]  View options ▾█
+   Name                    State ↑                     Memory                 █
+   batch                   ✗ Failed                     32 GB        [Start] ⋯█
+   import-1                ✗ Not created                    —         [Remove]█
+   ghost                   ● Needs repair                2 GB                 █
+   build                   ● Creating                       —                 ▀
+   cache                   ● Starting                    1 GB                ⋯
+   old-api                 ● Stopping                    2 GB                ⋯
+   web-1                   ● Running                        —    [Shut down] ⋯
+   stuck                   ! Not answering               1 GB    [Power off] ⋯
+   db-1                    ● Paused                      4 GB       [Resume] ⋯
+   win11                   ● Stopped                     4 GB        [Start] ⋯
+ 1–10 of 17 ‹ ›
+ ── This computer ────────────────────────────────────────────────────────────
+ VMs need a bare-metal server, with KVM on for the computer.
+
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

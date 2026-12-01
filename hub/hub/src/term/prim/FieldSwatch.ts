@@ -34,7 +34,7 @@ export function dataHex(value: string | null | undefined): string | null {
 export function dataColourAtTier(value: string | null | undefined): string | undefined {
   const h = dataHex(value);
   if (!h || colourTier() === 'mono') return undefined;
-  if (colourTier() === 'truecolor') return h;
+  if (colourTier() === 'truecolor' || colourTier() === 'ansi256') return h;
   const [r, g, b] = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)) as [number, number, number];
   // A colour with a clear hue keeps its hue: plain RGB distance sends pastels (Coral, Plum, Sage) to grey or blue. So a
   // saturated colour takes the xterm hue nearest its own (red, yellow, green, cyan, blue, magenta), bright when light;
@@ -62,14 +62,17 @@ export interface FieldSwatchProps {
   value: string | null | undefined;
   /** Cells wide (default 2: one square-ish block). */
   cells?: number;
+  /** 'square' draws a small square (■) that leaves air around it: swatches on rows under each other then stay apart
+   *  (full blocks fuse into one bar). Default 'block'. */
+  shape?: 'block' | 'square';
 }
 
 /** The block, or nothing when the colour cannot be drawn. Inline inside a Text, a text node of its own outside one. */
-export function FieldSwatch({ value, cells = 2 }: FieldSwatchProps): ReactElement | null {
+export function FieldSwatch({ value, cells = 2, shape = 'block' }: FieldSwatchProps): ReactElement | null {
   const inside = useInText();
   const fg = dataColourAtTier(value);
   if (fg === undefined) return null;
-  const block = '█'.repeat(Math.max(1, cells));
+  const block = (shape === 'square' ? '■' : '█').repeat(Math.max(1, cells));
   return inside ? el('span', { fg }, block) : el('text', { fg, wrapMode: 'none', flexShrink: 0 }, block);
 }
 

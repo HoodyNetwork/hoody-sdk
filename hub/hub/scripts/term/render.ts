@@ -94,6 +94,8 @@ export interface RenderPageOptions {
   /** The host's browser opener for this render (TermHostServices.openExternal): a test records what the page hands
    *  outside the Hub, whole. Default none (openOutside then copies and shows the address). */
   openExternal?: (url: string) => void;
+  /** The app's quit (q, Ctrl+C): a test counts the calls. Default: nothing. */
+  onQuit?: () => void;
   /** Runs after the fixture boot, before the app is built (demo-record.ts wraps the transport here). */
   afterBoot?: () => void | Promise<void>;
   /** Wraps the booted transport's Hoody API leg for this render (a page test holds or watches a request here, without
@@ -255,6 +257,9 @@ export async function renderPage(o: RenderPageOptions): Promise<PageSession> {
   // holds it until close(): the real clock comes back after the last session unless a runner pinned it (fixtureClock).
   const releaseClock = holdFixtureClock();
   installTermLoader({ flavour: 'fixture', fixtures: true });
+  // Recorded steps are replayed at machine speed and each stands for a separate press. The arrival guard
+  // (src/term/prim/arrival.ts) tells a held key from a new one only by time, so it is off while a session is open.
+  const releaseArrival = ((await import(src('term/prim/arrival.ts'))) as { holdArrivalOff(): () => void }).holdArrivalOff();
   const errors: string[] = [];
   const realError = console.error;
   const realWarn = console.warn;
@@ -332,7 +337,7 @@ export async function renderPage(o: RenderPageOptions): Promise<PageSession> {
       strict = sg.activeStrictGlobals() ?? sg.installStrictGlobals();
     }
     strict?.clear();
-    const app = createTermApp({ pages, queryClient: core.queryClient, path: o.path ?? page.path, onQuit: () => {}, bare: o.bare });
+    const app = createTermApp({ pages, queryClient: core.queryClient, path: o.path ?? page.path, onQuit: o.onQuit ?? (() => {}), bare: o.bare });
     let element = app.element;
     if (o.secretScreen) {
       // Inside the test renderer's own provider, so this one answers. React and the context resolved from hub/src: the
@@ -440,6 +445,7 @@ export async function renderPage(o: RenderPageOptions): Promise<PageSession> {
         session0?.end(); session0 = null;
         coreEnding = disposeCoreSession('term-quit').catch(() => undefined);
         releaseClock();
+        releaseArrival();
       },
     };
     return session;
@@ -448,6 +454,7 @@ export async function renderPage(o: RenderPageOptions): Promise<PageSession> {
     console.warn = realWarn;
     session0?.end();
     releaseClock();
+    releaseArrival();
     throw e;
   }
 }

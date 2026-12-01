@@ -1,40 +1,40 @@
- ▐━┓ HOODY HUB                          ┃ ‹ Back                                                                  Esc ×
- Home                  │   Chats   Agent┃ Connect OpenAI
- Computers             │  ▌Models & keys┃ ─────────────────────────────────────────────────────────────────────────────
- Files                 │  atlas › Models┃
- Bots                  │  Models & keys ┃ How to connect OpenAI
- Board                 │  atlas uses Hoo┃ ┌────────────────────────────────────┐ ┌────────────────────────────────────┐
- Demo                  │                ┃ │ (•) Sign in with ChatGPT           │ │ ( ) Use an API key                 │
- Vault                 │  ▌Default model┃ │     Use your ChatGPT plan          │ │     Pay as you go on your own key  │
-                       │  ──────────────┃ └────────────────────────────────────┘ └────────────────────────────────────┘
-On atlas ▾             │  ┌─────────────┃
- Programs              │  │ Default mode┃ Open the page, then enter this code.
- Schedules             │  │ The model yo┃
- Scripts               │  │ ┌───────────┃ Your code
- Logs                  │  │ │           ┃ │ •••••••••••• (Hidden until you press Show) [Show] [Copy]
- Tunnels               │  │ │ AI helper ┃ ⚿ Type it on the page that opens. It is hidden when you leave this step.
- Notes                 │  │ │ The model ┃
-▌AI                    │  │ │ everyday w┃  Open the sign-in page ⇗  [Cancel sign-in]
- VMs                   │  │ │ computer. ┃
-                       │  │ │           ┃ The code works for 15 minutes.
-Account                │  │ │ Bots      ┃
- Plans & Billing       │  │ │ Bots follo┃ Waiting for you to finish signing in
- Referrals             │  │ │           ┃
- Keys and tokens       │  │ └───────────┃
- API                   │  └─────────────┃
- Notifications      26 │                ┃
- Account               │  ┌─────────────┃
-                       │  │ Accounts    ┃
- + Rent servers        │  │ The AI provi┃
- Guide                 │  │ / Search    ┃
- Support               │  │             ┃
-                       │  │   Provider  ┃
-                       │  │ › H Hoody AI┃
-                       │  │   O OpenAI  ┃
-                       │  └─────────────┃
-                       │                ┃
-                       │  ┌─────────────┃
-                       │  │ Claude Code ┃
-                       │  │ Use your own┃
-                       │  │ ┌───────────┃
- Tab move · Enter open · Ctrl+K commands┃
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │ ‹ Back                                                                               [× Close]
+ Computers             │ Connect OpenAI
+ Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Bots                  │
+ Board                 │
+ Demo                  │ How to connect OpenAI
+ Vault                 │ ┌────────────────────────────────────────────┐ ┌────────────────────────────────────────────┐
+                       │ │ (•) Sign in with ChatGPT                   │ │ ( ) Use an API key                         │
+On atlas ▾             │ │     Use your ChatGPT plan                  │ │     Pay as you go on your own key          │
+ Programs              │ └────────────────────────────────────────────┘ └────────────────────────────────────────────┘
+ Schedules             │
+ Scripts               │ Open the page, then enter this code.
+ Logs                  │
+ Tunnels               │ Your code
+ Notes                 │ │ •••••••••••• (Hidden until you press Show) [Show] [Copy]
+▌AI                    │ ⚿ Type it on the page that opens. It is hidden when you leave this step.
+ VMs                   │
+                       │  Open the sign-in page ⇗  [Cancel sign-in]
+Account                │
+ Plans & Billing       │ The code works for 15 minutes.
+ Referrals             │
+ Keys and tokens       │ Waiting for you to finish signing in
+ API                   │
+ Notifications      26 │
+ Account               │
+                       │
+ + Rent servers        │
+ Guide                 │
+ Support               │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

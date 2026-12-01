@@ -1,36 +1,36 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Bots                                                                    ▸ Use with your agent
+ Home                  │  Bots                                                                    [Use with your agent]
  Computers             │
  Files                 │  ‹ Bots  Esc
 ▌Bots                  │  Chief  ● Working                                       [■ Stop] [Bot settings] [Details] [⋯]
  Board                 │    SG atlas    Hoody Free  · Allow everything is off +2
  Demo                  │
- Vault                 │  ▸ Activity    Link and keys    Chat apps 2 waiting    Work 2 open
-                       │  ────────────────────────────────────────────────────────────────────────────────────────────
-On atlas ▾             │                                      Can you check why the last deploy of the shop failed?
- Programs              │                                      19 days ago
- Schedules             │
- Scripts               │     I opened a task to read the deploy log. It is working on it now.
- Logs                  │     19 days ago
- Tunnels               │
- Notes                 │     i Update ·  Read deploy log  · on atlas
- AI                    │     Task "Read deploy log" started on atlas.
- VMs                   │     19 days ago
-                       │     Advanced details
-Account                │
- Plans & Billing       │     i Task report ·  Read deploy log  · on atlas
- Referrals             │     The deploy failed because the build step ran out of memory. I suggest raising the
- Keys and tokens       │     limit to 2 GB.                                                                           ▄
- API                   │     19 days ago                                                                              █
- Notifications      26 │                                                                                              █
- Account               │                                            Direct message                                    █
-                       │                                            Do that, but ask me before restarting anything.   █
- + Rent servers        │                                            19 days ago                                       █
- Guide                 │                                                                                              █
- Support               │     Understood. I will change the limit and ask before any restart.                          █
-                       │     19 days ago                                                                              █
+ Vault                 │   Activity   Link and keys   Chat apps 2 waiting   Work 2 open
+                       │  ━━━━━━━━━━──────────────────────────────────────────────────────────────────────────────────
+On atlas ▾             │                                      19 days ago
+ Programs              │
+ Schedules             │     I opened a task to read the deploy log. It is working on it now.
+ Scripts               │     19 days ago
+ Logs                  │
+ Tunnels               │     i Update ·  Read deploy log  · on atlas
+ Notes                 │     Task "Read deploy log" started on atlas.
+ AI                    │     19 days ago
+ VMs                   │     ▸ Advanced details
+                       │
+Account                │     i Task report ·  Read deploy log  · on atlas
+ Plans & Billing       │     The deploy failed because the build step ran out of memory. I suggest raising the
+ Referrals             │     limit to 2 GB.
+ Keys and tokens       │     19 days ago                                                                              ▄
+ API                   │                                                                                              █
+ Notifications      26 │                                            Direct message                                    █
+ Account               │                                            Do that, but ask me before restarting anything.   █
+                       │                                            19 days ago                                       █
+ + Rent servers        │                                                                                              █
+ Guide                 │     Understood. I will change the limit and ask before any restart.                          █
+ Support               │     19 days ago                                                                              █
                        │     … Working on it                                                                          █
                        │                                                                                              █
+                       │    i This computer's agent is too old for this action. Update it from Computers.             █
                        │     ┌────────────────────────────────────────────────────────────────────────────────────┐   █
                        │     │ Message the Bot                                                                    │   █
                        │     └────────────────────────────────────────────────────────────────────────────────────┘   █

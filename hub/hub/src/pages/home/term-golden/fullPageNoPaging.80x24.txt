@@ -2,23 +2,23 @@
  Good morning, Ada                              [i What is Hoody?]  [Customize]
  ■ Personal
 
- ┌───────────────────────────────────────────────────────────────────────────┐█
- │ Pick a computer                                                           │█
- │ Choose the computer this dashboard should show.                           │█
- │ [All computers]                                                           │█
- └───────────────────────────────────────────────────────────────────────────┘█
- ┌───────────────────────────────────────────────────────────────────────────┐█
- │ Your computer                                                  View all › │█
- │ No computer selected                                                      │█
- │ Pick a computer                                                           │▀
- └───────────────────────────────────────────────────────────────────────────┘
- ┌────────────────────────────────────┐ ┌────────────────────────────────────┐
- │ Bots                    View all › │ │ Billing                 View all › │
- │ ◆ Chie… ◆ Waiting for you [Review] │ │ $42.50                             │
- │ i Support · atlas        i Working │ │ Wallet balance                     │
- │ i Digest · a… i 2 messages waiting │ │                                    │
- │ ! Ledger · cinder         ! Paused │ │ SERVERS                            │
- │ · Scout · cinder            · Idle │ │ ✗ fra-7 Unpaid since Oc… ✗ On hold │
- │                                    │ │ ✓ n12          Renews Nov 22, 2026 │
- │                                    │ │ ✓ Singapore M Runs until Dec 5, 2… │
+ ── Pick a computer ──────────────────────────────────────────────────────────█
+ None of Personal's computers are on the first page of your list. Open        █
+ Computers to see them all.                                                   █
+  Open Computers                                                              █
+ ── First steps ───────────────── [⋯] ─ ── Bots ───────────────── View all › ─█
+ █████░░░░░ 1 of 2                        Chief · atlas               [Review]█
+   You have a computer           ✓ Done   ◆ Waiting for you                   █
+ · Make an API key                        Support · atlas            i Working█
+                                          Digest · atlas  i 2 messages waiting█
+ TRY NEXT                                 Ledger · cinder             ! Paused█
+ · Make a Bot                             Scout · cinder                · Idle█
+                                                                              █
+ New to Hoody? See how it fits together
+ ── Billing ────────────── View all › ─ ── Notifications ──────── View all › ─
+ $42.50                                 ✗ Computer atlas stopped   19 days ago
+ Wallet balance                         ✓ Payment received for borealis
+                                          19 days ago
+ SERVERS                                ! Server cedar rental ends in 3 days
+   fra-7                      ✗ On hold   19 days ago
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

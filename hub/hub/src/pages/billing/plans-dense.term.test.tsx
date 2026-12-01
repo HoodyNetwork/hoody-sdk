@@ -1,7 +1,7 @@
 // Plans at 80x24 and 120x40 in a terminal, as dense as the web: the switch row (Buy a new server, Upgrade a server)
 // first, one blank row at most between it (and its note) and the first plan card, and no blank rows between the card's
-// lines. The web PlanCard once drew two blank rows above the card and one between each line, so 24 rows showed three
-// facts. PlanCard.term.tsx draws it dense.
+// lines. A loose card (two blank rows above it and one between each line) shows three facts in 24 rows.
+// PlanCard.term.tsx draws it dense.
 import { afterEach, expect, test } from 'bun:test';
 import { renderPage, type PageSession } from '../../../scripts/term/render';
 import strings from './strings.en.json';
@@ -14,8 +14,8 @@ function planDensityProblems(frame: string): string[] {
   const lines = frame.split('\n');
   const out: string[] = [];
   const buy = strings['plans.intentBuy'];
-  // The switch row: the chosen option drawn as a tab ("▸ Buy a new server"), Upgrade a server on the same row.
-  const at = lines.findIndex((l) => l.includes(`▸ ${buy}`) || l.includes(`  ${buy}`));
+  // The switch row: the chosen option carries its mark ("(•) Buy a new server"), Upgrade a server on the same row.
+  const at = lines.findIndex((l) => l.includes(`(•) ${buy}`) || l.includes(`( ) ${buy}`));
   if (at < 0) return ['the switch row is not drawn'];
   if (!lines[at]!.includes(strings['plans.intentUpgrade'])) out.push('Upgrade a server is not beside Buy a new server');
   const top = lines.findIndex((l, i) => i > at && /[┌┏]/.test(l));
@@ -31,8 +31,8 @@ function planDensityProblems(frame: string): string[] {
   return out;
 }
 
-// The check itself fails on the loose frame the page once drew (rows 13-22 of billing banned.80x24), so it can tell.
-const OLD_11_11 = [
+// The check itself fails on a loose frame (two blank rows above the card, one between its lines), so it can tell.
+const LOOSE_FRAME = [
   ' Plans for',
   ' ( ) n12 · Small',
   ' (•) A new server',
@@ -43,8 +43,8 @@ const OLD_11_11 = [
   '',
   '   $0 / month',
 ].join('\n');
-test('the check finds the earlier frame wrong', () => {
-  expect(planDensityProblems(OLD_11_11).length).toBeGreaterThan(0);
+test('the check finds a loose frame wrong', () => {
+  expect(planDensityProblems(LOOSE_FRAME).length).toBeGreaterThan(0);
 });
 
 for (const [cols, rows] of [[80, 24], [120, 40]] as const) {

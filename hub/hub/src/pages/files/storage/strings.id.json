@@ -203,6 +203,8 @@
   "pu.files.empty": "Tidak ada file yang tertahan.",
   "start": "Nyalakan",
   "notRunning.title": "Komputer mati",
+  "paused.title": "Komputer dijeda",
+  "paused.body": "Lanjutkan komputer untuk melihat atau mengubah penyimpanannya.",
   "noAddress.title": "Belum ada alamat",
   "why.unread": "Menunggu semua daftar selesai dibaca.",
   "why.busy": "Perubahan lain di sini masih berlangsung.",

@@ -1,40 +1,40 @@
- ▐━┓ HOODY┃ Support chat                                                                                          Esc ×
- Home     ┃ Telegram
- Computers┃ ───────────────────────────────────────────────────────────────────────────────────────────────────────────
- Files    ┃ │ Setup                 ! In groups the Bot sees only commands and replies to its messages.    [How to fix]
-▌Bots     ┃ │ People
- Board    ┃ │▌Chats
- Demo     ┃ │ Settings              ▸ Add the Bot to a group
- Vault    ┃
-          ┃
-On atlas ▾┃                         ┌─────────────────────────────────────────────────────────────────────────────────┐
- Programs ┃                         │ Chats                                                                           │
- Schedules┃                         │ A private chat shows here when someone writes to the Bot; a group, when it asks │
- Scripts  ┃                         │ to join.                                                                        │
- Logs     ┃                         │  Chat                         Kind             State                            │
- Tunnels  ┃                         │› Support chat                 Group            ● Approved      [Chat settings] ⋯│
- Notes    ┃                         │   Home chat                                                                     │
- AI       ┃                         │  Sees only commands and                                                         │
- VMs      ┃                         │  replies to it while privacy                                                    │
-          ┃                         │  is on (unless the Bot is an                                                    │
-Account   ┃                         │  admin of this group).                                                          │
- Plans & B┃                         │  Ana                          Direct message   ● Approved      [Chat settings] ⋯│
- Referrals┃                         └─────────────────────────────────────────────────────────────────────────────────┘
- Keys and ┃
- API      ┃
- Notificat┃
- Account  ┃
-          ┃
- + Rent se┃
- Guide    ┃
- Support  ┃
-          ┃
-          ┃
-          ┃
-          ┃
-          ┃
-          ┃
-          ┃
-          ┃
-          ┃
- Tab move ┃
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │ Support chat                                                                         [× Close]
+ Computers             │ Telegram
+ Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
+▌Bots                  │
+ Board                 │ │ Setup                 ! In groups the Bot sees only commands and replies to its [How to fix]
+ Demo                  │ │ People                  messages.
+ Vault                 │ │▌Chats
+                       │ │ Settings
+On atlas ▾             │                         ▸ Add the Bot to a group
+ Programs              │
+ Schedules             │
+ Scripts               │                         ── Chats ─────────────────────────────────────────────────────────────
+ Logs                  │                         A private chat shows here when someone writes to the Bot; a group,
+ Tunnels               │                         when it asks to join.
+ Notes                 │                           Chat              Kind             State
+ AI                    │                           Support chat      Group            ● Approved      [Chat settings] ⋯
+ VMs                   │                            Home chat
+                       │                           Sees only
+Account                │                           commands and
+ Plans & Billing       │                           replies to it
+ Referrals             │                           while privacy is
+ Keys and tokens       │                           on (unless the
+ API                   │                           Bot is an admin
+ Notifications      26 │                           of this group).
+ Account               │                           Ana               Direct message   ● Approved      [Chat settings] ⋯
+                       │
+ + Rent servers        │
+ Guide                 │
+ Support               │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

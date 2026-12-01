@@ -2,39 +2,39 @@
  Home                  │  Referrals                                                                     [Program rules]
  Computers             │  Your referral codes, Referral credit and history.
  Files                 │
- Bots                  │  │ i This account isn't earning new Referral credit right now. Your codes, credit and history
- Board                 │  │   stay. Contact support if you think this is a mistake.
+ Bots                  │  │ ! This account isn't earning new Referral credit right now. Your codes,     [Open Support]
+ Board                 │  │   credit and history stay. Contact support if you think this is a mistake.
  Demo                  │
- Vault                 │  ┌──────────────────────────────────────────────────────────────────────────────────────────┐█
-                       │  │ Your codes                                                                               │█
-On atlas ▾             │  │                                                                                          │█
- Programs              │  │ Main code                                                                                │█
- Schedules             │  │ k7m2q9xa  Main                                                                           │█
- Scripts               │  │                                                                                          │█
- Logs                  │  │ Your own codes                                                                           │█
- Tunnels               │  │ maya-builds  Your own                                                                    │█
- Notes                 │  └──────────────────────────────────────────────────────────────────────────────────────────┘█
- AI                    │                                                                                              █
+ Vault                 │  Available $12.40   On hold $8.00   Level Not known right now                                █
+                       │                                                                                              █
+On atlas ▾             │  ── Your codes ──────────────────────────────────────────────────────────────────────────────█
+ Programs              │  Your codes don't refer anyone while this account isn't earning.                             █
+ Schedules             │                                                                                              █
+ Scripts               │  Main code                                                                                   █
+ Logs                  │  k7m2q9xa  Main                                                                              █
+ Tunnels               │                                                                                              █
+ Notes                 │  Your own codes                                                                              █
+ AI                    │  maya-builds  Your own                                                                       █
  VMs                   │                                                                                              █
-                       │  ┌──────────────────────────────────────────────────────────────────────────────────────────┐█
-Account                │  │ Referral credit                                                                          │█
- Plans & Billing       │  │ Available                                                                                │█
-▌Referrals             │  │ $12.40                                                                                   │█
- Keys and tokens       │  │ Spent first on servers.                                                                  │█
- API                   │  │ On hold                                                                            $8.00 │█
- Notifications      26 │  │   Next credit due Dec 3                                                                  │█
- Account               │  │   Processing or a review can make it arrive later; refunds can reduce or reverse credit. │█
-                       │  │   Why credit is held                                                                     │█
- + Rent servers        │  │ Reversed                                                                           $0.00 │▀
- Guide                 │  │ Withdrawal  Creators only. Your level isn't known right now. How withdrawal works        │
- Support               │  └──────────────────────────────────────────────────────────────────────────────────────────┘
+                       │                                                                                              █
+Account                │  ── Referral credit ─────────────────────────────────────────────────────────────────────────█
+ Plans & Billing       │  Available                                         $12.40                                    █
+▌Referrals             │    Spent first on servers.                                                                   █
+ Keys and tokens       │  On hold                                            $8.00                                    █
+ API                   │    Next credit due Dec 3                                                                     █
+ Notifications      26 │    Processing or a review can make it arrive later;                                          █
+ Account               │    refunds can reduce or reverse credit.                                                     █
+                       │    Why credit is held                                                                        █
+ + Rent servers        │  Reversed                                           $0.00                                    █
+ Guide                 │  Level       Not known right now                                                             █
+ Support               │  Withdrawal  Creators only. Your level isn't known right now. How withdrawal works           █
+                       │                                                                                              ▀
                        │
+                       │  ── People you invited ──────────────────────────────────────────────────────────────────────
+                       │  One or two people show as "Fewer than 3"; from 3 the exact number shows.
+                       │  Never who.
+                       │  Signed up                 Paying                       Active
+                       │  7                         Fewer than 3                 Fewer than 3
+                       │  used one of your codes    made a qualifying payment    earned you credit recently
                        │
-                       │   Level
-                       │   Not known right now
-                       │
-                       │
-                       │  ┌──────────────────────────────────────────────────────────────────────────────────────────┐
-                       │  │ People you invited                                                                       │
-                       │  │ One or two people show as "Fewer than 3"; from 3 the exact number shows. Never who.      │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

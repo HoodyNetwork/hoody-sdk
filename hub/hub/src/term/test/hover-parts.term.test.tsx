@@ -68,9 +68,10 @@ test('the tab strip of a page: a tab under the pointer stands on the hover groun
   t.mockInput.pressTab();
   await t.settle();
   expect(await over('Alpha')).toEqual([dark.focus, dark.focus]);
-  // And no hover ground shows beside its words (the cell after the label is the tab's too).
+  // The plate is the label with its pad cell each side; no hover ground shows past it (the side cell is the tab's too).
   const p = at(await t.settle(), 'Alpha');
-  expect(bgAt(p.x + 'Alpha'.length, p.y)).toBe(rest);
+  expect(bgAt(p.x + 'Alpha'.length, p.y)).toBe(dark.focus);
+  expect(bgAt(p.x + 'Alpha'.length + 1, p.y)).toBe(rest);
 });
 
 test('Tabs: a closed tab under the pointer stands on the hover ground; a disabled one does not', async () => {

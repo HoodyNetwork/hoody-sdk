@@ -1,24 +1,24 @@
-┃ Settings for Chief                                                      Esc ×
-┃ Model, behaviour, guardrails and voice.
-┃ ─────────────────────────────────────────────────────────────────────────────
-┃ │ The Bot itself        ┌──────────────────────────────────────────────────┐█
-┃ │ Model                 │ Behaviour                                        │█
-┃ │▌Behaviour             │ Its name, role and standing instructions.        │█
-┃ │ Voice                 │ ┌──────────────────────────────────────────────┐ │█
-┃ │ The helpers it        │ │                                              │ │█
-┃ │ starts                │ │ Name                                         │ │█
-┃ │ Helpers               │ │ │ Chief                                      │ │█
-┃ │ Guardrails and        │ │                                              │ │█
-┃ │ limits                │ │ Role                                         │ │█
-┃ │ Advanced              │ │ One line that says what it is for.           │ │█
-┃                         │ │ │ Runs the team day: triage, approvals and…  │ │█
-┃                         │ │                                              │ │█
-┃                         │ │ Instructions                                 │ │
-┃                         │ │ How it should work and talk. Guardrails are  │ │
-┃                         │ │ separate.                                    │ │
-┃                         │ │ │ Be brief and kind. Ask before anything     │ │
-┃                         │ │   that costs money. Never reveal keys or     │ │
-┃                         │ │   addresses.                                 │ │
-┃                         │ │                                              │ │
-┃ ─────────────────────────────────────────────────────────────────────────────
-┃ [Discard] [Cancel]  Save
+ Settings for Chief                                                   [× Close]
+ Model, behaviour, guardrails and voice.
+ ──────────────────────────────────────────────────────────────────────────────
+ │ The Bot itself        ── Behaviour ────────────────────────────────────────█
+ │ Model                 Its name, role and standing instructions.            █
+ │▌Behaviour             ─────────────────────────────────────────────────────█
+ │ Voice                                                                      █
+ │ The helpers it        Name                                                 █
+ │ starts                │ Chief                                              █
+ │ Helpers                                                                    █
+ │ Guardrails and        Role                                                 █
+ │ limits                One line that says what it is for.                   █
+ │ Advanced              │ uns the team day: triage, approvals and summaries  █
+                                                                              █
+                         Instructions                                         █
+                         How it should work and talk. Guardrails are separate.█
+                         │ Be brief and kind. Ask before anything that costs  █
+                           money. Never reveal keys or addresses.             █
+
+
+
+
+ ──────────────────────────────────────────────────────────────────────────────
+                                                      [Discard] [Cancel]  Save

@@ -1,9 +1,13 @@
 // Vitest: the structure of Add funds in both of its homes, through the real page: the drawer of ?sheet=funds and the
-// funds step a checkout opens when the wallet is short. The lede is the drawer's subtitle; the wallet balance (and,
-// from a checkout, what the purchase still needs) is one kit Ledger; "How adding funds works" is a kit Why; and a
-// payment page that is not confirmed leaves the footer with Cancel and Check again only, its two recovery actions
-// (the confirmed resend, Stop tracking) sitting in the pending banner.
-import { beforeEach, describe, expect, it } from 'vitest';
+// funds step a checkout opens when the wallet is short. The lede is the drawer's subtitle; the amount is one field with
+// its quick amounts; the summary (what is added, the wallet now, the balance after and, from a checkout, what the
+// purchase still needs) is one kit Ledger that follows the amount; "How adding funds works" is a kit Why; after a send
+// the form gives way to a receipt; and a payment page that is not confirmed leaves the footer with Cancel and Check
+// again only, its two recovery actions (the confirmed resend, Stop tracking) sitting in the pending banner. The receipt
+// keeps the balance it projected at the press; a refused range is quoted as the refusal states it; a crypto amount is
+// never said to cover a purchase before it settles; a payment page address that holds an id is never put in the page;
+// and going back into a checkout's funds step after a hand-off gives a fresh form.
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { resetUnknownCheckouts } from './data';
 import page from './page';
@@ -12,7 +16,7 @@ import strings from './strings.en.json';
 type Client = Awaited<ReturnType<typeof renderPage>>['queryClient'];
 
 const ledger = (dialog: HTMLElement) => dialog.querySelector<HTMLElement>(`dl[aria-label="${strings.wallet}"]`);
-/** The rows of the funds Ledger as [label, amount]. */
+/** The rows of the funds Ledger as [label, amount], the total last. */
 const rows = (dialog: HTMLElement): string[][] =>
   [...dialog.querySelectorAll<HTMLElement>(`dl[aria-label="${strings.wallet}"] > div`)].map((r) => [
     r.querySelector('dt')?.textContent ?? '',
@@ -20,6 +24,14 @@ const rows = (dialog: HTMLElement): string[][] =>
   ]);
 const footer = (dialog: HTMLElement) => dialog.querySelector('footer') as HTMLElement;
 const names = (el: HTMLElement) => within(el).queryAllByRole('button').map((b) => b.textContent);
+const amountOf = (dialog: HTMLElement) => within(dialog).getByRole('textbox', { name: strings['top.amount'] }) as HTMLInputElement;
+const goOf = (dialog: HTMLElement) => within(dialog).getByRole('button', { name: strings['top.go'] });
+const fill = (key: keyof typeof strings, vars: Record<string, string>): string => Object.entries(vars).reduce((s, [k, v]) => s.replace(`{{${k}}}`, v), strings[key] as string);
+/** The amount field with `text` typed in place of what it held. */
+async function typeAmount(dialog: HTMLElement, text: string) {
+  await userEvent.clear(amountOf(dialog));
+  if (text) await userEvent.type(amountOf(dialog), text);
+}
 
 async function standalone(state?: string) {
   const r = await renderPage(page, state ? { state, path: '/billing?sheet=funds' } : { path: '/billing?sheet=funds' });
@@ -29,8 +41,8 @@ async function standalone(state?: string) {
 }
 
 /** A Buy a plan review that is short, then its Add funds: the funds step, and what the review said it was short by. */
-async function fromCheckout() {
-  const r = await renderPage(page, { state: 'wallet-short', path: '/billing?checkout=buy&plan=fam-plus' });
+async function fromCheckout(state = 'wallet-short') {
+  const r = await renderPage(page, { state, path: '/billing?checkout=buy&plan=fam-plus' });
   const review = await screen.findByRole('dialog');
   const add = await within(review).findByRole('button', { name: strings.addFunds });
   const short = review.querySelector('[data-ledger-tone="warn"] dd')?.textContent ?? '';
@@ -61,16 +73,89 @@ describe('Add funds: the drawer of ?sheet=funds', () => {
     expect(lede[0]!.closest('header')).not.toBeNull();
   });
 
-  it('shows the wallet balance as a one-row Ledger, with no "still needed" row', async () => {
+  it('shows the summary as one Ledger: what is added, the wallet now, the balance after; no "still needed" row', async () => {
     const { dialog } = await standalone();
-    await waitFor(() => expect(rows(dialog)).toEqual([[strings.general, '$42.50']]));
+    await waitFor(() =>
+      expect(rows(dialog)).toEqual([
+        [strings['top.sumAdd'], '$20.00'],
+        [strings['top.sumNow'], '$42.50'],
+        [strings['top.sumAfter'], '$62.50'],
+      ]),
+    );
     expect(dialog.querySelector('[data-drawer-body]')?.contains(ledger(dialog))).toBe(true);
+  });
+
+  it('the amount is one field that starts at $20: a quick amount fills it and the summary follows', async () => {
+    const { dialog } = await standalone();
+    expect(amountOf(dialog)).toHaveValue('20');
+    expect(within(dialog).getByRole('button', { name: '$20' })).toHaveAttribute('aria-pressed', 'true');
+    expect(within(dialog).getByText(fill('top.bounds', { min: '$5.00', max: '$10,000.00' }))).toBeInTheDocument();
+    await userEvent.click(within(dialog).getByRole('button', { name: '$50' }));
+    expect(amountOf(dialog)).toHaveValue('50');
+    expect(rows(dialog).map((r) => r[1])).toEqual(['$50.00', '$42.50', '$92.50']);
+    expect(goOf(dialog)).toHaveTextContent(strings['top.go']);
+    await typeAmount(dialog, '12.5');
+    expect(rows(dialog).map((r) => r[1])).toEqual(['$12.50', '$42.50', '$55.00']);
+    expect(within(dialog).getByRole('button', { name: '$50' })).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  it('an amount outside the range: the field says the range, the summary shows no amount, Continue stays and says why', async () => {
+    const { dialog } = await standalone();
+    await typeAmount(dialog, '3');
+    const why = fill('top.rangeError', { min: '$5.00', max: '$10,000.00' });
+    expect(amountOf(dialog)).toHaveAttribute('aria-invalid', 'true');
+    expect(within(dialog).getAllByText(why).length).toBeGreaterThan(0);
+    expect(rows(dialog).map((r) => r[1])).toEqual(['—', '$42.50', '—']);
+    // Soft-disabled: it keeps its place and its focus, names the reason, and a press sends nothing.
+    const go = goOf(dialog);
+    expect(go).toHaveTextContent(strings['top.go']);
+    expect(go).not.toHaveTextContent('$');
+    expect(go).toHaveAttribute('aria-disabled', 'true');
+    expect(go).toHaveAccessibleDescription(why);
+    await userEvent.click(go);
+    expect(within(dialog).queryByText(strings['top.leaveStatus'])).toBeNull();
+    // An empty field is no amount either, and nothing reads as an error before anything is typed.
+    await typeAmount(dialog, '');
+    expect(amountOf(dialog)).not.toHaveAttribute('aria-invalid', 'true');
+    expect(goOf(dialog)).toHaveAttribute('aria-disabled', 'true');
+  });
+
+  it('crypto: its own range, only the quick amounts it takes, and the balance after reads as an estimate', async () => {
+    const { dialog } = await standalone();
+    await userEvent.click(within(dialog).getByRole('radio', { name: new RegExp('^' + strings['top.crypto']) }));
+    expect(within(dialog).getByText(fill('top.bounds', { min: '$10.00', max: '$5,000.00' }))).toBeInTheDocument();
+    expect(rows(dialog).at(-1)).toEqual([strings['top.sumAfterEst'], '$62.50']);
+    expect(within(dialog).getByText(strings['top.sumCryptoNote'])).toBeInTheDocument();
+    expect(within(dialog).getByText(new RegExp('^' + strings['top.trustCrypto'].replace(/[.]/g, '\\.')))).toBeInTheDocument();
+  });
+
+  it('after Continue the form gives way to the receipt: what was asked for, and the payment page as the way on', async () => {
+    const { dialog } = await standalone();
+    await userEvent.click(within(dialog).getByRole('button', { name: '$50' }));
+    await userEvent.click(goOf(dialog));
+    expect(await within(dialog).findByText(fill('top.leaveTitleCard', { amount: '$50.00' }))).toBeInTheDocument();
+    expect(within(dialog).getByText(strings['top.leaveStatus'])).toBeInTheDocument();
+    expect(within(dialog).getByText(strings['top.ledeLeaving'])).toBeInTheDocument();
+    expect(within(dialog).queryByRole('textbox', { name: strings['top.amount'] })).toBeNull();
+    expect(within(dialog).queryByRole('radio')).toBeNull();
+    const receipt = [...dialog.querySelectorAll<HTMLElement>(`dl[aria-label="${strings['top.title']}"] > div`)].map((r) => [r.querySelector('dt')?.textContent, r.querySelector('dd')?.textContent]);
+    expect(receipt).toEqual([
+      [strings['top.amount'], '$50.00'],
+      [strings['top.methodOne'], strings['top.card']],
+      [strings['top.sumAfter'], '$92.50'],
+    ]);
+    // The footer: Close, and the payment page as a link (never a second send).
+    expect(names(footer(dialog))).toEqual([strings['action.close']]);
+    expect(within(footer(dialog)).getByRole('link', { name: strings['top.open'] })).toHaveAttribute('href', expect.stringMatching(/^https:\/\//));
   });
 
   it('a balance that cannot be read is a dash with its sentence, never an amount, and Continue stays as it was', async () => {
     const { dialog } = await standalone('widget-balance-error');
-    await waitFor(() => expect(rows(dialog)[0]?.[0]).toBe(strings.general));
-    expect(rows(dialog)[0]?.[1]).toBe('—');
+    await waitFor(() => expect(rows(dialog)[1]?.[0]).toBe(strings['top.sumNow']));
+    expect(rows(dialog)[1]?.[1]).toBe('—');
+    // What is added is known; what the wallet will hold is not, so it is a dash too.
+    expect(rows(dialog)[0]).toEqual([strings['top.sumAdd'], '$20.00']);
+    expect(rows(dialog)[2]).toEqual([strings['top.sumAfter'], '—']);
     expect(within(dialog).getByText(strings['mkt.balanceUnavailable'])).toBeInTheDocument();
     expect(dialog.textContent).not.toMatch(/\$0\.00/);
     await waitFor(() => expect(within(dialog).getByRole('button', { name: strings['top.go'] })).toBeEnabled());
@@ -107,6 +192,17 @@ describe('Add funds: a payment page that is not confirmed', () => {
   it('the footer keeps Cancel and Check again only', async () => {
     const { dialog } = await unknown();
     expect(names(footer(dialog))).toEqual([strings['action.cancel'], strings['buy.checkAgain']]);
+  });
+
+  it('the form gives way to a read-only receipt of the held request: no field invites a second payment', async () => {
+    const { dialog } = await unknown();
+    expect(within(dialog).getByText(fill('top.leaveTitleCard', { amount: '$20.00' }))).toBeInTheDocument();
+    expect(within(dialog).getByText(strings['top.heldStatus'])).toBeInTheDocument();
+    expect(within(dialog).getByText(strings['top.heldNote'])).toBeInTheDocument();
+    expect(within(dialog).getByText(strings['top.ledeHeld'])).toBeInTheDocument();
+    expect(within(dialog).queryByRole('textbox', { name: strings['top.amount'] })).toBeNull();
+    expect(within(dialog).queryByRole('radio')).toBeNull();
+    expect(within(dialog).queryByRole('link', { name: strings['top.open'] })).toBeNull();
   });
 
   it('the pending banner holds the confirmed resend and Stop tracking, and no second Check again', async () => {
@@ -153,9 +249,9 @@ describe("Add funds: a checkout's funds step", () => {
 
   it('shows the wallet balance and what the purchase still needs, the amount the review was short by', async () => {
     const { dialog, short, reviewText } = await fromCheckout();
-    await waitFor(() => expect(rows(dialog)).toHaveLength(2));
-    const [balance, need] = rows(dialog);
-    expect(balance?.[0]).toBe(strings.general);
+    await waitFor(() => expect(rows(dialog)).toHaveLength(4));
+    const [, balance, need] = rows(dialog);
+    expect(balance?.[0]).toBe(strings['top.sumNow']);
     // The row names the purchase the review was for, not "this purchase".
     const named = /^Still needed for (.+)$/.exec(need?.[0] ?? '')?.[1] ?? '';
     expect(named).not.toBe('');
@@ -166,8 +262,18 @@ describe("Add funds: a checkout's funds step", () => {
 
   it('keeps the shortfall pre-fill: the amount starts at what is missing, within the provider\'s bounds', async () => {
     const { dialog, short } = await fromCheckout();
-    const field = (await within(dialog).findByRole('textbox', { name: strings['top.otherLabel'] })) as HTMLInputElement;
+    const field = (await within(dialog).findByRole('textbox', { name: strings['top.amount'] })) as HTMLInputElement;
     const missing = Number(short.replace(/[$,]/g, ''));
+    expect(Number(field.value)).toBeGreaterThanOrEqual(missing);
+    // The first quick amount fills exactly that, and shows pressed while the field holds it.
+    const lead = within(dialog).getByRole('button', { name: new RegExp('^(Needed|Minimum) · ') });
+    expect(lead).toHaveAttribute('aria-pressed', 'true');
+    // The verdict under the "still needed" row: covered as prefilled, and with a larger quick amount.
+    expect(within(dialog).getByText(/^Covers what you need for /)).toBeInTheDocument();
+    await userEvent.click(within(dialog).getByRole('button', { name: '$100' }));
+    expect(lead).toHaveAttribute('aria-pressed', 'false');
+    expect(within(dialog).getByText(/^Covers what you need for /)).toBeInTheDocument();
+    await userEvent.click(lead);
     expect(Number(field.value)).toBeGreaterThanOrEqual(missing);
     expect(within(dialog).getByRole('button', { name: strings['top.go'] })).toBeEnabled();
   });
@@ -182,5 +288,202 @@ describe("Add funds: a checkout's funds step", () => {
     expect(why).toHaveAttribute('aria-expanded', 'false');
     await userEvent.click(why);
     expect(await within(dialog).findByRole('link', { name: strings['top.more'] })).toBeInTheDocument();
+  });
+});
+
+/** The receipt's rows as [label, amount], the total last. */
+const receiptRows = (dialog: HTMLElement): string[][] =>
+  [...dialog.querySelectorAll<HTMLElement>(`dl[aria-label="${strings['top.title']}"] > div`)].map((r) => [r.querySelector('dt')?.textContent ?? '', r.querySelector('dd')?.textContent ?? '']);
+/** The page's balance read answers again, with `general` as the wallet. */
+async function walletReadAgain(qc: Client, general: string) {
+  await act(async () => {
+    const qs = qc.getQueryCache().getAll().filter((q) => q.queryKey[0] === 'fx' && q.queryKey[2] === 'balance');
+    expect(qs.length).toBeGreaterThan(0);
+    for (const q of qs) qc.setQueryData(q.queryKey, { ...(q.state.data as Record<string, string>), general });
+  });
+}
+const plateValue = () => document.querySelector('[data-header-readout] [data-readout-value]')?.textContent ?? null;
+
+describe('Add funds: the receipt after Continue', () => {
+  beforeEach(() => resetUnknownCheckouts());
+  afterEach(() => vi.restoreAllMocks());
+
+  it('keeps the balance after as projected at the press: a wallet read again with the payment in it is not counted twice', async () => {
+    const { dialog, queryClient } = await standalone();
+    await waitFor(() => expect(rows(dialog).at(-1)).toEqual([strings['top.sumAfter'], '$62.50']));
+    await userEvent.click(goOf(dialog));
+    await within(dialog).findByText(fill('top.leaveTitleCard', { amount: '$20.00' }));
+    expect(receiptRows(dialog).at(-1)).toEqual([strings['top.sumAfter'], '$62.50']);
+    // The payment went through on the provider's page and the wallet is read again, the $20 in it.
+    await walletReadAgain(queryClient, '62.50');
+    await waitFor(() => expect(plateValue()).toBe('$62.50'));
+    expect(receiptRows(dialog).at(-1)).toEqual([strings['top.sumAfter'], '$62.50']);
+    expect(dialog.textContent).not.toContain('$82.50');
+  });
+
+  it('a wallet that was not read at the press projects nothing: the receipt has no balance after row', async () => {
+    const { dialog } = await standalone('widget-balance-error');
+    await waitFor(() => expect(goOf(dialog)).toBeEnabled());
+    await userEvent.click(goOf(dialog));
+    await within(dialog).findByText(fill('top.leaveTitleCard', { amount: '$20.00' }));
+    expect(receiptRows(dialog)).toEqual([
+      [strings['top.amount'], '$20.00'],
+      [strings['top.methodOne'], strings['top.card']],
+    ]);
+  });
+
+  it('a payment page address that holds an id is never put in the page: the way on is a button that opens it', async () => {
+    const opened = vi.spyOn(window, 'open').mockImplementation(() => null);
+    const { dialog } = await standalone('topup-id-link');
+    await userEvent.click(goOf(dialog));
+    await within(dialog).findByText(strings['top.leaveStatus']);
+    expect(document.body.innerHTML).not.toContain('0123456789abcdef01234567');
+    expect(within(footer(dialog)).queryByRole('link')).toBeNull();
+    await userEvent.click(within(footer(dialog)).getByRole('button', { name: strings['top.open'] }));
+    expect(opened).toHaveBeenCalledWith('https://checkout.stripe.com/c/pay/cs_live_0123456789abcdef01234567', '_blank', 'noopener');
+  });
+});
+
+describe('Add funds: an amount the provider refuses as out of range', () => {
+  beforeEach(() => resetUnknownCheckouts());
+
+  it('the field quotes the range the refusal states, never one that holds the refused amount, and the form follows that range', async () => {
+    const { dialog, queryClient } = await standalone('topup-range');
+    const limitsRead = () => queryClient.getQueryCache().getAll().filter((q) => q.queryKey[0] === 'fx' && q.queryKey[2] === 'availability').reduce((n, q) => n + q.state.dataUpdateCount, 0);
+    const before = limitsRead();
+    expect(within(dialog).getByText(fill('top.bounds', { min: '$5.00', max: '$10,000.00' }))).toBeInTheDocument();
+    await userEvent.click(goOf(dialog));
+    // $20 was refused: the range the provider gave is the one shown, in the error and under the field.
+    const said = fill('top.rangeRefused', { min: '$25.00', max: '$500.00' });
+    await waitFor(() => expect(amountOf(dialog)).toHaveAccessibleDescription(said));
+    expect(amountOf(dialog)).toHaveValue('20');
+    expect(amountOf(dialog)).toHaveAttribute('aria-invalid', 'true');
+    expect(dialog.textContent).not.toContain('$10,000.00');
+    expect(dialog.textContent).not.toContain('$5.00');
+    // The method's limits are read again too; the stated range stays the one shown, whatever that read says.
+    await waitFor(() => expect(limitsRead()).toBe(before + 1));
+    await waitFor(() => expect(amountOf(dialog)).toHaveAccessibleDescription(said));
+    // No banner repeats it, and the same amount is not sent again: Continue says why.
+    expect(dialog.querySelector('[data-outcome]')).toBeNull();
+    expect(goOf(dialog)).toHaveAttribute('aria-disabled', 'true');
+    expect(goOf(dialog)).toHaveAccessibleDescription(said);
+    // Only the quick amounts the stated range takes are left.
+    expect(within(dialog).queryByRole('button', { name: '$20' })).toBeNull();
+    expect(within(dialog).getByRole('button', { name: '$50' })).toBeInTheDocument();
+    // An amount inside the stated range is a new request.
+    await typeAmount(dialog, '30');
+    expect(amountOf(dialog)).not.toHaveAttribute('aria-invalid', 'true');
+    expect(goOf(dialog)).not.toHaveAttribute('aria-disabled', 'true');
+    // One below it gets the field's ordinary error, with the stated range.
+    await typeAmount(dialog, '20');
+    expect(within(dialog).getAllByText(fill('top.rangeError', { min: '$25.00', max: '$500.00' })).length).toBeGreaterThan(0);
+  });
+
+  it.each([
+    ['states no range', 'topup-range-plain'],
+    ['states a range that holds the refused amount', 'topup-range-same'],
+  ])('a refusal that %s quotes none: the sentence, nothing charged, and the amount stays', async (_n, state) => {
+    const { dialog, queryClient } = await standalone(state);
+    const limitsRead = () => queryClient.getQueryCache().getAll().filter((q) => q.queryKey[0] === 'fx' && q.queryKey[2] === 'availability').reduce((n, q) => n + q.state.dataUpdateCount, 0);
+    const before = limitsRead();
+    expect(before).toBeGreaterThan(0);
+    await userEvent.click(goOf(dialog));
+    await waitFor(() => expect(amountOf(dialog)).toHaveAccessibleDescription(strings['top.rangeRefusedPlain']));
+    expect(amountOf(dialog)).toHaveValue('20');
+    expect(amountOf(dialog)).toHaveAttribute('aria-invalid', 'true');
+    // The method's limits are read again: the refusal says they are not what the form holds.
+    await waitFor(() => expect(limitsRead()).toBe(before + 1));
+    // The error names no range beside the amount it holds.
+    expect(dialog.textContent).not.toMatch(/Outside this method/);
+    expect(goOf(dialog)).toHaveAttribute('aria-disabled', 'true');
+    await userEvent.click(within(dialog).getByRole('button', { name: '$50' }));
+    expect(amountOf(dialog)).not.toHaveAttribute('aria-invalid', 'true');
+    expect(goOf(dialog)).not.toHaveAttribute('aria-disabled', 'true');
+  });
+});
+
+describe("Add funds: a checkout's funds step, its starting amount refused as out of range", () => {
+  beforeEach(() => resetUnknownCheckouts());
+
+  it('the field keeps the amount that was sent, and the refusal names that amount only: no other amount is put in its place', async () => {
+    const { dialog, queryClient } = await fromCheckout('wallet-short-range');
+    const limitsRead = () => queryClient.getQueryCache().getAll().filter((q) => q.queryKey[0] === 'fx' && q.queryKey[2] === 'availability').reduce((n, q) => n + q.state.dataUpdateCount, 0);
+    const before = limitsRead();
+    // The step starts at the card minimum, which covers what the purchase is short by.
+    await waitFor(() => expect(amountOf(dialog)).toHaveValue('5.00'));
+    await waitFor(() => expect(goOf(dialog)).toBeEnabled());
+    await userEvent.click(goOf(dialog));
+    // $5.00 is refused: the stated range starts at $10. The field still holds $5.00, and the sentence is about it.
+    const said = fill('top.rangeRefused', { min: '$10.00', max: '$10,000.00' });
+    await waitFor(() => expect(amountOf(dialog)).toHaveAccessibleDescription(said));
+    expect(amountOf(dialog)).toHaveValue('5.00');
+    expect(amountOf(dialog)).toHaveAttribute('aria-invalid', 'true');
+    expect(goOf(dialog)).toHaveAccessibleDescription(said);
+    // The limits are read again, and the field is still the sent amount with the same sentence after that read.
+    await waitFor(() => expect(limitsRead()).toBe(before + 1));
+    await act(async () => void (await new Promise((r) => setTimeout(r, 50))));
+    expect(amountOf(dialog)).toHaveValue('5.00');
+    expect(amountOf(dialog)).toHaveAccessibleDescription(said);
+    // No amount nobody sent is called refused.
+    expect(dialog.textContent).not.toContain(strings['top.rangeRefusedPlain']);
+    // An amount the stated range takes is a new request.
+    await userEvent.click(within(dialog).getByRole('button', { name: '$20' }));
+    expect(amountOf(dialog)).toHaveValue('20');
+    expect(amountOf(dialog)).not.toHaveAttribute('aria-invalid', 'true');
+    expect(goOf(dialog)).not.toHaveAttribute('aria-disabled', 'true');
+  });
+
+  it('the range the refusal states never widens what the method list allows: its higher maximum is not offered', async () => {
+    const { dialog } = await fromCheckout('wallet-short-range');
+    await waitFor(() => expect(goOf(dialog)).toBeEnabled());
+    await userEvent.click(goOf(dialog));
+    await waitFor(() => expect(amountOf(dialog)).toHaveAttribute('aria-invalid', 'true'));
+    // The refusal states up to $50,000 for one payment; the method list allows $10,000.
+    expect(dialog.textContent).not.toContain('$50,000.00');
+    await typeAmount(dialog, '20000');
+    const over = fill('top.rangeError', { min: '$10.00', max: '$10,000.00' });
+    expect(amountOf(dialog)).toHaveAccessibleDescription(over);
+    expect(goOf(dialog)).toHaveAttribute('aria-disabled', 'true');
+    expect(dialog.textContent).not.toContain('$50,000.00');
+    await typeAmount(dialog, '10000');
+    expect(amountOf(dialog)).not.toHaveAttribute('aria-invalid', 'true');
+    expect(goOf(dialog)).not.toHaveAttribute('aria-disabled', 'true');
+  });
+});
+
+describe("Add funds: a checkout's funds step, entered again", () => {
+  beforeEach(() => resetUnknownCheckouts());
+
+  it('after a hand-off, Back to checkout and Add funds again give a fresh form: the amount field and Continue, no old receipt or link', async () => {
+    const { dialog: first } = await fromCheckout();
+    await waitFor(() => expect(goOf(first)).toBeEnabled());
+    await userEvent.click(goOf(first));
+    await within(first).findByRole('link', { name: strings['top.open'] });
+    expect(within(first).queryByRole('textbox', { name: strings['top.amount'] })).toBeNull();
+    await userEvent.click(within(footer(first)).getByRole('button', { name: strings['co.backToCheckout'] }));
+    const review = await screen.findByRole('dialog');
+    await userEvent.click(await within(review).findByRole('button', { name: strings.addFunds }));
+    const dialog = await screen.findByRole('dialog');
+    // The form, as on the first entry: the field, its Continue, and nothing of the earlier request.
+    expect(await within(dialog).findByRole('textbox', { name: strings['top.amount'] })).toBeEnabled();
+    expect(goOf(dialog)).toBeEnabled();
+    expect(within(dialog).queryByRole('link', { name: strings['top.open'] })).toBeNull();
+    expect(within(dialog).queryByText(strings['top.leaveStatus'])).toBeNull();
+    expect(within(dialog).getByText(strings['top.lede'])).toBeInTheDocument();
+  });
+
+  it('crypto is never said to cover the purchase before it settles: the verdict is an estimate, at the exact amount and above it', async () => {
+    const { dialog } = await fromCheckout();
+    expect(within(dialog).getByText(/^Covers what you need for /)).toBeInTheDocument();
+    await userEvent.click(within(dialog).getByRole('radio', { name: new RegExp('^' + strings['top.crypto']) }));
+    await waitFor(() => expect(rows(dialog).at(-1)?.[0]).toBe(strings['top.sumAfterEst']));
+    expect(within(dialog).queryByText(/^Covers what you need/)).toBeNull();
+    expect(within(dialog).getByText(/^Should cover what you need for .+ once the payment settles\.$/)).toBeInTheDocument();
+    await userEvent.click(within(dialog).getByRole('button', { name: '$100' }));
+    expect(within(dialog).queryByText(/^Covers what you need/)).toBeNull();
+    expect(within(dialog).getByText(/^Should cover what you need for /)).toBeInTheDocument();
+    // Back on card the amount is exact, and so is the verdict.
+    await userEvent.click(within(dialog).getByRole('radio', { name: new RegExp('^' + strings['top.card']) }));
+    expect(within(dialog).getByText(/^Covers what you need for /)).toBeInTheDocument();
   });
 });

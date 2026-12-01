@@ -121,19 +121,27 @@ export function ChatsSection({ channel, change, draft, onDraft, onSetup, onSetti
     ],
     [t, channel],
   );
+  // A menu item turned off says why (the menu's rule): a change still running, or one whose answer was lost (check it
+  // first). The one drawn inline stays a plain disabled button.
+  const busyWhy = change.running ? { disabledReason: t('model.wait') } : busy ? { disabledReason: t('chan.pause.maybeBody') } : {};
   const entries = (c: ChatRow): RowActionEntry[] => {
-    const settings: RowActionEntry = { id: 'settings', label: t('set.chat.open'), opens: true, isDisabled: busy, onAction: () => { setLast(''); gen.current += 1; onDraft(emptyDraft); setDlg({ kind: 'settings', id: c.id }); } };
+    const settings: RowActionEntry = { id: 'settings', label: t('set.chat.open'), opens: true, isDisabled: busy, ...busyWhy, onAction: () => { setLast(''); gen.current += 1; onDraft(emptyDraft); setDlg({ kind: 'settings', id: c.id }); } };
     const toggle: RowActionEntry =
       c.state === 'approved'
-        ? { id: 'mute', label: t('chan.chat.mute'), isDisabled: busy, onAction: () => void run({ action: 'chatMute', target: c.id }) }
-        : { id: 'approve', label: t('chan.chat.approve'), opens: c.kind === 'group', isDisabled: busy, onAction: () => approve(c) };
+        ? { id: 'mute', label: t('chan.chat.mute'), isDisabled: busy, ...busyWhy, onAction: () => void run({ action: 'chatMute', target: c.id }) }
+        : { id: 'approve', label: t('chan.chat.approve'), opens: c.kind === 'group', isDisabled: busy, ...busyWhy, onAction: () => approve(c) };
     const home: RowActionEntry =
       channel.homeChat === c.id
-        ? { id: 'home', label: t('chan.chat.clearHome'), isDisabled: busy, onAction: () => void run({ action: 'homeClear' }) }
-        : { id: 'home', label: t('chan.chat.makeHome'), isDisabled: busy || homeChatOptions([c]).length === 0, ...(homeChatOptions([c]).length === 0 ? { disabledReason: t('chan.chat.homeNeedsApproval') } : {}), onAction: () => void run({ action: 'homeSet', target: c.id }) };
-    const forget: RowActionEntry = { id: 'forget', label: t('chan.chat.forget'), icon: 'trash', tone: 'danger', opens: true, isDisabled: busy, onAction: () => { setLast(''); setDlg({ kind: 'forget', chat: c }); } };
+        ? { id: 'home', label: t('chan.chat.clearHome'), isDisabled: busy, ...busyWhy, onAction: () => void run({ action: 'homeClear' }) }
+        : { id: 'home', label: t('chan.chat.makeHome'), isDisabled: busy || homeChatOptions([c]).length === 0, ...(homeChatOptions([c]).length === 0 ? { disabledReason: t('chan.chat.homeNeedsApproval') } : busyWhy), onAction: () => void run({ action: 'homeSet', target: c.id }) };
+    const forget: RowActionEntry = { id: 'forget', label: t('chan.chat.forget'), icon: 'trash', tone: 'danger', opens: true, isDisabled: busy, ...busyWhy, onAction: () => { setLast(''); setDlg({ kind: 'forget', chat: c }); } };
     // Approve is the fix while a chat asks to join; otherwise its settings are the one thing to do inline.
-    return c.state === 'requested' ? [{ ...toggle, inline: true }, settings, home, '-', forget] : [{ ...settings, inline: true }, toggle, home, '-', forget];
+    const inline = (e: RowActionEntry): RowActionEntry => {
+      if (e === '-') return e;
+      const { disabledReason: _inMenuOnly, ...rest } = e;
+      return { ...rest, inline: true };
+    };
+    return c.state === 'requested' ? [inline(toggle), settings, home, '-', forget] : [inline(settings), toggle, home, '-', forget];
   };
 
   return (

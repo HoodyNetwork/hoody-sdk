@@ -1,9 +1,9 @@
  ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
- Bots                                                     ▸ Use with your agent
+ Bots                                                     [Use with your agent]
  ‹ Bots  Esc
 
    i Task ┌──────────────────────────────────────────────────────────┐
-   The dep│ Restart the conversation?                          Esc × │st
+   The dep│ Restart the conversation with Chief?               Esc × │st
    raising│ ──────────────────────────────────────────────────────── │
    19 days│ The Bot starts a new conversation. The messages move to  │
           │ its archive. Tasks it started keep running.              │

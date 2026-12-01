@@ -1,12 +1,12 @@
  ▐━┓ HOODY HUB                                      ◆ Personal ▾  Computers not loaded ▾  [A]  Ctrl+K commands · ? keys
  Home                  │  Schedules
  Computers             │
- Files                 │                           ! Schedules couldn't load
- Bots                  │
- Board                 │                           This computer couldn't be checked right now.
+ Files                 │
+ Bots                  │  ✗ Schedules couldn't load
+ Board                 │    This computer couldn't be checked right now.
  Demo                  │
- Vault                 │                           [Try again]
-                       │
+ Vault                 │    [Try again]
+                       │    ▸ Details
 On this computer       │
  Programs              │
 ▌Schedules             │

@@ -276,12 +276,17 @@ test("while a pause is in flight, Copy and Delete wait", async ({ hubPage: page 
   await gotoHub(page, "/keys", { state: "slowPause" });
   await table(page).waitFor();
   await page.getByRole("row", { name: /ci-deploy/ }).click();
-  await page.getByRole("button", { name: strings["act.pause"] }).click();
+  // Pause is in the inspector's footer; Copy and Delete key… are items of its header's ⋯.
+  await page.getByRole("button", { name: strings["act.pause"], exact: true }).click();
+  await page
+    .getByRole("button", { name: strings["insp.more"].replace("{{name}}", "ci-deploy"), exact: true })
+    .click();
+  const menu = page.getByRole("menu");
   await expect(
-    page.getByRole("button", { name: strings["act.copy"] }),
+    menu.getByRole("menuitem", { name: strings["act.copy"], exact: true }),
   ).toBeDisabled();
   await expect(
-    page.getByRole("button", { name: strings["act.delete"] }),
+    menu.getByRole("menuitem", { name: strings["act.deleteKey"], exact: true }),
   ).toBeDisabled();
 });
 

@@ -7,6 +7,13 @@ import strings from '../strings.en.json';
 
 export type TabId = 'inbox' | 'notices' | 'learn';
 
+/** The Inbox tab's count: the unread list's own total, and the shell's count (the one beside Notifications in the
+ *  sidebar) while the list has none yet, or did not load. The tab and the sidebar never say two things. */
+export function useTabUnread(listTotal: number | undefined): number | undefined {
+  const summary = useShellData().unread;
+  return listTotal ?? summary;
+}
+
 /** The view switch of a page that draws them through its layout (`views`): the same label, items and badge as PageTabs. */
 export function usePageViews(current: TabId, unread: number | undefined): PageViews<TabId> {
   const t = useStrings(strings);

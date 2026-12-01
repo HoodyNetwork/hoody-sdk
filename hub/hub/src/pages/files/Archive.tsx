@@ -4,6 +4,9 @@
 // inside is listed and marked, never extracted. Entry names are shown through entryLabel: a direction override or an
 // invisible character in a name is written out, never applied. An archive too big to list (past the listing bound, or the program's own 500 MB / 1 M entries cap) says
 // so and keeps Download and Extract.
+// The panel's one main way is Extract here: the foot holds Close and it, with the reason on the foot's line while it is
+// off. Download (a new tab) is a quiet header action beside the close button. What is inside (its files and their size)
+// is the header's second line once listed, after where the archive is.
 import { Button, Drawer, EmptyState, ErrorState, Icon, Skeleton, TextButton, formatBytes, hubLocale, useStrings } from '@kit';
 import { useState } from 'react';
 import { entryLabel, pathsTwice, type ArchiveEntry } from './archive';
@@ -48,6 +51,9 @@ export function Archive({ c, path, name, onExtract, extractOff, onClose }: {
   // Past the listing bound core names the answer 'too_large'; past its own caps the program answers 400.
   const err = q.error as { status?: number | null; code?: string | null } | null;
   const tooBig = q.isError && (err?.code === 'too_large' || err?.status === 400);
+  // What is inside, once listed with something in it: the header's second line, after where the archive is.
+  const listed = !q.isError && q.data && q.data.entries.length > 0 ? q.data : null;
+  const summary = listed ? t('look.summary', { count: listed.entries.filter((e) => !e.dir && !e.link && !e.special).length, size: formatBytes(listed.totalSize) }) : null;
 
   let body;
   if (q.isPending && !q.isError) body = <Skeleton variant="text" rows={6} />;
@@ -63,8 +69,8 @@ export function Archive({ c, path, name, onExtract, extractOff, onClose }: {
     const twice = pathsTwice(items);
     body = (
       <>
-        {/* Two whole sentences: the summary, then what the program left out (when it did). */}
-        <p className={s.note}>{t('look.summary', { count: items.filter((e) => !e.dir && !e.link && !e.special).length, size: formatBytes(q.data.totalSize) })}{q.data.unlisted > 0 ? ` ${t('look.unlisted', { count: q.data.unlisted })}` : null}</p>
+        {/* What the program left out, when it did (the summary is in the header). */}
+        {q.data.unlisted > 0 ? <p className={s.note}>{t('look.unlisted', { count: q.data.unlisted })}</p> : null}
         <ul className={s.found} aria-label={t('look.list', { name: shownName })}>
           {items.slice(0, shown).map((e, i) => {
             // A path the archive holds twice is addressed by its path alone, so no occurrence is offered Open.
@@ -98,15 +104,15 @@ export function Archive({ c, path, name, onExtract, extractOff, onClose }: {
       isOpen
       onOpenChange={(open) => { if (!open) onClose(); }}
       title={t('look.title', { name: shownName })}
-      subtitle={where}
+      subtitle={<>{where}{summary ? ` · ${summary}` : null}</>}
       size="md"
+      actions={<Button size="sm" variant="secondary" icon="download" iconEnd="external" isDisabled={!download} onPress={() => openLink(download)}>{tt('action.download')}</Button>}
       cancel={t('extract.close')}
-      primary={<Button variant="primary" icon="download" isDisabled={!!off} onPress={onExtract}>{t('action.extract')}</Button>}
-      secondary={<Button variant="secondary" icon="download" isDisabled={!download} onPress={() => openLink(download)}>{tt('action.download')}</Button>}
+      {...(off ? { reason: off } : {})}
+      primary={<Button variant="primary" icon="download" isDisabled={!!off} {...(off ? { disabledReason: off } : {})} onPress={onExtract}>{t('action.extract')}</Button>}
     >
       <div className={s.preview}>
         {body}
-        {off ? <p className={s.note}>{off}</p> : null}
       </div>
     </Drawer>
   );

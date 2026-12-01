@@ -34,6 +34,14 @@ await import(path.join(SRC, 'term/env/router-globals.ts'));
   sg.markTrapTeardownRegistered();
 }
 
+// Tests press keys at machine speed and each press stands for a separate one. The arrival guard (src/term/prim/arrival.ts)
+// tells a held key from a new one only by time, so it is off here; a test of the guard turns it on with withArrival
+// and a clock of its own (src/term/test/focus-arrival.term.test.tsx).
+{
+  const arrival = await import(path.join(SRC, 'term/prim/arrival.ts')) as { holdArrivalOff(): () => void };
+  arrival.holdArrivalOff();
+}
+
 // The fixture clock never outlives the test that pinned it (clock.ts): bun runs every test
 // file in one process, and a frozen Date.now or seeded randomUUID left by one test broke the timing of later files.
 // A renderPage session still open across tests keeps it (holdFixtureClock) until it closes. bun has no per-file hook in

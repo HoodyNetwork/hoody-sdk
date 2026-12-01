@@ -3,6 +3,7 @@
   "tab.transfers": "Trasferimenti",
   "tab.storage": "Archiviazione",
   "storage.pick.title": "Scegli un computer in “Sfoglia”",
+  "storage.sharesElsewhere": "Le cartelle condivise si gestiscono nell'Hub sul web.",
   "storage.pick.body": "Qui vedi gli spazi del computer nel riquadro “Da” di “Sfoglia”.",
   "storage.for": "Spazi collegati a {{name}}, il computer nel riquadro “Da” di “Sfoglia”.",
   "tabs.label": "Sezioni di File",

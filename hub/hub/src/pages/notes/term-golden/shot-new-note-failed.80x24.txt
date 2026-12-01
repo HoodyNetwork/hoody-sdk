@@ -1,16 +1,16 @@
  ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
- Notes                                      ▸ Use with your agent   + New note
- The notes on your computers. Everyone who opens Notes on a computer shares the
- same notes.
- / Search ┌──────────────────────────────────────────────────────────┐w options
+ Notes                                      [Use with your agent]   + New note
+ The notes on your computers. Everyone who opens Notes on a computer
+ shares the same notes.
+ / Search ┌──────────────────────────────────────────────────────────┐options ▾
      Title│ New note                                           Esc × │
  ▾ atlas ·│ ──────────────────────────────────────────────────────── │        █
- ›   Weekl│ On atlas, in Work. Everyone who opens Notes on this      │       ⋯█
+     Weekl│ On atlas, in Work. Everyone who opens Notes on this      │       ⋯█
      Deplo│ computer will see it.                                    │       ⋯█
      Readi│                                                          │       ⋯█
      Meeti│ Title                                                    │       ⋯█
-     Trip │ │ Q4 plan          [Now: name it with the date and time] │       ⋯█
-     Backu│                                                          │       ⋯█
+     Trip │ │ Q4 plan                                          [Now] │       ⋯█
+     Backu│ Now: name it with the date and time                      │       ⋯█
  ▾ boreali│                                                          │        █
      Stagi│ ✗ This didn't go through                                 │       ⋯█
      Custo│ You are not allowed to add notes on this computer.       │       ⋯█
@@ -18,7 +18,7 @@
      Open │ another computer.                                        │       ⋯█
    cedar T│                                                          │        █
    dune Th│                                                          │mputers █
-   ember T│                                       [Cancel]   Create  │omputers█
+   ember T│                                       [Cancel]  [Create] │omputers█
    fjord T└──────────────────────────────────────────────────────────┘        █
-   granite Notes here is too old to list recent notes. Update it. Open Notes  ░
+   granite Notes here is too old to list recent notes. Update it. Open Notes ⇗░
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

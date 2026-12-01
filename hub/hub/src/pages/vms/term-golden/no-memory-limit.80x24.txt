@@ -1,24 +1,24 @@
  ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
- Virtual machines                             ▸ Use with your agent   + New VM
+ Virtual machines                             [Use with your agent]   + New VM
  Full machines that run inside atlas.
- ▸ VMs    Images    KVM on computers
- ──────────────────────────────────────────────────────────────────────────────
- ┌───────────────────────────────────────────────────────────────────────────┐█
- │ This computer                                                             │█
- │ VMs need a bare-metal server, with KVM on for the computer.               │█
- │                                                                           │█
- │ KVM                                                                       │█
- │ ┌───────────────────────────────────────────────────────────────────────┐ │█
- │ │                                                                       │ │█
- │ │ Run VMs on this computer        [■ on ]                               │ │▀
- │ │ KVM is on for this computer.                                          │ │
- │ │                                                                       │ │
- │ └───────────────────────────────────────────────────────────────────────┘ │
- │                                                                           │
- │ Room for VMs                                                              │
- │ Server               Bare metal                                           │
- │ Memory for VMs       0 B in use, no limit set                             │
- │ Largest VM to start  No limit set                                         │
- │ Running VMs          ░░░░░░░░░░ 0 of 16                                   │
- │ VM CPUs in use       ░░░░░░░░░░ 0 of 64                                   │
+  VMs   Images   KVM on computers
+ ━━━━━─────────────────────────────────────────────────────────────────────────
+ ── VMs ──────────────────────────────────────────────────────────────────────█
+ / Search               Filters ▾           8 VMs  [↻ Refresh]  View options ▾█
+   Name               State ↑                    Memory       CPUs            █
+   win11              ● Stopped                    4 GB          2   [Start] ⋯█
+   files-1            ● Stopped                    2 GB          2   [Start] ⋯█
+   lab-01             ● Stopped                    1 GB          1   [Start] ⋯█
+   lab-02             ● Stopped                    1 GB          1   [Start] ⋯█
+   lab-03             ● Stopped                    1 GB          1   [Start] ⋯█
+   lab-04             ● Stopped                    1 GB          1   [Start] ⋯▀
+   lab-05             ● Stopped                    1 GB          1   [Start] ⋯
+   lab-06             ● Stopped                    1 GB          1   [Start] ⋯
+ ── This computer ────────────────────────────────────────────────────────────
+ VMs need a bare-metal server, with KVM on for the computer.
+
+ KVM
+ ─────────────────────────────────────────────────────────────────────────────
+
+ Run VMs on this computer        [■ on ]
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

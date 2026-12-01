@@ -14,8 +14,10 @@ import { CodeBlock, CopyField, IdChip } from '../data/Ids';
 import { When } from '../data/When';
 import { Checkbox, Switch, TextField } from '../forms/fields';
 import { ColorPicker } from '../forms/ColorPicker';
+import { AmountField } from '../forms/AmountField';
 import { Combobox, EntityPicker, Form, FormFooter, NumberField, RadioGroup, SecretField, SecretInput, Select } from '../forms/more';
 import { formatDateTime } from '../format';
+import { HeaderReadout } from '../layouts/HeaderReadout';
 import { DetailPage, Panel } from '../layouts/Layouts';
 import { Row, Stack } from '../layouts/Stack';
 import { useSearchParam } from '../nav';
@@ -545,6 +547,13 @@ function Data({ t }: { t: T }) {
         <StatTile label={t('stat.alerts')} value="3" hint={t('stat.alertsHint')} icon="bell" tone="warn" />
         <StatTile label={t('stat.spend')} value="$142.80" hint={t('stat.spendHint')} icon="wallet" />
       </div>
+      <Row gap={3} align="start" wrap>
+        <HeaderReadout label={t('readout.label')} value="$44.00" aria-label={t('readout.name')} />
+        <HeaderReadout label={t('readout.label')} value="$4.50" tone="warn" note={t('readout.low')} aria-label={t('readout.name')} />
+        <HeaderReadout label={t('readout.label')} value="$44.00" tone="pending" note={t('readout.pending')} aria-label={t('readout.name')} />
+        <HeaderReadout label={t('readout.label')} loading loadingLabel={t('readout.reading')} aria-label={t('readout.name')} />
+        <HeaderReadout label={t('readout.label')} error={t('readout.failed')} onRetry={() => undefined} aria-label={t('readout.name')} />
+      </Row>
       <Panel title={t('sec.table')} description={t('sec.tableDesc')} flush>
         <div className={s.tableBox}>
           <DataTable
@@ -674,6 +683,7 @@ const SYNTAX_SAMPLES: readonly (readonly ['bash' | 'json' | 'ts' | 'yaml' | 'htt
 function Forms({ t }: { t: T }) {
   const [name, setName] = useState('web-3');
   const [size, setSize] = useState(80);
+  const [amount, setAmount] = useState('50');
   const [region, setRegion] = useState<Region | undefined>('sin');
   const [image, setImage] = useState<string | undefined>(undefined);
   const [labels, setLabels] = useState<string[]>([]);
@@ -700,6 +710,17 @@ function Forms({ t }: { t: T }) {
               options={REGIONS.map((v) => ({ value: v, label: t(`region.${v}`), icon: 'globe' as const }))}
             />
           </div>
+          <AmountField
+            label={t('f.amount')}
+            value={amount}
+            onChange={setAmount}
+            sign="$"
+            code={t('f.amountCode')}
+            description={t('f.amountDesc')}
+            errorMessage={amount.trim() !== '' && !(/^(0|[1-9]\d*)(\.\d{1,2})?$/.test(amount.trim()) && Number(amount) >= 5 && Number(amount) <= 2000) ? t('f.amountError') : undefined}
+            picksLabel={t('f.amountPicks')}
+            picks={[{ value: '7.50', label: t('f.amountNeeded', { amount: '$7.50' }), wide: true }, { value: '10', label: '$10' }, { value: '20', label: '$20' }, { value: '50', label: '$50' }, { value: '100', label: '$100' }]}
+          />
           <Combobox
             label={t('f.image')}
             placeholder={t('f.imagePh')}

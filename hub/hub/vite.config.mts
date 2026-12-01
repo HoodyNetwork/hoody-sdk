@@ -19,10 +19,12 @@ import react from '@vitejs/plugin-react';
 import { defineConfig, type Plugin } from 'vite';
 import { coreBarrelFor, hubFixturesFor } from './vite.modes';
 import { configDefaults } from 'vitest/config';
+import { creditedStylesheets } from './scripts/build-credits.ts';
 import { bootStrings } from './scripts/page-boot-strings.ts';
 import { languageTables, languageTags, translated } from './scripts/lang-tables.ts';
 import { checkHosts, pageFiles, readSrc, searchIndex, searchIndexModule, SRC_DIR } from './scripts/search-index-gen.ts';
 import { NODE_ISOLATED, NODE_SHARED } from './vitest.lists.mts';
+import { expandsFromDisk } from './scripts/vitest-cache-scan.ts';
 
 const HUB = path.dirname(fileURLToPath(import.meta.url));
 const API_ROOT = path.resolve(HUB, '..');
@@ -69,6 +71,26 @@ const DEV_ONLY = [
   /\/src\/pages\/demo\//,
   /\/src\/kit\/gallery\//,
 ];
+/** The country flag font's credit (kit/base.css's legal comment) first in each built stylesheet that names the font:
+ *  the minifier drops a `/*!` comment anywhere else (scripts/build-credits.ts). */
+function flagCredit(): Plugin {
+  return {
+    name: 'hub-flag-credit',
+    apply: 'build',
+    enforce: 'post',
+    generateBundle(_options, bundle) {
+      const css = Object.values(bundle).flatMap((out): Array<[string, string]> =>
+        out.type === 'asset' && out.fileName.endsWith('.css') ? [[out.fileName, typeof out.source === 'string' ? out.source : new TextDecoder().decode(out.source)]] : [],
+      );
+      // Nothing names the font (no flag face in this build): nothing is read or changed.
+      for (const [name, text] of creditedStylesheets(css, () => fs.readFileSync(path.join(HUB, 'src/kit/base.css'), 'utf8'))) {
+        const out = bundle[name];
+        if (out?.type === 'asset') out.source = text;
+      }
+    },
+  };
+}
+
 function devOnly(): Plugin {
   return {
     name: 'hub-dev-only',
@@ -147,24 +169,27 @@ function kitPure(): Plugin {
 
 /**
  * Vitest's module cache (test.fsModuleCache) keys a transformed module on its id, its own text, NODE_ENV and parts of
- * the Vite config, and skips a module whose text holds the exact string `import.meta.glob(`. Three inputs it misses
- * would let a test run against a stale transform, so this plugin closes them:
- * - A glob it does not spot. A typed call (`import.meta.glob<T>(`, as app/pages.ts does for page discovery) or a spaced
- *   one (`import.meta . glob(`, which the TypeScript transform turns into a call before Vite's glob transform) would be
- *   cached with the file list of the run that wrote it. Any module whose text has `glob` (other than in `global...`), or
- *   a `\u` escape (an escaped identifier can spell glob), is never cached. No plugin of this config adds a glob call
- *   to a module's code; one that did would need the same rule.
+ * the Vite config (its plugin names, resolve options and the text of the files this config imports), and skips a
+ * module whose text holds the string `import.meta.glob` or a plain `import(\`...${x}\`)`. A virtual module (the page
+ * boot strings, the languages, the search index) is keyed on what its load hook returns, so the files it reads are
+ * in its key. Four inputs it misses would let a test run against a stale transform, so this plugin closes them:
+ * - A transform that reads other files and that Vitest does not spot: scripts/vitest-cache-scan.ts reads each module
+ *   with a lexer and names the ones Vite may expand from other files, which are never stored. No plugin of this config
+ *   adds such an expansion to a module's code; one that did would need the same rule.
  * - The define values (__HUB_PAGE__, __HUB_FIXTURES__).
+ * - The bytes of this file. Vite's runner config loader leaves the config file itself out of its dependency list, so
+ *   a changed transform body under the same plugin name would otherwise keep the old transforms.
  * - The tsconfig files Vite's TypeScript transform reads (jsx and other compiler options): every tsconfig*.json under
  *   hub/ (tsconfigDigest), with what they extend and reference. When that set can not be established completely, the
  *   cache is off for the run (the config's fsModuleCache), never keyed on a partial set.
  */
 function vitestCacheKeys(define: Record<string, string>, tsconfig: string | null): Plugin {
-  const key = JSON.stringify({ define, tsconfig });
+  const config = crypto.createHash('sha256').update(fs.readFileSync(fileURLToPath(import.meta.url))).digest('hex');
+  const key = JSON.stringify({ define, tsconfig, config });
   return {
     name: 'hub-vitest-cache-keys',
     configureVitest({ defineCacheKeyGenerator }) {
-      defineCacheKeyGenerator(({ sourceCode }) => (/glob(?!al)|\\u/.test(sourceCode) ? false : key));
+      defineCacheKeyGenerator(({ sourceCode }) => (expandsFromDisk(sourceCode) ? false : key));
     },
   };
 }
@@ -173,13 +198,13 @@ function vitestCacheKeys(define: Record<string, string>, tsconfig: string | null
  * The bytes of every tsconfig*.json under hub/ and of the package root's tsconfig.json, plus every file they extend or reference,
  * or null when that set can not be established completely (an unreadable directory or tsconfig, a file that is not
  * JSONC, an `extends` naming a package): the caller then turns the cache off. hub/.check (the per-page configs hub:check
- * writes for its tsc step, never read by Vite), node_modules and build output are pruned before the walk enters them: otherwise
- * one check run would change the cache keys of every other run.
+ * writes for its tsc step, never read by Vite), the cache folders (.cache, .term-cache), node_modules and build output are
+ * pruned before the walk enters them: otherwise one check run would change the cache keys of every other run.
  */
 function tsconfigDigest(): string | null {
   const h = crypto.createHash('sha256');
   const todo = [path.join(API_ROOT, 'tsconfig.json')];
-  const skip = /^(?:\.check|node_modules|dist|\.vite.*)$/;
+  const skip = /^(?:\.check|\.cache|\.term-cache|node_modules|dist|\.vite.*)$/;
   const walk = (dir: string): boolean => {
     let ents: fs.Dirent[];
     try {
@@ -266,6 +291,7 @@ function parseJsonc(text: string): unknown {
  * root up, plus its patches folder's mtime), which would pull files from under the workers of a gate of the same tree
  * running at that moment. The folder name hashes a superset of what Vitest can select: every lockfile of those formats in
  * HUB and each folder above it, and both patches folders' mtimes there, so any change Vitest sees moves to a new folder.
+ * Where Vitest's pick depends on the package manager running it (see below), the user agent joins the name too.
  */
 function vitestCachePath(cacheDir: string): string {
   let tree = API_ROOT;
@@ -279,14 +305,19 @@ function vitestCachePath(cacheDir: string): string {
   const lockNames = ['node_modules/.package-lock.json', 'node_modules/.yarn-state.yml', '.pnp.cjs', '.pnp.js',
     'node_modules/.yarn-integrity', 'node_modules/.pnpm/lock.yaml', '.rush/temp/shrinkwrap-deps.json', 'bun.lock', 'bun.lockb'];
   const lock = crypto.createHash('sha256');
+  // How many lockfiles sit in the first folder (from HUB up) that has any: the only place Vitest's choice can differ.
+  let nearest = -1;
   for (let dir = HUB; ; dir = path.dirname(dir)) {
+    let here = 0;
     for (const n of lockNames) {
       try {
         lock.update(`${path.join(dir, n)}\n`).update(fs.readFileSync(path.join(dir, n)));
+        here++;
       } catch {
         // Not there.
       }
     }
+    if (nearest < 0 && here > 0) nearest = here;
     for (const n of ['patches', '.yarn/patches']) {
       try {
         const st = fs.statSync(path.join(dir, n));
@@ -297,22 +328,57 @@ function vitestCachePath(cacheDir: string): string {
     }
     if (path.dirname(dir) === dir) break;
   }
-  // Vitest orders those lockfile candidates by the package manager in npm_config_user_agent and hashes the first one it
-  // finds, so the same files can give two Vitest hashes; one folder per user agent keeps a mismatch from clearing a
-  // folder another gate is reading.
-  lock.update(`ua ${process.env.npm_config_user_agent ?? ''}\n`);
+  // Vitest hashes the first lockfile it finds from HUB up, trying the formats in an order set by the package manager
+  // in npm_config_user_agent (`bun run` and plain node differ). With two or more in that first folder the same files
+  // give two Vitest hashes, so each user agent gets its own folder there, and a mismatch never clears a folder another
+  // gate is reading. With one (the Hub's own bun.lock) every user agent picks the same file, and `bun run hub:vitest`
+  // and plain node share the folder.
+  if (nearest > 1) lock.update(`ua ${process.env.npm_config_user_agent ?? ''}\n`);
   const id = (x: string) => crypto.createHash('sha256').update(x).digest('hex').slice(0, 16);
-  return path.join(base, 'vitest-fs', `${id(tree)}-${lock.digest('hex').slice(0, 16)}`);
+  const name = `${id(tree)}-${lock.digest('hex').slice(0, 16)}`;
+  pruneCacheSiblings(path.join(base, 'vitest-fs'), name);
+  return path.join(base, 'vitest-fs', name);
 }
 
 /**
- * Workers per vitest run. Vitest's default for `vitest run` is one per core but one, and on a machine running several
- * test runs each one starts that many at once (23 each on 24 cores). A sixth of the cores (at least 2) keeps six gates at once
- * inside a machine of 12 cores or more. HUB_VT_WORKERS, or --maxWorkers on the command line, sets another count.
+ * Drops the module cache folders of this tree's earlier lockfile states: same tree prefix, another lockfile hash, and
+ * no entry written for a day. No run of the current state reads them; the one run it can disturb is one that started
+ * on the old lockfile and is still running when the lockfile changes (an install during a test run, which breaks that
+ * run anyway). Folders of other trees (working copies sharing node_modules) are left alone. The current folder is
+ * never pruned here, because a gate of the same tree may be reading it: it grows by one entry per edited module, and
+ * `bun run hub:vitest --clearCache` (or deleting the folder while no run is active) empties it.
+ */
+function pruneCacheSiblings(root: string, current: string): void {
+  const prefix = current.slice(0, current.indexOf('-') + 1);
+  const dayAgo = Date.now() - 24 * 60 * 60 * 1000;
+  let names: string[];
+  try {
+    names = fs.readdirSync(root);
+  } catch {
+    return;
+  }
+  for (const n of names) {
+    if (n === current || !n.startsWith(prefix) || !/^[0-9a-f]{16}-[0-9a-f]{16}$/.test(n)) continue;
+    try {
+      const st = fs.statSync(path.join(root, n));
+      if (st.isDirectory() && st.mtimeMs < dayAgo) fs.rmSync(path.join(root, n), { recursive: true, force: true });
+    } catch {
+      // Gone already, or not ours to remove.
+    }
+  }
+}
+
+/**
+ * Workers per vitest run: half the cores, at least 2 and at most 12 (12 on a machine of 24 cores or more). Vitest's
+ * default for `vitest run` is one per core but one, and on a machine running several test runs each one would start
+ * that many at once. The Hub's test files spend most of their time waiting on timers, not on the CPU: on 24 cores
+ * src/core takes about 40% of the wall time with 12 workers that it takes with 4, for the same CPU time (about 3 cores
+ * busy at 12), so six runs at once still fit. The cap of 12 holds on any machine. HUB_VT_WORKERS, or --maxWorkers on
+ * the command line, sets another count.
  */
 function vitestWorkers(): number {
   const n = Number(process.env.HUB_VT_WORKERS);
-  return Number.isInteger(n) && n > 0 ? n : Math.max(2, Math.floor(os.availableParallelism() / 6));
+  return Number.isInteger(n) && n > 0 ? n : Math.max(2, Math.min(12, Math.floor(os.availableParallelism() / 2)));
 }
 
 const PAGE_BOOT = '\0hub-page-boot:';
@@ -496,7 +562,7 @@ export default defineConfig(({ command, mode }) => {
     base: command === 'build' ? '/auth/hub/' : '/',
     cacheDir,
     publicDir: false,
-    plugins: [react(), liveBlock(fixtures), devAuthAssets(), devOnly(), kitPure(), pageBootStrings(), hubLanguages(), searchIndexPlugin(), vitestCacheKeys(define, tsconfig)],
+    plugins: [react(), liveBlock(fixtures), devAuthAssets(), devOnly(), kitPure(), pageBootStrings(), hubLanguages(), searchIndexPlugin(), vitestCacheKeys(define, tsconfig), flagCredit()],
     define,
     resolve: {
       alias: [

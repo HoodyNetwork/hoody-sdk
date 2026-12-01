@@ -5,7 +5,7 @@
 // account (never the folder); Claude Code only when ready, preselected by the realm's default; one realm only; "Work in a
 // folder" opens the folder's page.
 import { accountPref, answers, bootFixtureCore, chooseComputer, fixtureWorld, providers, queryClient, reply, type FixtureRequest, type FixtureRule } from '@core';
-import { provideActiveConversations, type ShellData, type StartAt, type StartDoor, type StartOpts, type StartPhase, type StartState, type Starter, type ActiveConversationProvider } from '@kit';
+import { interpolate, provideActiveConversations, type ShellData, type StartAt, type StartDoor, type StartOpts, type StartPhase, type StartState, type Starter, type ActiveConversationProvider } from '@kit';
 // eslint-disable-next-line no-restricted-imports -- the shell's data provider, a test harness for the computer name, not page code
 import { ShellDataProvider } from '@shell/context';
 // eslint-disable-next-line no-restricted-imports -- a router harness for the tab's routes, not page code
@@ -130,6 +130,17 @@ async function openPicker() {
 /** An agent's row in the picker, by the agent's name on the computer. */
 const pickRow = (picker: HTMLElement, name: string) => picker.querySelector(`tr[data-row-id="${name}"]`) as HTMLElement | null;
 const rowOf = async (picker: HTMLElement, name: string) => waitFor(() => { const r = pickRow(picker, name); if (!r) throw new Error(`no row ${name}`); return r; });
+/** Picks an agent: a press on its row selects it, Use agent in the footer confirms. */
+const pickAgent = async (picker: HTMLElement, name: string) => {
+  await userEvent.click(await rowOf(picker, name));
+  await userEvent.click(within(picker).getByRole('button', { name: strings['pick.useAgent'] }));
+};
+/** The list folds its one filter into Filters: open it, then Can do, then the value (its menu item carries the count). */
+const narrowTo = async (picker: HTMLElement, label: string) => {
+  if (!screen.queryByRole('dialog', { name: 'Filters' })) await userEvent.click(within(picker).getByRole('button', { name: /^Filters/ }));
+  await userEvent.click(within(screen.getByRole('dialog', { name: 'Filters' })).getByRole('button', { name: new RegExp(`^${strings['pick.filter']}`) }));
+  await userEvent.click(await screen.findByRole('menuitemradio', { name: new RegExp(`^${label}`) }));
+};
 /** A setting row's own text in Options: its name, its help and its control. */
 const settingOf = (panel: HTMLElement, name: string) => within(panel).getAllByText(name)[0]!.closest('[data-sg-row]') as HTMLElement;
 
@@ -337,17 +348,58 @@ describe('the agent picker', () => {
     await open('/ai/new');
     await heading();
     const picker = await openPicker();
+    // A press on the row selects it (the footer names it), Use agent confirms.
     await userEvent.click(await rowOf(picker, 'reviewer'));
+    expect(screen.getByRole('dialog', { name: strings['pick.title'] })).toBeInTheDocument();
+    expect(within(picker).getByText(interpolate(strings['pick.picked'], { name: 'reviewer' }))).toBeInTheDocument();
+    expect(await rowOf(picker, 'reviewer')).toHaveAttribute('aria-selected', 'true');
+    await userEvent.click(within(picker).getByRole('button', { name: strings['pick.useAgent'] }));
     await waitFor(() => expect(screen.queryByRole('dialog', { name: strings['pick.title'] })).toBeNull());
     agentIs('reviewer');
     await waitFor(() => expect(agentChip()).toHaveFocus());
     await waitFor(() => expect(accountPref(PREF_KEY, parseRemembered).get()).toEqual({ v: 2, agent: { kind: 'other', name: 'reviewer' }, approvals: 'default', runsWith: 'hoody' }));
-    // Reopened: the pick is the marked row. Just chat is one press from here.
+    // Reopened: the pick is the marked, selected row, and Use agent is off with why. Just chat is a pick away.
     const again = await openPicker();
     expect(await rowOf(again, 'reviewer')).toHaveTextContent(strings['pick.current']);
-    await userEvent.click(await rowOf(again, 'chat'));
+    expect(await rowOf(again, 'reviewer')).toHaveAttribute('aria-selected', 'true');
+    expect(within(again).getByRole('button', { name: strings['pick.useAgent'] })).toHaveAccessibleDescription(strings['pick.already']);
+    await pickAgent(again, 'chat');
+    await waitFor(() => agentIs(CHAT));
+    // Enter on a row picks and uses it in one step; so does a double click.
+    const third = await openPicker();
+    (await rowOf(third, 'reviewer')).focus();
+    await userEvent.keyboard('{Enter}');
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: strings['pick.title'] })).toBeNull());
+    agentIs('reviewer');
+    const fourth = await openPicker();
+    await userEvent.dblClick(await rowOf(fourth, 'chat'));
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: strings['pick.title'] })).toBeNull());
     await waitFor(() => agentIs(CHAT));
     expect(writes()).toEqual([]);
+  });
+
+  it('Enter or a double click on the agent already in use only picks it: nothing is remembered, and the picker and the link\'s agent stay', async () => {
+    const router = await open('/ai/new?agent=reviewer');
+    await heading();
+    await waitFor(() => agentIs('reviewer'));
+    const picker = await openPicker();
+    const row = await rowOf(picker, 'reviewer');
+    expect(row).toHaveAttribute('aria-selected', 'true');
+    expect(within(picker).getByRole('button', { name: strings['pick.useAgent'] })).toHaveAccessibleDescription(strings['pick.already']);
+    row.focus();
+    await userEvent.keyboard('{Enter}');
+    await userEvent.dblClick(await rowOf(picker, 'reviewer'));
+    await new Promise((r) => setTimeout(r, 50));
+    expect(screen.getByRole('dialog', { name: strings['pick.title'] })).toBeInTheDocument();
+    expect(accountPref(PREF_KEY, parseRemembered).get().agent).toBeNull();
+    expect(router.state.location.search).toMatchObject({ agent: 'reviewer' });
+    agentIs('reviewer');
+    // Another agent is still one Enter away.
+    (await rowOf(picker, 'chat')).focus();
+    await userEvent.keyboard('{Enter}');
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: strings['pick.title'] })).toBeNull());
+    await waitFor(() => agentIs(CHAT));
+    expect(router.state.location.search).not.toHaveProperty('agent');
   });
 
   it('search covers the name and the description; the filter narrows by what an agent can do, or to the person\'s own', async () => {
@@ -361,10 +413,10 @@ describe('the agent picker', () => {
     expect(pickRow(picker, 'docs')).not.toBeNull();
     await userEvent.clear(search);
     await rowOf(picker, 'mine');
-    await userEvent.click(within(picker).getByRole('radio', { name: strings['pick.reach.read'] }));
+    await narrowTo(picker, strings['pick.reach.read']);
     await waitFor(() => expect(pickRow(picker, 'general')).toBeNull());
     expect([...picker.querySelectorAll('tr[data-row-id]')].map((r) => r.getAttribute('data-row-id')).sort()).toEqual(['docs', 'reviewer']);
-    await userEvent.click(within(picker).getByRole('radio', { name: strings['pick.yours'] }));
+    await narrowTo(picker, strings['pick.yours']);
     await waitFor(() => expect(pickRow(picker, 'reviewer')).toBeNull());
     expect([...picker.querySelectorAll('tr[data-row-id]')].map((r) => r.getAttribute('data-row-id')).sort()).toEqual(['docs', 'mine']);
   });
@@ -547,7 +599,7 @@ describe('ways to start', () => {
     await open('/ai/new');
     await heading();
     const picker = await openPicker();
-    await userEvent.click(await rowOf(picker, 'mine'));
+    await pickAgent(picker, 'mine');
     await waitFor(() => agentIs('mine'));
     const card = screen.getByText(strings['sug.daily']).closest('li')!;
     await userEvent.click(within(card).getByRole('button', { name: strings['sug.dailyAsk'] }));

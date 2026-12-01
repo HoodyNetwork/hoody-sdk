@@ -1,8 +1,8 @@
  ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
- Notes                                      ▸ Use with your agent  [+ New note]
- The notes on your computers. Everyone who opens Notes on a computer shares the
- same notes.
- / Search               Filters                         ↻ Refresh  View options
+ Notes                                      [Use with your agent]  [+ New note]
+ The notes on your computers. Everyone who opens Notes on a computer
+ shares the same notes.
+ / Search               Filters ▾                   [↻ Refresh]  View options ▾
  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░

@@ -169,6 +169,19 @@ describe('Ask judges first, and sends nothing when the judgement is not ok', () 
     expect((p.asks()[0]!.body as { model: string }).model).toBe(GPT);
   });
 
+  it('Ask from a drawer scrolled down to the chooser: the body goes back to its top, where the outcome stands', async () => {
+    const p = await open({ openai: 'ready', ready: [FREE, GPT] }, { saved: GPT });
+    // The boxes around the drawer's content, up to the dialog: the scrolled one is among them.
+    const boxes: HTMLElement[] = [];
+    for (let e = document.querySelector('[data-explain-answer]')!.parentElement; e && e.getAttribute('role') !== 'dialog'; e = e.parentElement) boxes.push(e);
+    for (const b of boxes) b.scrollTop = 40;
+    expect(boxes.length).toBeGreaterThan(0);
+    expect(boxes.every((b) => b.scrollTop === 40)).toBe(true);
+    await ask();
+    expect(p.asks()).toHaveLength(1);
+    expect(boxes.some((b) => b.scrollTop === 0)).toBe(true);
+  });
+
   it('needs setup: nothing sent, the reason in the drawer', async () => {
     const p = await open({ openai: 'needs_key' }, { saved: GPT });
     await ask();

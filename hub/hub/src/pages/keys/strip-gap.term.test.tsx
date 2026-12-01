@@ -13,7 +13,7 @@ const after = (lines: string[], re: RegExp): string => {
   return lines[i + 1]!;
 };
 const blank = (l: string): boolean => /^\s*$/.test(l.replace(/^.*│/, "").replace(/█/g, ""));
-const rule = /^(.*│)?\s+─{10,}/;
+const rule = /^(.*│)?\s+[─━]{10,}/;
 
 for (const [cols, rows] of [[120, 40], [80, 24]] as const) {
   const tall = rows >= 30;

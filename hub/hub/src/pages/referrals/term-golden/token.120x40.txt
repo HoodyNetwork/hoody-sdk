@@ -2,12 +2,12 @@
  Home                  │  Referrals                                                                     [Program rules]
  Computers             │  Your referral codes, Referral credit and history.
  Files                 │
- Bots                  │             ┌─────────────────────────────────────────────────────────────────────┐
- Board                 │             │ Referrals need your account                                         │
- Demo                  │             │                                                                     │
- Vault                 │             │ Your referral program opens when you sign in with your account. It  │
-                       │             │ is not available with an access token.                              │
-On atlas ▾             │             └─────────────────────────────────────────────────────────────────────┘
+ Bots                  │
+ Board                 │  · Referrals need your account
+ Demo                  │    Your referral program opens when you sign in with your account. It is
+ Vault                 │    not available with an access token.
+                       │
+On atlas ▾             │    [Leave the Hub]
  Programs              │
  Schedules             │
  Scripts               │

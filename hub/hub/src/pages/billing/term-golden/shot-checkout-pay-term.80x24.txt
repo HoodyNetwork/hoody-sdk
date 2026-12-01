@@ -1,24 +1,24 @@
-┃ Pay for a server                                                        Esc ×
-┃ 1 Review 2 Confirm
-┃ ─────────────────────────────────────────────────────────────────────────────
-┃ Medium fra-7
-┃
-┃  Plan                                                                 $29.00
-┃  Charged now                                                          $29.00
-┃  Wallet balance                                                       $42.50
-┃
-┃ Your server starts again and is paid until Dec 11, 2026.
-┃ This pays 1 month. Your 12-month billing ends and the server renews monthly;
-┃ you can change the billing term once it is running.
-┃
-┃ [ ] I understand this purchase is not eligible for a customer-requested
-┃     refund, and I agree to the Terms of Service and Privacy Policy.
-┃
-┃
-┃
-┃
-┃
-┃
-┃
-┃ ─────────────────────────────────────────────────────────────────────────────
-┃                                                   [Cancel]   Confirm payment
+ Pay for a server                                                     [× Close]
+ 1 Review 2 Confirm
+ ──────────────────────────────────────────────────────────────────────────────
+ Medium fra-7
+
+  Plan                                                                  $29.00
+  Charged now                                                           $29.00
+  Wallet balance                                                        $42.50
+
+ Your server starts again and is paid until Dec 11, 2026.
+ This pays 1 month. Your 12-month billing ends and the server renews monthly;
+ you can change the billing term once it is running.
+
+ [ ] I understand this purchase is not eligible for a customer-requested
+     refund, and I agree to the Terms of Service and Privacy Policy.
+
+
+
+
+
+
+
+ ──────────────────────────────────────────────────────────────────────────────
+                                                    [Cancel]   Confirm payment

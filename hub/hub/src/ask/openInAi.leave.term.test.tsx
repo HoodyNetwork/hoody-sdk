@@ -60,7 +60,7 @@ test('a leave question holds the move: Stay keeps the dock open where it was; go
   for (let i = 0; i < 4; i++) { await new Promise((r) => setTimeout(r, 250)); await s.settle(); }
   f = await s.settle();
   expect(f).not.toContain('Leave New script?');
-  expect(f).toContain('Step 1 of 5');
+  expect(f).toContain('What should it do?');
   expect(f).toContain('Count the visits');
   expect(dockOpen(), 'a cancelled move closed the dock').toBe(true);
 
@@ -72,7 +72,7 @@ test('a leave question holds the move: Stay keeps the dock open where it was; go
   for (let i = 0; i < 40 && dockOpen(); i++) { await new Promise((r) => setTimeout(r, 250)); await s.settle(); }
   f = await s.settle();
   expect(dockOpen()).toBe(false);
-  expect(f).not.toContain('Step 1 of 5');
+  expect(f).not.toContain('What should it do?');
   expect(f).toContain('Build me a dashboard');
   expect(s.errors.filter((e) => e.includes('TERM_GLOBAL'))).toEqual([]);
 }, 240_000);

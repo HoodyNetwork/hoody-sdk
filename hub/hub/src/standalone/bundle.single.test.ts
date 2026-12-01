@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { gunzipSync, gzipSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
-import { FONT_LICENSES, SIZE_BUDGET, assemble, buildCsp, externalRefs, inlineFonts, languageBlocks, listsAlternative, noticeComment, rawTextProblem } from '../../scripts/build-single-assemble';
+import { BUNDLE_FONT_LICENSES, FONT_LICENSES, SIZE_BUDGET, assemble, buildCsp, externalRefs, inlineFonts, languageBlocks, listsAlternative, noticeComment, rawTextProblem } from '../../scripts/build-single-assemble';
 import { alertIcon } from '../core/alerts';
 import { FILE_MEMORY_SCRIPT } from './fileMemory';
 
@@ -213,6 +213,7 @@ describe('notices', () => {
       ['THIRD-PARTY-NOTICES.md', notices] as const,
       ['LICENSE', read(path.join(hubRoot, 'LICENSE'))] as const,
       ...FONT_LICENSES.map((n) => [`public/auth/fonts/LICENSES/${n}`, read(path.join(fonts, n))] as const),
+      ...BUNDLE_FONT_LICENSES.map((n) => [`hub/src/${n}`, read(path.join(hubRoot, 'hub', 'src', n))] as const),
     ];
     const { html, problems } = assemble({ ...input(), notices: parts });
     expect(problems).toEqual([]);
@@ -222,6 +223,10 @@ describe('notices', () => {
     expect(comment).toContain('Permission to use, copy, modify, and/or distribute'); // ISC
     expect(comment).toContain('Apache License');
     expect(comment.match(/SIL OPEN FONT LICENSE/g)).toHaveLength(FONT_LICENSES.length);
+    // The country flag face (kit/base.css): its art's CC BY 4.0 credit and its build's MIT notice.
+    expect(BUNDLE_FONT_LICENSES).toContain('kit/assets/flags/LICENSE.md');
+    expect(comment).toContain('Creative Commons Attribution 4.0 International (CC BY 4.0)');
+    expect(comment).toContain('Copyright (c) 2022 TalkJS');
   });
 });
 

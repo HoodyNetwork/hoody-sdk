@@ -39,10 +39,12 @@ import { PageOutlet } from '@kit/layouts/termScroll';
 import { cancelSwitch } from '../../shell/switchOp';
 import { AccountMenu, ComputerSwitcher, openComputerSwitcher, RealmSwitcher } from '../../shell/Switchers';
 import shellStrings from '../../shell/strings.en.json';
+import { PaneEdges } from '../prim/paneRect';
 import { Box, FocusRegion, Mark, Pressable, SIDEBAR_MIN_COLS, Text, useKeys, useTerminalSize, PaneSize, usePaneSize, useFocusControl, useFocusable, useFocusedNode, type FocusId, type Focusable } from '../prim';
 import { useRenderer, type KeyEvent } from '../prim/engine';
 import { Above, opaqueRaw, TOP_Z, useGlobalKey, useLayerCount } from '../prim/Overlay';
 import { focusMark } from '../prim/FocusInk';
+import { focusSearch } from '../prim/searchPresence';
 import { demoMounted } from '../app/demo-flag';
 import { hubKey } from './hubKey';
 import { INTERRUPT_MS, type ShellActions, type ShellKeymap } from './keymap';
@@ -327,7 +329,9 @@ function ShellFrame({ pages, keymap, onQuit, onSuspend, children }: TermShellPro
 
   const actions = useMemo<ShellActions>(() => ({
     palette: () => setPalette((v) => !v),
-    search: () => { keymap.note(tt('status.noSearch')); return false; },
+    // `/`: the newest search field that can take the focus, whatever has it now (prim/searchPresence). None: the note,
+    // and the typing guard goes up, so the word the person meant to search for does not run as shortcuts.
+    search: () => { if (focusSearch()) return true; keymap.note(tt('status.noSearch')); keymap.stray(); return false; },
     help: () => setSheet(true),
     sidebar: () => { if (latest.current.wide) setSideHidden((v) => !v); else openMenu('nav'); },
     ask: toggleAsk,
@@ -356,8 +360,21 @@ function ShellFrame({ pages, keymap, onQuit, onSuspend, children }: TermShellPro
   // web's signOut ran core's logout here: the mount ended signed-out and the kept keys were purged from disk.
   const pageData = useMemo(() => ({ ...data, signOut: actions.quit }), [data, actions]);
 
+  // A route change: a focus lost with the old page is not handed to whatever the new page draws at its place; the new
+  // page's own list takes the first focus, else Tab starts at the page's first stop.
+  // The typing guard's note, in the shell's words.
+  useEffect(() => { keymap.texts({ stray: tt('status.stray') }); }, [keymap, tt]);
+  const shellFocus = useFocusControl();
+  // Twice: before the new page's controls ask for their first focus (their effects run after this layout effect), so
+  // an autoFocus there is an opening, not a reveal; and after the old page's controls are gone, so the focus lost with
+  // them is forgotten.
+  useLayoutEffect(() => { shellFocus.forget(); }, [pagePath, shellFocus]);
+  useEffect(() => { shellFocus.forget(); }, [pagePath, shellFocus]);
   const showSide = wide && !sideHidden;
   return (
+    // The content pane's place on the screen, for what must stay inside it (a drawer): beside the sidebar while it
+    // shows, under the top bar's row and above the status line's.
+    <PaneEdges left={showSide ? SIDEBAR_COLS : 0} top={1} bottom={1}>
     <Box dir="column" width="100%" height="100%">
       {/* Tab regions in the web's DOM order (shell/AppShell.tsx: sidebar, top bar, main), whatever is drawn first:
           Tab walks the sidebar, then the top bar, then the page; F6 / Shift+F6 jump between them (the skip link). */}
@@ -402,6 +419,7 @@ function ShellFrame({ pages, keymap, onQuit, onSuspend, children }: TermShellPro
       {/* Last, so a layer opened in the same commit (the Ask sheet, when a shrink crosses 120 columns) is under it. */}
       <TooSmall onQuit={actions.quit} />
     </Box>
+    </PaneEdges>
   );
 }
 

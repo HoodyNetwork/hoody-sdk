@@ -46,6 +46,7 @@
   "old.thisFile": "Diese Datei",
   "old.needs": "Erforderlich",
   "old.build": "Build {{n}}",
+  "old.versionBuild": "{{version}} (Build {{n}})",
   "old.buildOrLater": "Ab Build {{n}}",
   "old.kept": "Deine Anmeldung bleibt bestehen. Es wurde nichts geändert.",
   "old.download": "Aktuellen Hub herunterladen",

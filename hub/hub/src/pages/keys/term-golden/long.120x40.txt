@@ -1,13 +1,13 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Keys and tokens                                            ▸ Use with your agent   + New key
- Computers             │  A key lets your agent, the CLI or the SDK act for you. Give each one its own key, with an end
- Files                 │  date.
- Bots                  │  ▸ API keys 58 keys    SSH keys    Shared access 0 shares
- Board                 │  ─────────────────────────────────────────────────────────────────────────────────────────────
+ Home                  │  Keys and tokens                                            [Use with your agent]   + New key
+ Computers             │  A key lets your agent, the CLI or the SDK act for you. Give each one its
+ Files                 │  own key, with an end date.
+ Bots                  │   API keys 58 keys   SSH keys   Shared access 0 shares
+ Board                 │  ━━━━━━━━━━━━━━━━━━───────────────────────────────────────────────────────────────────────────
  Demo                  │  i Keys that work in Personal.                                               [Show all realms]
  Vault                 │
                        │  / Search                   Access ▾  State: Active ×  Ends ▾                                █
-On atlas ▾             │  50 keys · 1 expired  ↻ Refresh  View options                                                █
+On atlas ▾             │  50 keys · 1 expired  [↻ Refresh]  View options ▾                                            █
  Programs              │                                                                                              █
  Schedules             │    Name ↑                       Works in             Ends (UTC)       State                  █
  Scripts               │  ▌ backup-2                     All realms           No end date      ● Active              ⋯█
@@ -29,7 +29,7 @@ Account                │    ci-3                         All realms           
  Guide                 │    docs-3                       All realms           No end date      ● Active              ⋯█
  Support               │    docs-4                       All realms           Dec 15, 2026     ● Active              ⋯█
                        │    docs-5                       All realms           No end date      ● Active              ⋯█
-                       │    docs-6                       All realms           No end date      ● Active              ⋯█
+                       │    docs-6                       All realms           No end date      ● Active              ⋯
                        │    docs-8                       All realms           Jan 12, 2027     ● Active              ⋯
                        │    docs-9                       All realms           No end date      ● Active              ⋯
                        │    edge-2                       All realms           Nov 29, 2026     ● Active              ⋯

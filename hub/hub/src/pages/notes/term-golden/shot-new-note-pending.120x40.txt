@@ -1,36 +1,36 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Notes                                                     ▸ Use with your agent   + New note
- Computers             │  The notes on your computers. Everyone who opens Notes on a computer shares the same notes.
- Files                 │
- Bots                  │  / Search                   Computer ▾                       10 notes  ↻ Refresh  View options
- Board                 │
- Demo                  │      Title                                  Section                  Changed ↓
- Vault                 │  ▾ atlas · 6  Open Notes New note
-                       │  ›   ┌──────────────────────────────────────────────────────────┐    12 minutes ago          ⋯
-On atlas ▾             │      │ New note                                           Esc × │    2 hours ago             ⋯
- Programs              │      │ ──────────────────────────────────────────────────────── │    7 hours ago             ⋯
- Schedules             │      │ On atlas, in Work. Everyone who opens Notes on this      │    yesterday               ⋯
- Scripts               │      │ computer will see it.                                    │    4 days ago              ⋯
- Logs                  │      │                                                          │    9 days ago              ⋯
- Tunnels               │      │ Title (unavailable)                                      │
-▌Notes                 │  ▾ bo│ │ Q4 plan                                                │
- AI                    │      │                                                          │    40 minutes ago          ⋯
- VMs                   │      │ [Stop tracking this note]                                │    5 hours ago             ⋯
-                       │      │                                                          │    3 days ago              ⋯
-Account                │      │ ◷ This may have gone through                             │                            ⋯
- Plans & Billing       │      │ The Hub could not confirm whether the note was created.  │
- Referrals             │    ce│ Check again before adding it a second time.              │ters
- Keys and tokens       │      │                                                          │
- API                   │    du│ [Check again]                                            │y. Computers
- Notifications      26 │      │                                                          │
- Account               │    em│                                                 [Cancel] │ad. Computers
-                       │      └──────────────────────────────────────────────────────────┘
- + Rent servers        │    fjord This computer is stopped. Start it from Computers. Computers
- Guide                 │
- Support               │    granite Notes here is too old to list recent notes. Update it. Open Notes
+ Home                  │  Notes                                                     [Use with your agent]   + New note
+ Computers             │  The notes on your computers. Everyone who opens Notes on a computer
+ Files                 │  shares the same notes.
+ Bots                  │
+ Board                 │  / Search                   Computer ▾                   10 notes  [↻ Refresh]  View options ▾
+ Demo                  │
+ Vault                 │      Title                                  Section                  Changed ↓
+                       │  ▾ at┌──────────────────────────────────────────────────────────┐
+On atlas ▾             │      │ New note                                           Esc × │    12 minutes ago          ⋯
+ Programs              │      │ ──────────────────────────────────────────────────────── │    2 hours ago             ⋯
+ Schedules             │      │ On atlas, in Work. Everyone who opens Notes on this      │    7 hours ago             ⋯
+ Scripts               │      │ computer will see it.                                    │    yesterday               ⋯
+ Logs                  │      │                                                          │    4 days ago              ⋯
+ Tunnels               │      │ Title (unavailable)                                      │    9 days ago              ⋯
+▌Notes                 │      │ │ Q4 plan                                                │
+ AI                    │  ▾ bo│                                                          │
+ VMs                   │      │ ◷ This may have gone through                             │    40 minutes ago          ⋯
+                       │      │ The Hub could not confirm whether the note was created.  │    5 hours ago             ⋯
+Account                │      │ Check again before adding it a second time. Keep the Hub │    3 days ago              ⋯
+ Plans & Billing       │      │ open until it is confirmed. Once the Hub is closed it    │    —                       ⋯
+ Referrals             │      │ can no longer check this note, so it could be created    │
+ Keys and tokens       │    ce│ twice.                                                   │
+ API                   │      │                                                          │
+ Notifications      26 │    du│ [Check again]                                            │y. Computers
+ Account               │      │ Stop tracking this note                                  │
+                       │    em│                                                          │ad. Computers
+ + Rent servers        │      │                                                  [Close] │
+ Guide                 │    fj└──────────────────────────────────────────────────────────┘
+ Support               │
+                       │    granite Notes here is too old to list recent notes. Update it. Open Notes ⇗
                        │
-                       │    harbor No notes yet. Open Notes New note
-                       │
+                       │    harbor No notes yet. Open Notes ⇗ · New note
                        │
                        │
                        │

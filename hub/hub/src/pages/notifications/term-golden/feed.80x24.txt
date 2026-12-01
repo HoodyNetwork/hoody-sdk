@@ -1,0 +1,24 @@
+ ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ Notifications                                                [✓ Mark all read]
+ Messages about your account: computers, rentals, sign-in and keys.
+  Inbox 12   Notices   Get notified
+ ━━━━━━━━━━────────────────────────────────────────────────────────────────────
+ / Search               Filters ▾
+ 12 unread  [Show oldest first]  (•) Unread  ( ) Archive  [↻ Refresh]
+ View options ▾
+ ▾ Needs you · 2                                                              █
+ ▌•   Computer failed                        14 minutes ago [Open Computers] ⋯█
+      ✗ Error  ember on fra-7 entered FAILED state (host reported error). Try █
+      restarting it from Computers in the Hub.                                █
+  •   Server rental expiring soon            2 hours ago      [Open Servers] ⋯█
+      ! Warning  Your rental of fra-7 (Frankfurt) ends in 3 days. Renew before░
+      then to keep it running.                                                ░
+ ▾ Today · 3                                                                  ░
+  •   Hoody SDK and CLI 1.0.2                22 minutes ago  [Release notes] ⋯░
+       From Hoody   Hoody SDK and CLI 1.0.2 is out: the TypeScript SDK, the   ░
+      hoody command and the Hub in one package.                               ░
+  •   API token created                      26 minutes ago  [Review tokens] ⋯░
+       Security    3 alike   A new API token "ci-deploy" was created on your  ░
+  New notices appear here and are counted    [How it works] [Dismiss this tip]
+  beside Notifications in the sidebar.
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

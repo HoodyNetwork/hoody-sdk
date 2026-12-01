@@ -4,6 +4,7 @@
 import { afterEach, expect, test } from 'bun:test';
 import { renderPage, type PageSession } from '../../../scripts/term/render';
 import { focusedNode, semanticsOf } from '../../term/prim/semantics';
+import { openTabs } from '../../term/prim/testing';
 
 let s: PageSession | null = null;
 afterEach(() => { s?.close(); s = null; });
@@ -33,6 +34,6 @@ test('Try it shows the Test tab with its request, and the page stays', async () 
   await s.keys.press('enter');
   const frame = await s.settle();
   clean(s);
-  expect(frame).toContain('▸Test');
+  expect(openTabs(frame)).toContain('Test');
   expect(frame).toContain('Send one request to the script as it is saved');
 }, 240_000);

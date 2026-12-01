@@ -172,6 +172,12 @@
   "f.nameDesc": "小文字の英字、数字、ハイフンが使えます。",
   "f.size": "ディスク容量",
   "f.unit": "GB",
+  "f.amount": "金額",
+  "f.amountCode": "USD",
+  "f.amountDesc": "$5.00〜$2,000.00です。",
+  "f.amountError": "$5.00〜$2,000.00の金額を入力してください。",
+  "f.amountPicks": "よく使う金額",
+  "f.amountNeeded": "必要額 · {{amount}}",
   "f.region": "リージョン",
   "f.image": "イメージ",
   "f.imagePh": "イメージを検索",
@@ -239,5 +245,11 @@
   "outcome.notSentBody": "オフラインです。このブラウザーからは何も送信されていません。",
   "outcome.signedOutTitle": "OpenRouterのログインが終了",
   "outcome.signedOutBody": "変更はありません。再ログインして操作を完了してください。",
-  "outcome.signIn": "再ログイン"
+  "outcome.signIn": "再ログイン",
+  "readout.label": "残高",
+  "readout.name": "ウォレット残高",
+  "readout.low": "少額 · 次回の更新 $12.00（12月9日）",
+  "readout.pending": "チャージ保留中",
+  "readout.reading": "残高を読み込み中…",
+  "readout.failed": "残高を表示できません"
 }

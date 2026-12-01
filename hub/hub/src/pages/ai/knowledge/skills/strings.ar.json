@@ -63,6 +63,7 @@
   "files.read": "اقرأ",
   "files.readName": "اقرأ {{file}}",
   "files.readTitle": "{{name}}: SKILL.md",
+  "files.readSub": "تعليمات المهارة كما يقرؤها الوكيل. للقراءة فقط.",
   "files.readLabel": "SKILL.md",
   "files.readBad": "رد الوكيل دون نص هذا الملف.",
   "files.readAgain": "اقرأ مجددًا",

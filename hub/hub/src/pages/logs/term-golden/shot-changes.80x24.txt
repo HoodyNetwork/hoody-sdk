@@ -1,7 +1,7 @@
  ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
- Logs                                                     ▸ Use with your agent
+ Logs                                                     [Use with your agent]
  6 changes in the last hour.
-   Everything    Visits    Bots  ▸ Changes    Scripts    Programs   [More ▾]
+ │ Changes ▾                                                           [More ▾]
  │ ● SG atlas · █ Personal ▾ When: 1 hour                         [Refresh] [⋯]
  [Clear all]
    Time     Result   From    What happened

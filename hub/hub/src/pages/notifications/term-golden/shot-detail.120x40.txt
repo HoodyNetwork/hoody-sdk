@@ -1,19 +1,19 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Notifications                                                               [✓ Mark all read]
+ Home                  │  Notifications
  Computers             │  Messages about your account: computers, rentals, sign-in and keys.
  Files                 │  ‹ Notifications  Esc
  Bots                  │  Computer atlas stopped  ✗ Error
- Board                 │  Computers Oct 23, 2026, 2:56 AM
+ Board                 │  Computers Oct 23, 2026, 2:56 AM Read
  Demo                  │
- Vault                 │
-                       │    ✓ Marked read
+ Vault                 │  atlas stopped after running out of memory on n12. Start it again from Computers, or open the
+                       │  logs to see what happened.
 On atlas ▾             │
- Programs              │    This one needs a look.
+ Programs              │
  Schedules             │
- Scripts               │    atlas stopped after running out of memory on n12. Start it again from Computers, or open
- Logs                  │    the logs to see what happened.
+ Scripts               │
+ Logs                  │
  Tunnels               │
- Notes                 │    Open Computers Open logs
+ Notes                 │
  AI                    │
  VMs                   │
                        │
@@ -35,6 +35,6 @@ Account                │
                        │
                        │
                        │
-                       │
-                       │
+                       │  ─────────────────────────────────────────────────────────────────────────────────────────────
+                       │                                                                                Open Computers
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -55,7 +55,15 @@ test('@term/kit is an exact alias to src/term/prim/kit.ts, which exports no engi
   expect(a.kind === 'file' && path.relative(HUB, a.path)).toBe('src/term/prim/kit.ts');
   expect(r.resolve('@term/kit/Pressable', from).kind).not.toBe('file');
   const names = Object.keys(await import('../../src/term/prim/kit')).sort();
-  expect(names).toEqual(['Compose', 'PaneSize', 'Pressable', 'Scroll', 'colourTier', 'focusInk', 'isPressKey', 'mergeRefs', 'safeText', 'useFocusControl', 'useFocusable', 'useFocusedNode', 'useHoverFill', 'useKeys', 'usePaneSize', 'useSem', 'wrapCells']);
+  // The kit's own prims too (the visual language of src/term/docs/prims.md): none of them is an engine value.
+  expect(names).toEqual([
+    'CardFrame', 'CardNest', 'Compose', 'FRAME_MIN_COLS', 'GLYPH', 'Gutter', 'MEASURE', 'Measure',
+    'PAGE_STRIP_MIN', 'PaneSize', 'PickerFace', 'PressFace', 'Pressable', 'STATE_INSET', 'Scroll', 'StateBlock',
+    'StatusCell', 'TAB_FRAME_CELLS', 'TAB_LEAD_CELLS', 'TabFace', 'TabRule', 'buttonCells', 'colourTier', 'focusInk',
+    'gutterColour', 'gutterText', 'isPressKey', 'mergeRefs', 'rowGround', 'safeText', 'stateColour', 'stateMark',
+    'statusCells', 'statusMark', 'tabFaceCells', 'tabRuleText', 'tabUnder', 'useCardFramed', 'useFocusControl', 'useFocusable',
+    'useFocusedNode', 'useHoverFill', 'useInCard', 'useKeys', 'usePaneRect', 'usePaneSize', 'useSem', 'wrapCells',
+  ]);
   const page = Object.keys(await import('../../src/term/prim/page'));
   expect(names.filter((n) => page.includes(n))).toEqual([]);
 });

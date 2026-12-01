@@ -1,36 +1,36 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Notes                                                     ▸ Use with your agent   + New note
- Computers             │  The notes on your computers. Everyone who opens Notes on a computer shares the same notes.
- Files                 │
- Bots                  │  / Search                   Computer ▾                       10 notes  ↻ Refresh  View options
- Board                 │
- Demo                  │      Title                                  Section                  Changed ↓
- Vault                 │  ▾ atlas · 6  New note
-                       │  ›   Weekly plan                            Work                     12 minutes ago          ⋯
-On atlas ▾             │      Deploy checklist                       Wo┌──────────────────────────────────────────────┐
- Programs              │      Reading list                           Pe│i This note has no web address right now.     │
- Schedules             │      Meeting notes: storefront review       Wo│› →  Open here                                │
- Scripts               │      Trip ideas                             Pe│  ⇗  Open note                                │
- Logs                  │      Backup schedule                        Pr│     Copy link                                │
- Tunnels               │                                               │     Copy read-only link                      │
-▌Notes                 │  ▾ borealis · 4  Open Notes New note          │     Copy for an agent                        │
- AI                    │      Staging release notes                  Wo│       A command an agent on atlas can run to │
- VMs                   │      Customer feedback                      Wo│       read this note. An agent without access│
-                       │      Launch timeline                        Pr│       to this notebook can't read it.        │
-Account                │      Open questions                         Wo│     Put on Board                             │
- Plans & Billing       │                                               │     Open computer                            │
- Referrals             │    cedar This computer is stopped. Start it fr│──────────────────────────────────────────────│
- Keys and tokens       │                                               │     Delete note…                             │
- API                   │    dune This computer is starting. Its notes s└──────────────────────────────────────────────┘
- Notifications      26 │
- Account               │    ember This computer needs attention before its notes can be read. Computers
+ Home                  │  Notes                                                     [Use with your agent]   + New note
+ Computers             │  The notes on your computers. Everyone who opens Notes on a computer
+ Files                 │  shares the same notes.
+ Bots                  │
+ Board                 │  / Search                   Computer ▾                   10 notes  [↻ Refresh]  View options ▾
+ Demo                  │
+ Vault                 │      Title                                  Section                  Changed ↓
+                       │  ▾ atlas · 6  New note
+On atlas ▾             │  ▌   Weekly plan                            Work                     12 minutes ago          ⋯
+ Programs              │      Deploy checklist                       Wo┌──────────────────────────────────────────────┐
+ Schedules             │      Reading list                           Pe│i This note has no web address right now.     │
+ Scripts               │      Meeting notes: storefront review       Wo│  →  Show details                             │
+ Logs                  │      Trip ideas                             Pe│  ⇗  Open note                                │
+ Tunnels               │      Backup schedule                        Pr│     Copy link                                │
+▌Notes                 │                                               │     Copy read-only link                      │
+ AI                    │  ▾ borealis · 4  Open Notes ⇗ · New note      │▌    Copy for an agent                        │
+ VMs                   │      Staging release notes                  Wo│       A command an agent on atlas can run to │
+                       │      Customer feedback                      Wo│       read this note. An agent without access│
+Account                │      Launch timeline                        Pr│       to this notebook can't read it.        │
+ Plans & Billing       │      Open questions                         Wo│     Put on Board                             │
+ Referrals             │                                               │  ↓  Download Markdown                        │
+ Keys and tokens       │    cedar This computer is stopped. Computers  │       The terminal can't save a file. Open   │
+ API                   │                                               │       the note outside the Hub to download   │
+ Notifications      26 │    dune This computer is starting. Its notes s│       it.                                    │
+ Account               │                                               │     Open computer                            │
+                       │    ember This computer needs attention before │──────────────────────────────────────────────│
+ + Rent servers        │                                               │     Delete note…                             │
+ Guide                 │    fjord This computer is stopped. Computers  └──────────────────────────────────────────────┘
+ Support               │
+                       │    granite Notes here is too old to list recent notes. Update it. Open Notes ⇗
                        │
- + Rent servers        │    fjord This computer is stopped. Start it from Computers. Computers
- Guide                 │
- Support               │    granite Notes here is too old to list recent notes. Update it. Open Notes
-                       │
-                       │    harbor No notes yet. Open Notes New note
-                       │
+                       │    harbor No notes yet. Open Notes ⇗ · New note
                        │
                        │
                        │

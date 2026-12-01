@@ -16,7 +16,7 @@ vi.mock('./fixtures', async (importOriginal) => {
 describe('a redeem Home holds, on Computers', () => {
   it('shows a link to Home and no Dismiss', async () => {
     await renderPage(page, { state: 'emptyRedeemLost', path: '/computers' });
-    await screen.findByText(strings['zero.invite.card'], {}, { timeout: 8000 });
+    await screen.findByText(strings['zero.invite.title'], {}, { timeout: 8000 });
     // Home's send as Home declares it (pages/home/data.ts useSetup): its id, the shared lock and page 'home'.
     const home = renderHook(
       () => useLockedChange<{ code: string }, unknown>((v, _i, ctx) => api(redeemRoute, { body: { code: v.code }, ctx }), [], 'invite.redeem', { ...setupLocks.redeem, page: 'home' }),

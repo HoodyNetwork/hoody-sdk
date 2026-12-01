@@ -1,40 +1,40 @@
- ▐━┓ HOODY HUB                          ┃ Options for this chat                                                   Esc ×
- Home                  │  ▌Chats   Agent┃ On atlas. Approvals and Runs with are remembered for new chats; the
- Computers             │                ┃ folder is for this chat only.
- Files                 │                ┃ ─────────────────────────────────────────────────────────────────────────────
- Bots                  │  What should we┃ ┌───────────────────────────────────────────────────────────────────────────┐
- Board                 │  Give an agent ┃ │                                                                           │
- Demo                  │  the top bar.  ┃ │ Folder                          ┃ Home folder ▾                           │
- Vault                 │  ■ Personal · ✓┃ │ Fixed once the chat starts.                                               │
-                       │                ┃ │ Folder access (home folder or                                             │
-On atlas ▾             │                ┃ │ whole computer) is fixed when                                             │
- Programs              │  ┌─────────────┃ │ its first turn starts.                                                    │
- Schedules             │  │ Ask anything┃ │                                                                           │
- Scripts               │  └─────────────┃ │ Approvals                       ‹ Default ›  Ask every time               │
- Logs                  │  [+ Attach a fi┃ │ This chat starts with Allow                                               │
- Tunnels               │                ┃ │ everything on: it approves                                                │
- Notes                 │    Work on this┃ │ actions for you, though some                                              │
-▌AI                    │    computer    ┃ │ can still ask. Turn it off in                                             │
- VMs                   │    Start with t┃ │ the chat, or pick Ask every                                               │
-                       │    General agen┃ │ time here.                                                                │
-Account                │    atlas.      ┃ │                                                                           │
- Plans & Billing       │                ┃ │ Runs with                                                                 │
- Referrals             │                ┃ │ The model chip picks the model.                                           │
- Keys and tokens       │                ┃ │ ‹ Hoody models ›  Claude Code                                             │
- API                   │                ┃ │ ! Could not check Claude Code on atlas.                       Check again │
- Notifications      26 │                ┃ │                                                                           │
- Account               │                ┃ └───────────────────────────────────────────────────────────────────────────┘
-                       │                ┃ ▸ What never asks, even with Ask every time?
- + Rent servers        │                ┃
- Guide                 │                ┃
- Support               │                ┃
-                       │                ┃
-                       │                ┃
-                       │                ┃
-                       │                ┃
-                       │                ┃
-                       │                ┃
-                       │                ┃
-                       │                ┃
-                       │                ┃ ─────────────────────────────────────────────────────────────────────────────
- Tab move · Enter open · Ctrl+K commands┃                                                                         Done
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │ Options for this chat                                                                [× Close]
+ Computers             │ On atlas. Approvals and Runs with are remembered for new chats; the
+ Files                 │ folder is for this chat only.
+ Bots                  │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Board                 │
+ Demo                  │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Vault                 │
+                       │ Folder                          ┃ Home folder ▾
+On atlas ▾             │ Fixed once the chat starts.
+ Programs              │ Folder access (home folder or
+ Schedules             │ whole computer) is fixed when
+ Scripts               │ its first turn starts.
+ Logs                  │
+ Tunnels               │ Approvals                       (•) Default  ( ) Ask every time
+ Notes                 │ This chat starts with Allow
+▌AI                    │ everything on: it approves
+ VMs                   │ actions for you, though some
+                       │ can still ask. Turn it off in
+Account                │ the chat, or pick Ask every
+ Plans & Billing       │ time here.
+ Referrals             │
+ Keys and tokens       │ Runs with                       (•) Hoody models  ( ) Claude Code
+ API                   │ The model chip picks the        ! Could not check Claude Code on Check again
+ Notifications      26 │ model.                            atlas.
+ Account               │
+                       │
+ + Rent servers        │ ▸ What never asks, even with Ask every time?
+ Guide                 │
+ Support               │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │ ──────────────────────────────────────────────────────────────────────────────────────────────
+                       │                                                                                          Done
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

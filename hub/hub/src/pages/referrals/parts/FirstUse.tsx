@@ -9,19 +9,14 @@ import { FaqLink, PlanCard } from '@kit';
 import type { ReactNode } from 'react';
 import { pageFaq } from '../faq';
 import type { Me, State } from '../logic';
+import { programFacts } from './facts';
 import { Levels } from './LevelLadder';
 import s from './parts.module.css';
 import type { T } from './types';
 
 type FirstState = Extract<State, 'notEligible' | 'paused' | 'canJoin'>;
 
-/** The program facts as the API sends them, one line each; a line whose data is missing is dropped. */
-export function programFacts(t: T, me: Me): string[] {
-  const facts = [me.ratePercent ? t('first.fact.rate', { rate: me.ratePercent }) : t('first.fact.rateUnknown')];
-  if (me.creatorRatePercent && me.creatorThreshold !== null) facts.push(t('first.fact.creator', { rate: me.creatorRatePercent, n: me.creatorThreshold }));
-  facts.push(t('first.fact.credit'));
-  return facts;
-}
+export { programFacts } from './facts';
 
 export function FirstUse({ t, me, state, action }: { t: T; me: Me; state: FirstState; action?: ReactNode }) {
   const { byId } = pageFaq(t);

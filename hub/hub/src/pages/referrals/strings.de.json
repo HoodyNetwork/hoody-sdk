@@ -211,5 +211,14 @@
   "faq.withdraw.q": "Kann ich mein Guthaben auszahlen lassen?",
   "faq.withdraw.a": "Nur auf der Stufe Creator kannst du beim Hoody-Support darum bitten, dir dein Empfehlungsguthaben auszuzahlen.",
   "faq.creator.q": "Was zählt für Creator?",
-  "faq.creator.a": "Eine Person zählt, wenn du sie geworben hast und sie dir Empfehlungsguthaben eingebracht hat, das vor Monatsbeginn aktiv wurde und durch Erstattungen oder Kontoprüfungen nicht vollständig zurückgebucht wurde. Es zählt der gesamte Zeitraum. Deine Stufe für einen Monat wird anhand dieser Zahl festgelegt, sobald der erste anrechenbare Kauf des Monats verarbeitet wird. Bis dahin siehst du eine Vorschau und die Stufe kann sich noch ändern. Erreichst du mindestens die nötige Zahl, bist du für diesen Monat auf der Stufe Creator."
+  "faq.creator.a": "Eine Person zählt, wenn du sie geworben hast und sie dir Empfehlungsguthaben eingebracht hat, das vor Monatsbeginn aktiv wurde und durch Erstattungen oder Kontoprüfungen nicht vollständig zurückgebucht wurde. Es zählt der gesamte Zeitraum. Deine Stufe für einen Monat wird anhand dieser Zahl festgelegt, sobald der erste anrechenbare Kauf des Monats verarbeitet wird. Bis dahin siehst du eine Vorschau und die Stufe kann sich noch ändern. Erreichst du mindestens die nötige Zahl, bist du für diesen Monat auf der Stufe Creator.",
+  "support.open": "Support öffnen",
+  "token.signOut": "Abmelden",
+  "link.notEarning": "Deine Codes werben niemanden, solange dieses Konto nichts verdient.",
+  "first.paused.mark": "Pausiert",
+  "first.paused.next": "Schau später wieder vorbei.",
+  "create.placeholder": "zum Beispiel my-shop",
+  "create.empty": "Gib zuerst einen Code ein.",
+  "create.held": "Prüfe zuerst den gesendeten Code: Er wurde vielleicht schon erstellt.",
+  "create.refused": "Ändere den Code, um es erneut zu versuchen."
 }

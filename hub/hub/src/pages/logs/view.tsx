@@ -3,7 +3,7 @@
 // reload and deep links work; the controller (controller.ts) reads, pages and watches it live.
 import {
   AgentHint, Band, Button, ComputerMark, EmptyState, FilterChips, FiltersButton, IconButton, ListDetailPage, TablePage, ComputerRequired, DateTimeField, SearchField, SegmentedControl, Select, Skeleton, Stack, Switch, Toolbar,
-  ActionMenu, ConfirmDialog, createColumnHelper, showToast, useContainerNarrow, useDataView, useRowFit, type RowNeed, useGo, usePageLink, usePathname, usePageShortcuts, useShellData, followPageLink, useSearch, useStrings, type FilterChip, type FilterOption,
+  ActionMenu, ConfirmDialog, createColumnHelper, showToast, useContainerNarrow, useDataView, useShortScreen, useRowFit, type RowNeed, useGo, usePageLink, usePathname, usePageShortcuts, useShellData, followPageLink, useSearch, useStrings, type FilterChip, type FilterOption,
 } from '@kit';
 import { computerHandle, computersPage, hostEnv, useAgentScopeFacts, useCore, useCurrentComputer } from '@core';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -23,9 +23,10 @@ import { Notes, ProblemStrip, SpikeBand, StateBox } from './parts/Bands';
 import { ExportDialog, SaveViewDialog } from './parts/Dialogs';
 import { ExplainDrawer } from './parts/ExplainDrawer';
 import { Inspector } from './parts/Inspector';
-import { LogList } from './parts/LogList';
+import { LogList, cursorKeyOf } from './parts/LogList';
 import s from './parts/Logs.module.css';
 import { ProgramOutput } from './parts/ProgramOutput';
+import { EMPTY_SIZE, ListGap, STATE_CLASS } from './parts/room';
 import { asTx, shortClock } from './parts/words';
 import type { ProblemGroup } from './rules';
 import strings from './strings.en.json';
@@ -54,7 +55,8 @@ export default function LogsPage() {
   }
   const header = { title: t('title'), subtitle: t('subtitle') };
   if (computer.isError || (c && !api)) return <ComputerRequired state="failed" header={header} {...(computer.isError && 'listUnknown' in computer && computer.listUnknown ? { title: t('comp.failed') } : {})} onRetry={() => void computer.refetch()} />;
-  if (!c) return <ComputerRequired state="none" header={header} body={t('st.pick')} />;
+  // No computer to name: the header keeps its title alone (the subtitle speaks of "this computer").
+  if (!c) return <ComputerRequired state="none" header={{ title: t('title') }} body={t('st.pick')} />;
   if (!c.running) return <ComputerRequired state="stopped" header={header} name={c.name} />;
   if (!api) return null;
   return <Loaded key={`${c.id}:${core.gen}`} computer={c} api={api} />;
@@ -69,6 +71,8 @@ function Loaded({ computer, api }: { computer: Computer; api: NonNullable<Return
   const scriptsLink = usePageLink('scripts');
   const botsLink = usePageLink('bots');
   const programsLink = usePageLink('programs');
+  const guideLink = usePageLink('guide');
+  const onGuide = guideLink ? () => followPageLink(guideLink, go) : undefined;
   const pageLinks = { computers: computersLink, scripts: scriptsLink, bots: botsLink, programs: programsLink };
   const openPlace = (page: LinkPage, path: string) => { const pl = pageLinks[page]; if (!pl) return; if (pl.kind === 'hub') go(path); else followPageLink(pl, go); };
   const onComputers = computersLink ? () => followPageLink(computersLink, go) : undefined;
@@ -146,6 +150,8 @@ function Loaded({ computer, api }: { computer: Computer; api: NonNullable<Return
   // A phone-sized page region (the kit's 600 px content line): Result and When fold into Filters and the search
   // takes its own line.
   const narrow = useContainerNarrow(600);
+  // A short terminal folds the strip the same way (its chips would take the rows the list needs); never on the web.
+  const short = useShortScreen();
   const selected = search.sel;
   const current = useMemo(() => (snap && selected ? snap.items.find((x): x is DataItem => isData(x) && x.k === selected) : undefined), [snap, selected]);
   // A link naming a run (?exec=…) opens that run once its row is in the list.
@@ -199,13 +205,28 @@ function Loaded({ computer, api }: { computer: Computer; api: NonNullable<Return
   const explainGroup = useCallback((g: ProblemGroup) => { if (logs) explain({ entries: logs.explainEntries([groupItem(g)]), name: computer.name, subject: subjectOf() }); }, [logs, explain, computer.name, subjectOf]);
 
   // ── Keys: declared with the shell (it skips typing and open overlays) ───────────────
-  const dataKeys = useMemo(() => (snap ? snap.items.filter(isData).map((x) => x.k) : []), [snap]);
+  const dataRows = useMemo(() => (snap ? snap.items.filter(isData) : []), [snap]);
+  // j and k step from the row the list shows as its cursor (cursorKeyOf: the terminal list draws it on the first row
+  // before any key moved it). With no cursor yet both keys start at the newest row: k never jumps to the oldest one.
   const step = useCallback((d: 1 | -1) => {
-    if (!dataKeys.length) return;
-    const i = active ? dataKeys.indexOf(active) : -1;
-    const n = dataKeys[Math.min(dataKeys.length - 1, Math.max(0, i < 0 ? (d === 1 ? 0 : dataKeys.length - 1) : i + d))];
-    if (n) setActive(n);
-  }, [dataKeys, active]);
+    if (!dataRows.length) return;
+    const from = cursorKeyOf(active, dataRows);
+    const i = from === undefined ? -1 : dataRows.findIndex((x) => x.k === from);
+    const n = dataRows[Math.min(dataRows.length - 1, Math.max(0, i < 0 ? 0 : i + d))];
+    if (n) setActive(n.k);
+  }, [dataRows, active]);
+  // The problem strip: on a phone-sized page it starts folded, so its chips never push the list below the fold, and
+  // it opens for this visit only (it starts folded on the next one); opening it also drops a stored close, as on a
+  // wide page. The strip's heading and the p key share this one switch.
+  const folds = narrow || short;
+  const stripClosed = !!snap && (snap.stripClosed || (folds && !stripOpenHere));
+  const setStripClosed = (closed: boolean): void => {
+    if (!logs || !snap) return;
+    if (folds) {
+      setStripOpenHere(!closed);
+      if (!closed && snap.stripClosed) logs.setStrip(false);
+    } else logs.setStrip(closed);
+  };
   // Export ends in a file saved to the device, which only a web page can (core save): a terminal has neither the key
   // nor the menu item.
   const canSave = hostEnv().browserPage === true;
@@ -214,7 +235,7 @@ function Loaded({ computer, api }: { computer: Computer; api: NonNullable<Return
     { key: 'k', label: t('key.prev'), run: () => step(-1) },
     { key: 'l', label: t('act.live'), run: () => logs?.toggleLive(), enabled: !!logs },
     { key: 'r', label: t('act.refresh'), run: () => logs?.refresh(), enabled: !!logs },
-    { key: 'p', label: t('key.strip'), run: () => { if (logs && snap) logs.setStrip(!snap.stripClosed); }, enabled: !!logs && !!snap },
+    { key: 'p', label: t('key.strip'), run: () => setStripClosed(!stripClosed), enabled: !!logs && !!snap },
     { key: 'e', label: t('act.explain'), run: () => { if (current) explainItem(current); }, enabled: !!current },
     { key: 'x', label: t('act.export'), run: () => setExporting(true), enabled: !!logs && canSave },
   ]);
@@ -223,15 +244,21 @@ function Loaded({ computer, api }: { computer: Computer; api: NonNullable<Return
   // The header primary is only "See what failed" / "Show all results", and only while something failed: Live is the bar's
   // switch alone (ActionBar rule: one control per action).
   const failed = !!snap && !!snap.stats && snap.stats.failed > 0;
-  const primary = logs && snap && isKit(v.source) && failed
+  // This computer's log reads are stopped for a while (the band says until when): the actions that would only read
+  // them again are not offered until then.
+  const readsStopped = snap?.err?.code === 'quota';
+  const primary = logs && snap && isKit(v.source) && failed && !readsStopped
     ? v.severity === 'failed'
       ? { label: t('act.showingFailed'), onPress: () => apply({ ...v, severity: 'all' }) }
       : { label: t('act.seeFailed'), onPress: () => apply({ ...v, severity: 'failed' }) }
     : undefined;
   // A read that failed with no rows shows its error alone: no "Nothing to show right now." above it. With rows kept
   // (from before, or another source's) the header says only part could be read (sum.errSome): the list draws no error.
+  // While the strip is folded its one line is the count of kinds, so the header does not say it a second time.
+  // A short screen with a row open shows that row alone (no strip line), so the header keeps the count there.
+  const stripLineShown = stripClosed && isKit(v.source) && !(short && !!current);
   const subtitle = snap && errorAlone(snap) ? undefined : snap ? sentence({
-    v, err: !!snap.err, loading: snap.loading, stats: snap.stats, kinds: snap.groups ? snap.groups.groups.length : null, rows: snap.rows, moreRows: snap.moreRows, t: tx, clock: shortClock,
+    v, err: !!snap.err, loading: snap.loading, stats: snap.stats, kinds: snap.groups && !stripLineShown ? snap.groups.groups.length : null, rows: snap.rows, moreRows: snap.moreRows, t: tx, clock: shortClock,
     narrowed: view.chips.some((x) => (x.id === 'computer' || x.id === 'program' || x.id === 'script') && x.value !== undefined),
   }) : t('st.loading');
 
@@ -355,7 +382,7 @@ function Loaded({ computer, api }: { computer: Computer; api: NonNullable<Return
   if (!logs || !snap) body = <Skeleton variant="table" rows={10} columns={5} immediate />;
   else if (v.source === 'programs') {
     body = snap.err && !snap.programs
-      ? <StateBox t={t} err={snap.err} onRetry={() => logs.refresh()} onHome={onComputers} onScripts={onScripts} />
+      ? <StateBox t={t} err={snap.err} onRetry={() => logs.refresh()} onHome={onComputers} onScripts={onScripts} onGuide={onGuide} />
       : (
         <ProgramOutput
           t={t}
@@ -372,15 +399,15 @@ function Loaded({ computer, api }: { computer: Computer; api: NonNullable<Return
         />
       );
   } else if (snap.err && !snap.items.length) {
-    body = <div className={s.stateBox}><StateBox t={t} err={snap.err} onRetry={() => logs.refresh()} onHome={onComputers} onScripts={onScripts} /></div>;
+    body = <div className={STATE_CLASS}><StateBox t={t} err={snap.err} onRetry={() => logs.refresh()} onHome={onComputers} onScripts={onScripts} onGuide={onGuide} /></div>;
   } else if (!snap.loading && !snap.items.length) {
     const filtered = v.severity !== 'all' || v.search !== '' || chips.length > 0;
     body = (
-      <div className={s.stateBox}>
+      <div className={STATE_CLASS}>
         <EmptyState
           icon={filtered ? 'search' : 'logs'}
           title={t(filtered ? 'st.emptyFiltered' : 'st.empty', { when: t(typeof v.window === 'object' ? 'when.around' : (`when.${v.window}` as never), typeof v.window === 'object' ? { time: shortClock(v.window.around) } : undefined) })}
-          size="sm"
+          size={EMPTY_SIZE}
           {...(filtered
             ? { action: <Button onPress={() => { view.clearAll(); apply({ ...DEFAULT_VIEW, source: v.source, window: v.window }, { dropComputer: true }); }}>{t('clear')}</Button> }
             : home && pageLinks[home.page] ? { body: t('lk.empty'), action: <Button variant="secondary" onPress={() => openPlace(home.page, home.path)}>{t(home.label)}</Button> } : {})}
@@ -405,21 +432,12 @@ function Loaded({ computer, api }: { computer: Computer; api: NonNullable<Return
     );
   }
 
-  // On a phone-sized page the strip starts folded, so its chips never push the list below the fold.
-  const stripClosed = !!snap && (snap.stripClosed || (narrow && !stripOpenHere));
   const strip = logs && snap && snap.groups && isKit(v.source) && (
     <ProblemStrip
       t={t}
       groups={snap.groups}
       closed={stripClosed}
-      onToggle={(closed) => {
-        // On a phone the strip opens for this visit only (it starts folded on the next one); opening it also drops a
-        // stored close, as on a wide page.
-        if (narrow) {
-          setStripOpenHere(!closed);
-          if (!closed && snap.stripClosed) logs.setStrip(false);
-        } else logs.setStrip(closed);
-      }}
+      onToggle={setStripClosed}
       onGroup={(g: ProblemGroup) => apply({ ...v, severity: g.cls === '5xx' ? 'failed' : 'problems', search: g.path })}
       onAround={(g) => { if (typeof g.newest.tsMs === 'number') apply({ ...v, window: { around: g.newest.tsMs } }); }}
       onExplain={explainGroup}
@@ -441,9 +459,10 @@ function Loaded({ computer, api }: { computer: Computer; api: NonNullable<Return
           {t('sc.for', { script: handoffName(v.script) })}
         </Band>
       )}
-      {logs && snap && <SpikeBand t={t} snap={snap} onAround={(ms) => apply({ ...v, window: { around: ms } })} />}
+      {logs && snap && <SpikeBand t={t} snap={snap} {...(readsStopped ? {} : { onAround: (ms: number) => apply({ ...v, window: { around: ms } }) })} />}
       {strip}
-      {logs && snap && <Notes t={t} snap={snap} onRetry={() => logs.refresh()} onResume={() => logs.startLive()} onNewest={toNewest} onVisits={() => apply({ ...v, source: 'visits' })} />}
+      {logs && snap && <Notes t={t} snap={snap} onRetry={() => logs.refresh()} onGuide={onGuide} onResume={() => logs.startLive()} onNewest={toNewest} onVisits={() => apply({ ...v, source: 'visits' })} />}
+      <ListGap />
       {body}
     </Stack>
   );
@@ -455,7 +474,7 @@ function Loaded({ computer, api }: { computer: Computer; api: NonNullable<Return
         storageKey="logs"
         onClose={() => select(undefined)}
         inspectorWidth={480}
-        header={{ title: t('title'), subtitle, actions: <AgentHint page="logs" facts={agentFacts} />, primaryAsFab: false, primaryQuiet: true, ...(primary ? { primary } : {}) }}
+        header={{ title: t('title'), subtitle, actions: <AgentHint page="logs" facts={agentFacts} />, primaryAsFab: false, /* quiet beside another accent: an open row's Explain, the open Around this moment form, the new-activity pill */ primaryQuiet: !!current || aroundOpen || (snap?.newCount ?? 0) > 0, ...(primary ? { primary } : {}) }}
         list={list}
         detail={current && logs ? (
           <Inspector

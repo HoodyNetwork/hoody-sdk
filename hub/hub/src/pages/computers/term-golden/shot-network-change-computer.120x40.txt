@@ -1,40 +1,40 @@
- ▐━┓ HOODY HUB                          ┃ Use another exit                                                        Esc ×
- Home                  │  Computers     ┃ Everything sent through atlas's proxy then leaves from that exit: for
-▌Computers             │                ┃ scraping, checking a site from another region, or one fixed IP.
- Files                 │  ▸ Computers   ┃ ─────────────────────────────────────────────────────────────────────────────
- Bots                  │  ──────────────┃ Leave from
- Board                 │                ┃ ( ) atlas's own address (now) (unavailable)
- Demo                  │  ‹ Computers  E┃     Sites see the address of atlas's server. Nothing to set up.
- Vault                 │  atlas  ● Runni┃ (•) Another computer of yours
-                       │  SG n12 · Home ┃     Traffic goes through that computer's proxy and leaves from its current
-On atlas ▾             │                ┃     exit. With no exit or VPN of its own, that is its server's address: pick
- Programs              │   Overview  Con┃     one on another server for a different IP.
- Schedules             │   Storage      ┃     Computer
- Scripts               │  ──────────────┃     │ Pick a computer ▾
- Logs                  │  ┌─────────────┃     If that computer's proxy has access rules, allow atlas's address there,
- Tunnels               │  │ At a glance ┃     or its requests are refused.
- Notes                 │  │ Internet acc┃     ! Set access rules on atlas's proxy first. Its address is the only key to
- AI                    │  │             ┃       it, so without rules anyone who has the address can send traffic
- VMs                   │  │ Traffic leav┃       through your exit. If the proxy you enter cannot be reached, atlas
-                       │  └─────────────┃       refuses requests (502) rather than sending them from its own address.
-Account                │                ┃ ( ) Your own proxy
- Plans & Billing       │  ┌─────────────┃     A SOCKS5 or HTTP(S) proxy you have, so sites see the IP you chose.
- Referrals             │  │ Internet acc┃ ( ) Block internet access
- Keys and tokens       │  │ Whether atla┃     Blocks new outgoing connections. The computer stays reachable and the
- API                   │  │ ✓ Allowed at┃     exit chosen here is kept.
- Notifications      26 │  └─────────────┃
- Account               │                ┃ ▸ What is blocked?
-                       │  ┌─────────────┃
- + Rent servers        │  │ Where your t┃
- Guide                 │  │ [Exit addres┃
- Support               │  │ Sites see th┃
-                       │  │  Your app  →┃
-                       │  │             ┃
-                       │  │             ┃
-                       │  └─────────────┃
-                       │                ┃
-                       │  ┌─────────────┃
-                       │  │ Firewall ⓘ  ┃
-                       │  │ Anything not┃
-                       │  │    Action   ┃ ─────────────────────────────────────────────────────────────────────────────
- Tab move · Enter open · Ctrl+K commands┃ Choose the computer to leave through.                [Cancel]  Use this exit
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │ Use another exit                                                                     [× Close]
+▌Computers             │ Everything sent through atlas's proxy then leaves from that exit: for
+ Files                 │ scraping, checking a site from another region, or one fixed IP.
+ Bots                  │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Board                 │
+ Demo                  │ Leave from
+ Vault                 │ ( ) atlas's own address (now) (unavailable)
+                       │     Sites see the address of atlas's server. Nothing to set up.
+On atlas ▾             │ (•) Another computer of yours
+ Programs              │     Traffic goes through that computer's proxy and leaves from its current exit. With no exit
+ Schedules             │     or VPN of its own, that is its server's address: pick one on another server for a
+ Scripts               │     different IP.
+ Logs                  │     Computer
+ Tunnels               │     │ Pick a computer ▾
+ Notes                 │     If that computer's proxy has access rules, allow atlas's address there, or its requests
+ AI                    │     are refused.
+ VMs                   │     ! Set access rules on atlas's proxy first. Its address is the only key to it, so without
+                       │       rules anyone who has the address can send traffic through your exit. If the proxy you
+Account                │       enter cannot be reached, atlas refuses requests (502) rather than sending them from its
+ Plans & Billing       │       own address.
+ Referrals             │ ( ) Your own proxy
+ Keys and tokens       │     A SOCKS5 or HTTP(S) proxy you have, so sites see the IP you chose.
+ API                   │ ( ) Block internet access
+ Notifications      26 │     Blocks new outgoing connections. The computer stays reachable and the exit chosen here is
+ Account               │     kept.
+                       │
+ + Rent servers        │ ▸ What is blocked?
+ Guide                 │
+ Support               │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │ ──────────────────────────────────────────────────────────────────────────────────────────────
+                       │ Choose the computer to leave through.                                 [Cancel]  Use this exit
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

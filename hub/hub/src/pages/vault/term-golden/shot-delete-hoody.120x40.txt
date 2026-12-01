@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                 ◆ All realms ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  Vault                                               [Use with your agent]   + New entry   [⋯]
+ Computers             │
+ Files                 │  ‹ Vault  Esc
+ Bots                  │  hoody.realm-aliases                                                                ⧉ copy [⋯]
+ Board                 │
+ Demo                  │  │ i Hoody's own tools keep this entry. You can show and copy it here, but not replace its
+▌Vault                 │  │   value.
+                       │      ┌──────────────────────────────────────────────────────────┐
+On atlas ▾             │  ── A│ ! This entry belongs to Hoody                      Esc × │─────────────────────────────
+ Programs              │  Belo│ ──────────────────────────────────────────────────────── │ct 23, 2026, 4:40 PM
+ Schedules             │  Encr│ This entry holds your realm nicknames. Deleting it loses │ct 20, 2026, 9:15 AM
+ Scripts               │  Size│ them: realms show their short ids again.                 │one
+ Logs                  │      │                                                          │
+ Tunnels               │      │                                [Cancel]  [Delete anyway] │
+ Notes                 │  ── V└──────────────────────────────────────────────────────────┘─────────────────────────────
+ AI                    │  Value
+ VMs                   │  │ •••••••••••• (Not read yet) [Show value] [Copy value]
+                       │  ⚿ Read only on Show value or Copy; hiding it removes it from this page.
+Account                │
+ Plans & Billing       │  ▸ How is the value read, and what about encrypted values?
+ Referrals             │
+ Keys and tokens       │
+ API                   │
+ Notifications      26 │
+ Account               │
+                       │
+ + Rent servers        │
+ Guide                 │
+ Support               │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -16,7 +16,7 @@
 // Files and a computer's Storage tab can show it.
 // Every other type the files program can connect has a form generated from its openapi (providers.gen.json),
 // picked from one searchable list with the S3-compatible services as their own choices.
-import { portAddress, refusal, routingNode, subjectOf, useHeldChangeOf, useRunner, type HeldChange } from '@core';
+import { computerDisplayState, portAddress, refusal, routingNode, subjectOf, useHeldChangeOf, useRunner, type HeldChange } from '@core';
 import { AnatomySection, Band, Button, Checkbox, CodeBlock, CodeLine, Combobox, ConfirmDialog, createColumnHelper, DangerConfirm, DataTable, Disclosure, Drawer, EmptyState, ErrorState, Facts, formatBytes, formatDate, formatRelative, FormFooter, HeldBand, Meter, Outcome, Row, RowNote, SecretInput, Select, Skeleton, StatusPill, StepList, TextField, Track, TrackStep, useNow, useStrings, useWipeOn, Verdict, VerdictMark, type ActionSpec, type Fact, type OutcomeLike, type RowActionEntry, type SectionState, type Tone } from '@kit';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { CONNECT_LOCK, DELIVER_LOCK, DISCARD_LOCK, MOUNT_LOCK, REMOVE_LOCK, STOP_LOCK, UNMOUNT_LOCK, downloadHeld, placed, storageHeldBy, type ConnectVars, type HeldVars, type MountVars, useBackendTest, useBackends, useConnect, useDeliver, useDiscard, useHeld, useHeldFiles, useMount, useMounts, useRemove, useStopHeld, useUnmount } from './data';
@@ -231,12 +231,14 @@ export function StorageTab({ computer: c, canWrite, disk, onStart }: { computer:
   const storageWhole = !!backends.data?.complete;
 
   if (!running || !base || !placed(c)) {
-    const start: ActionSpec | undefined = !running && onStart ? { id: 'start', label: t('start'), icon: 'play', onPress: onStart } : undefined;
+    // A paused computer is resumed, not started: it says so and offers no Start.
+    const paused = computerDisplayState(c.status) === 'paused';
+    const start: ActionSpec | undefined = !running && !paused && onStart ? { id: 'start', label: t('start'), icon: 'play', onPress: onStart } : undefined;
     return (
       <AnatomySection
         id="storage"
         title={t('backends.title')}
-        state={{ kind: 'notHere', icon: !running ? 'stop' : 'link', title: !running ? t('notRunning.title') : t('noAddress.title'), body: !running ? t('notRunning') : t('noAddress'), ...(start ? { action: start } : {}) }}
+        state={{ kind: 'notHere', icon: paused ? 'pause' : !running ? 'stop' : 'link', title: paused ? t('paused.title') : !running ? t('notRunning.title') : t('noAddress.title'), body: paused ? t('paused.body') : !running ? t('notRunning') : t('noAddress'), ...(start ? { action: start } : {}) }}
       />
     );
   }
@@ -648,14 +650,15 @@ function PendingSection({ c, canWrite, live, held, backends, mounts, storageWhol
   );
 }
 
-/** The files of one pending upload, a page at a time, each downloadable as it is held (reads only). */
+/** The files of one pending upload, a page at a time, each downloadable as it is held (reads only). A short list of
+ *  names with one small action each: the narrow drawer (480 px), with no footer (the header's x and Esc close it). */
 function HeldFilesDrawer({ c, open, onClose }: { c: Computer; open: { item: Held; name: string } | null; onClose: () => void }) {
   const t = useStrings(strings);
   const [pages, setPages] = useState<string[]>(['']);
   const item = open?.item.id ?? '';
   useEffect(() => setPages(['']), [item, c.id]);
   return (
-    <Drawer overlayId="files-storage-pending-files" resizeKey="computers-held-files" isOpen={open !== null} onOpenChange={(o) => !o && onClose()} title={t('pu.files.title', { name: open?.name ?? '' })}>
+    <Drawer overlayId="files-storage-pending-files" resizeKey="computers-held-files" isOpen={open !== null} onOpenChange={(o) => !o && onClose()} title={t('pu.files.title', { name: open?.name ?? '' })} size="sm">
       {open ? (
         <>
           <HeldVerdict held={open.item} />
@@ -987,7 +990,7 @@ function MountDrawer({ c, backend, mounts, onClose, runner, ownHold: mine, canSe
       onOpenChange={(o) => !o && !runner.busy && onClose()}
       title={t('mount.title', { name })}
       subtitle={t('mount.lede')}
-      size="sm"
+      size="sm" height="fit"
       dirty={edited && !runner.held && !runner.busy}
       footer={
         runner.held ? undefined : (

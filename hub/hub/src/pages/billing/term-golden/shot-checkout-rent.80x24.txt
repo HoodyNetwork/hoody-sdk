@@ -1,24 +1,24 @@
-┃ Rent a server                                                           Esc ×
-┃ 1 Review 2 Confirm
-┃ ─────────────────────────────────────────────────────────────────────────────
-┃ Singapore M Singapore, SG
-┃
-┃  Rental                                                               $39.00
-┃  Total first payment                                                  $39.00
-┃  Wallet balance                                                       $42.50
-┃
-┃ This charges at most $39.00. If the price goes up, you are asked again.
-┃ Purchases are prepaid and not eligible for customer-requested refunds.
-┃
-┃ This adds a new server. Your free server ash-3 stays as it is.
-┃
-┃ [ ] I understand this purchase is not eligible for a customer-requested
-┃     refund, and I agree to the Terms of Service and Privacy Policy.
-┃
-┃
-┃
-┃
-┃
-┃
-┃ ─────────────────────────────────────────────────────────────────────────────
-┃                                                   [Cancel]   Confirm and pay
+ Rent a server                                                        [× Close]
+ 1 Review 2 Confirm
+ ──────────────────────────────────────────────────────────────────────────────
+ Singapore M Singapore, SG
+
+  Rental                                                                $39.00
+  Total first payment                                                   $39.00
+  Wallet balance                                                        $42.50
+
+ This charges at most $39.00. If the price goes up, you are asked again.
+ Purchases are prepaid and not eligible for customer-requested refunds.
+
+ This adds a new server. Your free server ash-3 stays as it is.
+
+ [ ] I understand this purchase is not eligible for a customer-requested
+     refund, and I agree to the Terms of Service and Privacy Policy.
+
+
+
+
+
+
+ ──────────────────────────────────────────────────────────────────────────────
+                                                    [Cancel]   Confirm and pay

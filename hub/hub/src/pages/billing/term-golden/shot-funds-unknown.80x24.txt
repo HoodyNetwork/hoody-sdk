@@ -1,24 +1,24 @@
- ≡  ▐━┓ HOODY       ┃ Add funds                                           Esc ×
- Plans & Billing    ┃ Money you add goes to your wallet. You pay on the
- Upgrade a server, r┃ provider's page.
- ▸ Plans    Bare met┃ ─────────────────────────────────────────────────────────
- ───────────────────┃ │   up. Check again only looks and sends nothing.
- │ ✗ fra-7: On hold ┃ │   ▸ Details                                           ▄
- │ ◷ A $20.00 top-up┃ │   [Send the same request again]                       █
- │   We couldn't con┃ │   [Stop tracking this payment]                        █
- │   again.         ┃                                                         █
- │   [↻ Check again]┃ Wallet balance                                    $42.50█
- ▸ Buy a new server ┃                                                         █
-                    ┃ ┌──────────────────────────────────────────────────────┐█
- ┌──────────────────┃ │                                                      │█
- │ Free             ┃ │ Pay with                                             │█
- │ $0 / month       ┃ │ ‹ Card ›  Crypto                                     │█
- │ Your free server:┃ │                                                      │█
- │ Free server detai┃ │ Amount                                               │█
- │ ✓ You keep it whe┃ │   $10    $20    $50    $100  ‹ Other amount ›        │▀
- │ Computers        ┃ │                                                      │
- │ Hardware         ┃ │ Other amount                                         │
- │ Free AI          ┃ │ ┃ 20.00                                              │
- │                  ┃ │ From $5.00 to $10,000.00.                            │
- │ Locations        ┃ ─────────────────────────────────────────────────────────
- Typing · Esc leaves┃ [Cancel]   Check again
+ Add funds                                                            [× Close]
+ Waiting to confirm your last request.
+ ──────────────────────────────────────────────────────────────────────────────
+ │ ◷ Payment page: not confirmed
+ │   We couldn't tell whether your payment page was set up. Check again only
+ │   looks and sends nothing.
+ │   ▸ Details
+ │   [Send the same request again]  [Stop tracking this payment]
+
+ ── Adding $20.00 by card ─────────────────────────────────────────────────────
+ ! Not confirmed
+
+ Amount                                                                  $20.00
+ Payment method                                                            Card
+ Don't start a new payment yet. Sending the same request again opens the same
+ payment page, not a second one.
+
+ ▸ How does adding funds work?
+
+
+
+
+ ──────────────────────────────────────────────────────────────────────────────
+                                                        [Cancel]   Check again

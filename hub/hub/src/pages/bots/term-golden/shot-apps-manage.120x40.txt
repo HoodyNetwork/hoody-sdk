@@ -1,40 +1,40 @@
- ▐━┓ HOODY┃ Community server                                                                                      Esc ×
- Home     ┃ Discord
- Computers┃ ───────────────────────────────────────────────────────────────────────────────────────────────────────────
- Files    ┃ │▌Setup                 ┌─────────────────────────────────────────────────────────────────────────────────┐
-▌Bots     ┃ │ People                │ GET IT WORKING                                    2 OF 4 DONE · 2 OPTIONAL LEFT │
- Board    ┃ │ Chats                 │ It is paused: it answers nothing until you resume it.                           │
- Demo     ┃ │ Settings              │ ━━━━━━━━━━━━━━━━━━━ ━━━━━━━━━━━━━━━━━━━ ┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄ ┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄ │
- Vault    ┃                         └─────────────────────────────────────────────────────────────────────────────────┘
-          ┃
-On atlas ▾┃                          ✓  Connect the app                                                          Paused
- Programs ┃                          ✓  Become its owner                                                            Dee
- Schedules┃                          3  ┌─────────────────────────────────────────────────────────────────────────────┐
- Scripts  ┃                             │ Add it to a group                                                 Optional  │
- Logs     ┃                             │ Chats shows how a group joins with this app's settings.                     │
- Tunnels  ┃                             │ ─────────────────────────────────────────────────────────────────────────── │
- Notes    ┃                             │                                                                [Open Chats] │
- AI       ┃                             └─────────────────────────────────────────────────────────────────────────────┘
- VMs      ┃                          4  Choose a home chat                                                     Optional
-          ┃
-Account   ┃                         ┌─────────────────────────────────────────────────────────────────────────────────┐
- Plans & B┃                         │                                                                                 │
- Referrals┃                         │ Bot token                       [Replace…]                                      │
- Keys and ┃                         │ Replace it when you make a new                                                  │
- API      ┃                         │ one in the app.                                                                 │
- Notificat┃                         │                                                                                 │
- Account  ┃                         └─────────────────────────────────────────────────────────────────────────────────┘
-          ┃
- + Rent se┃
- Guide    ┃
- Support  ┃
-          ┃
-          ┃
-          ┃
-          ┃
-          ┃
-          ┃
-          ┃
-          ┃
-          ┃
- Tab move ┃
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │ Community server                                                                     [× Close]
+ Computers             │ Discord
+ Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
+▌Bots                  │
+ Board                 │ │▌Setup                 ┌────────────────────────────────────────────────────────────────────┐
+ Demo                  │ │ People                │ GET IT WORKING                       2 OF 4 DONE · 2 OPTIONAL LEFT │
+ Vault                 │ │ Chats                 │ It is paused: it answers nothing until you resume it.              │
+                       │ │ Settings              │ ━━━━━━━━━━━━━━━━ ━━━━━━━━━━━━━━━━ ┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄ ┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄ │
+On atlas ▾             │                         └────────────────────────────────────────────────────────────────────┘
+ Programs              │
+ Schedules             │                          ✓  Connect the app                                             Paused
+ Scripts               │                          ✓  Become its owner                                               Dee
+ Logs                  │                         ┌────────────────────────────────────────────────────────────────────┐
+ Tunnels               │                         │  Optional                                                          │
+ Notes                 │                         │ Add it to a group                                                  │
+ AI                    │                         │ Chats shows how a group joins with this app's settings.            │
+ VMs                   │                         │ ────────────────────────────────────────────────────────────────── │
+                       │                         │ [Open Chats]                                                       │
+Account                │                         └────────────────────────────────────────────────────────────────────┘
+ Plans & Billing       │                          4  Choose a home chat                                        Optional
+ Referrals             │
+ Keys and tokens       │                         ──────────────────────────────────────────────────────────────────────
+ API                   │
+ Notifications      26 │                         Bot token                       [Replace…]
+ Account               │                         Replace it when you make a new
+                       │                         one in the app.
+ + Rent servers        │
+ Guide                 │
+ Support               │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

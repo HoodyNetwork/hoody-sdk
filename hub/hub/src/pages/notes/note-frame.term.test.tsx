@@ -26,7 +26,7 @@ for (const [cols, rows] of [[120, 40], [80, 24]] as const) {
     expect(frame).not.toContain('Loading');
     expect(frame).not.toContain('▁▁▁');
     expect(frame).toContain('A note is a page of the Notes program');
-    expect(frame).toContain('Open the Notes page on the web:');
+    expect(frame).toContain('Open the Notes list on the web:');
     expect(all('group', 'Continue on the web').length).toBe(1);
     // One "Open outside the Hub" on screen: the header's button (the body adds no second one). It opens the note's own
     // address, whole.

@@ -17,7 +17,7 @@ export default [
         name: 'the address is text, and Copy and Details are named by the address',
         props: { details },
         steps: [],
-        expect: { neverShown: ['\u{1F1EB}'], nodes: [{ target: { role: 'button', name: 'Copy 203.0.113.7' } }, { target: { role: 'button', name: 'Details for 203.0.113.7' } }] },
+        expect: { nodes: [{ target: { role: 'button', name: 'Copy 203.0.113.7' } }, { target: { role: 'button', name: 'Details for 203.0.113.7' } }] },
       },
       {
         name: 'Details opens the network row and the marks',

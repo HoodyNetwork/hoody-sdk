@@ -4,13 +4,16 @@
 import { reachOf, useCurrentComputer } from '@core';
 import { StatusPill, makeT, useStrings, type StringKey, type createColumnHelper } from '@kit';
 import type { Row as ProgramRow } from '../logic';
+import { SANDBOX_FIELD_QUIET } from '../parts/listPlan';
 import { useHost, useStatus } from './data';
 import { CHIP_TONE, chipOf } from './model';
 import strings from './strings.en.json';
 
 type Key = StringKey<typeof strings>;
 
-export function SandboxChip({ row }: { row: ProgramRow }) {
+/** `quiet`: nothing while the sandbox needs no look (no policy, a policy set, still checking); a problem, a warning
+ *  and a read that failed always show. */
+export function SandboxChip({ row, quiet = false }: { row: ProgramRow; quiet?: boolean }) {
   const t = useStrings(strings);
   const target = useCurrentComputer();
   const saved = row.scope !== 'temporary';
@@ -25,6 +28,7 @@ export function SandboxChip({ row }: { row: ProgramRow }) {
   // An answer that is not a status (select: null) is read, not still being checked.
   if (status.isSuccess && status.data === null) return <StatusPill tone="warn">{t('sb.chip.unread')}</StatusPill>;
   const chip = chipOf({ status: status.data ?? null, enabled: row.enabled, host: host.data ?? null });
+  if (quiet && CHIP_TONE[chip] !== 'warn' && CHIP_TONE[chip] !== 'danger') return null;
   return (
     <StatusPill tone={CHIP_TONE[chip]} dot={chip === 'set'}>
       {t(`sb.chip.${chip}` as Key)}
@@ -36,7 +40,8 @@ const HEADER = makeT(strings)('sb.col');
 
 /** The programs list's Sandbox field (view.tsx mounts it in one line: `...sandboxColumns(col, none)`): a table column,
  *  where a temporary program (no sandbox) shows `none`, the table's word for nothing to say; and a list-row field, which
- *  a temporary program leaves out. It drops before State on a narrow table. */
+ *  a temporary program leaves out (and, where listPlan says so, a program whose sandbox needs no look). It drops before
+ *  State on a narrow table. */
 export function sandboxColumns(col: ReturnType<typeof createColumnHelper<ProgramRow>>, none: string) {
   return [
     col.display({
@@ -49,7 +54,7 @@ export function sandboxColumns(col: ReturnType<typeof createColumnHelper<Program
       id: 'sandboxList',
       header: HEADER,
       meta: { list: 'meta', table: false },
-      cell: (c) => <SandboxChip row={c.row.original} />,
+      cell: (c) => <SandboxChip row={c.row.original} quiet={SANDBOX_FIELD_QUIET} />,
     }),
   ];
 }

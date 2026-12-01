@@ -24,8 +24,8 @@ afterEach(() => { s?.close(); s = null; setLiveGate(null); resetUnknownCheckouts
 const GATE: LiveGate = { direct: () => Promise.reject(Object.assign(new Error('not sent'), { kind: 'not_sent', notSent: true })) };
 const HANDOFF = 'nothing was sent';
 const flat = (f: string): string => f.replace(/\s+/g, ' ');
-/** The drawer's framed rows (`┃ │ … │`), trimmed and joined: the hand-off's words wrap at a space the frame drops. */
-const boxText = (f: string): string => f.split('\n').map((r) => /┃ │ (.*?) │/.exec(r)?.[1]?.trim() ?? '').filter((r) => r !== '').join(' ');
+/** The drawer's framed rows (`│ … │` ending the row: the box), trimmed and joined: the hand-off's words wrap at a space the frame drops. */
+const boxText = (f: string): string => f.split('\n').map((r) => /│ ([^│]*) │[\s█░▀▄]*$/.exec(r)?.[1]?.trim() ?? '').filter((r) => r !== '').join(' ');
 
 function all(role: Role, name: string | RegExp) {
   const r = s!.renderer as unknown as { root: never; stdin: never };

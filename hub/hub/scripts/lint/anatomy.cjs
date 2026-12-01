@@ -351,6 +351,9 @@ const DEFAULT_REGISTRY = {
       Dialog: ['primaryDisabledReason'],
       // the address of the computer's Agent app the conversation's links open (kit/agent/ConversationView.tsx): a URL, never words
       ConversationView: ['agentUrl'],
+      // the attempt a gate card's Stop tracking question belongs to (kit/agent/GateCard.tsx `dismissAttempt`: the held sends'
+      // identity, compared, never shown): data, never words
+      GateCard: ['dismissAttempt'],
       ConfirmDialog: ['confirmDisabledReason'],
       // an EnvRows' row words (kit/forms/EnvRows.tsx `labels`): each row's field and remove-button names, the two placeholders and
       // the add button's word, labels by kind (its `description` stays text)
@@ -427,7 +430,7 @@ const DEFAULT_REGISTRY = {
     // read the same way, menuText fields are explanation (a group's note included) and every other field is a label or data; a list, entry
     // or spread the rule cannot read is a gap, and so is a menu array or entry changed in place (push, a member write). The two branches of a
     // conditional spread (`...(cond ? [a] : [b])`) are alternatives: the longer one is what shows
-    menus: { DetailPage: ['menu'] },
+    menus: { DetailPage: ['menu'], DetailHeader: ['menu'] },
     menuText: ['description', 'disabledReason', 'note'],
     labelPattern: '^(title|label|name|placeholder|alt|tooltip|href|to|id|key|ref|className|style|icon|value|defaultValue|variant|tone|size|kind|type|mode|header|accent|status|stats|badge|chart|toolbar|actions|action|primary|secondary|pendingSecondary|notice|meta|selected|selectedKey|shortcut|outcome|known|columns|rows|items|options|tabs|steps|sections|emptyState|errorMessage|error|errorText|emptyText|doneText|cancel|placement|legend|code|realm|consequences|sendWhy|list|readOnly|disabled|expanded|maxValue|minValue|returnFocus|closeFocus)$|^(aria-|data-|on[A-Z]|(is|has|can|should)[A-Z])|(Label|Title|Name|Id|Key|Param|Class|Href|Icon|Ref)$',
   },
@@ -2956,7 +2959,7 @@ function scanUncached(files, opts = {}) {
         const leg = reg.legacy.find((l) => l.file === f.binding.file && l.names.includes(f.binding.def));
         if (leg || (!f.binding.file && ['Panel', 'PageFrame'].includes(f.binding.def)) || (isPage && f.binding.file && reg.legacyPageOnly.includes(f.binding.def) && f.binding.file.startsWith('kit/'))) {
           const inDefining = f.binding.file === file;
-          if (!inDefining) hit(file, n, 'layout.legacy', `<${f.binding.def}> is the legacy API (being removed)`);
+          if (!inDefining) hit(file, n, 'layout.legacy', `<${f.binding.def}> is the old layout API: use the kit archetype pages and anatomy sections`);
         }
         if (f.binding.def === 'Stack' && attrLiteral(f.attrs.get('padding')) === 'page') hit(file, n, 'layout.legacy', '<Stack padding="page"> is the legacy page frame');
         if (f.binding.def === 'SettingsPage') {

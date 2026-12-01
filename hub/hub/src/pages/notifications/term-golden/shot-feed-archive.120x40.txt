@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  Notifications
+ Computers             │  Messages about your account: computers, rentals, sign-in and keys.
+ Files                 │   Inbox 12   Notices   Get notified
+ Bots                  │  ━━━━━━━━━━───────────────────────────────────────────────────────────────────────────────────
+ Board                 │
+ Demo                  │  / Search                   Filters ▾
+ Vault                 │  4 notices  [Show oldest first]  ( ) Unread  (•) Archive  [↻ Refresh]  View options ▾
+                       │
+On atlas ▾             │  ▾ Earlier · 4
+ Programs              │  ▌    Server rental confirmed                                    20 days ago    [Open Servers]
+ Schedules             │       fra-7 (Frankfurt). Rented for 30 days.
+ Scripts               │
+ Logs                  │       Hoody SDK and CLI 1.0.1                                    24 days ago [Open github.com]
+ Tunnels               │        From Hoody   Hoody SDK and CLI 1.0.1 is out. It starts faster and fixes the sign-in
+ Notes                 │       from a terminal.
+ AI                    │
+ VMs                   │       Password changed                                           26 days ago    [Open Account]
+                       │        Security   Your account password was just changed. If you didn't make this change, sign
+Account                │       in and revoke active sessions immediately.
+ Plans & Billing       │
+ Referrals             │       Computer failed                                            last month   [Open Computers]
+ Keys and tokens       │       ✗ Error  ember on fra-7 entered FAILED state (host reported error). Try restarting it
+ API                   │       from Computers in the Hub.
+▌Notifications      12 │
+ Account               │
+                       │
+ + Rent servers        │
+ Guide                 │
+ Support               │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │   New notices appear here and are counted beside            [How it works] [Dismiss this tip]
+                       │   Notifications in the sidebar.
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

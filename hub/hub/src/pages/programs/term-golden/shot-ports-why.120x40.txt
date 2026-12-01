@@ -1,10 +1,10 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Programs                                             ▸ Use with your agent   + Launch an app
+ Home                  │  Programs                                             [Use with your agent]   + Launch an app
  Computers             │  Open ports and aliases on atlas
- Files                 │    Running programs    Apps  ▸ Ports & aliases
- Bots                  │  ─────────────────────────────────────────────────────────────────────────────────────────────
+ Files                 │   Running programs   Apps   Ports & aliases
+ Bots                  │  ──────────────────────────━━━━━━━━━━━━━━━━━──────────────────────────────────────────────────
  Board                 │
- Demo                  │  └──────────────────────────────────────────────────────────────────────────────────────────┘
+ Demo                  │
  Vault                 │
                        │  Questions
 On atlas ▾             │  ▸ What is a program, and what are Running programs and Apps?

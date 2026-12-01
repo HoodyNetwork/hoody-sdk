@@ -2,12 +2,13 @@
 import { createContext, createElement, useContext, useMemo, useState, type ReactElement, type ReactNode } from 'react';
 import { RGBA } from '@opentui/core';
 import { el, TextAttributes } from './otui';
-import { colour, colourTier, ground, plainInk, textColour, type Colour } from './tokens';
+import { colour, fill, ground, isTermDefault, paintsGround, plainInk, textColour, type Colour } from './tokens';
 import { safeLinkUrl } from './safe';
 import { useSem, type Sem } from './semantics';
 import { useFocusInkCtx } from './FocusInk';
 import { useDefaultInk } from './DefaultInk';
 import { cellWidth, cutCells } from './TableCells';
+import { isSwatch, reversesRow, useReversed } from './ReverseRow';
 
 export interface TextProps {
   colour?: Colour;
@@ -139,7 +140,7 @@ function RichCut(p: TextProps): ReactElement {
 function cutInk(p: TextProps): Record<string, unknown> {
   const out: Record<string, unknown> = {};
   const fg = textColour(p.colour) ?? plainInk();
-  const bg = colour(p.bg);
+  const bg = fill(p.bg);
   if (fg !== undefined) out.fg = fg;
   // No ground of its own: the page ground where the Hub paints it (ScreenRoot), else the terminal's own background.
   out.bg = bg ?? colour(ground('bg')) ?? RGBA.defaultBackground();
@@ -171,14 +172,22 @@ function TextBody(p: TextProps & { /** RichCut's uncut lines. */ nowrap?: boolea
   // A Text naming no colour takes the DefaultInk around it (a nested span inherits from its Text as before).
   if (base && !inside && p.colour === undefined) p = { ...p, colour: base };
   if (ink && !inside) p = { ...p, ...ink };
+  // The current row where no ground is painted (ReverseRow.ts): words on the row, or on `selected` themselves, take
+  // reverse video; words on a plate of their own (a tag, the focus paint) and a swatch keep their colours. The words
+  // are drawn in the text colour whatever they name: a tinted word reversed is a tinted block in the band (a green
+  // "Running" became a green plate), and two greys make the band two-tone. Tone stays in the word and its mark.
+  const rev = useReversed();
+  const plate = fill(p.bg);
+  if ((rev && (plate === undefined || isTermDefault(plate)) || reversesRow(p.bg)) && !isSwatch(plainOf(p.children))) p = { ...p, inverse: !p.inverse, bg: undefined, colour: 'ink' };
   const style: Record<string, unknown> = { attributes: attrs(p) };
   // A root Text naming no colour is ink where the Hub paints the ground (a span inherits from its Text as before).
   let fg = textColour(p.colour) ?? (inside ? undefined : plainInk());
-  let bg = colour(p.bg);
+  let bg = fill(p.bg);
   // `inverse` without a background of its own: OpenTUI 0.8.4 swaps the cell's colours and a cell with no background
   // then gets fg = bg (the words vanish). Swap explicitly instead: the words in the page background on their own colour
-  // (ink when none). On the mono tier colours are dropped, so the terminal's real inverse attribute stays.
-  if (p.inverse && bg === undefined && colourTier() !== 'mono') {
+  // (ink when none), where the Hub paints that background. On the 16-colour and mono tiers the terminal's real inverse
+  // attribute stays: it swaps the terminal's own colours, whatever its palette (measured: the engine writes 90;49;7).
+  if (p.inverse && bg === undefined && paintsGround()) {
     bg = fg ?? colour('ink');
     fg = colour('bg');
     style.attributes = attrs({ ...p, inverse: false });

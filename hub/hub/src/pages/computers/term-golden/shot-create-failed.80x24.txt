@@ -1,24 +1,24 @@
-┃ Get a computer                                                          Esc ×
-┃ Everything is filled in for you. Change what you like, then get it.
-┃ ─────────────────────────────────────────────────────────────────────────────
-┃ ┌───────────────────────────────────┐ ┌───────────────────────────────────┐ █
-┃ │ (•) A new computer                │ │ ( ) A copy of one of yours        │ █
-┃ │     Debian 13, set up below.      │ │     Same files as the computer    │ █
-┃ │                                   │ │     you pick.                     │ █
-┃ └───────────────────────────────────┘ └───────────────────────────────────┘ █
-┃                                                                             █
-┃ ┌──────────────────────────────────────────────────────────────────────────┐
-┃ │ YOU GET                                                                  │
-┃ │ A new computer on n12, Singapore.                                        │
-┃ │ Size      16 cores, 64 GB RAM, shared                                    │
-┃ │ System    Debian 13                                                      │
-┃ │ Software  Hoody Kit, Developer kit, Hoody AI                             │
-┃ └──────────────────────────────────────────────────────────────────────────┘
-┃
-┃ ┌──────────────────────────────────────────────────────────────────────────┐
-┃ │ Computer                                                                 │
-┃ ─────────────────────────────────────────────────────────────────────────────
-┃ ✗ Didn't go through
-┃ You already have a computer with that name. Pick
-┃ another name.                                         [Cancel]  Get computer
-┃ Details
+ Get a computer                                                       [× Close]
+ Everything is filled in for you. Change what you like, then get it.
+ ──────────────────────────────────────────────────────────────────────────────
+ ┌────────────────────────────────────┐ ┌────────────────────────────────────┐█
+ │ (•) A new computer                 │ │ ( ) A copy of one of yours         │█
+ │     Debian 13, set up below.       │ │     Same files as the computer you │█
+ │                                    │ │     pick.                          │█
+ └────────────────────────────────────┘ └────────────────────────────────────┘█
+                                                                              █
+ ── Computer ─────────────────────────────────────────────────────────────────█
+
+ Name                            │ noble-sage-raven   [Suggest another name]
+ Suggested for you. Keep it or
+ type your own.
+
+ Server                          │ SG n12 · Singapore ▾
+ Computers on a server share
+ its cores, memory and disk.
+
+ ──────────────────────────────────────────────────────────────────────────────
+ ✗ Didn't go through
+ You already have a computer with that name. Pick
+ another name.                                          [Cancel]  Get computer
+ Details

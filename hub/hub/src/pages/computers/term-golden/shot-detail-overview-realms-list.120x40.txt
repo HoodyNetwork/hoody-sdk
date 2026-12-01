@@ -1,40 +1,40 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │  Computers                              ┌─ atlas is in 30 realms ─────────────────────────────┐
 ▌Computers             │                                         │ ┃ /  Search realms                                  │
- Files                 │  ▸ Computers    Servers    Projects     │                                                     │
- Bots                  │  ───────────────────────────────────────│ █   Personal                            f1f1…f1f1 ⧉ │
+ Files                 │   Computers   Servers   Projects        │                                                     │
+ Bots                  │  ━━━━━━━━━━━────────────────────────────│ █   Personal                            f1f1…f1f1 ⧉ │
  Board                 │                                         │ █   Acme client                         f2f2…f2f2 ⧉ │
  Demo                  │  ‹ Computers  Esc                       │ █   Lab                                 f3f3…f3f3 ⧉ │
  Vault                 │  atlas  ● Running                       │ █   Unnamed realm                       1010…1010 ⧉ │
                        │  SG n12 · Home base · █  Personal █  Acm│ █   Unnamed realm                       1111…1111 ⧉ │
 On atlas ▾             │                                         │ █   Unnamed realm                       1212…1212 ⧉ │
- Programs              │  ▸Overview  Connect  Permissions  Ports │ █   Unnamed realm                       1313…1313 ⧉ │
- Schedules             │   Storage                               │ █   Unnamed realm                       1414…1414 ⧉ │
- Scripts               │  ───────────────────────────────────────│ █   Unnamed realm                       1515…1515 ⧉ │
- Logs                  │  │ On atlas                             │ █   Unnamed realm                       1616…1616 ⧉ │
- Tunnels               │  │ Programs   1 of 3 running ›          │ █   Unnamed realm                       1717…1717 ⧉ │
- Notes                 │  │ Backups    See the list ›            │ █   Unnamed realm                       1818…1818 ⧉ │
- AI                    │  │ Addresses  1 of your own ›           │ █   Unnamed realm                       1919…1919 ⧉ │
- VMs                   │  │ Files      Open in Files ›           │ █   Unnamed realm                       1a1a…1a1a ⧉ │
-                       │  │ Schedules  Commands on a timer ›     │ █   Unnamed realm                       1b1b…1b1b ⧉ │
-Account                │  └──────────────────────────────────────│ █   Unnamed realm                       1c1c…1c1c ⧉ │
- Plans & Billing       │                                         │ █   Unnamed realm                       1d1d…1d1d ⧉ │
- Referrals             │                                         │ █   Unnamed realm                       1e1e…1e1e ⧉ │
- Keys and tokens       │  ┌──────────────────────────────────────│ █   Unnamed realm                       1f1f…1f1f ⧉ │
- API                   │  │ Access                               │ █   Unnamed realm                       2020…2020 ⧉ │
- Notifications      26 │  │ SSH key                 SHA256:Xq0hF1│ █   Unnamed realm                       2121…2121 ⧉ │
- Account               │  │                         o            │ █   Unnamed realm                       2222…2222 ⧉ │
-                       │  │                         Replace on Co│ █   Unnamed realm                       2323…2323 ⧉ │
- + Rent servers        │  │                                      │ █   Unnamed realm                       2424…2424 ⧉ │
- Guide                 │  │ Who can open its        [Access of at│ █   Unnamed realm                       2525…2525 ⧉ │
- Support               │  │ programs                Permissions  │ █   Unnamed realm                       2626…2626 ⧉ │
-                       │  └──────────────────────────────────────│ █   Unnamed realm                       2727…2727 ⧉ │
-                       │  ┌──────────────────────────────────────│ █   Unnamed realm                       2828…2828 ⧉ │
-                       │  │ Where it runs                        │ █   Unnamed realm                       2929…2929 ⧉ │
-                       │  │ Server      SG n12 ⧉ copy            │ █   Unnamed realm                       2a2a…2a2a ⧉ │
-                       │  │ Kind        A whole machine of your o│                                                     │
-                       │  │ Location    SG Singapore             │                                                     │
-                       │  │ Datacenter  SIN-DC1                  │                                     [Manage realms] │
-                       │  │                                      └─────────────────────────────────────────────────────┘
-                       │  │ Realms      █  Personal █  Acme client █  Lab +27 more · Manage                          │
+ Programs              │   Overview   Connect   Permissions   Por│ █   Unnamed realm                       1313…1313 ⧉ │
+ Schedules             │  ━━━━━━━━━━─────────────────────────────│ █   Unnamed realm                       1414…1414 ⧉ │
+ Scripts               │  SSH address  atlas.ssh.cloud.example  ⧉│ █   Unnamed realm                       1515…1515 ⧉ │
+ Logs                  │  [□ off] Show usage                     │ █   Unnamed realm                       1616…1616 ⧉ │
+ Tunnels               │  i Off. Turn it on to read CPU, memory a│ █   Unnamed realm                       1717…1717 ⧉ │
+ Notes                 │                                         │ █   Unnamed realm                       1818…1818 ⧉ │
+ AI                    │  ── On atlas ───────────────────────────│ █   Unnamed realm                       1919…1919 ⧉ │
+ VMs                   │  Programs   1 of 3 running ›            │ █   Unnamed realm                       1a1a…1a1a ⧉ │
+                       │  Backups    See the list ›              │ █   Unnamed realm                       1b1b…1b1b ⧉ │
+Account                │  Addresses  1 of your own ›             │ █   Unnamed realm                       1c1c…1c1c ⧉ │
+ Plans & Billing       │  Files      Open in Files ›             │ █   Unnamed realm                       1d1d…1d1d ⧉ │
+ Referrals             │  Schedules  Commands on a timer ›       │ █   Unnamed realm                       1e1e…1e1e ⧉ │
+ Keys and tokens       │                                         │ █   Unnamed realm                       1f1f…1f1f ⧉ │
+ API                   │                                         │ █   Unnamed realm                       2020…2020 ⧉ │
+ Notifications      26 │                                         │ █   Unnamed realm                       2121…2121 ⧉ │
+ Account               │  ── Access ─────────────────────────────│ █   Unnamed realm                       2222…2222 ⧉ │
+                       │  SSH key                 SHA256:Xq0hF1x…│ █   Unnamed realm                       2323…2323 ⧉ │
+ + Rent servers        │                          Replace on Conn│ █   Unnamed realm                       2424…2424 ⧉ │
+ Guide                 │                                         │ █   Unnamed realm                       2525…2525 ⧉ │
+ Support               │  Who can open its        [Access of atla│ █   Unnamed realm                       2626…2626 ⧉ │
+                       │  programs                               │ █   Unnamed realm                       2727…2727 ⧉ │
+                       │                                         │ █   Unnamed realm                       2828…2828 ⧉ │
+                       │  ── Where it runs ──────────────────────│ █   Unnamed realm                       2929…2929 ⧉ │
+                       │  Server      SG n12 ⧉ copy              │ █   Unnamed realm                       2a2a…2a2a ⧉ │
+                       │  Kind        A whole machine of your own│                                                     │
+                       │  Location    SG Singapore               │                                                     │
+                       │  Datacenter  SIN-DC1                    │                                     [Manage realms] │
+                       │                                         └─────────────────────────────────────────────────────┘
+                       │  Realms      █  Personal █  Acme client █  Lab +27 more · Manage
  Typing · Esc leaves the field · Ctrl+K commands

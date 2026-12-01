@@ -1,24 +1,24 @@
- ≡  ▐━┓ HOODY       ┃ New ticket                                          Esc ×
- Support            ┃ ─────────────────────────────────────────────────────────
- Ask us about anythi┃ Open tickets: 4 of 5.                              ⓘ    █
- / Search subjects  ┃ 9 of 10 new tickets today.                              █
-   Subject          ┃ 59 of 60 new tickets in the last 30 days.               █
- › • Computer will n┃ 199 of 200 messages today.                              █
-     Invoice shows t┃ 999 of 1,000 tickets kept. Old closed tickets are       █
-   • Refund for the ┃ removed over time.                                      █
-     How do I add a ┃ Category * (required)                                   █
-     Old question ab┃ ┃ Choose… ▾                                             █
-     <b>bold</b> **s┃ Subject * (required)                                    █
-     A ticket with m┃ │ ______________________________________________________█
-  7 loaded          ┃                                                         █
-                    ┃ Message * (required)                                    █
-                    ┃ │                                                       █
-                    ┃                                                         █
-                    ┃                                                         █
-                    ┃                                                         █
-                    ┃                                                         █
- Questions          ┃                                                         █
- ▸ What should I nev┃
- ▸ Why does my messa┃
- ▸ Why is there a li┃ ─────────────────────────────────────────────────────────
- Tab move · Enter op┃ Choose a category.                [Cancel]   Send ticket
+ New ticket                                                           [× Close]
+ ──────────────────────────────────────────────────────────────────────────────
+ ! Open tickets: 4 of 5.
+   9 of 10 new tickets today.
+   59 of 60 new tickets in the last 30 days.
+   199 of 200 messages today.
+   999 of 1,000 tickets kept. Old closed tickets are removed over time.
+   ⓘ
+
+ Category * (required)
+ ┃ Choose… ▾
+ Subject * (required)
+ │ ____________________________________________________________________________
+
+ Message * (required)
+ │
+
+
+ 0 of 4,000 · Plain text. Never paste passwords, keys or tokens. Say what you
+ did and what happened.
+
+
+ ──────────────────────────────────────────────────────────────────────────────
+ Choose a category.                                     [Cancel]   Send ticket

@@ -25,10 +25,10 @@ test('Skeleton: nothing for 150 ms, then static bars with the words "Loading…"
   expect(f2).toMatchSnapshot();
 });
 
-test('EmptyState: md is a card; compact is one line; a rail makes it sm and plain; a frame place takes the full width', async () => {
+test('EmptyState: md is an unframed block at the start (mark and title, then body and action two cells in); compact is one line; a rail makes it sm and plain; a frame place draws the same block, with no frame', async () => {
   const md = await draw(<EmptyState icon="schedules" title="No schedules yet" body="Add one." action={<Text>[New]</Text>} />);
-  expect(md).toMatch(/┌/);
-  expect(md).toContain('No schedules yet');
+  expect(md).not.toMatch(/┌/);
+  expect(md.split('\n').slice(0, 3).map((l) => l.trimEnd())).toEqual(['· No schedules yet', '  Add one.', '  [New]']);
   t!.renderer.destroy();
   const compact = await draw(<EmptyState title="Nothing here" size="compact" action={<Text>[Add]</Text>} />);
   expect(compact.split('\n')[0]).toMatch(/Nothing here · \[Add\]/);
@@ -37,7 +37,7 @@ test('EmptyState: md is a card; compact is one line; a rail makes it sm and plai
   expect(rail).not.toMatch(/┌/);
   t!.renderer.destroy();
   const frame = await draw(<EmptyPlace place="frame"><EmptyState title="In the frame" /></EmptyPlace>, 70);
-  expect(frame.split('\n')[0]).toMatch(/^┌─{60,}/);
+  expect(frame.split('\n')[0]!.trimEnd()).toBe('· In the frame');
 });
 
 test('ErrorState: the generic words, Try again calls back; pending facts turn it into the pending state with no resend', async () => {

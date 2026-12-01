@@ -1,0 +1,24 @@
+ Add funds                                                            [× Close]
+ Continue on the provider's page.
+ ──────────────────────────────────────────────────────────────────────────────
+ ── Adding $20.00 by crypto ───────────────────────────────────────────────────
+ Opening the provider's page…
+ ● Awaiting payment
+
+ Amount                                                                  $20.00
+ Payment method                                                          Crypto
+ ──────────────────────────────────────────────────────────────────────────────
+ Balance after (estimated)                                               $62.50
+ Your wallet updates after the network confirms the payment. If the payment
+ page doesn't open automatically, continue using the button below.
+
+ ▸ How does adding funds work?
+
+
+                                  ┌────────────────────────────────────── F6 ─┐
+                                  │ i Open this address in your     × Dismiss │
+                                  │   browser                                 │
+                                  │ https://nowpayments.io/payment/?          │
+                                  │ iid=4829153670                            │
+ ─────────────────────────────────└───────────────────────────────────────────┘
+                                               [Close]   Open the payment page

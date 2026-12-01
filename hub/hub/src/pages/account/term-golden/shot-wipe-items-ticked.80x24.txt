@@ -1,24 +1,24 @@
  ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  Account
  Your profile, how you sign in, and where you are signed in.
- ▌Profile  Password  Two-step sign-in  Passcode lock  Sign-in sessions   7 ›
- ─────────┌──────────────────────────────────────────────────────────┐─────────
+  Profile   Password   Two-step sign-in   Passcode lock    8 ›
+ ━━━━━━━━━┌──────────────────────────────────────────────────────────┐─────────
  ┌────────│ ! Remove this account's local data from this       Esc × │───────┐█
  │ Securit│   device?                                                │       │▀
  │ ✓ Your │ ──────────────────────────────────────────────────────── │       │
  │ ✓ Two-s│ device before you start.                                 │       │
  │ i 11 ot│ • Records of other accounts on this device stay: the     │eview] │
  └────────│ Hub keeps each account's apart.                          │───────┘
- ┌────────│ These may already have gone through. The Hub stops       │───────┐
- │ Profile│ tracking them on this device:                            │       │
- │        │   2 changes from Computers (still sending)             █ │       │
- │ Display│   1 change from other pages                            █ │ name] │
- │        │   1 question to the assistant still waiting for an     █ │       │
- │ Usernam│   answer                                               █ │       │
- │        │                                                        █ │       │
- │ Email  │ [x] I understand that the Hub stops tracking these on  █ │email] │
- │        │     this device                                        ▀ │       │
- │        │                                                          │       │
- │ Member │                     [Cancel]  [Remove and leave the Hub] │       │
- │        └──────────────────────────────────────────────────────────┘       │
+ ── Profil│ These may already have gone through. The Hub stops       │────────
+          │ tracking them on this device:                            │
+ Display n│   2 changes from Computers (still sending)             █ │ay name]
+          │   1 change from other pages                            █ │
+ Username │   1 question to the assistant still waiting for an     █ │
+          │   answer                                               █ │
+ Email    │                                                        █ │e email]
+          │ [x] I understand that the Hub stops tracking these on  █ │
+ Member si│     this device                                        ▀ │
+          │                                                          │
+ Account I│                     [Cancel]  [Remove and leave the Hub] │
+ Account d└──────────────────────────────────────────────────────────┘
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  Notifications
+ Computers             │  Messages about your account: computers, rentals, sign-in and keys.
+ Files                 │  ‹ Notifications  Esc
+ Bots                  │  Computer failed  ✗ Error
+ Board                 │  Computers Nov 11, 2026, 8:46 AM Read
+ Demo                  │
+ Vault                 │  ember on fra-7 entered FAILED state (host reported error). Try restarting it from Computers
+                       │  in the Hub.
+On atlas ▾             │
+ Programs              │
+ Schedules             │
+ Scripts               │
+ Logs                  │
+ Tunnels               │
+ Notes                 │
+ AI                    │
+ VMs                   │
+                       │
+Account                │
+ Plans & Billing       │
+ Referrals             │
+ Keys and tokens       │
+ API                   │
+▌Notifications      11 │
+ Account               │
+                       │
+ + Rent servers        │
+ Guide                 │
+ Support               │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │  ─────────────────────────────────────────────────────────────────────────────────────────────
+                       │                                                                                Open Computers
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

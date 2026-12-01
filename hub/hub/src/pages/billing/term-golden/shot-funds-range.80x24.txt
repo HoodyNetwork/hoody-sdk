@@ -1,0 +1,24 @@
+ Add funds                                                            [× Close]
+ Money you add goes to your wallet.
+ ──────────────────────────────────────────────────────────────────────────────
+ Amount                                                                       █
+ ┃ $ 20                                                                    USD█
+ ✗ Outside this method's range ($25.00 to $500.00). Nothing was charged.      █
+                                                                              █
+ [$50] [$100]                                                                 █
+                                                                              █
+ Pay with                                                                     █
+ ┌────────────────────────────────────┐ ┌────────────────────────────────────┐█
+ │ (•) Card                           │ │ ( ) Crypto                         │█
+ │     Pay on the provider's page.    │ │     Choose the coin on the         │█
+ │     Your wallet gets exactly what  │ │     provider's page. Credited      │█
+ │     you pay once the provider      │ │     after the network confirms it; │█
+ │     confirms.                      │ │     the settled amount can differ  │█
+ │                                    │ │     slightly after fees.           │█
+ └────────────────────────────────────┘ └────────────────────────────────────┘
+
+ You add                                                                     —
+ Wallet balance now                                                     $42.50
+ ─────────────────────────────────────────────────────────────────────────────
+ ──────────────────────────────────────────────────────────────────────────────
+                                                [Cancel]  [Continue to payment]

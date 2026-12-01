@@ -1,13 +1,13 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ○ atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Programs                                                                ▸ Use with your agent
+ Home                  │  Programs                                                                [Use with your agent]
  Computers             │
- Files                 │                 ┌─────────────────────────────────────────────────────────────┐
- Bots                  │                 │ This computer is stopped                                    │
- Board                 │                 │                                                             │
- Demo                  │                 │ atlas is not running. Its programs are listed once it runs. │
- Vault                 │                 │                                                             │
-                       │                 │ [Open Computers]                                            │
-On atlas ▾             │                 └─────────────────────────────────────────────────────────────┘
+ Files                 │
+ Bots                  │  · This computer is stopped
+ Board                 │    atlas is not running. Its programs are listed once it runs.
+ Demo                  │
+ Vault                 │    [Open Computers]
+                       │
+On atlas ▾             │
 ▌Programs              │
  Schedules             │
  Scripts               │

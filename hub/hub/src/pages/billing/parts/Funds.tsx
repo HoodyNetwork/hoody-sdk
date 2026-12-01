@@ -1,31 +1,34 @@
-// Add funds: pay with a card or crypto, pick an amount, continue on the provider's own page. The wallet balance
-// changes only after the provider confirms (the payment-return band on this page says so). No card data or
-// secret is ever typed or shown here.
+// Add funds: type or pick an amount, choose card or crypto, read what the wallet will hold, continue on the provider's
+// own page. The wallet balance changes only after the provider confirms (the payment-return band on this page says so).
+// No card data or secret is ever typed or shown here.
 import {
+  AmountField,
+  type AmountPick,
   Button,
   ConfirmDialog,
   EmptyState,
   ErrorState,
+  type Fact,
+  Facts,
   Ledger,
   type LedgerRow,
   Link,
   LinkButton,
   OutcomeBanner,
-  SegmentedControl,
-  SettingGroup,
-  SettingRow,
+  RadioGroup,
   Skeleton,
   Stack,
-  TextField,
+  StatusPill,
   Why,
+  Widget,
   usePathname,
   useSearch,
 } from '@kit';
 import { commerceRules, type ErrorInfo, isStandalone, servedHubUrl } from '@core';
-import { type ReactNode, useEffect, useRef, useState } from 'react';
+import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { leaveTo, noteTopUpEnded, type TopUpShown, useBalance, useTopUp } from '../data';
 import { pageFaq } from '../faq';
-import { amountFits, boundsText, cents, normalizeAmount, presets, usd } from '../logic';
+import { amountFits, boundsText, cents, centsFromUsd, isPresetAmount, narrowedRange, normalizeAmount, presets, usd } from '../logic';
 import type { TopUpMethod, Word } from '../types';
 import { Band, type T, say } from './Bits';
 import { Resend } from './Resend';
@@ -33,11 +36,26 @@ import { legalUrl } from './legal';
 import { MoneyHandoff, moneyInWebHub } from './moneyHandoff';
 import s from './parts.module.css';
 
-type Phase = { kind: 'form' } | { kind: 'resolved'; key?: string } | { kind: 'redirect'; url: string } | { kind: 'error'; word: Word; unknown: boolean; info?: ErrorInfo };
+/** What a request asked for: the receipt of a hand-off or of a payment that is not confirmed names exactly this. */
+interface Sent {
+  method: TopUpMethod['key'];
+  amount: string;
+  /** The wallet as read at the press, in cents; null when it was not read. The receipt projects from this one figure:
+   *  a wallet read again later may already hold the payment. */
+  before: number | null;
+}
+
+type Phase = { kind: 'form' } | { kind: 'resolved'; key?: string } | { kind: 'redirect'; url: string; sent: Sent | null } | { kind: 'error'; word: Word; unknown: boolean; info?: ErrorInfo };
+
+/** A method's bounds: the interval an amount is checked against. */
+type Bounds = Pick<TopUpMethod, 'min' | 'max'>;
 
 export interface Funds {
-  /** The form's one sentence on what it does: its home shows it as the drawer's subtitle. */
+  /** One sentence on what the panel is doing now (what it is for, that it is sending, that the payment page is next,
+   *  that the last request is not confirmed): its home shows it as the drawer's subtitle. */
   subtitle: string;
+  /** The same moment as a word, for a home that writes the sentence itself. */
+  stage: 'form' | 'sending' | 'leaving' | 'held';
   body: ReactNode;
   footer: ReactNode;
   /** The form holds an amount: leaving it asks nothing, but the drawer counts it as input. */
@@ -52,7 +70,14 @@ export interface FundsHome {
   subject?: string;
   /** The home shows `subtitle` under its drawer title. Without it the body opens with that sentence, so it is never lost. */
   subtitleShown?: boolean;
+  /** What the leave button says once there is nothing left to cancel (the payment page is next, or adding funds is
+   *  not offered). Without it the button keeps `cancelLabel` (a checkout's "Back to checkout" is right in both). */
+  closeLabel?: string;
+  /** A home that keeps this hook while the form is away (a checkout's funds step) says whether it is shown now. Leaving
+   *  it after a hand-off ends that hand-off: the next entry is a fresh form. Without it the form counts as shown. */
+  open?: boolean;
 }
+
 
 /** Cents as the amount field's text ("300" is "3.00"). */
 const amountText = (c: number): string => `${Math.floor(c / 100)}.${String(c % 100).padStart(2, '0')}`;
@@ -64,10 +89,13 @@ const amountText = (c: number): string => `${Math.floor(c / 100)}.${String(c % 1
  * account is suspended, so nothing that sends is offered (no fresh payment, no "Send the same request again"); a held
  * top-up keeps its read-only Check again and its Forget.
  *
- * The body, top to bottom: the answer of a send (one banner), the wallet as a Ledger (the balance and, from a checkout,
- * what the purchase still needs), the two choices (method, amount), the terms sentence and one Why. While a payment
- * page is not confirmed the footer holds Cancel and Check again only: the confirmed resend and Stop tracking sit in
- * the pending banner, with the same handlers and the same disabled conditions wherever they are drawn.
+ * The body, top to bottom: the answer of a send (one banner), the amount (one field, its range, quick picks that fill
+ * it), the method (two cards, each with what is true for it), a summary that follows the amount (what is added, the
+ * wallet now, the wallet after and, from a checkout, whether the purchase is covered), one Why, and the sentence on where
+ * the payment is made with the terms. After a send the form gives way to a receipt of what was asked for: the hand-off
+ * ("Open the payment page" in the footer), or a payment page that is not confirmed. While it is not confirmed the
+ * footer holds Cancel and Check again only: the confirmed resend and Stop tracking sit in the pending banner, with the
+ * same handlers and the same disabled conditions wherever they are drawn.
  *
  * On the standalone Hub the body opens with a band that sends the person to the served Hub, and the footer has no
  * "Continue to payment".
@@ -91,28 +119,26 @@ export function useFunds(t: T, onCancel: () => void, cancelLabel: string, need: 
     void topup.reload();
   };
   const [method, setMethod] = useState<TopUpMethod['key'] | null>(null);
-  const [preset, setPreset] = useState<number | null>(20);
-  const [other, setOther] = useState('');
+  // The amount is one text: a quick pick fills it, the person types over it. It starts on a common amount.
+  const [entry, setEntry] = useState('20');
+  // The person typed it (a pick or a prefill is not typed): only typed text is input a close would lose.
+  const [typed, setTyped] = useState(false);
   const [phase, setPhase] = useState<Phase>({ kind: 'form' });
-  // Choosing "Other" moves the caret into the amount field (a prefilled shortfall does not move it).
-  const otherInput = useRef<HTMLInputElement | null>(null);
-  const custom = preset === null;
-  const quietCustom = useRef(false);
-  useEffect(() => {
-    if (custom && !quietCustom.current) otherInput.current?.focus();
-    quietCustom.current = false;
-  }, [custom]);
   // The person's own amount wins over the prefilled shortfall; a new shortfall (another Add funds press) prefills again.
   const amountTouched = useRef(false);
   useEffect(() => {
     amountTouched.current = false;
   }, [need]);
 
-  const chosen = methods.find((m) => m.key === method) ?? methods[0] ?? null;
+  // A range the provider stated when it refused an amount narrows what that method accepts from then on: the bounds,
+  // the quick amounts and the gate all follow it, within the range read with the method list (which can hold a lower
+  // maximum than one payment's, and is read again at the refusal).
+  const [stated, setStated] = useState<Partial<Record<TopUpMethod['key'], Bounds>>>({});
+  const listed = methods.find((m) => m.key === method) ?? methods[0] ?? null;
+  const chosen = useMemo(() => (listed ? { ...listed, ...narrowedRange(listed, stated[listed.key]) } : listed), [listed, stated]);
   // Only amounts the chosen provider takes are offered: a button for one it refuses would silently jump to another amount.
   const amounts = presets(chosen ? [chosen] : methods);
-  const raw = preset !== null ? String(preset) : other;
-  const amount = normalizeAmount(raw);
+  const amount = normalizeAmount(entry);
   const fits = amountFits(amount, chosen);
 
   // A top-up left unknown (the drawer was closed, or the page reopened) comes back frozen on its own method and
@@ -121,8 +147,8 @@ export function useFunds(t: T, onCancel: () => void, cancelLabel: string, need: 
   useEffect(() => {
     if (!held) return;
     setMethod(held.method);
-    setPreset(null);
-    setOther(held.amount);
+    setEntry(held.amount);
+    setTyped(false);
     setPhase((p) => (p.kind === 'form' ? { kind: 'error', word: { k: 'top.unknown' }, unknown: true } : p));
   }, [held?.method, held?.amount]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -130,24 +156,35 @@ export function useFunds(t: T, onCancel: () => void, cancelLabel: string, need: 
     if (!method && methods[0]) setMethod(methods[0].key);
   }, [method, methods]);
 
-  // The preselected amount is one the chosen provider takes: a minimum above the first preset (or another provider's bounds)
-  // moves it to the first preset that fits, else to a typed amount. Otherwise Continue would stay disabled with nothing to say why.
+  // A picked amount is one the chosen provider takes: a minimum above it (or another provider's bounds) moves it to the
+  // first quick pick that fits, else leaves the field empty with its range under it. An amount the person typed stays
+  // as typed, with the field's own error.
   useEffect(() => {
-    if (held || preset === null || !chosen || amountFits(normalizeAmount(String(preset)), chosen)) return;
-    setPreset(presets([chosen])[0] ?? null);
-  }, [held, preset, chosen]);
+    // An amount the provider just refused stays as asked, with the field's error, until the person changes something.
+    if (held || typed || phase.kind === 'error' || !chosen || !isPresetAmount(entry) || amountFits(normalizeAmount(entry), chosen)) return;
+    const first = presets([chosen])[0];
+    setEntry(first === undefined ? '' : String(first));
+  }, [held, typed, entry, chosen, phase.kind]);
 
-  // A checkout's shortfall starts the amount: at least what is missing, within the chosen provider's bounds.
+  // The home put the form away (a checkout went back to its review): a hand-off left behind is over, so the next entry
+  // starts a fresh form. A payment that is not confirmed is core's record and comes back as it was.
+  const shown = home.open !== false;
   useEffect(() => {
-    if (held || need === null || need <= 0 || !chosen || amountTouched.current) return;
+    if (!shown) setPhase((p) => (p.kind === 'redirect' ? { kind: 'form' } : p));
+  }, [shown]);
+
+  // A checkout's shortfall starts the amount: at least what is missing, within the chosen provider's bounds. An amount
+  // the provider just refused stays as sent, with the field's error: the refusal is about that amount, never about one
+  // the form put in its place.
+  useEffect(() => {
+    if (held || phase.kind === 'error' || need === null || need <= 0 || !chosen || amountTouched.current) return;
     // The same whole-cent interval the gate and the send check: an interval with no whole cent leaves the field alone.
     const range = commerceRules.topUpCents(chosen);
     if (range.min > range.max) return;
     const c = Math.min(Math.max(need, range.min), range.max);
-    if (preset !== null) quietCustom.current = true;
-    setPreset(null);
-    setOther(amountText(c));
-  }, [held, need, chosen]); // eslint-disable-line react-hooks/exhaustive-deps
+    setEntry(amountText(c));
+    setTyped(false);
+  }, [held, need, chosen, phase.kind]);
 
   // A method switch or another amount after an attempt is another payment: the old error goes.
   const touch =
@@ -155,12 +192,24 @@ export function useFunds(t: T, onCancel: () => void, cancelLabel: string, need: 
     (a: A) => {
       // While the last payment page is unknown, the form is frozen: Check again only reads; the resend sends that same request.
       if (phase.kind === 'error' && phase.unknown) return;
+      // While the request is out the form is frozen too: what was sent is what the payment page will ask for.
+      if (topup.running) return;
       setPhase({ kind: 'form' });
       set(a);
     };
 
   const unknown = phase.kind === 'error' && phase.unknown;
+  // A range the server refused is the amount field's own error: the field is where it is put right. It stands until
+  // the amount or the method changes (touch), and until then the same request is not sent again. With the range the
+  // refusal stated the sentence quotes it (the amount is outside it); with none it quotes no range.
+  const rangeRefused = phase.kind === 'error' && phase.word.k === 'top.range';
+  const refusedWords = !rangeRefused || !chosen ? undefined : !fits ? t('top.rangeRefused', boundsText(chosen)) : t('top.rangeRefusedPlain');
   const [forgetAsk, setForgetAsk] = useState(false);
+  // What the request on its way (or held) asks for: the held one's own record, else what the form holds (it is frozen
+  // from the press to the answer).
+  // The wallet as read, in cents; null while it is not read (its rows show a dash, never a guessed amount).
+  const walletCents = balance.isPending || balance.isError || !balance.data ? null : centsFromUsd(balance.data.general);
+  const asked: Sent | null = held ? { method: held.method, amount: held.amount, before: null } : chosen && amount ? { method: chosen.key, amount, before: walletCents } : null;
   const finish = (r: Awaited<ReturnType<typeof topup.submit>>) => {
     // A second press while this drawer's own send is out: the first one's answer is the outcome.
     if ('ignored' in r) return;
@@ -168,16 +217,39 @@ export function useFunds(t: T, onCancel: () => void, cancelLabel: string, need: 
     const key = r.key ?? held?.key;
     if (r.ok) {
       noteTopUpEnded(key);
-      setPhase({ kind: 'redirect', url: r.url });
-      leaveTo(r.url);
+      // The payment page itself is opened below, once this answer is drawn.
+      setPhase({ kind: 'redirect', url: r.url, sent: asked });
     } else if (r.resolved) {
       // The band's own note stands in until this drawer's notice is really on screen (see the effect below).
       setPhase({ kind: 'resolved', key });
     } else {
       if (!r.unknown) noteTopUpEnded(key);
+      if (r.word.k === 'top.range') {
+        // The limits the form holds are not the provider's any more: they are read again. The range the refusal itself
+        // states is what that method takes from then on, shown at once (the field quotes it only while the amount is
+        // outside it: a range that holds the refused amount is never quoted against it).
+        const range = r.range;
+        if (asked && range) setStated((was) => ({ ...was, [asked.method]: range }));
+        recheck();
+      }
       setPhase({ kind: 'error', word: r.word, unknown: r.unknown, ...(r.info ? { info: r.info } : {}) });
     }
   };
+  // The payment page opens once its answer is drawn, never in the turn the answer arrives. By then this panel has no
+  // request out and no typed amount left to lose, so the leave question it asks while busy or edited has already stood
+  // down and the browser has nothing to ask. Opened in the same turn, the panel still counted as busy and the browser
+  // asked "leave this page?" on every top-up. A panel elsewhere that still holds unsaved work keeps its question.
+  // Once per answer.
+  const leftFor = useRef<Phase | null>(null);
+  useEffect(() => {
+    if (phase.kind !== 'redirect' || topup.running || leftFor.current === phase) return;
+    leftFor.current = phase;
+    try {
+      leaveTo(phase.url);
+    } catch {
+      // The browser refused to navigate: the panel stays, and its notice keeps "Open the payment page" as the way on.
+    }
+  }, [phase, topup.running]);
   // The drawer's resolved notice is drawn only past its loading skeleton: only then does it stand in for the band's
   // "No longer waiting here". While it is hidden (or after the drawer closes) the band keeps its own.
   const drawerBusy = topup.avail.state === 'loading' || topup.loading;
@@ -191,25 +263,14 @@ export function useFunds(t: T, onCancel: () => void, cancelLabel: string, need: 
     finish(await topup.submit(chosen.key, amount));
   };
 
-  // The answer of a send: shown wherever the body ends up, so a failing availability read never hides it.
-  const done: ReactNode =
-    phase.kind === 'redirect' ? (
-      <OutcomeBanner
-        kind="done"
-        title={t('top.redirectTitle')}
-        body={
-          <>
-            {t('top.redirectBody')} <Link href={phase.url}>{t('top.open')}</Link>
-          </>
-        }
-      />
-    ) : phase.kind === 'resolved' ? (
-      <OutcomeBanner kind="stale" title={t('top.resolvedTitle')} body={t('top.resolved')} />
-    ) : null;
+  // The payment page is next: the form gives way to the receipt of what was asked for.
+  const leaving = phase.kind === 'redirect';
+  // An answer the form does not draw itself: shown wherever the body ends up, so a failing availability read never hides it.
+  const done: ReactNode = phase.kind === 'resolved' ? <OutcomeBanner kind="stale" title={t('top.resolvedTitle')} body={t('top.resolved')} /> : null;
 
   // What the body is, decided once so the footer knows whether the pending banner is on screen.
   const noMethods = readFailed || methods.length === 0;
-  const shape = drawerBusy ? 'loading' : done && noMethods ? 'done' : noMethods && (held || unknown) ? 'held' : readFailed ? 'readFailed' : methods.length === 0 ? 'none' : 'form';
+  const shape = leaving ? 'leaving' : drawerBusy ? 'loading' : done && noMethods ? 'done' : noMethods && (held || unknown) ? 'held' : readFailed ? 'readFailed' : methods.length === 0 ? 'none' : 'form';
   // A payment that is not confirmed keeps its banner while the form under it is still loading, so the banner's
   // actions are in one place from the first render on and never move under a press.
   const pendingShown = shape === 'held' || ((shape === 'form' || shape === 'loading') && unknown) || (shape === 'loading' && !!held);
@@ -263,20 +324,44 @@ export function useFunds(t: T, onCancel: () => void, cancelLabel: string, need: 
     />
   );
 
-  // The wallet, as money always reads: the balance and, from a checkout, what that purchase still needs. A balance
-  // that is not read is a dash with its sentence, never an amount.
-  const walletRows: LedgerRow[] = [
-    balance.isPending
-      ? { id: 'balance', label: t('general'), amount: t('mkt.balanceLoading'), tone: 'muted' }
-      : balance.isError || !balance.data
-        ? { id: 'balance', label: t('general'), amount: usd(''), note: t('mkt.balanceUnavailable'), tone: 'muted' }
-        : { id: 'balance', label: t('general'), amount: usd(balance.data.general) },
-    ...(need !== null && need > 0 ? [{ id: 'need', label: home.subject ? t('top.neededFor', { name: home.subject }) : t('top.needed'), amount: cents(need) }] : []),
-  ];
+  const methodName = (k: TopUpMethod['key']): string => (k === 'card' ? t('top.card') : t('top.crypto'));
+  const afterText = (add: number | null): string => (add !== null && walletCents !== null ? cents(walletCents + add) : usd(''));
+  const afterLabel = (k: TopUpMethod['key']): string => t(k === 'crypto' ? 'top.sumAfterEst' : 'top.sumAfter');
+
+  // What a request asked for, read-only: the hand-off to the payment page, or a payment page that is not confirmed.
+  // The hand-off's balance after is the wallet at the press plus the amount, and stays that: the wallet as read now may
+  // already hold the payment. A wallet that was not read at the press projects nothing.
+  const sentAfter = (sent: Sent): number | null => {
+    const add = centsFromUsd(sent.amount);
+    return sent.before !== null && add !== null ? sent.before + add : null;
+  };
+  const receipt = (sent: Sent, state: 'leaving' | 'held', after = state === 'leaving' ? sentAfter(sent) : null): ReactNode => (
+    <Widget
+      size="l"
+      fit
+      tall
+      title={t(sent.method === 'card' ? 'top.leaveTitleCard' : 'top.leaveTitleCrypto', { amount: usd(sent.amount) })}
+      {...(state === 'leaving' ? { description: t('top.leaveOpening') } : {})}
+      notice={state === 'leaving' ? `${t(sent.method === 'crypto' ? 'top.leaveAfterCrypto' : 'top.leaveAfterCard')} ${t('top.leaveFallback')}` : t('top.heldNote')}
+    >
+      <Stack gap={3}>
+        <Stack align="start">{state === 'leaving' ? <StatusPill dot>{t('top.leaveStatus')}</StatusPill> : <StatusPill tone="warn">{t('top.heldStatus')}</StatusPill>}</Stack>
+        <Ledger
+          label={t('top.title')}
+          rows={[
+            { id: 'amount', label: t('top.amount'), amount: usd(sent.amount) },
+            { id: 'method', label: t('top.methodOne'), amount: methodName(sent.method) },
+          ]}
+          {...(after !== null ? { total: { label: afterLabel(sent.method), amount: cents(after) } } : {})}
+        />
+      </Stack>
+    </Widget>
+  );
 
   // One banner at the top (the answer of a send), then what the shape shows, then the one Why in every shape.
   let notice: ReactNode = done;
   let main: ReactNode = null;
+  let closing: ReactNode = null;
   // What the last attempt said, when it said something (a framed page gets its way out).
   const errorWords: ReactNode =
     phase.kind !== 'error' ? null : phase.word.k === 'top.framed' ? (
@@ -298,12 +383,16 @@ export function useFunds(t: T, onCancel: () => void, cancelLabel: string, need: 
       say(t, phase.word)
     );
   const pendingNotice = phase.kind === 'error' && phase.unknown ? pendingBanner(errorWords, phase.info) : pendingBanner(say(t, { k: 'top.unknown' }));
-  if (shape === 'loading') {
+  if (shape === 'leaving') {
+    notice = null;
+    main = phase.kind === 'redirect' && phase.sent ? receipt(phase.sent, 'leaving') : <OutcomeBanner kind="done" title={t('top.ledeLeaving')} body={t('top.leaveFallback')} />;
+  } else if (shape === 'loading') {
     notice = pendingShown ? pendingNotice : null;
     main = <Skeleton variant="rows" rows={4} />;
   } else if (shape === 'held') {
     // Core reads and resends a held top-up from its own record, so neither needs a method list: never hide them behind one.
     notice = pendingBanner(say(t, { k: 'top.unknown' }));
+    main = asked ? receipt(asked, 'held') : null;
   } else if (shape === 'readFailed') main = <ErrorState size="sm" title={t('top.availErr')} onRetry={recheck} />;
   else if (shape === 'none')
     main = (
@@ -318,66 +407,105 @@ export function useFunds(t: T, onCancel: () => void, cancelLabel: string, need: 
         }
       />
     );
-  else if (shape === 'form') {
+  else if (shape === 'form' && unknown) {
+    // Not confirmed: what was asked for, read-only, under the banner that holds its actions. No field invites a second payment.
+    notice = pendingNotice;
+    main = asked ? receipt(asked, 'held') : null;
+  } else if (shape === 'form' && chosen) {
     const terms = legalUrl('terms');
     const privacy = legalUrl('privacy');
-    const bounds = chosen ? t('top.bounds', boundsText(chosen)) : undefined;
-    if (phase.kind === 'error') notice = phase.unknown ? pendingNotice : <OutcomeBanner kind="failed" error={phase.info} body={errorWords} />;
+    const bounds = boundsText(chosen);
+    const crypto = chosen.key === 'crypto';
+    if (phase.kind === 'error' && !rangeRefused) notice = <OutcomeBanner kind="failed" error={phase.info} body={errorWords} />;
+    // Nothing is sent while a request is out or the account is suspended: the fields say so by their look.
+    const locked = topup.running || banned;
+    // From a checkout that is short, the first pick fills exactly what is missing (raised to the method's minimum).
+    const range = commerceRules.topUpCents(chosen);
+    const lead = need !== null && need > 0 && range.min <= range.max && need <= range.max ? Math.max(need, range.min) : null;
+    const picks: AmountPick[] = [
+      ...(lead !== null ? [{ value: amountText(lead), label: t(lead === need ? 'top.pickNeeded' : 'top.pickMinimum', { amount: cents(lead) }), wide: true }] : []),
+      ...amounts.filter((n) => n * 100 !== lead).map((n) => ({ value: String(n), label: `$${n}` })),
+    ];
+    const add = amount && fits ? centsFromUsd(amount) : null;
+    const needRow: LedgerRow[] =
+      need !== null && need > 0
+        ? [
+            {
+              id: 'need',
+              label: home.subject ? t('top.neededFor', { name: home.subject }) : t('top.needed'),
+              amount: cents(need),
+              ...(add === null
+                ? {}
+                : add >= need
+                  ? // A crypto payment settles after fees, so it is never said to cover the purchase: it should.
+                    { note: crypto ? (home.subject ? t('top.sumCoversEst', { name: home.subject }) : t('top.sumCoversEstPlain')) : home.subject ? t('top.sumCovers', { name: home.subject }) : t('top.sumCoversPlain') }
+                  : {
+                      tone: 'warn' as const,
+                      note: home.subject ? t('top.sumShort', { amount: cents(need - add), name: home.subject }) : t('top.sumShortPlain', { amount: cents(need - add) }),
+                    }),
+            },
+          ]
+        : [];
+    // The summary follows the amount as it is typed. A balance that is not read is a dash with its sentence, never an amount.
+    const summary: LedgerRow[] = [
+      add === null ? { id: 'add', label: t('top.sumAdd'), amount: usd(''), tone: 'muted' } : { id: 'add', label: t('top.sumAdd'), amount: cents(add), ...(crypto ? { note: t('top.sumCryptoNote') } : {}) },
+      balance.isPending
+        ? { id: 'balance', label: t('top.sumNow'), amount: t('mkt.balanceLoading'), tone: 'muted' }
+        : walletCents === null
+          ? { id: 'balance', label: t('top.sumNow'), amount: usd(''), note: t('mkt.balanceUnavailable'), tone: 'muted' }
+          : { id: 'balance', label: t('top.sumNow'), amount: cents(walletCents) },
+      ...needRow,
+    ];
+    const methodFacts: Fact[] = [
+      { label: t('top.methodOne'), value: methodName(chosen.key) },
+      { label: t('top.methodHow'), value: t(crypto ? 'top.cryptoFact' : 'top.cardFact'), wide: true },
+    ];
     main = (
       <>
         {!home.subtitleShown && <p className={s.hint}>{t('top.lede')}</p>}
-        <Ledger label={t('wallet')} rows={walletRows} />
-        <SettingGroup variant="field" label={t('top.title')}>
-          <SettingRow label={t('top.method')}>
-            <SegmentedControl
-              label={t('top.method')}
-              value={chosen?.key ?? 'card'}
-              items={methods.map((m) => ({
-                id: m.key,
-                label: m.key === 'card' ? t('top.card') : t('top.crypto'),
-              }))}
-              onChange={touch(setMethod)}
-            />
-          </SettingRow>
-          <SettingRow label={t('top.amount')} help={preset !== null ? bounds : undefined}>
-            <SegmentedControl
-              label={t('top.amount')}
-              value={preset === null ? 'other' : String(preset)}
-              items={[...amounts.map((n) => ({ id: String(n), label: `$${n}` })), { id: 'other', label: t('top.custom') }]}
-              onChange={touch((v: string) => {
-                amountTouched.current = true;
-                if (v === 'other') setPreset(null);
-                else {
-                  setPreset(Number(v));
-                  setOther('');
-                }
-              })}
-            />
-          </SettingRow>
-          {preset === null && (
-            <SettingRow label={t('top.otherLabel')}>
-              <TextField
-                aria-label={t('top.otherLabel')}
-                inputRef={otherInput}
-                value={other}
-                onChange={touch((v: string) => {
-                  amountTouched.current = true;
-                  setOther(v);
-                })}
-                inputMode="decimal"
-                mono
-                description={bounds}
-                errorMessage={other !== '' && !fits ? t('top.range') : undefined}
-              />
-            </SettingRow>
-          )}
-        </SettingGroup>
-        <p className={s.legal}>
-          {t('top.legalLead')} {terms ? <Link href={terms}>{t('market.legalTerms')}</Link> : t('market.legalTerms')} {t('top.legalAnd')}{' '}
-          {privacy ? <Link href={privacy}>{t('market.legalPrivacy')}</Link> : t('market.legalPrivacy')}
-          {t('top.legalEnd')}
-        </p>
+        <AmountField
+          label={t('top.amount')}
+          value={entry}
+          onChange={touch((v: string) => {
+            amountTouched.current = true;
+            setTyped(true);
+            setEntry(v);
+          })}
+          onPick={touch((v: string) => {
+            amountTouched.current = true;
+            setTyped(false);
+            setEntry(v);
+          })}
+          sign="$"
+          code="USD"
+          picks={picks}
+          picksLabel={t('top.picks')}
+          description={t('top.bounds', bounds)}
+          errorMessage={refusedWords ?? (entry.trim() !== '' && !fits ? t('top.rangeError', bounds) : undefined)}
+          isDisabled={locked}
+        />
+        {methods.length > 1 ? (
+          <RadioGroup
+            variant="cards"
+            label={t('top.method')}
+            value={chosen.key}
+            options={methods.map((m) => ({ value: m.key, label: methodName(m.key), description: t(m.key === 'crypto' ? 'top.cryptoFact' : 'top.cardFact') }))}
+            onChange={touch(setMethod)}
+            isDisabled={locked}
+          />
+        ) : (
+          <Facts layout="plain" label={t('top.method')} items={methodFacts} />
+        )}
+        <Ledger label={t('wallet')} rows={summary} total={{ label: afterLabel(chosen.key), amount: afterText(add) }} />
       </>
+    );
+    // Directly above the buttons: where the payment is made, then the terms.
+    closing = (
+      <p className={s.legal}>
+        {t(crypto ? 'top.trustCrypto' : 'top.trustCard')} {t('top.legalLead')} {terms ? <Link href={terms}>{t('market.legalTerms')}</Link> : t('market.legalTerms')} {t('top.legalAnd')}{' '}
+        {privacy ? <Link href={privacy}>{t('market.legalPrivacy')}</Link> : t('market.legalPrivacy')}
+        {t('top.legalEnd')}
+      </p>
     );
   }
   const body = (
@@ -404,11 +532,19 @@ export function useFunds(t: T, onCancel: () => void, cancelLabel: string, need: 
       <Why question={t('top.why.q')} faq={{ item: pageFaq(t).byId.addFunds, label: t('top.more') }}>
         {t('top.why.a')}
       </Why>
+      {closing}
     </Stack>
   );
 
   // A fresh payment starts only from a clean read; a held one keeps its own Check again.
-  const ready = !banned && !!chosen && fits && !readFailed && phase.kind !== 'redirect';
+  const ready = !banned && !!chosen && fits && !readFailed && !leaving && !rangeRefused;
+  const fresh = !unknown && !held;
+  // The form is on screen and can send: only then is there a Continue. Where adding funds is not offered (switched
+  // off, options not read) or an answer stands alone, the body's own action is the way on: no dead button under it.
+  const formShown = shape === 'form' || shape === 'loading';
+  // An amount outside the range leaves Continue in place and says why, beside the field's own error.
+  const whyNot = shape === 'form' && fresh && !banned && chosen && !topup.running ? (refusedWords ?? (!fits ? t('top.rangeError', boundsText(chosen)) : undefined)) : undefined;
+  const leaveLabel = leaving || shape === 'none' || shape === 'readFailed' || shape === 'done' ? (home.closeLabel ?? cancelLabel) : cancelLabel;
   const footer = (
     <>
       <ConfirmDialog
@@ -432,27 +568,37 @@ export function useFunds(t: T, onCancel: () => void, cancelLabel: string, need: 
         }}
       />
       <Button variant="secondary" chip={false} isDisabled={topup.running} onPress={onCancel}>
-        {cancelLabel}
+        {leaveLabel}
       </Button>
       {/* Only a body without the pending banner keeps the recovery actions here (a held payment beside another
           answer): the same controls, never both places at once. */}
       {!pendingShown && canForget ? forgetButton('footer') : null}
       {!pendingShown && held?.sending === true ? <span className={s.hint}>{t('top.forgetSending')}</span> : null}
       {!pendingShown && canResend ? resendControl('footer') : null}
+      {/* The payment page is next: the footer's way on is its link, for the case that it did not open by itself. An
+          address that holds an id is never put in the page (`secret`): the same button opens it. */}
+      {leaving && fresh && phase.kind === 'redirect' && (
+        <LinkButton variant="primary" href={phase.url} secret>
+          {t('top.open')}
+        </LinkButton>
+      )}
       {/* On the standalone Hub no fresh payment starts here (the band in the body links to the served Hub): only a
           payment that is not confirmed keeps this button, as its read-only Check again. */}
-      {((handoff === null && !webHub) || unknown || !!held) && (
+      {((handoff === null && !webHub && formShown) || !fresh) && (
         <Button
           variant="primary"
           busy={topup.running}
-          isDisabled={topup.loading || !(ready || unknown || !!held) || ((unknown || !!held) && held?.sending === true)}
+          isDisabled={topup.loading || !(ready || !fresh) || (!fresh && held?.sending === true)}
+          {...(whyNot ? { disabledReason: whyNot } : {})}
           onPress={() => void go()}
         >
-          {unknown || held ? t('buy.checkAgain') : t('top.go')}
+          {!fresh ? t('buy.checkAgain') : t('top.go')}
         </Button>
       )}
     </>
   );
-  // A typed custom amount that has not been sent is lost on close; a held top-up is not (it comes back on reopen).
-  return { subtitle: t('top.lede'), body, footer, dirty: phase.kind === 'form' && custom && other.trim() !== '' && !held, busy: topup.running };
+  const stage: Funds['stage'] = leaving ? 'leaving' : !fresh ? 'held' : topup.running ? 'sending' : 'form';
+  const subtitle = stage === 'leaving' ? t('top.ledeLeaving') : stage === 'held' ? t('top.ledeHeld') : stage === 'sending' ? t('top.ledeSending') : t('top.lede');
+  // A typed amount that has not been sent is lost on close; a held top-up is not (it comes back on reopen).
+  return { subtitle, stage, body, footer, dirty: phase.kind === 'form' && typed && entry.trim() !== '' && !held, busy: topup.running };
 }

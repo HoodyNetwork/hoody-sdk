@@ -1,24 +1,21 @@
-┃ ‹ Back                                                                  Esc ×
-┃ Connect OpenAI
-┃ ─────────────────────────────────────────────────────────────────────────────
-┃
-┃ How to connect OpenAI
-┃ ┌────────────────────────────────────┐ ┌────────────────────────────────────┐
-┃ │ (•) Sign in with ChatGPT           │ │ ( ) Use an API key                 │
-┃ │     Use your ChatGPT plan          │ │     Pay as you go on your own key  │
-┃ └────────────────────────────────────┘ └────────────────────────────────────┘
-┃
-┃ Open the page, then enter this code.
-┃
-┃ Your code
-┃ │ •••••••••••• (Hidden until you press Show) [Show] [Copy]
-┃ ⚿ Type it on the page that opens. It is hidden when you leave this step.
-┃
-┃  Open the sign-in page ⇗  [Cancel sign-in]
-┃
-┃ The code works for 15 minutes.
-┃
-┃ Waiting for you to finish signing in
-┃
-┃
-┃
+ ‹ Back                                                               [× Close]
+ Connect OpenAI
+ ──────────────────────────────────────────────────────────────────────────────
+
+ How to connect OpenAI
+ ┌────────────────────────────────────┐ ┌────────────────────────────────────┐
+ │ (•) Sign in with ChatGPT           │ │ ( ) Use an API key                 │
+ │     Use your ChatGPT plan          │ │     Pay as you go on your own key  │
+ └────────────────────────────────────┘ └────────────────────────────────────┘
+
+ Open the page, then enter this code.
+
+ Your code
+ │ •••••••••••• (Hidden until you press Show) [Show] [Copy]
+ ⚿ Type it on the page that opens. It is hidden when you leave this step.
+
+  Open the sign-in page ⇗  [Cancel sign-in]
+
+ The code works for 15 minutes.
+
+ Waiting for you to finish signing in

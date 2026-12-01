@@ -1,40 +1,40 @@
- ▐━┓ HOODY┃ Get a computer                                                                                        Esc ×
- Home     ┃ ───────────────────────────────────────────────────────────────────────────────────────────────────────────
-▌Computers┃ ! A computer named noble-sage-raven may already have been made. Check the    [Check again]  [Stop tracking]
- Files    ┃   list before trying again.
- Bots     ┃
- Board    ┃
- Demo     ┃
- Vault    ┃
-          ┃
-On atlas ▾┃
- Programs ┃
- Schedules┃
- Scripts  ┃
- Logs     ┃
- Tunnels  ┃
- Notes    ┃
- AI       ┃
- VMs      ┃
-          ┃
-Account   ┃
- Plans & B┃
- Referrals┃
- Keys and ┃
- API      ┃
- Notificat┃
- Account  ┃
-          ┃
- + Rent se┃
- Guide    ┃
- Support  ┃
-          ┃
-          ┃
-          ┃
-          ┃
-          ┃
-          ┃
-          ┃
-          ┃
-          ┃ ───────────────────────────────────────────────────────────────────────────────────────────────────────────
- Tab move ┃ [Cancel]  Get computer
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │ Get a computer                                                                       [× Close]
+▌Computers             │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Files                 │
+ Bots                  │ ! A computer named noble-sage-raven may already have been made. [Check again]  [Stop tracking]
+ Board                 │   Check the list before trying again.
+ Demo                  │
+ Vault                 │
+                       │
+On atlas ▾             │
+ Programs              │
+ Schedules             │
+ Scripts               │
+ Logs                  │
+ Tunnels               │
+ Notes                 │
+ AI                    │
+ VMs                   │
+                       │
+Account                │
+ Plans & Billing       │
+ Referrals             │
+ Keys and tokens       │
+ API                   │
+ Notifications      26 │
+ Account               │
+                       │
+ + Rent servers        │
+ Guide                 │
+ Support               │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │ ──────────────────────────────────────────────────────────────────────────────────────────────
+                       │                                                                        [Cancel] [Get computer]
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -1,24 +1,24 @@
-┃ Launch an app                                                           Esc ×
-┃ ─────────────────────────────────────────────────────────────────────────────
-┃ Start a program on atlas. It opens in a window, a terminal or a web page.   █
-┃                                                                             █
-┃ ‹ Find an app ›  From GitHub                                                █
-┃                                                                             █
-┃ │ / Search apps, programs and coding agents                                 █
-┃                                                                             █
-┃ Category: All                                                               █
-┃
-┃ ┌──────────────────────────────────────────────────────────────────────────┐
-┃ │ Opened recently on atlas                                       [See all] │
-┃ │ › VS Code                                                     ● Starting │
-┃ │   Web · Starting…                                                        │
-┃ │   Firefox                                                   ● Warming up │
-┃ │   Display · [Open display]                                               │
-┃ │   sqlite-web                                              ● Check needed │
-┃ │   Web · [Check again]                                                    │
-┃ │   JupyterLab                                                     ● Ready │
-┃ │   Web · [Open]                                                           │
-┃ │   Open WebUI                                               ● Port in use │
-┃ │   Web · [See open apps]                                                  │
-┃ └──────────────────────────────────────────────────────────────────────────┘
-┃ ┌──────────────────────────────────────────────────────────────────────────┐
+ Launch an app                                                        [× Close]
+ ──────────────────────────────────────────────────────────────────────────────
+ Start a program on atlas. It opens in a window, a terminal or a web page.    █
+                                                                              █
+ ┃ /  Search apps, programs and coding agen…                                  █
+                                                                              █
+ Category: All                                                                █
+                                                                              █
+ ── Opened recently on atlas ───────────────────────────────────── [See all] ─█
+   ( ) VS Code                                                ● Starting
+       Web
+   ( ) Firefox                                                ● Warming up
+       Display
+   ( ) sqlite-web                                             ● Check needed ⋯
+       Web
+   ( ) JupyterLab                                             ● Ready
+       Web
+   ( ) Open WebUI                                             ✗ Port in use  ⋯
+       Web
+ ── Coding agents ⓘ ──────────────────────────────────────────────────────────
+   ( )  Claude Code                                           ● Installed
+       By Anthropic
+ ──────────────────────────────────────────────────────────────────────────────
+ Pick an app to open.                                      [Cancel]   Open app

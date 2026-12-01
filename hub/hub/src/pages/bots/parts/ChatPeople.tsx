@@ -273,7 +273,9 @@ export function PeopleSection({ channel, change, botUid, onSettings, onSetup, co
   const entries = (p: Person): RowActionEntry[] => [
     { id: 'edit', label: t('chan.person.edit'), inline: true, opens: true, isDisabled: busy, onAction: () => open({ kind: 'edit', person: p }) },
     '-',
-    { id: 'remove', label: t('chan.person.remove'), icon: 'trash', tone: 'danger', opens: true, isDisabled: busy, onAction: () => open({ kind: 'remove', person: p }) },
+    // A menu item turned off says why (the menu's rule): a change still running, or one whose answer was lost (check it
+    // first). The inline Edit stays a plain disabled button.
+    { id: 'remove', label: t('chan.person.remove'), icon: 'trash', tone: 'danger', opens: true, isDisabled: busy, ...(change.running ? { disabledReason: t('model.wait') } : busy ? { disabledReason: t('chan.pause.maybeBody') } : {}), onAction: () => open({ kind: 'remove', person: p }) },
   ];
   const addAction: ActionSpec = { id: 'people-add', label: t('chan.person.add'), icon: 'plus', opens: 'dialog', ...(busy ? { disabledReason: t('chan.pause.maybeBody') } : {}), onPress: () => open({ kind: 'add' }) };
 

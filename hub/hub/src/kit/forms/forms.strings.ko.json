@@ -16,6 +16,7 @@
   "outcome.toastTitleOf": "{{subject}}의 변경 사항이 적용됐을 수 있어요",
   "outcome.toastBody": "서버에서 처리 결과를 확인하기 전에 창이 닫혔어요. 다시 시도하기 전에 확인하세요.",
   "form.unsaved": "저장하지 않은 변경 사항",
+  "form.noChanges": "아직 변경 사항이 없어요.",
   "form.saved": "저장됨",
   "form.save": "저장",
   "form.saving": "저장 중…",

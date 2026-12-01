@@ -1,40 +1,40 @@
- ▐━┓ HOODY HUB                          ┃ ‹ Back to checkout                                                      Esc ×
- Home                  │  Plans & Billin┃ Add funds
- Computers             │  Upgrade a serv┃ Money you add goes to your wallet. You pay on the provider's page.
- Files                 │                ┃ ─────────────────────────────────────────────────────────────────────────────
- Bots                  │  ▸ Plans    Bar┃ Wallet balance                                                          $8.80
- Board                 │  ──────────────┃ Still needed for Small                                                  $3.20
- Demo                  │  │ ✗ fra-7: On ┃
- Vault                 │                ┃ ┌───────────────────────────────────────────────────────────────────────────┐
-                       │  ▸ Buy a new se┃ │                                                                           │
-On atlas ▾             │                ┃ │ Pay with                        ‹ Card ›  Crypto                          │
- Programs              │  ┌─────────────┃ │                                                                           │
- Schedules             │  │ Free        ┃ │ Amount                                                                    │
- Scripts               │  │ $0 / month  ┃ │   $10    $20    $50    $100  ‹ Other amount ›                             │
- Logs                  │  │ Your free se┃ │                                                                           │
- Tunnels               │  │ Free server ┃ │ Other amount                    │ 5.00                                    │
- Notes                 │  │ ✓ You keep i┃ │                                 From $5.00 to $10,000.00.                 │
- AI                    │  │ Computers   ┃ │                                                                           │
- VMs                   │  │ Hardware    ┃ └───────────────────────────────────────────────────────────────────────────┘
-                       │  │ Free AI     ┃
-Account                │  │             ┃ By continuing you agree to the Terms of Service and the Privacy Policy.
-▌Plans & Billing       │  │ Locations   ┃
- Referrals             │  │ No choice of┃ ▸ How does adding funds work?
- Keys and tokens       │  │ Next: Small.┃
- API                   │  │ computers.  ┃
- Notifications      26 │  │             ┃
- Account               │  │             ┃
-                       │  │             ┃
- + Rent servers        │  └─────────────┃
- Guide                 │                ┃
- Support               │  ┌─────────────┃
-                       │  │ Medium      ┃
-                       │  │ $29 / month ┃
-                       │  │ Paid monthly┃
-                       │  │ [Choose Medi┃
-                       │  │ Computers   ┃
-                       │  │ CPU cores   ┃
-                       │  │ Memory      ┃
-                       │  │ Disk        ┃
-                       │  │ Hardware    ┃ ─────────────────────────────────────────────────────────────────────────────
- Tab move · Enter open · Ctrl+K commands┃ [Back to checkout]   Continue to payment
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │ ‹ Back to checkout                                                                   [× Close]
+ Computers             │ Add funds
+ Files                 │ Money you add goes to your wallet.
+ Bots                  │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Board                 │
+ Demo                  │ Amount
+ Vault                 │ │ $ 5.00                                                                                   USD
+                       │ From $5.00 to $10,000.00.
+On atlas ▾             │
+ Programs              │ [✓ Minimum · $5.00] [$10] [$20] [$50] [$100]
+ Schedules             │
+ Scripts               │ Pay with
+ Logs                  │ ┌────────────────────────────────────────────┐ ┌────────────────────────────────────────────┐
+ Tunnels               │ │ (•) Card                                   │ │ ( ) Crypto                                 │
+ Notes                 │ │     Pay on the provider's page. Your       │ │     Choose the coin on the provider's      │
+ AI                    │ │     wallet gets exactly what you pay once  │ │     page. Credited after the network       │
+ VMs                   │ │     the provider confirms.                 │ │     confirms it; the settled amount can    │
+                       │ │                                            │ │     differ slightly after fees.            │
+Account                │ └────────────────────────────────────────────┘ └────────────────────────────────────────────┘
+▌Plans & Billing       │
+ Referrals             │ You add                                                                                  $5.00
+ Keys and tokens       │ Wallet balance now                                                                       $8.80
+ API                   │ Still needed for Small                                                                   $3.20
+ Notifications      26 │   Covers what you need for Small.
+ Account               │ ──────────────────────────────────────────────────────────────────────────────────────────────
+                       │ Balance after                                                                           $13.80
+ + Rent servers        │
+ Guide                 │ ▸ How does adding funds work?
+ Support               │
+                       │ You pay on the provider's own page. By continuing you agree to the Terms of Service and the
+                       │ Privacy Policy.
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │ ──────────────────────────────────────────────────────────────────────────────────────────────
+                       │                                                      [Back to checkout]   Continue to payment
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

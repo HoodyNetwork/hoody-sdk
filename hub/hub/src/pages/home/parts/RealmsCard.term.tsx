@@ -11,6 +11,10 @@ import { RealmSwatch } from './RealmSwatch';
 import { REALM_COL_GAP, realmColumns, realmRowCells } from './realmsLayout';
 import type * as Web from './RealmsCard';
 
+/** All realms' mark (an outline: every colour, none of them) and the dot between "Showing" and a count. */
+const ALL_MARK = '□';
+const DOT = '·';
+
 export const RealmsCard: typeof Web.RealmsCard = ({ title }) => {
   const t = useStrings(strings);
   const realms = useRealms();
@@ -23,18 +27,21 @@ export const RealmsCard: typeof Web.RealmsCard = ({ title }) => {
   const items = [all, ...named].map((r) => {
     const showing = realms.selected === r.id;
     const count = typeof r.computers === 'number' ? t('realms.count', { count: r.computers }) : undefined;
-    return { ...r, showing, count, cells: realmRowCells([r.label, ...(count ? [count] : []), ...(showing ? [t('realms.showing')] : [])]) };
+    return { ...r, showing, count, cells: realmRowCells([r.label, ...(count ? [count] : []), ...(showing ? [t('realms.showing'), ...(count ? ['·'] : [])] : [])]) };
   });
   const columns = realmColumns(size?.width ?? 0, items.slice(1).map((r) => r.cells));
   // A row: the name is the control (the web's whole row is one button; here a row is words, and the name is pressed).
   const row = (r: (typeof items)[number]) => (
     <Box key={r.id} dir="row" gap={1} padX={1} grow={1} shrink={1} minWidth={0} raw={{ flexBasis: 0 }}>
-      {r.id === 'all' ? <Text> </Text> : <RealmSwatch tint={r.tint} />}
+      {/* All realms has a mark of its own (an outline: every colour, none of them), so its name starts on the realms' column. */}
+      {r.id === 'all' ? <Text colour="faint">{ALL_MARK}</Text> : <RealmSwatch tint={r.tint} />}
       <Box dir="row" grow={1} shrink={1} minWidth={0}>
         <TextButton onPress={() => (r.showing ? undefined : setRealm(r.id))}>{r.label}</TextButton>
       </Box>
       {/* "Showing" before the count: the counts of every row then end in one column. */}
       {r.showing && <Text bold>{t('realms.showing')}</Text>}
+      {/* A dot between them, or the two read as one phrase ("Showing 3 computers"). */}
+      {r.showing && r.count !== undefined && <Text colour="faint">{DOT}</Text>}
       {r.count !== undefined && <Text colour="muted">{r.count}</Text>}
     </Box>
   );

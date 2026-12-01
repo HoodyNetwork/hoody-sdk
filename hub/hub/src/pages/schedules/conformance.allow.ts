@@ -20,6 +20,8 @@ export const allow: PageAllow = {
     'parts/NameCell.tsx': 6,
     'parts/Detail.tsx': 1,
     'parts/Editor.tsx': 2,
+    // the detail's ⋯ list comes from headerParts() (parts/RowActions.tsx), a call the menus reader cannot read entry by entry
+    'view.tsx': 1,
   },
   'layout.legacy': {
     'parts/Detail.tsx': 3,
@@ -37,7 +39,7 @@ export const allow: PageAllow = {
     'view.tsx': 8,
   },
   'layout.state': {
-    'parts/Detail.tsx': 3,
+    'parts/Detail.tsx': 2,
     'view.tsx': 3,
   },
   'layout.text': {

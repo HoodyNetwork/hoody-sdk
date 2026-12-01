@@ -11,7 +11,7 @@ import { api, hoodyRoute, type HubError } from './api';
 import { setIdentity } from './ctx';
 import { agentBaseFor, proxyDomain, setProxyDomain } from './hosts';
 import { bootLive, configureLifecycle, initLive } from './lifecycle';
-import { apiOrigin, checkApiOrigin, clearStandaloneApi, hubFileUrl, hubSiteOrigin, isStandalone, readHubConfig, servedHubUrl, setStandaloneApi, standaloneApi, standaloneChoice, STANDALONE_API_KEY } from './origin';
+import { apiOrigin, checkApiOrigin, clearStandaloneApi, hubFileOffer, hubFileUrl, hubSiteOrigin, isStandalone, offerHubFile, readHubConfig, servedHubUrl, setStandaloneApi, standaloneApi, standaloneChoice, STANDALONE_API_KEY } from './origin';
 import { defineRoute } from './routes';
 import { API_BASE, hubApiBase, installShared, realmDomain, SHARED_NAMES, SHARED_OPTIONAL, type Shared } from './session';
 import { boot, calls, DOMAIN, env, onFetch, PROXY, R1, settle, TARGET, UID } from './test/env';
@@ -333,7 +333,7 @@ describe('readHubConfig: the two domains a chosen Hoody names', () => {
   it('asks only GET <origin>/api/v1/hub/config, with no credentials and no bearer', async () => {
     tab({ standalone: '' });
     answer({ statusCode: 200, data: { realm_api_domain: DOMAIN, proxy_domain: PROXY, hub_file_min: 1 } });
-    expect(await readHubConfig(ORIGIN)).toEqual({ ok: true, realmApiDomain: DOMAIN, proxyDomain: PROXY, fileMin: 1 });
+    expect(await readHubConfig(ORIGIN)).toEqual({ ok: true, realmApiDomain: DOMAIN, proxyDomain: PROXY, fileMin: 1, fileVersion: null });
     expect(calls).toHaveLength(1);
     expect(calls[0]).toMatchObject({ url: `${ORIGIN}/api/v1/hub/config`, method: 'GET', credentials: 'omit' });
     expect(calls[0]?.headers.authorization).toBeUndefined();
@@ -342,7 +342,7 @@ describe('readHubConfig: the two domains a chosen Hoody names', () => {
   it('null or malformed domains read as none; a wrong shape, a refusal or no answer is not a Hoody', async () => {
     tab({ standalone: '' });
     answer({ data: { realm_api_domain: null, proxy_domain: 'https://x.test/evil' } });
-    expect(await readHubConfig(ORIGIN)).toEqual({ ok: true, realmApiDomain: '', proxyDomain: '', fileMin: null });
+    expect(await readHubConfig(ORIGIN)).toEqual({ ok: true, realmApiDomain: '', proxyDomain: '', fileMin: null, fileVersion: null });
     answer({ data: 'nope' });
     expect(await readHubConfig(ORIGIN)).toEqual({ ok: false, why: 'shape' });
     answer({ data: { realm_api_domain: DOMAIN } });
@@ -368,7 +368,26 @@ describe('readHubConfig: the two domains a chosen Hoody names', () => {
     answer({ data: { realm_api_domain: DOMAIN, proxy_domain: PROXY, hub_file_min: '99' } });
     expect(await readHubConfig(ORIGIN)).toEqual({ ok: false, why: 'shape' });
     answer({ data: { realm_api_domain: DOMAIN, proxy_domain: PROXY } });
-    expect(await readHubConfig(ORIGIN)).toEqual({ ok: true, realmApiDomain: DOMAIN, proxyDomain: PROXY, fileMin: null });
+    expect(await readHubConfig(ORIGIN)).toEqual({ ok: true, realmApiDomain: DOMAIN, proxyDomain: PROXY, fileMin: null, fileVersion: null });
+  });
+
+  it('hub_file_version: an X.Y.Z is the offered file; anything else reads as none and never refuses the answer', async () => {
+    tab({ standalone: '' });
+    const offered = async (v: unknown, named = true) => {
+      answer({ data: { realm_api_domain: DOMAIN, proxy_domain: PROXY, hub_file_min: 1, ...(named ? { hub_file_version: v } : {}) } });
+      const r = await readHubConfig(ORIGIN);
+      return r.ok ? r.fileVersion : `not ok: ${r.why}`;
+    };
+    expect(await offered('1.0.3')).toBe('1.0.3');
+    expect(await offered('0.0.0')).toBe('0.0.0');
+    expect(await offered('12.340.5')).toBe('12.340.5');
+    // An older Hoody names none; a Hoody with no file answers null; garbage is no offer. Sign-in stays open in all.
+    expect(await offered(undefined, false)).toBeNull();
+    for (const bad of [null, '', '1.0', '1.0.3.4', 'v1.0.3', '1.0.3-rc.1', '1.0.3+meta', '01.0.3', ' 1.0.3', '1.0.3\n', '1.0.1234567890', 103, true, {}, ['1.0.3'], '<b>1.0.3</b>']) {
+      expect([bad, await offered(bad)]).toEqual([bad, null]);
+    }
+    answer({ data: { realm_api_domain: DOMAIN, proxy_domain: PROXY, hub_file_min: 1, hub_file_version: 'garbage' } });
+    expect(await readHubConfig(ORIGIN)).toEqual({ ok: true, realmApiDomain: DOMAIN, proxyDomain: PROXY, fileMin: 1, fileVersion: null });
   });
 
   it('headers came but the body never did: the read\'s own timeout aborts it, and that is no answer, never "not this answer"', async () => {
@@ -429,5 +448,25 @@ describe('hubFileUrl: the one-file Hub as a download', () => {
     expect(hubFileUrl()).toBeNull();
     tab({ standalone: '', set: true });
     expect(hubFileUrl()).toBeNull();
+  });
+});
+
+describe('offerHubFile: the newer file a standalone Hub keeps for this page load', () => {
+  afterEach(() => { offerHubFile(null); });
+  const OFFER = { version: '1.0.4', url: `${ORIGIN}/auth/hoody-hub.html` };
+
+  it('the standalone Hub keeps it, and null drops it', () => {
+    tab({ standalone: '' });
+    expect(hubFileOffer()).toBeNull();
+    offerHubFile(OFFER);
+    expect(hubFileOffer()).toEqual(OFFER);
+    offerHubFile(null);
+    expect(hubFileOffer()).toBeNull();
+  });
+
+  it('the served Hub keeps none: it is that Hoody\'s current Hub', () => {
+    tab();
+    offerHubFile(OFFER);
+    expect(hubFileOffer()).toBeNull();
   });
 });

@@ -1,21 +1,21 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │  Virtual machines › web-1
- Computers             │  web-1  ● Running                                                              Shut down   [⋯]
+ Computers             │  web-1  ● Running                                                             [Shut down]  [⋯]
  Files                 │  A VM inside atlas.
  Bots                  │
  Board                 │  ◷ The shut-down of web-1 may have gone through.                [Check again]  [Stop tracking]
  Demo                  │    The last read does not show it yet.
  Vault                 │
-                       │  ▸Overview  Screen  Ports  Storage  Snapshots  Settings  Logs
-On atlas ▾             │  ─────────────────────────────────────────────────────────────────────────────────────────────
- Programs              │  ┌───────────────────────────────────────────────────────────────────────────────────────────┐
- Schedules             │  │ Overview                                                                                  │
- Scripts               │  │ Memory                2 GB                    Disk connection       VirtIO                │
- Logs                  │  │ CPUs                  2                       Screen                On                    │
- Tunnels               │  │ Disk                  20 GB                   Open ports            2                     │
- Notes                 │  │ Starts with           UEFI                    Starts with computer  Yes                   │
- AI                    │  │ TPM                   No                                                                  │
-▌VMs                   │  └───────────────────────────────────────────────────────────────────────────────────────────┘
+                       │   Overview   Screen   Ports   Storage   Snapshots   Settings   Logs
+On atlas ▾             │  ━━━━━━━━━━───────────────────────────────────────────────────────────────────────────────────
+ Programs              │  ── Overview ─────────────────────────────────────────────────────────────────────────────────
+ Schedules             │  Memory                2 GB                      Disk connection       VirtIO
+ Scripts               │  CPUs                  2                         Screen                On
+ Logs                  │  Disk                  20 GB                     Open ports            2
+ Tunnels               │  Starts with           UEFI                      Starts with computer  Yes
+ Notes                 │  TPM                   No
+ AI                    │
+▌VMs                   │
                        │
 Account                │
  Plans & Billing       │

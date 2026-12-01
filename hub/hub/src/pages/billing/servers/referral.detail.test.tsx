@@ -5,6 +5,7 @@
 import { describe, expect, it } from 'vitest';
 import { renderPage, screen } from '@app/testing';
 import page from '../page';
+import billingStrings from '../strings.en.json';
 import strings from './strings.en.json';
 
 const footer = () => document.querySelector<HTMLElement>('[data-order-split]');
@@ -27,11 +28,12 @@ describe('market order footer: Referral credit', () => {
   it('the page header shows the general wallet, not the sum ($140, while the footer counts $240)', async () => {
     await renderPage(page, { path: '/billing?view=servers&sel=l03', state: 'servers-referral-covers' });
     expect(await screen.findByText(strings['buy.enough'])).toBeInTheDocument();
-    // The header line: a label span "Balance " and the amount, nothing else.
-    const label = strings['balance.label'];
-    const header = screen.getByText((_, el) => el?.tagName === 'SPAN' && el.children.length === 2 && el.children[0]!.textContent?.trim() === label);
-    expect(header).toHaveTextContent(`${label} $140`);
-    expect(header).not.toHaveTextContent('$240');
+    // The header plate: the label and the general wallet with its cents, nothing else.
+    const plate = document.querySelector<HTMLElement>('[data-header-readout]')!;
+    expect(plate).toHaveAttribute('data-header-readout', 'value');
+    expect(plate.querySelector('[data-readout-value]')?.textContent).toBe('$140.00');
+    expect(plate).toHaveTextContent(billingStrings['balance.label']);
+    expect(plate).not.toHaveTextContent('$240');
   });
 
   it('no Referral credit: no split line', async () => {

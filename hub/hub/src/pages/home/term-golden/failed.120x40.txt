@@ -3,12 +3,12 @@
  Computers             │
  Files                 │
  Bots                  │
- Board                 │               ! Could not load your computers
- Demo                  │
- Vault                 │               Nothing on this page can be shown until the list loads. Nothing was
-                       │               changed.
-On this computer       │
- Programs              │               [Try again]
+ Board                 │
+ Demo                  │  ✗ Could not load your computers
+ Vault                 │    Nothing on this page can be shown until the list loads.
+                       │
+On this computer       │    [Try again]
+ Programs              │    ▸ Details
  Schedules             │
  Scripts               │
  Logs                  │

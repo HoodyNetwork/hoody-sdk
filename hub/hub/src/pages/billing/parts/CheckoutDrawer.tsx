@@ -245,7 +245,7 @@ function Resolver({ t, kind, plan, exact, sub, item, days, check, term: askedTer
   const subject = lst ? lst.name : chosen ? (chosen.text?.title ?? '') : subRec ? (subRec.plan?.title ?? hostLabel(subRec)) : '';
   // Buy a plan: where the new server goes. null is Automatic (the default); a choice is one location of the plan's own
   // list, kept with its name for the words about it. The list is read for the plan version this drawer buys.
-  const [loc, setLoc] = useState<{ code: string; name: string } | null>(null);
+  const [loc, setLoc] = useState<LocChoice | null>(null);
   // Why the field is back on Automatic without the person choosing it: the choice left the list ('dropped'), or the one
   // made before Add funds has no room any more ('reset'). The field says so.
   const [locNote, setLocNote] = useState<'dropped' | 'reset' | null>(null);
@@ -382,7 +382,7 @@ function Resolver({ t, kind, plan, exact, sub, item, days, check, term: askedTer
     forgetResumeRegion();
     if (loc) return;
     const r = regionsRead.data.find((x) => x.region === code && x.available);
-    if (r) setLoc({ code, name: placeName(r) });
+    if (r) setLoc({ code, name: placeName(r), country: r.country });
     else setLocNote('reset');
   }, [resumeFamily, choosingLoc, loc, regionsRead.isFetching, regionsRead.isError, regionsRead.data]);
   // Back from Add funds: the billing term chosen before leaving is offered again while the plan still sells it; else the
@@ -401,7 +401,7 @@ function Resolver({ t, kind, plan, exact, sub, item, days, check, term: askedTer
   // A kept request's location in words (the list's name for its code; the code itself when the list no longer has it).
   const placeOfCode = (code: string | null | undefined): string | null =>
     code ? placeName(regionsRead.data?.find((r) => r.region === code) ?? { region: code, country: '', city: '' }) : null;
-  const fundsUi = useFunds(t, () => setFunds(false), t('co.backToCheckout'), fundsNeed, banned, { subject: subject || undefined, subtitleShown: true });
+  const fundsUi = useFunds(t, () => setFunds(false), t('co.backToCheckout'), fundsNeed, banned, { subject: subject || undefined, subtitleShown: true, open: funds });
 
   // A held purchase of something that left the lists: Check again works from core's held record alone. A handle two
   // subscriptions share names neither, so no kept request is picked by it (its resend would go to whichever came first).
@@ -1075,6 +1075,17 @@ interface BodyProps {
   keptPlace: string | null;
 }
 
+/** The location chosen at checkout: its region code, its name in words and its country (for the flag). */
+interface LocChoice {
+  code: string;
+  name: string;
+  country: string;
+}
+
+/** A location's label in the picker, the same for a listed place and for a choice the list no longer holds: its flag
+ *  (kit countryFlag: nothing for no country) and its name. */
+const locLabel = (p: { country: string; name: string }): string => `${countryFlag(p.country)} ${p.name}`.trim();
+
 /** A purchase refused for its location (no room there, or anywhere for Automatic; or the location left the list). */
 const LOC_REFUSALS: ReadonlySet<string> = new Set(['loc.refusedFull', 'loc.refusedFullIn', 'loc.refusedAuto', 'loc.refusedUnknown']);
 
@@ -1100,8 +1111,8 @@ function LocationField({
   focusRef,
   disabled,
 }: {
-  value: { code: string; name: string } | null;
-  onChange: (next: { code: string; name: string } | null) => void;
+  value: LocChoice | null;
+  onChange: (next: LocChoice | null) => void;
   read: { data?: PaidRegion[]; isPending: boolean; isFetching: boolean; isError: boolean; error: unknown; refetch: () => unknown };
   /** The quote's place: with Automatic, where the server would be placed right now. */
   place: PaidPlace | null;
@@ -1118,10 +1129,10 @@ function LocationField({
   const picked = value ? (list.find((r) => r.region === value.code) ?? null) : null;
   const autoNow = !value && !refused && place ? t('loc.autoNow', { place: placeName(place) }) : null;
   const places = [
-    ...(value && !picked ? [{ value: locValue(value.code), label: value.name }] : []),
+    ...(value && !picked ? [{ value: locValue(value.code), label: locLabel(value) }] : []),
     ...list.map((r) => ({
       value: locValue(r.region),
-      label: `${countryFlag(r.country)} ${placeName(r)}`.trim(),
+      label: locLabel({ country: r.country, name: placeName(r) }),
       ...(r.available ? {} : { isDisabled: true, description: t('loc.full') }),
     })),
   ];
@@ -1129,7 +1140,7 @@ function LocationField({
   const allFull = !read.isError && list.length > 0 && !list.some((r) => r.available);
   // Every place full: Automatic promises no room under its name (the field's line says none has room).
   const options = [{ value: LOC_AUTO, label: t('loc.auto'), ...(radios && !allFull ? { description: autoNow ?? t('loc.autoHelp') } : {}) }, ...places];
-  const names = new Map(list.map((r) => [locValue(r.region), placeName(r)] as const));
+  const listed = new Map(list.map((r) => [locValue(r.region), r] as const));
   // What the price read answered for, when it is another place than the one chosen: the line says what the answer
   // says, never "will be in" the chosen one.
   const elsewhere = value && place && place.region !== value.code ? place : null;
@@ -1154,7 +1165,9 @@ function LocationField({
     if (v === LOC_AUTO) return onChange(null);
     // A location with no room is listed, never taken: whatever hands its value over, the choice stays as it was.
     if (list.some((r) => locValue(r.region) === v && !r.available)) return;
-    onChange({ code: v.slice(2), name: names.get(v) ?? value?.name ?? v.slice(2) });
+    const r = listed.get(v);
+    const kept = value && locValue(value.code) === v ? value : null;
+    onChange({ code: v.slice(2), name: r ? placeName(r) : (kept?.name ?? v.slice(2)), country: r?.country ?? kept?.country ?? '' });
   };
   const trigger = useRef<HTMLButtonElement>(null);
   const box = useRef<HTMLDivElement>(null);

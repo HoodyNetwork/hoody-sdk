@@ -1,4 +1,4 @@
 {
-  "term.note.reason": "A note is a page of the Notes program in a browser frame, which a terminal cannot draw.",
-  "term.note.what": "Notes page"
+  "term.note.reason": "A note is a page of the Notes program, which a terminal cannot draw. The button above opens the note itself.",
+  "term.note.what": "Notes list"
 }

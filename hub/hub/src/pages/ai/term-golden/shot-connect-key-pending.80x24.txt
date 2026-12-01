@@ -1,24 +1,15 @@
-┃ ‹ Back                                                                  Esc ×
-┃ Connect an account
-┃ ─────────────────────────────────────────────────────────────────────────────
-┃ Google Gemini API key * (required, unavailable)
-┃ │ ______________
-┃ Stored on atlas only. It is never shown again.
-┃
-┃ The key is not kept if you close this. To retry, stop tracking this save and
-┃ type the key again.
-┃
-┃ [Stop tracking this save]
-┃
-┃ ◷ May have gone through
-┃ This may have gone through. Check again before trying   [Close]  Check again
-┃ a second time.
-┃
-┃
-┃
-┃
-┃
-┃
-┃
-┃
-┃
+ ‹ Back                                                               [× Close]
+ Connect an account
+ ──────────────────────────────────────────────────────────────────────────────
+ Google Gemini API key * (required, unavailable)
+ ┃
+ Stored on atlas only. It is never shown again.
+
+ The key is not kept if you close this. To retry, stop tracking this save and
+ type the key again.
+
+ [Stop tracking this save]
+
+ ◷ May have gone through
+ This may have gone through. Check again before trying a  [Close]  Check again
+ second time.

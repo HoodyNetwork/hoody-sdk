@@ -22,6 +22,12 @@ export interface PressableProps extends Omit<BoxProps, 'onPress' | 'boxRef' | 'c
   autoFocus?: boolean;
   /** The web element's id: FocusControl.focusDomId(id) focuses this control. */
   domId?: string;
+  /** An aside (an info mark that opens its note when focused): reached by Tab or a click, never given a focus the
+   *  scope hands on from a removed control (a note nobody asked for would open over the page). */
+  aside?: boolean;
+  /** A guarded action (it answers a request that waits for the person, or cannot be undone): the scope never hands a
+   *  removed control's focus to it, and hands none on in its region while it is on screen. Tab and a click reach it. */
+  guarded?: boolean;
   /** With a render function child: while focused the box itself still takes the focus background, so the whole control
    *  is filled, not only the cells its words cover (a raw DOM button drew a ragged fill, one strip per line). */
   focusFill?: boolean;
@@ -46,12 +52,14 @@ function withHover(own: BoxProps['raw'], h: Hover['raw']): Record<string, unknow
   return { ...own, onMouseMove: chain('onMouseMove'), onMouseOut: chain('onMouseOut'), onMouseOver: chain('onMouseOver') };
 }
 
-export function Pressable({ onPress, disabled, onKey, autoFocus, handle, tabStop, onFocusChange, sem, children, focusPaint, focusFill, hoverFill, domId, ...box }: PressableProps): ReactElement {
+export function Pressable({ onPress, disabled, onKey, autoFocus, handle, tabStop, onFocusChange, sem, children, focusPaint, focusFill, hoverFill, domId, aside, guarded, ...box }: PressableProps): ReactElement {
   const f = useFocusable({
     disabled,
-    auto: autoFocus,
+    auto: autoFocus ? 'explicit' : undefined,
     tabStop,
     domId,
+    handle: aside,
+    guarded,
     onKey: (k) => {
       // A key a pressable takes never also reaches an engine field that still holds engine focus.
       if (isPressKey(k)) { k.preventDefault?.(); onPress?.(); return true; }
@@ -79,7 +87,7 @@ export function Pressable({ onPress, disabled, onKey, autoFocus, handle, tabStop
     boxRef: ref as never,
     // Always a pressable box, so a press on a disabled control is consumed (as the DOM dispatches no click for a
     // disabled button: the row around it does not fire either); it just does nothing.
-    onPress: (e) => { if (disabled) return; f.focus(); onPress?.({ x: e.x, y: e.y }); },
+    onPress: (e) => { if (disabled) return; if (f.pointer) f.pointer(); else f.focus(); onPress?.({ x: e.x, y: e.y }); },
     ...(fill ? { bg: focusInk(true).bg ?? box.bg } : hoverFill === true && hovered ? { bg: 'hover' as const } : {}),
     // The provider is there focused or not (only its value changes): present only while focused, it changed the element
     // type at this position and React remounted the children on every focus and blur (their state was reset).

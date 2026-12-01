@@ -1,0 +1,24 @@
+ ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ Plans & Billing
+ ! Balance $42.50  Low · 1 server on hold unpaid   + Add funds
+ Upgrade a server, rent a whole machine, and see what you pay.
+  Pla┌────────────────────────────────────────────────────────────────────┐
+ ────│ Extend n12                                                   Esc × │────
+ │ ✗ │ ────────────────────────────────────────────────────────────────── │ow]
+     │ Server                                                         n12 │   █
+   WA│ ────────────────────────────────────────────────────────────────── │   █
+   $4│ Status                                                      Active │   █
+   Pa│ ────────────────────────────────────────────────────────────────── │   ▀
+     │ Rental ends                                           Nov 12, 2026 │
+     │ ────────────────────────────────────────────────────────────────── │
+   GI│                                                                    │
+   [C│ · The price of an extension for this server can't be shown here.   │
+   Li│   Ask Support to extend it.                                        │
+     │   [Open Support]                                                   │
+     │                                                                    │
+     │                                                            [Close] │
+ Serv└────────────────────────────────────────────────────────────────────┘
+ What you pay for, when it renews, and what needs you.
+ What happens when auto-renew is off
+
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

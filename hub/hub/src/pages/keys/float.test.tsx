@@ -1,7 +1,7 @@
 // Keys: each tab's main action is the header's `primary`. On a phone it is the
 // floating button, as on every other page with a main action; on a wide screen it is the header's last button. The SSH
 // tab has no header action (its Set/Replace sits on the key's own row), so it draws no float. While a key's detail is
-// open, its Edit… is the accent: New key steps back and does not float. jsdom has no layout: the header width is given.
+// open, its Edit key… is the accent: New key steps back and does not float. jsdom has no layout: the header width is given.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderPage, screen, userEvent, waitFor } from '@app/testing';
 import page from './page';
@@ -40,11 +40,11 @@ describe('keys: the tab primary floats on a phone', () => {
     expect(b.querySelector('[data-px]')?.getAttribute('data-px')).toBe('arrow');
   }, 30000);
 
-  it("API keys: while a key's detail is open its Edit… is the accent, so New key does not float", async () => {
+  it("API keys: while a key's detail is open its Edit key… is the accent, so New key does not float", async () => {
     await renderPage(page, { state: 'default' });
     await waitFor(() => expect(fab()).not.toBeNull(), { timeout: 10000 });
     await userEvent.click(await screen.findByRole('row', { name: /ci-deploy/ }, { timeout: 10000 }));
-    await screen.findByRole('button', { name: strings['act.edit'] });
+    await screen.findByRole('button', { name: strings['act.editKey'] });
     await waitFor(() => expect(fab()).toBeNull());
   }, 60000);
 

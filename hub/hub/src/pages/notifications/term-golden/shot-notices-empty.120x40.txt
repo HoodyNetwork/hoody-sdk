@@ -1,19 +1,19 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │  Notifications
- Computers             │  Notices Hoody sent you about one of your servers. Read them and reply here.
- Files                 │
- Bots                  │    Inbox 26  ▸ Notices    Get notified
- Board                 │  ─────────────────────────────────────────────────────────────────────────────────────────────
- Demo                  │
- Vault                 │  ┌───────────────────────────────────────────────────────────────────────────────────────────┐
-                       │  │ Notices from Hoody                                                                        │
-On atlas ▾             │  │           ┌───────────────────────────────────────────────────────────────────┐           │
- Programs              │  │           │ ✓ No notices about your servers                                   │           │
- Schedules             │  │           │                                                                   │           │
- Scripts               │  │           │ If Hoody needs to tell you about one of your servers, the notice  │           │
- Logs                  │  │           │ shows here.                                                       │           │
- Tunnels               │  │           └───────────────────────────────────────────────────────────────────┘           │
- Notes                 │  └───────────────────────────────────────────────────────────────────────────────────────────┘
+ Computers             │  Notices Hoody sent you about one of your servers. Read them and reply
+ Files                 │  here.
+ Bots                  │
+ Board                 │   Inbox 26   Notices   Get notified
+ Demo                  │  ───────────━━━━━━━━━─────────────────────────────────────────────────────────────────────────
+ Vault                 │
+                       │  ── Notices from Hoody ───────────────────────────────────────────────────────────────────────
+On atlas ▾             │
+ Programs              │  · No notices about your servers
+ Schedules             │    If Hoody needs to tell you about one of your servers, the notice shows
+ Scripts               │    here.
+ Logs                  │
+ Tunnels               │
+ Notes                 │
  AI                    │
  VMs                   │
                        │

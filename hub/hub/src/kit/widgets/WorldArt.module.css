@@ -202,6 +202,18 @@
   block-size: 264px;
 }
 
+/* place="above": the same band at every width (a place that is narrow whatever the page's width, such as an inspector). */
+.rowAbove,
+.rowAbove.rowWide {
+  grid-template-columns: minmax(0, 1fr);
+  row-gap: var(--sp-2);
+}
+
+.rowAbove > .side {
+  order: -1;
+  block-size: 132px;
+}
+
 /* No room for two columns: the picture is a band above the content, which keeps the whole width. */
 @container content (width < 860px) {
   .row {

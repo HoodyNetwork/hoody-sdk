@@ -1,8 +1,9 @@
 // The held operation of one schedule: working, "may have gone through" with a read-back
 // button, or a definite failure. Compact in a table cell, a full banner in the inspector.
-import { Outcome, OutcomeBanner, Spinner, useStrings, type StringKey } from '@kit';
+import { Outcome, OutcomeBanner, useStrings, type StringKey } from '@kit';
 import strings from '../strings.en.json';
 import type { Op } from './ops';
+import { WorkingMark } from './WorkingMark';
 
 type Key = StringKey<typeof strings>;
 
@@ -33,12 +34,19 @@ export function OpNote({ op, compact, narrow, onCheck, onDismiss }: OpNoteProps)
   const code = op.code ?? '';
   const failText = (NO_CODES as readonly string[]).includes(code) ? t(`no.${code}` as Key) : t('no.generic');
 
+  // The change under way, in words ("Saving…", "Turning it off…"); a press of On reads its asked value.
+  const pause = op.act === 'pause' || op.act === 'curl.pause' || op.act === 'loop.pause';
+  const working = RAN.has(op.act) ? t('u.working.run')
+    : op.act === 'del' || op.act === 'curl.del' || op.act === 'loop.del' ? t('u.working.del')
+    : pause ? (op.enabled === undefined ? t('u.working') : op.enabled ? t('u.working.on') : t('u.working.off'))
+    : t('u.working.save');
   if (op.status === 'working') {
     return (
       <span role="status" /* role: one-line note for a send under way; the kit Outcome has no working kind */ data-op="working">
-        {/* The words are the status (this span's text); the spinner is only the mark. A labelled Spinner here said it twice:
-            two status roles on the web, "… Working…  Working…" in the terminal (Spinner.term draws its label). */}
-        <Spinner /> {t('u.working')}
+        {/* The words are the status (this span's text); the mark is only the mark. A labelled Spinner here said it twice:
+            two status roles on the web, "… Working…  Working…" in the terminal (Spinner.term draws its label). The words
+            name the change; the full note also says why the other actions are off until it is answered. */}
+        <WorkingMark /> {compact ? working : `${working} ${t('u.workingWait')}`}
       </span>
     );
   }

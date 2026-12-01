@@ -2,13 +2,13 @@
  Home                  │  Referrals                                                                     [Program rules]
  Computers             │  Your referral codes, Referral credit and history.
  Files                 │
- Bots                  │                         ! Couldn't load your referral program.
- Board                 │
- Demo                  │                         The server had a problem. Try again in a moment.
+ Bots                  │
+ Board                 │  ✗ Couldn't load your referral program.
+ Demo                  │    The server had a problem. Try again in a moment.
  Vault                 │
-                       │                         [Try again]
-On this computer       │
- Programs              │                         ▸ Details
+                       │    [Try again]
+On this computer       │    ▸ Details
+ Programs              │
  Schedules             │
  Scripts               │
  Logs                  │

@@ -1,40 +1,40 @@
- ▐━┓ HOODY┃ Settings for Chief                                                                                    Esc ×
- Home     ┃ Model, behaviour, guardrails and voice.
- Computers┃ ───────────────────────────────────────────────────────────────────────────────────────────────────────────
- Files    ┃ │ The Bot itself        ┌─────────────────────────────────────────────────────────────────────────────────┐
-▌Bots     ┃ │▌Model                 │ Model                                                         [Helpers' models] │
- Board    ┃ │ Behaviour             │ The model the Bot itself answers you with. Helpers it starts don't use it.      │
- Demo     ┃ │ Voice                 │ Ready to use                                                                    │
- Vault    ┃ │ The helpers it        │                                                                                 │
-          ┃ │ starts                │ ┃ / gemini                                  ×                                   │
-On atlas ▾┃ │ Helpers               │                                                                                 │
- Programs ┃ │ Guardrails and        │ Showing 1 of 1                                                                  │
- Schedules┃ │ limits                │                                                                                 │
- Scripts  ┃ │ Advanced              │  Can't tell yet · 1                                                             │
- Logs     ┃                         │  ( ) Gemini 3 Pro                                                               │
- Tunnels  ┃                         │      Can't tell if it runs here                                                 │
- Notes    ┃                         │                                                                                 │
- AI       ┃                         │ ▸ Do the Bot's helpers use this model?                                          │
- VMs      ┃                         └─────────────────────────────────────────────────────────────────────────────────┘
-          ┃
-Account   ┃
- Plans & B┃
- Referrals┃
- Keys and ┃
- API      ┃
- Notificat┃
- Account  ┃
-          ┃
- + Rent se┃
- Guide    ┃
- Support  ┃
-          ┃
-          ┃
-          ┃
-          ┃
-          ┃
-          ┃
-          ┃
-          ┃
-          ┃
- Typing · ┃
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │ Settings for Chief                                                                   [× Close]
+ Computers             │ Model, behaviour, guardrails and voice.
+ Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
+▌Bots                  │
+ Board                 │ │ The Bot itself        ── Model ───────────────────────────────────────── [Helpers' models] ─
+ Demo                  │ │▌Model                 The model the Bot itself answers you with. Helpers it starts don't use
+ Vault                 │ │ Behaviour             it.
+                       │ │ Voice                 Ready to use
+On atlas ▾             │ │ The helpers it
+ Programs              │ │ starts                ┃ / gemini                                  ×
+ Schedules             │ │ Helpers
+ Scripts               │ │ Guardrails and        Showing 1 of 1
+ Logs                  │ │ limits
+ Tunnels               │ │ Advanced               Can't tell yet · 1
+ Notes                 │                          ( ) Gemini 3 Pro
+ AI                    │                              Can't tell if it runs here
+ VMs                   │
+                       │                         ▸ Do the Bot's helpers use this model?
+Account                │
+ Plans & Billing       │
+ Referrals             │
+ Keys and tokens       │
+ API                   │
+ Notifications      26 │
+ Account               │
+                       │
+ + Rent servers        │
+ Guide                 │
+ Support               │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+ Typing · Esc leaves the field · Ctrl+K commands

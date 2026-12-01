@@ -9,6 +9,12 @@ export type T = Translate<typeof strings>;
 /** A country's name in English, falling back to its code (core's, shared with the listing facts). */
 export const countryName = listingRules.countryName;
 
+/** A list row's Delivery cell: "Instant*" for the stock rail (the footnote over the list says what the asterisk means),
+ *  else the same words as deliveryText. */
+export function deliveryCell(t: T, d: Delivery): string {
+  return d.k === 'now' ? listingRules.instantPromise.short : deliveryText(t, d);
+}
+
 export function deliveryText(t: T, d: Delivery): string {
   switch (d.k) {
     case 'now':

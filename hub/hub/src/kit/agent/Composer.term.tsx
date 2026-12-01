@@ -16,7 +16,7 @@ import { isValidElement, useEffect, useRef, useState, type ReactElement, type Re
 import type * as Web from './Composer';
 import type { ComposerProps, ComposerNote } from './Composer';
 import { Box, Text } from '@term/prim';
-import { Compose, Pressable, focusInk, type ComposeHandle } from '@term/kit';
+import { Compose, Pressable, focusInk, gutterText, rowGround, type ComposeHandle } from '@term/kit';
 import { askPlain } from '../ask';
 import { TextButton } from '../controls/Link';
 import { Switch } from '../forms/fields';
@@ -53,8 +53,8 @@ function InlineMenu({ label, rows, active, note, onPick }: { label: string; rows
         const i = start + j;
         const on = i === active;
         return (
-          <Box key={r.key} dir="row" gap={1} onPress={() => onPick(i)} sem={{ role: 'option', name: r.label, selected: on }}>
-            <Text inverse={on} bold={on} shrink={0}>{(on ? '› ' : '  ') + r.label + (r.hint ? ' ' + r.hint : '')}</Text>
+          <Box key={r.key} dir="row" gap={1} onPress={() => onPick(i)} {...rowGround({ cursor: on, focused: true })} sem={{ role: 'option', name: r.label, selected: on }}>
+            <Text bold={on} shrink={0}><Text colour="focus">{gutterText(on ? 'cursor' : 'none')}</Text>{' ' + r.label + (r.hint ? ' ' + r.hint : '')}</Text>
             {r.mark ? <Text colour="warn" shrink={0}>{r.mark}</Text> : null}
             {r.description ? <Text colour="muted" truncate grow={1}>{r.description}</Text> : null}
             {r.opens ? <Text colour="faint" shrink={0}>{r.opens}</Text> : null}

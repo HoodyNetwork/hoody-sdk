@@ -1,24 +1,24 @@
-┃ Buy a plan                                                              Esc ×
-┃ Medium
-┃ ─────────────────────────────────────────────────────────────────────────────
-┃ ┌──────────────────────────────────────────────────────────────────────────┐█
-┃ │ YOUR PURCHASE                                                            │█
-┃ │ This adds a new server to your account. Your free server ash-3           │█
-┃ │ stays as it is.                                                          │█
-┃ └──────────────────────────────────────────────────────────────────────────┘█
-┃                                                                             █
-┃ Billing term                                                                █
-┃ │ Yearly ▾
-┃
-┃ Plan (12 months)                                                     $348.00
-┃ Savings                                                              −$58.00
-┃   2 months free
-┃ ────────────────────────────────────────────────────────────────────────────
-┃ Charged now                                                          $290.00
-┃
-┃ Wallet balance                                                        $42.50
-┃ ! Short by                                                           $247.50
-┃  ! Your wallet is $247.50 short for this purchase.              [Add funds]
-┃
-┃ ─────────────────────────────────────────────────────────────────────────────
-┃                                                  [Cancel]   Confirm purchase
+ Buy a plan                                                           [× Close]
+ Medium
+ ──────────────────────────────────────────────────────────────────────────────
+ ┌───────────────────────────────────────────────────────────────────────────┐█
+ │ YOUR PURCHASE                                                             │█
+ │ This adds a new server to your account. Your free server ash-3            │█
+ │ stays as it is.                                                           │█
+ └───────────────────────────────────────────────────────────────────────────┘█
+                                                                              █
+ Billing term                                                                 █
+ │ Yearly ▾
+
+ Plan (12 months)                                                      $348.00
+ Savings                                                               −$58.00
+   2 months free
+ ─────────────────────────────────────────────────────────────────────────────
+ Charged now                                                           $290.00
+
+ Wallet balance                                                         $42.50
+ ! Short by                                                            $247.50
+  ! Your wallet is $247.50 short for this purchase.               [Add funds]
+
+ ──────────────────────────────────────────────────────────────────────────────
+                                                   [Cancel]   Confirm purchase

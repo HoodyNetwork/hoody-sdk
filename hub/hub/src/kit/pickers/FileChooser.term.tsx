@@ -239,7 +239,7 @@ function Open(p: FileChooserProps) {
                   sem={{ role: 'option', name: said, selected: current || chosen, ...(r.off ? { disabled: true } : {}) }}
                 >
                   <Box dir="row" gap={1} shrink={0} sem={{ hidden: true }}>
-                    <Text colour={r.off ? 'faint' : 'ink'} shrink={0}>{chosen ? '[x]' : current ? '(•)' : r.e.dir ? ' ▸ ' : '   '}</Text>
+                    <Text colour={r.off ? 'faint' : 'ink'} shrink={0}>{chosen ? '[x]' : current ? '(•)' : r.e.dir ? ' › ' : '   '}</Text>
                     <Text truncate colour={r.off ? 'faint' : 'ink'} bold={current || chosen}>{name}{r.e.link ? ` (${t('fc.linkMark')})` : ''}</Text>
                     <Box dir="row" grow={1} justify="end" shrink={0}><Text colour="muted">{[size, when].filter(Boolean).join(' · ')}</Text></Box>
                   </Box>

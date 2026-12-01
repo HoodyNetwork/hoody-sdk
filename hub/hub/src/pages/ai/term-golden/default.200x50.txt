@@ -2,16 +2,16 @@
  Home                  │   New chat                                │
  Computers             │  ▌✦ Chats                               ● │
  Files                 │     Agents                                │                    What should we do?
- Bots                  │     Automations                           │                    Give an agent a task on atlas, or just chat with a model. To use another computer, pick it in
- Board                 │     Knowledge                             │                    the top bar.
+ Bots                  │     Automations                           │                    Give an agent a task on atlas, or just chat with a model. To use another
+ Board                 │     Knowledge                             │                    computer, pick it in the top bar.
  Demo                  │     Settings                              │                    ■ Personal · ✓ atlas (Running)
- Vault                 │  / Search        Filters                  │
+ Vault                 │  / Search        Filters ▾                │
                        │  5 chats                                  │
-On atlas ▾             │  ‹ This computer ›  All computers         │                    ┌───────────────────────────────────────────────────────────────────────────────────────────┐
- Programs              │  ↻ Refresh                                │                    │ Ask anything, or describe a task…                                                         │
+On atlas ▾             │  (•) This computer  ( ) All computers     │                    ┌───────────────────────────────────────────────────────────────────────────────────────────┐
+ Programs              │  [↻ Refresh]                              │                    │ Ask anything, or describe a task…                                                         │
  Schedules             │                                           │                    └───────────────────────────────────────────────────────────────────────────────────────────┘
  Scripts               │  ▾ Needs you · 1                          │                    [+ Attach a file]  [/ Commands]  [General] [Hoody Free] [! Options]                  [Send ↵]
- Logs                  │  ›     Deploy the staging s… last month ⋯ │                    Enter send · Alt+Enter or Ctrl+J new line · / commands · @ files · PgUp scroll
+ Logs                  │        Deploy the staging s… last month ⋯ │                    Enter send · Alt+Enter or Ctrl+J new line · / commands · @ files · PgUp scroll
  Tunnels               │                                           │
  Notes                 │  ▾ Today · 2                              │                      Work on this           ✦                       Work in a folder       Do it every day
 ▌AI                    │        Fix the failing c… 2 minutes ago ⋯ │                      computer               Just chat               Pick a project         Ask your agent on

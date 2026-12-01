@@ -1,39 +1,39 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │  New script
  Computers             │
- Files                 │  Step 1 of 5 · What it does  ██░░░░░░░░
- Bots                  │  ▸1 What it does  2 Where it answers  3 Write it  4 Check it  5 Make it live
- Board                 │  ─────────────────────────────────────────────────────────────────────────────────────────────
- Demo                  │  ▸ Your script so far                                                                        █
- Vault                 │  ┌──────────────────────────────────────────────────────────────────────────────────────────┐█
-                       │  │ What should it do?                                                                       │█
-On atlas ▾             │  │ You write the code in step 3. Choose where it answers next.                              │█
- Programs              │  │                                                                                          │█
- Schedules             │  │ How to start                                                                             │█
-▌Scripts               │  │ ┌───────────────────────────┐ ┌──────────────────────────┐ ┌───────────────────────────┐ │█
- Logs                  │  │ │                           │ │                          │ │                           │ │█
- Tunnels               │  │ │  Start from an idea       │ │  Write the code myself   │ │  Describe it              │ │█
- Notes                 │  │ │  Ready-made scripts you   │ │  For when you already    │ │  The agent on atlas is    │ │█
- AI                    │  │ │  set up in a minute.      │ │  know the code.          │ │  signed in to a           │ │█
- VMs                   │  │ │                           │ │                          │ │  different Hoody          │ │█
-                       │  │ └───────────────────────────┘ └──────────────────────────┘ │  account, so the          │ │█
-Account                │  │                                                            │  assistant can't work     │ │█
- Plans & Billing       │  │                                                            │  for you here. To         │ │█
- Referrals             │  │                                                            │  change that, sign it     │ │█
- Keys and tokens       │  │                                                            │  out in the Agent app.    │ │█
- API                   │  │                                                            │                           │ │█
- Notifications      26 │  │                                                            └───────────────────────────┘ │█
- Account               │  └──────────────────────────────────────────────────────────────────────────────────────────┘█
-                       │                                                                                              █
- + Rent servers        │  Questions                                                                                   █
- Guide                 │  ▸ What is a script?                                                                         █
- Support               │  ▸ Do I need to know how to code?                                                            █
-                       │  ▸ What can a script do?                                                                     █
-                       │  ▸ How does the assistant write a script?                                                    █
-                       │  ▸ How do I make a script run on a schedule?                                                 █
-                       │  ▸ What is a public link, and how is its name chosen?                                        █
+ Files                 │  ▌1 What it does   2 Where it answers   3 Write it   4 Check it   5 Make it live
+ Bots                  │  ─────────────────────────────────────────────────────────────────────────────────────────────
+ Board                 │  ▸ Your script so far
+ Demo                  │  ── What should it do? ───────────────────────────────────────────────────────────────────────
+ Vault                 │  You write the code in step 3. Choose where it answers next.
+                       │
+On atlas ▾             │  How to start
+ Programs              │  ┌────────────────────────────┐ ┌─────────────────────────────┐ ┌────────────────────────────┐
+ Schedules             │  │                            │ │                             │ │                            │
+▌Scripts               │  │  Start from an idea        │ │  Write the code myself      │ │  Describe it               │
+ Logs                  │  │  Ready-made scripts you    │ │  For when you already       │ │  The agent on atlas is     │
+ Tunnels               │  │  set up in a minute.       │ │  know the code.             │ │  signed in to a different  │
+ Notes                 │  │                            │ │                             │ │  Hoody account, so the     │
+ AI                    │  └────────────────────────────┘ └─────────────────────────────┘ │  assistant can't work for  │
+ VMs                   │                                                                 │  you here. To change       │
+                       │                                                                 │  that, sign it out in the  │
+Account                │                                                                 │  Agent app.                │
+ Plans & Billing       │                                                                 │                            │
+ Referrals             │                                                                 └────────────────────────────┘
+ Keys and tokens       │
+ API                   │
+ Notifications      26 │  Questions
+ Account               │  ▸ What is a script?
+                       │  ▸ Do I need to know how to code?
+ + Rent servers        │  ▸ What can a script do?
+ Guide                 │  ▸ How does the assistant write a script?
+ Support               │  ▸ How do I make a script run on a schedule?
+                       │  ▸ What is a public link, and how is its name chosen?
                        │  ▸ How does a script key work?
                        │  ▸ Where do I keep secrets such as passwords or API keys?
+                       │  ▸ What are magic comments, and what do the settings do?
+                       │  ▸ Can I undo a change or bring back a deleted script?
+                       │
                        │  ─────────────────────────────────────────────────────────────────────────────────────────────
                        │  Next: where it answers.
                        │                                                                           [Cancel]   Continue

@@ -1,23 +1,23 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Bots                                                                    ▸ Use with your agent
+ Home                  │  Bots                                                                    [Use with your agent]
  Computers             │
  Files                 │  ‹ Bots  Esc
 ▌Bots                  │  Chief  ● Idle                                                              [Bot settings] [⋯]
  Board                 │    SG atlas    Hoody Free  · Allow everything is off +2
  Demo                  │
- Vault                 │    Activity    Link and keys  ▸ Chat apps    Work 2 open
-                       │  ─────────────────────────────────────────────────────────────────────────────────────────────
+ Vault                 │   Activity   Link and keys   Chat apps   Work 2 open
+                       │  ───────────────────────────━━━━━━━━━━━───────────────────────────────────────────────────────
 On atlas ▾             │
- Programs              │    ┌───────────────────────────────────────────────────────────────────────────────────────┐
- Schedules             │    │ Chat apps                                                                             │
- Scripts               │    │ Let people talk to this Bot from the chat apps they already use.                      │
- Logs                  │    │ No chat apps yet                                                                      │
- Tunnels               │    │ Connect one to answer people where they already                                       │
- Notes                 │    │ chat.                                                                                 │
- AI                    │    │                                                                                       │
- VMs                   │    │ Telegram  Slack  Discord                                                              │
-                       │    │  + Add a chat app                                                                     │
-Account                │    └───────────────────────────────────────────────────────────────────────────────────────┘
+ Programs              │    ── Chat apps ────────────────────────────────────────────────────────────────────────   ─
+ Schedules             │    Let people talk to this Bot from the chat apps they already use.
+ Scripts               │    · No chat apps yet
+ Logs                  │      Connect one to answer people where they already
+ Tunnels               │      chat.
+ Notes                 │
+ AI                    │      Telegram  Slack  Discord
+ VMs                   │       + Add a chat app
+                       │
+Account                │
  Plans & Billing       │
  Referrals             │
  Keys and tokens       │

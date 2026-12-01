@@ -6,7 +6,7 @@ import { WorldArt } from './WorldArt';
 const DECORATIVE = 'decorative: the picture has no meaning of its own and the terminal draws nothing for it';
 
 export default scenarios('WorldArt', loose(WorldArt), {
-  ignored: { variant: DECORATIVE, className: DECORATIVE, align: 'look only: where the content and the picture sit in the row; the terminal draws the content as it is' },
+  ignored: { variant: DECORATIVE, className: DECORATIVE, align: 'look only: where the content and the picture sit in the row; the terminal draws the content as it is', place: 'look only: whether the picture sits beside the content or above it; the terminal draws no picture' },
   unsupported: {},
   cases: [
     {

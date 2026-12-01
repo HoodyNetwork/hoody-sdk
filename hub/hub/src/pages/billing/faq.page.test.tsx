@@ -2,7 +2,7 @@
 // subscriptions sections open their question in place (the page root shows the list); the Add funds and upgrade drawers are
 // overlays, so their links peek the answer over the drawer.
 import { describe, expect, it } from 'vitest';
-import { renderPage, screen, userEvent, within } from '@app/testing';
+import { renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import kitStrings from '@kit/strings.en.json';
 import page from './page';
 import strings from './strings.en.json';
@@ -37,14 +37,16 @@ describe('billing questions', () => {
 
   it('a wallet with Referral credit links to what the amounts are, and its question opens in the list', async () => {
     await renderPage(page, { state: 'wallet-referral', path: '/billing?view=wallet' });
-    await screen.findByText('$42.50');
+    // The amount is on the wallet card and on the header plate.
+    await waitFor(() => expect(screen.getAllByText('$42.50').length).toBeGreaterThan(0));
     await userEvent.click(await screen.findByRole('link', { name: strings['credit.more'] }));
     expect(await screen.findByRole('button', { name: q('walletCredit') })).toHaveAttribute('aria-expanded', 'true');
   });
 
   it('a wallet with neither Referral credit nor an owed amount shows no such link', async () => {
     await renderPage(page, { path: '/billing?view=wallet' });
-    await screen.findByText('$42.50');
+    // The amount is on the wallet card and on the header plate.
+    await waitFor(() => expect(screen.getAllByText('$42.50').length).toBeGreaterThan(0));
     expect(screen.queryByRole('link', { name: strings['credit.more'] })).toBeNull();
   });
 

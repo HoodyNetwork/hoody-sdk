@@ -8,7 +8,7 @@
 import { isRealmLimit, realmLabel, sendProved, suggestName, useRealms as useCoreRealms } from '@core';
 import { FormStateProvider } from '@kit/forms/lock';
 import { useWipeOn } from '@kit/forms/Secret';
-import { Band, Button, ColorPicker, ComputerPicker, ConfirmDialog, Disclosure, Drawer, ErrorState, FormFooter, IconButton, PickerField, PickerPanel, ProjectPicker, RadioGroup, randomPresetColor, Row, Select, SettingGroup, SettingRow, SettingSwitch, showToast, Stack, Tag, TextField, UpgradeLink, Why, useCanUpgrade, useComputerChoice, useStrings, type OutcomeLike, Form, PRESET_COLORS, Widget } from '@kit';
+import { Band, Button, ColorPicker, ComputerPicker, ConfirmDialog, Disclosure, Drawer, ErrorState, FormFooter, IconButton, PickerField, PickerPanel, ProjectPicker, RadioGroup, randomPresetColor, Row, Select, SettingGroup, SettingRow, SettingSwitch, showToast, Stack, Tag, TextField, UpgradeLink, Why, useCanUpgrade, useComputerChoice, useStrings, type OutcomeLike, Form, PRESET_COLORS, DOCKED_SCROLLS, useMedia, Widget } from '@kit';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { links as billingLinks } from '../../billing/links';
 import { DEFAULT_FORM, NEW_SERVER, type CreateForm, changed, check, keyNotInstalled, serverOptions } from '../create-logic';
@@ -20,7 +20,7 @@ import { computerColor, offered, serverLabel } from '../logic';
 import strings from '../strings.en.json';
 import type { Computer, Project, Realm, Server } from '../types';
 import { RealmDot } from './Bits';
-import { Summary, type Missing } from './create/Summary';
+import { missingWords, Summary, type Missing } from './create/Summary';
 import { useCopyForm } from './Drawers';
 import { EnvEditor } from './EnvEditor';
 import { Held } from './Held';
@@ -78,7 +78,9 @@ export function CreateDrawer({
   projectsError?: unknown;
   /** The projects list is being read again (a copy waits for it before it trusts the project). */
   projectsBusy?: boolean;
-  onProjectsRetry?: () => void;
+  /** Reads the projects list again (joining a read in flight); resolves with that read's result (TanStack's refetch),
+   *  which tells a project made here from a list read that answered without it. */
+  onProjectsRetry?: () => unknown;
   /** A copy's New project (this realm's), with the computer being copied: the drawer reads the list again when it
    *  comes back. A new computer's project is made inside this drawer (NewProject). */
   onNewProject?: (from?: Computer) => void;
@@ -100,23 +102,54 @@ export function CreateDrawer({
   // What the person picked themselves (not the drawer's defaults): a picked project is never swapped for another,
   // and a picked server counts as an edit New project would drop.
   const [picked, setPicked] = useState<{ project?: true; server?: true }>({});
-  // A project made here (NewProject: a done answer to its own send, or Select on a held one proved), picked as soon as
-  // the list holds its name; a later pick of the person's own takes its place. While it is sent the drawer neither closes, switches to Copy, nor
-  // sends the computer (projBusy).
+  // A project made here (NewProject: the id a done answer to its own send names, or Select on a held one proved),
+  // picked as soon as the list holds that id (never a name: another owner's shared project may have it); a later pick
+  // of the person's own takes its place. While it is sent the drawer neither closes, switches to Copy, nor sends the
+  // computer (projBusy).
   const [want, setWant] = useState<string | null>(null);
+  const wantRef = useRef<string | null>(null);
+  wantRef.current = want;
   const [projBusy, setProjBusy] = useState(false);
   // New project's form shows in the Project row; while it does, or while a project create is held, the row's button is away.
   const [newOpen, setNewOpen] = useState(false);
   const [projHeld, setProjHeld] = useState(false);
   // Moves on every project picked by hand: a made project is picked only if nothing was picked since it was sent.
   const pickGen = useRef(0);
-  const wantMade = useCallback((name: string, gen: number) => {
-    if (gen === pickGen.current) setWant(name);
+  // The list is read for a made project: a read that answers without it ends the wait (the project row then asks for a
+  // pick: it is not listed here), a failed one shows in the Project row with Try again (which reads for it once more).
+  // Only the latest read for the project still wanted counts.
+  const readSeq = useRef(0);
+  const readFor = (id: string) => {
+    const seq = ++readSeq.current;
+    void Promise.resolve(onProjectsRetry?.()).then((res) => {
+      if (seq !== readSeq.current || wantRef.current !== id) return;
+      const r = res as { isError?: unknown; data?: unknown } | undefined;
+      if (!r || r.isError || !Array.isArray(r.data)) return;
+      if ((r.data as readonly { id?: unknown }[]).some((p) => p?.id === id)) return;
+      setWant(null);
+      setPicked((x) => ({ ...x, project: true }));
+      patch({ project: '' });
+    }, () => undefined);
+  };
+  const readForRef = useRef(readFor);
+  readForRef.current = readFor;
+  const wantMade = useCallback((id: string, gen: number) => {
+    if (gen !== pickGen.current) return;
+    setWant(id);
+    wantRef.current = id;
+    readForRef.current(id);
   }, []);
-  const selectMade = useCallback((name: string) => {
+  const selectMade = useCallback((id: string) => {
     pickGen.current++;
-    setWant(name);
+    setWant(id);
+    wantRef.current = id;
+    readForRef.current(id);
   }, []);
+  // Try again in the Project row: while a made project is wanted, the read is judged for it too.
+  const retryProjects = () => {
+    if (wantRef.current !== null) readFor(wantRef.current);
+    else onProjectsRetry?.();
+  };
   const [more, setMore] = useState(false);
   // Where the computer starts from: a new one (this form), or a copy of `src` (Copy's form, drawn here). The new
   // form keeps its values while a copy is shown, so going back loses nothing.
@@ -168,6 +201,7 @@ export function CreateDrawer({
       setSshRefusals(0);
       setPicked({});
       setWant(null);
+      readSeq.current++;
       setNewOpen(false);
       setMore(false);
       setFrom('new');
@@ -205,10 +239,16 @@ export function CreateDrawer({
   // An untouched default follows the list (the account's default project when listed, else the first); a project
   // the person picked that the list lost waits for a new pick ('gone'), never another project in its place.
   const inList = !!form.project && listed.some((p) => p.id === form.project);
-  const chosen = inList ? form.project : picked.project ? '' : defaultProjectOf(listed);
+  // A project made here is the selection in the very render the list first holds it (its id, never its name), so no
+  // press can send to the project shown before it while the effect below writes it into the form.
+  const made = want === null ? undefined : listed.find((p) => p.id === want);
+  const chosen = made ? made.id : inList ? form.project : picked.project ? '' : defaultProjectOf(listed);
   const projectState = projectsError != null ? 'unread' : projects === undefined ? 'loading' : chosen ? 'ok' : listed.length > 0 ? 'gone' : 'none';
   const project = projectState === 'ok' ? chosen : '';
-  const made = want === null ? undefined : listed.find((p) => p.name === want);
+  // A project made here that the list does not hold yet: Get computer waits for it, so the computer never goes to the
+  // project shown before it (the made one is picked as soon as the list has it; a pick by hand, or a read that answered
+  // without it, ends the wait).
+  const awaiting = want !== null && !made;
   useEffect(() => {
     if (!made) return;
     setWant(null);
@@ -251,7 +291,7 @@ export function CreateDrawer({
   const ownWords = create.outcome?.kind === 'failed' && (CODES as readonly string[]).includes(create.outcome.code ?? '');
 
   function submit() {
-    if (create.held || copying || projBusy || newDraft) return;
+    if (create.held || copying || projBusy || newDraft || awaiting) return;
     const r = check(sendForm, room);
     if (!project) return;
     if (!r.ok) {
@@ -315,6 +355,7 @@ export function CreateDrawer({
       value={chosen || undefined}
       onChange={(v) => {
         pickGen.current++;
+        readSeq.current++;
         setWant(null);
         setPicked((x) => ({ ...x, project: true }));
         patch({ project: v });
@@ -333,6 +374,19 @@ export function CreateDrawer({
     : projectState === 'gone' ? 'projectGone'
     : null;
   const server = (servers ?? []).find((x) => x.id === form.server);
+  // Where the plate scrolls with the form (a phone, a short window) it is out of view: the footer names what is missing
+  // beside the off button. Elsewhere the plate sits right above the footer and says it.
+  const plateScrolls = useMedia(DOCKED_SCROLLS);
+  // A held or sending create has its own words (the held band, the busy button): no draft reason beside them.
+  const scrolledWhy = plateScrolls && !copying && !create.held && !create.busy ? missingWords(t, missing) : undefined;
+  // Why Get computer is off, first thing first; each one is also the off button's description (explain). A held create
+  // says nothing: its band is the way on, and the draft it was sent from is no unsaved change.
+  const why = create.held ? undefined
+    : projBusy ? t('create.projectMaking')
+    : newDraft ? t('create.newProjectOpen')
+    : awaiting ? (projectState === 'unread' ? missingWords(t, 'projectsUnread') : t('create.projectsLoading'))
+    : scrolledWhy;
+  const draftDirty = !create.held && (edited || newDraft);
 
   return (
     <Drawer overlayId="computers-create" resizeKey="computers-create"
@@ -341,11 +395,12 @@ export function CreateDrawer({
       title={t('create.title')}
       // No line over a held create: its band is the only thing to read.
       subtitle={create.held ? undefined : copying ? t('create.ledeCopy') : missing === null ? t('create.lede') : missing === 'loading' ? undefined : t('create.ledeMissing')}
-      size="lg"
+      // One column of rows: 640 px (md). The "You get" summary is the form's closing section, docked on the footer.
+      size="md"
       // Every edit counts (a typed name, a picked server or project, an open New project form), not only More options.
-      dirty={edited || newDraft || (copying && copy.edited)}
+      dirty={!create.held && (edited || newDraft || (copying && copy.edited))}
       busy={projBusy}
-      footer={copying && !create.held ? copy.footer : <FormFooter dirty={edited || newDraft} requireDirty={false} submitDisabled={!!create.held || missing !== null || projBusy || newDraft} busy={create.busy} {...(newDraft && !projBusy ? { reason: t('create.newProjectOpen') } : {})} outcome={outcome} error={refusal(create.outcome)} failedDetail={ownWords ? outcome?.message : undefined} onCheck={recheck} submitLabel={t('create.go')} onSubmit={submit} onCancel={onClose} />}
+      footer={copying && !create.held ? copy.footer : <FormFooter dirty={draftDirty} requireDirty={false} submitDisabled={!!create.held || missing !== null || projBusy || newDraft || awaiting} busy={create.busy} {...(why ? { reason: why, explain: true } : {})} outcome={outcome} error={refusal(create.outcome)} failedDetail={ownWords ? outcome?.message : undefined} onCheck={recheck} submitLabel={t('create.go')} onSubmit={submit} onCancel={onClose} />}
     >
       {create.held ? (
         <Held kind="create" name={String(create.held.name ?? '')} onCheck={recheck} onDismiss={create.dismiss} />
@@ -367,18 +422,6 @@ export function CreateDrawer({
             isDisabled={create.busy || copy.busy || copy.isHeld || projBusy}
           />
         ) : null}
-        {copying ? (
-          copy.isHeld ? null : <Summary copyOf={source?.name ?? ''} server={(servers ?? []).find((x) => x.id === copy.server)} project={(projects ?? []).find((x) => x.id === copy.project)?.name} realm={hostRealm === undefined ? undefined : hostName} />
-        ) : (
-          <Summary
-            missing={missing}
-            server={server}
-            software={[form.hoodyKit ? t('create.hoodyKit') : '', form.devKit ? t('create.devKit') : '', form.ai ? t('create.ai') : ''].filter(Boolean)}
-            autostart={form.autostart}
-            canGrow={roomUp.available !== 'none' && canBuy}
-            canRent={out.has.market}
-          />
-        )}
 
         {copying ? (
           // Copy's own fields (its name, server and project) as rows of the same group, then its Make copy in the
@@ -386,7 +429,7 @@ export function CreateDrawer({
           // A held copy keeps the computer it was made from in view (locked) above its band.
           <>
             <Form layout="bare" busy={copy.busy} onSubmit={copy.submit}>
-              <Widget size="l" fit><SettingGroup variant="field" title={t('create.g.computer')}>
+              <><SettingGroup variant="field" title={t('create.g.computer')}>
                   <SettingRow label={t('create.copyFrom')}>
                     <ComputerPicker
                       label={t('create.copyFrom')}
@@ -398,13 +441,13 @@ export function CreateDrawer({
                     />
                   </SettingRow>
                 {copy.isHeld ? null : copy.rows}
-              </SettingGroup></Widget>
+              </SettingGroup></>
             </Form>
             {copy.held}
           </>
         ) : (
         <>
-        <Widget size="l" fit><SettingGroup variant="field" title={t('create.g.computer')}>
+        <><SettingGroup variant="field" title={t('create.g.computer')}>
         <SettingRow label={t('field.name')} help={t('create.nameHelp')}>
           {(ids) => (
             <TextField
@@ -473,7 +516,8 @@ export function CreateDrawer({
                   {t(hostRealm === undefined ? 'create.error.noProjectAny' : pinned !== null ? 'create.error.noProjectPinned' : 'create.error.noProject')}
                 </Band>
               ) : projectState === 'unread' ? (
-                <ErrorState size="compact" error={projectsError} title={t('create.projectsFail')} onRetry={onProjectsRetry} />
+                // A data state keeps its own Widget now that the groups around it are flat.
+                <Widget size="l" fit><ErrorState size="compact" error={projectsError} title={t('create.projectsFail')} onRetry={retryProjects} /></Widget>
               ) : projectState === 'loading' ? (
                 <Band size="table" /* noDetails: a hint while the projects list loads; nothing to retry or check yet */>{t('create.projectsLoading')}</Band>
               ) : null}
@@ -493,34 +537,34 @@ export function CreateDrawer({
               <Tag><RealmDot color={realms?.find((r) => r.id === hostRealm)?.color} /> {hostName}</Tag>
             </SettingRow>
           ) : null}
-        </SettingGroup></Widget>
+        </SettingGroup></>
 
         <Disclosure title={t('create.more')} description={moreChanged ? t('create.changed', { count: moreChanged }) : t('create.moreWhat')} isExpanded={more} onExpandedChange={setMore}>
           <Stack gap={4}>
-            <Widget size="l" fit><SettingGroup variant="field" title={t('create.g.look')}>
+            <><SettingGroup variant="field" title={t('create.g.look')}>
               <SettingRow label={t('create.color')} help={t('create.colorHelp')}>
                 <ColorPicker label={t('create.color')} labelHidden presets={COLORS} value={form.color} onChange={(v) => patch({ color: v })} errorMessage={err('color')} />
               </SettingRow>
               <SettingRow label={t('create.comment')} help={t('create.commentHelp')} align="start">
                 {(ids) => <TextField aria-label={t('create.comment')} aria-describedby={ids.helpId} multiline rows={2} value={form.comment} onChange={(v) => patch({ comment: v })} placeholder={t('create.commentPlaceholder')} errorMessage={err('comment')} />}
               </SettingRow>
-            </SettingGroup></Widget>
+            </SettingGroup></>
 
-            <Widget size="l" fit><SettingGroup variant="field" title={t('create.g.software')}>
+            <><SettingGroup variant="field" title={t('create.g.software')}>
               {/* What each one installs is the row's own help, read as the switch's description: an info button's
                   hover tooltip never opens on a phone's tap. */}
               <SettingSwitch label={t('create.hoodyKit')} help={t('create.hoodyKitHelp')} isSelected={form.hoodyKit} onChange={(v) => (v ? patch({ hoodyKit: true, devKit: form.devKitTouched ? form.devKit : true }) : setKitAsk(true))} />
               <SettingSwitch label={t('create.devKit')} help={t('create.devKitHelp')} isSelected={form.devKit} onChange={(v) => patch({ devKit: v, devKitTouched: true })} />
               <SettingSwitch label={t('create.ai')} help={t('create.aiHelp')} isSelected={form.ai} onChange={(v) => patch({ ai: v })} />
-            </SettingGroup></Widget>
+            </SettingGroup></>
 
-            <Widget size="l" fit><SettingGroup variant="field" title={t('create.g.machine')}>
+            <><SettingGroup variant="field" title={t('create.g.machine')}>
               <SettingSwitch label={t('create.autostart')} help={t('create.autostartHelp')} isSelected={form.autostart} onChange={(v) => patch({ autostart: v })} />
               <SettingSwitch label={t('create.ramdisk')} help={t('create.ramdiskHelp')} isSelected={form.ramdisk} onChange={(v) => patch({ ramdisk: v })} />
               <SettingSwitch label={t('create.kvm')} help={err('kvm') ?? t('create.kvmHelp')} isSelected={form.kvm} onChange={(v) => patch({ kvm: v })} />
-            </SettingGroup></Widget>
+            </SettingGroup></>
 
-            <Widget size="l" fit><SettingGroup variant="field" title={t('create.g.access')}>
+            <><SettingGroup variant="field" title={t('create.g.access')}>
               {/* A public key is one line, so the field is one line: the row stays as low as its neighbours. */}
               <SettingRow label={t('create.ssh')} help={t('create.sshHelp')} align="start">
                 <Stack gap={2}>
@@ -559,13 +603,26 @@ export function CreateDrawer({
                   </Stack>
                 </SettingRow>
               ) : null}
-            </SettingGroup></Widget>
+            </SettingGroup></>
 
-            {/* Framed like the groups above it; the rows keep their own name and note (the kit's EnvRows). */}
-            <Widget size="l" fit><EnvEditor value={form.env} onChange={(v) => patch({ env: v })} error={err('env')} /></Widget>
+            {/* A group like the ones above it; the rows keep their own name and note (the kit's EnvRows). */}
+            <><EnvEditor value={form.env} onChange={(v) => patch({ env: v })} error={err('env')} /></>
           </Stack>
         </Disclosure>
         </>
+        )}
+        {/* What you get, last: kept whole above the footer while the rows scroll (from 600 px wide). */}
+        {copying ? (
+          copy.isHeld ? null : <Summary copyOf={source?.name ?? ''} server={(servers ?? []).find((x) => x.id === copy.server)} project={(projects ?? []).find((x) => x.id === copy.project)?.name} realm={hostRealm === undefined ? undefined : hostName} />
+        ) : (
+          <Summary
+            missing={missing}
+            server={server}
+            software={[form.hoodyKit ? t('create.hoodyKit') : '', form.devKit ? t('create.devKit') : '', form.ai ? t('create.ai') : ''].filter(Boolean)}
+            autostart={form.autostart}
+            canGrow={roomUp.available !== 'none' && canBuy}
+            canRent={out.has.market}
+          />
         )}
       </Stack>
       {copy.dialogs}

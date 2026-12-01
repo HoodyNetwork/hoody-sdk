@@ -1,4 +1,4 @@
 {
-  "term.note.reason": "Eine Notiz ist eine Seite im Programm „Notizen“. Sie erscheint in einem Browserrahmen, den ein Terminal nicht darstellen kann.",
-  "term.note.what": "Notizseite"
+  "term.note.reason": "Eine Notiz ist eine Seite im Programm „Notizen“, die ein Terminal nicht darstellen kann. Die Schaltfläche oben öffnet die Notiz selbst.",
+  "term.note.what": "Notizliste"
 }

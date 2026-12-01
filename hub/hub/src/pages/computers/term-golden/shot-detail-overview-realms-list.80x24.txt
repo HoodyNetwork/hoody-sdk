@@ -1,24 +1,24 @@
  ≡  ▐━┓ HOODY            ┌─ atlas is in 30 realms ─────────────────────────────┐
  Computers               │ ┃ /  Search realms                                █ │
- ▸ Computers    Servers  │                                                   █ │
- ────────────────────────│ █   Personal                           f1f1…f1f1 ⧉█ │
+  Computers   Servers   P│                                                   █ │
+ ━━━━━━━━━━━─────────────│ █   Personal                           f1f1…f1f1 ⧉█ │
  ‹ Computers  Esc        │ █   Acme client                        f2f2…f2f2 ⧉█ │
  atlas  ● Running        │ █   Lab                                f3f3…f3f3 ⧉█ │
  SG n12 · Home base · █  │ █   Unnamed realm                      1010…1010 ⧉█ │
                          │ █   Unnamed realm                      1111…1111 ⧉█ │
- ▸Overview  Connect  Perm│ █   Unnamed realm                      1212…1212 ⧉█ │
-  Programs  Backups  Stor│ █   Unnamed realm                      1313…1313 ⧉█ │
- ────────────────────────│ █   Unnamed realm                      1414…1414 ⧉█ │
- └───────────────────────│ █   Unnamed realm                      1515…1515 ⧉█ │
- ┌───────────────────────│ █   Unnamed realm                      1616…1616 ⧉  │
- │ Where it runs         │ █   Unnamed realm                      1717…1717 ⧉  │
- │ Server      SG n12 ⧉ c│ █   Unnamed realm                      1818…1818 ⧉  │
- │ Kind        A whole ma│ █   Unnamed realm                      1919…1919 ⧉  │
- │ Location    SG Singapo│ █   Unnamed realm                      1a1a…1a1a ⧉  │
- │ Datacenter  SIN-DC1   │ █   Unnamed realm                      1b1b…1b1b ⧉  │
- │ Paid until  Dec 10, 20│ █   Unnamed realm                      1c1c…1c1c ⧉  │
- │ Project     Home base │ █   Unnamed realm                      1d1d…1d1d ⧉  │
- │ Colour      █#3B82F6  │ █   Unnamed realm                      1e1e…1e1e ⧉  │
- │                       └─────────────────────────────────────────────────────┘
- │ Realms      █  Personal █  Acme client █  Lab +27 more · Manage           │
+  Overview   Connect   Pe│ █   Unnamed realm                      1212…1212 ⧉█ │
+ ━━━━━━━━━━──────────────│ █   Unnamed realm                      1313…1313 ⧉█ │
+                         │ █   Unnamed realm                      1414…1414 ⧉█ │
+ Who can open its        │ █   Unnamed realm                      1515…1515 ⧉█ │
+ programs                │ █   Unnamed realm                      1616…1616 ⧉  │
+ ── Where it runs ───────│ █   Unnamed realm                      1717…1717 ⧉  │
+ Server      SG n12 ⧉ cop│ █   Unnamed realm                      1818…1818 ⧉  │
+ Kind        A whole mach│ █   Unnamed realm                      1919…1919 ⧉  │
+ Location    SG Singapore│ █   Unnamed realm                      1a1a…1a1a ⧉  │
+ Datacenter  SIN-DC1     │ █   Unnamed realm                      1b1b…1b1b ⧉  │
+ Paid until  Dec 10, 2026│ █   Unnamed realm                      1c1c…1c1c ⧉  │
+ Project     Home base ⧉ │ █   Unnamed realm                      1d1d…1d1d ⧉  │
+ Colour      █#3B82F6    │ █   Unnamed realm                      1e1e…1e1e ⧉  │
+                         └─────────────────────────────────────────────────────┘
+ Realms      █  Personal █  Acme client █  Lab +27 more · Manage
  Typing · Esc leaves the field · Ctrl+K commands

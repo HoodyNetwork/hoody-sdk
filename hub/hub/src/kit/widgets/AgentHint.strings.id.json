@@ -1,6 +1,8 @@
 {
   "hint.label": "Gunakan dengan agen Anda",
   "hint.title": "Gunakan dengan agen Anda",
+  "hint.subShort": "Tanya Hoody Agent, atau salin perintah untuk agen Anda sendiri.",
+  "hint.subCopy": "Salin perintah untuk agen Anda sendiri.",
   "hint.tabs": "Gunakan dengan agen Anda",
   "hint.tab.prompts": "Perintah",
   "hint.tab.setup": "Siapkan",
@@ -22,6 +24,7 @@
   "hint.ask.off": "Hoody Agent dinonaktifkan di Hub ini. Salin perintah untuk agen Anda sendiri.",
   "hint.ask.framed": "Hoody Agent hanya berfungsi saat Hub terbuka di tab tersendiri. Salin perintah atau buka Hub di tab tersendiri.",
   "hint.copyMain": "Salin untuk agen Anda",
+  "hint.copyShort": "Salin perintah",
   "hint.copyPrompt": "Salin perintah: {{title}}",
   "hint.actsOn": "Berlaku untuk",
   "hint.fact.computer": "Komputer",

@@ -1,10 +1,10 @@
  ▐━┓ HOODY HUB                                                                                                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Programs                                                                                                                             ▸ Use with your agent   + Launch an app
+ Home                  │  Programs                                                                                                                             [Use with your agent]   + Launch an app
  Computers             │  Apps on atlas: programs you open only when you need them.
- Files                 │    Running programs  ▸ Apps    Ports & aliases
- Bots                  │  ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+ Files                 │   Running programs   Apps   Ports & aliases
+ Bots                  │  ───────────────────━━━━━━────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
  Board                 │
- Demo                  │  / Search opened apps            State ▾                                                                                                                     8 apps  ↻ Refresh
+ Demo                  │  / Search opened apps            State ▾                                                                                                                   8 apps  [↻ Refresh]
  Vault                 │
                        │    Name                                                                  State                                   Opens in                    Action
 On atlas ▾             │  ▌ JupyterLab Registry                                                   ● Ready                                 Web                         [Open]                          ⋯
@@ -12,9 +12,9 @@ On atlas ▾             │  ▌ JupyterLab Registry                           
  Schedules             │    Firefox Installed                                                     ● Warming up                            Display                     [Open display]                  ⋯
  Scripts               │    VS Code Registry                                                      ● Starting                              Web                         Starting…                       ⋯
  Logs                  │    Shared folder Registry                                                ● Stopped                               Web                         [Open again]                    ⋯
- Tunnels               │    btop Installed                                                        ● Error                                 Terminal                    [Open again]                    ⋯
+ Tunnels               │    btop Installed                                                        ✗ Error                                 Terminal                    [Open again]                    ⋯
  Notes                 │    sqlite-web pkgx                                                       ● Check needed                          Web                         [Check again]                   ⋯
- AI                    │    Open WebUI Registry                                                   ● Port in use                           Web                         [See open apps]                 ⋯
+ AI                    │    Open WebUI Registry                                                   ✗ Port in use                           Web                         [See open apps]                 ⋯
  VMs                   │
                        │
 Account                │

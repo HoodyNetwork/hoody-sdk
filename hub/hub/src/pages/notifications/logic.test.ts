@@ -1,15 +1,10 @@
-// Vitest: the notifications page's pure rules (filters, links and bold, what a fresh list proves). The alert rules are tested in core/alerts.test.ts.
+// Vitest: the notifications page's pure rules (links and bold, paragraphs and list lines, what a fresh list proves). The alert rules are tested in core/alerts.test.ts.
 import { describe, expect, it } from 'vitest';
-import { groupOf, markAllProves, markReadProves, needsLook, noticePlainText, noticeSegments, readAllShown } from './logic';
+import { markAllProves, markReadProves, noticeBlocks, noticeLead, noticePlainText, noticeSegments, readAllShown } from './logic';
+import { noticeTextLink } from '@core';
 
-describe('filters', () => {
-  it('files notices under their group and flags warnings and errors', () => {
-    expect(groupOf({ type: 'BILLING' })).toBe('paid');
-    expect(groupOf({ type: undefined })).toBe('other');
-    expect(needsLook({ severity: 'ERROR' })).toBe(true);
-    expect(needsLook({ severity: 'SUCCESS' })).toBe(false);
-  });
-});
+// The parser's own cases read with a rule that opens every address: what is a link is the last describe's subject.
+const ANY = (url: string): string => new URL(url).href;
 
 // The notice rule: the cases below define the expected text.
 type Seg = { text: string; href?: string; bold?: boolean };
@@ -42,7 +37,7 @@ const CASES: Array<[string, Seg[]]> = [
 
 describe('noticeSegments', () => {
   it.each(CASES)('%j', (input, want) => {
-    expect(noticeSegments(input)).toEqual(want);
+    expect(noticeSegments(input, ANY)).toEqual(want);
   });
 
   it('joins to the input without the paired markers', () => {
@@ -60,14 +55,14 @@ describe('noticeSegments', () => {
   it('stays fast on many bold pairs split by blank lines', () => {
     const text = '**a**\n\n'.repeat(100_000);
     const t0 = performance.now();
-    expect(noticeSegments(text).filter((x) => x.bold)).toHaveLength(100_000);
+    expect(noticeSegments(text, ANY).filter((x) => x.bold)).toHaveLength(100_000);
     expect(performance.now() - t0).toBeLessThan(2000);
   });
 
   it('stays linear on a URL followed by a long run of closing brackets', () => {
     const text = 'https://a.example/' + ')'.repeat(100_000);
     const t0 = performance.now();
-    expect(noticeSegments(text)).toEqual([{ text: 'https://a.example/', href: 'https://a.example/' }, { text: ')'.repeat(100_000) }]);
+    expect(noticeSegments(text, ANY)).toEqual([{ text: 'https://a.example/', href: 'https://a.example/' }, { text: ')'.repeat(100_000) }]);
     expect(performance.now() - t0).toBeLessThan(2000);
   });
 });
@@ -76,6 +71,88 @@ describe('noticeSegments', () => {
 const row = (id: string, read: boolean) => ({ id, title: id, message: '', severity: 'INFO' as const, at: null, read });
 const page = (rows: ReturnType<typeof row>[], total = rows.length, box: 'unread' | 'archive' = 'unread') => ({ box, rows, total });
 const arch = (rows: ReturnType<typeof row>[]) => page(rows, rows.length, 'archive');
+
+describe('noticeBlocks: paragraphs and list lines', () => {
+  const texts = (text: string) =>
+    noticeBlocks(text, ANY).map((b) => (b.kind === 'text' ? b.segments.map((x) => x.text).join('') : b.items.map((i) => i.map((x) => x.text).join(''))));
+
+  it('a message of one paragraph is one block, its line breaks kept', () => {
+    expect(texts('plain text')).toEqual(['plain text']);
+    expect(texts('one\ntwo')).toEqual(['one\ntwo']);
+    expect(noticeBlocks('', ANY)).toEqual([]);
+    expect(noticeBlocks('  \n\n ', ANY)).toEqual([]);
+  });
+  it('a blank line parts paragraphs; lines that each start with "- " are one list', () => {
+    expect(texts('First.\n\nSecond.')).toEqual(['First.', 'Second.']);
+    expect(texts('What is new:\n- one\n- two\n\nThanks.')).toEqual(['What is new:', ['one', 'two'], 'Thanks.']);
+    expect(texts('- one\r\n- two')).toEqual([['one', 'two']]);
+    expect(texts('- one\n\n- two')).toEqual([['one'], ['two']]);
+  });
+  it('only "- " and a word start a list line: a dash alone, a minus or a number stay text', () => {
+    expect(texts('-\n-5 degrees\n-  \n1. one\n* two')).toEqual(['-\n-5 degrees\n-  \n1. one\n* two']);
+  });
+  it('bold and links are read inside each block, never across two', () => {
+    const blocks = noticeBlocks('**New**: see https://hoody.com/x.\n- **fast** start\n- **open\n\nclosed** here', ANY);
+    expect(blocks[0]).toEqual({ kind: 'text', segments: [{ text: 'New', bold: true }, { text: ': see ' }, { text: 'https://hoody.com/x', href: 'https://hoody.com/x' }, { text: '.' }] });
+    expect(blocks[1]).toEqual({ kind: 'list', items: [[{ text: 'fast', bold: true }, { text: ' start' }], [{ text: '**open' }]] });
+    expect(blocks[2]).toEqual({ kind: 'text', segments: [{ text: 'closed** here' }] });
+  });
+  it('stays linear on a long message of short lines', () => {
+    const t0 = performance.now();
+    expect(noticeBlocks('- a\n\nb\n'.repeat(20_000), ANY)).toHaveLength(40_000);
+    expect(performance.now() - t0).toBeLessThan(2000);
+  });
+});
+
+describe('a link written in a notice goes by the rule of a notice\'s own link', () => {
+  const hrefs = (text: string) => noticeSegments(text, noticeTextLink).filter((x) => x.href).map((x) => x.href);
+  const words = (text: string) => noticeSegments(text, noticeTextLink).map((x) => x.text).join('');
+
+  it('the platform\'s own pages and the public SDK repository are links', () => {
+    expect(hrefs('See https://hoody.com/pricing and https://docs.hoody.com/guide.')).toEqual(['https://hoody.com/pricing', 'https://docs.hoody.com/guide']);
+    expect(hrefs('Notes: https://github.com/HoodyNetwork/hoody-sdk/releases')).toEqual(['https://github.com/HoodyNetwork/hoody-sdk/releases']);
+  });
+
+  it.each([
+    'https://example.org/guide',
+    'https://hoody.com.evil.example/x',
+    'https://evil.example/hoody.com',
+    'https://evil.example/?next=https://hoody.com',
+    'https://hoody.com@evil.example/x',
+    'https://docs.hoody.com.evil.example',
+    'https://xdocs.hoody.com/x',
+    'https://hoody.com:8443/x',
+    'https://user:pw@hoody.com/x',
+    'https://github.com/HoodyNetwork/hoody-sdk-evil',
+    'https://github.com/hoodynetwork/hoody-sdk',
+    'https://github.com/HoodyNetwork/hoody-sdk/../other',
+    'https://github.com/HoodyNetwork/hoody-sdk.git',
+    'https://github.com/other/repo',
+    'https://raw.githubusercontent.com/HoodyNetwork/hoody-sdk/main/x',
+  ])('%s stays plain text, as written', (url) => {
+    expect(hrefs(`Open ${url} now`)).toEqual([]);
+    expect(words(`Open ${url} now`)).toBe(`Open ${url} now`);
+    // In a list line and in bold too.
+    expect(noticeBlocks(`- **${url}**`, noticeTextLink)).toEqual([{ kind: 'list', items: [[{ text: url, bold: true }]] }]);
+  });
+
+  it('an address that is not a link is still found: a ** inside it is no bold marker', () => {
+    expect(noticeSegments('https://a.example/x**y**z', noticeTextLink)).toEqual([{ text: 'https://a.example/x**y**z' }]);
+  });
+});
+
+describe('noticeLead: what a feed row says', () => {
+  it('the first paragraph as one plain line, without its marks', () => {
+    expect(noticeLead('Version **1.0.2** is out.\n\n- faster start\n- new commands')).toBe('Version 1.0.2 is out.');
+    expect(noticeLead('one\n  two')).toBe('one two');
+    expect(noticeLead('see https://hoody.com/x now')).toBe('see https://hoody.com/x now');
+  });
+  it('a message that opens with a list gives its first line; an empty one gives nothing', () => {
+    expect(noticeLead('- first\n- second')).toBe('first');
+    expect(noticeLead('')).toBe('');
+    expect(noticeLead('\n\n')).toBe('');
+  });
+});
 
 describe('what a fresh list proves about a mark-read', () => {
   it('proves it by the notice reading read, or by a whole unread box without it', () => {

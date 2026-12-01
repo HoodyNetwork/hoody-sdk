@@ -47,4 +47,4 @@ In your own build, the Hoody is `STANDALONE_ORIGIN` in `public/auth/shared.js`; 
 
 ## License
 
-Apache-2.0, see `LICENSE`. Fonts: SIL Open Font License, see `public/auth/fonts/LICENSES/`.
+Apache-2.0, see `LICENSE`. Fonts: SIL Open Font License, see `public/auth/fonts/LICENSES/`; the country flag font: MIT (TalkJS) with Twemoji art under CC BY 4.0, see `hub/src/kit/assets/flags/LICENSE.md`.

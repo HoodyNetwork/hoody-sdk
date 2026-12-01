@@ -1,12 +1,12 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Plans & Billing                                                                  + Add funds
+ Home                  │  Plans & Billing                ! Balance $42.50  Low · 1 server on hold unpaid   + Add funds
  Computers             │  Upgrade a server, rent a whole machine, and see what you pay.
  Files                 │
- Bots                  │  ▸ Plans    Bare metal    Wallet & usage
- Board                 │  ─────────────────────────────────────────────────────────────────────────────────────────────
+ Bots                  │   Plans   Bare metal   Wallet & usage
+ Board                 │  ━━━━━━━──────────────────────────────────────────────────────────────────────────────────────
  Demo                  │  │ ✗ fra-7: On hold — will be deleted Nov 17, 2026 UTC                              [Pay now]
  Vault                 │
-                       │    Buy a new server  ▸ Upgrade a server 1    n12 · Small                                     █
+                       │  ( ) Buy a new server  (•) Upgrade a server 1  n12 · Small                                   █
 On atlas ▾             │                                                 Keeps yearly billing · brief restart in place█
  Programs              │                                                                                              █
  Schedules             │  ┌───────────────────────────────────────────┐  ┌───────────────────────────────────────────┐█
@@ -16,7 +16,7 @@ On atlas ▾             │                                                 Kee
  Notes                 │  │ Not an upgrade for n12                    │  │ 2026                                      │
  AI                    │  │ Computers                               3 │  │ Current plan                              │
  VMs                   │  │ Hardware                  Shared hardware │  │ Computers                               3 │
-                       │  │ Free AI                        Free 1×    │  │ CPU cores                               2 │
+                       │  │ Free AI                        Free 1×    │  │ vCPU cores                              2 │
 Account                │  │                                █░░░░░░░░░ │  │ Memory                               4 GB │
 ▌Plans & Billing       │  │ Locations                                 │  │ Disk                                60 GB │
  Referrals             │  │ No choice of location                     │  │ Hardware                  Shared hardware │
@@ -33,7 +33,7 @@ Account                │  │                                █░░░░�
                        │  │ Upgrades n12 in place                     │  │ Upgrades n12 in place                     │
                        │  │ [Upgrade to Medium]                       │  │ [Upgrade to Large]                        │
                        │  │ Computers                               8 │  │ Computers                              16 │
-                       │  │ CPU cores                               4 │  │ CPU cores                               8 │
+                       │  │ vCPU cores                              4 │  │ vCPU cores                              8 │
                        │  │ Memory                               8 GB │  │ Memory                              16 GB │
                        │  │ Disk                               160 GB │  │ Disk                               320 GB │
                        │  │ Hardware                  Shared hardware │  │ Hardware                  Shared hardware │

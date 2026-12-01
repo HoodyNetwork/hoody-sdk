@@ -58,11 +58,14 @@ export interface BandProps {
   outcome?: 'pending' | 'failed';
   /** The failed request behind the band (the kit Band offers its details); none when it explains no request. */
   error?: unknown;
+  /** An `ok` band in the kit's positive colour: only the payment-received band, the one place money arrived. Every
+   *  other `ok` band stays neutral with its check mark. */
+  positive?: boolean;
 }
 
 /** A page band: the kit Band (it sets its own role); the wrapper only carries the markers the shot scan and tests read. */
-export function Band({ tone, children, actions, dataAttr, outcome, error }: BandProps) {
-  const kit: BandTone = tone === 'warn' ? 'warn' : tone === 'danger' ? 'danger' : 'neutral';
+export function Band({ tone, children, actions, dataAttr, outcome, error, positive }: BandProps) {
+  const kit: BandTone = tone === 'warn' ? 'warn' : tone === 'danger' ? 'danger' : tone === 'ok' && positive ? 'ok' : 'neutral';
   return (
     <div data-band={dataAttr} data-outcome={outcome}>
       <KitBand tone={kit} icon={tone === 'ok' ? 'check-circle' : undefined} actions={actions} error={error}>

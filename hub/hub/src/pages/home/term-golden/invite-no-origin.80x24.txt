@@ -1,0 +1,24 @@
+ ≡  ▐━┓ HOODY                   ◆ All realms ▾  No computers yet ▾  [A]  ^K · ?
+ Welcome, Ada
+ ■ All realms
+
+ ── Enter your invite code ───────────────────────────────────────────────────█
+ Your account needs an invite code before it can get its first computer.      █
+                                                                              █
+ Invite code                                                                  █
+ │ ______________ [Show what you typed]                                       █
+  Redeem code                                                                 █
+ ─────────────────────────────────────────────────────────────────────────────█
+ Your own computers in the cloud, each with an                        [× Hide]█
+ AI agent. Reach them from anywhere.                                          █
+                                                                              █
+ ⇗ The tour is an animated page that plays on the web Hub. (on your Hub's web ▀
+ address)
+ [c Copy link]
+ /auth/home?realm=all#/onboarding
+ ─────────────────────────────────────────────────────────────────────────────
+ HOW HOODY FITS TOGETHER
+
+ 1. Realms
+    Separate spaces for work, a client or a project. The menu at the top picks
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

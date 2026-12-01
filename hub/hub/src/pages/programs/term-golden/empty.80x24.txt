@@ -1,14 +1,14 @@
  ≡  ▐━┓ HOODY                     ◆ Personal ▾  No computers yet ▾  [A]  ^K · ?
- Programs                                                 ▸ Use with your agent
+ Programs                                                 [Use with your agent]
  The programs that run on your computers.
-      ┌───────────────────────────────────────────────────────────────────┐
-      │ No computers in this realm                                        │
-      │                                                                   │
-      │ Show all realms to see every computer on this account, or to get  │
-      │ one.                                                              │
-      │                                                                   │
-      │  Show all realms                                                  │
-      └───────────────────────────────────────────────────────────────────┘
+ · No computers in this realm
+   Show all realms to see every computer on this account, or to get one.
+    Show all realms
+
+
+
+
+
 
 
 

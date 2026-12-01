@@ -195,6 +195,8 @@ export interface DetailTab {
   label: string;
   /** A small count or status after the label. */
   badge?: ReactNode;
+  /** Something on this tab needs a look: a warn icon on the tab, and this sentence as its tip and description (TabItem). */
+  warn?: string;
   content: ReactNode;
 }
 
@@ -219,7 +221,7 @@ export interface DetailPageProps<K extends string = string> {
   tabParam?: string;
   /** Facts rail (facts, ids, links, help): 280 px on the end side at >= 1180, above the main column below. */
   aside?: ReactNode;
-  /** The ⋯ menu of a detail shown in a ListDetail pane: the header's last control, after the pane control. */
+  /** The ⋯ menu of a detail shown in a ListDetail pane: in the header's end, before the pane control (the last). */
   menu?: readonly MenuEntry[];
   /** The ⋯ menu's name ("Actions for atlas"); defaults to "More actions". */
   menuLabel?: string;

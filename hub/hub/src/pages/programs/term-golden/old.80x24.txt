@@ -1,14 +1,14 @@
  ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
- Programs                              ▸ Use with your agent   + Launch an app
+ Programs                                                 [Use with your agent]
  On atlas
- ▸ Running programs    Apps    Ports & aliases
- ──────────────────────────────────────────────────────────────────────────────
-     ! Update this computer
+  Running programs   Apps   Ports & aliases
+ ━━━━━━━━━━━━━━━━━━────────────────────────────────────────────────────────────
+ ✗ Update this computer
+   atlas runs an older version that can't list its programs here. Update
+   the computer to manage them.
+    How to update
 
-     atlas runs an older version that can't list its programs here. Update
-     the computer to manage them.
 
-      How to update
 
 
 

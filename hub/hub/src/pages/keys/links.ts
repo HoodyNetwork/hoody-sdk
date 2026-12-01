@@ -4,6 +4,8 @@ export const links = {
   ssh: "/keys/ssh",
   shared: "/keys/shared",
   item: (handle: string) => `/keys?sel=${encodeURIComponent(handle)}`,
+  /** The list searched for a key's name (a notice names a token by its name only): the person picks the key there. */
+  find: (name: string) => `/keys?q=${encodeURIComponent(name)}`,
   /** Open the New key form once (Home's first steps). */
   create: "/keys?new=1",
   /** Open "Share a realm" once (the shell's realm menu); `realm` is preselected when the account lists it. It rides

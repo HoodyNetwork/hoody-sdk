@@ -12,7 +12,7 @@ for (const [cols, rows] of [[120, 40], [80, 24]] as const) {
     const lines = (await s.settle()).split('\n');
     const head = lines.findIndex((l) => /Name\s+Status/.test(l));
     expect(head).toBeGreaterThan(0);
-    const body = lines.slice(head + 1).filter((l) => /\b[a-z]+-\d+\s+●/.test(l));
+    const body = lines.slice(head + 1).filter((l) => /\b[a-z]+-\d+\s+[●○✗!◷]/.test(l));
     expect(body.length).toBeGreaterThanOrEqual(10);
     for (const l of body) expect(l.trimEnd(), l.trim()).toMatch(/⋯[█░]?$/);
   }, 180_000);

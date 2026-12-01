@@ -1,24 +1,24 @@
  ▐━┓ HOODY HUB                                                              ◆ Personal ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Computers                                                               ▸ Use with your agent
+ Home                  │  Computers                                                               [Use with your agent]
 ▌Computers             │  Your computers: start them, open a terminal, and manage access.
- Files                 │  ▸ Computers    Servers    Projects
- Bots                  │  ─────────────────────────────────────────────────────────────────────────────────────────────
+ Files                 │   Computers   Servers   Projects
+ Bots                  │  ━━━━━━━━━━━──────────────────────────────────────────────────────────────────────────────────
  Board                 │
  Demo                  │
- Vault                 │
-                       │              ┌───────────────────────────────────────────────────────────────────┐
-On this computer       │              │ No computers here yet                                             │
- Programs              │              │                                                                   │
- Schedules             │              │ This login can't get computers. Open Computers with a login that  │
- Scripts               │              │ can, such as the account owner's.                                 │
- Logs                  │              └───────────────────────────────────────────────────────────────────┘
- Tunnels               │
- Notes                 │
- AI                    │
- VMs                   │
-                       │
-Account                │
- Plans & Billing       │
+ Vault                 │  · No computers here yet
+                       │    This login can't get computers. Sign in with a login that can, such as
+On this computer       │    the account owner's.
+ Programs              │
+ Schedules             │
+ Scripts               │  Questions
+ Logs                  │  ▸ What does a new computer come with?
+ Tunnels               │  ▸ What are realms and projects?
+ Notes                 │  ▸ Who can open my computer's programs?
+ AI                    │  ▸ How does the firewall work, and what does No internet block?
+ VMs                   │  ▸ How do I use a computer as a proxy, and what is an exit?
+                       │  ▸ How do I use my own domain for a web address?
+Account                │  ▸ How do I get a shell on my computer?
+ Plans & Billing       │  ▸ What is the difference between a snapshot and a zip backup?
  Referrals             │
  Keys and tokens       │
  API                   │
@@ -28,13 +28,13 @@ Account                │
  + Rent servers        │
  Guide                 │
  Support               │
-                       │  Questions
-                       │  ▸ What does a new computer come with?
-                       │  ▸ What are realms and projects?
-                       │  ▸ Who can open my computer's programs?
-                       │  ▸ How does the firewall work, and what does No internet block?
-                       │  ▸ How do I use a computer as a proxy, and what is an exit?
-                       │  ▸ How do I use my own domain for a web address?
-                       │  ▸ How do I get a shell on my computer?
-                       │  ▸ What is the difference between a snapshot and a zip backup?
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

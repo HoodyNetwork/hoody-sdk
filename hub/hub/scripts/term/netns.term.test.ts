@@ -271,18 +271,24 @@ test('the boundary keep list is the fence keep list (net-policy ENV_KEEP) plus t
   expect([...keep].sort()).toEqual([...want].sort());
 });
 
-test('the documented gate settings are kept with checked values; TERM_COLOUR (read by nothing) is not', async () => {
+test('the documented gate settings, the Hub vitest settings among them, are kept with checked values; TERM_COLOUR (read by nothing) is not', async () => {
   const { envKept } = await import('./net-policy.mjs');
   const keep = /\nKEEP=\(([^)]*)\)/.exec(read('netns.sh'))![1]!.split(/\s+/);
   for (const k of ['HUB_TERM_COLOUR', 'HUB_TERM_BUN_TYPES', 'HUB_GOLDEN_FIRST_FRAME_MS']) expect(keep).toContain(k);
   expect(keep).not.toContain('TERM_COLOUR');
-  for (const v of ['truecolor', 'ansi16', 'mono']) expect(envKept('HUB_TERM_COLOUR', v)).toBe(true);
+  for (const v of ['truecolor', 'ansi256', 'ansi16', 'mono']) expect(envKept('HUB_TERM_COLOUR', v)).toBe(true);
   expect(envKept('HUB_TERM_COLOUR', '256')).toBe(false);
   expect(envKept('HUB_TERM_BUN_TYPES', '/opt/types-bun/node_modules/@types')).toBe(true);
   expect(envKept('HUB_TERM_BUN_TYPES', '../x')).toBe(false);
   expect(envKept('HUB_GOLDEN_FIRST_FRAME_MS', '30000')).toBe(true);
   expect(envKept('HUB_GOLDEN_FIRST_FRAME_MS', '30s')).toBe(false);
   expect(envKept('TERM_COLOUR', 'mono')).toBe(false);
+  // The Hub vitest settings (vite.config.mts): the worker count and the module cache switch.
+  for (const k of ['HUB_VT_WORKERS', 'HUB_FS_CACHE']) expect(keep).toContain(k);
+  for (const v of ['1', '4', '12']) expect(envKept('HUB_VT_WORKERS', v)).toBe(true);
+  for (const v of ['0', '', '4x', '-1', '1000', '../x']) expect(envKept('HUB_VT_WORKERS', v)).toBe(false);
+  for (const v of ['0', '1', 'off']) expect(envKept('HUB_FS_CACHE', v)).toBe(true);
+  for (const v of ['/tmp', 'maybe']) expect(envKept('HUB_FS_CACHE', v)).toBe(false);
 });
 
 test('SECRETS_CASES (secrets.ts case filter) is kept: in the boundary keep list, a case regex passes, a path or credential does not', async () => {

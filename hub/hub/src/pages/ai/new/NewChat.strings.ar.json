@@ -138,5 +138,8 @@
   "pick.g.yours": "وكلاؤك",
   "pick.g.folder": "هذا المجلد",
   "pick.g.other": "آخرون",
-  "pick.manage": "أدر الوكلاء"
+  "pick.manage": "أدر الوكلاء",
+  "pick.useAgent": "استخدم الوكيل",
+  "pick.picked": "المختار: {{name}}.",
+  "pick.already": "مستخدم في هذه المحادثة الآن."
 }

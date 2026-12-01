@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { isOff, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import page from './page';
 import strings from './strings.en.json';
+import { pickInsp } from './testInsp';
 import type * as Data from './data';
 
 const armed = vi.hoisted(() => ({ on: false }));
@@ -33,7 +34,7 @@ describe('keys: follow-ups', () => {
       },
       { timeout: 10000, interval: 300 },
     );
-    await userEvent.click(await screen.findByRole('button', { name: strings['act.delete'] }));
+    await pickInsp(strings['act.deleteKey'], strings.unnamed);
     const dlg = await screen.findByRole('alertdialog');
     expect(within(dlg).getByText(new RegExp(strings['del.plain'].replace('{{name}}', strings.unnamed).replace(/\./g, '\\.')))).toBeInTheDocument();
   }, 40000);

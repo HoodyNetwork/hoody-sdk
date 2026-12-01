@@ -3,10 +3,10 @@
  Computers             │  nope
  Files                 │  A VM inside atlas.
  Bots                  │
- Board                 │  No VM named nope inside atlas
- Demo                  │  It may have been deleted, or it is inside
- Vault                 │  another computer.
-                       │   All VMs
+ Board                 │  · No VM named nope inside atlas
+ Demo                  │    It may have been deleted, or it is inside
+ Vault                 │    another computer.
+                       │     All VMs
 On atlas ▾             │
  Programs              │
  Schedules             │

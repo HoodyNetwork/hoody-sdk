@@ -40,8 +40,8 @@ async function opened(page: string, cols = 120, rows = 40): Promise<PageSession>
   const p = await renderPage({ page, path: `/${page}`, cols, rows, settleMs: 3000 });
   s = p;
   const end = performance.now() + 20_000;
-  while (!p.frame.includes('▸ Use with your agent') && performance.now() < end) { await new Promise((r) => setTimeout(r, 250)); await p.settle(); }
-  expect(p.frame, p.frame).toContain('▸ Use with your agent');
+  while (!p.frame.includes('[Use with your agent]') && performance.now() < end) { await new Promise((r) => setTimeout(r, 250)); await p.settle(); }
+  expect(p.frame, p.frame).toContain('[Use with your agent]');
   await press(p, 'button', 'Use with your agent');
   return p;
 }
@@ -69,7 +69,7 @@ test('keys: the drawer opens on Prompts; Copy gives the main prompt and a starte
   await new Promise((r) => setTimeout(r, 200)); // a lone ESC is told from a key sequence by a short wait
   const closed = await p.settle();
   expect(closed, closed).not.toContain('Acts on');
-  expect(closed, closed).toContain('▸ Use with your agent');
+  expect(closed, closed).toContain('[Use with your agent]');
   expect(p.failures).toEqual([]);
 }, 120_000);
 

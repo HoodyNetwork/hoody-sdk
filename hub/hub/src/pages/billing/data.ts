@@ -30,7 +30,7 @@ import {
   quoteForListing,
 } from './checkout-logic';
 import { attemptQuote, attemptChange, purchaseChange, purchaseQuote, type QuoteEnv } from './checkout-live';
-import { centsFromUsd, methodsFor, normalizeAmount, purchaseRow, spendOf, subHandle, topupErrorOf, topupWords } from './logic';
+import { centsFromUsd, methodsFor, normalizeAmount, purchaseRow, refusedRange, spendOf, subHandle, topupErrorOf, topupWords } from './logic';
 import { purchaseStoresChanged, usePurchaseActivity } from './parts/FreeBadge.data';
 import { type Change, type SendData, purchasePhase, settleEvent } from './settle';
 export type { Change } from './settle';
@@ -318,6 +318,30 @@ export function walletChanged(balance: { refetch: () => unknown }): void {
   void balance.refetch();
   marketBalanceChanged();
 }
+/** A balance read as walletCredited drives it: whether its first load is out, and the refetch that joins a read in
+ *  flight (cancelRefetch false) or replaces a refresh in flight (cancelRefetch true). */
+export interface WalletRead {
+  isLoading: boolean;
+  refetch: (o?: { cancelRefetch?: boolean }) => unknown;
+}
+/**
+ * A credit was verified: the wallet is read again by a read that starts after it, and the promise resolves once that
+ * read has ended (answered or failed: the balance read itself says which). A read already out when the credit was
+ * learned may have been answered before it, so its answer never counts: a first load in flight cannot be replaced (a
+ * refetch joins it), so it is waited out and a second read is sent; a refresh in flight is replaced. Bare metal's
+ * balance is read again too, as walletChanged does.
+ */
+export async function walletCredited(balance: WalletRead): Promise<void> {
+  marketBalanceChanged();
+  const read = async (cancelRefetch: boolean): Promise<{ isFetching?: unknown }> => {
+    const r: unknown = await balance.refetch({ cancelRefetch });
+    return r && typeof r === 'object' ? r : {};
+  };
+  if (balance.isLoading) await read(false);
+  let r = await read(true);
+  // Another caller replaced this read with its own: that one started after the credit too, so it is waited out.
+  for (let i = 0; i < 3 && r.isFetching === true; i += 1) r = await read(false);
+}
 /** A purchase that completed, wherever its completion was learned (the checkout's own answer or a held purchase's
  *  Check again or resend): the balances read again, the subscriptions read again, and for a reservation a mounted
  *  Reservations walk starts again (it polls only pending rows it already has). */
@@ -357,7 +381,7 @@ const useListingFx = (kind?: 'rent' | 'reserve' | null, id?: string | null): Asy
 export type Resume = { kind: 'buy'; plan: string } | { kind: 'pay'; sub: string } | { kind: 'market' } | null;
 const useResumeFx = () => source.useQuery<Resume>('resume');
 
-/** The AI usage read's refusals in words (the old route's 403 and 429; the fixture's bad_request stands for 429): core's rule, shared with the Servers cards. */
+/** The AI usage read's refusals in words (403 and 429; the fixture's bad_request stands for 429): core's rule, shared with the Servers cards. */
 export { usageRefusal as usageError } from '@core';
 
 // ── Changes ─────────────────────────────────────────────────────────────────────────
@@ -895,7 +919,18 @@ export interface TopUpSend {
 /** `key` is the hold's key as this send actually used it (core's, read while the request was out), so the end can be told as this tab's own. */
 export type TopUpResult =
   | { ok: true; url: string; key?: string }
-  | { ok: false; word: Word; unknown: boolean; rekey: boolean; resolved?: boolean; key?: string; /** The rejection's allow-listed facts, for the banner's Details. */ info?: ErrorInfo };
+  | {
+      ok: false;
+      word: Word;
+      unknown: boolean;
+      rekey: boolean;
+      resolved?: boolean;
+      key?: string;
+      /** The rejection's allow-listed facts, for the banner's Details. */
+      info?: ErrorInfo;
+      /** An out-of-range refusal's own range (refusedRange): what the method accepts, as the refusal states it. */
+      range?: Pick<TopUpMethod, 'min' | 'max'>;
+    };
 
 /** A second submit while this drawer's own send is out: nothing happened and nothing is to be shown. */
 export type TopUpIgnored = { ok: false; ignored: true };
@@ -976,12 +1011,15 @@ function useTopUpFx(): TopUpApi {
                 ? { code: r.code }
                 : {},
       );
+      // A fixture refusal's `data` is the refusal's answer data, as the API sends it.
+      const range = r.outcome === 'failed' ? refusedRange({ code: r.code, data: { data: r.data } }) : null;
       return {
         ok: false,
         word: w.word,
         unknown: w.unknown === true,
         rekey: w.rekey === true,
         info: errorInfo(r),
+        ...(range ? { range } : {}),
       };
     },
     [m],
@@ -1019,6 +1057,10 @@ export interface HeldTopUp {
   persisted: boolean;
   /** A POST of this top-up is still out (this tab's, or another tab's fresh stamp). */
   sending: boolean;
+  /** This is the request this tab itself is sending for the first time, or has just had answered (the ordinary wait
+   *  for the payment page). Never true for a send again or for another tab's send: there the first answer is already
+   *  lost, or cannot be known here. */
+  first: boolean;
 }
 export interface HeldTopUpRead {
   held: HeldTopUp | null;
@@ -1028,15 +1070,54 @@ export interface HeldTopUpRead {
 
 /** How often a hold being sent is read again, so a stale stamp shows up through core's own rule. */
 const SENDING_TICK_MS = 5_000;
+// After a definite answer core drops the record at once (one turn of the pending lock). A record still there this
+// long after is not the ordinary wait any more.
+const OWN_FIRST_DROP_WAIT_MS = 10_000;
 
 /** What the band shows from one read: two reads with the same signature draw the same band. */
 function heldSignature(owner: string | null, held: HeldTopUp | null): string {
-  return JSON.stringify([owner, held && [held.key, held.method, held.amount, held.persisted, held.sending]]);
+  return JSON.stringify([owner, held && [held.key, held.method, held.amount, held.persisted, held.sending, held.first]]);
 }
 
+// This tab's own first sends, by key. Core holds a top-up before its request leaves, so that a second payment cannot
+// start beside it; to every reader that hold looks the same as one whose answer was lost. The page that sent it knows
+// better: until the answer comes it is the ordinary wait for the payment page. Only how the band words the hold reads
+// this; nothing that decides a send, a hold or a resend does.
+const ownFirst = new Set<string>();
+const ownFirstSubs = new Set<() => void>();
+function ownFirstChanged(): void {
+  for (const f of [...ownFirstSubs]) f();
+}
+function beginOwnFirst(key: string): void {
+  ownFirst.add(key);
+  ownFirstChanged();
+}
+/** The send of `key` has its result. `definite` (the payment page, or a refusal): core drops the record next, and the
+ *  key is kept until the record is really gone, so the band goes from the calm wait to nothing. Anything else (the
+ *  answer was lost, nothing was sent, another top-up holds) forgets the key at once: what is held then is not the
+ *  ordinary wait. A record that outlives its definite answer by OWN_FIRST_DROP_WAIT_MS is read as it is, too. */
+function endOwnFirst(key: string, definite: boolean): void {
+  let off: (() => void) | null = null;
+  let timer: ReturnType<typeof setTimeout> | null = null;
+  const forget = (): void => {
+    off?.();
+    if (timer !== null) clearTimeout(timer);
+    if (ownFirst.delete(key)) ownFirstChanged();
+  };
+  const gone = (): boolean => commerce.topUpHeldFor(capture())?.key !== key;
+  if (!definite || gone()) {
+    forget();
+    return;
+  }
+  off = commerce.subscribeTopUpPending(() => {
+    if (gone()) forget();
+  });
+  timer = setTimeout(forget, OWN_FIRST_DROP_WAIT_MS);
+}
 function readHeld(): HeldTopUpRead {
   const ctx = capture();
-  return { owner: commerce.shownOwner(ctx)?.owner ?? null, held: commerce.topUpHeldFor(ctx) };
+  const held = commerce.topUpHeldFor(ctx);
+  return { owner: commerce.shownOwner(ctx)?.owner ?? null, held: held && { ...held, first: ownFirst.has(held.key) } };
 }
 
 export function useTopUpHeldLive(): HeldTopUpRead {
@@ -1045,10 +1126,14 @@ export function useTopUpHeldLive(): HeldTopUpRead {
   const [first] = useState(() => heldSignature(owner, held));
   useEffect(() => {
     const off = commerce.subscribeTopUpPending(bump);
+    ownFirstSubs.add(bump);
     // Anything announced between the render's read and this subscription reached nobody: read once more now.
     const now = readHeld();
     if (heldSignature(now.owner, now.held) !== first) bump();
-    return off;
+    return () => {
+      off();
+      ownFirstSubs.delete(bump);
+    };
   }, [first]);
   const sending = held?.sending === true;
   useEffect(() => {
@@ -1062,7 +1147,7 @@ export function useTopUpHeldLive(): HeldTopUpRead {
 function useTopUpHeldFx(): HeldTopUpRead {
   const h = useSyncExternalStore(topUpStore.subscribe, topUpStore.get, topUpStore.get);
   return useMemo(
-    () => ({ held: h ? { key: FX_TOPUP_KEY, method: h.method, amount: h.amount, persisted: true, sending: false } : null, owner: 'fixture' }),
+    () => ({ held: h ? { key: FX_TOPUP_KEY, method: h.method, amount: h.amount, persisted: true, sending: false, first: false } : null, owner: 'fixture' }),
     [h],
   );
 }
@@ -1292,7 +1377,8 @@ export function useTopUpLive(): TopUpApi {
   const settle = useCallback((method: TopUpMethod['key'], r: commerce.TopUpSubmit, sent?: string): TopUpResult => {
     const fail = (e: unknown, pending = false): TopUpResult => {
       const w = topupWords(topupErrorOf(e, pending));
-      return { ok: false, word: w.word, unknown: w.unknown === true, rekey: w.rekey === true, info: errorInfo(e), ...(sent ? { key: sent } : {}) };
+      const range = pending ? null : refusedRange(e);
+      return { ok: false, word: w.word, unknown: w.unknown === true, rekey: w.rekey === true, info: errorInfo(e), ...(range ? { range } : {}), ...(sent ? { key: sent } : {}) };
     };
     if (r.ok) return acceptCheckoutUrl(method, r.url) ? { ok: true, url: r.url, ...(sent ? { key: sent } : {}) } : fail({ code: 'BAD_CHECKOUT_URL' });
     // busy: a send of this top-up is already in flight, so its answer is unknown, never "nothing was sent".
@@ -1326,10 +1412,20 @@ export function useTopUpLive(): TopUpApi {
         const off = commerce.subscribeTopUpPending(() => {
           sent = commerce.topUpHeldFor(capture())?.key ?? sent;
         });
+        // The key of the request this call sends, for the band (ownFirst above): the machine is `submitting` under
+        // its key as soon as submit() returns, and not at all when it sent nothing.
+        let own: string | null = null;
+        let definite = false;
         try {
-          const r = await machine.submit(amount);
+          const sending = machine.submit(amount);
+          const now = machine.snapshot();
+          own = now.phase === 'submitting' ? now.key : null;
+          if (own) beginOwnFirst(own);
+          const r = await sending;
+          definite = r.ok || r.reason === 'failed';
           return settle(method, r, sent);
         } finally {
+          if (own) endOwnFirst(own, definite);
           off();
         }
       } finally {

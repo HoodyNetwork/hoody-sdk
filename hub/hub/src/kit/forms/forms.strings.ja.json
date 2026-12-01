@@ -16,6 +16,7 @@
   "outcome.toastTitleOf": "{{subject}}への変更が反映された可能性があります",
   "outcome.toastBody": "サーバーが処理を確認する前にウィンドウが閉じました。再試行する前に確認してください。",
   "form.unsaved": "未保存の変更",
+  "form.noChanges": "まだ変更はありません。",
   "form.saved": "保存済み",
   "form.save": "保存",
   "form.saving": "保存中…",

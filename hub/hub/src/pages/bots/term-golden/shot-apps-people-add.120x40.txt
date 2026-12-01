@@ -1,40 +1,40 @@
- ▐━┓ HOODY┃ Support chat                                                                                          Esc ×
- Home     ┃ Telegram
- Computers┃ ───────────────────────────────────────────────────────────────────────────────────────────────────────────
- Files    ┃ │ Setup                 ┌────────────────────────────────────────────────────────────────────────────────┐█
-▌Bots     ┃ │▌People                │ People                                                         + Add a person  │█
- Board    ┃ │ Chats                 │ People join by sending the owner code or a pairing code to the Bot in a        │█
- Demo     ┃ │ Settings              │ private message.                                                               │█
- Vault    ┃                         │› Ana…                                                                  [Edit] ⋯│█
-          ┃              ┌────────────────────────────────────────────────────────────────────┐ide approvals         │█
-On atlas ▾┃              │ Add a person to Support chat                                 Esc × │                      │█
- Programs ┃              │ ────────────────────────────────────────────────────────────────── │              [Edit] ⋯│█
- Schedules┃              │ Add someone by their ID in Telegram. They can then talk to the Bot │                      │█
- Scripts  ┃              │ with the rights you pick.                                          │                      │█
- Logs     ┃              │                                                                    │              [Edit] ⋯│█
- Tunnels  ┃              │ User ID in Telegram                                                │                      │█
- Notes    ┃              │ ┃                                                                  │                      │█
- AI       ┃              │ The ID the chat app uses for them, not their @username.            │──────────────────────┘█
- VMs      ┃              │                                                                    │                       █
-          ┃              │ Name (optional)                                                    │                       █
-Account   ┃              │ │ ________________________________________________________________ │──────────────────────┐█
- Plans & B┃              │ ────────────────────────────────────────────────────────────────── │                      │█
- Referrals┃              │ Rights                                                             │      [Open Settings] │█
- Keys and ┃              │                                                                    │                      │█
- API      ┃              │ [□ off] Owner                                                      │                      │█
- Notificat┃              │                                                                    │───────────────────── │█
- Account  ┃              │ [x] Talk to the Bot                                                │                      │█
-          ┃              │                                                                    │                      │█
- + Rent se┃              │ [ ] Stop and steer work                                            │                      │█
- Guide    ┃              │                                                                    │───────────────────── │█
- Support  ┃              │ [ ] Decide approvals                                               │ram chat.             │█
-          ┃              │                                                                    │ once, for 15 minutes │█
-          ┃              │                                             [Cancel]   Add person  │───────────────────── │█
-          ┃              └────────────────────────────────────────────────────────────────────┘     Any way you like │█
-          ┃                         │ ────────────────────────────────────────────────────────────────────────────── │█
-          ┃                         │ Once it is used                                      They show up in this list │█
-          ┃                         │ ────────────────────────────────────────────────────────────────────────────── │▀
-          ┃                         │ Rights                                                                         │
-          ┃                         │ [x] Talk to the Bot                                                            │
-          ┃                         │ [ ] Stop and steer work                                                        │
- Typing · ┃                         │ [ ] Decide approvals                                                           │
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │ Support chat                                                                         [× Close]
+ Computers             │ Telegram
+ Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
+▌Bots                  │                                                                                              █
+ Board                 │ │ Setup                 ── People ────────────────────────────────────────  + Add a person  ─█
+ Demo                  │ │▌People                People join by sending the owner code or a pairing code to the Bot in█
+ Vault                 │ │ Chats                 a private message.                                                   █
+                       │ ┌────────────────────────────────────────────────────────────────────┐               [Edit] ⋯█
+On atlas ▾             │ │ Add a person to Support chat                                 Esc × │r work                 █
+ Programs              │ │ ────────────────────────────────────────────────────────────────── │                       █
+ Schedules             │ │ Add someone by their ID in Telegram. They can then talk to the Bot │                       █
+ Scripts               │ │ with the rights you pick.                                          │               [Edit] ⋯█
+ Logs                  │ │                                                                    │                       █
+ Tunnels               │ │ User ID in Telegram                                                │                       █
+ Notes                 │ │ ┃                                                                  │               [Edit] ⋯█
+ AI                    │ │ The ID the chat app uses for them, not their @username.            │                       █
+ VMs                   │ │                                                                    │                       █
+                       │ │ Name (optional)                                                    │                       █
+Account                │ │ │ ________________________________________________________________ │                       █
+ Plans & Billing       │ │ ────────────────────────────────────────────────────────────────── │                       █
+ Referrals             │ │ Rights                                                             │───────────────────────█
+ Keys and tokens       │ │                                                                    │ are    [Open Settings]█
+ API                   │ │ [□ off] Owner                                                      │ Change                █
+ Notifications      26 │ │                                                                    │                       █
+ Account               │ │ [x] Talk to the Bot                                                │───────────────────────█
+                       │ │                                                                    │                       █
+ + Rent servers        │ │ [ ] Stop and steer work                                            │                       █
+ Guide                 │ │                                                                    │                       █
+ Support               │ │ [ ] Decide approvals                                               │───────────────────────█
+                       │ │                                                                    │ivate Telegram chat.   █
+                       │ │                                             [Cancel]   Add person  │ks once, for 15 minutes█
+                       │ └────────────────────────────────────────────────────────────────────┘───────────────────────█
+                       │                         How you send it                                      Any way you like
+                       │                         ─────────────────────────────────────────────────────────────────────
+                       │                         Once it is used                             They show up in this list
+                       │                         ─────────────────────────────────────────────────────────────────────
+                       │                         Rights
+                       │                         [x] Talk to the Bot
+ Typing · Esc leaves the field · Ctrl+K commands

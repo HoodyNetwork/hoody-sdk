@@ -1,0 +1,24 @@
+ ≡  ▐━┓ HOODY                            ◆ All realms ▾  ● atlas ▾  [A]  ^K · ?
+ Vault                                [Use with your agent]   + New entry   [⋯]
+ Tokens, passwords and settings your tools and agents read by name. The
+ list shows only names.
+ Global entries are shared by every realm and by tools that run without one.
+
+ Pick a realm from the realm menu at the top (Alt+R) to see its own entries.
+
+ Entries here    Size here    Account storage
+ 2               139 B        3% of 50 MB
+ / Search               Filters ▾        2 entries  [↻ Refresh]  View options ▾
+   Name ↑               Encrypted     Kind           Updated
+ ▌ hoody.realm-aliases  · Not marked  Used by Hoody  Oct 23, 2026, 4:40 PM
+   shared-webhook-url   · Not marked  Yours          Oct 23, 2026, 4:40 PM
+
+ Questions
+ ▸ What goes in the vault?
+ ▸ What is the difference between Global and a realm's entries?
+ ▸ How do I see or copy a value?
+ ▸ What does "Encrypt with a password" do?
+ ▸ What can I put in a name and a value?
+ ▸ What is metadata?
+ ▸ What does Export vault do?
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

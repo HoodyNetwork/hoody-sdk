@@ -5,16 +5,16 @@ import { servedHubUrl } from '@core';
 import { ActionMenu, Band, Button, EmptyState, ErrorState, IconButton, TextButton, formatNumber, openOutside } from '@kit';
 import { useState } from 'react';
 import type { Snapshot } from '../controller';
-import { errKey, liveFiltered, waitText, type ErrState } from '../logic';
+import { errKey, isKit, liveFiltered, waitText, type ErrState } from '../logic';
 import type * as R from '../rules';
 import s from './Logs.module.css';
 import { asTx, shortClock, type T } from './words';
 
-export function SpikeBand({ t, snap, onAround }: { t: T; snap: Snapshot; onAround: (ms: number) => void }) {
+export function SpikeBand({ t, snap, onAround }: { t: T; snap: Snapshot; /** Absent while the computer's log reads are stopped: the band then only tells. */ onAround?: (ms: number) => void }) {
   const sp = snap.spike;
   if (!sp) return null;
   return (
-    <Band size="table" tone="warn" /* noDetails: a burst of log lines, not a failed request */ actions={<Button size="sm" variant="secondary" onPress={() => onAround(sp.ms)}>{t('act.around')}</Button>}>
+    <Band size="table" tone="warn" /* noDetails: a burst of log lines, not a failed request */ actions={onAround ? <Button size="sm" variant="secondary" onPress={() => onAround(sp.ms)}>{t('act.around')}</Button> : undefined}>
       {t('spike', { time: shortClock(sp.ms), n: formatNumber(sp.count) })}
     </Band>
   );
@@ -75,39 +75,57 @@ export function ProblemStrip({ t, groups, closed, onToggle, onGroup, onAround, o
   );
 }
 
-export function Notes({ t, snap, onRetry, onResume, onNewest, onVisits }: { t: T; snap: Snapshot; onRetry: () => void; onResume: () => void; onNewest: () => void; onVisits: () => void }) {
-  const items: { key: string; tone: 'warn' | 'info'; text: string; action?: { label: string; run: () => void } }[] = [];
+export function Notes({ t, snap, onRetry, onGuide, onResume, onNewest, onVisits }: { t: T; snap: Snapshot; onRetry: () => void; /** Opens the Guide (where it can be opened from here). */ onGuide?: (() => void) | undefined; onResume: () => void; onNewest: () => void; onVisits: () => void }) {
+  // A band's buttons carry the key of their words; the band draws them through t().
+  type Act = { key: 'act.retry' | 'act.guide' | 'act.servedHub' | 'act.newest' | 'act.resume' | 'act.visits'; run: () => void };
+  const items: { key: string; tone: 'warn' | 'info'; text: string; action?: Act; first?: Act }[] = [];
+  const retry: Act = { key: 'act.retry', run: onRetry };
+  // The rows kept beside a failed read of the computer's own activity are the changes made to it (the Hub's record,
+  // read from the account): the band says so, so six change rows are never taken for the computer's whole story.
+  const data = snap.items.filter((x) => x.kind !== 'div');
+  const onlyChanges = isKit(snap.v.source) && data.length > 0 && data.every((x) => x.kind === 'changes') ? ' ' + t('st.changesOnly') : '';
+  const wait = waitText(snap.err?.retryAfterMs, asTx(t));
   const served = snap.err?.code === 'servedOnly' ? servedHubUrl(snap.err.route ?? '/logs') : '';
   const progs = snap.v.source === 'programs' ? snap.programs : null;
   if (snap.err && progs) {
     // Programs whose inventory is kept: the failed read is said over the picker and the last output (if any), with Try
     // again; the list has no rows, so the band below would never show it.
     const kept = !!progs.snap && 'text' in progs.snap;
-    items.push({ key: 'err', tone: 'warn', text: t(errKey(snap.err.code) as never) + (kept ? ' ' + t('st.outputKept') : ''), ...(snap.err.code !== 'private' ? { action: { label: t('act.retry'), run: onRetry } } : {}) });
+    items.push({ key: 'err', tone: 'warn', text: t(errKey(snap.err.code) as never) + (kept ? ' ' + t('st.outputKept') : ''), ...(snap.err.code !== 'private' ? { action: { key: 'act.retry', run: onRetry } } : {}) });
   } else if (snap.err && snap.err.code !== 'scriptUpdate' && snap.items.some((x) => x.kind !== 'div')) {
     // servedOnly: the records open in the served Hub (one button there), so no Try again.
     items.push(snap.err.code === 'servedOnly'
-      ? { key: 'err', tone: 'info', text: t('st.servedOnly'), ...(served ? { action: { label: t('act.servedHub'), run: () => { openOutside(served); } } } : {}) }
+      ? { key: 'err', tone: 'info', text: t('st.servedOnly'), ...(served ? { action: { key: 'act.servedHub', run: () => { openOutside(served); } } } : {}) }
       // Private: trying again changes nothing, so the band offers no action.
       : snap.err.code === 'private'
-        ? { key: 'err', tone: 'warn', text: t(errKey(snap.err.code) as never) + ' ' + t('st.restShown') }
-        // Rows are kept here, so a failed read says only part could be read, and an update is needed for all of the logs.
-        : { key: 'err', tone: 'warn', text: t((errKey(snap.err.code) === 'st.failed' ? 'st.failedSome' : snap.err.code === 'update' ? 'st.updateSome' : errKey(snap.err.code)) as never), action: { label: t('act.retry'), run: onRetry } });
+        ? { key: 'err', tone: 'warn', text: t(errKey(snap.err.code) as never) + (onlyChanges || ' ' + t('st.restShown')) }
+        // Reads stopped for a while: the band says until when, as the state box does when no row is kept.
+        : snap.err.code === 'quota' && wait
+          ? { key: 'err', tone: 'warn', text: t('st.quotaIn', { when: wait }) + onlyChanges, action: retry }
+          // An update is needed for all of the logs: the Guide shows how, so the band opens it (Try again stays second).
+          : snap.err.code === 'update'
+            ? { key: 'err', tone: 'warn', text: t('st.updateSome') + onlyChanges, action: retry, ...(onGuide ? { first: { key: 'act.guide', run: onGuide } } : {}) }
+            // Rows are kept here, so a failed read says only part could be read.
+            : { key: 'err', tone: 'warn', text: t((errKey(snap.err.code) === 'st.failed' ? 'st.failedSome' : errKey(snap.err.code)) as never) + onlyChanges, action: retry });
   }
+  // A read told to slow down waits and is sent once more: until it answers, the rows shown are not the whole list.
+  if (snap.waiting) items.push({ key: 'wait', tone: 'info', text: t('st.rateWait') });
+  // The wait has lasted: the band names the time of the next try and offers to try now.
+  if (typeof snap.waitUntil === 'number') items.push({ key: 'wait', tone: 'warn', text: t('st.rateUntil', { time: shortClock(snap.waitUntil) }) + onlyChanges, action: retry });
   if (snap.note) items.push({ key: 'note', tone: 'warn', text: t(snap.note as never) });
   if (snap.tooBig) items.push({ key: 'big', tone: 'warn', text: t('st.tooLarge') });
-  if (snap.chgFailed) items.push({ key: 'chg', tone: 'warn', text: t('st.partChanges'), action: { label: t('act.retry'), run: onRetry } });
+  if (snap.chgFailed) items.push({ key: 'chg', tone: 'warn', text: t('st.partChanges'), action: { key: 'act.retry', run: onRetry } });
   if (snap.skippedChanges) items.push({ key: 'skip', tone: 'info', text: t('st.skipChanges') });
   if (snap.liveOn) items.push({ key: 'live', tone: 'info', text: t(liveFiltered(snap.v) ? 'live.partial' : 'live.on') });
-  if (snap.held) items.push({ key: 'held', tone: 'info', text: t('live.held'), action: { label: t('act.newest'), run: onNewest } });
-  if (snap.liveNote && snap.liveNote !== 'private') items.push({ key: 'ln', tone: 'info', text: t(`live.${snap.liveNote}`), action: { label: t('act.resume'), run: onResume } });
+  if (snap.held) items.push({ key: 'held', tone: 'info', text: t('live.held'), action: { key: 'act.newest', run: onNewest } });
+  if (snap.liveNote && snap.liveNote !== 'private') items.push({ key: 'ln', tone: 'info', text: t(`live.${snap.liveNote}`), action: { key: 'act.resume', run: onResume } });
   if (snap.asOf) items.push({ key: 'asof', tone: 'warn', text: t('live.asOf', { time: shortClock(snap.asOf) }) });
-  if (snap.err?.code === 'scriptUpdate') items.push({ key: 'ex4', tone: 'warn', text: t('lbl.scripts_need_update'), action: { label: t('act.visits'), run: onVisits } });
+  if (snap.err?.code === 'scriptUpdate') items.push({ key: 'ex4', tone: 'warn', text: t('lbl.scripts_need_update'), action: { key: 'act.visits', run: onVisits } });
   if (!items.length) return null;
   return (
     <div className={s.notes}>
       {items.map((n) => (
-        <Band key={n.key} size="table" tone={n.tone === 'info' ? 'neutral' : 'warn'} /* noDetails: notes on partial data and Live; the failed changes read keeps only that it failed (controller chgFailed) */ actions={n.action ? <Button size="sm" variant="secondary" onPress={n.action.run}>{n.action.label}</Button> : undefined}>
+        <Band key={n.key} size="table" tone={n.tone === 'info' ? 'neutral' : 'warn'} /* noDetails: notes on partial data and Live; the failed changes read keeps only that it failed (controller chgFailed) */ actions={n.action ? <>{n.first ? <Button size="sm" variant="secondary" onPress={n.first.run}>{t(n.first.key)}</Button> : null}<Button size="sm" variant="secondary" onPress={n.action.run}>{t(n.action.key)}</Button></> : undefined}>
           {n.text}
         </Band>
       ))}
@@ -116,8 +134,8 @@ export function Notes({ t, snap, onRetry, onResume, onNewest, onVisits }: { t: T
 }
 
 /** The list area when it cannot show rows: what happened, and the one thing to do about it. */
-export function StateBox({ t, err, onRetry, onHome, onScripts, tooLong }: {
-  t: T; err: ErrState; onRetry: () => void; onHome?: (() => void) | undefined; onScripts?: (() => void) | undefined; tooLong?: boolean;
+export function StateBox({ t, err, onRetry, onHome, onScripts, onGuide, tooLong }: {
+  t: T; err: ErrState; onRetry: () => void; onHome?: (() => void) | undefined; onScripts?: (() => void) | undefined; /** Opens the Guide, for the update state. */ onGuide?: (() => void) | undefined; tooLong?: boolean;
 }) {
   const [why, setWhy] = useState(false);
   const c = err.code;
@@ -138,6 +156,6 @@ export function StateBox({ t, err, onRetry, onHome, onScripts, tooLong }: {
   }
   if (c === 'scriptPick') return <EmptyState icon="scripts" title={t('sc.pick')} action={onScripts ? <Button variant="primary" onPress={onScripts}>{t('act.scripts')}</Button> : undefined} />;
   if (c === 'noPrograms') return <EmptyState icon="programs" title={t('st.noPrograms')} />;
-  if (c === 'offline' || c === 'update' || c === 'tooLong' || tooLong) return <EmptyState icon="info" title={t(errKey(c) as never)} action={c === 'update' || c === 'offline' ? <Button variant="secondary" onPress={onRetry}>{t('act.retry')}</Button> : undefined} />;
+  if (c === 'offline' || c === 'update' || c === 'tooLong' || tooLong) return <EmptyState icon="info" title={t(errKey(c) as never)} action={c === 'update' && onGuide ? <Button variant="secondary" onPress={onGuide}>{t('act.guide')}</Button> : c === 'update' || c === 'offline' ? <Button variant="secondary" onPress={onRetry}>{t('act.retry')}</Button> : undefined} {...(c === 'update' && onGuide ? { secondary: <TextButton onPress={onRetry}>{t('act.retry')}</TextButton> } : {})} />;
   return <ErrorState title={t(errKey(c) as never)} {...(wait ? { body: t('st.retryIn', { when: wait }) } : {})} onRetry={onRetry} />;
 }

@@ -1,12 +1,12 @@
  ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
- Computers                               ▸ Use with your agent   + New project
+ Computers                               [Use with your agent]   + New project
  Projects group your computers. Each computer is in one project.
-   Computers    Servers  ▸ Projects
- ──────────────────────────────────────────────────────────────────────────────
+  Computers   Servers   Projects
+ ──────────────────────━━━━━━━━━━──────────────────────────────────────────────
  │ i Some projects here are not in this realm. They show because computers in █
  │   this realm belong to them. Rename or delete them from a realm they are   █
  │   in.                                                                      █
- / Search projects                       3 projects  ↻ Refresh  … More actions█
+ / Search projects                     3 projects  [↻ Refresh]  More actions ▾█
    █ Acme storefront  Not in this realm                                      ⋯█
    3 computers › · No access rules · Only you ·  █ Acme client                █
    █ Experiments  Not in this realm                                          ⋯█

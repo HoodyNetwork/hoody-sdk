@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import page from './page';
 import strings from './strings.en.json';
+import { inspFooter, inspPane } from './testInsp';
 import { slowGate } from './fixtures';
 
 afterEach(() => slowGate.reset());
@@ -23,9 +24,10 @@ describe('keys: a row Check again that is out', () => {
     await waitFor(() => expect(slowGate.arrived).toBeGreaterThan(0));
     await waitFor(() => expect(within(row()).getByRole('button', { name: strings['state.checkAgain'] })).toHaveAttribute('data-pending'));
     expect(dismiss()).toBeDisabled();
-    // The inspector's Dismiss is off too.
-    const insp = screen.getByRole('region', { name: 'Details' });
+    // The inspector's Dismiss is off too, and its footer's Check again shows it is busy.
+    const insp = inspPane();
     expect(within(insp).getByRole('button', { name: strings['dismiss.act'] })).toBeDisabled();
+    expect(within(inspFooter()!).getByRole('button', { name: strings['action.checkAgain'] })).toHaveAttribute('data-pending');
     slowGate.release();
     await waitFor(() => expect(dismiss()).toBeEnabled(), { timeout: 8000 });
   }, 40000);

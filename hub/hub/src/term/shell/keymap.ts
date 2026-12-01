@@ -16,6 +16,7 @@ import { JUMP_MS, JUMPS } from '../../shell/keys.pure';
 import { findPageShortcut, type KeyLike } from '../../shell/pageShortcuts.pure';
 import { TABLE, type Label } from '../../shell/shortcuts.pure';
 import type { HubKey } from './hubKey';
+import type { KeyGuard } from '../prim/focus';
 import type termStrings from './strings.en.json';
 
 /** What a shell row does. */
@@ -136,10 +137,40 @@ export interface ShellKeymap {
   subscribe(l: () => void): () => void;
   /** Tells subscribers that something they read besides the keymap may have moved (the focus, after a key). */
   poke(): void;
+  /** The page scope's typing guard (prim/focus.ts KeyGuard): a printable key that reached nothing, or a `/` that found
+   *  no field, holds back the printable keys after it for STRAY_MS, with a note, so the rest of a word typed into
+   *  nothing never runs `q` or a `g` jump. Any other key, Tab, a click or a pause ends it. */
+  guard: KeyGuard;
+  /** A key that meant to start typing found nowhere to type (`/` with no field): the guard goes up. */
+  stray(): void;
+  /** The shell's words for the notes the keymap itself shows (the keymap is made before the strings are read). */
+  texts(t: { stray: string }): void;
 }
 
-export function createShellKeymap(o: { now?: () => number } = {}): ShellKeymap {
+/** How long after a key typed into nothing the next printable keys are held back (a pause this long ends it). */
+export const STRAY_MS = 1000;
+/** How long `q` and a completed `g` jump wait for the next key before they run: a printable key inside it means a word
+ *  was being typed into something that takes no typing (`quit`, `ghost`), and nothing leaves. */
+export const LEAVE_SETTLE_MS = 300;
+
+export function createShellKeymap(o: { now?: () => number; /** The guard's clock (real: a frozen fixture Date.now never ends it). */ mono?: () => number; strayNote?: string; /** LEAVE_SETTLE_MS; 0 runs a leaving key at once. */ settleMs?: number } = {}): ShellKeymap {
   const now = o.now ?? Date.now;
+  const settleMs = o.settleMs ?? LEAVE_SETTLE_MS;
+  // A leaving key (q, a g jump) waiting out its settle time: the next printable key that reaches nothing cancels it.
+  let leaving: ReturnType<typeof setTimeout> | null = null;
+  const leave = (fn: () => void): void => {
+    if (settleMs <= 0) { fn(); return; }
+    if (leaving) clearTimeout(leaving);
+    leaving = setTimeout(() => { leaving = null; fn(); }, settleMs);
+    (leaving as { unref?: () => void }).unref?.();
+  };
+  /** The person did something else before the leaving key ran (Tab, Esc, an arrow, a chord, a click): it does not run. */
+  const stay = (): void => { if (leaving) { clearTimeout(leaving); leaving = null; } };
+  const mono = o.mono ?? (() => performance.now());
+  let strayAt = Number.NEGATIVE_INFINITY;
+  let strayNote = o.strayNote ?? 'Nothing here takes typing. Tab moves to a field.';
+  const printable = (k: { ctrl?: boolean; meta?: boolean; option?: boolean; sequence?: string; name?: string }): boolean =>
+    !k.ctrl && !k.meta && !k.option && typeof k.sequence === 'string' && [...k.sequence].length === 1 && k.sequence >= ' ' && k.sequence !== '\x7f';
   let actions: ShellActions | null = null;
   const listeners = new Set<() => void>();
   let prefix: { key: string; at: number } | null = null;
@@ -191,9 +222,11 @@ export function createShellKeymap(o: { now?: () => number } = {}): ShellKeymap {
   const km: ShellKeymap = {
     setActions(a) {
       actions = a;
-      return () => { if (actions === a) actions = null; };
+      return () => { if (actions === a) { actions = null; stay(); } };
     },
     capture(k, typing) {
+      // A printable key is judged by the guard (the first letter of a word); any other key ends a pending leave.
+      if (k.ctrlKey || k.altKey || k.metaKey || k.key.length !== 1) stay();
       const a = actions;
       if (!a) return false;
       // The terminal's own: Ctrl-C (quit, twice = without asking) and Ctrl-Z (suspend), in every state.
@@ -221,13 +254,13 @@ export function createShellKeymap(o: { now?: () => number } = {}): ShellKeymap {
         const second = k.key.length === 1 ? { ...k, key: k.key.toLowerCase() } : k;
         const row = seqRows.find((r) => r.keys[0]!.key === first && chordMatches(r.keys[1]!, second));
         const page = row?.jump ? a.pages().find((p) => p.id === row.jump) : undefined;
-        if (page) a.go(page.path);
+        if (page) leave(() => a.go(page.path));
         return true;
       }
       setPrefix(null);
       if (prefixes.has(k.key) && !k.shiftKey) { setPrefix({ key: k.key, at: now() }); return true; }
       for (const r of plainRows) if (chordMatches(r.keys[0]!, k)) return run(a, r.command!);
-      if (k.key === 'q') { a.quit(); return true; }
+      if (k.key === 'q') { leave(() => a.quit()); return true; }
       return pageChord(k, false);
     },
     version: () => version,
@@ -236,6 +269,26 @@ export function createShellKeymap(o: { now?: () => number } = {}): ShellKeymap {
     status: () => (note && note.until > now() ? note : null),
     subscribe(l) { listeners.add(l); return () => listeners.delete(l); },
     poke: () => { version++; emit(); },
+    guard: {
+      block(k) {
+        if (leaving && printable(k)) {
+          // `q` or a jump was the first letter of a word: nothing leaves, and the rest of the word is held back.
+          clearTimeout(leaving); leaving = null;
+          strayAt = mono();
+          say(strayNote);
+          return true;
+        }
+        if (!printable(k)) { stay(); strayAt = Number.NEGATIVE_INFINITY; return false; }
+        if (mono() - strayAt >= STRAY_MS) return false;
+        strayAt = mono();
+        say(strayNote);
+        return true;
+      },
+      declined(k) { if (printable(k) && k.name !== 'space') strayAt = mono(); },
+      clear() { stay(); strayAt = Number.NEGATIVE_INFINITY; },
+    },
+    stray() { strayAt = mono(); },
+    texts(t) { strayNote = t.stray; },
   };
   return km;
 }

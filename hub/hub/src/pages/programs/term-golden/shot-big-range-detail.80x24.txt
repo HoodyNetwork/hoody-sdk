@@ -1,24 +1,24 @@
  ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
- Programs             ▸ Use with your agent  [+ New program]   + Launch an app
+ Programs             [Use with your agent]  [+ New program]  [+ Launch an app]
  21 programs on atlas · 11 running · 4 need a look
  ‹ Programs  Esc
  shards-wide  ● Stopped                                                     [⋯]
 
- ┌───────────────────────────────────────────────────────────────────────────┐█
- │ At a glance                                                               │█
- │ Kind      Your program                                                    │█
- │ State     Stopped                                                         │█
- │ Restarts  Stays stopped when it ends                                      │█
- │ Startup   [□ off] Start with the computer                                 │█
- └───────────────────────────────────────────────────────────────────────────┘█
-
- ┌───────────────────────────────────────────────────────────────────────────┐
- │ Ports                                                       Start a port  │
- │ 0 of 40 ports running                                                     │
- │    Port             State         Address           Alias                 │
- │› ▸ 9100             · Not started Open port 9100 (…              [Start] ⋯│
- │  ▸ 9101             · Not started Open port 9101 (…              [Start] ⋯│
- │  ▸ 9102             · Not started Open port 9102 (…              [Start] ⋯│
- │  ▸ 9103             · Not started Open port 9103 (…              [Start] ⋯│
- │  ▸ 9104             · Not started Open port 9104 (…              [Start] ⋯│
+ ── At a glance ──────────────────────────────────────────────────────────────█
+ Kind      Your program                                                       █
+ State     Stopped                                                            █
+ Restarts  Stays stopped when it ends                                         █
+ Startup   [□ off] Start with the computer                                    █
+                                                                              █
+ ── Ports ───────────────────────────────────────────────────  Start a port  ─█
+ 0 of 40 ports running                                                        █
+     Port              State          Address
+   ▸ 9100              · Not started  Open port 9100 (not runnin…    [Start] ⋯
+   ▸ 9101              · Not started  Open port 9101 (not runnin…    [Start] ⋯
+   ▸ 9102              · Not started  Open port 9102 (not runnin…    [Start] ⋯
+   ▸ 9103              · Not started  Open port 9103 (not runnin…    [Start] ⋯
+   ▸ 9104              · Not started  Open port 9104 (not runnin…    [Start] ⋯
+   ▸ 9105              · Not started  Open port 9105 (not runnin…    [Start] ⋯
+   ▸ 9106              · Not started  Open port 9106 (not runnin…    [Start] ⋯
+   ▸ 9107              · Not started  Open port 9107 (not runnin…    [Start] ⋯
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

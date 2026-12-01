@@ -1,5 +1,7 @@
 // The Apps section of Programs (?tab=apps): the apps opened on demand on this computer, with Details as the
-// inspector, and "Launch an app" (Find, Options, one Open) in a drawer. The host gives the page header and the
+// inspector, and "Launch an app" in a drawer: a picker (launch/pick.ts). A press on a row picks it, the footer's one
+// primary, Open app, opens the pick (the reason line names it), and Enter or a double click on a row opens it at once. From
+// GitHub is a step with Back, and Options replaces the drawer with its own Back. The host gives the page header and the
 // toolbar (its tab bar and the line that says what each tab is); this section owns the list below them.
 //
 // URL keys carry an "app" prefix (appq, appf, appsort, apppage, appsel) so they never mix with the Running
@@ -18,10 +20,12 @@ import {
   useGo,
   usePageLink,
   useSelection,
+  useStrings,
   type MenuEntry,
   type PageHeaderProps,
 } from '@kit';
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { agentById } from '../agents';
 import { LIVE, useFixtureBoard } from '../data';
 import { GH_PARAM, LAUNCH_PARAM, LAUNCH_Q } from '../links';
 import { type OpenApp, OPEN_FILTERS, heldOpen, marked, openMatches } from '../logic';
@@ -29,10 +33,12 @@ import { boardOffer } from '../parts/board';
 import { Inspector, headHasAccent } from '../parts/Inspector';
 import { isOpening, refresh } from '../parts/live';
 import { ops } from '../parts/ops';
+import strings from '../strings.en.json';
 import s from '../parts/parts.module.css';
-import { TONE, launchOf, opensWord, shortState } from '../parts/words';
+import { ACTION_KEY, TONE, launchOf, opensWord, shortState } from '../parts/words';
 import { AppsDialogs } from './Dialogs';
-import { FindPane } from './FindPane';
+import { FindPane, type FindView } from './FindPane';
+import { type DrawnPart, type LaunchPick, type PickHost, openable } from './pick';
 import { useApps } from './useApps';
 
 const openCol = createColumnHelper<OpenApp>();
@@ -51,7 +57,7 @@ export interface AppsSectionProps {
   target?: Target | null | undefined;
 }
 
-import { hrefFor, RowPrimary, useRowPrimaryWidth } from './RowPrimary';
+import { cellActionOf, hrefFor, LINK_ACTIONS, RowPrimary, useRowPrimaryWidth } from './RowPrimary';
 
 export { hrefFor };
 
@@ -73,15 +79,29 @@ export function AppsSection({ header, toolbar, target }: AppsSectionProps) {
   const gh = ghParam === undefined || ghParam === '' ? undefined : String(ghParam);
   const go = useGo();
   const filesLink = usePageLink('files');
+  // The drawer's picker: Find an app or the From GitHub step, and the row picked (none when the drawer opens).
+  const [findView, setFindView] = useState<FindView>('find');
+  const [pick, setPick] = useState<LaunchPick | null>(null);
+  const runPick = useRef<((p: LaunchPick) => void) | null>(null);
   const showFind = (q?: string) => {
     setFindQ(q ?? '');
+    setFindView('find');
+    setPick(null);
     setLaunch('1');
   };
   const closeFind = () => {
     setLaunch(undefined, { replace: true });
     setGh(undefined, { replace: true });
     setFindQ('');
+    setFindView('find');
+    setPick(null);
   };
+  // A drawer closed without closeFind (the browser's Back) opens again on Find an app with nothing picked.
+  useEffect(() => {
+    if (launching) return;
+    setFindView('find');
+    setPick(null);
+  }, [launching]);
   const a = useApps({
     target,
     nav: {
@@ -104,6 +124,30 @@ export function AppsSection({ header, toolbar, target }: AppsSectionProps) {
     },
   });
   const { t, rows, snap, opened, live } = a;
+  // The pick holds only while its row is drawn and its computer is the one shown (pick.ts): the lists report what they
+  // draw, the footer and the press read the pick through that, and a pick whose row went is dropped.
+  const [drawn, setDrawn] = useState<Partial<Record<DrawnPart, readonly string[]>>>({});
+  const onDrawn = useCallback((part: DrawnPart, keys: readonly string[]) => {
+    setDrawn((d) => (JSON.stringify(d[part] ?? []) === JSON.stringify(keys) ? d : { ...d, [part]: keys }));
+  }, []);
+  const drawnLive = useRef(drawn);
+  drawnLive.current = drawn;
+  const cidLive = useRef(a.cid);
+  cidLive.current = a.cid;
+  const isDrawn = (d: typeof drawn, k: string) => Object.values(d).some((x) => x.includes(k));
+  const shownPick = pick && pick.cid === a.cid && isDrawn(drawn, pick.key) ? pick : null;
+  useEffect(() => {
+    if (pick && !shownPick) setPick(null);
+  }, [pick, shownPick]);
+  const pickHost: PickHost = {
+    picked: shownPick?.key,
+    chosen: shownPick,
+    // A new pick belongs to the computer shown now; a pick carried on (its row changed) keeps its own.
+    onPick: (p) => setPick(p ? { ...p, cid: 'cid' in p ? p.cid : cidLive.current } : null),
+    run: runPick,
+    onDrawn,
+    canRun: (p) => ('cid' in p ? p.cid : cidLive.current) === cidLive.current && isDrawn(drawnLive.current, p.key),
+  };
   // Put on Board only where this Hub serves the Board itself (a classic Hub link cannot add a tile): kit
   // followPagePath's rule, and the add link is always a place under /board.
   const boardLink = usePageLink('board');
@@ -245,6 +289,30 @@ export function AppsSection({ header, toolbar, target }: AppsSectionProps) {
   const cv = current ? launchOf(current, rows) : null;
   const note = current ? a.noteOf(current) : undefined;
 
+  // The drawer's footer: one primary, Open app, that opens the pick, named in the reason line; off, with why, until a row
+  // that can open is picked. An app opened recently opens its place (the app, its terminal, its screen, its address);
+  // its other next step (Check again, Try again…) is in its row menu, and the reason line says so.
+  const tl = useStrings(strings);
+  const ghStep = findView === 'github' || gh !== undefined;
+  const pickRow = shownPick?.kind === 'recent' ? rows.find((x) => x.key === shownPick.app) : undefined;
+  const pickAct = pickRow ? cellActionOf(pickRow, launchOf(pickRow, rows)) : null;
+  const pickName = !shownPick ? '' : shownPick.kind === 'item' ? shownPick.item.name : shownPick.kind === 'coding' ? (agentById(shownPick.id)?.name ?? '') : (pickRow?.name ?? '');
+  const canOpen = !shownPick ? false : shownPick.kind === 'item' ? openable(shownPick.item) : shownPick.kind === 'coding' ? true : pickAct !== null && LINK_ACTIONS.has(pickAct);
+  const pickReason =
+    !shownPick || (shownPick.kind === 'recent' && !pickRow)
+      ? tl('pick.none')
+      : canOpen
+        ? tl('pick.picked', { name: pickName })
+        : shownPick.kind === 'item'
+          ? tl('pick.cant', { name: pickName })
+          : pickAct
+            ? tl('pick.inMenu', { action: tl(ACTION_KEY[pickAct] as 'act.open') })
+            : tl('pick.notYet', { name: pickName });
+  const backToFind = () => {
+    setFindView('find');
+    setGh(undefined, { replace: true });
+  };
+
   // One accent on the screen: the empty list offers Launch an app itself, so the header leaves it out; an open detail
   // with its own accent (Open) turns the header's into a plain button, still one press away.
   const emptyOffers = rows.length === 0 && !opened.isPending && !opened.error;
@@ -294,11 +362,37 @@ export function AppsSection({ header, toolbar, target }: AppsSectionProps) {
         }
       />
       {/* One drawer at a time (kit): Options from Launch an app replaces it, and its Back returns to it. */}
-      <Drawer overlayId="apps-launch" resizeKey="apps-launch" isOpen={launching && !a.options} onOpenChange={(o) => !o && closeFind()} title={t('launch.title')} size="lg">
+      <Drawer
+        overlayId="apps-launch"
+        resizeKey="apps-launch"
+        isOpen={launching && !a.options}
+        onOpenChange={(o) => !o && closeFind()}
+        title={tl('launch.title')}
+        size="md"
+        // From GitHub is a step: its Back returns to Find an app, and its own steps carry their actions.
+        onBack={ghStep ? backToFind : undefined}
+        backLabel={ghStep ? tl('pick.back') : undefined}
+        reason={ghStep ? undefined : pickReason}
+        primary={
+          ghStep ? undefined : (
+            <Button variant="primary" isDisabled={!canOpen} disabledReason={canOpen ? undefined : pickReason} onPress={() => shownPick && pickHost.canRun(shownPick) && runPick.current?.(shownPick)}>
+              {t('pick.open')}
+            </Button>
+          )
+        }
+      >
         {launching && !a.options ? (
-          <>
-            <FindPane a={a} target={target} initialQ={findQ} onQuery={setFindQ} gh={gh} onGh={(k, o) => setGh(k, o)} />
-          </>
+          <FindPane
+            a={a}
+            target={target}
+            initialQ={findQ}
+            onQuery={setFindQ}
+            gh={gh}
+            onGh={(k, o) => setGh(k, o)}
+            view={ghStep ? 'github' : 'find'}
+            onView={setFindView}
+            pick={pickHost}
+          />
         ) : null}
       </Drawer>
       <AppsDialogs a={a} {...(launching ? { optionsBack: () => a.setOptions(null) } : {})} />

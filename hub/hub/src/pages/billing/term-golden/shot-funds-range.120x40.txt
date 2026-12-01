@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │ Add funds                                                                            [× Close]
+ Computers             │ Money you add goes to your wallet.
+ Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Bots                  │
+ Board                 │ Amount
+ Demo                  │ ┃ $ 20                                                                                     USD
+ Vault                 │ ✗ Outside this method's range ($25.00 to $500.00). Nothing was charged.
+                       │
+On atlas ▾             │ [$50] [$100]
+ Programs              │
+ Schedules             │ Pay with
+ Scripts               │ ┌────────────────────────────────────────────┐ ┌────────────────────────────────────────────┐
+ Logs                  │ │ (•) Card                                   │ │ ( ) Crypto                                 │
+ Tunnels               │ │     Pay on the provider's page. Your       │ │     Choose the coin on the provider's      │
+ Notes                 │ │     wallet gets exactly what you pay once  │ │     page. Credited after the network       │
+ AI                    │ │     the provider confirms.                 │ │     confirms it; the settled amount can    │
+ VMs                   │ │                                            │ │     differ slightly after fees.            │
+                       │ └────────────────────────────────────────────┘ └────────────────────────────────────────────┘
+Account                │
+▌Plans & Billing       │ You add                                                                                      —
+ Referrals             │ Wallet balance now                                                                      $42.50
+ Keys and tokens       │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ API                   │ Balance after                                                                                —
+ Notifications      26 │
+ Account               │ ▸ How does adding funds work?
+                       │
+ + Rent servers        │ You pay on the provider's own page. By continuing you agree to the Terms of Service and the
+ Guide                 │ Privacy Policy.
+ Support               │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │ ──────────────────────────────────────────────────────────────────────────────────────────────
+                       │                                                                [Cancel]  [Continue to payment]
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

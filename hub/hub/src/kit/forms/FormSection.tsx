@@ -11,7 +11,8 @@
 //     (--form-gap) and the section takes it off.
 //   - `kind="summary"` is the closing block (limits, what the action will do, where it is saved): always the last
 //     section, with a rule above it. In a Dialog or a Drawer, from 600 px wide, it stays whole above the footer while
-//     the fields scroll under it; on a phone, and in a form on the page, it scrolls with the form.
+//     the fields scroll under it; on a phone, and in a form on the page, it scrolls with the form. `docked` makes that
+//     summary in a Drawer one plate flush with the footer, edge to edge (what the long create forms pin: "You get").
 //
 // Put sections side by side as direct children of the form's column. A section holds fields and their notes, never
 // another section. An untitled section is the leading group (a name, a kind); give it a `label`.
@@ -20,6 +21,10 @@ import { cx } from '../controls/Button';
 import { Heading } from '../layouts/anatomy/Heading';
 import s from './FormSection.module.css';
 
+/** Where a docked summary is not kept in view (a phone, or a window under 800 px tall): it is the form's last section
+ *  then, so a page that keeps its primary off names what is missing in the footer while this matches (useMedia). */
+export const DOCKED_SCROLLS: string = '(width < 600px), (height < 800px)';
+
 export interface FormSectionProps {
   /** The group's name: a heading one type step above the field labels. Leave it out only for the leading group. */
   title?: string;
@@ -27,20 +32,29 @@ export interface FormSectionProps {
   description?: ReactNode;
   /** `group` (default): fields. `summary`: the form's closing block, kept whole above the footer. */
   kind?: 'group' | 'summary';
+  /**
+   * A summary in a Drawer, from 600 px wide: drawn as one plate flush on the footer, edge to edge, rather than a block
+   * inside the body's padding. Give it to the summary that is a direct child of the body's column. No effect on a
+   * group, in a Dialog, on a phone or on a page. It also fills the space under a short form (its column fills the
+   * body), and in a window under 800 px tall it scrolls with the form (DOCKED_SCROLLS).
+   */
+  docked?: boolean;
   /** The accessible name of an untitled section. */
   label?: string;
   className?: string;
   children: ReactNode;
 }
 
-export function FormSection({ title, description, kind = 'group', label, className, children }: FormSectionProps) {
+export function FormSection({ title, description, kind = 'group', docked = false, label, className, children }: FormSectionProps) {
   const titleId = useId();
   const descId = useId();
   const named = Boolean(title || label);
   return (
     <div
-      className={cx(s.section, kind === 'summary' && s.summary, className)}
+      className={cx(s.section, kind === 'summary' && s.summary, kind === 'summary' && docked && s.docked, className)}
       data-form-section={kind}
+      // Drawer.module.css lets a docked summary's column fill the body (the plate then sits on the footer).
+      data-form-docked={kind === 'summary' && docked ? '' : undefined}
       role={named ? 'group' : undefined}
       aria-labelledby={title ? titleId : undefined}
       aria-label={title ? undefined : label}

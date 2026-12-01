@@ -1,40 +1,40 @@
- ▐━┓ HOODY HUB                          ┃ n12                                                                     Esc ×
- Home                  │  Computers     ┃ ─────────────────────────────────────────────────────────────────────────────
-▌Computers             │  Your servers a┃ │ A paid server.                                                           │
- Files                 │    Computers  ▸┃ └──────────────────────────────────────────────────────────────────────────┘▄
- Bots                  │  ──────────────┃                                                                             █
- Board                 │                ┃ ┌──────────────────────────────────────────────────────────────────────────┐█
- Demo                  │  ┌─────────────┃ │ About this server                                                        │█
- Vault                 │  │ Subscription┃ │ Plan      · Paid                                                         │█
-                       │  │  P┌──────────────────────────────────────────────────────────┐                           │█
-On atlas ▾             │  │› L│ ! Force reboot n12?                                Esc × │                           │█
- Programs              │  │  M│ ──────────────────────────────────────────────────────── │                           │█
- Schedules             │  └───│ n12 restarts immediately. Running computers are not      │                           │█
- Scripts               │      │ stopped first, so unsaved work in them is lost.          │───────────────────────────┘█
- Logs                  │  / Se│ Computers set to start automatically (the default) start │                            █
- Tunnels               │      │ again after the reboot; computers with automatic start   │───────────────────────────┐█
- Notes                 │  ▾ Fr│ turned off stay stopped. Nothing is sent until you       │                           │█
- AI                    │  ›   │ confirm.                                                 │ters on n12; none is       │█
- VMs                   │      │                                                          │he same server, and a      │█
-                       │      │ i 3 of your computers are on this server.                │                           │█
-Account                │      │                                                          │░░░░░░░░░░░░░░░░░░ CPU 37% │█
- Plans & Billing       │      │                                 [Cancel]  [Force reboot] │                           │█
- Referrals             │      └──────────────────────────────────────────────────────────┘░░░░░░░░░░░░░░░ Memory 61% │█
- Keys and tokens       │      Speech    ┃ │                                                                          │█
- API                   │      Transcript┃ │ ███████████████████████████████░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░ Disk 48% │█
- Notifications      26 │      Get more r┃ └──────────────────────────────────────────────────────────────────────────┘█
- Account               │                ┃                                                                             █
-                       │  ▾ Subservers ·┃ ┌──────────────────────────────────────────────────────────────────────────┐█
- + Rent servers        │      fra-7     ┃ │ Computers on this server                                                 │█
- Guide                 │      DE Frankfu┃ │ atlas ›                                                                  │█
- Support               │      AI USE    ┃ │ cedar ›                                                                  │
-                       │      Chat      ┃ │ granite ›                                                                │
-                       │      Quick deci┃ └──────────────────────────────────────────────────────────────────────────┘
-                       │      Web search┃
-                       │      Speech    ┃ ┌──────────────────────────────────────────────────────────────────────────┐
-                       │      Transcript┃ │ Server control ⓘ                                                         │
-                       │      [ Full: Ge┃ │ Uptime                                                             [Run] │
-                       │                ┃ │   How long the server has been running.                                  │
-                       │  ▾ Bare metal ·┃ │ Graceful reboot · Asks before running                          [Reboot…] │
-                       │      n12       ┃ │   Stops your running computers cleanly, then restarts the server. · Aft… │
- Tab move · Enter open · Ctrl+K commands┃ │ Forced reboot · Asks before running                      [Force reboot…] │
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │ n12                                                                                  [× Close]
+▌Computers             │ Singapore · Dedicated bare-metal server · Active
+ Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Bots                  │ Plan                                                                                   · Paid
+ Board                 │ ─────────────────────────────────────────────────────────────────────────────────────────────
+ Demo                  │ Place                                                                            SG Singapore
+ Vault                 │ ─────────────────────────────────────────────────────────────────────────────────────────────
+                       │ Statu┌──────────────────────────────────────────────────────────┐                      Active█
+On atlas ▾             │ ─────│ ! Force reboot n12?                                Esc × │────────────────────────────█
+ Programs              │ Kind │ ──────────────────────────────────────────────────────── │ Dedicated bare-metal server█
+ Schedules             │ ─────│ n12 restarts immediately. Running computers are not      │────────────────────────────█
+ Scripts               │ Hardw│ stopped first, so unsaved work in them is lost.          │ · 64 GB RAM · 1,000 GB disk█
+ Logs                  │ ─────│ Computers set to start automatically (the default) start │────────────────────────────█
+ Tunnels               │      │ again after the reboot; computers with automatic start   │                            █
+ Notes                 │      │ turned off stay stopped. Nothing is sent until you       │                            █
+ AI                    │ ── Us│ confirm.                                                 │────────────────────────────█
+ VMs                   │ CPU a│                                                          │s                           █
+                       │ reser│ i 3 of your computers are on this server.                │ a                          █
+Account                │ compu│                                                          │                            █
+ Plans & Billing       │ █████│                                 [Cancel]  [Force reboot] │░░░░░░░░░░░░░░░░░░░░ CPU 37%█
+ Referrals             │      └──────────────────────────────────────────────────────────┘                            █
+ Keys and tokens       │ ███████████████████████████████████████████████████░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░ Memory 61%█
+ API                   │                                                                                              █
+ Notifications      26 │ █████████████████████████████████████████░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░ Disk 48%█
+ Account               │                                                                                              █
+                       │                                                                                              █
+ + Rent servers        │ ── Computers on this server ─────────────────────────────────────────────────────────────────█
+ Guide                 │ atlas ›                                                                                      ▀
+ Support               │ cedar ›
+                       │ granite ›
+                       │
+                       │
+                       │ ── Server control ⓘ ─────────────────────────────────────────────────────────────────────────
+                       │ Uptime                                                                                  [Run]
+                       │   How long the server has been running.
+                       │ Graceful reboot · Asks before running                                               [Reboot…]
+                       │   Stops your running computers cleanly, then restarts the server. · After this reboot, the n…
+                       │ Forced reboot · Asks before running                                           [Force reboot…]
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

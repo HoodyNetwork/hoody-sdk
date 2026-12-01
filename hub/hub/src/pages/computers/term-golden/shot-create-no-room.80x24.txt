@@ -1,24 +1,24 @@
-┃ Get a computer                                                          Esc ×
-┃ Something is missing. The box below says what.
-┃ ─────────────────────────────────────────────────────────────────────────────
-┃ ┌───────────────────────────────────┐ ┌───────────────────────────────────┐ █
-┃ │ (•) A new computer                │ │ ( ) A copy of one of yours        │ █
-┃ │     Debian 13, set up below.      │ │     Same files as the computer    │ █
-┃ │                                   │ │     you pick.                     │ █
-┃ └───────────────────────────────────┘ └───────────────────────────────────┘ █
-┃                                                                             █
-┃ ┌──────────────────────────────────────────────────────────────────────────┐█
-┃ │ YOU GET                                                                  │█
-┃ │ Not ready yet: no server has room.                                       │▀
-┃ │ Get more room under Server.                                              │
-┃ │ Size      Known once a server is picked                                  │
-┃ │ System    Debian 13                                                      │
-┃ │ Software  Hoody Kit, Developer kit, Hoody AI                             │
-┃ └──────────────────────────────────────────────────────────────────────────┘
-┃
-┃ ┌──────────────────────────────────────────────────────────────────────────┐
-┃ │ Computer                                                                 │
-┃ │ ┌──────────────────────────────────────────────────────────────────────┐ │
-┃ │ │                                                                      │ │
-┃ ─────────────────────────────────────────────────────────────────────────────
-┃ [Cancel]  Get computer
+ Get a computer                                                       [× Close]
+ Something is missing. The box below says what.
+ ──────────────────────────────────────────────────────────────────────────────
+ ┌────────────────────────────────────┐ ┌────────────────────────────────────┐█
+ │ (•) A new computer                 │ │ ( ) A copy of one of yours         │█
+ │     Debian 13, set up below.       │ │     Same files as the computer you │█
+ │                                    │ │     pick.                          │█
+ └────────────────────────────────────┘ └────────────────────────────────────┘█
+                                                                              █
+ ── Computer ─────────────────────────────────────────────────────────────────█
+                                                                              █
+ Name                            │ noble-sage-raven   [Suggest another name]  █
+ Suggested for you. Keep it or                                                ▀
+ type your own.
+
+ Server                          │ Choose… ▾
+ Computers on a server share     No room left
+ its cores, memory and disk.     Get more room
+
+ Project                         │ █ Home base ▾
+ Groups computers. Its people    [+ New project in this realm]
+ and access rules apply to this
+ ──────────────────────────────────────────────────────────────────────────────
+ Not ready yet: no server has room.                     [Cancel]  Get computer

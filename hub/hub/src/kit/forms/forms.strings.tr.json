@@ -16,6 +16,7 @@
   "outcome.toastTitleOf": "{{subject}} için yaptığınız değişiklik uygulanmış olabilir",
   "outcome.toastBody": "Sunucu işlemi doğrulamadan pencere kapandı. Tekrar denemeden önce kontrol edin.",
   "form.unsaved": "Kaydedilmemiş değişiklikler",
+  "form.noChanges": "Henüz değişiklik yok.",
   "form.saved": "Kaydedildi",
   "form.save": "Kaydet",
   "form.saving": "Kaydediliyor…",

@@ -112,7 +112,7 @@ export function AliasEditDrawer({ c, alias, onClose }: { c: Computer | null; ali
       onOpenChange={(o) => !o && onClose()}
       title={t('edit.title', { name: row?.name ?? '' })}
       subtitle={t('edit.lede')}
-      size="sm"
+      size="sm" height="fit"
       dirty={change !== null && !edit.held}
       footer={
         <FormFooter

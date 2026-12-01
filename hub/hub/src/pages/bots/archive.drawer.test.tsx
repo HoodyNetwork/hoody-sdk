@@ -6,6 +6,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { archiveKey } from './data';
 import page from './page';
 import strings from './strings.en.json';
+import archiveStrings from './parts/ArchiveDrawer.strings.en.json';
 
 beforeAll(async () => {
   await import('./view');
@@ -30,6 +31,25 @@ describe('the archive drawer', () => {
     expect(d.queryByRole('button', { name: strings['archive.older'] })).toBeNull();
     await userEvent.click(d.getByRole('button', { name: strings['archive.newer'] }));
     expect(await (await drawer('Chief')).findAllByRole('listitem')).toHaveLength(6);
+  });
+
+  it('is a read panel: no footer, and the line under the title says how far back a stepped-back page is', async () => {
+    await renderPage(page, { path: `/bots?sel=${encodeURIComponent(CHIEF)}&drawer=archive` });
+    let d = await drawer('Chief');
+    await d.findAllByRole('listitem');
+    const dialog = () => screen.getByRole('dialog', { name: /^Archive of Chief/ });
+    expect(dialog().querySelector('footer')).toBeNull();
+    expect(dialog()).toHaveAccessibleDescription(strings['archive.desc']);
+    await userEvent.click(d.getByRole('button', { name: strings['archive.older'] }));
+    d = await drawer('Chief');
+    expect(await d.findAllByRole('listitem')).toHaveLength(4);
+    const back1 = archiveStrings['archive.back_one'].replace('{{count}}', '1');
+    expect(dialog()).toHaveAccessibleDescription(back1);
+    expect(d.queryByText(strings['archive.desc'])).toBeNull();
+    expect(dialog().querySelector('footer')).toBeNull();
+    await userEvent.click(d.getByRole('button', { name: strings['archive.newer'] }));
+    expect(await (await drawer('Chief')).findAllByRole('listitem')).toHaveLength(6);
+    expect(dialog()).toHaveAccessibleDescription(strings['archive.desc']);
   });
 
   it('a Bot with nothing archived says so', async () => {

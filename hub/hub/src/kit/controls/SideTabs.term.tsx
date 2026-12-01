@@ -1,4 +1,5 @@
-// SideTabs in the terminal: the choices in one column, "▸ Label" bold for the picked row and "  Label" for the others;
+// SideTabs in the terminal: the choices in one column, "▌Label" bold for the picked row (the current mark of every
+// vertical set, look.ts GLYPH.current) and " Label" for the others;
 // the caller draws the panel beside it. As on the web each row is a toggle button (pressed) in a named group, reached
 // by Tab; Up/Left and Down/Right, Home and End pick the previous, next, first or last row and move the focus to it.
 // Enter, Space or a click pick a row. Picking changes nothing but `value` through `onChange`.
@@ -6,6 +7,7 @@ import type * as Web from './SideTabs';
 import { useRef } from 'react';
 import { Box, Pressable, Text, type Focusable } from '../../term/prim';
 import { focusInk } from '../../term/prim/FocusInk';
+import { GLYPH } from '@term/kit';
 
 export type { SideTabItem, SideTabsProps } from './SideTabs';
 
@@ -41,7 +43,7 @@ export function SideTabs<K extends string>({ items, value, onChange, label }: We
           >
             {({ focused }) => (
               <Text colour={on ? 'ink' : 'muted'} bold={on} {...focusInk(focused)}>
-                {on ? '▸ ' : '  '}
+                {on ? GLYPH.current : ' '}
                 {it.label}
               </Text>
             )}

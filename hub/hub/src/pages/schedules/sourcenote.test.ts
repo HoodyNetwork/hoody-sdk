@@ -9,8 +9,10 @@ const t = (k: string, v?: Record<string, unknown>): string => (strings as Record
 const T = t as unknown as Parameters<typeof sourceNote>[0];
 
 describe('sourceNote', () => {
-  it('says nothing for a stopped Curl or system scheduler with no schedule known', () => {
-    expect(sourceNote(T, 'curl', { state: 'stopped', complete: false, count: 0 })).toBeNull();
+  it('says only that web requests can\'t be listed for a stopped Curl (never blaming it), nothing for a stopped system scheduler', () => {
+    // A stopped Curl never lists its saved jobs, so the count says "at least": its line says which kind is missing.
+    expect(sourceNote(T, 'curl', { state: 'stopped', complete: false, count: 0 })).toBe(strings['n.curlUnlisted']);
+    expect(strings['n.curlUnlisted']).not.toMatch(/Curl|paused|stopped/);
     expect(sourceNote(T, 'cron', { state: 'stopped', complete: false, count: 0 })).toBeNull();
   });
 

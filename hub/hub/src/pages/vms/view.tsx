@@ -5,19 +5,24 @@
 // that is stopped, expired or on a shared server (logic.ts wantsVmReads).
 //
 // While the VMs cannot be shown (parts/gate.ts) the notice says why and the list's place says what to do next
-// (parts/Blocked.tsx): the page never ends under "This computer".
+// (parts/Blocked.tsx): the page never ends under "This computer". The reason is said once, in the notice; the next step
+// and its action once, in the list's place (on "KVM on computers", which has none, in the notice).
+// In a terminal "This computer" follows the list (parts/shape.ts): a terminal's first screen is short, and the list or
+// what stands in its place is what the page is for.
 // A new part of the page adds one section or one view here.
 import { useAgentScopeFacts } from '@core';
 import { AgentHint, Band, Button, ComputerRequired, DetailPage, LinkButton, matchScreen, useDrawerParam, useGo, useSearchParam, useStrings, useSubPath } from '@kit';
 import { Blocked } from './parts/Blocked';
 import { useGate } from './parts/gate';
 import { useHost, useVmList } from './data';
+import { vmsNotAllowed } from './logic';
 import { links } from './links';
 import { pageFaq } from './faq';
 import { CreateDrawer } from './parts/CreateDrawer';
 import { Images } from './parts/Images';
 import { KvmSection } from './parts/KvmSection';
 import { KvmTab } from './parts/KvmTab';
+import { HOST_AFTER_LIST } from './parts/shape';
 import { VmScreen } from './parts/VmScreen';
 import { VmTable } from './parts/VmTable';
 import { SCREENS } from './screens';
@@ -65,10 +70,11 @@ function ListScreen() {
     onChange: (v: ListView) => setView(v === 'vms' ? undefined : v),
   };
   // New VM: the drawer is the URL's `new=1`; it is offered where the VM program answers (KVM off included: a VM
-  // can be made there, it only cannot start).
+  // can be made there, it only cannot start), never on a server that does not allow VMs (KVM can never be turned on).
   const [newParam, openNew, closeNew] = useDrawerParam('new');
   const go = useGo();
-  const canCreate = !gate && host.state.kind === 'ready';
+  const notAllowed = host.facts.kind === 'ok' && vmsNotAllowed(host.facts.facts);
+  const canCreate = !gate && host.state.kind === 'ready' && !notAllowed;
   // What the computer's own row says: the blocked list names turning KVM on as the first step only when it is off.
   const kvmOff = host.facts.kind === 'ok' && host.facts.facts.kvm === false;
   // The page's questions (faq.ts), its guide in long form, under every view.
@@ -81,27 +87,30 @@ function ListScreen() {
       views={views}
       faq={{ items }}
       notice={
+        // On the VMs and Images views the reason and its Details only: the next step and its action are the list's place
+        // (Blocked), said once. "KVM on computers" has no such place, so there the notice keeps its way out.
         gate ? (
           <Band
             tone={gate.tone}
             error={gate.error}
-            actions={
+            actions={view === 'kvm' ? (
               <>
                 {gate.recheck ? <Button size="sm" busy={gate.recheck.busy} onPress={gate.recheck.run}>{t('st.check')}</Button> : null}
                 {gate.href ? <LinkButton size="sm" href={gate.href}>{gate.kind === 'shared' ? t('st.shared.action') : t('st.openComputers')}</LinkButton> : null}
               </>
-            }
+            ) : undefined}
           >
             {gate.text}
           </Band>
         ) : undefined
       }
     >
-      {view === 'vms' && <KvmSection host={host} />}
-      {view === 'vms' && !gate && <VmTable host={host} list={list} onNew={canCreate ? () => openNew('1') : undefined} />}
+      {view === 'vms' && !HOST_AFTER_LIST && <KvmSection host={host} />}
+      {view === 'vms' && !gate && <VmTable host={host} list={list} onNew={canCreate ? () => openNew('1') : undefined} notAllowed={notAllowed} />}
       {/* Keyed by the computer: an image change still out for one computer never updates another's section. */}
       {view === 'images' && !gate && <Images key={`${host.target?.project.id ?? '-'}/${host.target?.container.id ?? '-'}`} host={host} />}
       {view !== 'kvm' && gate && <Blocked gate={gate} what={view} name={host.name} kvmOff={kvmOff} />}
+      {view === 'vms' && HOST_AFTER_LIST && <KvmSection host={host} />}
       {view === 'kvm' && <KvmTab />}
     </DetailPage>
     <CreateDrawer isOpen={newParam !== undefined && canCreate} host={host} list={list} onClose={closeNew} onMade={(name) => go(links.item(name), { replace: true })} />

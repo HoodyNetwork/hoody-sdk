@@ -1,29 +1,29 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Logs                                                 ▸ Use with your agent  [See what failed]
- Computers             │  55 events failed in the last hour. 19 kinds of problem.
- Files                 │
- Bots                  │  ▸ Everything    Visits    Bots    Changes    Scripts    Programs   [More ▾]
- Board                 │  │ ● SG atlas · █ Personal ▾ Result ▾  When: 1 hour │ / Search
- Demo                  │                                                                     [□ off] Live [Refresh] [⋯]
- Vault                 │  ! Problems jumped around Nov 11, 08:46 AM (41 in a short span).          [Around this moment]
-                       │  What keeps going wrong ▾
-On atlas ▾             │   Failed 40 times Files [More actions]   Problem 9 times Agent [More actions]
- Programs              │   Problem 9 times Screen [More actions]   Problem 7 times Terminal [More actions]
- Schedules             │   Problem 7 times Browser [More actions]
- Scripts               │    Time     Result              From    What happened                                    Took
-▌Logs                  │  ▌ 08:59:49 ● OK                Visits  GET 200 Terminal: opened /session/resize       295 ms█
- Tunnels               │    08:59:38 ● OK                Visits  GET 200 Terminal: opened /session              258 ms░
- Notes                 │    08:59:27 ● OK                Visits  DELETE 200 Agent: removed /health              221 ms░
- AI                    │    08:59:16 ● OK                Visits  PUT 200 Browser: changed /tab/1                184 ms░
- VMs                   │    08:59:05 ● OK                Visits  POST 200 Screen: sent /input                   147 ms░
-                       │    08:58:54 ● OK                Visits  GET 200 Files: opened /share/ada               110 ms░
-Account                │    08:58:43 ● OK                Visits  GET 200 Terminal: opened /session/resize        73 ms░
- Plans & Billing       │    08:58:33 ● OK                Visits  GET 200 Terminal: opened /session               36 ms░
- Referrals             │    08:58:22 ● Not found         Visits  DELETE 404 Agent: tried to remove /health      479 ms░
- Keys and tokens       │    08:58:11 ● OK                Visits  PUT 200 Browser: changed /tab/1                442 ms░
- API                   │  [Show older]
- Notifications      26 │
- Account               │
+ Home                  │  Logs                                                 [Use with your agent]   See what failed
+ Computers             │  55 events failed in the last hour; 99 had a problem. 19 kinds of
+ Files                 │  problem.
+ Bots                  │
+ Board                 │  (•) Everything  ( ) Visits  ( ) Bots  ( ) Changes  ( ) Scripts  ( ) Programs [More ▾]
+ Demo                  │  │ ● SG atlas · █ Personal ▾ Result ▾  When: 1 hour │ / Search
+ Vault                 │                                                                     [□ off] Live [Refresh] [⋯]
+                       │  ! Problems jumped around Nov 11, 08:46 AM (41 in a short span).          [Around this moment]
+On atlas ▾             │  What keeps going wrong ▾
+ Programs              │   Failed 40 times Files [More actions]   Problem 9 times Agent [More actions]
+ Schedules             │   Problem 9 times Screen [More actions]   Problem 7 times Terminal [More actions]
+ Scripts               │   Problem 7 times Browser [More actions]
+▌Logs                  │
+ Tunnels               │    Time     Result              From    What happened                                    Took
+ Notes                 │  ▌ 08:59:49 ● OK                Visits  GET 200 Terminal: opened /session/resize       295 ms█
+ AI                    │    08:59:38 ● OK                Visits  GET 200 Terminal: opened /session              258 ms░
+ VMs                   │    08:59:27 ● OK                Visits  DELETE 200 Agent: removed /health              221 ms░
+                       │    08:59:16 ● OK                Visits  PUT 200 Browser: changed /tab/1                184 ms░
+Account                │    08:59:05 ● OK                Visits  POST 200 Screen: sent /input                   147 ms░
+ Plans & Billing       │    08:58:54 ● OK                Visits  GET 200 Files: opened /share/ada               110 ms░
+ Referrals             │    08:58:43 ● OK                Visits  GET 200 Terminal: opened /session/resize        73 ms░
+ Keys and tokens       │    08:58:33 ● OK                Visits  GET 200 Terminal: opened /session               36 ms░
+ API                   │    08:58:22 ● Not found         Visits  DELETE 404 Agent: tried to remove /health      479 ms░
+ Notifications      26 │    08:58:11 ● OK                Visits  PUT 200 Browser: changed /tab/1                442 ms░
+ Account               │  [Show older]
                        │
  + Rent servers        │
  Guide                 │

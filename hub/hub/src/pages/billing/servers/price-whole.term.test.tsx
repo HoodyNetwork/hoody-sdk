@@ -29,8 +29,11 @@ for (const [cols, rows] of [[80, 24], [88, 30], [100, 30], [102, 30], [112, 40],
   }, 120_000);
 }
 
-test('80x24 and 120x40 keep the columns they had: Memory beside the price, Cores from 120', async () => {
-  const head = (lines: string[]) => (lines.find((l) => /\bServer\b.*\bLocation\b/.test(l)) ?? '').replace(/\s+/g, ' ');
-  expect(head(await list(80, 24))).toMatch(new RegExp('Server Location RAM From'));
-  expect(head(await list(120, 40))).toMatch(new RegExp('Server Location Cores RAM From'));
+test('80x24 and 120x40 keep their columns: the processor names the row, Memory beside the price, Cores / threads from 120', async () => {
+  const head = (lines: string[]) => (lines.find((l) => /\bProcessor\b.*\bLocation\b/.test(l)) ?? '').replace(/\s+/g, ' ');
+  expect(head(await list(80, 24))).toMatch(new RegExp('Processor Location RAM From'));
+  const wide = await list(120, 40);
+  expect(head(wide)).toMatch(new RegExp('Processor Location Cores / threads RAM From'));
+  // The longest model of the fixtures is whole, and its threads are beside its cores.
+  expect(wide.find((l) => l.includes('Intel Xeon Gold 6226R'))).toMatch(/Intel Xeon Gold 6226R\s+US Ashburn\s+12 \/ 24\s/);
 }, 120_000);

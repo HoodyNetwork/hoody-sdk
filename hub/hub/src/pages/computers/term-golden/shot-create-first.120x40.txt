@@ -1,40 +1,40 @@
- ▐━┓ HOODY┃ Get a computer                                                                                        Esc ×
- Home     ┃ Everything is filled in for you. Change what you like, then get it.
-▌Computers┃ ───────────────────────────────────────────────────────────────────────────────────────────────────────────
- Files    ┃ ┌─────────────────────────────────────────────────────────────────────────────────────────────────────────┐
- Bots     ┃ │ YOU GET                                                                                                 │
- Board    ┃ │ A new computer on n12, Singapore.                                                                       │
- Demo     ┃ │ Size      16 cores, 64 GB RAM, shared                Software  Hoody Kit, Developer kit, Hoody AI       │
- Vault    ┃ │ System    Debian 13                                                                                     │
-          ┃ └─────────────────────────────────────────────────────────────────────────────────────────────────────────┘
-On this co┃
- Programs ┃ ┌─────────────────────────────────────────────────────────────────────────────────────────────────────────┐
- Schedules┃ │ Computer                                                                                                │
- Scripts  ┃ │ ┌─────────────────────────────────────────────────────────────────────────────────────────────────────┐ │
- Logs     ┃ │ │                                                                                                     │ │
- Tunnels  ┃ │ │ Name                            ┃ proud-rust-llama   [Suggest another name]                         │ │
- Notes    ┃ │ │ Suggested for you. Keep it or                                                                       │ │
- AI       ┃ │ │ type your own.                                                                                      │ │
- VMs      ┃ │ │                                                                                                     │ │
-          ┃ │ │ Server                          │ SG n12 · Singapore ▾                                              │ │
-Account   ┃ │ │ Computers on a server share                                                                         │ │
- Plans & B┃ │ │ its cores, memory and disk.                                                                         │ │
- Referrals┃ │ │                                                                                                     │ │
- Keys and ┃ │ │ Project                         │ █ Home base ▾                                                     │ │
- API      ┃ │ │ Groups computers. Its people    [+ New project in this realm]                                       │ │
- Notificat┃ │ │ and access rules apply to this                                                                      │ │
- Account  ┃ │ │ one too.                                                                                            │ │
-          ┃ │ │                                                                                                     │ │
- + Rent se┃ │ │ Realm                            █  Personal                                                        │ │
- Guide    ┃ │ │ Always added: you're getting                                                                        │ │
- Support  ┃ │ │ this computer inside this                                                                           │ │
-          ┃ │ │ realm.                                                                                              │ │
-          ┃ │ │                                                                                                     │ │
-          ┃ │ └─────────────────────────────────────────────────────────────────────────────────────────────────────┘ │
-          ┃ └─────────────────────────────────────────────────────────────────────────────────────────────────────────┘
-          ┃
-          ┃ ▸ More options  Colour, software, SSH key, a note and variables. All optional.
-          ┃
-          ┃
-          ┃ ───────────────────────────────────────────────────────────────────────────────────────────────────────────
- Typing · ┃ [Cancel]  Get computer
+ ▐━┓ HOODY HUB                                          ◆ Personal ▾  No computers yet ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │ Get a computer                                                                       [× Close]
+▌Computers             │ Everything is filled in for you. Change what you like, then get it.
+ Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Bots                  │
+ Board                 │ ── Computer ──────────────────────────────────────────────────────────────────────────────────
+ Demo                  │
+ Vault                 │ Name                            ┃ proud-rust-llama   [Suggest another name]
+                       │ Suggested for you. Keep it or
+On this computer       │ type your own.
+ Programs              │
+ Schedules             │ Server                          │ SG n12 · Singapore ▾
+ Scripts               │ Computers on a server share
+ Logs                  │ its cores, memory and disk.
+ Tunnels               │
+ Notes                 │ Project                         │ █ Home base ▾
+ AI                    │ Groups computers. Its people    [+ New project in this realm]
+ VMs                   │ and access rules apply to this
+                       │ one too.
+Account                │
+ Plans & Billing       │ Realm                            █  Personal
+ Referrals             │ Always added: you're getting
+ Keys and tokens       │ this computer inside this
+ API                   │ realm.
+ Notifications      26 │
+ Account               │
+                       │
+ + Rent servers        │ ▸ More options  Colour, software, SSH key, a note and variables. All optional.
+ Guide                 │
+ Support               │ ──────────────────────────────────────────────────────────────────────────────────────────────
+                       │ YOU GET
+                       │ A new computer on n12, Singapore.
+                       │ Size      16 dedicated cores, 64 GB RAM, shared by your computers
+                       │ System    Debian 13
+                       │ Software  Hoody Kit, Developer kit, Hoody AI
+                       │
+                       │
+                       │ ──────────────────────────────────────────────────────────────────────────────────────────────
+                       │                                                                        [Cancel]  Get computer
+ Typing · Esc leaves the field · Ctrl+K commands

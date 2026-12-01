@@ -1,24 +1,9 @@
-┃ ‹ Back                                                                  Esc ×
-┃ Connect OpenRouter
-┃ ─────────────────────────────────────────────────────────────────────────────
-┃
-┃ How to connect OpenRouter
-┃ ┌────────────────────────────────────┐ ┌────────────────────────────────────┐
-┃ │ ( ) Sign in with OpenRouter        │ │ ( ) Use an API key                 │
-┃ │     Use your OpenRouter account    │ │     Pay as you go on your own key  │
-┃ └────────────────────────────────────┘ └────────────────────────────────────┘
-┃
-┃
-┃
-┃
-┃
-┃
-┃
-┃
-┃
-┃
-┃
-┃
-┃
-┃
-┃
+ ‹ Back                                                               [× Close]
+ Connect OpenRouter
+ ──────────────────────────────────────────────────────────────────────────────
+
+ How to connect OpenRouter
+ ┌────────────────────────────────────┐ ┌────────────────────────────────────┐
+ │ ( ) Sign in with OpenRouter        │ │ ( ) Use an API key                 │
+ │     Use your OpenRouter account    │ │     Pay as you go on your own key  │
+ └────────────────────────────────────┘ └────────────────────────────────────┘

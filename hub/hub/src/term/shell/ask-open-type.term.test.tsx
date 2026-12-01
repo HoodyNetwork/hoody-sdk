@@ -26,7 +26,9 @@ for (const [cols, rows] of [[80, 24], [160, 45]] as const) {
     expect(await s.settle()).toContain('hello');
     expect(focused(s)).toBe('Message to your agent');
     for (let i = 0; i < 5; i++) await s.keys.press('backspace');
-    for (let i = 0; i < 60 && !focused(s).startsWith("What's running here?"); i++) await s.keys.press('tab');
+    // The suggestions are above the composer: Shift-Tab walks back to them inside the panel (a pane is one area of the
+    // Tab cycle beside the page: Tab past its last stop goes on into the page).
+    for (let i = 0; i < 60 && !focused(s).startsWith("What's running here?"); i++) await s.keys.press('tab', { shift: true });
     expect(focused(s)).toMatch(/^What's running here\?/);
     await s.keys.press('enter');
     await s.settle();

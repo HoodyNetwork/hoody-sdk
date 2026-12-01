@@ -2,7 +2,7 @@
  Home                  │  Demo                                                                              + New item
  Computers             │  Everything in one list, newest first.
  Files                 │
- Bots                  │  / Search                   Status ▾                                   ↻ Refresh  View options
+ Bots                  │  / Search                   Status ▾                               [↻ Refresh]  View options ▾
  Board                 │
 ▌Demo                  │  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
  Vault                 │  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░

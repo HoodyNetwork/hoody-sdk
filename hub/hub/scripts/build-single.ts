@@ -16,6 +16,8 @@
 //   - the Hub fonts (hub-fonts.css with each woff2 as a data: URL) and the icons (SVG, and the 96 px PNG the page's
 //     browser alerts carry) as data: URLs;
 //   - the CSS as one <style>, the bundle as one <script type="module">, each voice worklet as a blob: URL made in the page;
+//   - its version right after the charset meta, `<meta name="hoody-hub-version" content="X.Y.Z">`, from the package's
+//     package.json beside hub/ (hub-version.ts); a version that is missing or not X.Y.Z refuses the file;
 //   - one comment after the CSP meta with the notices the file must carry (noticeFiles): the package's
 //     THIRD-PARTY-NOTICES.md beside hub/ (what the file bundles, the MIT and ISC texts), the Apache License 2.0 and the
 //     license of each inlined font. A missing or empty one refuses the file.
@@ -31,6 +33,7 @@ import path from 'node:path';
 import zlib from 'node:zlib';
 import { fixtureScanProblems, scanFixtureMarkers } from '../e2e-live/fixture-markers';
 import { API_ROOT, HUB, cacheBase, parseArgs, runTool, str } from './lib';
+import { packageVersion, withVersionMeta } from './hub-version';
 
 const PUBLIC_AUTH = path.join(API_ROOT, 'public', 'auth');
 const OUT_DIR = path.join(API_ROOT, 'dist', 'hub-single');
@@ -50,17 +53,18 @@ export function singleBuildPlaces(env: Readonly<Record<string, string | undefine
 }
 /** The file must stay usable as a package asset (the limit and today's size: build-single-assemble.ts). */
 export { SIZE_BUDGET, INLINE_SCRIPTS, rawTextProblem, inlineFonts, buildCsp, listsAlternative, assemble, externalRefs, minifyPlainCss, keepStrict, type Assembled } from './build-single-assemble';
-import { SIZE_BUDGET, INLINE_SCRIPTS, FONT_LICENSES, assemble, inlineFonts, keepStrict, languageBlocks, listsAlternative, minifyPlainCss, type LanguageEncoding } from './build-single-assemble';
+import { SIZE_BUDGET, INLINE_SCRIPTS, BUNDLE_FONT_LICENSES, FONT_LICENSES, assemble, inlineFonts, keepStrict, languageBlocks, listsAlternative, minifyPlainCss, type LanguageEncoding } from './build-single-assemble';
 import { languageTables, languageTags } from './lang-tables';
 
 /** The notices the file carries, as [name shown in the file, path]: the package's THIRD-PARTY-NOTICES.md (hub/ sits in
  *  the hoody-sdk package, so it is one level up), the Hub's LICENSE (Apache-2.0, also the text for its Apache-2.0
- *  libraries) and the license of each inlined font family (FONT_LICENSES). */
+ *  libraries) and the license of each inlined font family (FONT_LICENSES, BUNDLE_FONT_LICENSES). */
 function noticeFiles(): Array<readonly [string, string]> {
   return [
     ['THIRD-PARTY-NOTICES.md', path.join(API_ROOT, '..', 'THIRD-PARTY-NOTICES.md')],
     ['LICENSE', path.join(API_ROOT, 'LICENSE')],
     ...FONT_LICENSES.map((n) => [`public/auth/fonts/LICENSES/${n}`, path.join(PUBLIC_AUTH, 'fonts', 'LICENSES', n)] as const),
+    ...BUNDLE_FONT_LICENSES.map((n) => [`hub/src/${n}`, path.join(HUB, 'src', n)] as const),
   ];
 }
 
@@ -161,7 +165,7 @@ async function assembleFrom(out: string, stage: string, args: ReturnType<typeof 
   const src = path.join(HUB, 'src');
   const tongues = how === 'none' ? [] : languageTags(src).map((tag) => [tag, JSON.stringify(languageTables(src, tag))] as const);
   const blocks = languageBlocks(tongues, 'gzip' satisfies LanguageEncoding, (text) => zlib.gzipSync(text, { level: 9, memLevel: 9 }));
-  const { html, problems } = assemble({
+  const { html: unlabelled, problems } = assemble({
     stageHtml: fs.readFileSync(htmlPath, 'utf8'),
     assets,
     scripts,
@@ -172,6 +176,11 @@ async function assembleFrom(out: string, stage: string, args: ReturnType<typeof 
     notices,
     languages: blocks.html,
   });
+  // The package's version, written once into the head: what the file, a Hoody serving it and the publish check read.
+  const version = packageVersion(path.join(API_ROOT, '..', 'package.json'));
+  const labelled = 'version' in version ? withVersionMeta(unlabelled, version.version) : version;
+  if ('problem' in labelled) problems.push(labelled.problem);
+  const html = 'html' in labelled ? labelled.html : unlabelled;
   problems.push(...blocks.problems);
   problems.push(...minifyProblems);
   if ('problem' in listed) problems.push(listed.problem);

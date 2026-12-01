@@ -1,13 +1,16 @@
-// Buttons in the terminal: a pressable label in brackets, [Label]. Primary and the filled danger are solid (their
-// colour fill, bold), so the one main action still stands out in mono by weight; at md a solid one is ' Label ' (its
-// fill padded), at the smaller sizes '[Label]' filled. Icons and the chip are not drawn (the label carries the
-// meaning; an IconButton shows its label). Busy puts "…" before the label and refuses presses; pressed marks "✓ ". A disabled button with a reason stays focusable, does nothing and shows the reason while
+// Buttons in the terminal: a pressable label in brackets, [Label], drawn by the one button face every control shares
+// (prim ButtonFace, here PressFace: the kit's own ButtonFace is the web's self-drawn button body). Primary and the
+// filled danger are the fill: ' Label ' bold on their colour, at every size, so the one main action of a surface stands
+// out; in mono, where no fill is drawn, they are [Label] in bold. Icons are their glyphs; the chip is not drawn (the
+// label carries the meaning; an IconButton shows its label). Busy puts "…" before the label and refuses presses;
+// pressed marks "✓ ". A disabled button with a reason stays focusable, does nothing and shows the reason while
 // focused (SoftPress). The pure rules (variants, chip, danger look, link targets, soft state) are Button.pure.ts.
 import { useState, type ReactNode } from 'react';
 import type * as Web from './Button';
-import { Box, Text, type Colour, type Key } from '../../term/prim';
+import { Box, Text, type Key } from '../../term/prim';
+import { PressFace } from '@term/kit';
 import { Layer, useAnchor, useFocusWithin } from '../../term/prim/Overlay';
-import { focusInk } from '../../term/prim/FocusInk';
+import { focusInk, heldFocusMark, heldWords } from '../../term/prim/FocusInk';
 import { domKey, useSubmitTarget } from '../forms/termField';
 import { useRouter } from '@tanstack/react-router';
 import { useGoTerm } from '../../term/app/nav';
@@ -73,24 +76,28 @@ interface FaceProps {
   wrap?: boolean;
 }
 
-/** One button as drawn: brackets (sized), the busy mark, the label, the shortcut; inverse while focused. */
-function Face({ label, look, size, focused, hovered, disabled, busy, shortcut, pressed, strip, icon, iconEnd, wrap }: FaceProps): ReactNode {
-  const solid = !strip && (look === 'primary' || look === 'dangerSolid');
-  const fg: Colour = disabled ? 'faint' : look === 'danger' ? 'danger' : solid ? (look === 'primary' ? 'accInk' : 'dangerInk') : 'ink';
-  // Under the pointer a button with no fill of its own stands on the `hover` ground; a solid button keeps its fill.
-  const bg: Colour | undefined = disabled || !solid ? (hovered ? 'hover' : undefined) : look === 'primary' ? 'acc' : 'danger';
-  // md: a solid button is its fill with a cell of pad each side (no brackets); every other button and size is bracketed.
-  const [open, close] = solid && size === 'md' ? [' ', ' '] : ['[', ']'];
+/** One button as drawn: the shared face. `size` changes nothing here (a terminal has one text size). */
+function Face({ label, look, focused, hovered, disabled, busy, shortcut, pressed, strip, icon, iconEnd, wrap }: FaceProps): ReactNode {
+  // Off and focused (it turned off under the focus and keeps it): the disabled look, and the focus on its brackets
+  // (FocusInk heldFocusMark), drawn also where an enabled solid button has none.
+  if (disabled && focused) {
+    return (
+      <Text truncate={!wrap}>
+        <Text {...heldFocusMark()}>[</Text>
+        <Text colour="faint" dim {...heldWords()}>
+          {pressed ? '✓ ' : ''}
+          {busy ? '… ' : icon ? `${icon} ` : ''}
+          {label}
+          {iconEnd ? ` ${iconEnd}` : ''}
+          {shortcut ? <Text colour="faint">{` ${formatShortcut(shortcut)}`}</Text> : null}
+        </Text>
+        <Text {...heldFocusMark()}>]</Text>
+      </Text>
+    );
+  }
   return (
-    <Text colour={fg} bg={bg} bold={solid && !disabled} dim={disabled} truncate={!wrap} {...focusInk(focused)}>
-      {open}
-      {pressed ? '✓ ' : ''}
-      {busy ? '… ' : icon ? `${icon} ` : ''}
-      {label}
-      {iconEnd ? ` ${iconEnd}` : ''}
-      {shortcut ? <Text colour={disabled ? 'faint' : 'muted'}>{` ${formatShortcut(shortcut)}`}</Text> : null}
-      {close}
-    </Text>
+    <PressFace label={label} kind={look === 'primary' || look === 'danger' || look === 'dangerSolid' ? look : 'secondary'} focused={focused} hovered={hovered} off={disabled} busy={busy}
+      done={pressed === true} flat={strip} icon={icon || undefined} iconEnd={iconEnd || undefined} shortcut={shortcut ? formatShortcut(shortcut) : undefined} wrap={wrap} />
   );
 }
 

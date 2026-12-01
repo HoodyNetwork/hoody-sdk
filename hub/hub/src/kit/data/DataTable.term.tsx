@@ -13,14 +13,14 @@
 //   a row action's own key runs it. Mouse: a click puts the cursor on a row, a click on the cursor row or a double
 //   click opens it, the wheel scrolls.
 import { flexRender, getCoreRowModel, getFilteredRowModel, getSortedRowModel, useReactTable, type Cell, type CellContext, type ColumnDef, type Row, type SortingState, type VisibilityState } from '@tanstack/react-table';
-import { Children, Fragment, createContext, isValidElement, cloneElement, memo, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactElement, type ReactNode } from 'react';
+import { Children, Fragment, createContext, isValidElement, cloneElement, memo, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactElement, type ReactNode } from 'react';
 import type * as Web from './DataTable';
-import { Box, DefaultInk, OneLine, Scroll, Text, TextInput, useBoxSize, useInText, useFocusable, useKeys, useTerminalSize, type Colour, type Focusable, type Key } from '../../term/prim';
+import { Box, DefaultInk, OneLine, Scroll, Text, TextInput, useBoxSize, useInText, useFocusControl, useFocusable, useKeys, useTerminalSize, type Colour, type Focusable, type Key } from '../../term/prim';
 import { mergeRefs, useSem, type Sem } from '../../term/prim/semantics';
 import { Pressable } from '../../term/prim';
-import { useHoverFill } from '@term/kit';
+import { useHoverFill, gutterText, PressFace, PickerFace, StateBlock } from '@term/kit';
 import { TableMark } from '../../term/prim/TableMark';
-import { searchFieldMounted } from '../../term/prim/searchPresence';
+import { registerSearchTarget, searchFieldMounted } from '../../term/prim/searchPresence';
 import { cellWidth, clipCells, cutCells, oneLine, type CellCut } from '../../term/prim/TableCells';
 import { ClipRow, ClipText } from '../../term/prim/TableClip';
 import { FlatLine } from '../../term/prim/FlatLine';
@@ -205,21 +205,19 @@ function writeStored(key: string | undefined, v: Stored): void {
 
 /** A first read that failed (nothing to keep on screen): the table's name and why (the page's own words, else the
  *  error's mapped sentence, else the generic title), then Try again and the error's Details, as the web's ErrorState. */
+/** The most cells a list keeps for its status column so the statuses start under each other. */
+const STATUS_ALIGN_MAX = 16;
+
 function FirstReadError({ label, errorBody, error, onRetry }: { label: string; errorBody?: ReactNode; error: unknown; onRetry?: () => void }) {
   const t = useStrings(kitStrings);
   const ts = useStrings(stateStrings);
   const info = useErrorInfo(error);
   const why = errorBody ?? (info ? errorSentence(info, undefined, ts) : t('state.errorTitle'));
   return (
-    <>
-      <Text colour="danger">{'✗ '}{label}: {why}</Text>
-      {(onRetry || info) && (
-        <Box dir="row" gap={2}>
-          {onRetry && <Word label={t('action.retry')} onPress={onRetry} colour="blueText" />}
-          {info && <ErrorDetails error={error} />}
-        </Box>
-      )}
-    </>
+    // The kit's state block, as ErrorState draws a failed read anywhere else.
+    <StateBlock tone="error" sem={{ role: 'alert' }} title={label} body={typeof why === 'string' ? <Text colour="muted">{why}</Text> : why}
+      actions={onRetry ? <Word as="button" label={t('action.retry')} onPress={onRetry} /> : null}
+      after={info ? <ErrorDetails error={error} /> : null} />
   );
 }
 
@@ -267,15 +265,18 @@ function NoteCap({ cap, children }: { cap: number; children: ReactNode }): React
   );
 }
 
-/** A focusable word in the table's chrome (a header, a toolbar button, a pager arrow). */
-function Word({ label, onPress, disabled, colour, bold, mark, width, align, sem }: { label: string; onPress: () => void; disabled?: boolean; colour?: Colour; bold?: boolean; mark?: string; width?: number; align?: 'start' | 'end'; sem?: Sem }) {
+/** A focusable word in the table's chrome (a header, a pager arrow). `as`: a toolbar action is the kit's button face
+ *  ("[Label]"), a trigger that opens a list the picker face ("Label ▾"); both stand on the focus plate when focused. */
+function Word({ label, onPress, disabled, colour, bold, mark, width, align, sem, as }: { label: string; onPress: () => void; disabled?: boolean; colour?: Colour; bold?: boolean; mark?: string; width?: number; align?: 'start' | 'end'; sem?: Sem; as?: 'button' | 'picker' }) {
   const f = useFocusable({ disabled, onKey: (k) => { if (isPress(k)) { onPress(); return true; } return false; } });
   const semRef = useSem({ role: 'button', name: label.replace(/^\[(.*)\]$/, '$1'), disabled, ...sem }, { role: 'button', focus: f, disabled });
   const ref = useMemo(() => mergeRefs(f.ref, semRef), [f.ref, semRef]);
   const hover = useHoverFill(disabled === true, f.focused);
   return (
-    <Box dir="row" boxRef={ref} onPress={disabled ? undefined : () => { f.focus(); onPress(); }} shrink={0} {...(width !== undefined ? { width, justify: align === 'end' ? 'end' as const : 'start' as const } : {})} bg={f.focused ? 'selected' : hover.bg} raw={hover.raw} clip>
-      <Text colour={disabled ? 'faint' : f.focused ? 'ink' : (colour ?? 'muted')} bold={bold} underline={f.focused} truncate>{label}</Text>
+    <Box dir="row" boxRef={ref} onPress={disabled ? undefined : () => { f.focus(); onPress(); }} shrink={0} {...(width !== undefined ? { width, justify: align === 'end' ? 'end' as const : 'start' as const } : {})} bg={f.focused && !as ? 'selected' : hover.bg} raw={hover.raw} clip>
+      {as === 'button' ? <PressFace label={label} focused={f.focused} off={disabled} />
+        : as === 'picker' ? <PickerFace label={label} focused={f.focused} off={disabled} />
+        : <Text colour={disabled ? 'faint' : f.focused ? 'ink' : (colour ?? 'muted')} bold={bold} underline={f.focused} truncate>{label}</Text>}
       {mark !== undefined && <TableMark colour="blueText">{mark}</TableMark>}
     </Box>
   );
@@ -288,13 +289,15 @@ function Word({ label, onPress, disabled, colour, bold, mark, width, align, sem 
  *  keeps its place in the Tab order, does nothing on a press, and shows its reason while it has the focus; a reader gets
  *  the reason as its description. A short word's reason starts with the whole name ("Start win11. …"), as the web's tip
  *  does. Off without a reason: faint and skipped by Tab. */
-function InlineWord({ label, off, reason, colour, onPress }: { label: string; off: boolean; reason: string | undefined; colour: Colour; onPress: () => void }) {
+function InlineWord({ label, off, reason, colour, onPress, onFocus }: { label: string; off: boolean; reason: string | undefined; colour: Colour; onPress: () => void; onFocus?: (focused: boolean) => void }) {
   const soft = off && reason !== undefined;
   return (
-    <SoftPress off={off} soft={soft} reason={soft ? reason : undefined} onPress={onPress} sem={{ role: 'button', name: label.replace(/^\[(.*)\]$/, '$1') }}>
+    <SoftPress off={off} soft={soft} reason={soft ? reason : undefined} onPress={onPress} onFocus={onFocus} sem={{ role: 'button', name: label.replace(/^\[(.*)\]$/, '$1') }}>
+      {/* A focused soft-off action shows both: its off look and the focus (the kit face draws the pair), so the focus
+          stays visible with the reason's tip dismissed. */}
       {({ focused }) => (
-        <Box dir="row" shrink={0} bg={!off && focused ? 'selected' : undefined} clip>
-          <Text colour={off ? 'faint' : focused ? 'ink' : colour} underline={focused} truncate>{label}</Text>
+        <Box dir="row" shrink={0} clip>
+          <PressFace label={label.replace(/^\[(.*)\]$/, '$1')} kind={colour === 'danger' ? 'danger' : 'secondary'} focused={focused} off={off} />
         </Box>
       )}
     </SoftPress>
@@ -328,7 +331,7 @@ function MenuLine({ line, at, first, list, onClose }: { line: Line; at: number; 
   const mark = line.check === 'box' ? (line.on ? '[x] ' : '[ ] ') : line.check === 'radio' ? (line.on ? '(•) ' : '( ) ') : '    ';
   return (
     <Box dir="row" boxRef={f.ref} onPress={line.disabled ? undefined : () => { f.focus(); line.onPick?.(); }} bg={f.focused ? 'selected' : undefined}>
-      <TableMark colour="blueText" width={2}>{f.focused ? '▸' : ' '}</TableMark>
+      <TableMark colour="focus" width={2}>{gutterText(f.focused ? 'cursor' : 'none')}</TableMark>
       <TableMark colour="ok">{mark}</TableMark>
       <Text colour={line.disabled ? 'faint' : f.focused ? 'ink' : 'muted'}>{line.label}</Text>
     </Box>
@@ -554,12 +557,35 @@ function DataTableTerm<T>(props: Web.DataTableProps<T>): ReactElement {
   // apart and dropped with the guess: the rows that stay measure again (the callback changes).
   const guessed = fill && bodySize === null;
   const rowSet = useMemo(() => (guessed ? '\u0001' : '') + fitRows.map((r) => r.id).join('\u0000'), [fitRows, guessed]);
-  const [wants, setWants] = useState<{ rows: string | null; m: ReadonlyMap<string, number> }>({ rows: null, m: new Map() });
-  const reportWant = useCallback((id: string, n: number) => setWants((w) => {
-    const m = w.rows === rowSet ? w.m : new Map<string, number>();
-    if ((m.get(id) ?? -1) >= n && w.rows === rowSet) return w;
-    return { rows: rowSet, m: new Map(m).set(id, Math.max(n, m.get(id) ?? 0)) };
+  // Per column, and per row (`per`: what each row's own cell draws, so a column knows which rows draw more than their
+  // words: a name with its tags).
+  const [wants, setWants] = useState<{ rows: string | null; m: ReadonlyMap<string, number>; per: ReadonlyMap<string, ReadonlyMap<string, number>> }>({ rows: null, m: new Map(), per: new Map() });
+  const reportWant = useCallback((id: string, n: number, rowId?: string) => setWants((w) => {
+    const same = w.rows === rowSet;
+    const m = same ? w.m : new Map<string, number>();
+    const per = same ? w.per : new Map<string, ReadonlyMap<string, number>>();
+    const mine = rowId === undefined ? undefined : per.get(id);
+    const rowGrew = rowId !== undefined && (mine?.get(rowId) ?? -1) < n;
+    if (same && (m.get(id) ?? -1) >= n && !rowGrew) return w;
+    return {
+      rows: rowSet,
+      m: (m.get(id) ?? -1) >= n ? m : new Map(m).set(id, n),
+      per: rowGrew ? new Map(per).set(id, new Map(mine ?? []).set(rowId, n)) : per,
+    };
   }), [rowSet]);
+  // The statuses' column: the widest status the rows draw NOW, read from each status's own width (not the box held to
+  // the column), so the same rows draw the same column however they were reached (filtered down from a set with a
+  // wider status, opened directly, or refreshed with shorter words). Each row's report replaces its own entry; the
+  // column is the widest entry. A report is the status's natural width, which the column's width does not change, so
+  // the rows cannot go back and forth. A new row set starts over, and every drawn status reports again for it (the
+  // callback changes with the set). A status that empties reports its 0 through its own box.
+  const [statusAt, setStatusAt] = useState<{ rows: string | null; m: ReadonlyMap<string, number> }>({ rows: null, m: new Map() });
+  const reportStatusW = useCallback((id: string, n: number) => setStatusAt((s) => {
+    const m = s.rows === rowSet ? s.m : new Map<string, number>();
+    if (s.rows === rowSet && (m.get(id) ?? 0) === n) return s;
+    return { rows: rowSet, m: new Map(m).set(id, n) };
+  }), [rowSet]);
+  const statusW = statusAt.rows === rowSet ? Math.max(0, ...statusAt.m.values()) : 0;
   const plan = useMemo(() => {
     const cols: TermColumn[] = [];
     for (const c of leafs) {
@@ -576,6 +602,18 @@ function DataTableTerm<T>(props: Web.DataTableProps<T>): ReactElement {
       const freeText = !tc.never && (meta.size === 'fill' || (meta.size === undefined && meta.width === undefined));
       const textVals = c.columnDef.cell !== undefined && freeText ? Math.max(0, ...fitRows.slice(0, 2000).map((r) => { const v = r.getValue(c.id); return typeof v === 'string' ? cellWidth(oneLine(v)) : 0; })) : 0;
       if (seen !== undefined || plainVals !== undefined || textVals > 0) tc.want = Math.max(seen ?? 0, plainVals ?? 0, textVals);
+      // The rows whose cell draws more than their words (a name's tags): what their words take and what their cells
+      // need. The planner keeps those parts whole first; a longer row that draws only its words does not hide them.
+      if (textVals > 0) {
+        const per = wants.rows === rowSet ? wants.per.get(c.id) : undefined;
+        let words = 0, partNeed = 0;
+        if (per) for (const r of fitRows.slice(0, 2000)) {
+          const drawn = per.get(r.id); const v = r.getValue(c.id);
+          const w = typeof v === 'string' ? cellWidth(oneLine(v)) : 0;
+          if (drawn !== undefined && drawn > w) { words = Math.max(words, w); partNeed = Math.max(partNeed, drawn); }
+        }
+        if (partNeed > 0) { tc.words = words; tc.partNeed = partNeed; }
+      }
       if (meta.size === 'fit' || tc.never) {
         const fitText = meta.fitText as ((r: T) => string) | undefined;
         tc.texts = fitRows.slice(0, 2000).map((r) => { if (fitText) return fitText(r.original) ?? ''; const v = r.getValue(c.id); return typeof v === 'string' ? v : typeof v === 'number' ? String(v) : ''; });
@@ -617,9 +655,10 @@ function DataTableTerm<T>(props: Web.DataTableProps<T>): ReactElement {
   const cursorId = useRef<string | undefined>(undefined);
   // The person has moved the cursor or the view since the rows' context began (see the window below).
   const steered = useRef(false);
-  useEffect(() => { if (activeId === undefined) return; const i = rowItems.findIndex((x) => x.item.row.id === activeId); if (i >= 0) setCursor(i); }, [activeId, rowItems]);
+  useEffect(() => { if (activeId === undefined) return; const i = rowItems.findIndex((x) => x.item.row.id === activeId); if (i >= 0) { cursorId.current = activeId; setCursor(i); } }, [activeId, rowItems]);
   // Row identity: the cursor is a row id. When the rows change (a streamed update, a sort, a filter), the cursor stays
-  // on the same row wherever it went; only when that row is gone does it keep its index (clamped).
+  // on the same row wherever it went; only when that row is gone does it keep its index (clamped). Every move of the
+  // cursor records its row at once, so rows rebuilt in the same render (a parent that maps them anew) keep the move.
   let at = Math.min(cursor, Math.max(0, rowItems.length - 1));
   const seenItems = useRef(rowItems);
   if (seenItems.current !== rowItems) {
@@ -640,7 +679,7 @@ function DataTableTerm<T>(props: Web.DataTableProps<T>): ReactElement {
   useEffect(() => {
     if (lastContext.current === contextKey) return;
     lastContext.current = contextKey;
-    setExpanded(new Set()); setListSelecting(false); setCursor(0); setMenu(null);
+    setExpanded(new Set()); setListSelecting(false); cursorId.current = undefined; setCursor(0); setMenu(null);
     steered.current = false;
   }, [contextKey]);
   const selected = selectedIds ?? new Set<string>();
@@ -783,24 +822,37 @@ function DataTableTerm<T>(props: Web.DataTableProps<T>): ReactElement {
     const n = Math.max(0, Math.min(rowItems.length - 1, i));
     const from = rowItems[live.current]?.item.row;
     live.current = n;
+    cursorId.current = rowItems[n]?.item.row.id;
     setCursor(n);
     setMenu(null);
     const target = rowItems[n]?.item.row;
     if (!target) return;
     if (extend && selectable && !pickOne && from) setSelected(new Set([...selLive.current, from.id, target.id]));
     setTop((tp) => keepInView(tp, cursorLine(n), cursorH(n), viewH, totalLines));
+    // The page scroll around a table taller than the view follows the cursor row, not the table's top (FocusRect).
+    focus.reveal?.();
     // An open detail follows the cursor (the web inspector does, after a short pause).
     if (onActiveChange) { clearTimeout(followTimer.current); followTimer.current = setTimeout(() => onActiveChange(target.original), 150); }
     else if (pane.follow) { clearTimeout(followTimer.current); followTimer.current = setTimeout(() => followLive.current?.(target.id), 150); }
     else if (view?.activeId !== undefined && onRowAction) { clearTimeout(followTimer.current); followTimer.current = setTimeout(() => { if (activeLive.current !== undefined) onRowAction(target.original); }, 150); }
   };
   const pageStep = Math.max(1, Math.floor(viewH / rowH) - 1);
+  const focusBox = useRef<unknown>(null);
   const focus = useFocusable({
     // Only the page's own list takes the first focus (a ListDetailPage list pane, a table filling its pane, or the
     // table of a page-wide table area: TableHome, a TablePage with a FAQ under it). A table inside a section
     // (Account's sign-in sessions) never does: ↓ would move rows the reader cannot see. A rail's list fills its body
     // (RailPane) but is not the page's own: the web lands the route focus on the title, never on the rail.
     auto: (fill && pane.rail !== true) || pane.list === true || home,
+    // The cursor row inside the table's box: what a scroll around the table keeps in view (a table that flows in a
+    // scrolling page is taller than the view: following the whole box showed its top, and the cursor walked off).
+    rect: () => {
+      const box = focusBox.current as unknown as { y: number } | null;
+      const body = bodyNode.current as unknown as { y: number } | null;
+      if (!box || !body) return null;
+      const i = live.current;
+      return { y: body.y - box.y + cursorLine(i) - topRef.current, height: cursorH(i) };
+    },
     onKey: (k) => {
       const row = rowItems[live.current]?.item.row;
       if (k.ctrl || k.meta) return false;
@@ -811,11 +863,12 @@ function DataTableTerm<T>(props: Web.DataTableProps<T>): ReactElement {
         case 'end': moveTo(rowItems.length - 1); return true;
         case 'pagedown': moveTo(live.current + pageStep); return true;
         case 'pageup': moveTo(live.current - pageStep); return true;
-        case 'return': case 'linefeed': if (!row) return false; if (pick) toggle(row.id); else openRow(row); return true;
+        case 'return': case 'linefeed': if (!row) return false; if (pick) { toggle(row.id); if (pickOne && !locked) props.onPickConfirm?.(row.original); } else openRow(row); return true;
         case 'o': if (!row || pick) return false; openRow(row); return true;
         case '/': if (!searchHandle.current) return false; searchHandle.current.focus(); return true;
         case 'space': case 'x': if (!row || !selectable) return false; toggle(row.id); return true;
-        case 'escape': if (selLive.current.size === 0) return false; setSelected(new Set()); setListSelecting(false); return true;
+        // A one-of pick is a radio group: Esc never clears it (as on the web) and goes on to the panel or page around.
+        case 'escape': if (pickOne || selLive.current.size === 0) return false; setSelected(new Set()); setListSelecting(false); return true;
         case '.': if (!row || menuOf(row).length === 0) return false; setMenu({ id: row.id, at: 0 }); return true;
         case 'right': case 'left':
           if (!row || !renderExpanded || (canExpand && !canExpand(row.original))) return false;
@@ -834,6 +887,7 @@ function DataTableTerm<T>(props: Web.DataTableProps<T>): ReactElement {
       }
     },
   });
+  const focusBoxRef = useMemo(() => mergeRefs(focus.ref, focusBox as never), [focus.ref]);
   // A detail closed (ListPane.returnTo, n grows on each close): the row that was open gets the cursor and the focus,
   // also when this table was drawn again new (one pane). Nothing when the table already has the focus.
   const returnTo = pane.returnTo;
@@ -845,6 +899,7 @@ function DataTableTerm<T>(props: Web.DataTableProps<T>): ReactElement {
     returned.current = returnTo.n;
     if (focus.focused) return;
     live.current = i;
+    cursorId.current = returnTo.id;
     setCursor(i);
     setTop((tp) => keepInView(tp, cursorLine(i), cursorH(i), viewH, totalLines));
     focus.focus();
@@ -861,6 +916,7 @@ function DataTableTerm<T>(props: Web.DataTableProps<T>): ReactElement {
     if (row) {
       if (renderExpanded && (!canExpand || canExpand(row.original))) setExpanded((prev) => (prev.has(row.id) ? prev : new Set(prev).add(row.id)));
       live.current = i;
+      cursorId.current = row.id;
       setCursor(i);
       setTop((tp) => keepInView(tp, cursorLine(i), cursorH(i), viewH, totalLines));
       focus.focus();
@@ -868,8 +924,9 @@ function DataTableTerm<T>(props: Web.DataTableProps<T>): ReactElement {
     onRowOpened?.(openAsk.seq);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [openAsk, rowItems]);
-  // Esc with a selection clears it even when the table does not hold the focus (the bulk bar's Clear says "Esc").
-  useKeys((k) => { if (k.name === 'escape' && selected.size > 0 && !focus.focused) { setSelected(new Set()); setListSelecting(false); return true; } return false; });
+  // Esc with a selection clears it even when the table does not hold the focus (the bulk bar's Clear says "Esc"). Never a
+  // one-of pick: its radio has nothing to clear, and a picker drawer around it must hear its Esc.
+  useKeys((k) => { if (k.name === 'escape' && !pickOne && selected.size > 0 && !focus.focused) { setSelected(new Set()); setListSelecting(false); return true; } return false; });
 
   const lastClick = useRef<{ id: string; time: number } | null>(null);
   const clickRow = (i: number, row: Row<T>) => {
@@ -878,8 +935,14 @@ function DataTableTerm<T>(props: Web.DataTableProps<T>): ReactElement {
     lastClick.current = { id: row.id, time: now };
     const wasCursor = focus.focused && live.current === i;
     focus.focus();
-    if (listChecks || pick) { moveTo(i); toggle(row.id); return; }
-    if (wasCursor || again) { live.current = i; setCursor(i); openRow(row); return; }
+    if (listChecks || pick) {
+      moveTo(i);
+      toggle(row.id);
+      // A one-of picker's double click picks the row and confirms it, as Enter does (the web's dblclick); once.
+      if (again && pickOne && !locked && props.onPickConfirm) { lastClick.current = null; props.onPickConfirm(row.original); }
+      return;
+    }
+    if (wasCursor || again) { live.current = i; cursorId.current = row.id; setCursor(i); openRow(row); return; }
     moveTo(i);
   };
 
@@ -898,12 +961,11 @@ function DataTableTerm<T>(props: Web.DataTableProps<T>): ReactElement {
       </Box>
     );
   } else if (isLoading && !data) {
-    state = <Box dir="column">{Array.from({ length: 4 }, (_, i) => <TableMark key={i} colour="line">{'░'.repeat(Math.max(4, Math.min(48, width - 4 - i * 6)))}</TableMark>)}</Box>;
+    state = <Box dir="column">{Array.from({ length: 4 }, (_, i) => <TableMark key={i} colour="muted">{'░'.repeat(Math.max(4, Math.min(48, width - 4 - i * 6)))}</TableMark>)}</Box>;
   } else if (matchedCount === 0 && (filtered || (allCount > 0 && !switched))) {
     state = (
       <Box dir="column" padY={1}>
-        <Text colour="muted">{noMatch ?? t('table.noMatch')}</Text>
-        <Box dir="row"><Word label={t('table.clearFilters')} onPress={clearAll} colour="blueText" /></Box>
+        <StateBlock tone="empty" title={noMatch ?? t('table.noMatch')} actions={<Word as="button" label={t('table.clearFilters')} onPress={clearAll} />} />
       </Box>
     );
   } else if (matchedCount === 0 && switched) {
@@ -926,7 +988,25 @@ function DataTableTerm<T>(props: Web.DataTableProps<T>): ReactElement {
   const showSearch = Boolean(search);
   // The `?` sheet lists `/` only while a search field is on screen (term/prim/searchPresence); the bulk bar takes its place.
   const searchShown = showSearch && !showBulk;
-  useEffect(() => (searchShown ? searchFieldMounted() : undefined), [searchShown]);
+  // `/` from anywhere on the page reaches this field (searchPresence registerSearchTarget), not only from its own rows.
+  const searchFc = useFocusControl();
+  const searchMine = useRef<unknown>(null);
+  useEffect(() => {
+    if (!searchShown) return undefined;
+    const gone = searchFieldMounted();
+    const off = registerSearchTarget({ focus: () => {
+      const h = searchHandle.current;
+      if (!h) return false;
+      // This field's own answer: another field that holds the focus is not "taken".
+      const before = searchFc.current();
+      h.focus();
+      const now = searchFc.current();
+      if (!searchFc.inField() || (now === before && now !== searchMine.current)) return false;
+      searchMine.current = now;
+      return true;
+    } });
+    return () => { off(); gone(); };
+  }, [searchShown, searchFc]);
   const hasFilters = Boolean(filters && filters.length > 0);
   const tbActions = toolbarActions ?? [];
   const countShown = !isLoading && !(error && !staleKept);
@@ -982,7 +1062,14 @@ function DataTableTerm<T>(props: Web.DataTableProps<T>): ReactElement {
           {showSearch && (
             <Box dir="row" gap={1} shrink={0}>
               <TableMark colour="faint">/</TableMark>
-              <TextInput handle={searchHandle} sem={{ role: 'searchbox', name: t('search.label') }} onKey={(k) => { if (k.name === 'escape' || k.name === 'down') { focus.focus(); return true; } return false; }} onSubmit={() => focus.focus()} value={draft} onChange={typeQuery} placeholder={cutCells(typeof search === 'string' ? search : 'Search', Math.max(12, Math.min(28, Math.floor(width / 4))) - 1, 'end')} width={Math.max(12, Math.min(28, Math.floor(width / 4)))} />
+              <TextInput handle={searchHandle} sem={{ role: 'searchbox', name: t('search.label') }} onKey={(k) => {
+                // The search field's Esc (the kit SearchField's, React Aria's): a first Esc clears the text and keeps the
+                // field; the next leaves it, to the rows when there are any (else the shell takes the focus back to the
+                // control the person came from). Down goes to the rows only when there are rows to go to.
+                if (k.name === 'escape' && draft !== '') { typeQuery(''); return true; }
+                if ((k.name === 'escape' || k.name === 'down') && rowItems.length > 0) { focus.focus(); return true; }
+                return false;
+              }} onSubmit={() => { if (rowItems.length > 0) focus.focus(); }} value={draft} onChange={typeQuery} placeholder={cutCells(typeof search === 'string' ? search : 'Search', Math.max(12, Math.min(28, Math.floor(width / 4))) - 1, 'end')} width={Math.max(12, Math.min(28, Math.floor(width / 4)))} />
             </Box>
           )}
           {hasFilters && filters && <FilterRefocusCtx.Provider value={filterHeld}>{chipsWide ? <FilterChips filters={filters} onClearAll={clearAll} /> : <FiltersButton filters={filters} onClearAll={clearAll} />}</FilterRefocusCtx.Provider>}
@@ -992,12 +1079,12 @@ function DataTableTerm<T>(props: Web.DataTableProps<T>): ReactElement {
         {countShown && <ClipText text={countText} colour="muted" grow={false} />}
         {tbActions.map((a) => (a.onSelectedChange
           ? <Word key={a.id} label={`${a.selected ? '[x]' : '[ ]'} ${a.label}`} disabled={a.isDisabled} onPress={() => a.onSelectedChange?.(!a.selected)} />
-          : <Word key={a.id} label={a.busy ? `${a.label}…` : a.label} disabled={a.isDisabled || a.busy} onPress={() => a.onPress?.()} colour="blueText" />))}
+          : <Word key={a.id} as="button" label={a.busy ? `${a.label}…` : a.label} disabled={a.isDisabled || a.busy} onPress={() => a.onPress?.()} />))}
         {toolbarEnd}
-        {onRefresh && <Word label={withIcon('reload', tt('refresh'))} onPress={onRefresh} />}
+        {onRefresh && <Word as="button" label={withIcon('reload', tt('refresh'))} onPress={onRefresh} />}
         {viewLines.length > 0 && (
           <Box dir="column" shrink={0} boxRef={viewAnchor.ref}>
-            <Word label={showViewMenu ? withIcon('sliders', t('table.view')) : withIcon('dots', t('action.more'))} onPress={() => setViewOpen((o) => !o)} />
+            <Word as="picker" label={showViewMenu ? t('table.view') : t('action.more')} onPress={() => setViewOpen((o) => !o)} />
             {/* On the overlay layer, under the button and ending at its edge (the toolbar box clips what it holds). */}
             <Layer open={viewOpen} kind="popover" place={{ at: 'anchor', anchor: viewAnchor.rect, side: 'bottom', align: 'end', width: viewMenuWidth }} initialFocus="none" padX={1} onEscape={() => setViewOpen(false)} onOutside={() => setViewOpen(false)}>
               <MenuPanel lines={viewLines} onClose={() => setViewOpen(false)} />
@@ -1045,7 +1132,7 @@ function DataTableTerm<T>(props: Web.DataTableProps<T>): ReactElement {
 
   // What every drawn row reads, in one object that changes only when the layout does: a row is redrawn when this,
   // its item, or its own state (cursor, picked, open, menu) changes, never because the cursor moved elsewhere.
-  const api = useRef({ clickRow, moveTo: (i: number) => {}, toggle, toggleExpanded, openMenu: (id: string) => {}, closeMenu: () => {}, focusTable: () => {}, fromGroup: (_key: string, _dir: 1 | -1): boolean => false });
+  const api = useRef({ clickRow, moveTo: (i: number) => {}, toggle, toggleExpanded, openMenu: (id: string) => {}, closeMenu: () => {}, focusTable: () => {}, cursorTo: (_id: string) => {}, fromGroup: (_key: string, _dir: 1 | -1): boolean => false });
   api.current = {
     clickRow, moveTo, toggle, toggleExpanded,
     // ↓ on a group header: the cursor goes to the first row drawn under it (an open group's own rows), ↑ to the last
@@ -1062,16 +1149,18 @@ function DataTableTerm<T>(props: Web.DataTableProps<T>): ReactElement {
       moveTo(ri);
       return true;
     },
-    openMenu: (id: string) => { focus.focus(); const i = rowItems.findIndex((x) => x.item.row.id === id); if (i >= 0) { live.current = i; setCursor(i); } setMenu({ id, at: 0 }); },
+    openMenu: (id: string) => { focus.focus(); const i = rowItems.findIndex((x) => x.item.row.id === id); if (i >= 0) { live.current = i; cursorId.current = id; setCursor(i); } setMenu({ id, at: 0 }); },
     closeMenu: () => { setMenu(null); focus.focus(); },
     focusTable: () => focus.focus(),
+    // A one-of pick's radio pressed: the cursor goes to its row, so Enter confirms the row the radio picked.
+    cursorTo: (id: string) => { const i = rowItems.findIndex((x) => x.item.row.id === id); if (i >= 0 && i !== live.current) moveTo(i); },
   };
   const rowCtx = useMemo<RowCtx<T>>(() => ({
     asList, shown, cells: plan.cells, sep: plan.sep, showChecks, pickOne, indent, renderExpanded: Boolean(renderExpanded), canExpand, expanded, listLayout, actionsWidth,
-    inlineOf, menuOf, menuListOf, onMeta: reportMeta, onMetaLines: reportMetaLines, onFootLines: reportFootLines, footCols, onLines: reportLines, rail: Boolean(pane.rail), onWant: reportWant, listGap, cardsAsRows,
+    inlineOf, menuOf, menuListOf, onMeta: reportMeta, onMetaLines: reportMetaLines, onFootLines: reportFootLines, footCols, onLines: reportLines, rail: Boolean(pane.rail), onWant: reportWant, statusW, onStatusW: reportStatusW, listGap, cardsAsRows,
     onClick: (ri, row) => api.current.clickRow(ri, row),
     onFocusRow: (ri) => { api.current.focusTable(); api.current.moveTo(ri); },
-    onToggle: (id, refocus) => { api.current.toggle(id); if (refocus) api.current.focusTable(); },
+    onToggle: (id, refocus) => { api.current.toggle(id); if (refocus) { api.current.focusTable(); if (pickOne) api.current.cursorTo(id); } },
     onExpand: (id) => api.current.toggleExpanded(id),
     onMenu: (id) => api.current.openMenu(id),
     onCloseMenu: () => api.current.closeMenu(),
@@ -1079,7 +1168,7 @@ function DataTableTerm<T>(props: Web.DataTableProps<T>): ReactElement {
     rowActionsName: t('table.rowActions'),
     selectable: Boolean(selectable),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }), [asList, shown, plan, showChecks, pickOne, indent, renderExpanded, canExpand, expanded, listLayout, actionsWidth, actionMap, selectable, t, reportMeta, reportMetaLines, reportLines, pane.rail, listGap, cardsAsRows, reportWant, footCols, reportFootLines]);
+  }), [asList, shown, plan, showChecks, pickOne, indent, renderExpanded, canExpand, expanded, listLayout, actionsWidth, actionMap, selectable, t, reportMeta, reportMetaLines, reportLines, pane.rail, listGap, cardsAsRows, reportWant, statusW, reportStatusW, footCols, reportFootLines]);
   const drawGroup = (x: Extract<It<T>, { kind: 'group' }>, i: number) => (
     <GroupLine key={itemKey(x)} padTop={groupPad(x, i)} group={x.group} count={x.count} closed={isCollapsed(x.group.id)} depth={x.depth ?? 0} onToggle={() => { held.current = itemKey(x); steered.current = true; toggleGroup(x.group.id); }} onLeave={() => { if (held.current === itemKey(x)) held.current = null; }} onStep={(dir) => api.current.fromGroup(itemKey(x), dir)} />
   );
@@ -1130,9 +1219,8 @@ function DataTableTerm<T>(props: Web.DataTableProps<T>): ReactElement {
   };
   // The wheel moved the view off the cursor: keepInView would pull it back, so the cursor follows into the view.
   // Only the wheel: a cursor that moved alone (a row made active from outside, far down) leaves the same gap for one
-  // commit, and taking that for a wheel sent the cursor to the old view while the view went to the new cursor, again
-  // and again (the api page with ?op= far down: dozens of swaps, React's "Maximum update depth exceeded", and the
-  // list left at its top with the active row out of view).
+  // commit, and taking that for a wheel would send the cursor to the old view while the view went to the new cursor,
+  // again and again.
   useEffect(() => {
     const wheeled = wheelTop.current === top;
     wheelTop.current = null;
@@ -1143,7 +1231,7 @@ function DataTableTerm<T>(props: Web.DataTableProps<T>): ReactElement {
     const tall = cursorH(at) > rowH ? cursorH(at) : 1;
     if (line < top || line + tall > top + viewH) {
       const want = rowItems.findIndex((r) => (offsets[r.at] ?? 0) >= top);
-      if (want >= 0 && want !== at) { live.current = want; setCursor(want); }
+      if (want >= 0 && want !== at) { live.current = want; cursorId.current = rowItems[want]?.item.row.id; setCursor(want); }
     }
   });
 
@@ -1164,7 +1252,7 @@ function DataTableTerm<T>(props: Web.DataTableProps<T>): ReactElement {
       {toolbar && termRows >= SHORT_ROWS && <Box height={1} shrink={0} />}
       {error !== undefined && error !== null && staleKept && <StaleBand error={error} onRetry={onRetry} />}
       {state ?? (
-        <Box dir="column" grow={fill ? 1 : 0} boxRef={focus.ref}>
+        <Box dir="column" grow={fill ? 1 : 0} boxRef={focusBoxRef}>
           {header}
           <Box dir="row" grow={fill ? 1 : 0} {...(fill ? {} : { height: Math.min(totalLines, flowMax) })}>
             {/* The rows window scrolls: its edge may cut the last row in view (a two-line list row in an odd window),
@@ -1229,7 +1317,11 @@ interface RowCtx<T> {
   /** List rows: whether a row's meta line drew anything (its height follows), and the blank line after each row. */
   onMeta: (id: string, has: boolean) => void;
   /** A value cell's drawn content width (cells), per column. */
-  onWant: (id: string, cells: number) => void;
+  onWant: (id: string, cells: number, rowId?: string) => void;
+  /** List rows: the widest status the rows draw now (cells) and how a row reports its own (replacing its last). Every row's status cell is at
+   *  least this wide and starts at its start, so the status marks stand in one column whatever the words' lengths. */
+  statusW: number;
+  onStatusW: (id: string, cells: number) => void;
   listGap: number;
   onClick: (ri: number, row: Row<T>) => void;
   onFocusRow: (ri: number) => void;
@@ -1262,7 +1354,7 @@ interface RowViewProps<T> {
 const sep = (k: string, w = 1) => <Text key={k} shrink={0}>{' '.repeat(w)}</Text>;
 
 /** One value cell: a string cut to its cells (wide characters counted), anything else drawn as it is, clipped. */
-function valueCell<T>(c: Cell<T, unknown>, w: number, align: 'start' | 'end' | 'center' | undefined, colour: Colour = 'ink', cut: CellCut = cutOf(c.column.columnDef.meta), onWant?: (id: string, cells: number) => void, onLines?: (col: string, lines: number) => void) {
+function valueCell<T>(c: Cell<T, unknown>, w: number, align: 'start' | 'end' | 'center' | undefined, colour: Colour = 'ink', cut: CellCut = cutOf(c.column.columnDef.meta), onWant?: (id: string, cells: number, rowId?: string) => void, onLines?: (col: string, lines: number) => void) {
   const node = renderColumnCell(c);
   // An element cell that is wider than its column is cut on its right like text, with one "…" (ClipRow): it shrinks
   // inside the cell, so an end-aligned cell never pushes its first cells out on the left.
@@ -1271,7 +1363,7 @@ function valueCell<T>(c: Cell<T, unknown>, w: number, align: 'start' | 'end' | '
   const cutTo = whole === null ? null : cutCells(whole, w, cut);
   const content = whole !== null && cutTo !== null
     ? (cutTo === whole ? <Text colour={colour}>{whole}</Text> : <Box dir="row" sem={{ name: whole }}><Text colour={colour} sem={{ hidden: true }}>{cutTo}</Text></Box>)
-    : <ClipRow onNatural={onWant ? (n) => onWant(c.column.id, n) : undefined} remeasure={onWant} onLines={onLines ? (n) => onLines(c.column.id, n) : undefined}>{node}</ClipRow>;
+    : <ClipRow onNatural={onWant ? (n) => onWant(c.column.id, n, c.row.id) : undefined} remeasure={onWant} onLines={onLines ? (n) => onLines(c.column.id, n) : undefined}>{node}</ClipRow>;
   return (
     <Box key={c.id} dir="row" width={w} shrink={0} clip drops boxRef={tableMark('cell', c.column.id)} justify={align === 'end' ? 'end' : align === 'center' ? 'center' : 'start'}>
       {content}
@@ -1357,7 +1449,6 @@ function MetaLine({ parts, onAny }: { parts: { key: string; wraps?: boolean; lab
 function RowViewOf<T>({ x, ri, cursor, picked, active, mark, menuAt, lines, ctx }: RowViewProps<T>): ReactElement {
   const row = x.row;
   const clip = useClipboard();
-  const on = cursor !== 'none';
   // The row under the pointer stands on the hover ground; the cursor's, the open and a picked row keep `selected`.
   const hover = useHoverFill(false, cursor === 'focused' || active || picked);
   const bg: Colour | undefined = cursor === 'focused' || active || picked ? 'selected' : hover.bg;
@@ -1368,9 +1459,17 @@ function RowViewOf<T>({ x, ri, cursor, picked, active, mark, menuAt, lines, ctx 
   rowFocus.current.ri = ri;
   rowFocus.current.focused = cursor === 'focused';
   const semRef = useSem(rowSem, { role: 'row', focus: rowFocus.current });
+  // The focus on this row's inline action: the row keeps a mark meanwhile, as while its menu is open (which row it acts on).
+  const [inlineFocus, setInlineFocus] = useState(false);
+  const inlineAct = ctx.actionsWidth > 0 ? ctx.inlineOf(row) : undefined;
+  const actsHere = menuAt >= 0 || (inlineFocus && inlineAct !== undefined);
   const bar = (
     <>
-      <TableMark colour={on ? 'focus' : 'blueText'} width={1}>{cursor === 'focused' ? '▌' : on ? '›' : active ? '│' : ' '}</TableMark>
+      {/* The cursor mark only while the table has the focus (it comes back on the same row with it); the open row of a
+          list beside its detail is its `selected` ground (and a thin bar in mono, where no ground is drawn). The row
+          whose menu is open keeps a mark while the focus is in the menu, as does the row whose inline action has the
+          focus: it says which row the menu or the action acts on. */}
+      <TableMark colour={cursor === 'focused' ? 'focus' : 'ink'} width={1}>{gutterText(cursor === 'focused' ? 'cursor' : actsHere ? 'current' : active ? 'open' : 'none')}</TableMark>
       {/* Out of the tree, as the web's mark (CSS only): the row's words name what it marks. */}
       <Box shrink={0} sem={{ hidden: true }}><TableMark colour={mark ? MARK_COLOUR[mark] : undefined} width={LEAD - 1}>{mark ? MARK : ' '}</TableMark></Box>
     </>
@@ -1382,13 +1481,13 @@ function RowViewOf<T>({ x, ri, cursor, picked, active, mark, menuAt, lines, ctx 
   const expandable = ctx.renderExpanded && (!ctx.canExpand || ctx.canExpand(row.original));
   const chevron = ctx.renderExpanded && <Box dir="row" onPress={expandable ? () => ctx.onExpand(row.id) : undefined}><TableMark colour="muted" width={2}>{expandable ? (ctx.expanded.has(row.id) ? '▾ ' : '▸ ') : '  '}</TableMark></Box>;
   const entries = menuAt >= 0 || ctx.actionsWidth > 0 ? ctx.menuOf(row) : [];
-  const inline = ctx.actionsWidth > 0 ? ctx.inlineOf(row) : undefined;
+  const inline = inlineAct;
   const actionsCell = ctx.actionsWidth > 0 && (
     <Box dir="row" width={ctx.actionsWidth} shrink={0} justify="end" boxRef={tableMark('actions')}>
       {inline && (
         <InlineWord label={`[${inline.short ?? inline.label}]`} off={inline.isDisabled === true}
           reason={inline.disabledReason ? (inline.short !== undefined && inline.short !== inline.label ? `${inline.label}. ${inline.disabledReason}` : inline.disabledReason) : undefined}
-          colour={inline.tone === 'danger' ? 'danger' : 'blueText'} onPress={() => runAction(inline, clip.copy)} />
+          colour={inline.tone === 'danger' ? 'danger' : 'ink'} onPress={() => runAction(inline, clip.copy)} onFocus={setInlineFocus} />
       )}
       {entries.length > 0 && (
         <ActionMenu label={row.id} isOpen={menuAt >= 0} onOpenChange={(o) => (o ? ctx.onMenu(row.id) : ctx.onCloseMenu())}
@@ -1471,6 +1570,10 @@ function ListRow<T>({ x, ri, ctx, bg, hoverRaw, semRef, bar, check, lead, chevro
   const rowBox = useRef<BoxRenderable | null>(null);
   const nameBox = useRef<BoxRenderable | null>(null);
   const primaryBox = useRef<BoxRenderable | null>(null);
+  // A new row set asks every drawn status for its width again (its own box reports only when that width changes).
+  const statusBox = useRef<BoxRenderable | null>(null);
+  const onStatusW = ctx.rail ? undefined : ctx.onStatusW;
+  useLayoutEffect(() => { const b = statusBox.current; if (onStatusW && b && b.width > 0) onStatusW(row.id, b.width); }, [onStatusW, row.id]);
   const [metaAt, setMetaAt] = useState<number | null>(null);
   const measure = useRef<() => void>(() => {});
   measure.current = () => {
@@ -1494,7 +1597,9 @@ function ListRow<T>({ x, ri, ctx, bg, hoverRaw, semRef, bar, check, lead, chevro
             {/* A card's title may stack lines (name; project); drawn as a one-row list name they lie on that row. */}
             <NameStartCtx.Provider value={nameRef}><FlatLine off={!ctx.cardsAsRows}>{primary && part(primary, 'ink', true)}</FlatLine></NameStartCtx.Provider>
           </Box>
-          {status && [sep('st'), <Box key="status" dir="row" shrink={0} clip drops>{part(status, 'muted')}</Box>]}
+          {/* The statuses of a list start on one column (the widest drawn so far, STATUS_ALIGN_MAX cells at most, so one
+              long status never takes the names' room); a rail's list is too narrow to give its names up for it. */}
+          {status && [sep('st'), <Box key="status" dir="row" shrink={0} clip drops {...(ctx.rail ? {} : { minWidth: Math.min(ctx.statusW, STATUS_ALIGN_MAX) })}><Box dir="row" shrink={0} boxRef={statusBox} {...(ctx.rail ? {} : { onSize: (w: number) => ctx.onStatusW(row.id, w) })}>{part(status, 'muted')}</Box></Box>]}
           {actionsCell}
         </Box>
         {/* Under the name text, in the dim tone; no line at all when nothing in it draws (the parts stay mounted but

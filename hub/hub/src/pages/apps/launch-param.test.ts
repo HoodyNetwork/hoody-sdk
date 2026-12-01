@@ -33,7 +33,8 @@ describe('the launcher in the URL, for other places', () => {
     expect(links.github('octo/demo')).toBe('/programs?tab=apps&launch=1&gh=octo%2Fdemo');
     const { router } = await renderPage(page, { path: `/apps?${new URLSearchParams({ ...launchSearch(), [GH_PARAM]: 'octo/demo' }).toString()}` });
     expect(await screen.findByRole('heading', { name: 'octo/demo' })).toBeInTheDocument();
-    expect(screen.getByRole('radio', { name: strings['gh.tab'] })).toBeChecked();
+    // From GitHub is a step of the drawer: its Back returns to Find an app.
+    expect(screen.getByRole('button', { name: strings['pick.back'] })).toBeInTheDocument();
     const u = userEvent.setup();
     // Escape inside Ready is Library, never the drawer's close: the drawer stays open (launch=1 kept).
     act(() => screen.getByRole('button', { name: strings['gh.toLibrary'] }).focus());
@@ -41,8 +42,8 @@ describe('the launcher in the URL, for other places', () => {
     await waitFor(() => expect((router.state.location.search as Record<string, unknown>)[GH_PARAM]).toBeUndefined());
     expect((router.state.location.search as Record<string, unknown>)[LAUNCH_PARAM]).toBeDefined();
     expect(await screen.findByRole('textbox', { name: strings['gh.address'] })).toBeInTheDocument();
-    // Find an app leaves From GitHub: a key would not hold it there.
-    await u.click(screen.getByRole('radio', { name: strings['launch.mode.find'] }));
+    // Back leaves From GitHub (the key is gone, the step stays until then): a key would not hold it there.
+    await u.click(screen.getByRole('button', { name: strings['pick.back'] }));
     expect(await screen.findByRole('table', { name: strings['tab.find'] })).toBeInTheDocument();
   });
 });

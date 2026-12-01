@@ -1,24 +1,24 @@
  ≡  ▐━┓ HOODY                                         ◆ Personal ▾  [A]  ^K · ?
- Computers                                                ▸ Use with your agent
+ Computers                                                [Use with your agent]
  Your computers: start them, open a terminal, and manage access.
- ▸ Computers    Servers    Projects
- ──────────────────────────────────────────────────────────────────────────────
-                                                                              █
-                                                                              █
-     ┌───────────────────────────────────────────────────────────────────┐    █
-     │ No computers here yet                                             │    █
-     │                                                                   │    █
-     │ This login can't get computers. Open Computers with a login that  │    █
-     │ can, such as the account owner's.                                 │    █
-     └───────────────────────────────────────────────────────────────────┘    █
-                                                                              █
-                                                                              █
-                                                                              █
- Questions                                                                    █
- ▸ What does a new computer come with?                                        █
- ▸ What are realms and projects?                                              █
- ▸ Who can open my computer's programs?                                       █
- ▸ How does the firewall work, and what does No internet block?               █
+  Computers   Servers   Projects
+ ━━━━━━━━━━━───────────────────────────────────────────────────────────────────
+ · No computers here yet
+   This login can't get computers. Sign in with a login that can, such as
+   the account owner's.
+
+ Questions
+ ▸ What does a new computer come with?
+ ▸ What are realms and projects?
+ ▸ Who can open my computer's programs?
+ ▸ How does the firewall work, and what does No internet block?
  ▸ How do I use a computer as a proxy, and what is an exit?
  ▸ How do I use my own domain for a web address?
+ ▸ How do I get a shell on my computer?
+ ▸ What is the difference between a snapshot and a zip backup?
+
+
+
+
+
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -1,26 +1,26 @@
  ▐━┓ HOODY HUB                                          ◆ Personal ▾  No computers yet ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Computers                                                               ▸ Use with your agent
+ Home                  │  Computers                                                               [Use with your agent]
 ▌Computers             │  Your computers: start them, open a terminal, and manage access.
- Files                 │  ▸ Computers    Servers    Projects
- Bots                  │  ─────────────────────────────────────────────────────────────────────────────────────────────
+ Files                 │   Computers   Servers   Projects
+ Bots                  │  ━━━━━━━━━━━──────────────────────────────────────────────────────────────────────────────────
  Board                 │
  Demo                  │
- Vault                 │
-                       │               ┌─────────────────────────────────────────────────────────────────┐
-On this computer       │               │ Your free server was not approved                               │
- Programs              │               │                                                                 │
- Schedules             │               │ The Hoody team did not approve a free server for your account.  │
- Scripts               │               │ Home shows what you can do.                                     │
- Logs                  │               │                                                                 │
- Tunnels               │               │ [Go to Home]                                                    │
- Notes                 │               └─────────────────────────────────────────────────────────────────┘
- AI                    │
- VMs                   │
-                       │
-Account                │
- Plans & Billing       │
- Referrals             │
- Keys and tokens       │
+ Vault                 │  · Your free server was not approved
+                       │    The Hoody team did not approve a free server for your account. You can
+On this computer       │    still use an invite code on Home, or rent a server.
+ Programs              │
+ Schedules             │    [Go to Home]  [Rent a server]
+ Scripts               │
+ Logs                  │
+ Tunnels               │  Questions
+ Notes                 │  ▸ What does a new computer come with?
+ AI                    │  ▸ What are realms and projects?
+ VMs                   │  ▸ Who can open my computer's programs?
+                       │  ▸ How does the firewall work, and what does No internet block?
+Account                │  ▸ How do I use a computer as a proxy, and what is an exit?
+ Plans & Billing       │  ▸ How do I use my own domain for a web address?
+ Referrals             │  ▸ How do I get a shell on my computer?
+ Keys and tokens       │  ▸ What is the difference between a snapshot and a zip backup?
  API                   │
  Notifications      26 │
  Account               │
@@ -28,13 +28,13 @@ Account                │
  + Rent servers        │
  Guide                 │
  Support               │
-                       │  Questions
-                       │  ▸ What does a new computer come with?
-                       │  ▸ What are realms and projects?
-                       │  ▸ Who can open my computer's programs?
-                       │  ▸ How does the firewall work, and what does No internet block?
-                       │  ▸ How do I use a computer as a proxy, and what is an exit?
-                       │  ▸ How do I use my own domain for a web address?
-                       │  ▸ How do I get a shell on my computer?
-                       │  ▸ What is the difference between a snapshot and a zip backup?
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

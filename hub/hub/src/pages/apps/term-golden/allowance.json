@@ -8,5 +8,17 @@
   "domUnsupported": [],
   "consoleErrors": [],
   "tableFaults": [],
+  "sameAsDefault": [
+    "board",
+    "check-pending",
+    "check-slow",
+    "no-computer",
+    "search-down",
+    "search-mixed",
+    "search-none",
+    "search-searching",
+    "stop-failed",
+    "stop-pending"
+  ],
   "untranslatable": 0
 }

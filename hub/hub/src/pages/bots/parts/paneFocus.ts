@@ -36,6 +36,10 @@ export const holdsFocus = (el: Element): boolean => el.contains(document.activeE
 /** The details panel and its toggle in the pane (the ⋯ when the toggle is folded away). */
 export const detailsPanel = (root: HTMLElement): HTMLElement | null => root.querySelector<HTMLElement>('[data-details-panel]');
 export const detailsToggle = (root: HTMLElement): HTMLElement | null => root.querySelector<HTMLElement>('[data-details-toggle]') ?? moreTrigger(root);
+/** Whether a control the pane draws asks for the keyboard (its autoFocus) when `want`: the header's Details button after
+ *  the panel closed (its own Close went with it). On the web the pane's effects place
+ *  the keyboard (the close effect focuses the Details button itself), so it never asks. */
+export const takesKeyboard = (_want: boolean): boolean => false;
 /** Watches focus moving anywhere in the document (focusin, and focusout when given); returns the stop. */
 export function onDocumentFocus(on: (e: FocusEvent) => void, off?: (e: FocusEvent) => void): () => void {
   document.addEventListener('focusin', on);

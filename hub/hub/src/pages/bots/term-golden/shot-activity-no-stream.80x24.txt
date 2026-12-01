@@ -1,7 +1,6 @@
  ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
- Bots                                                     ▸ Use with your agent
+ Bots                                                     [Use with your agent]
  ‹ Bots  Esc
-
    i Task report ·  Read deploy log  · on atlas
    The deploy failed because the build step ran out of memory. I suggest
    raising the limit to 2 GB.
@@ -15,6 +14,7 @@
    restart.
    19 days ago
 
+  ! Live updates unavailable                                        Try again
    ┌───────────────────────────────────────────────────────────────────────┐
    │ Message the Bot                                                       │  █
    └───────────────────────────────────────────────────────────────────────┘  █

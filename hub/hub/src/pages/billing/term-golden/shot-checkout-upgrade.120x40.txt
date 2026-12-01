@@ -1,40 +1,40 @@
- ▐━┓ HOODY HUB                          ┃ Upgrade a server                                                        Esc ×
- Home                  │  Plans & Billin┃ 1 Choose plan 2 Review 3 Confirm
- Computers             │  Upgrade a serv┃ ─────────────────────────────────────────────────────────────────────────────
- Files                 │                ┃ Upgrade n12 to Medium $29.00 / month                                        █
- Bots                  │  ▸ Plans    Bar┃                                                                             █
- Board                 │  ──────────────┃ What you get                                                                █
- Demo                  │  │ ✗ fra-7: On ┃ Computers                                                                  8█
- Vault                 │                ┃ ────────────────────────────────────────────────────────────────────────────█
-                       │  ▸ Buy a new se┃ CPU cores                                                                  4█
-On atlas ▾             │                ┃ ────────────────────────────────────────────────────────────────────────────█
- Programs              │  ┌─────────────┃ Memory                                                                  8 GB█
- Schedules             │  │ Free        ┃ ────────────────────────────────────────────────────────────────────────────█
- Scripts               │  │ $0 / month  ┃ Disk                                                                  160 GB█
- Logs                  │  │ Your free se┃ ────────────────────────────────────────────────────────────────────────────█
- Tunnels               │  │ Free server ┃ Disk speed                                   800 MiB/s read, 400 MiB/s write█
- Notes                 │  │ ✓ You keep i┃ ────────────────────────────────────────────────────────────────────────────█
- AI                    │  │ Computers   ┃ Network                                                            1000 Mbps█
- VMs                   │  │ Hardware    ┃ ────────────────────────────────────────────────────────────────────────────█
-                       │  │ Free AI     ┃ Snapshots per computer                                                     3█
-Account                │  │             ┃ ────────────────────────────────────────────────────────────────────────────█
-▌Plans & Billing       │  │ Locations   ┃ Custom computer URLs                                                      16█
- Referrals             │  │ No choice of┃ ────────────────────────────────────────────────────────────────────────────█
- Keys and tokens       │  │ Next: Small.┃ Bot URLs                                                                   8█
- API                   │  │ computers.  ┃ ────────────────────────────────────────────────────────────────────────────█
- Notifications      26 │  │             ┃ Free AI                                                                  10×█
- Account               │  │             ┃ ────────────────────────────────────────────────────────────────────────────█
-                       │  │             ┃                                                                             █
- + Rent servers        │  └─────────────┃  Upgrade difference                                                  $17.10 █
- Guide                 │                ┃  Charged now                                                         $17.10 █
- Support               │  ┌─────────────┃  Wallet balance                                                      $42.50 █
-                       │  │ Medium      ┃                                                                             █
-                       │  │ $29 / month ┃ !   • n12 stops, changes and starts again. That takes a few minutes.        █
-                       │  │ Paid monthly┃     • Upgrades can't be undone: n12 can't move back to a smaller plan later.█
-                       │  │ [Choose Medi┃                                                                             █
-                       │  │ Computers   ┃ This pays the difference until Nov 22, 2026. Then $29.00 a month from your  █
-                       │  │ CPU cores   ┃ wallet.                                                                     █
-                       │  │ Memory      ┃ n12 stays in Singapore. A server's location can't be changed.
-                       │  │ Disk        ┃
-                       │  │ Hardware    ┃ ─────────────────────────────────────────────────────────────────────────────
- Tab move · Enter open · Ctrl+K commands┃                                                   [Cancel]   Upgrade and pay
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │ Upgrade a server                                                                     [× Close]
+ Computers             │ 1 Choose plan 2 Review 3 Confirm
+ Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Bots                  │                                                                                              █
+ Board                 │ Upgrade n12 to Medium $29.00 / month                                                         █
+ Demo                  │                                                                                              █
+ Vault                 │ What you get                                                                                 █
+                       │ Computers                                                                                   8█
+On atlas ▾             │ ─────────────────────────────────────────────────────────────────────────────────────────────█
+ Programs              │ vCPU cores                                                                                  4█
+ Schedules             │ ─────────────────────────────────────────────────────────────────────────────────────────────█
+ Scripts               │ Memory                                                                                   8 GB█
+ Logs                  │ ─────────────────────────────────────────────────────────────────────────────────────────────█
+ Tunnels               │ Disk                                                                                   160 GB█
+ Notes                 │ ─────────────────────────────────────────────────────────────────────────────────────────────█
+ AI                    │ Disk speed                                                    800 MiB/s read, 400 MiB/s write█
+ VMs                   │ ─────────────────────────────────────────────────────────────────────────────────────────────█
+                       │ Network                                                                             1000 Mbps█
+Account                │ ─────────────────────────────────────────────────────────────────────────────────────────────█
+▌Plans & Billing       │ Snapshots per computer                                                                      3█
+ Referrals             │ ─────────────────────────────────────────────────────────────────────────────────────────────█
+ Keys and tokens       │ Custom computer URLs                                                                       16█
+ API                   │ ─────────────────────────────────────────────────────────────────────────────────────────────█
+ Notifications      26 │ Bot URLs                                                                                    8█
+ Account               │ ─────────────────────────────────────────────────────────────────────────────────────────────█
+                       │ Free AI                                                                                   10×█
+ + Rent servers        │ ─────────────────────────────────────────────────────────────────────────────────────────────█
+ Guide                 │                                                                                              █
+ Support               │  Upgrade difference                                                                   $17.10 █
+                       │  Charged now                                                                          $17.10 █
+                       │  Wallet balance                                                                       $42.50 █
+                       │                                                                                              █
+                       │ !   • n12 stops, changes and starts again. That takes a few minutes.
+                       │     • Upgrades can't be undone: n12 can't move back to a smaller plan later.
+                       │
+                       │ This pays the difference until Nov 22, 2026. Then $29.00 a month from your wallet.
+                       │ ──────────────────────────────────────────────────────────────────────────────────────────────
+                       │                                                                    [Cancel]   Upgrade and pay
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

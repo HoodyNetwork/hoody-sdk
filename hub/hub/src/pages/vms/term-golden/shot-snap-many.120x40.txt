@@ -3,22 +3,22 @@
  Computers             │  win11  ● Stopped                                                                  Start   [⋯]
  Files                 │  A VM inside atlas.
  Bots                  │
- Board                 │   Overview  Screen  Ports  Storage ▸Snapshots  Settings  Logs
- Demo                  │  ─────────────────────────────────────────────────────────────────────────────────────────────
- Vault                 │  ┌───────────────────────────────────────────────────────────────────────────────────────────┐
-                       │  │ Snapshots                                                             [+ Take a snapshot] │
-On atlas ▾             │  │ A snapshot keeps the VM's disk as it is now, so you can go back to it.                    │
- Programs              │  │  Label               Taken                   Disk size  Restore                           │
- Schedules             │  │› clean-install       Oct 9, 2025, 8:53 AM        64 GB  ● Possible             [Restore] ⋯│
- Scripts               │  │  before-drivers      Oct 14, 2025, 12:00 AM      64 GB  ● Possible             [Restore] ⋯│
- Logs                  │  │  old-layout          Sep 27, 2025, 7:06 PM       40 GB  ● Not possible         [Restore] ⋯│
- Tunnels               │  └───────────────────────────────────────────────────────────────────────────────────────────┘
- Notes                 │  ┌───────────────────────────────────────────────────────────────────────────────────────────┐
- AI                    │  │ Move this VM                                                                              │
-▌VMs                   │  │ To move a VM to another computer, export a snapshot with the CLI.                         │
-                       │  │                                                                                   ⧉ copy  │
-Account                │  │  $ hoody vm snapshots export create win11 before-drivers                                  │
- Plans & Billing       │  └───────────────────────────────────────────────────────────────────────────────────────────┘
+ Board                 │   Overview   Screen   Ports   Storage   Snapshots   Settings   Logs
+ Demo                  │  ──────────────────────────────────────━━━━━━━━━━━────────────────────────────────────────────
+ Vault                 │  ── Snapshots ────────────────────────────────────────────────────────── [+ Take a snapshot] ─
+                       │  A snapshot keeps the VM's disk as it is now, so you can go back to it.
+On atlas ▾             │    Label                 Taken                   Disk size  Restore
+ Programs              │    clean-install         Oct 9, 2025, 8:53 AM        64 GB  ● Possible             [Restore] ⋯
+ Schedules             │    before-drivers        Oct 14, 2025, 12:00 AM      64 GB  ● Possible             [Restore] ⋯
+ Scripts               │    old-layout            Sep 27, 2025, 7:06 PM       40 GB  ● Not possible         [Restore] ⋯
+ Logs                  │
+ Tunnels               │  ── Move this VM ─────────────────────────────────────────────────────────────────────────────
+ Notes                 │  To move a VM to another computer, export a snapshot with the CLI.
+ AI                    │                                                                                        ⧉ copy
+▌VMs                   │   $ hoody vm snapshots export create win11 before-drivers
+                       │
+Account                │
+ Plans & Billing       │
  Referrals             │
  Keys and tokens       │
  API                   │

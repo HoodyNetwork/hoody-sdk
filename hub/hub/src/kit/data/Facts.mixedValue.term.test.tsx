@@ -128,7 +128,7 @@ const meterFacts = () => [
   { label: 'VM CPUs in use', value: '8 of 64', meter: { value: 13, label: 'VM CPUs in use: 8 of 64' } },
   { label: 'Free disk', value: '410 GB' },
 ];
-async function drawMeters(width: number, columns?: number, meters = true): Promise<{ lines: string[]; faults: number }> {
+async function drawMeters(width: number, columns?: 1 | 2 | 3, meters = true): Promise<{ lines: string[]; faults: number }> {
   const items = meters ? meterFacts() : meterFacts().map(({ label, value }) => ({ label, value }));
   const t = await drawTest(<FocusRoot><OverlayHost><Box dir="column" width={width}><Facts label="Room for VMs" items={items} {...(columns ? { columns } : {})} /></Box></OverlayHost></FocusRoot>, { width: 124, height: 12 });
   const lines = (await t.settle()).split('\n').map((l) => l.trimEnd()).filter((l) => l !== '');

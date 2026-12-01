@@ -61,9 +61,13 @@ describe('the lists', () => {
     for (const key of ['running', 'verifying', 'ready', 'failed', 'interrupted'] as const) expect(within(d).getAllByText(strings[`images.dl.state.${key}`]).length).toBeGreaterThan(0);
     expect(within(d).getByText('the site answered 404 for this link')).toBeInTheDocument();
     expect(within(d).getByText(strings['images.dl.words.unchecked'])).toBeInTheDocument();
-    // Only the site of a link is shown, never the link.
-    expect(within(d).getAllByText('releases.ubuntu.com').length).toBeGreaterThan(0);
-    expect(document.body.textContent).not.toContain('ubuntu-24.04.1-live-server-amd64.iso');
+    // Only the site of a link and its image file are shown, never the link (its folders, query or fragment): two
+    // downloads from one site are told apart by their file.
+    expect(within(d).getAllByText('ubuntu-24.04.1-live-server-amd64.iso · releases.ubuntu.com').length).toBeGreaterThan(0);
+    expect(within(d).getAllByText('debian-13.1.0-amd64-netinst.iso · cdimage.debian.org').length).toBeGreaterThan(0);
+    expect(within(d).getAllByText('debian-13.1.0-amd64-DVD-1.iso · cdimage.debian.org').length).toBeGreaterThan(0);
+    expect(document.body.textContent).not.toContain('releases.ubuntu.com/24.04');
+    expect(document.body.textContent).not.toContain('https://');
     expect(imageLog).toEqual([]);
   });
 
@@ -254,7 +258,7 @@ describe('add from a link', () => {
 });
 
 describe('downloads', () => {
-  const cancelName = say('images.dl.cancelName', { site: 'releases.ubuntu.com' });
+  const cancelName = say('images.dl.cancelName', { site: 'releases.ubuntu.com/…/ubuntu-24.04.1-live-server-amd64.iso' });
   it('cancel asks first; keep sends nothing; confirm sends once for that download', async () => {
     await renderPage(page, { state: 'images-many', path });
     await downloads();
@@ -275,12 +279,13 @@ describe('downloads', () => {
     await renderPage(page, { state: 'images-many', path });
     await downloads();
     const all = await screen.findAllByRole('button', { name: new RegExp(`^${say('images.dl.clearName', { site: 'cdimage.debian.org' })}`) }, WAIT);
-    // Two rows from that site: the one being checked is off, the finished one is not.
-    expect(all.map((b) => b.getAttribute('aria-disabled') === 'true').sort()).toEqual([false, true]);
-    await userEvent.click(all.find((b) => b.getAttribute('aria-disabled') === 'true')!);
-    await pause();
+    // Two rows from that site: the one being checked offers no action at all; the finished one clears.
+    expect(all.length).toBe(1);
+    expect(screen.getByRole('button', { name: say('images.dl.clearName', { site: 'cdimage.debian.org/…/debian-13.1.0-amd64-DVD-1.iso' }) })).toBe(all[0]);
+    expect(screen.queryByRole('button', { name: say('images.dl.clearName', { site: 'cdimage.debian.org/…/debian-13.1.0-amd64-netinst.iso' }) })).toBeNull();
+    expect(screen.queryByRole('button', { name: say('images.dl.cancelName', { site: 'cdimage.debian.org/…/debian-13.1.0-amd64-netinst.iso' }) })).toBeNull();
     expect(imageLog).toEqual([]);
-    await userEvent.click(all.find((b) => b.getAttribute('aria-disabled') !== 'true')!);
+    await userEvent.click(all[0]!);
     await waitFor(() => expect(sent('stop')).toHaveLength(1), WAIT);
     expect(sent('stop')[0]!.path.endsWith(`/${J('4')}`)).toBe(true);
     expect(await screen.findByText(strings['images.stop.done'], undefined, WAIT)).toBeInTheDocument();
@@ -299,8 +304,8 @@ describe('downloads', () => {
   it('images-clear-lost-kept: a lost clear of an already cancelled row is not proved by that row still reading cancelled', async () => {
     await renderPage(page, { state: 'images-clear-lost-kept', path });
     await downloads();
-    await userEvent.click(await screen.findByRole('button', { name: say('images.dl.clearName', { site: 'mirror.example.org' }) }, WAIT));
-    const text = say('images.held.stop', { site: 'mirror.example.org' });
+    await userEvent.click(await screen.findByRole('button', { name: say('images.dl.clearName', { site: 'mirror.example.org/…/rescue.iso' }) }, WAIT));
+    const text = say('images.held.stop', { site: 'mirror.example.org/…/rescue.iso' });
     expect(await screen.findByText(text, undefined, WAIT)).toBeInTheDocument();
     expect(heldChanges(IMAGES_LOCK).map((h) => h.identity)).toEqual([expect.objectContaining({ job: J('7'), how: 'clear' })]);
     await userEvent.click(screen.getByRole('button', { name: /check again/i }));

@@ -1,7 +1,8 @@
 // "Ask the Agent": the one way a section asks the in-Hub Agent about what it shows (AgentHint is for a remote agent
 // instead). A section-head action opens a drawer, or with `mode: 'step'` a step of the drawer the page already shows
 // (one drawer at a time): where it asks, the request in plain words, what the Agent reads (shown open, part by part, each
-// part's exact text one press away), Explain, an optional "Tell the Agent what you want", and one outcome line. Each question starts a new Ask dock conversation and is sent once per key; the page builds it and masks its own ids and secrets.
+// part's exact text one press away), an optional "Tell the Agent what you want", one primary (Explain while that box is
+// empty, Send to the Agent once words are typed), and one outcome line. Each question starts a new Ask dock conversation and is sent once per key; the page builds it and masks its own ids and secrets.
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import type { ComputerRow } from '@core';
 import { hostEnv } from '../../core/host-env';
@@ -227,7 +228,7 @@ export function useAskAgent(o: UseAskAgentOptions): AskAgent {
     });
   const setRequest = (v: string) => setRequestOf(o.askKey, () => v);
   const [releasing, setReleasing] = useState(false);
-  const explainRef = useRef<HTMLButtonElement | null>(null);
+  const primaryRef = useRef<HTMLButtonElement | null>(null);
   // Another key (the same section showing another computer): its own words, closed. The hold is the key's own.
   const [forKey, setForKey] = useState(o.askKey);
   if (forKey !== o.askKey) {
@@ -247,11 +248,11 @@ export function useAskAgent(o: UseAskAgentOptions): AskAgent {
   const subtitle = o.computer ? t('aa.on', { computer: o.computer.name }) : t('aa.onShown');
   const close = () => setOpen(false);
   const open = () => setOpen(true);
-  // Open, then Enter: Explain takes focus once the drawer (or the step) shows.
+  // Open, then Enter: the one primary takes focus once the drawer (or the step) shows.
   useEffect(() => {
     // A web page only: the terminal's drawer puts focus on its first control itself, and has no animation frame.
     if (!isOpen || hostEnv().browserPage !== true) return;
-    const f = window.requestAnimationFrame(() => explainRef.current?.focus());
+    const f = window.requestAnimationFrame(() => primaryRef.current?.focus());
     return () => window.cancelAnimationFrame(f);
   }, [isOpen]);
   // A definite outcome already said is not said again on the next open; a hold stays.
@@ -316,12 +317,21 @@ export function useAskAgent(o: UseAskAgentOptions): AskAgent {
     onPress: open,
   };
 
-  // One primary per mode: Explain (the page's fixed question). Send to the Agent is a text action.
-  const primary = (
-    <Button ref={explainRef} variant="primary" icon="sparkle" busy={o.explain.busy} isDisabled={blocked || held} onPress={pressExplain}>
+  // One primary, never two competing asks: while the words box is empty it asks the page's fixed question (Explain);
+  // once words are typed it sends those words instead (Send to the Agent). Emptying the box brings Explain back.
+  const yours = !!o.tell && request.trim() !== '';
+  const tellWhy = yours && !blocked ? o.tell?.disabledReason : undefined;
+  const primary = yours ? (
+    <Button ref={primaryRef} variant="primary" icon="sparkle" isDisabled={tellOff || !told || !('q' in told)} {...(tellWhy !== undefined ? { disabledReason: tellWhy } : {})} onPress={pressTell}>
+      {t('aa.send')}
+    </Button>
+  ) : (
+    <Button ref={primaryRef} variant="primary" icon="sparkle" busy={o.explain.busy} isDisabled={blocked || held} onPress={pressExplain}>
       {t('aa.explain')}
     </Button>
   );
+  const footReason = blocked ? o.disabledReason : tellWhy;
+  const sendQ = told && 'q' in told ? told.q : null;
   // One outcome line: the disabled reason first in it when both show; the reason alone otherwise. A step shows it as
   // one Band in its panel (the host drawer owns its footer). The own drawer shows it in its footer, as the kit Outcome
   // line or, while only the reason shows, the footer's reason line; its body holds no Band, and the Look / Stop tracking
@@ -332,15 +342,17 @@ export function useAskAgent(o: UseAskAgentOptions): AskAgent {
       <Button size="sm" variant="ghost" onPress={() => setReleasing(true)}>{t('aa.release')}</Button>
     </>
   ) : said === 'sent' ? <Button size="sm" variant="ghost" onPress={() => dock.open()}>{t('aa.look')}</Button> : undefined;
-  const line = said || held || blocked ? (
+  // The reason nothing can be sent now (the page-wide one first, else the typed words' own) stays said after an outcome.
+  const why = footReason !== undefined;
+  const line = said || held || why ? (
     <Band
       /* noDetails: the kit's start answer (sent, notSent, unknown) carries no facts; 'unread' is the page's own refusal */
-      tone={said === 'sent' && !blocked ? 'neutral' : 'warn'}
+      tone={said === 'sent' && !why ? 'neutral' : 'warn'}
       size="table"
       actions={looks}
     >
-      {blocked ? <span>{o.disabledReason}</span> : null}
-      {blocked && (said || held) ? ' ' : null}
+      {why ? <span>{footReason}</span> : null}
+      {why && (said || held) ? ' ' : null}
       {said || held ? <span role="status">{said ? t(`aa.${said}`) : t('aa.waiting')}</span> : null}
       {held ? <> <span>{t('aa.held')}</span></> : null}
     </Band>
@@ -352,12 +364,12 @@ export function useAskAgent(o: UseAskAgentOptions): AskAgent {
       outcome={footKind}
       wrap
       title={said ? t(`aa.${said}`) : t('aa.waiting')}
-      {...(blocked || held
+      {...(why || held
         ? {
             detail: (
               <>
-                {blocked ? o.disabledReason : null}
-                {held && blocked ? ' ' : null}
+                {why ? footReason : null}
+                {held && why ? ' ' : null}
                 {held ? t('aa.held') : null}
               </>
             ),
@@ -365,58 +377,61 @@ export function useAskAgent(o: UseAskAgentOptions): AskAgent {
         : {})}
     />
   ) : undefined;
+  const readsBlock = o.reads ? (
+    <SubSection title={t('aa.reads')}>
+      {typeof o.reads === 'string' ? (
+        <CodeBlock
+          label={t('aa.reads')}
+          lang="plain" // reason: English context for the Agent, not a command
+          wrap
+          maxHeight="md"
+          // Words typed: the context Send sends with them (the page builds its own for that question).
+          code={yours && sendQ?.context !== undefined ? sendQ.context : o.reads}
+        />
+      ) : (
+        <ul className={st.parts} aria-label={t('aa.reads')}>
+          {o.reads.map((part) => (
+            <li key={part.id} className={st.part}>
+              {part.text !== undefined ? (
+                <ReadFold title={part.title} note={part.note} kind={part.kind} text={part.text} tall />
+              ) : (
+                <p className={st.partPlain}><span>{part.title}</span>{part.note ? <span className={st.summary}>{part.note}</span> : null}</p>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+      {o.readsNote ? <p className={st.summary}>{o.readsNote}</p> : null}
+    </SubSection>
+  ) : null;
+  // In the terminal, a text that changes with the words (Send's context once words are typed) sits below the words box:
+  // the terminal drawer scrolls to a field only when focus moves, so a longer text above would push the box being typed
+  // in off screen on the first keystroke. The web caps that text's height, so its order stays.
+  const readsBelow = hostEnv().browserPage !== true && typeof o.reads === 'string' && !!o.tell;
   const panel = isOpen ? (
     <Stack gap={4}>
       {mode === 'step' ? <p>{subtitle}</p> : null}
-      {o.request ? (
+      {o.request && yours ? (
+        // Words typed: the request is what Send sends (their title and the exact instructions), never Explain's.
+        <SubSection title={t('aa.request')}>
+          <p className={st.title}>{sendQ ? (sendQ.title ?? request.trim()) : request.trim()}</p>
+          {sendQ ? <ReadFold title={t('aa.requestExact')} kind={o.request.textKind} text={sendQ.text} /> : null}
+        </SubSection>
+      ) : o.request ? (
         <SubSection title={t('aa.request')}>
           <p className={st.title}>{o.request.title}</p>
           {o.request.summary ? <p className={st.summary}>{o.request.summary}</p> : null}
           {o.request.text ? <ReadFold title={t('aa.requestExact')} kind={o.request.textKind} text={o.request.text} /> : null}
         </SubSection>
       ) : null}
-      {o.reads ? (
-        <SubSection title={t('aa.reads')}>
-          {typeof o.reads === 'string' ? (
-            <CodeBlock
-              label={t('aa.reads')}
-              lang="plain" // reason: English context for the Agent, not a command
-              wrap
-              maxHeight="md"
-              code={o.reads}
-            />
-          ) : (
-            <ul className={st.parts} aria-label={t('aa.reads')}>
-              {o.reads.map((part) => (
-                <li key={part.id} className={st.part}>
-                  {part.text !== undefined ? (
-                    <ReadFold title={part.title} note={part.note} kind={part.kind} text={part.text} tall />
-                  ) : (
-                    <p className={st.partPlain}><span>{part.title}</span>{part.note ? <span className={st.summary}>{part.note}</span> : null}</p>
-                  )}
-                </li>
-              ))}
-            </ul>
-          )}
-          {o.readsNote ? <p className={st.summary}>{o.readsNote}</p> : null}
-        </SubSection>
+      {readsBelow ? null : readsBlock}
+      {o.tell ? <TextField label={o.tell.label} description={o.tell.description} multiline rows={3} value={request} onChange={setRequest} errorMessage={problem} /> : null}
+      {readsBelow ? readsBlock : null}
+      {o.tell && hostEnv().browserPage === true ? (
+        // Heard, not drawn: typing that makes the words' reason appear says it (the footer line itself is silent).
+        <span className={st.srOnly} aria-live="polite" data-ask-why="">{tellWhy ?? ''}</span>
       ) : null}
       {mode === 'step' ? <div>{primary}</div> : null}
-      {o.tell ? (
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            pressTell();
-          }}
-        >
-          <Stack gap={2}>
-            <TextField label={o.tell.label} description={o.tell.description} multiline rows={3} value={request} onChange={setRequest} errorMessage={problem} />
-            <div>
-              <Button size="sm" variant="ghost" type="submit" isDisabled={tellOff || !told || !('q' in told)} {...(o.tell.disabledReason !== undefined && !blocked ? { disabledReason: o.tell.disabledReason } : {})}>{t('aa.send')}</Button>
-            </div>
-          </Stack>
-        </form>
-      ) : null}
       {mode === 'step' ? line : looks ? <Row gap={2} wrap>{looks}</Row> : null}
       {o.after}
       <ConfirmDialog
@@ -446,7 +461,7 @@ export function useAskAgent(o: UseAskAgentOptions): AskAgent {
       overlayId="kit-ask-agent"
       primary={primary}
       outcome={footOutcome}
-      {...(blocked && !footOutcome ? { reason: o.disabledReason } : {})}
+      {...(footReason !== undefined && !footOutcome ? { reason: footReason } : {})}
       cancel={t('aa.close')}
       // Not dirty: the words live in this hook, not in the drawer, so closing keeps them for the next open (nothing to
       // discard; a "Discard changes?" here would ask about words that stay).

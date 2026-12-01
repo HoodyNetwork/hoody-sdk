@@ -1,24 +1,24 @@
  ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  Referrals                                                      [Program rules]
- Invite people to Hoody. When they pay for servers by card or crypto, you earn
- Referral credit.
- ┌───────────────────────────────────────────────────────────────────────────┐█
- │ Your links                                                                │█
- │ Each code is its own signup link. Every code earns you the same.          │
- │                                                                           │
- │ Main code                                                                 │
- │ Given when you joined. It stays with your ┌─ About retiring a code ─────────┐
- │ doesn't count toward your own codes.      │ Retiring stops this code for    │
- │ k7m2q9xa  Main   https://api.hoody.com/aut│ new signups, for good. People   │
- │ ⧉ Copy link                               │ who already signed up with it   │
- │                                           │ stay yours. It still counts     │
- │ Your own codes                            │ toward your lifetime limit of   │
- │ 1 of 3 active · 2 more can be made now    │ 10.                             │
- │ maya-builds  Your own                     └─────────────────────────────────┘
- │ https://api.hoody.com/auth/signup?ref=maya-builds ⇗  ⧉ copy    [Retire…]ⓘ │
- │                                                                           │
- │ New code                                                                  │
- │ │ _______________________________________________________________________ │
- │                                                                           │
- │ [Create] ⓘ                                                                │
+ Invite people to Hoody. When they pay for servers by card or crypto, you
+ earn Referral credit.
+ Available $12.40   On hold $8.00   Level Referrer · 5%                       █
+                                                                              █
+ ── Your links ───────────────────────────────────────────────────────────────▀
+ Each code is its own signup link. Every code earns you the same.
+
+ Main code
+ Given when you joined. It stays with your ac┌─ About retiring a code ─────────┐
+ doesn't count toward your own codes.        │ Retiring stops this code for    │
+ k7m2q9xa  Main                              │ new signups, for good. People   │
+ https://api.hoody.com/auth/signup?ref=k7m2q9│ who already signed up with it   │
+                                             │ stay yours. It still counts     │
+ Your own codes                              │ toward your lifetime limit of   │
+ 1 of 3 active · 2 more can be made now      │ 10.                             │
+ maya-builds  Your own                       └─────────────────────────────────┘
+ https://api.hoody.com/auth/signup?ref=maya-builds ⇗  ⧉ copy  [Retire…] ⓘ
+
+ New code
+ │ for example, my-shop
+ Use 4 to 20 lowercase letters, digits and single hyphens.
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

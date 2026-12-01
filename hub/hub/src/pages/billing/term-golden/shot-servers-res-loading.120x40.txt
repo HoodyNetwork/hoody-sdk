@@ -1,14 +1,14 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Plans & Billing  Balance $250                                                    + Add funds
+ Home                  │  Plans & Billing               ! Balance $250.00  Low · 1 server on hold unpaid   + Add funds
  Computers             │  Upgrade a server, rent a whole machine, and see what you pay.
  Files                 │
- Bots                  │    Plans  ▸ Bare metal    Wallet & usage
- Board                 │  ─────────────────────────────────────────────────────────────────────────────────────────────
+ Bots                  │   Plans   Bare metal   Wallet & usage
+ Board                 │  ────────━━━━━━━━━━━━─────────────────────────────────────────────────────────────────────────
  Demo                  │
  Vault                 │  │ ✗ fra-7: On hold — will be deleted Nov 17, 2026 UTC                              [Pay now]
-                       │    Listings  ▸ Reservations
+                       │  ( ) Listings  (•) Reservations
 On atlas ▾             │
- Programs              │  / Search reservations      ‹ Any ›  Pending    Fulfilled    Refunded                ↻ Refresh
+ Programs              │  / Search reservations      (•) Any  ( ) Pending  ( ) Fulfilled  ( ) Refunded      [↻ Refresh]
  Schedules             │
  Scripts               │  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
  Logs                  │  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░

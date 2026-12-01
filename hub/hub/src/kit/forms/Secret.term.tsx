@@ -16,7 +16,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type * as Web from './Secret';
 import { holdSecret, hostEnv, isLocked, onLockChange, useSecret, type HeldSecret } from '@core';
 import { Box, Pressable, Text, captureCopy, useFocusable, useFocusControl, useKeys, isPressKey, useTerminalBlur } from '../../term/prim';
-import { focusInk } from '../../term/prim/FocusInk';
+import { focusInk, heldFocusMark, heldWords } from '../../term/prim/FocusInk';
 import { mergeRefs, textOf, useSem, type Sem } from '../../term/prim/semantics';
 import { FieldInput, type FieldHandle } from '../../term/prim/FieldInput';
 import { usePasteText } from '../../term/prim/FieldPaste';
@@ -148,7 +148,10 @@ type Refusal = 'revealRefused' | 'copyRefused' | 'copyValueRefused';
 function Act({ label, onPress, off, strong, pressed }: { label: string; onPress: () => void; off?: boolean; strong?: boolean; pressed?: boolean }) {
   return (
     <Pressable shrink={0} tabStop={false} disabled={off} onPress={onPress} sem={{ name: label, pressed }}>
-      {({ focused }) => <Text colour={off ? 'faint' : strong ? 'accInk' : 'ink'} bg={strong && !off ? 'acc' : undefined} dim={off} {...focusInk(focused)}>[{label}]</Text>}
+      {({ focused }) => (off && focused
+        // Off and focused: the disabled look, and the focus on its brackets (FocusInk heldFocusMark).
+        ? <Text><Text {...heldFocusMark()}>[</Text><Text colour="faint" dim {...heldWords()}>{label}</Text><Text {...heldFocusMark()}>]</Text></Text>
+        : <Text colour={off ? 'faint' : strong ? 'accInk' : 'ink'} bg={strong && !off ? 'acc' : undefined} dim={off} {...focusInk(focused)}>[{label}]</Text>)}
     </Pressable>
   );
 }
@@ -448,7 +451,7 @@ function SecretArea({ value, onChange, masked, disabled, rows, placeholder, auto
   const next = (o: number): number => { for (const x of bView) if (x > o) return x; return view.length; };
   const f = useFocusable({
     disabled,
-    auto: autoFocus,
+    auto: autoFocus ? 'explicit' : undefined,
     onKey: (k) => {
       if (k.name === 'escape' || k.name === 'tab') return false;
       const { value: val, view: vw, at: c } = now();
@@ -494,7 +497,7 @@ function SecretArea({ value, onChange, masked, disabled, rows, placeholder, auto
     const start = off;
     off += l.length + 1;
     const lineNo = first + i;
-    if (!f.focused || lineNo !== caretLine) return <Text key={lineNo} colour={disabled ? 'faint' : 'ink'}>{l === '' ? ' ' : l}</Text>;
+    if (!f.focused || disabled || lineNo !== caretLine) return <Text key={lineNo} colour={disabled ? 'faint' : 'ink'}>{l === '' ? ' ' : l}</Text>;
     const c = at - start;
     const end = c < l.length ? next(at) - start : c;
     return (

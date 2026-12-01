@@ -4,7 +4,7 @@
 // never sent again). Enter in the name makes the project, never the computer.
 import { fixtureWorld, queryClient } from '@core';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { renderPage, screen, userEvent, waitFor, within } from '@app/testing';
+import { isOff, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { held, projectSends } from './fixtures';
 import page from './page';
 import strings from './strings.en.json';
@@ -115,7 +115,8 @@ describe('Get a computer: New project right there', () => {
     await userEvent.type(nameField(d), 'Slow one');
     await userEvent.click(within(d).getByRole('button', { name: strings['newp.make'] }));
     await waitFor(() => expect(posts()).toHaveLength(1));
-    expect(within(d).getByRole('button', { name: strings['create.go'] })).toBeDisabled();
+    expect(isOff(within(d).getByRole('button', { name: strings['create.go'] }))).toBe(true);
+    expect(within(d).getByRole('button', { name: strings['create.go'] })).toHaveAccessibleDescription(strings['create.projectMaking']);
     expect(within(d).getByRole('radio', { name: new RegExp(strings['create.fromCopy']) })).toBeDisabled();
     await userEvent.keyboard('{Escape}');
     expect(screen.getByRole('dialog', { name: strings['create.title'] })).toBe(d);

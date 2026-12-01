@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                          ◆ Personal ▾  No computers yet ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  Computers                                                               [Use with your agent]
+▌Computers             │  Your computers: start them, open a terminal, and manage access.
+ Files                 │   Computers   Servers   Projects
+ Bots                  │  ━━━━━━━━━━━──────────────────────────────────────────────────────────────────────────────────
+ Board                 │
+ Demo                  │
+ Vault                 │  · You're on the list for a free server
+                       │    Free servers are handed out as they become available. We'll email you
+On this computer       │    when it's your turn.
+ Programs              │
+ Schedules             │    [Go to Home]  [↻ Check again]
+ Scripts               │
+ Logs                  │
+ Tunnels               │  Questions
+ Notes                 │  ▸ What does a new computer come with?
+ AI                    │  ▸ What are realms and projects?
+ VMs                   │  ▸ Who can open my computer's programs?
+                       │  ▸ How does the firewall work, and what does No internet block?
+Account                │  ▸ How do I use a computer as a proxy, and what is an exit?
+ Plans & Billing       │  ▸ How do I use my own domain for a web address?
+ Referrals             │  ▸ How do I get a shell on my computer?
+ Keys and tokens       │  ▸ What is the difference between a snapshot and a zip backup?
+ API                   │
+ Notifications      26 │
+ Account               │
+                       │
+ + Rent servers        │
+ Guide                 │
+ Support               │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

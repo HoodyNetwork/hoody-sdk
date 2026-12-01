@@ -4,13 +4,13 @@
  Files                 │  What should we do?
  Bots                  │
  Board                 │
- Demo                  │                  ┌────────────────────────────────────────────────────────────┐
- Vault                 │                  │ Pick a computer                                            │
-                       │                  │                                                            │
-On this computer ▾     │                  │ AI runs on one of your computers. Pick one in the top bar. │
- Programs              │                  │                                                            │
- Schedules             │                  │ [Pick a computer]                                          │
- Scripts               │                  └────────────────────────────────────────────────────────────┘
+ Demo                  │
+ Vault                 │  · Pick a computer
+                       │    AI runs on one of your computers. Pick one in the top bar.
+On this computer ▾     │
+ Programs              │    [Pick a computer]
+ Schedules             │
+ Scripts               │
  Logs                  │
  Tunnels               │
  Notes                 │

@@ -1,14 +1,14 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │  Scripts
- Computers             │  Small programs on your computers that answer an address or run on a schedule.
- Files                 │
- Bots                  │                               ┌─────────────────────────────────┐
- Board                 │                               │ No computer selected            │
- Demo                  │                               │                                 │
- Vault                 │                               │ Pick a computer in the top bar. │
-                       │                               │                                 │
-On atlas ▾             │                               │ [Pick a computer]               │
- Programs              │                               └─────────────────────────────────┘
+ Computers             │  Small programs on your computers that answer an address or run on a
+ Files                 │  schedule.
+ Bots                  │
+ Board                 │
+ Demo                  │  · No computer selected
+ Vault                 │    Pick a computer in the top bar.
+                       │
+On atlas ▾             │    [Pick a computer]
+ Programs              │
  Schedules             │
 ▌Scripts               │
  Logs                  │

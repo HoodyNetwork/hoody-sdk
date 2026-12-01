@@ -1,16 +1,16 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Notes                                                     ▸ Use with your agent   + New note
+ Home                  │  Notes                                                     [Use with your agent]   + New note
  Computers             │
  Files                 │  ‹ Notes  Esc
  Bots                  │  Weekly plan                                                      [⇗ Open outside the Hub] [⋯]
- Board                 │  atlas · Changed 12 minutes ago
+ Board                 │  atlas · Work · Changed 12 minutes ago
  Demo                  │
- Vault                 │             ┌─────────────────────────────────────────────────────────────────────┐
-                       │             │ This note has no web address right now.                             │
-On atlas ▾             │             │                                                                     │
- Programs              │             │ Its computer has no web address yet, so its Notes cannot be opened  │
- Schedules             │             │ from here. Refresh in a moment, or check the computer in Computers. │
- Scripts               │             └─────────────────────────────────────────────────────────────────────┘
+ Vault                 │
+                       │  · This note has no web address right now.
+On atlas ▾             │    Its computer has no web address yet, so its Notes cannot be opened from
+ Programs              │    here. Refresh in a moment, or check the computer in Computers.
+ Schedules             │
+ Scripts               │    [↻ Refresh]  Open Computers
  Logs                  │
  Tunnels               │
 ▌Notes                 │

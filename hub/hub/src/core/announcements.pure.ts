@@ -15,8 +15,10 @@
 //   - safeAnnouncementLink: a Hub path whose first segment is on ANNOUNCEMENT_HUB_PATHS (no `//`, `.` or `..` segment
 //     raw or escaped, escaped `/`, backslash or control in the path; its query and its `#section` anchor kept), or an
 //     https address on exactly one of the platform's web hosts, announcementWebHosts (no user, password or port).
-//     Never a wildcard: other names under the platform's domains may be people's own computers and Bots. The API
-//     refuses any other link when the bar is written; this is the Hub's own check of what it is handed.
+//     Never a wildcard: other names under the platform's domains may be people's own computers and Bots. One place
+//     outside those hosts: a page of the public SDK repository (isAnnouncementSdkRepositoryLink), and nothing else on
+//     that host. The API refuses any other link when the announcement is written; this is the Hub's own check of what
+//     it is handed.
 import { isoTime } from './shape';
 
 export type BarKind = 'incident' | 'maintenance' | 'good_news' | 'notice';
@@ -66,6 +68,40 @@ export const ANNOUNCEMENT_WEB_HOSTS: readonly string[] = Object.freeze([
   'hoody.com', 'www.hoody.com', 'docs.hoody.com', 'status.hoody.com', 'blog.hoody.com', 'sdk.hoody.com',
 ]);
 
+/** The public SDK repository: the one place outside the platform's own hosts a link may open (the API's rule). */
+export const ANNOUNCEMENT_SDK_REPOSITORY_URL = 'https://github.com/HoodyNetwork/hoody-sdk';
+/** The longest SDK repository link, as the API keeps it. */
+const SDK_LINK_MAX = 512;
+
+/**
+ * Whether `url` is the public SDK repository or a page inside it (its releases, a file, a section anchor): the API's
+ * own rule, kept in step with it. The address must start with the repository's exact address (so the owner and the
+ * name keep their case), go on only with `/`, `?` or `#`, hold printable ASCII with no backslash, no empty, `.` or `..`
+ * path segment, raw or escaped, and no escaped `/`; and what the browser would open must be the same host and the same
+ * path as written. Nothing else on that host passes: another repository, a name that only starts the same, a user,
+ * a password or a port.
+ */
+export function isAnnouncementSdkRepositoryLink(url: unknown): url is string {
+  if (typeof url !== 'string' || url.length === 0 || url.length > SDK_LINK_MAX) return false;
+  if (!/^[\x21-\x7e]+$/.test(url) || url.includes('\\')) return false;
+  if (!url.startsWith(ANNOUNCEMENT_SDK_REPOSITORY_URL)) return false;
+  const rest = url.slice(ANNOUNCEMENT_SDK_REPOSITORY_URL.length);
+  const next = rest.charAt(0);
+  if (rest !== '' && next !== '/' && next !== '?' && next !== '#') return false;
+  const path = rest.split(/[?#]/)[0] ?? '';
+  if (path.includes('//')) return false;
+  if (path.split('/').some((seg) => seg === '.' || seg === '..' || /%2e/i.test(seg) || /%2f/i.test(seg))) return false;
+  let u: URL;
+  try {
+    u = new URL(url);
+  } catch {
+    return false;
+  }
+  if (u.protocol !== 'https:' || u.hostname !== 'github.com') return false;
+  if (u.username !== '' || u.password !== '' || u.port !== '') return false;
+  return u.pathname === `${new URL(ANNOUNCEMENT_SDK_REPOSITORY_URL).pathname}${path}`;
+}
+
 /**
  * The web hosts a link may open on a platform (the domain of the page's realm API, api.<platform>), as the API's
  * announcement link rule lists them: ANNOUNCEMENT_WEB_HOSTS, and on the second platform also its own home, docs and
@@ -88,6 +124,7 @@ const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 
 const codePoints = (s: string): number => [...s].length;
 
 /** One line of plain text, or null when nothing is left or it is longer than max code points. */
+export const oneLineText = (v: unknown, max: number): string | null => oneLine(v, max);
 function oneLine(v: unknown, max: number): string | null {
   if (typeof v !== 'string') return null;
   const t = v.replace(UNSEEN, ' ').replace(/\s+/g, ' ').trim();
@@ -134,7 +171,7 @@ export function safeAnnouncementLink(url: unknown, hosts: readonly string[] = AN
     return null;
   }
   if (u.protocol !== 'https:' || u.username !== '' || u.password !== '' || u.port !== '') return null;
-  if (!hosts.includes(u.hostname)) return null;
+  if (!hosts.includes(u.hostname) && !isAnnouncementSdkRepositoryLink(url)) return null;
   return Object.freeze({ kind: 'web', href: u.href });
 }
 

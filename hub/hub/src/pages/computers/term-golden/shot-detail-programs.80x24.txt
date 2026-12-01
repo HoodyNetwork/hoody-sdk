@@ -1,24 +1,24 @@
  ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
- Computers                            ▸ Use with your agent  [+ Get a computer]
- ▸ Computers    Servers    Projects
- ──────────────────────────────────────────────────────────────────────────────
+ Computers                            [Use with your agent]  [+ Get a computer]
+  Computers   Servers   Projects
+ ━━━━━━━━━━━───────────────────────────────────────────────────────────────────
  ‹ Computers  Esc
  atlas  ● Running                                         [Open terminal ⇗] [⋯]
  SG n12 · Home base · █  Personal ·  Current computer
 
-  Overview  Connect  Permissions  Ports & addresses  Desktop  Network  Run
- ▸Programs  Backups  Storage
- ──────────────────────────────────────────────────────────────────────────────
- Programs running on atlas.                                                   █
-                                                                              █
- [+ New program…] [+ Launch an app]                                           █
-                                                                              █
- / Search programs                                       6 programs  ↻ Refresh█
-     Name ↑                       State      Logs        Up for               █
- ▾ Needs a look · 1                                                           █
- ›   worker                       ● Failed   Logs ›      —           [Start] ⋯█
- ▾ Running · 1                                                                █
-     web                          ● Running  Logs ›      3d 2h               ⋯█
- ▾ Stopped · 1                                                                █
-     cron-sync                    ● Stopped  Logs ›      —                   ⋯
+ ‹ 4   Desktop   Network   Run   Programs   Backups   Storage
+ ───────────────────────────────━━━━━━━━━━─────────────────────────────────────
+ Programs running on atlas.
+
+ [+ New program…]  + Launch an app
+
+ / Search programs                                      6 programs  [↻ Refresh]
+     Name ↑           State     Logs       Up for   Ports
+ ▾ Needs a look · 1
+     worker           ✗ Failed  Logs ›     —        —                 [Start] ⋯
+ ▾ Running · 1
+     web              ● Running Logs ›     3d 2h    3000                      ⋯
+ ▾ Stopped · 1
+     cron-sync        ● Stopped Logs ›     —        —                         ⋯
+ ▸ System programs · 3
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

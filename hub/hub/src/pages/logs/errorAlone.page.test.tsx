@@ -21,7 +21,8 @@ describe('logs: a failed read', () => {
     expect(await screen.findByText(strings['sum.errSome'], undefined, { timeout: 14000 })).toBeTruthy();
     expect(document.body.textContent ?? '').not.toContain(strings['sum.err']);
     // The band over the kept rows says the same: some of these logs, not all of them.
-    expect(screen.getByText(strings['st.failedSome'])).toBeTruthy();
+    // The rows kept are the changes made to the computer, and the band says so.
+    expect(screen.getByText(`${strings['st.failedSome']} ${strings['st.changesOnly']}`)).toBeTruthy();
     expect(screen.queryByText(strings['st.failed'])).toBeNull();
   });
 });

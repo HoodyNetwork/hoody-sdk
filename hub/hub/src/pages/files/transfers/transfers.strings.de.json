@@ -3,6 +3,7 @@
   "tab.transfers": "Übertragungen",
   "tab.storage": "Speicher",
   "storage.pick.title": "Computer unter „Durchsuchen“ wählen",
+  "storage.sharesElsewhere": "Freigegebene Ordner werden im Hub im Web verwaltet.",
   "storage.pick.body": "Hier siehst du den Speicher für den Computer auf der Seite „Von“ unter „Durchsuchen“.",
   "storage.for": "Mit {{name}} verbundener Speicher. Der Computer steht auf der Seite „Von“ unter „Durchsuchen“.",
   "tabs.label": "Dateibereiche",

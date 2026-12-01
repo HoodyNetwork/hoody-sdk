@@ -1,14 +1,13 @@
-// A focused control that turns disabled (prim/focus.ts useFocusable): it gives the focus up (an inert control never
-// keeps pressing or editing), and the next Tab or Shift-Tab goes on from its place in the Tab order (as from the control
-// itself), as a browser keeps a focused element that becomes disabled as its sequential-focus starting point. Before,
-// nothing kept that place, so Tab started again at the first stop of the screen (in the shell: the top bar), e.g. after
-// a support reply or a referral code was sent and its Send / Create turned off.
+// A focused control that turns disabled (prim/focus.ts useFocusable): it keeps the focus, inert (it never presses or
+// edits while off), and the next Tab or Shift-Tab goes on from it. A terminal has no visible "focus nowhere": a Send that
+// turned off while it sends, or a switch held while its change is saved, kept nothing, so the next key ran a page
+// shortcut and Tab started again at the first stop of the screen.
 // | # | Web behaviour | Test |
 // | 1 | Tab after the focused control turned disabled reaches the control after it, then goes on in order | 'Tab goes on after a control that turned disabled' |
 // | 2 | Shift-Tab reaches the control before it | 'Shift-Tab goes back from a control that turned disabled' |
-// | 3 | The disabled control keeps no focus: Enter presses nothing | 'the control that turned disabled holds no focus' |
+// | 3 | The disabled control keeps an inert focus: Enter presses nothing | 'the control that turned disabled keeps an inert focus' |
 // | 4 | A control that turns disabled while another has the focus changes nothing | 'disabling an unfocused control leaves the focus alone' |
-// | 5 | Turned on again before the Tab (a busy Save that is done): Tab goes to the control after it, not back to it | 'a control turned on again before the Tab is not where Tab goes' |
+// | 5 | Turned on again before the Tab (a busy Save that is done): it still has the focus, and Tab goes to the control after it | 'a control turned on again before the Tab is not where Tab goes' |
 // | 6 | The only control of its region: Tab goes to the next region in Tab order, Shift-Tab to the previous one, whatever is drawn below it | 'the only control of its region: Tab and Shift-Tab follow the region order' |
 import { expect, test } from 'bun:test';
 import { useState, type ReactElement } from 'react';
@@ -67,15 +66,22 @@ test('Shift-Tab goes back from a control that turned disabled', async () => {
   t.renderer.destroy();
 });
 
-test('the control that turned disabled holds no focus', async () => {
+test('the control that turned disabled keeps an inert focus', async () => {
   const log: string[] = [];
-  const t = await drawTest(<Three log={log} />, { width: 20, height: 4 });
+  const bOn = { fn: () => {} };
+  const t = await drawTest(<Three log={log} bOn={bOn} />, { width: 20, height: 4 });
   await t.settle();
   await enter(t);
   await enter(t);
   await enter(t);
-  // Positive control: the first Enter pressed B. After it turned off nothing has the focus, so Enter presses nothing.
+  // Positive control: the first Enter pressed B. Off, it keeps an inert focus, so Enter presses nothing.
   expect(log).toEqual(['B']);
+  // Kept, not dropped: turned on again, the next Enter presses B (a dropped focus would press nothing, or A).
+  bOn.fn();
+  await t.settle();
+  await new Promise((r) => setTimeout(r, 400));
+  await enter(t);
+  expect(log).toEqual(['B', 'B']);
   t.renderer.destroy();
 });
 
@@ -103,14 +109,15 @@ test('a control turned on again before the Tab is not where Tab goes', async () 
   expect(log).toEqual(['B']);
   bOn.fn(); // B is on again before any key
   await t.settle();
-  // Positive control: B is on again but holds no focus (Enter presses nothing).
+  // B is on again and still has the focus: Enter presses it (the person sees it focused).
   await enter(t);
-  expect(log).toEqual(['B']);
+  expect(log).toEqual(['B', 'B']);
+  bOn.fn();
+  await t.settle();
   await tab(t);
   await enter(t);
-  // C, the control after B, as a browser's search starts after its starting point. Not B again (a starting point that
-  // counted B itself as its first stop), and not A (no starting point: the first stop of the screen).
-  expect(log).toEqual(['B', 'C']);
+  // C, the control after B. Not B again, and not A (the first stop of the screen).
+  expect(log).toEqual(['B', 'B', 'C']);
   t.renderer.destroy();
 });
 

@@ -84,6 +84,17 @@ export interface DataViewOptions<T> {
   group?: DataViewGroup<T>;
   /** The table picks one row (DataTable `selectable: 'pickOne'`): the selection holds one id at most, the last set. */
   pickOne?: boolean;
+  /** Where the picks are kept when the page takes this table off screen and shows it again (two panes shown one at a
+   *  time): the page owns the store, the view reads it once when it mounts and writes every change to it. The picks
+   *  still belong to their context: only picks stored for this same context come back, and a context switch empties
+   *  the store too. Without it the picks live and die with the view. */
+  picks?: PicksStore;
+}
+
+/** A page's store for one table's picks (DataViewOptions.picks). `context` is the view's own context key. */
+export interface PicksStore {
+  get: (context: string) => ReadonlySet<string> | undefined;
+  set: (context: string, ids: ReadonlySet<string>) => void;
 }
 
 /** How a grouped view names a row's group, orders the groups and words their headers (DataViewOptions.group). */
@@ -700,10 +711,14 @@ export function useDataView<T>(o: DataViewOptions<T>): DataView<T> {
   // ── selection (in memory: picks are a task, not a place) and the open row (URL)
   // The selection belongs to its context: a switch empties it in the same render, so no row or
   // bulk action ever runs on the old context's ids.
-  const [picked, setPicked] = useState<{ key: string; ids: Set<string> }>(() => ({ key: contextKey, ids: new Set() }));
+  const kept = o.picks;
+  const [picked, setPicked] = useState<{ key: string; ids: Set<string> }>(() => ({ key: contextKey, ids: new Set(kept?.get(contextKey)) }));
   // A switch also discards the stored picks (not only hides them), so coming back to the old context never revives
   // them. Set during render: this render already shows none (below), and React redraws before committing.
   if (picked.key !== contextKey) setPicked({ key: contextKey, ids: new Set() });
+  // The page's store follows the picks shown: a context switch empties it with them.
+  const shownPicks = picked.key === contextKey ? picked.ids : null;
+  useEffect(() => { kept?.set(contextKey, shownPicks ?? new Set()); }, [kept, contextKey, shownPicks]);
   const selected = useMemo(() => (picked.key === contextKey ? picked.ids : new Set<string>()), [picked, contextKey]);
   const pickOne = o.pickOne === true;
   const setSelectedState = useCallback(

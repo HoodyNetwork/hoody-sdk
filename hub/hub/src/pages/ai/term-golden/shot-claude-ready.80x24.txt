@@ -4,21 +4,21 @@
  atlas › Models & keys
  Models & keys                                            + Connect an account
  atlas chats with Claude Code and runs Bots on Hoody Free.
- ‹ 2  ▌Claude Code  Hoody AI allowance  Spending  Advanced  Questions
- ──────────────────────────────────────────────────────────────────────────────
- ┌───────────────────────────────────────────────────────────────────────────┐
- │ Claude Code                                                               │
- │ Use your own Claude plan through Claude Code on this computer.            │
- │ ┌───────────────────────────────────────────────────────────────────────┐ │█
- │ │                                                                       │ │▀
- │ │ Claude Code on this computer                                          │ │
- │ │ Signed in to Claude Code and                                          │ │
- │ │ verified                                                              │ │
- │ │                                                                       │ │
- │ │ Use Claude Code                 [Go back to my models]                │ │
- │ │ New chats use Claude Code                                             │ │
- │ │                                                                       │ │
- │ └───────────────────────────────────────────────────────────────────────┘ │
- │ ┌───────────────────────────────────────────────────────────────────────┐ │
- │ │                                                                       │ │
+ ‹ 2   Claude Code   Hoody AI allowance   Spending   Advanced   Questions
+ ─────━━━━━━━━━━━━━────────────────────────────────────────────────────────────
+ ── Claude Code ──────────────────────────────────────────────────────────────
+ Use your own Claude plan through Claude Code on this computer.
+ ─────────────────────────────────────────────────────────────────────────────▄
+                                                                              █
+ Claude Code on this computer                                                 ▀
+ Signed in to Claude Code and
+ verified
+
+ Use Claude Code                 [Go back to my models]
+ New chats use Claude Code
+
+ ─────────────────────────────────────────────────────────────────────────────
+
+ Sign-in on other computers      [Copy sign-in…]
+ Copy Claude Code's sign-in
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

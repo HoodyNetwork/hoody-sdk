@@ -7,9 +7,9 @@
  ││                                                                        █ │
  ││ ! The notes of 1 running computer couldn't be read.           Try again█ │
   │                                                                        █ │
- ✦│ / Search notes                                      10 notes  ↻ Refresh█ │
+ ✦│ / Search notes                                    10 notes  [↻ Refresh]█ │
  ▸│   [ ] Title                             Computer     Changed ↓         █ │
-  │ › [ ] Weekly plan                       atlas        12 minutes ago    █ │
+  │   [ ] Weekly plan                       atlas        12 minutes ago    █ │
  ✗│   [ ] Staging release notes             borealis     40 minutes ago    █ │ █
  m│   [ ] Deploy checklist                  atlas        2 hours ago       █ │ █
  [│   [ ] Customer feedback                 borealis     5 hours ago       █ │ █

@@ -2,15 +2,18 @@
 // (`param`). Use `SegmentedControl` instead for a choice that owns no panel. Standalone for pages that are not a
 // DetailPage (account, a drawer with sections, a pane). On narrow containers the bar scrolls sideways with faded
 // edges, and the current tab is scrolled into view.
-import { type DragEvent, type KeyboardEvent, type MouseEvent, type ReactNode, type Ref, type RefObject, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Tab, TabList, TabPanel, Tabs as AriaTabs, type Key } from 'react-aria-components';
+import { flushSync } from 'react-dom';
+import { type DragEvent, type KeyboardEvent, type MouseEvent, type ReactNode, type Ref, type RefObject, useCallback, useEffect, useId, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { Tab, TabList, TabPanel, Tabs as AriaTabs, Tooltip as AriaTooltip, TooltipTriggerStateContext, type Key } from 'react-aria-components';
+import { useTooltipTriggerState } from 'react-stately';
 import { computerColor } from '@core';
 import { Icon } from '../icons';
 import { useSearchParam } from '../nav';
 import { ActionMenu, type MenuEntry } from '../overlays/Menu';
 import { motionOff } from '../perf';
 import { useStrings } from '../strings';
-import { cx } from './Button';
+import { TOOLTIP_DELAY_MS, cx } from './Button';
+import btn from './Button.module.css';
 import strings from './tabs.strings.en.json';
 import s from './Tabs.module.css';
 import { badgeText, dropIndex } from './Tabs.pure';
@@ -30,6 +33,12 @@ export interface TabItem<K extends string = string> {
    * count string ("12", "99+"); any other badge, and every badge without a unit, renders as given.
    */
   badgeUnit?: (n: number) => string;
+  /**
+   * Something on this tab needs a look, seen from the bar ("No access rules" on Permissions): a warn icon after the
+   * label in the warning tone, and this sentence as the kit tooltip while the pointer rests on the tab or the tab has
+   * the keyboard focus, and as the tab's accessible description. Leave it out while there is nothing to warn about.
+   */
+  warn?: string;
   /** The panel. Omit on every item to render only the bar (the page draws the body itself). */
   content?: ReactNode;
   /** A route tab: the tab is a link (the page passes `value` from its own route). */
@@ -346,6 +355,24 @@ function useEndStacks(
   return on && stacked;
 }
 
+/** How a warned tab asks for its tip: at once (keyboard focus), after the kit tooltip's delay (a resting pointer), or
+ *  shut, at once (the focus left) or after the tooltip's close delay (the pointer left: it may be on its way to the tip,
+ *  whose own hover then keeps it open, WCAG 1.4.13). */
+type WarnAsk = 'focus' | 'hover' | 'off' | 'offNow';
+
+/** Tells the bar how a warned tab asks for its tip, from the tab's own hover and focus-visible state, and shuts the tip
+ *  at once when the tab goes (unmounted, or no longer warned). Draws nothing. */
+function WarnTipWatch<K extends string>({ id, hovered, focused, onAsk }: { id: K; hovered: boolean; focused: boolean; onAsk: (id: K, ask: WarnAsk) => void }) {
+  const was = useRef<WarnAsk>('off');
+  useEffect(() => {
+    const ask: WarnAsk = focused ? 'focus' : hovered ? 'hover' : was.current === 'focus' ? 'offNow' : 'off';
+    if (ask !== was.current) onAsk(id, ask);
+    was.current = ask;
+  }, [id, hovered, focused, onAsk]);
+  useEffect(() => () => onAsk(id, 'offNow'), [id, onAsk]);
+  return null;
+}
+
 function TabsView<K extends string>({ items, label, sticky, end, before, after, accent, accentWhen = 'always', className, panelClassName, children, value, onChange, edit, editRef, dropTargetId, toolbarRow }: CommonProps<K> & { value: K | undefined; onChange: (v: K) => void }) {
   const current = items.some((x) => x.id === value && !x.isDisabled) ? value : items.find((x) => !x.isDisabled)?.id;
   const { ref, edges } = useOverflowEdges(current);
@@ -377,6 +404,61 @@ function TabsView<K extends string>({ items, label, sticky, end, before, after, 
   const [draft, setDraft] = useState('');
   const [menuFor, setMenuFor] = useState<K | null>(null);
   const [said, setSaid] = useState('');
+  // A tab's warning (TabItem.warn): which tab's tip it is, the kit tooltip state that shows it (its delays: the warm-up
+  // before a resting pointer, the close delay that lets the pointer reach the tip), the element it stands against, and
+  // the ids its description reads from.
+  const [warnFor, setWarnFor] = useState<K | null>(null);
+  const warnTip = useTooltipTriggerState({ delay: TOOLTIP_DELAY_MS });
+  const warnTipNow = useRef(warnTip);
+  warnTipNow.current = warnTip;
+  const warnForNow = useRef(warnFor);
+  warnForNow.current = warnFor;
+  // The pointer is on the tip itself. A move straight from the tab onto the tip reaches the tip's own hover (which holds
+  // it open) before the tab's leave is told here, so that leave must not start a close nothing would cancel.
+  const onTip = useRef(false);
+  const askWarn = useCallback((id: K, ask: WarnAsk) => {
+    const tip = warnTipNow.current;
+    if (ask === 'focus' || ask === 'hover') {
+      setWarnFor(id);
+      tip.open(ask === 'focus');
+    } else if (warnForNow.current === id && (ask === 'offNow' || !onTip.current)) tip.close(ask === 'offNow');
+  }, []);
+  const warnAnchor = useMemo<RefObject<Element | null>>(
+    () => ({
+      get current() {
+        const id = warnForNow.current;
+        return id === null ? null : ([...(ref.current?.querySelectorAll<HTMLElement>('[data-tab-warn]') ?? [])].find((x) => x.dataset.tabWarn === id) ?? null);
+      },
+    }),
+    [ref],
+  );
+  const warnBase = useId();
+  // Drawn only while that tab still has its warning.
+  const warnTipText = warnFor === null ? undefined : items.find((x) => x.id === warnFor)?.warn;
+  const warnShown = warnTip.isOpen && warnTipText !== undefined;
+  // A tip that went away under a resting pointer (Escape, a scroll, the warning gone) never hears the pointer leave it:
+  // once it is shut the pointer is on no tip, or a later leave of the tab would never close the next one.
+  useEffect(() => {
+    if (!warnShown) onTip.current = false;
+  }, [warnShown]);
+  // Escape shuts the tip, and only the tip (the kit tooltips' rule, Button.tsx useTooltipEscape): outside an overlay the
+  // key stops here, so a page's own Escape (closing a computer's detail) does not run on the same press; inside a
+  // dialog or drawer the tip shuts first, synchronously, and the overlay closes on the same press.
+  useEffect(() => {
+    if (!warnShown) return;
+    const onKey = (e: globalThis.KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      if (warnAnchor.current?.closest('[role="dialog"], [role="alertdialog"]')) {
+        flushSync(() => warnTipNow.current.close(true));
+        return;
+      }
+      warnTipNow.current.close(true);
+      e.preventDefault();
+      e.stopPropagation();
+    };
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
+  }, [warnShown, warnAnchor]);
   const dragged = useRef<K | null>(null);
   // The tab being dragged (drawn dimmed) and where it would land: a bar before or after the tab under the pointer.
   const [dragging, setDragging] = useState<K | null>(null);
@@ -626,104 +708,140 @@ function TabsView<K extends string>({ items, label, sticky, end, before, after, 
       </span>
   );
   return (
-    <AriaTabs
-      selectedKey={current}
-      onSelectionChange={(k: Key) => {
-        if (String(k) !== current) onChange(String(k) as K);
-      }}
-      className={cx(s.tabs, className)}
-    >
-      <div ref={barRef} className={cx(s.bar, sticky && s.sticky, band && s.hasAccent)} data-stacked={stacked || undefined} data-toolbar-row={toolbarRow ? '' : undefined}>
-        {band && <span className={s.accent} aria-hidden="true" data-tab-accent={band} data-accent-when={accentWhen} style={{ ['--computer' as string]: band }} />}
-        <div className={s.strip} data-hug={after !== undefined || undefined}>
-          {before !== undefined && (
-            <span className={s.tabMenu} data-tabs-before="">
-              {before}
-            </span>
-          )}
-          <StripMore side="start" edges={edges} scroller={ref} />
-          <div
-            ref={ref}
-            className={cx(s.scroller, edges.start && s.fadeStart, edges.end && s.fadeEnd)}
-            {...(edit ? { onKeyDownCapture, onDoubleClick, onContextMenu, onDragOver, onDragLeave, onDrop, onMouseDown, onAuxClick } : {})}
-          >
-            <TabList aria-label={label} className={s.list}>
-              {items.map((x) => (
-                <Tab key={x.id} id={x.id} href={x.href} isDisabled={x.isDisabled} className={s.tab} data-drop={drop?.id === x.id ? (drop.after ? 'after' : 'before') : undefined} data-dragging={dragging === x.id || undefined} data-drop-target={dropTargetId === x.id || undefined}>
-                  {edit ? tabLabel(x) : <span className={s.label}>{x.label}</span>}
-                  {x.badge !== undefined && <span className={s.badge}>{badgeText(x.badge, x.badgeUnit)}</span>}
-                </Tab>
-              ))}
-            </TabList>
-            {renameField}
-          </div>
-          <StripMore side="end" edges={edges} scroller={ref} />
-          {after !== undefined && (
-            <span className={s.tabMenu} data-tabs-after="">
-              {after}
-            </span>
-          )}
-          {edit && menuTab !== undefined ? (
-            buttonless ? (
-              <ActionMenu
-                items={menuItems(menuTab)}
-                label={t('tabs.actions', { name: items.find((x) => x.id === menuTab)?.label ?? '' })}
-                trigger={null}
-                anchor={tabAnchor}
-                placement="bottom start"
-                isOpen={menuFor !== null}
-                onOpenChange={(o) => {
-                  if (o) return;
-                  setMenuFor(null);
-                  // Every open is on a tab: focus goes back to the open tab, unless a rename chosen there takes it.
-                  afterMenu(focusOpenTab);
-                  opener.current = null;
-                }}
-              />
-            ) : (
-              <span className={s.tabMenu}>
+    <>
+      <AriaTabs
+        selectedKey={current}
+        onSelectionChange={(k: Key) => {
+          if (String(k) !== current) onChange(String(k) as K);
+        }}
+        className={cx(s.tabs, className)}
+      >
+        <div ref={barRef} className={cx(s.bar, sticky && s.sticky, band && s.hasAccent)} data-stacked={stacked || undefined} data-toolbar-row={toolbarRow ? '' : undefined}>
+          {band && <span className={s.accent} aria-hidden="true" data-tab-accent={band} data-accent-when={accentWhen} style={{ ['--computer' as string]: band }} />}
+          <div className={s.strip} data-hug={after !== undefined || undefined}>
+            {before !== undefined && (
+              <span className={s.tabMenu} data-tabs-before="">
+                {before}
+              </span>
+            )}
+            <StripMore side="start" edges={edges} scroller={ref} />
+            <div
+              ref={ref}
+              className={cx(s.scroller, edges.start && s.fadeStart, edges.end && s.fadeEnd)}
+              {...(edit ? { onKeyDownCapture, onDoubleClick, onContextMenu, onDragOver, onDragLeave, onDrop, onMouseDown, onAuxClick } : {})}
+            >
+              <TabList aria-label={label} className={s.list}>
+                {items.map((x) => (
+                  <Tab key={x.id} id={x.id} href={x.href} isDisabled={x.isDisabled} className={s.tab} data-drop={drop?.id === x.id ? (drop.after ? 'after' : 'before') : undefined} data-dragging={dragging === x.id || undefined} data-drop-target={dropTargetId === x.id || undefined} {...(x.warn ? { 'data-tab-warn': x.id, 'aria-describedby': `${warnBase}-${x.id}` } : {})}>
+                    {({ isHovered, isFocusVisible }) => (
+                      <>
+                        {edit ? tabLabel(x) : <span className={s.label}>{x.label}</span>}
+                        {x.warn ? (
+                          <>
+                            <Icon name="warn" size="sm" tone="warn" />
+                            <WarnTipWatch id={x.id} hovered={isHovered} focused={isFocusVisible} onAsk={askWarn} />
+                          </>
+                        ) : null}
+                        {x.badge !== undefined && <span className={s.badge}>{badgeText(x.badge, x.badgeUnit)}</span>}
+                      </>
+                    )}
+                  </Tab>
+                ))}
+              </TabList>
+              {renameField}
+            </div>
+            <StripMore side="end" edges={edges} scroller={ref} />
+            {after !== undefined && (
+              <span className={s.tabMenu} data-tabs-after="">
+                {after}
+              </span>
+            )}
+            {edit && menuTab !== undefined ? (
+              buttonless ? (
                 <ActionMenu
                   items={menuItems(menuTab)}
                   label={t('tabs.actions', { name: items.find((x) => x.id === menuTab)?.label ?? '' })}
-                  size="sm"
+                  trigger={null}
+                  anchor={tabAnchor}
+                  placement="bottom start"
                   isOpen={menuFor !== null}
                   onOpenChange={(o) => {
-                    setMenuFor(o ? (menuFor ?? current ?? null) : null);
-                    // Opened on a tab (right-click, Shift+F10): focus goes back to the open tab, unless a rename
-                    // chosen there is taking it.
-                    if (!o && opener.current === 'tab') afterMenu(focusOpenTab);
-                    if (!o) opener.current = null;
+                    if (o) return;
+                    setMenuFor(null);
+                    // Every open is on a tab: focus goes back to the open tab, unless a rename chosen there takes it.
+                    afterMenu(focusOpenTab);
+                    opener.current = null;
                   }}
                 />
+              ) : (
+                <span className={s.tabMenu}>
+                  <ActionMenu
+                    items={menuItems(menuTab)}
+                    label={t('tabs.actions', { name: items.find((x) => x.id === menuTab)?.label ?? '' })}
+                    size="sm"
+                    isOpen={menuFor !== null}
+                    onOpenChange={(o) => {
+                      setMenuFor(o ? (menuFor ?? current ?? null) : null);
+                      // Opened on a tab (right-click, Shift+F10): focus goes back to the open tab, unless a rename
+                      // chosen there is taking it.
+                      if (!o && opener.current === 'tab') afterMenu(focusOpenTab);
+                      if (!o) opener.current = null;
+                    }}
+                  />
+                </span>
+              )
+            ) : null}
+            {edit ? (
+              <span className={s.srOnly} aria-live="polite">
+                {said}
               </span>
-            )
-          ) : null}
-          {edit ? (
-            <span className={s.srOnly} aria-live="polite">
-              {said}
-            </span>
-          ) : null}
-        </div>
-        {end && (
-          <div ref={endRef} className={s.end}>
-            {end}
+            ) : null}
           </div>
-        )}
-      </div>
-      {panels &&
-        items.map((x) => (
-          <TabPanel key={x.id} id={x.id} className={cx(s.panel, panelClassName)}>
-            {x.content}
+          {end && (
+            <div ref={endRef} className={s.end}>
+              {end}
+            </div>
+          )}
+        </div>
+        {panels &&
+          items.map((x) => (
+            <TabPanel key={x.id} id={x.id} className={cx(s.panel, panelClassName)}>
+              {x.content}
+            </TabPanel>
+          ))}
+        {body && (
+          // Keyed by the open tab: React Aria keeps a panel's first id, so without the key a switch leaves the tab naming
+          // a panel id that does not exist (axe aria-valid-attr-value). The body is the open tab's, so it starts afresh on a switch.
+          <TabPanel key={current} id={current} className={cx(s.bodyPanel, panelClassName)}>
+            {children}
           </TabPanel>
-        ))}
-      {body && (
-        // Keyed by the open tab: React Aria keeps a panel's first id, so without the key a switch leaves the tab naming
-        // a panel id that does not exist (axe aria-valid-attr-value). The body is the open tab's, so it starts afresh on a switch.
-        <TabPanel key={current} id={current} className={cx(s.bodyPanel, panelClassName)}>
-          {children}
-        </TabPanel>
+        )}
+      </AriaTabs>
+      {/* Outside the tabs: React Aria builds the tab collection by rendering its children a second time, out of
+          sight, which would draw the tip and the descriptions twice. */}
+      {/* Each warned tab's description, read by its aria-describedby; never drawn (the tip draws it). */}
+      {items.map((x) =>
+        x.warn ? (
+          <span key={x.id} id={`${warnBase}-${x.id}`} hidden>
+            {x.warn}
+          </span>
+        ) : null,
       )}
-    </AriaTabs>
+      {warnTipText !== undefined ? (
+        <TooltipTriggerStateContext.Provider value={warnTip}>
+          <AriaTooltip
+            triggerRef={warnAnchor}
+            placement="bottom"
+            offset={6}
+            className={btn.tooltip}
+            onPointerEnter={() => (onTip.current = true)}
+            onPointerLeave={() => (onTip.current = false)}
+          >
+            {warnTipText}
+          </AriaTooltip>
+        </TooltipTriggerStateContext.Provider>
+      ) : null}
+    </>
   );
 }
 

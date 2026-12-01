@@ -1,6 +1,7 @@
-// DetailHeader end cluster: the page's buttons, then the pane control,
-// then the ⋯ menu last; one gap (--gap-actions) between all of them, no margin of the pane control's own; the ⋯ and
-// the pane control share one look, the ghost IconButton (no three-dot plate).
+// DetailHeader end cluster: the page's buttons, then the ⋯ menu, then the pane control last (Close or Hide list, as a
+// Drawer's ×); one gap (--gap-actions) between all of them, no margin of the pane control's own. The ⋯ is the bordered
+// three-dot button (it holds Delete and the other irreversible actions: 3:1 or more, never a ghost); the pane control
+// stays the ghost IconButton.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { render, screen } from '@testing-library/react';
@@ -17,23 +18,25 @@ const inPane = (mode: 'fill' | 'side', el: ReactElement) =>
 const looks = (b: HTMLElement) => b.className.split(/\s+/).filter((c) => !/paneCtl/.test(c)).sort().join(' ');
 
 describe('DetailHeader end cluster', () => {
-  it('fill: page buttons, then Hide list, then More actions last', () => {
+  it('fill: page buttons, then More actions, then Hide list last', () => {
     inPane('fill', <DetailHeader title="atlas" actions={<button type="button">Run</button>} menu={menu} />);
     const end = screen.getByRole('banner');
-    expect(names(end)).toEqual(['Run', 'Hide list', 'More actions']);
+    expect(names(end)).toEqual(['Run', 'More actions', 'Hide list']);
   });
 
-  it('side: page buttons, then Close, then More actions last', () => {
+  it('side: page buttons, then More actions, then Close last (as a Drawer head)', () => {
     inPane('side', <DetailHeader title="atlas" actions={<button type="button">Run</button>} menu={menu} />);
     const end = screen.getByRole('banner');
-    expect(names(end)).toEqual(['Run', 'Close details', 'More actions']);
+    expect(names(end)).toEqual(['Run', 'More actions', 'Close details']);
   });
 
-  it('the ⋯ and the pane control take one look: the ghost IconButton, no three-dot plate', () => {
+  it('the ⋯ is the bordered three-dot button; the pane control stays the ghost IconButton', () => {
     inPane('fill', <DetailHeader title="atlas" menu={menu} />);
     const more = screen.getByRole('button', { name: /More actions/ });
     const ctl = screen.getByRole('button', { name: /Hide list/ });
-    expect(looks(more)).toBe(looks(ctl));
+    expect(more.className).toMatch(/\bmore\b/);
+    expect(ctl.className).not.toMatch(/\bmore\b/);
+    expect(looks(more)).not.toBe(looks(ctl));
   });
 
   it('CSS: one gap for the whole cluster (the end group sits one action gap from the page buttons), no margin of the pane control', () => {
@@ -52,7 +55,8 @@ describe('DetailHeader end cluster', () => {
     inPane('fill', <DetailHeader title="atlas" actions={<button type="button">Run</button>} menu={menu} />);
     const end = screen.getByRole('button', { name: /Hide list/ }).parentElement!;
     expect(end.hasAttribute('data-detail-end')).toBe(true);
-    expect(end.lastElementChild).toBe(screen.getByRole('button', { name: /More actions/ }));
+    expect(end.firstElementChild).toBe(screen.getByRole('button', { name: /More actions/ }));
+    expect(end.lastElementChild).toBe(screen.getByRole('button', { name: /Hide list/ }));
     expect(screen.getByRole('button', { name: 'Run' }).parentElement!.nextElementSibling).toBe(end);
   });
 
@@ -68,7 +72,7 @@ describe('DetailHeader end cluster', () => {
         </DetailPaneContext.Provider>,
         { container: main },
       );
-      expect(names(screen.getByRole('banner'))).toEqual(['Hide list', 'More actions', 'Run']);
+      expect(names(screen.getByRole('banner'))).toEqual(['More actions', 'Hide list', 'Run']);
       expect(screen.getByRole('banner').className).toMatch(/detailNarrow/);
     } finally {
       main.remove();
@@ -102,9 +106,9 @@ describe('DetailHeader end cluster', () => {
 });
 
 describe('DetailHeader menuLabel', () => {
-  it('names the ⋯ menu, still last after the pane control', () => {
+  it('names the ⋯ menu, before the pane control', () => {
     inPane('fill', <DetailHeader title="atlas" actions={<button type="button">Run</button>} menu={menu} menuLabel="Actions for atlas" />);
     const end = screen.getByRole('banner');
-    expect(names(end)).toEqual(['Run', 'Hide list', 'Actions for atlas']);
+    expect(names(end)).toEqual(['Run', 'Actions for atlas', 'Hide list']);
   });
 });

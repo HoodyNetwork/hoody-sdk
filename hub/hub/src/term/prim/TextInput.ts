@@ -2,7 +2,7 @@
 import { useMemo, type ReactElement } from 'react';
 import { el } from './otui';
 import { useFocusChange, useFocusable, type Focusable, type KeyHandler } from './focus';
-import { colour } from './tokens';
+import { colour, fill } from './tokens';
 import { mergeRefs, useSem, type Sem } from './semantics';
 
 export interface TextInputProps {
@@ -25,7 +25,7 @@ export interface TextInputProps {
 
 export function TextInput(p: TextInputProps): ReactElement {
   // Printable keys and editing keys are the input's own; Tab still moves the focus (FocusRoot sees it first).
-  const f = useFocusable({ editor: true, disabled: p.disabled, auto: p.autoFocus, onKey: (k) => p.onKey?.(k) === true || k.name !== 'escape' });
+  const f = useFocusable({ editor: true, disabled: p.disabled, auto: p.autoFocus ? 'explicit' : undefined, onKey: (k) => p.onKey?.(k) === true || k.name !== 'escape' });
   if (p.handle) p.handle.current = f;
   useFocusChange(f.focused, p.onFocusChange);
   const semRef = useSem(p.sem, { role: 'textbox', disabled: p.disabled, focus: f, value: p.value });
@@ -48,6 +48,6 @@ export function TextInput(p: TextInputProps): ReactElement {
     return el('box', w, el('text', { fg: colour('faint') }, p.value || p.placeholder || ''));
   }
   const fg = colour('ink');
-  if (fg) Object.assign(props, { textColor: fg, focusedTextColor: fg, placeholderColor: colour('faint'), cursorColor: colour('focus') });
+  if (fg) Object.assign(props, { textColor: fg, focusedTextColor: fg, placeholderColor: colour('faint'), cursorColor: fill('focus') });
   return el('input', props);
 }

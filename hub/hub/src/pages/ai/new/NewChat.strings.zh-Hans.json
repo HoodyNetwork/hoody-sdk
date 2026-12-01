@@ -133,5 +133,8 @@
   "pick.g.yours": "你的",
   "pick.g.folder": "此文件夹",
   "pick.g.other": "其他",
-  "pick.manage": "管理智能体"
+  "pick.manage": "管理智能体",
+  "pick.useAgent": "使用智能体",
+  "pick.picked": "已选：{{name}}",
+  "pick.already": "此聊天正在使用。"
 }

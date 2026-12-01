@@ -3,6 +3,7 @@
 // that asked (a DataTable body cell, the Logs list's What) owns the title while the pointer is over it; the helper
 // watches the host and rechecks as its layout or content changes, and only ever removes a title that is still its own.
 import { holdsId, safeShown } from '../controls/Link';
+import { flagCode } from '../flag';
 
 /** A host that is, or holds, one of these keeps no tooltip of its own: a control or a link names itself (a title over
  * it would read twice; ExtLink truncate shows its own tooltip), a secret link is a button that may show only what it
@@ -26,12 +27,18 @@ export interface ClipFacts {
   shown: string;
 }
 
+/** A country flag (a regional-indicator pair, kit countryFlag). A native tooltip is drawn in a system font, where the
+ *  pair may show as two boxed letters (Windows), so the title writes the country code in its place ("DE Falkenstein",
+ *  "198.51.100.7 · DE"): the tooltip keeps the country. */
+const FLAG_PAIR = /[\u{1F1E6}-\u{1F1FF}]{2}/gu;
+const codeOf = (pair: string): string => flagCode(pair) ?? '';
+
 /** The title a host gets, or null for none. The id check reads the raw text BEFORE anything is joined or trimmed, so
  * an id split by a newline, a tab or a hidden element still masks the whole title (safeShown's own rule). */
 export function clipTitleText(f: ClipFacts): string | null {
   if (!f.cut || f.owned) return null;
   if (holdsId(f.raw)) return safeShown(f.raw);
-  const text = safeShown(f.shown).replace(/\s+/g, ' ').trim();
+  const text = safeShown(f.shown).replace(FLAG_PAIR, codeOf).replace(/\s+/g, ' ').trim();
   return text === '' ? null : text;
 }
 

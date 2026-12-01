@@ -1,40 +1,40 @@
- ▐━┓ HOODY HUB                                              ┃ New ticket                                          Esc ×
- Home                  │  Support                           ┃ ─────────────────────────────────────────────────────────
- Computers             │  Ask us about anything in Hoody. We┃ Open tickets: 1 of 1. ⓘ
- Files                 │                                    ┃ Category * (required)
- Bots                  │  / Search subjects          ‹ All ›┃ │ Account ▾
- Board                 │  7 tickets  ↻ Refresh  View options┃ Subject * (required)
- Demo                  │                                    ┃ │ Appeal
- Vault                 │    Subject                         ┃
-                       │  › • Computer will not start after ┃ Message * (required)
-On atlas ▾             │      Invoice shows the wrong countr┃ ┃ Please look at my account again.
- Programs              │    • Refund for the October charge ┃
- Schedules             │      How do I add a domain?        ┃
- Scripts               │      Old question about bots       ┃
- Logs                  │      <b>bold</b> **subject**       ┃
- Tunnels               │      A ticket with many messages   ┃
- Notes                 │   7 loaded                         ┃
- AI                    │                                    ┃
- VMs                   │                                    ┃ 32 of 4,000 · Plain text. Never paste passwords, keys or
-                       │                                    ┃ tokens. Say what you did and what happened.
-Account                │                                    ┃ │ ✗ This didn't go through
- Plans & Billing       │                                    ┃ │   You have reached the most tickets you can keep open
- Referrals             │                                    ┃ │   at once. Close one you no longer need, then send
- Keys and tokens       │                                    ┃ │   again. While your account is suspended you can keep
- API                   │                                    ┃ │   one ticket open to appeal.
- Notifications      26 │                                    ┃ │   ▸ Details
- Account               │                                    ┃ │   [Hide this note]
-                       │                                    ┃
- + Rent servers        │                                    ┃
- Guide                 │                                    ┃
-▌Support               │                                    ┃
-                       │                                    ┃
-                       │                                    ┃
-                       │                                    ┃
-                       │                                    ┃
-                       │                                    ┃
-                       │  Questions                         ┃
-                       │  ▸ What should I never put in a tic┃
-                       │  ▸ Why does my message look plain? ┃
-                       │  ▸ Why is there a limit on tickets?┃ ─────────────────────────────────────────────────────────
- Tab move · Enter open · Ctrl+K commands · ? keys · q quit  ┃                                   [Cancel]   Send ticket
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │ New ticket                                                                           [× Close]
+ Computers             │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Files                 │
+ Bots                  │ ! Open tickets: 1 of 1.
+ Board                 │   ⓘ
+ Demo                  │
+ Vault                 │ Category * (required)
+                       │ │ Account ▾
+On atlas ▾             │ Subject * (required)
+ Programs              │ │ Appeal
+ Schedules             │
+ Scripts               │ Message * (required)
+ Logs                  │ ┃ Please look at my account again.
+ Tunnels               │
+ Notes                 │
+ AI                    │ 32 of 4,000 · Plain text. Never paste passwords, keys or tokens. Say what you did and what
+ VMs                   │ happened.
+                       │ │ ✗ This didn't go through
+Account                │ │   You have reached the most tickets you can keep open at once. Close one you no longer
+ Plans & Billing       │ │   need, then send again. While your account is suspended you can keep one ticket open to
+ Referrals             │ │   appeal.
+ Keys and tokens       │ │   ▸ Details
+ API                   │ │   [Hide this note]
+ Notifications      26 │
+ Account               │
+                       │
+ + Rent servers        │
+ Guide                 │
+▌Support               │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │ ──────────────────────────────────────────────────────────────────────────────────────────────
+                       │                                                                        [Cancel]   Send ticket
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

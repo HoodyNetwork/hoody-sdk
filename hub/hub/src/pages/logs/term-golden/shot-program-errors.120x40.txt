@@ -1,32 +1,32 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Logs                                                                    ▸ Use with your agent
+ Home                  │  Logs                                                                    [Use with your agent]
  Computers             │  Program output
  Files                 │
- Bots                  │    Everything    Visits    Bots    Changes    Scripts  ▸ Programs   [More ▾]
+ Bots                  │  ( ) Everything  ( ) Visits  ( ) Bots  ( ) Changes  ( ) Scripts  (•) Programs [More ▾]
  Board                 │  │ ● SG atlas · █ Personal ▾ │ / Search                                          [Refresh] [⋯]
  Demo                  │  Program: worker × [Clear all]
- Vault                 │  │  worker  ▾   Normal output  ‹ Errors › [↻ Refresh] [✦ Explain]
-                       │  The Hub adds no times to program output; a program may print its own. Output is not kept
-On atlas ▾             │  forever: this is what the program wrote most recently.
- Programs              │  Recent output as of Nov 11, 09:00 AM. Refresh to read it again.
- Schedules             │  ┌───────────────────────────────────────────────────────────────────────────────────────────┐
- Scripts               │  │ error: job 40 failed: connection refused                                                  │
-▌Logs                  │  │ error: job 41 failed: connection refused                                                  │
- Tunnels               │  │ error: job 42 failed: connection refused                                                  │
- Notes                 │  │ error: job 43 failed: connection refused                                                  │
- AI                    │  │ error: job 44 failed: connection refused                                                  │
- VMs                   │  │ error: job 45 failed: connection refused                                                  │
-                       │  │ error: job 46 failed: connection refused                                                  │
-Account                │  │ error: job 47 failed: connection refused                                                  │
- Plans & Billing       │  │ error: job 48 failed: connection refused                                                  │
- Referrals             │  │ error: job 49 failed: connection refused                                                  │
- Keys and tokens       │  │ error: job 50 failed: connection refused                                                  │
- API                   │  │ error: job 51 failed: connection refused                                                  │
- Notifications      26 │  │                                                                                           │
+ Vault                 │
+                       │  │  worker  ▾ ( ) Normal output  (•) Errors [↻ Refresh] [✦ Explain]
+On atlas ▾             │  The Hub adds no times to program output; a program may print its own. Output is not kept
+ Programs              │  forever: this is what the program wrote most recently.
+ Schedules             │  Recent output as of Nov 11, 09:00 AM. Refresh to read it again.
+ Scripts               │  ┌───────────────────────────────────────────────────────────────────────────────────────────┐
+▌Logs                  │  │ error: job 40 failed: connection refused                                                  │
+ Tunnels               │  │ error: job 41 failed: connection refused                                                  │
+ Notes                 │  │ error: job 42 failed: connection refused                                                  │
+ AI                    │  │ error: job 43 failed: connection refused                                                  │
+ VMs                   │  │ error: job 44 failed: connection refused                                                  │
+                       │  │ error: job 45 failed: connection refused                                                  │
+Account                │  │ error: job 46 failed: connection refused                                                  │
+ Plans & Billing       │  │ error: job 47 failed: connection refused                                                  │
+ Referrals             │  │ error: job 48 failed: connection refused                                                  │
+ Keys and tokens       │  │ error: job 49 failed: connection refused                                                  │
+ API                   │  │ error: job 50 failed: connection refused                                                  │
+ Notifications      26 │  │ error: job 51 failed: connection refused                                                  │
  Account               │  │                                                                                           │
                        │  │                                                                                           │
- + Rent servers        │  └───────────────────────────────────────────────────────────────────────────────────────────┘
- Guide                 │
+ + Rent servers        │  │                                                                                           │
+ Guide                 │  └───────────────────────────────────────────────────────────────────────────────────────────┘
  Support               │
                        │
                        │

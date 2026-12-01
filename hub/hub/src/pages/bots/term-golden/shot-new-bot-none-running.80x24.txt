@@ -1,24 +1,24 @@
-┃ New Bot                                                                 Esc ×
-┃ ─────────────────────────────────────────────────────────────────────────────
-┃ ┌──────────────────────────────────────────────────────────────────────────┐█
-┃ │ The Bot                                                                  │█
-┃ │ ┌──────────────────────────────────────────────────────────────────────┐ │█
-┃ │ │                                                                      │ │█
-┃ │ │ Computer                        ┃ Choose a computer ▾                │ │█
-┃ │ │ The Bot runs here and starts    No computer is running in this       │ │█
-┃ │ │ its tasks here.                 realm. Start one, then come back.    │ │█
-┃ │ │                                                                      │ │█
-┃ │ │ Name                                                                 │ │█
-┃ │ │ │ calm-olive-panda                            [Suggest another name] │ │█
-┃ │ │                                                                      │ │█
-┃ │ │ Model                           Hoody Free                  [Change] │ │
-┃ │ │ The model that answers you.                                          │ │
-┃ │ │ You can change it later in the                                       │ │
-┃ │ │ Bot's Settings, under Model.                                         │ │
-┃ │ │                                                                      │ │
-┃ │ └──────────────────────────────────────────────────────────────────────┘ │
-┃ └──────────────────────────────────────────────────────────────────────────┘
-┃
-┃ ┌──────────────────────────────────────────────────────────────────────────┐
-┃ ─────────────────────────────────────────────────────────────────────────────
-┃                                                         [Cancel]  Create Bot
+ New Bot                                                              [× Close]
+ ──────────────────────────────────────────────────────────────────────────────
+ ─────────────────────────────────────────────────────────────────────────────█
+ ── The Bot ──────────────────────────────────────────────────────────────────█
+                                                                              █
+ Computer                        ┃ Choose a computer ▾                        █
+ The Bot runs here and starts    No computer is running in this realm. Start  █
+ its tasks here.                 one, then come back.                         █
+                                                                              █
+ Name                            │ calm-olive-panda   [Suggest another name]  █
+                                                                              █
+ Model                           Hoody Free                           [Change]█
+ The model that answers you.                                                  █
+ You can change it later in the                                               █
+ Bot's Settings, under Model.                                                 █
+                                                                              ▀
+
+ ─────────────────────────────────────────────────────────────────────────────
+ ── Permissions and access ───────────────────────────────────────────────────
+
+ Allow everything                [■ on ]
+ On: it runs commands and edits
+ ──────────────────────────────────────────────────────────────────────────────
+                                                          [Cancel]  Create Bot

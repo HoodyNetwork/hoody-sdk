@@ -15,8 +15,8 @@
 //   - In a Hub shown inside another page every change is off, with the reason.
 import { isFramed, refusal, useRunner, type HeldChange, type RunnerOutcome, type Target } from '@core';
 import {
-  AnatomySection, Band, Combobox, ConfirmDialog, createColumnHelper, DataTable, Drawer, EmptyState, Form, FormFooter, formatBytes, formatDateTime, HeldBand,
-  Outcome, ProgressCell, StatusPill, TextField, usePageLink, useStrings, type AnyAction, type RowActionEntry, type SectionState, type Tone,
+  AnatomySection, Band, Combobox, ConfirmDialog, createColumnHelper, DataTable, Drawer, EmptyState, Form, FormFooter, formatBytes, formatDate, HeldBand,
+  Outcome, ProgressCell, statusPillMetrics, StatusPill, TextField, usePageLink, useStrings, type AnyAction, type RowActionEntry, type SectionState, type Tone,
 } from '@kit';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { Host } from '../data';
@@ -92,7 +92,11 @@ export function Images({ host }: { host: Host }) {
   const catalogue = useCatalogue(ready && adding);
 
   const titleOf = useCallback((im: Pick<Image, 'system' | 'volumeId'>) => im.system ?? im.volumeId ?? t('images.unnamed'), [t]);
-  const siteOf = useCallback((d: Pick<Download, 'host'>) => d.host || t('images.dl.site.unknown'), [t]);
+  // A download is named by its site and image file ("releases.ubuntu.com/…/ubuntu.iso"), so two from one site differ.
+  const siteOf = useCallback((d: Pick<Download, 'place'>) => d.place || t('images.dl.site.unknown'), [t]);
+  // The From cell: the file first, then its site ("debian-13.1.0-amd64-DVD-1.iso · cdimage.debian.org"), so a narrow
+  // column cut at its end still tells two downloads from one site apart; the site alone when the link names no file.
+  const fromOf = useCallback((d: Pick<Download, 'place' | 'file' | 'host'>) => (d.file && d.host ? `${d.file} · ${d.host}` : siteOf(d)), [siteOf]);
 
   // A question is bound to what opened it: another computer, or a row that left or moved on, closes it.
   useEffect(() => {
@@ -181,18 +185,22 @@ export function Images({ host }: { host: Host }) {
         },
       }),
       imageCol.display({ id: 'size', header: t('images.col.size'), meta: { size: 'fit', align: 'end', mono: true, priority: 2, listLabel: true, label: t('images.col.size'), fitText: (r) => formatBytes(r.bytes) }, cell: (c) => formatBytes(c.row.original.bytes) }),
-      imageCol.display({ id: 'added', header: t('images.col.added'), meta: { size: 'fit', priority: 3, listLabel: true, label: t('images.col.added'), fitText: (r) => formatDateTime(r.modifiedUnix * 1000) }, cell: (c) => formatDateTime(c.row.original.modifiedUnix * 1000) }),
+      // The day only: a time cut in the middle said less than a whole date.
+      imageCol.display({ id: 'added', header: t('images.col.added'), meta: { size: 'fit', priority: 3, listLabel: true, label: t('images.col.added'), fitText: (r) => formatDate(r.modifiedUnix * 1000) }, cell: (c) => formatDate(c.row.original.modifiedUnix * 1000) }),
       imageCol.display({ id: 'id', header: t('images.col.id'), meta: { size: 'fit', mono: true, priority: 4, list: false, label: t('images.col.id'), fitText: (r) => shortSha(r.sha256) }, cell: (c) => shortSha(c.row.original.sha256) }),
     ],
     [t, titleOf],
   );
   const downloadColumns = useMemo(
     () => [
-      downloadCol.display({ id: 'from', header: t('images.dl.col.from'), meta: { pinned: true, mono: true, list: 'primary', label: t('images.dl.col.from') }, cell: (c) => siteOf(c.row.original) }),
+      // From leads with the file's name and asks for at most 26 cells (208 px): the rest of the room is Progress's, whose
+      // words a long link cut before. Cut at its end, From still tells two files from one site apart.
+      downloadCol.display({ id: 'from', header: t('images.dl.col.from'), meta: { pinned: true, mono: true, list: 'primary', label: t('images.dl.col.from'), size: 'fit', fitText: (r) => fromOf(r), maxWidth: 208 }, cell: (c) => fromOf(c.row.original) }),
+      // As wide as its widest word: the progress and its words take the rest.
       downloadCol.display({
         id: 'state',
         header: t('images.dl.col.state'),
-        meta: { width: '150px', priority: 1, list: 'status', label: t('images.dl.col.state') },
+        meta: { size: 'fit', fitMetrics: statusPillMetrics(true), fitText: (r) => t(`images.dl.state.${r.state}`), priority: 1, list: 'status', label: t('images.dl.col.state') },
         cell: (c) => <StatusPill tone={DOWNLOAD_TONE[c.row.original.state]} dot>{t(`images.dl.state.${c.row.original.state}`)}</StatusPill>,
       }),
       downloadCol.display({
@@ -213,7 +221,7 @@ export function Images({ host }: { host: Host }) {
         },
       }),
     ],
-    [t, siteOf],
+    [t, siteOf, fromOf],
   );
 
   const imageActions = (im: Image): RowActionEntry[] => {
@@ -227,7 +235,9 @@ export function Images({ host }: { host: Host }) {
   const downloadActions = (d: Download): RowActionEntry[] => {
     const site = siteOf(d);
     const kind = downloadAction(d);
-    const off = kind === 'wait' ? t('images.dl.why.verifying') : whyOff(stop);
+    // Being checked: no action at all (an off Clear only said to wait); the row's state says it is being checked.
+    if (kind === 'wait') return [];
+    const off = whyOff(stop);
     const dis = off ? { isDisabled: true, disabledReason: off } : {};
     if (kind === 'cancel') return [{ id: 'cancel', label: t('images.dl.cancelName', { site }), short: t('images.dl.cancel'), inline: true, opens: true, onAction: () => setAskStop({ computer, id: d.id, site }), ...dis }];
     return [{ id: 'clear', label: t('images.dl.clearName', { site }), short: t('images.dl.clear'), inline: true, onAction: () => stopNow({ computer, id: d.id }, 'clear'), ...dis }];
@@ -362,7 +372,7 @@ export function Images({ host }: { host: Host }) {
           isOpen={adding && ready && !add.held}
           onOpenChange={(o) => !o && !add.busy && setAdding(false)}
           title={t('images.add.title')}
-          size="sm"
+          size="sm" height="fit"
           dirty={(url.trim() !== '' || sha.trim() !== '') && !add.held && !add.busy}
           footer={
             <FormFooter

@@ -62,6 +62,12 @@ export interface TermColumn {
   /** The cells its content needs (its widest drawn cell, measured by the table), when known. A fixed-px column grows
    *  to it from slack; any column with it known may give the cells it holds above it (growFixed). */
   want?: number;
+  /** The cells its words take (the widest plain value among the rows that draw more than their words: a name and its
+   *  tags), when known. A cell holding its words but under its `partNeed` hides a part that gives way whole (wholeFirst). */
+  words?: number;
+  /** The cells the rows that draw more than their words need (their widest drawn cell): a longer row that draws only its
+   *  words (an untagged name) does not count. Without it, `want` when `words` is known. */
+  partNeed?: number;
 }
 
 /** The header needs its words, a space and the sort arrow (when sortable), a space and the "ⓘ" (with a tip), and its
@@ -108,6 +114,46 @@ export interface TermPlan extends ColumnPlan {
  *  that wants its words whole ('fit', never-cut) gets fewer cells than it would with one-cell gaps (or than its words
  *  need), and no text column gets fewer than it would (up to TERM_FILL_WANT). Else (tight) one cell, as before: the wide gap never drops a column or cuts a word. */
 export function planTerm(columns: readonly TermColumn[], room: number, measure: (s: string) => number, statusId?: string): TermPlan {
+  return wholeFirst(columns, room, measure, statusId, planOnce(columns, room, measure, statusId));
+}
+
+/** Terminal-only: a lower-priority column is not drawn while it costs a higher-priority column a part of its cell that
+ *  gives way WHOLE (a name's tags: "Work on this computer  Default  Current" drew without Current while a Model column
+ *  stood beside it, its words "The chat's model" every row). A column whose words are cut shows its "…" and stays as
+ *  the planner made it: this is only for a cell whose words fit and whose later parts (cells under `partNeed`) are
+ *  hidden with no mark. The lowest-priority column (never the pinned one, never the status column) is left out when
+ *  that shows every such cell whole, and again for the next; when leaving it out would not, every column stays. A
+ *  column left out is named in `dropped`, and the table fits only as the plan of every column said it did. */
+function wholeFirst(columns: readonly TermColumn[], room: number, measure: (s: string) => number, statusId: string | undefined, plan: TermPlan): TermPlan {
+  let cols = columns;
+  let at = plan;
+  const left: string[] = [];
+  const pri = (c: TermColumn) => (c.pinned ? 1 : c.priority);
+  const need = (c: TermColumn): number | undefined => c.partNeed ?? (c.words !== undefined ? c.want : undefined);
+  const partCut = (p: TermPlan, c: TermColumn): boolean => {
+    const n = need(c); const cells = p.cells[c.id] ?? 0;
+    return n !== undefined && cells < n && cells >= (c.words ?? 0);
+  };
+  for (;;) {
+    if (!at.fits) break;
+    const byId = new Map(cols.map((c) => [c.id, c] as const));
+    const shown = at.visible.map((id) => byId.get(id)).filter((c): c is TermColumn => c !== undefined);
+    const drop = shown.filter((c) => !c.pinned && c.id !== statusId).reduce<TermColumn | undefined>((low, c) => (low === undefined || pri(c) >= pri(low) ? c : low), undefined);
+    if (!drop) break;
+    const cut = shown.filter((c) => pri(c) < pri(drop) && partCut(at, c));
+    if (!cut.length) break;
+    const rest = cols.filter((c) => c.id !== drop.id);
+    const next = planOnce(rest, room, measure, statusId);
+    if (!next.fits || !cut.every((c) => next.visible.includes(c.id) && (next.cells[c.id] ?? 0) >= need(c)!)) break;
+    cols = rest;
+    at = next;
+    left.push(drop.id);
+  }
+  if (at === plan) return plan;
+  return { ...at, dropped: [...at.dropped.filter((id) => !left.includes(id)), ...left], fits: plan.fits };
+}
+
+function planOnce(columns: readonly TermColumn[], room: number, measure: (s: string) => number, statusId?: string): TermPlan {
   const narrow = planWith(columns, room, measure, statusId, SEP);
   const wide = planWith(columns, room, measure, statusId, WIDE_SEP);
   const same = wide.fits === narrow.fits && wide.visible.length === narrow.visible.length && wide.visible.every((id, i) => narrow.visible[i] === id);

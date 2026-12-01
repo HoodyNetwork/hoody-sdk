@@ -13,6 +13,7 @@ import {
 import { useState } from 'react';
 import { type Action, type Part, type Row as ProgramRow, parsePort, portText, tone } from '../logic';
 import strings from '../strings.en.json';
+import { EMPTY_ALIAS_COLUMN } from './listPlan';
 import sbStrings from '../sandbox/strings.en.json';
 import { stateLabel } from './words';
 
@@ -153,7 +154,8 @@ export function Ports({ row, nameText, held, sbHeld, onAct, onLogs, addressOf, o
         return url ? <Link href={url} variant="nav">{t(runs ? 'address.open' : 'address.openIdle', { port })}</Link> : '—';
       },
     }),
-    ...(offered
+    // Where listPlan says so (the terminal), only while a port shown has an alias: an empty column took the Address's room.
+    ...(offered && (EMPTY_ALIAS_COLUMN || lines.some((l) => (aliases?.get(l.port) ?? []).length > 0))
       ? [
           col.display({
             id: 'alias',

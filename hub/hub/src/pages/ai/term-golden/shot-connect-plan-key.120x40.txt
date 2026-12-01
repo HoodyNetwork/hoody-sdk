@@ -1,40 +1,40 @@
- ▐━┓ HOODY HUB                          ┃ ‹ Back                                                                  Esc ×
- Home                  │   Chats   Agent┃ Connect Anthropic
- Computers             │  ▌Models & keys┃ ─────────────────────────────────────────────────────────────────────────────
- Files                 │  atlas › Models┃
- Bots                  │  Models & keys ┃ How do you want to use Claude on atlas?
- Board                 │  atlas uses Hoo┃ ┌────────────────────────────────────┐ ┌────────────────────────────────────┐
- Demo                  │                ┃ │ ( ) Use your Claude plan           │ │ (•) Use an API key                 │
- Vault                 │  ▌Default model┃ │     Runs Claude Code, Anthropic's  │ │     Pay as you go on your own key  │
-                       │  ──────────────┃ │     own app, on atlas. You sign in │ │                                    │
-On atlas ▾             │  ┌─────────────┃ │     on Anthropic's page with your  │ │                                    │
- Programs              │  │ Default mode┃ │     own account.                   │ │                                    │
- Schedules             │  │ The model yo┃ └────────────────────────────────────┘ └────────────────────────────────────┘
- Scripts               │  │ ┌───────────┃ Anthropic's terms for Claude Code
- Logs                  │  │ │           ┃
- Tunnels               │  │ │ AI helper ┃ Anthropic API key * (required)
- Notes                 │  │ │ The model ┃ │ ______________
-▌AI                    │  │ │ everyday w┃ Stored on atlas only. It is never shown again.
- VMs                   │  │ │ computer. ┃
-                       │  │ │           ┃ [Cancel]  Check and save
-Account                │  │ │ Bots      ┃
- Plans & Billing       │  │ │ Bots follo┃
- Referrals             │  │ │           ┃
- Keys and tokens       │  │ └───────────┃
- API                   │  └─────────────┃
- Notifications      26 │                ┃
- Account               │  ┌─────────────┃
-                       │  │ Accounts    ┃
- + Rent servers        │  │ The AI provi┃
- Guide                 │  │ / Search    ┃
- Support               │  │             ┃
-                       │  │   Provider  ┃
-                       │  │ › H Hoody AI┃
-                       │  │   O OpenAI  ┃
-                       │  └─────────────┃
-                       │                ┃
-                       │  ┌─────────────┃
-                       │  │ Claude Code ┃
-                       │  │ Use your own┃
-                       │  │ ┌───────────┃
- Tab move · Enter open · Ctrl+K commands┃
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │ ‹ Back                                                                               [× Close]
+ Computers             │ Connect Anthropic
+ Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Bots                  │
+ Board                 │
+ Demo                  │ How do you want to use Claude on atlas?
+ Vault                 │ ┌────────────────────────────────────────────┐ ┌────────────────────────────────────────────┐
+                       │ │ ( ) Use your Claude plan                   │ │ (•) Use an API key                         │
+On atlas ▾             │ │     Runs Claude Code, Anthropic's own app, │ │     Pay as you go on your own key          │
+ Programs              │ │     on atlas. You sign in on Anthropic's   │ │                                            │
+ Schedules             │ │     page with your own account.            │ │                                            │
+ Scripts               │ └────────────────────────────────────────────┘ └────────────────────────────────────────────┘
+ Logs                  │ Anthropic's terms for Claude Code
+ Tunnels               │
+ Notes                 │ Anthropic API key * (required)
+▌AI                    │ │ ______________
+ VMs                   │ Stored on atlas only. It is never shown again.
+                       │
+Account                │ [Cancel]  Check and save
+ Plans & Billing       │
+ Referrals             │
+ Keys and tokens       │
+ API                   │
+ Notifications      26 │
+ Account               │
+                       │
+ + Rent servers        │
+ Guide                 │
+ Support               │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

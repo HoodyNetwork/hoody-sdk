@@ -9,13 +9,18 @@ export const allow: PageAllow = {
     'parts/AskStrip.tsx': 1,
     'view.tsx': 1,
   },
+  'literal.hubText': {
+    'parts/NeedsYou.tsx': [1, 'the action label is one of this page\'s t(\'…\') strings (needsWords.ts useNeedAction; the named form, which holds a computer name, is asked for by the terminal part only)'],
+  },
   'noarg.allowed': {
     'data.ts': { 'locked.dismiss()': 'locked.ts useLockedChange' },
   },
   // layout:begin (page-anatomy allowances, one row per file and scope. Lower or delete rows as sites are fixed.)
   'layout.actionRow': {
     'parts/AskStrip.tsx': 3,
-    'parts/SetupPanel.tsx': 4,
+    // 5: each state's one press under its text, in a plain box so the column does not stretch it; the fifth is Check
+    // again once the page stopped checking on its own (WidgetActions would add a top margin the other four do not have).
+    'parts/SetupPanel.tsx': 5,
     'view.tsx': 5,
     'widgets/OrderList.tsx overlay:home-customize-drawer': 1,
   },
@@ -24,7 +29,9 @@ export const allow: PageAllow = {
     'parts/parts.module.css': 5,
   },
   'layout.explain': {
-    'parts/SetupPanel.tsx': 1,
+    // 2: once the page stopped checking on its own, the hint says so and names the press to use, in place of
+    // the time; the body shortens to its first sentence at the same time.
+    'parts/SetupPanel.tsx': 2,
     'view.tsx': 4,
   },
   'layout.explainGap': {

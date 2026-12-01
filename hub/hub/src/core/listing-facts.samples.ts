@@ -394,7 +394,7 @@ export const SAMPLE_FACTS: Readonly<Record<string, FactsInput>> = {
     "country": "SG",
     "deliveryHours": 48,
     "setupMinutes": 15,
-    "stockLeft": null
+    "stockLeft": 2
   },
   "stock:u01": {
     "kind": "stock",

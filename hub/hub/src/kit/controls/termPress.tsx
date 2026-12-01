@@ -95,7 +95,9 @@ export function SoftPress({ off, busy = false, soft, reason, onPress, autoFocus,
             setFocused(f);
             if (f) {
               setHidden(false);
-              if (!kept.current) setAsked(wasSoft.current);
+              // Handed here by the scope (the button it replaced was removed under the focus): the reason stays closed
+              // until the person presses it or comes back to it; nobody asked for a note over the page.
+              if (!kept.current) setAsked(wasSoft.current && !fc.handed());
               kept.current = false;
               mine.current = fc.current();
             } else kept.current = mine.current !== null && fc.current() === mine.current;

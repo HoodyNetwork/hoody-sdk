@@ -1,24 +1,24 @@
-┃ Get a computer                                                          Esc ×
-┃ Everything is filled in for you. Change what you like, then get it.
-┃ ─────────────────────────────────────────────────────────────────────────────
-┃ ┌───────────────────────────────────┐ ┌───────────────────────────────────┐ █
-┃ │ (•) A new computer                │ │ ( ) A copy of one of yours        │ █
-┃ │     Debian 13, set up below.      │ │     Same files as the computer    │ █
-┃ │                                   │ │     you pick.                     │ █
-┃ └───────────────────────────────────┘ └───────────────────────────────────┘ █
-┃                                                                             █
-┃ ┌──────────────────────────────────────────────────────────────────────────┐█
-┃ │ YOU GET                                                                  │█
-┃ │ A new computer on fra-7, Frankfurt.                                      │▀
-┃ │ Size      8 cores, 32 GB RAM, shared                                     │
-┃ │ System    Debian 13                                                      │
-┃ │ Software  Hoody Kit, Developer kit, Hoody AI                             │
-┃ └──────────────────────────────────────────────────────────────────────────┘
-┃
-┃ ┌──────────────────────────────────────────────────────────────────────────┐
-┃ │ Computer                                                                 │
-┃ │ ┌──────────────────────────────────────────────────────────────────────┐ │
-┃ │ │                                                                      │ │
-┃ │ │ Name                                                                 │ │
-┃ ─────────────────────────────────────────────────────────────────────────────
-┃ [Cancel]  Get computer
+ Get a computer                                                       [× Close]
+ Everything is filled in for you. Change what you like, then get it.
+ ──────────────────────────────────────────────────────────────────────────────
+ ┌────────────────────────────────────┐ ┌────────────────────────────────────┐█
+ │ (•) A new computer                 │ │ ( ) A copy of one of yours         │█
+ │     Debian 13, set up below.       │ │     Same files as the computer you │█
+ │                                    │ │     pick.                          │█
+ └────────────────────────────────────┘ └────────────────────────────────────┘█
+                                                                              █
+ ── Computer ─────────────────────────────────────────────────────────────────█
+                                                                              █
+ Name                            │ noble-sage-raven   [Suggest another name]  █
+ Suggested for you. Keep it or                                                █
+ type your own.
+
+ Server                          │ DE fra-7 · Frankfurt ▾
+ Computers on a server share     Get more room
+ its cores, memory and disk.
+
+ Project                         │ █ Home base ▾
+ Groups computers. Its people    [+ New project in this realm]
+ and access rules apply to this
+ ──────────────────────────────────────────────────────────────────────────────
+                                                        [Cancel]  Get computer

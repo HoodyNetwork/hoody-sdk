@@ -122,9 +122,34 @@ export function ramLine(row: Pick<FactsInput, 'ramGb' | 'ramType'>): string {
   return [row.ramGb === null ? '' : formatStorage(row.ramGb), row.ramType ?? ''].filter(Boolean).join(' ');
 }
 
-/** "500 Mbit/s", "10 Gbit/s" (whole gigabits read in Gbit/s, as on the website). */
+/** The processor's size on one line, for a row or card: "16 cores · 32 threads"; the cores alone when the row gives no
+ *  thread count; the threads alone ("8 threads") when it gives no cores; '' when it gives neither. The detail's Cores
+ *  fact says the same. */
+export function coresLine(row: Pick<FactsInput, 'cores' | 'threads'>): string {
+  if (row.cores === null) return row.threads === null ? '' : t('value.threadsOnly', { threads: formatNumber(row.threads) });
+  return row.threads !== null ? t('value.coresThreads', { cores: formatNumber(row.cores), threads: formatNumber(row.threads) }) : formatNumber(row.cores);
+}
+
+/** "500 Mbit/s" below 1 Gbit/s; from 1 Gbit/s up in Gbit/s with at most one decimal: "1 Gbit/s", "2.5 Gbit/s",
+ *  "10 Gbit/s". */
 export function bandwidthLine(mbps: number): string {
-  return mbps >= 1000 && mbps % 1000 === 0 ? t('value.gbps', { n: formatNumber(mbps / 1000) }) : t('value.mbps', { n: formatNumber(mbps) });
+  return mbps >= 1000 ? t('value.gbps', { n: formatNumber(Math.round(mbps / 100) / 10) }) : t('value.mbps', { n: formatNumber(mbps) });
+}
+
+/** Where the machine is, each place once: "Singapore", "Falkenstein, Germany", "Ashburn, Virginia, United States".
+ *  The city, then the region only when it is neither the city nor the country, then the country's name. A datacenter
+ *  code ("sgp1") is never shown: it names nothing a customer can place. '' when the row says nowhere. */
+export function locationLine(row: Pick<FactsInput, 'city' | 'region' | 'country'>): string {
+  const same = (a: string, b: string) => a.toLocaleLowerCase('en') === b.toLocaleLowerCase('en');
+  const code = (row.country ?? '').trim();
+  const country = code ? countryName(code) : '';
+  const city = (row.city ?? '').trim();
+  const region = (row.region ?? '').trim();
+  // A region that only repeats the city or the country (its code or its name, in any case) adds nothing.
+  const regionSays = region !== '' && ![city, code, country].some((x) => x !== '' && same(x, region));
+  const out: string[] = [];
+  for (const p of [city, regionSays ? region : '', country]) if (p && !out.some((x) => same(x, p))) out.push(p);
+  return out.join(', ');
 }
 
 /** A listing delivered right after payment: the stock rail (its delivery is the API's constant 0). Offers are reserved. */
@@ -169,7 +194,7 @@ export function listingFacts(row: FactsInput): ListingFact[] {
   const or = <V>(v: V | null | undefined | '', show: (v: V) => string): string | NotListed => (v === null || v === undefined || v === '' ? NOT_LISTED : show(v as V));
   const out: ListingFact[] = [
     f('cpu', or(row.model, (m) => m)),
-    f('cores', or(row.cores, (c) => (row.threads !== null ? t('value.coresThreads', { cores: formatNumber(c), threads: formatNumber(row.threads) }) : formatNumber(c)))),
+    f('cores', or(coresLine(row), (s) => s)),
   ];
   if (row.cpuScore !== null) out.push(f('score', formatNumber(row.cpuScore), t(own(SCORE_LABELS, row.cpuScoreType?.toLowerCase() ?? null) ?? 'fact.score')));
   const groups = groupsOf(row);
@@ -187,7 +212,7 @@ export function listingFacts(row: FactsInput): ListingFact[] {
     // No IPv6 fact: IPv6 is not part of Hoody, so a listing never says whether it has it.
     f('machine', typeof row.isVm !== 'boolean' ? NOT_LISTED : t(row.isVm ? 'value.vm' : 'value.whole')),
     f('category', or(own(CATEGORY_WORDS, row.category), (k) => t(k))),
-    f('location', or([row.datacenter, row.city, row.region, row.country ? countryName(row.country) : ''].filter(Boolean).join(', '), (s) => s)),
+    f('location', or(locationLine(row), (s) => s)),
     f('delivery', deliveryValue(row)),
     f('setup', or(row.setupMinutes, (n) => t('value.setup', { count: n }))),
   );
@@ -201,6 +226,8 @@ export const factText = (v: ListingFact['value'], sep = '\n'): string => (v === 
 /** The instant-delivery promise: the footnote under a list ("*Usually ready…") and the checkout's review line. */
 export const instantPromise = {
   label: t('promise.label'),
+  /** The label in a list row's Delivery cell ("Instant*"): the same asterisk, the footnote over the list explains it. */
+  short: t('promise.short'),
   footnote: t('promise.footnote', { promise: t('promise.body') }),
   review: t('promise.review', { promise: t('promise.body') }),
 } as const;

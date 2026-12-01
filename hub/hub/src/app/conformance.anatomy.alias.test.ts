@@ -45,6 +45,6 @@ describe('a kit part exported under another name', () => {
   });
 
   it('keeps its declared name as its identity: a legacy part exported under a new name is still the legacy part', () => {
-    expect(hits('<OtherPanel>Old</OtherPanel>')).toContain('layout.legacy <Panel> is the legacy API (being removed)');
+    expect(hits('<OtherPanel>Old</OtherPanel>')).toContain('layout.legacy <Panel> is the old layout API: use the kit archetype pages and anatomy sections');
   });
 });

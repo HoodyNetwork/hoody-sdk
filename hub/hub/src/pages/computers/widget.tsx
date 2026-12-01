@@ -1,11 +1,13 @@
 // Home widget "Your computer": the selected computer at a glance, with its five programs one click away.
-import { computerLifecycle, reachOf, useChangesVersion } from '@core';
-import { Band, Button, EmptyState, ErrorState, errorSentence, Link, OutcomeBanner, PageLinkTo, Row, Skeleton, StatusPill, TextButton, UnreachableState, useErrorInfo, useStrings, type OutcomeKind } from '@kit';
-import { useMemo, useState } from 'react';
-import { subjectOf, useBotsHere, useComputers, useCurrentComputerId, usePrograms } from './data';
-import { PROGRAM_ATTENTION, bucket, sizeParts, sizeText, uptimeParts } from './logic';
+import { computerLifecycle, computersPage, hostEnv, reachOf, useChangesVersion } from '@core';
+import { Band, Button, EmptyState, ErrorState, errorSentence, Link, OutcomeBanner, PageLinkTo, Row, Skeleton, StatusPill, TextButton, UnreachableState, useErrorInfo, usePageLink, useStrings, type OutcomeKind } from '@kit';
+import { useEffect, useMemo, useState } from 'react';
+import { subjectOf, useBotsHere, useCurrentComputerId, usePrograms } from './data';
+import { PROGRAM_ATTENTION, bucket, serverLabel, sizeParts, sizeText, uptimeParts } from './logic';
 import strings from './strings.en.json';
 import { ServerLabel, StatePill } from './parts/Bits';
+import { computerKey, forgetComputer } from './parts/desktopSlots';
+import { FactSep } from './parts/FactSep';
 import { Held } from './parts/Held';
 import { ProgramStrip } from './parts/ProgramStrip';
 import { dismissShownLifecycle, lifecycleElsewhere, lifecycleHeldOf } from './parts/ops';
@@ -13,14 +15,25 @@ import { asUnknown, useShownRealm } from './parts/runner';
 import { links } from './links';
 import { links as botsLinks } from '../bots/links';
 import { links as programsLinks } from '../programs/links';
+import type { Computer } from './types';
 import s from './parts/parts.module.css';
 
 export default function YourComputer() {
   const t = useStrings(strings);
-  const computers = useComputers();
+  // One read decides what Home says about the computer: the card reads core's computers list (the shell's own entry,
+  // which Home's header, Ask line and stale band read too), never a second request of its own. A refresh that fails
+  // keeps the rows read before, under Home's band, in every part of the page alike.
+  const page = computersPage.use(undefined);
+  const computers = { ...page, data: page.data?.rows as Computer[] | undefined };
+  // A computer the list shows not running: every claim the Desktop tab keeps about its desktops ends (as on Computers).
+  useEffect(() => {
+    for (const x of (page.data?.rows as Computer[] | undefined) ?? []) if (bucket(x.status) !== 'running') forgetComputer(computerKey(x));
+  }, [page.data]);
   const currentId = useCurrentComputerId();
   const c = computers.data?.find((x) => x.id === currentId);
   const programs = usePrograms(c, true);
+  // The foot's Programs link (null where the Programs page is not shown): its pill stands beside the link, never alone.
+  const programsPage = usePageLink('programs');
   // The mapped reason and next step for an answered programs failure (what ErrorState said), shown in the foot's Band.
   const programsInfo = useErrorInfo(programs.error);
   // Home mounts this widget: its presses are Home's (core's sender per page), so Computers shows them read-only
@@ -73,9 +86,11 @@ export default function YourComputer() {
       <Row wrap gap={2}>
         <strong>{c.name}</strong>
         <StatePill status={c.status} />
-        <ServerLabel computer={c} place={false} />
-        {size.cores !== null || size.ramGb !== null ? <span className={s.faint}>{sizeText(size, t)}</span> : null}
-        {running && upText ? <span className={s.faint}>{t('widget.up', { for: upText })}</span> : null}
+        {/* FactSep draws nothing on the web (the row's gap and the facts' own shapes set them apart) and a middle dot
+            in a terminal, where they are plain words in a row. */}
+        {serverLabel(c).name ? <><FactSep /><ServerLabel computer={c} place={false} /></> : null}
+        {size.cores !== null || size.ramGb !== null ? <><FactSep /><span className={s.faint}>{sizeText(size, t)}</span></> : null}
+        {running && upText ? <><FactSep /><span className={s.faint}>{t('widget.up', { for: upText })}</span></> : null}
         {b === 'stopped' || b === 'paused' ? (
           <Button
             size="sm"
@@ -113,12 +128,12 @@ export default function YourComputer() {
       <ProgramStrip computer={c} running={running} />
       <div className={s.widgetFoot}>
         {running && programs.data ? (
-          <PageLinkTo page="programs" href={programsLinks.list} variant="inline">
-            <span className={s.footLink}>
-              {t('widget.programs', { count: up })}
-              {attention ? <StatusPill tone="warn">{t('widget.attention', { count: attention })}</StatusPill> : null}
-            </span>
-          </PageLinkTo>
+          // The link is the words; the pill beside it is a status of its own, not part of the link's underline. With no
+          // Programs page to link to, neither shows (the pill would stand alone, with nothing to open).
+          programsPage ? <span className={s.footLink}>
+            <PageLinkTo page="programs" href={programsLinks.list} variant="inline">{t('widget.programs', { count: up })}</PageLinkTo>
+            {attention ? <StatusPill tone="warn">{t('widget.attention', { count: attention })}</StatusPill> : null}
+          </span> : null
         ) : !running ? (
           // Still starting (or being made): nothing to start, so it says it is on its way, never "Start …".
           <span className={s.faint}>{b === 'starting' ? t('state.starting.note') : t('widget.stopped', { name: c.name })}</span>
@@ -137,7 +152,8 @@ export default function YourComputer() {
           )
         ) : null}
         {bots !== undefined ? <PageLinkTo page="bots" href={botsLinks.list} variant="inline">{t('widget.bots', { count: bots })}</PageLinkTo> : null}
-        <Link href={links.list}>{t('widget.all')}</Link>
+        {/* A terminal card's header already leads to Computers ("View all"): one link to it per card there. */}
+        {hostEnv().browserPage === true ? <Link href={links.list}>{t('widget.all')}</Link> : null}
       </div>
     </div>
   );

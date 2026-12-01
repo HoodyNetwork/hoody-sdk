@@ -1,24 +1,24 @@
-┃ Choose an agent                                                         Esc ×
-┃ On atlas. Your pick is remembered for new chats. Agents Hoody runs
-┃ itself are not listed.
-┃ ─────────────────────────────────────────────────────────────────────────────
-┃ / Search agents        Filters                            3 agents  ↻ Refresh
-┃     Agent                              What it can do  What it is for
-┃ ▾ Start here · 1
-┃ ▌   Work on this computer  Default      Can act        The everyday worki…
-┃ ▾ Built in · 1
-┃     reviewer                            Can act        Reviews a change b…
-┃ ▾ Yours · 1
-┃     shop-support                        Chat only      Answers shop quest…
-┃
-┃
-┃
-┃
-┃
-┃
-┃
-┃
-┃
-┃
-┃ ─────────────────────────────────────────────────────────────────────────────
-┃                                                     [Manage agents]  [Cancel]
+ ≡  ▐━┓ HOODY       ┃ Choose an agent                                     Esc ×
+ ▌Chats   Agents   A┃ On atlas. Your pick is remembered for new chats.
+                    ┃ Agents Hoody runs itself are not listed.
+                    ┃ ─────────────────────────────────────────────────────────
+ What should we do? ┃ / Search agents   Filters             3 agents  ↻ Refresh
+ Give an agent a tas┃ ▾ Start here · 1
+ computer, pick it i┃ ▌ (•)   Work on this computer  Default           Can act
+ ■ Personal · ✓ atla┃         The everyday working agent
+                    ┃ ▾ Built in · 1
+                    ┃   ( )   reviewer                                 Can act
+ ┌──────────────────┃         Reviews a change before it ships
+ │ Ask anything, or ┃ ▾ Yours · 1
+ └──────────────────┃   ( )   shop-support                           Chat only
+ [+ Attach a file]  ┃         Answers shop questions
+                    ┃
+   Work on this comp┃ [Manage agents]
+   Start with the Ge┃
+   atlas.           ┃
+                    ┃
+                    ┃
+                    ┃
+   Work in a folder ┃
+   Pick a project fo┃ ─────────────────────────────────────────────────────────
+ Tab move · Enter op┃ In use for this chat now.           [Cancel]   Use agent

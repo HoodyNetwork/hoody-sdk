@@ -1,17 +1,19 @@
-// New key: basics on the left, access on the right (one column on a narrow drawer). The result replaces the
-// body: the key shown once, or the plain words for an unknown outcome. The secret is wiped on close.
+// New key: the key's fields (KeyFields), and "This key" docked on the footer: the
+// body the press sends (draftBody), so the summary says what is made. The footer's reason names what still stops the
+// key (the name first). The result replaces the body: the key shown once, or the plain words for an unknown outcome.
+// The secret is wiped on close.
 import { Button, Drawer, Form, useStrings } from "@kit";
 import { useState } from "react";
 import { pageFaq } from "../faq";
-import { inRealmBody, newForm, RID, toBody } from "../logic";
+import { draftBody, inRealmBody, newForm, RID, toBody } from "../logic";
 import strings from "../strings.en.json";
 import type { Catalogue, NewKeyForm, Realm } from "../types";
 import { KeyFields } from "./KeyFields";
+import { KeySummary, keyFacts } from "./KeySummary";
 import { useMintFlow } from "./mint-flow";
 import { mintBanner, mintPhaseView, type MintFoot } from "./mint-phase";
-import { realmName } from "./words";
+import { realmName, type K } from "./words";
 import { enterSubmits } from "./words";
-import s from "./keys.module.css";
 
 export interface NewKeyDrawerProps {
   realms: readonly Realm[] | undefined;
@@ -35,12 +37,16 @@ export function NewKeyDrawer({
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [touched, setTouched] = useState(false);
   const flow = useMintFlow(cat, onChanged);
+  // The refusal or failure a field changed after: it is about the values sent, so the footer says what stops the key
+  // now. A later answer is a new banner and shows; one that may have gone through (pending) is never hidden.
+  const [answered, setAnswered] = useState<typeof flow.banner>(null);
   /** Sets a field; an updater gets the field's latest value (edits made while an await ran are kept). */
   const set = <F extends keyof NewKeyForm>(
     k: F,
     v: NewKeyForm[F] | ((cur: NewKeyForm[F]) => NewKeyForm[F]),
   ) => {
     setTouched(true);
+    setAnswered(flow.banner?.kind === "pending" ? null : flow.banner);
     setForm((f) => ({
       ...f,
       [k]:
@@ -83,7 +89,15 @@ export function NewKeyDrawer({
     onClose();
   };
 
-  const banner = mintBanner(t, flow, form.name.trim() || t("unnamed"));
+  // What the press would send now, and the first thing that still stops it (in the order of the form). The footer
+  // names it until its field says it (a press marks the fields), never both.
+  const draft = draftBody(form, cat, Date.now());
+  const stop = ["name", "realms", "realmDraft", "date", "ips", "rights", "delegate"].find((f) => draft.errors[f]);
+  const stopShown = stop !== undefined && errors[stop] !== undefined;
+  const banner =
+    flow.banner && flow.banner === answered && phase.kind === "form"
+      ? undefined
+      : mintBanner(t, flow, form.name.trim() || t("unnamed"));
   const result = mintPhaseView(t, flow, realms, banner);
 
   let body;
@@ -102,7 +116,7 @@ export function NewKeyDrawer({
   } else {
     body = (
       <div role="presentation" onKeyDown={enterSubmits(() => void submit())}>
-        <Form onSubmit={() => void submit()} busy={sending} className={s.newForm}>
+        <Form onSubmit={() => void submit()} busy={sending}>
           <KeyFields
             form={form}
             set={set}
@@ -114,6 +128,7 @@ export function NewKeyDrawer({
             realmsFaq={pageFaq(t).byId.realms}
             rightsFaq={pageFaq(t).byId.rights}
           />
+          <KeySummary title={t("insp.verdict")} facts={keyFacts(t, draft.body, { cat, realms, ends: form.ends, errors: draft.errors })} />
         </Form>
       </div>
     );
@@ -121,6 +136,7 @@ export function NewKeyDrawer({
       dirty: touched,
       busy: sending,
       outcome: banner,
+      ...(stop && !stopShown && !sending ? { reason: t(`e.${stop}.${draft.errors[stop]}` as K) } : {}),
       primary: (
         <Button variant="primary" busy={sending} onPress={() => void submit()}>
           {sending ? t("nk.sending") : t("nk.go")}

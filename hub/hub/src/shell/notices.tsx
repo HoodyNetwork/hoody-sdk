@@ -17,6 +17,11 @@
 // - A newer Hub build replaced this tab's chunks (shell/staleChunk.ts) → the "Hub was updated" banner with Reload; a
 //   part that could not load for another reason → a neutral banner with Reload. Not while a panel above shows (the
 //   offline banner has its own Reload; the screens cover the app).
+// - The standalone Hub whose Hoody offers a newer file (core/origin.ts hubFileOffer, kept by standalone/appStart.ts) →
+//   FileOfferBand, a band in the notice row under the bars or the soft-launch band, so it pushes the shell down and
+//   covers nothing: the version, Download (the Hoody's download address, a new tab) and Dismiss, which drops it for this
+//   page load. Not in focus mode or under maintenance (like the row's other bands); never on the served Hub (core keeps no
+//   offer there).
 // - Announcement bars (NoticeRow, AnnouncementStack, AnnouncementRow): the bars at the top of the shell: platform news the operator posts (an incident, maintenance, good news,
 // a notice), one row each, above the top bar and the sidebar. Data: core/announcements.ts (the summary poll's bars,
 // closing, views); this file draws them.
@@ -46,7 +51,7 @@
 //   - Not drawn: while the Hoody API is under maintenance (its panel is the one message then), and in focus mode, except an
 //     incident nobody may close (focus mode keeps it, alone, above the page).
 import { type FocusEvent, type ReactNode, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import { Button, cx } from '@kit/controls/Button';
+import { Button, LinkButton, cx } from '@kit/controls/Button';
 import { Link, TextButton } from '@kit/controls/Link';
 import { SR_ONLY } from '@kit/controls/SrOnly';
 import { BrandMark } from '@kit/data/BrandMark';
@@ -61,7 +66,7 @@ import { makeT, type Translate, useStrings } from '@kit/strings';
 import permStrings from '@kit/states/strings.en.json';
 import { useCore } from '@core';
 import {
-  announcementShown, announcementsSettled, bootLive, checkMaintenance, closeAnnouncement, endTokenSession, logout, onAnnouncements, onLifecycle, useAnnouncements, useMaintenance, onPending, onRealmNotice, onTeardown, realmName,
+  announcementShown, announcementsSettled, bootLive, checkMaintenance, closeAnnouncement, endTokenSession, hubFileOffer, logout, offerHubFile, onAnnouncements, onLifecycle, useAnnouncements, useMaintenance, onPending, onRealmNotice, onTeardown, realmName,
   type Announcement, type BarKind, type CloseReason, type LifecycleEvent, type RealmNotice, type TokenPanel,
 } from '@core/shell';
 import { focusPage } from './focusPage';
@@ -449,7 +454,8 @@ export interface NoticeRowProps {
   hidden?: boolean;
 }
 
-/** The shell's first row: the announcement bars, else the soft-launch band. Owns --shell-notice-h. */
+/** The shell's first row: the announcement bars, else the soft-launch band; under them the newer-file band. Owns
+ *  --shell-notice-h. */
 export function NoticeRow({ hidden = false }: NoticeRowProps) {
   const bars = useDrawnBars(hidden);
   const [el, setEl] = useState<HTMLDivElement | null>(null);
@@ -480,8 +486,36 @@ export function NoticeRow({ hidden = false }: NoticeRowProps) {
   return (
     <div ref={setEl} className={s.annRow} data-hub-notice-row="" data-hub-notice-pinned={shows && bars.some(pinned) ? '' : undefined}>
       {shows ? <AnnouncementStack bars={bars} /> : soft ? <SoftLaunchNotice hidden={hidden} /> : null}
+      {!off && !hidden && <FileOfferBand />}
       <ArrivalSay bars={bars} />
     </div>
+  );
+}
+
+/** The newer file this standalone Hub's Hoody offers, as a band in the notice row (in flow; the kit Band wraps on a
+ *  phone). Read once: the offer is kept before the Hub loads and only Dismiss changes it. Dismiss with focus in the row
+ *  hands focus to the page, as the row's other bands do. */
+function FileOfferBand() {
+  const t = useStrings(strings);
+  const [offer, setOffer] = useState(hubFileOffer);
+  if (!offer) return null;
+  const dismiss = () => {
+    const held = document.activeElement?.closest('[data-hub-notice-row]') != null;
+    offerHubFile(null);
+    setOffer(null);
+    if (held) focusPage();
+  };
+  return (
+    <Band
+      tone="neutral"
+      size="table"
+      icon="download"
+      actions={<LinkButton variant="ghost" size="sm" href={offer.url}>{t('notice.downloadFile')}</LinkButton>}
+      onDismiss={dismiss}
+      closeLabel={t('notice.dismissFile')}
+    >
+      {t('notice.newerFile', { version: offer.version })}
+    </Band>
   );
 }
 

@@ -10,7 +10,7 @@ const detailPane = (page: Page) => page.getByRole('region', { name: kitStrings['
 
 test('opening a notice shows it beside the list, Back closes it', async ({ page }) => {
   await gotoHub(page, '/notifications');
-  await page.getByRole('row', { name: /Computer atlas stopped atlas/ }).click();
+  await page.getByRole('row', { name: /Computer atlas stopped.*atlas stopped after/ }).click();
   await expect(page).toHaveURL(/sel=/);
   await expect(detailPane(page)).toBeVisible();
   await page.goBack();
@@ -43,7 +43,8 @@ test('the tabs walk between the inbox and the guide', async ({ page }) => {
 });
 
 const table = (page: Page) => page.getByRole('table');
-const dataRows = (page: Page) => table(page).locator('tbody tr');
+// The feed's notice rows (its group heads are rows too, without an id).
+const dataRows = (page: Page) => table(page).locator('tbody tr[data-row-id]');
 
 const searchbox = (page: Page) => page.locator('#hub-main').getByRole('searchbox');
 
@@ -63,30 +64,53 @@ test('@search the search box narrows the rows and never writes ?q', async ({ pag
 
 test('@filter a chip filters the rows and keeps its value in the URL', async ({ page }) => {
   await gotoHub(page, '/notifications');
-  await page.getByRole('group', { name: 'Filters' }).getByRole('button', { name: strings['h.filter.type'] }).click();
-  await page.getByRole('menuitemradio', { name: strings['h.group.paid.short'], exact: true }).click();
-  await expect(page).toHaveURL(/[?&]type=/);
+  // A feed folds its chips behind the Filters button, at every width.
+  await page.locator('#hub-main').getByRole('button', { name: new RegExp('^' + kitStrings['table.filtersButton']) }).click();
+  const dialog = page.getByRole('dialog', { name: kitStrings['table.filters'] });
+  await dialog.getByRole('button', { name: new RegExp('^' + strings['h.filter.type']) }).click();
+  await page.getByRole('menuitemradio', { name: strings['kind.billing'], exact: true }).click();
+  await expect(page).toHaveURL(/[?&]type=billing/);
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Escape');
+  await expect(dataRows(page).first()).toBeVisible();
   const rows = await dataRows(page).all();
   expect(rows.length).toBeGreaterThan(0);
-  for (const row of rows) await expect(row).toContainText(strings['h.group.paid.short']);
+  // Every row left is a billing notice: its mark says so.
+  for (const row of rows) await expect(row.getByRole('img', { name: strings['kind.billing'], exact: true })).toHaveCount(1);
 });
 
-test('@sort the Notice column sorts the rows by title and keeps ?sort', async ({ page }) => {
+test('@sort the order switch shows the oldest first, keeps ?sort, and what waits stays on top', async ({ page }) => {
   await gotoHub(page, '/notifications');
-  const header = table(page).getByRole('columnheader', { name: strings['col.title'] });
-  await header.getByRole('button').click();
-  await expect(page).toHaveURL(/[?&]sort=-?title/);
-  await expect(header).toHaveAttribute('aria-sort', /ascending|descending/);
-  // The rows really come in title order: the cells under the sorted header, in the order shown.
-  const titles = await table(page).evaluate((t) => {
-    const heads = [...t.querySelectorAll('thead th')];
-    const i = heads.findIndex((th) => /ascending|descending/.test(th.getAttribute('aria-sort') ?? ''));
-    return [...t.querySelectorAll('tbody tr')].map((r) => r.children[i]?.textContent?.trim() ?? '');
-  });
-  expect(titles.length).toBeGreaterThan(2);
-  const asc = [...titles].sort((x, y) => x.localeCompare(y));
-  const desc = /descending/.test((await header.getAttribute('aria-sort')) ?? '');
-  expect(titles).toEqual(desc ? asc.reverse() : asc);
+  await expect(dataRows(page).first()).toBeVisible();
+  // Each group's rows in the order shown: the times under one group head, then the next.
+  const groups = () =>
+    table(page).evaluate((t) => {
+      const out: string[][] = [];
+      for (const tr of t.querySelectorAll('tbody tr')) {
+        if (!tr.hasAttribute('data-row-id')) out.push([]);
+        else out[out.length - 1]?.push(tr.querySelector('time')?.getAttribute('datetime') ?? '');
+      }
+      return out.filter((g) => g.length > 0);
+    });
+  const ordered = (g: string[], dir: 1 | -1) => g.every((x, i) => i === 0 || (Date.parse(x) - Date.parse(g[i - 1] as string)) * dir >= 0);
+  const head = () => table(page).locator('tbody tr:not([data-row-id])').first();
+  const before = await groups();
+  expect(before.flat().length).toBeGreaterThan(2);
+  for (const g of before) expect(ordered(g, -1), 'newest first inside each group').toBe(true);
+  await expect(head()).toContainText(strings['period.needs']);
+
+  await page.locator('#hub-main').getByRole('button', { name: strings['order.oldest'], exact: true }).click();
+  await expect(page).toHaveURL(/[?&]sort=when(&|$)/);
+  await expect(page.locator('#hub-main').getByRole('button', { name: strings['order.newest'], exact: true })).toBeVisible();
+  const after = await groups();
+  for (const g of after) expect(ordered(g, 1), 'oldest first inside each group').toBe(true);
+  expect(after[0]?.[0]).not.toBe(before[0]?.[0]);
+  await expect(head()).toContainText(strings['period.needs']);
+
+  // Back to the newest first: the key leaves the URL (it is the default).
+  await page.locator('#hub-main').getByRole('button', { name: strings['order.newest'], exact: true }).click();
+  await expect(page).not.toHaveURL(/[?&]sort=/);
+  expect(await groups()).toEqual(before);
 });
 
 test('@reload sort and page 2 survive a reload, the search does not', async ({ page }) => {
@@ -116,14 +140,14 @@ test('@reload sort and page 2 survive a reload, the search does not', async ({ p
 });
 
 test('a chip and the open notice survive a reload too, the search does not', async ({ page }) => {
-  await gotoHub(page, '/notifications?q=computer&type=machines&sort=title&sel=4e0000000000000000000000');
+  await gotoHub(page, '/notifications?q=computer&type=computers&sort=title&sel=4e0000000000000000000000');
   await expect(page.locator('#hub-main').getByRole('searchbox')).toHaveValue('computer'); // the link's q searches once on load
   await expect(page).not.toHaveURL(/[?&]q=/); // then leaves the URL
   await page.reload();
   await page.locator('#hub-main').waitFor();
   await expect(page.locator('#hub-main').getByRole('searchbox')).toHaveValue('');
   await expect(page).not.toHaveURL(/[?&]q=/);
-  await expect(page).toHaveURL(/type=machines/);
+  await expect(page).toHaveURL(/type=computers/);
   await expect(page).toHaveURL(/sort=title/);
   await expect(detailPane(page)).toBeVisible();
 });
@@ -160,34 +184,40 @@ test('an opened notice stays in the Unread list (read) while the view lasts', as
   await gotoHub(page, '/notifications');
   await page.getByRole('row', { name: /Computer atlas stopped/ }).click();
   await expect(detailPane(page)).toBeVisible();
-  await expect(detailPane(page).getByText(strings['ack.readDone'])).toBeVisible();
+  await expect(detailPane(page).getByText(strings['state.read'], { exact: true })).toBeVisible();
   await expect(page.getByRole('row', { name: /Computer atlas stopped/ })).toBeVisible();
 });
 
-test('opening an unread notice never moves its message once the mark-read line has shown (no jump)', async ({ page }) => {
+test('opening an unread notice never moves its message once it says Read (no jump)', async ({ page }) => {
   await gotoHub(page, '/notifications');
   await page.getByRole('row', { name: /Computer atlas stopped/ }).click();
   const side = detailPane(page);
-  await expect(side.getByText(strings['ack.readDone'])).toBeVisible();
+  await expect(side.getByText(strings['state.read'], { exact: true })).toBeVisible();
   const message = side.getByText(/running out of memory/);
   const top = async () => Math.round((await message.boundingBox())!.y);
   const before = await top();
-  // The done line stays after its flash (2.4 s), so the message never moves up by the line and its gap.
+  // "Read" is a word of the header's own line and stays: nothing comes and goes above the message.
   await page.waitForTimeout(3600);
   expect(await top(), 'the message stays where it was while reading').toBe(before);
-  await expect(side.getByText(strings['ack.readDone'])).toBeVisible();
+  await expect(side.getByText(strings['state.read'], { exact: true })).toBeVisible();
 });
 
-test('at 390 the search box keeps its own width; Unread/Archive fold into Filters', async ({ page }) => {
+test('at 390 the search box keeps its own width, and Unread | Archive stays in sight', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await gotoHub(page, '/notifications');
   const search = page.locator('#hub-main').getByRole('searchbox');
   await expect(search).toBeVisible();
   const box = await search.boundingBox();
   expect(box?.width ?? 0).toBeGreaterThanOrEqual(160);
+  // The feed's own switch is never folded away: one press reaches the archive on a phone too.
+  const which = page.locator('#hub-main').getByRole('radiogroup', { name: strings.which });
+  await expect(which).toBeVisible();
+  await which.getByRole('radio', { name: strings.archive }).click();
+  await expect(page).toHaveURL(/[?&]box=archive/);
+  // The kind filter and "Needs you" are behind the Filters button.
   await page.locator('#hub-main').getByRole('button', { name: new RegExp('^' + kitStrings['table.filtersButton']) }).click();
   const dialog = page.getByRole('dialog', { name: kitStrings['table.filters'] });
-  await expect(dialog.getByRole('button', { name: new RegExp('^' + strings.which) })).toBeVisible();
+  await expect(dialog.getByRole('button', { name: new RegExp('^' + strings['h.filter.type']) })).toBeVisible();
 });
 
 test('at 390 a selected notice takes the whole width; the table is not squeezed beside it', async ({ page }) => {

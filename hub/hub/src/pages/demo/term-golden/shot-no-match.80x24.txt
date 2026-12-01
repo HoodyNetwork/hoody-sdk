@@ -1,10 +1,10 @@
  ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  Demo                                                               + New item
  Everything in one list, newest first.
- / zzzz                 Filters                0 items  ↻ Refresh  View options
+ / zzzz                 Filters ▾          0 items  [↻ Refresh]  View options ▾
 
- No items match
- Clear filters
+ · No items match
+   [Clear filters]
 
 
 

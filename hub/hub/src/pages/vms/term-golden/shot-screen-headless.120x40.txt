@@ -3,12 +3,12 @@
  Computers             │  web-1  ● Running                                                              Shut down   [⋯]
  Files                 │  A VM inside atlas.
  Bots                  │
- Board                 │   Overview ▸Screen  Ports  Storage  Snapshots  Settings  Logs
- Demo                  │  ─────────────────────────────────────────────────────────────────────────────────────────────
- Vault                 │  ┌───────────────────────────────────────────────────────────────────────────────────────────┐
-                       │  │ Screen ⓘ                                                                                  │
-On atlas ▾             │  │ This VM has no screen. Turn it on in Settings while the VM is stopped.                    │
- Programs              │  └───────────────────────────────────────────────────────────────────────────────────────────┘
+ Board                 │   Overview   Screen   Ports   Storage   Snapshots   Settings   Logs
+ Demo                  │  ───────────━━━━━━━━──────────────────────────────────────────────────────────────────────────
+ Vault                 │  ── Screen ⓘ ─────────────────────────────────────────────────────────────────────────────────
+                       │  This VM has no screen. Turn it on in Settings while the VM is stopped.
+On atlas ▾             │
+ Programs              │
  Schedules             │
  Scripts               │
  Logs                  │

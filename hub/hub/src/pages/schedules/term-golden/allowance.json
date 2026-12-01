@@ -8,5 +8,16 @@
   "domUnsupported": [],
   "consoleErrors": [],
   "tableFaults": [],
+  "sameAsDefault": [
+    "act-failed",
+    "act-pending",
+    "act-readback",
+    "act-refused",
+    "act-slow",
+    "history-empty",
+    "history-error",
+    "save-failed",
+    "save-pending"
+  ],
   "untranslatable": 0
 }

@@ -1,6 +1,8 @@
 {
   "hint.label": "Usar com seu agente",
   "hint.title": "Usar com seu agente",
+  "hint.subShort": "Peça ao Hoody Agent ou copie um comando para o seu próprio agente.",
+  "hint.subCopy": "Copie um comando para o seu próprio agente.",
   "hint.tabs": "Usar com seu agente",
   "hint.tab.prompts": "Comandos",
   "hint.tab.setup": "Configurar",
@@ -22,6 +24,7 @@
   "hint.ask.off": "O Hoody Agent está desativado neste Hub. Copie o comando para seu próprio agente.",
   "hint.ask.framed": "O Hoody Agent só funciona quando o Hub está aberto em uma guia separada. Copie o comando ou abra o Hub em uma guia separada.",
   "hint.copyMain": "Copiar para seu agente",
+  "hint.copyShort": "Copiar comando",
   "hint.copyPrompt": "Copiar comando: {{title}}",
   "hint.actsOn": "Atua em",
   "hint.fact.computer": "Computador",

@@ -58,6 +58,7 @@
   "files.read": "Baca",
   "files.readName": "Baca {{file}}",
   "files.readTitle": "{{name}}: SKILL.md",
+  "files.readSub": "Instruksi skill ini, seperti yang dibaca agen. Hanya baca.",
   "files.readLabel": "SKILL.md",
   "files.readBad": "Agen merespons tanpa menyertakan teks file ini.",
   "files.readAgain": "Baca lagi",

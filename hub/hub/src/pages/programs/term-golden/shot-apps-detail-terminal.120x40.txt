@@ -1,5 +1,5 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Programs                                             ▸ Use with your agent  [+ Launch an app]
+ Home                  │  Programs                                             [Use with your agent]  [+ Launch an app]
  Computers             │  Apps on atlas: programs you open only when you need them.
  Files                 │  ‹ Programs  Esc
  Bots                  │  htop  ● Ready                                                                           Open
@@ -17,19 +17,19 @@ On atlas ▾             │  └───────────────�
  AI                    │   $ /usr/bin/htop
  VMs                   │
                        │
-Account                │  Stop or remove
- Plans & Billing       │  ┌───────────────────────────────────────────────────────────────────────────────────────────┐
- Referrals             │  │                                                                                           │
- Keys and tokens       │  │ Stop htop                       [■ Stop]                                                  │
- API                   │  │ It closes the app and anything                                                            │
- Notifications      26 │  │ unsaved in it. You can open it                                                            │
- Account               │  │ again later.                                                                              │
-                       │  │                                                                                           │
- + Rent servers        │  │ Remove from this list           [Remove]                                                  │
- Guide                 │  │ htop keeps running. Only this                                                             │
- Support               │  │ row goes.                                                                                 │
-                       │  │                                                                                           │
-                       │  └───────────────────────────────────────────────────────────────────────────────────────────┘
+Account                │  ── Stop or remove ───────────────────────────────────────────────────────────────────────────
+ Plans & Billing       │
+ Referrals             │  Stop htop                       [■ Stop]
+ Keys and tokens       │  It closes the app and anything
+ API                   │  unsaved in it. You can open it
+ Notifications      26 │  again later.
+ Account               │
+                       │  Remove from this list           [Remove]
+ + Rent servers        │  htop keeps running. Only this
+ Guide                 │  row goes.
+ Support               │
+                       │
+                       │
                        │
                        │
                        │

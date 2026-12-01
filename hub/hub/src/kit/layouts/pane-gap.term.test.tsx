@@ -9,10 +9,10 @@ const frame = async (path: string, cols: number, rows: number): Promise<string[]
 };
 
 for (const [cols, rows] of [[200, 50], [320, 90]] as const) {
-  test(`side inspector at ${cols}x${rows}: "View options │ boreal-1"`, async () => {
+  test(`side inspector at ${cols}x${rows}: "View options ▾ │ boreal-1"`, async () => {
     const lines = await frame('/demo?mode=side&sel=item-02', cols, rows);
     const row = lines.find((l) => l.includes('View options') && l.includes('boreal-1'));
-    expect(row).toMatch(/View options │ boreal-1/);
+    expect(row).toMatch(/View options ▾ │ boreal-1/);
     // The inspector's body keeps the same start as its title.
     const col = row!.indexOf('boreal-1');
     expect(lines.find((l) => l.includes('Ben Okafor') && l.indexOf('Ben Okafor', col - 1) === col)).toBeDefined();

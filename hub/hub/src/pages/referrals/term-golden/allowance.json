@@ -8,5 +8,20 @@
   "domUnsupported": [],
   "consoleErrors": [],
   "tableFaults": [],
+  "sameAsDefault": [
+    "check429",
+    "check500",
+    "checkGone",
+    "createIssuanceBlocked",
+    "createPending",
+    "createTaken",
+    "createTooFast",
+    "heldNoDate",
+    "noCreatorFields",
+    "readbackError",
+    "readbackMalformed",
+    "releaseNotRemovable",
+    "releasePending"
+  ],
   "untranslatable": 0
 }

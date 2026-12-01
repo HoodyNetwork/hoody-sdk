@@ -6,9 +6,12 @@
 //   reads, it only chats) or to the person's own agents.
 // - What an agent can do is said only from the whole tool catalogue: while that is being read the cell says so, and a
 //   catalogue that cannot be read says "Not read" with Try again, never a guess.
-// - A press on a row picks that agent for this chat; the page closes the panel and remembers the pick. Nothing is sent.
-import { Band, DataTable, Drawer, LinkButton, Stack, Tag, TextButton, createColumnHelper, useDataView, useStrings, type ViewFilter } from '@kit';
-import { useCallback, useMemo } from 'react';
+// - One list of rows that fits the panel (no columns cut): a press on a row selects it (a radio, heard as selected), and
+//   the footer's one primary, Use agent, confirms it (Enter or a double click on a row does both); the page then closes the panel and remembers the pick. Nothing is
+//   sent. The pick that is already this chat's leaves the primary off with why. Manage agents is a way out under the
+//   list, not an action on the pick.
+import { Band, Button, DataTable, Drawer, LinkButton, Row, Stack, Tag, TextButton, createColumnHelper, useDataView, useStrings, type ViewFilter } from '@kit';
+import { useCallback, useMemo, useState } from 'react';
 import type { AgentsRead } from '../agents/data';
 import type { CatalogTool } from '../agents/tools';
 import toolsStrings from '../agents/Tools.strings.en.json';
@@ -36,23 +39,62 @@ const col = createColumnHelper<PickRow>();
 
 export function AgentPicker(p: AgentPickerProps) {
   const t = useStrings(strings);
+  // The row selected in the list; none yet means the chat's own agent. Forgotten when the panel closes.
+  const [sel, setSel] = useState<AgentPick | null>(null);
+  const chosen = sel ?? p.current;
+  const same = agentName(chosen) === agentName(p.current);
+  const shown = chosen.kind === 'general' ? t('agent.general') : chosen.kind === 'chat' ? t('agent.chat') : agentName(chosen);
+  // The one way to use a pick (the footer, Enter or a double click on a row): the agent already this chat's is only picked,
+  // never remembered, and the drawer and a link's ?agent= stay, as the primary that is off for it says.
+  const confirm = (a: AgentPick) => {
+    setSel(null);
+    if (agentName(a) !== agentName(p.current)) p.onPick(a);
+  };
   return (
     <Drawer
       resizeKey="ai-new-agent-pick"
       overlayId="ai.new.agent"
       isOpen={p.isOpen}
-      onOpenChange={p.onOpenChange}
+      onOpenChange={(o) => {
+        if (!o) setSel(null);
+        p.onOpenChange(o);
+      }}
       title={t('pick.title')}
       subtitle={t('pick.subtitle', { computer: p.computer })}
-      size="lg"
-      secondary={<LinkButton href={links.agents}>{t('pick.manage')}</LinkButton>}
+      size="sm"
+      reason={same ? t('pick.already') : t('pick.picked', { name: shown })}
+      primary={
+        <Button variant="primary" isDisabled={same} disabledReason={same ? t('pick.already') : undefined} onPress={() => confirm(chosen)}>
+          {t('pick.useAgent')}
+        </Button>
+      }
     >
-      {p.isOpen && <PickTable {...p} />}
+      {p.isOpen && (
+        <Stack gap={3}>
+          <PickTable
+            {...p}
+            selected={agentName(chosen)}
+            onSelect={setSel}
+            onConfirm={confirm}
+          />
+          <Row>
+            <LinkButton href={links.agents}>{t('pick.manage')}</LinkButton>
+          </Row>
+        </Stack>
+      )}
     </Drawer>
   );
 }
 
-function PickTable({ computer, agents, catalogue, catalogueFailed, retryReads, current, onPick }: AgentPickerProps) {
+interface PickTableProps extends AgentPickerProps {
+  /** The name of the row shown selected. */
+  selected: string;
+  onSelect: (a: AgentPick) => void;
+  /** Enter or a double click on a row: pick it and use it, in one step (only picked when it is this chat's already). */
+  onConfirm: (a: AgentPick) => void;
+}
+
+function PickTable({ computer, agents, catalogue, catalogueFailed, retryReads, current, selected, onSelect, onConfirm }: PickTableProps) {
   const t = useStrings(strings);
   const tt = useStrings(toolsStrings);
   const currentName = agentName(current);
@@ -65,14 +107,19 @@ function PickTable({ computer, agents, catalogue, catalogueFailed, retryReads, c
       col.accessor(nameOf, {
         id: 'name',
         header: t('pick.col.name'),
-        meta: { pinned: true, list: 'primary' },
+        // The name and its tags wrap whole in the narrow list, never cut (Current must stay readable).
+        meta: { pinned: true, list: 'primary', listWraps: true },
         cell: (c) => {
           const r = c.row.original;
           return (
             <>
               {c.getValue()}
-              {r.isDefault ? <> <Tag>{t('pick.default')}</Tag></> : null}
-              {r.name === currentName ? <> <Tag tone="accent">{t('pick.current')}</Tag></> : null}
+              {/* Each tag keeps a key of its own: the terminal's list row opens these fragments into one row, where two
+                  unkeyed tags would both be ".1". */}
+              {r.isDefault ? <> <Tag key="default">{t('pick.default')}</Tag></> : null}
+              {r.name === currentName ? <> <Tag key="current" tone="accent">{t('pick.current')}</Tag></> : null}
+              {/* The list has no Model column: a model of its own (not the chat's) shows beside the name. */}
+              {r.model ? <> <Tag key="model">{r.model}</Tag></> : null}
             </>
           );
         },
@@ -137,8 +184,15 @@ function PickTable({ computer, agents, catalogue, catalogueFailed, retryReads, c
       groupBy={(r) => r.group}
       groups={groups}
       groupHeader="inline"
-      activeId={currentName}
-      onRowAction={(r) => onPick(r.pick)}
+      presentation="list"
+      selectable="pickOne"
+      selectedIds={new Set([selected])}
+      onSelectionChange={(ids) => {
+        const id = [...ids][0];
+        const r = id === undefined ? undefined : rows?.find((x) => x.name === id);
+        if (r) onSelect(r.pick);
+      }}
+      onPickConfirm={(r) => onConfirm(r.pick)}
       onRetry={again}
       onRefresh={again}
       {...(agents.failed && !agents.error ? { errorBody: t('band.agentsMalformed', { computer }) } : {})}

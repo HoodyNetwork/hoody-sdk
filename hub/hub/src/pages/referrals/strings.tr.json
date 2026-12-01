@@ -211,5 +211,14 @@
   "faq.withdraw.q": "Kredimi çekebilir miyim?",
   "faq.withdraw.a": "Davet kredisini para olarak çekmeyi yalnızca Creator düzeyindeki hesaplar talep edebilir. Creator düzeyindeyseniz kredinizi çekme konusunda Hoody destek ekibine danışın.",
   "faq.creator.q": "Creator düzeyi nasıl belirlenir?",
-  "faq.creator.a": "Davet ettiğiniz bir müşteri, ay başlamadan önce etkinleşen bir davet kredisi kazandırdıysa ve bu kredinin tamamı iadeler veya hesap incelemeleri nedeniyle geri alınmadıysa sayılır. Hesaplama tüm geçmişi kapsar. Her ayın düzeyi, o ayın koşulları karşılayan ilk alımı işlendiğinde bu sayıya göre belirlenir. O zamana kadar gösterilen düzey bir önizlemedir ve değişebilir. Sayı Creator eşiğine ulaştığında veya eşiği aştığında o ay Creator düzeyinde olursunuz."
+  "faq.creator.a": "Davet ettiğiniz bir müşteri, ay başlamadan önce etkinleşen bir davet kredisi kazandırdıysa ve bu kredinin tamamı iadeler veya hesap incelemeleri nedeniyle geri alınmadıysa sayılır. Hesaplama tüm geçmişi kapsar. Her ayın düzeyi, o ayın koşulları karşılayan ilk alımı işlendiğinde bu sayıya göre belirlenir. O zamana kadar gösterilen düzey bir önizlemedir ve değişebilir. Sayı Creator eşiğine ulaştığında veya eşiği aştığında o ay Creator düzeyinde olursunuz.",
+  "support.open": "Desteği aç",
+  "token.signOut": "Oturumu kapat",
+  "link.notEarning": "Bu hesap kazanmıyorken kodlarınız kimseyi yönlendirmez.",
+  "first.paused.mark": "Duraklatıldı",
+  "first.paused.next": "Daha sonra tekrar bakın.",
+  "create.placeholder": "örneğin, my-shop",
+  "create.empty": "Önce bir kod yazın.",
+  "create.held": "Önce gönderdiğiniz kodu kontrol edin: zaten oluşturulmuş olabilir.",
+  "create.refused": "Tekrar denemek için kodu değiştirin."
 }

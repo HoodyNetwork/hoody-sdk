@@ -136,14 +136,15 @@ describe("keys: Enter in the realm fields", () => {
     const field = screen.getByLabelText(strings["nk.add"]);
     await pasteInto(field, ID);
     await userEvent.click(screen.getByRole("button", { name: strings["nk.go"] }));
-    expect(await screen.findByText(strings["e.realmDraft.pending"])).toBeInTheDocument();
+    // The field and the summary's Works in row both say it.
+    expect(await screen.findAllByText(strings["e.realmDraft.pending"])).toHaveLength(2);
     // Cmd+Enter is a send too: the same hint, nothing made.
     await userEvent.click(screen.getByLabelText(strings["nk.name"]));
     await userEvent.keyboard("{Meta>}{Enter}{/Meta}");
     await act(async () => {
       await new Promise((r) => setTimeout(r, 800));
     });
-    expect(screen.getByText(strings["e.realmDraft.pending"])).toBeInTheDocument();
+    expect(screen.getAllByText(strings["e.realmDraft.pending"])).toHaveLength(2);
     expect(sent.create).toBe(0);
     expect(createBodies).toHaveLength(0);
     // Clearing the id ends the hint; the key is then made for the realm ticked alone.
@@ -165,13 +166,13 @@ describe("keys: Enter in the realm fields", () => {
       },
       { timeout: 10000, interval: 300 },
     );
-    await userEvent.click(await screen.findByRole("button", { name: strings["act.edit"] }));
+    await userEvent.click(await screen.findByRole("button", { name: strings["act.editKey"] }));
     const d = await screen.findByRole("dialog", { name: /^Edit / });
     const field = within(d).getByLabelText(strings["nk.add"]);
     await pasteInto(field, ID);
     const save = within(d).getByRole("button", { name: strings["ed.go"] });
     await userEvent.click(save);
-    expect(await within(d).findByText(strings["e.realmDraft.pending"])).toBeInTheDocument();
+    expect(await within(d).findAllByText(strings["e.realmDraft.pending"])).toHaveLength(2);
     await userEvent.keyboard("{Control>}{Enter}{/Control}");
     await userEvent.keyboard("{Meta>}{Enter}{/Meta}");
     await act(async () => {

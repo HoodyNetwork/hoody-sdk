@@ -200,12 +200,13 @@
   color: var(--hx-ok);
 }
 
+/* An unmet rule: a square (the kit draws no round marks) in the field line, 3:1 or more beside every surface a field
+   sits on in both themes (WCAG 1.4.11); the strong line was 2.1:1. The state is also said in words (SR_ONLY). */
 .ruleDot {
   width: 10px;
   height: 10px;
   margin-inline: var(--sp-half);
-  border: var(--bw) solid var(--hx-line-strong);
-  border-radius: var(--r-round);
+  border: var(--bw) solid var(--ctl-line-field);
 }
 
 .description {

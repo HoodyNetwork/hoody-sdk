@@ -25,6 +25,7 @@ export const useElementWidth: typeof Web.useElementWidth = (_ref, on) => {
 export const PaneSeparator: typeof Web.PaneSeparator = ({ value, range, onChange, dir, label }) => {
   const drag = useRef<{ x: number; w: number } | null>(null);
   const f = useFocusable({
+    handle: true,
     onKey: (k) => {
       const step = k.name === 'left' ? -1 : k.name === 'right' ? 1 : 0;
       if (step !== 0) onChange(clampPane(range, value + step * STEP * dir));

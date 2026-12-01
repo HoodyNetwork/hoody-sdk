@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                 ◆ All realms ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  Computers                                           [Use with your agent]  [+ Get a computer]
+▌Computers             │
+ Files                 │   Computers   Servers   Projects
+ Bots                  │  ━━━━━━━━━━━──────────────────────────────────────────────────────────────────────────────────
+ Board                 │
+ Demo                  │  ‹ Computers  Esc
+ Vault                 │  atlas  ● Running                                                        [Open terminal ⇗] [⋯]
+                       │  SG n12 · Home base ·  Current computer
+On atlas ▾             │
+ Programs              │   Overview   Connect   Permissions   Ports & addresses   Desktop   Network   Run    3 ›
+ Schedules             │  ━━━━━━━━━━───────────────────────────────────────────────────────────────────────────────────
+ Scripts               │  ── Open on atlas ───────────────────────────────────────────────────────────────────────────█
+ Logs                  │                                                                                              █
+ Tunnels               │    Terminal                                       Desktop                                    █
+ Notes                 │    Outside the Hub ⇗                              Outside the Hub ⇗                          █
+ AI                    │                                                                                              █
+ VMs                   │      ⧉ copy [QR] [Put Terminal on Board]            ⧉ copy [QR] [Put Desktop on Board]       █
+                       │
+Account                │
+ Plans & Billing       │    Files                                          Browser
+ Referrals             │    Outside the Hub ⇗                              Outside the Hub ⇗
+ Keys and tokens       │
+ API                   │      ⧉ copy [QR] [Put Files on Board]               ⧉ copy [QR] [Put Browser on Board]
+ Notifications      26 │
+ Account               │
+                       │    Agent                                          Website
+ + Rent servers        │    New conversation ›                             Set up ›
+ Guide                 │
+ Support               │
+                       │
+                       │    SSH
+                       │    Connect ›
+                       │
+                       │
+                       │
+                       │
+                       │  ── Status and usage ────────────────────────────────────────────────────────────────────────
+                       │  CPU and memory are shared with the other computers on n12; none is
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

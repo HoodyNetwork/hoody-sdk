@@ -1,6 +1,7 @@
 // Web words the terminal drew as they are on the Computers page and its tabs: the current-computer question ("This
 // browser keeps the choice"), the access check ("Reload the page"), the colour tip ("Click to change"), the desktop
-// list ("the ones this tab knows"), the earlier create ("This browser still keeps..."), the zip backup ("to your
+// list ("the ones this tab knows"), the earlier create ("This browser still keeps..."), the free-server check's phone
+// step ("open it here and scan the code": the check is a hand-off here), the zip backup ("to your
 // browser", "Your browser shows the progress"), the access drawer ("While this tab is open"), the firewall and upload
 // holds ("another tab"). Each now has a terminal variant in termWords.json, in a table termWords.ts lists, and it names
 // no part of a browser. termWords.term.test.tsx holds the general rules (the key exists, same placeholders, the app's
@@ -19,6 +20,7 @@ const KEYS: ReadonlyArray<readonly [table: string, key: string]> = [
   ['pages/computers/strings.en.json', 'colour.tip'],
   ['pages/computers/strings.en.json', 'desktop.listDown'],
   ['pages/computers/strings.en.json', 'zero.unknown.oldBody'],
+  ['pages/computers/strings.en.json', 'zero.checkPhone.body'],
   ['pages/computers/snapshots/strings.en.json', 'zip.lede'],
   ['pages/computers/snapshots/strings.en.json', 'zip.started'],
   ['pages/computers/parts/AccessDrawer.strings.en.json', 'acc.change.watching'],

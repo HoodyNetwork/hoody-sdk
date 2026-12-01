@@ -1,5 +1,6 @@
 // Recently deleted: scripts the computer still keeps, with the day each is removed for good. Restore puts the
-// script back as a new file; it is off while the address is taken now.
+// script back as a new file; it is off while the address is taken now, and the row says so beside its date (the button
+// keeps its verb and is described by the reason).
 import { useEffect, useRef } from 'react';
 import { Button, ComputerLink, Drawer, EmptyState, formatDateTime, showToast, useStrings } from '@kit';
 import { useRestore } from '../data';
@@ -12,6 +13,9 @@ import { sentOf, useOpCheck } from './opcheck';
 import s from './parts.module.css';
 
 const rand = (n: number): Uint8Array => crypto.getRandomValues(new Uint8Array(n));
+/** A Restore that can act: neither off (disabled) nor soft-off with its reason (aria-disabled, still focusable). */
+const LIVE_IN_ROW = 'button:not([disabled]):not([aria-disabled="true"])';
+const LIVE = `li ${LIVE_IN_ROW}`;
 
 export function DeletedDrawer({ isOpen, comps, onClose, onRestored }: { isOpen: boolean; comps: CompScripts[]; onClose: () => void; onRestored: () => unknown }) {
   const t = useStrings(strings);
@@ -34,7 +38,7 @@ export function DeletedDrawer({ isOpen, comps, onClose, onRestored }: { isOpen: 
     const at = after.current;
     if (at === null || change.locked) return;
     after.current = null;
-    const live = [...(list.current?.querySelectorAll<HTMLButtonElement>('li button:not([disabled])') ?? [])];
+    const live = [...(list.current?.querySelectorAll<HTMLButtonElement>(LIVE) ?? [])];
     (live[at] ?? live[live.length - 1] ?? empty.current)?.focus();
   }, [rows.length, change.locked]);
   const taken = (c: CompScripts, path: string) => c.rows.some((r) => r.path === path);
@@ -51,13 +55,14 @@ export function DeletedDrawer({ isOpen, comps, onClose, onRestored }: { isOpen: 
           {rows.map(({ c, d }, i) => (
             <li key={`${c.id}${d.path}`}>
               <span>
-                <span className={s.mono}>{addressText(d.path)}</span> <span className={s.faint}><ComputerLink handle={c.handle} name={c.name} /> · {t('deleted.until', { when: formatDateTime(d.retainedUntil) })}</span>
+                <span className={s.mono}>{addressText(d.path)}</span> <span className={s.faint}><ComputerLink handle={c.handle} name={c.name} /> · {t('deleted.until', { when: formatDateTime(d.retainedUntil) })}{taken(c, d.path) ? ` · ${t('deleted.exists')}` : null}</span>
               </span>
               <Button
                 size="sm"
                 isDisabled={taken(c, d.path) || change.locked || restoreBlock(c, d.path) !== null}
+                {...(taken(c, d.path) ? { disabledReason: t('deleted.exists') } : {})}
                 onPress={() => {
-                  after.current = [...(list.current?.querySelectorAll('li') ?? [])].slice(0, i).filter((li) => li.querySelector('button:not([disabled])')).length;
+                  after.current = [...(list.current?.querySelectorAll('li') ?? [])].slice(0, i).filter((li) => li.querySelector(LIVE_IN_ROW)).length;
                   const opId = newOpId(rand);
                   void change.run(() => restore.mutateAsync({ compId: c.id, path: d.path, version: d.version, ifRevision: null, opId })).then((r) => {
                     op.remember(sentOf(restore, { compId: c.id, path: d.path, opId, vars: { compId: c.id, path: d.path } }, r), scope);
@@ -68,7 +73,7 @@ export function DeletedDrawer({ isOpen, comps, onClose, onRestored }: { isOpen: 
                   });
                 }}
               >
-                {taken(c, d.path) ? t('deleted.exists') : t('versions.restore')}
+                {t('versions.restore')}
               </Button>
             </li>
           ))}

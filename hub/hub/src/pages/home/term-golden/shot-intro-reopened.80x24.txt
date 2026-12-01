@@ -2,23 +2,23 @@
  Good morning, Ada                                                  [Customize]
  ■ Personal · ✓ atlas (Running) · SG n12
 
- ┌───────────────────────────────────────────────────────────────────────────┐█
- │ Your own computers in the cloud, each with an                    [× Hide] │█
- │ AI agent. Reach them from anywhere.                                       │█
- │                                                                           │█
- │  Open                                                                     │█
- │                                                                           │▀
- │ ⇗ The tour is an animated page that plays on the web Hub.                 │
- │ [c Copy link] [r QR code]                                                 │
- │ https://hub.example.test/auth/home?realm=f1f1…f1f1&computer=c0a7…00a1#/   │
- │ onboarding                                                                │
- └───────────────────────────────────────────────────────────────────────────┘
- ┌───────────────────────────────────────────────────────────────────────────┐
- │ Your computer                                                  View all › │
- │ atlas ● Running SG n12 Up 5d 0h                                           │
- │                                                                           │
- │ Terminal ⇗  ⧉ copy [QR] [Put Terminal on Board]                           │
- │ Desktop ⇗   ⧉ copy [QR] [Put Desktop on Board]                            │
- │ Files ⇗     ⧉ copy [QR] [Put Files on Board]                              │
- │ Browser ⇗   ⧉ copy [QR] [Put Browser on Board]                            │
+ ─────────────────────────────────────────────────────────────────────────────█
+ Your own computers in the cloud, each with an                        [× Hide]█
+ AI agent. Reach them from anywhere.                                          █
+                                                                              █
+  Open                                                                        █
+                                                                              █
+ ⇗ The tour is an animated page that plays on the web Hub.                    ▀
+ [c Copy link] [r QR code]
+ https://hub.example.test/auth/home?realm=f1f1…f1f1&computer=c0a7…00a1#/
+ onboarding
+ ── Your computer ─────────────────────────────────────────────── View all › ─
+ atlas ● Running · SG n12 · Up 5d 0h
+
+ Terminal ⇗  ⧉ copy [QR] [Put Terminal on Board]
+ Desktop ⇗   ⧉ copy [QR] [Put Desktop on Board]
+ Files ⇗     ⧉ copy [QR] [Put Files on Board]
+ Browser ⇗   ⧉ copy [QR] [Put Browser on Board]
+
+ Programs: 10 running ! 4 need a look
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -1,40 +1,40 @@
  ▐━┓ HOODY HUB            Guide                                  ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │                              ┌──────────────────────────────────────────────────────────────┐
- Computers             │  │ Ask your agent            │ Connect                                                      │ █
- Files                 │  │▌Connect                   │ Connect your AI. Hoody works best from the AI you already    │ █
- Bots                  │  │ Skills                    │ use. Connect it once and it gets real computers, terminals,  │ █
- Board                 │  │ Build your own            │ displays, browsers and files.                                │
- Demo                  │  │ Every link                │   AI chats                                                   │
- Vault                 │  │ Bots                      │   Coding agents   Opens the Hoody CLI and Agent without a    │
-                       │  │ Tools                     │   CLI             local installation.                        │
-On atlas ▾             │  │ Try this                  │   SDK                                                        │
- Programs              │  │ Realms                    │   HTTP API        SSH                           ⧉ Copy all   │
- Schedules             │  │ Topics                    │ ▸ SSH             1. Connect through Hoody                   │
- Scripts               │  │ Keyboard                  │   Browser          ssh hoody.com                   ⧉ copy    │
- Logs                  │  │ Look                      │                   2. Connect to this computer                │
- Tunnels               │                              │                    ssh 6a00…0001-c0a7…00a1-        ⧉ copy    │
- Notes                 │   [j] [k] move between       │                    ssh.n12.computers.hoody.com               │
- AI                    │   sections                   │                                                              │
- VMs                   │                              └──────────────────────────────────────────────────────────────┘
+ Home                  │                              ── Connect ─────────────────────────────────────────────────────
+ Computers             │  │ Ask your agent            Connect your AI. Hoody works best from the AI you already use.   █
+ Files                 │  │▌Connect                   Connect it once and it gets real computers, terminals, displays, █
+ Bots                  │  │ Skills                    browsers and files.                                              █
+ Board                 │  │ Build your own             AI chats
+ Demo                  │  │ Every link                 Coding agents   Opens the Hoody CLI and Agent without a local
+ Vault                 │  │ Bots                       CLI             installation.
+                       │  │ Tools                      SDK
+On atlas ▾             │  │ Try this                   HTTP API        SSH                                ⧉ Copy all
+ Programs              │  │ Realms                    ▌SSH             1. Connect through Hoody
+ Schedules             │  │ Topics                     Browser          ssh hoody.com                        ⧉ copy
+ Scripts               │  │ Keyboard                                   2. Connect to this computer
+ Logs                  │  │ Look                                        ssh 6a00…0001-c0a7…00a1-             ⧉ copy
+ Tunnels               │                                                ssh.n12.computers.hoody.com
+ Notes                 │   [j] [k] move between
+ AI                    │   sections
+ VMs                   │
+                       │                              ── Skills ──────────────────────────────────────────────────────
+Account                │                              A skill is a file that teaches a coding agent how Hoody's HTTP
+ Plans & Billing       │                              API works: which calls exist and how to make them. It gives no
+ Referrals             │                              access by itself; a key or a sign-in does that.
+ Keys and tokens       │
+ API                   │                              Install the skill
+ Notifications      26 │                              Run one of these in the folder where you use your agent. The
+ Account               │                              tool asks which of your agents to add the skill to.
                        │
-Account                │                              ┌──────────────────────────────────────────────────────────────┐
- Plans & Billing       │                              │ Skills                                                       │
- Referrals             │                              │ A skill is a file that teaches a coding agent how Hoody's    │
- Keys and tokens       │                              │ HTTP API works: which calls exist and how to make them. It   │
- API                   │                              │ gives no access by itself; a key or a sign-in does that.     │
- Notifications      26 │                              │                                                              │
- Account               │                              │ Install the skill                                            │
-                       │                              │ Run one of these in the folder where you use your agent. The │
- + Rent servers        │                              │ tool asks which of your agents to add the skill to.          │
-▌Guide                 │                              │                                                              │
- Support               │                              │ Install the skill                                 ⧉ Copy all │
-                       │                              │ 1. The Hoody skill                                           │
-                       │                              │  $ npx skills add https://hoody.com/SKILLS/SKILL.md  ⧉ copy  │
-                       │                              │ 2. The same skill with every docs page on disk               │
-                       │                              │  $ npx skills add HoodyNetwork/hoody-sdk             ⧉ copy  │
-                       │                              │ 3. For one agent, without questions                          │
-                       │                              │  $ npx skills add HoodyNetwork/hoody-sdk -a claude-  ⧉ copy  │
-                       │                              │  code -y                                                     │
-                       │                              │ 4. For every project on this device                          │
-                       │                              │  $ npx skills add HoodyNetwork/hoody-sdk -g          ⧉ copy  │
+ + Rent servers        │                              Install the skill                                     ⧉ Copy all
+▌Guide                 │                              1. The Hoody skill
+ Support               │                               $ npx skills add https://hoody.com/SKILLS/SKILL.md      ⧉ copy
+                       │                              2. The same skill with every docs page on disk
+                       │                               $ npx skills add HoodyNetwork/hoody-sdk                 ⧉ copy
+                       │                              3. For one agent, without questions
+                       │                               $ npx skills add HoodyNetwork/hoody-sdk -a claude-code  ⧉ copy
+                       │                               -y
+                       │                              4. For every project on this device
+                       │                               $ npx skills add HoodyNetwork/hoody-sdk -g              ⧉ copy
+                       │                              npx comes with Node.js. The skills tool needs Node.js 22.20 or
+                       │                              newer.
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

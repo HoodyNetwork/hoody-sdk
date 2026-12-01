@@ -2,7 +2,7 @@
 // stack's order, links the bar may open, the wire round trip the summary cache depends on).
 import { describe, expect, it } from 'vitest';
 import {
-  ANNOUNCEMENT_WEB_HOSTS, MAX_BARS, barWire, liveAt, parseBar, parseBars, safeAnnouncementLink, sortAnnouncements,
+  ANNOUNCEMENT_SDK_REPOSITORY_URL, ANNOUNCEMENT_WEB_HOSTS, MAX_BARS, isAnnouncementSdkRepositoryLink, barWire, liveAt, parseBar, parseBars, safeAnnouncementLink, sortAnnouncements,
   type Announcement,
 } from './announcements.pure';
 
@@ -66,6 +66,41 @@ describe('safeAnnouncementLink', () => {
       '/billing/%2e%2e/admin', '/billing%2fadmin', '/billing/../admin#x', '/billing/%2e%2e/admin#x', '/admin#billing', '#/billing', ' /billing', '/billing\u202e', '/bill\u0000ing', 'billing',
       'https://hoody.com/\u2028', '', 'x'.repeat(2049), 7, null,
     ]) expect(safeAnnouncementLink(u), String(u)).toBeNull();
+  });
+});
+
+describe('the public SDK repository is the one place outside the platform a link may open', () => {
+  const REPO = ANNOUNCEMENT_SDK_REPOSITORY_URL;
+  it('the repository and its pages pass, on every platform, as the address written', () => {
+    expect(REPO).toBe('https://github.com/HoodyNetwork/hoody-sdk');
+    for (const u of [REPO, `${REPO}/`, `${REPO}/releases`, `${REPO}/releases/tag/v1.0.2`, `${REPO}/blob/main/README.md#install`, `${REPO}?tab=readme-ov-file`, `${REPO}#readme`, `${REPO}/issues?q=is%3Aopen`]) {
+      expect(isAnnouncementSdkRepositoryLink(u), u).toBe(true);
+      expect(safeAnnouncementLink(u), u).toEqual({ kind: 'web', href: u });
+      expect(safeAnnouncementLink(u, ['hoody.com']), u).toEqual({ kind: 'web', href: u });
+    }
+  });
+  it('nothing else on that host passes: another repository, a name that only starts the same, another case', () => {
+    for (const u of [
+      'https://github.com/', 'https://github.com/HoodyNetwork', 'https://github.com/HoodyNetwork/', 'https://github.com/HoodyNetwork/hoody-sdk-fork',
+      'https://github.com/HoodyNetwork/hoody-sdk.git', 'https://github.com/HoodyNetwork/hoody-sdk2/releases', 'https://github.com/hoodynetwork/hoody-sdk',
+      'https://github.com/HoodyNetwork/Hoody-SDK', 'https://github.com/other/hoody-sdk', 'https://github.com/HoodyNetwork/other',
+      'https://gist.github.com/HoodyNetwork/hoody-sdk', 'https://github.com.evil.com/HoodyNetwork/hoody-sdk', 'https://raw.githubusercontent.com/HoodyNetwork/hoody-sdk/main/x',
+    ]) {
+      expect(isAnnouncementSdkRepositoryLink(u), u).toBe(false);
+      expect(safeAnnouncementLink(u), u).toBeNull();
+    }
+  });
+  it('no way out of the repository, and no other way in', () => {
+    for (const u of [
+      `${REPO}/..`, `${REPO}/../other`, `${REPO}/releases/../../other`, `${REPO}/./x`, `${REPO}/%2e%2e/other`, `${REPO}/%2E%2E/other`, `${REPO}/a%2fb`, `${REPO}/a%2Fb`,
+      `${REPO}//x`, `${REPO}\\x`, `${REPO}/a\\b`, `${REPO}/a b`, `${REPO}/\u00e9`, `${REPO}/\u202e`, `${REPO}@evil.com`, `${REPO}:443`, `${REPO}.evil.com`,
+      'http://github.com/HoodyNetwork/hoody-sdk', 'HTTPS://github.com/HoodyNetwork/hoody-sdk', 'https://user@github.com/HoodyNetwork/hoody-sdk',
+      'https://user:pw@github.com/HoodyNetwork/hoody-sdk', 'https://github.com:444/HoodyNetwork/hoody-sdk', 'https://GitHub.com/HoodyNetwork/hoody-sdk',
+      ` ${REPO}`, `${REPO} `, `${REPO}/${'x'.repeat(512)}`, '', 7, null, undefined,
+    ]) {
+      expect(isAnnouncementSdkRepositoryLink(u), String(u)).toBe(false);
+      expect(safeAnnouncementLink(u), String(u)).toBeNull();
+    }
   });
 });
 

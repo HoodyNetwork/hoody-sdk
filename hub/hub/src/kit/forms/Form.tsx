@@ -1,10 +1,11 @@
 // Form and FormFooter: a form tied to its mutation's outcome. The form locks its fields while a change is unknown
 // and the footer shows the outcome line beside Cancel and Save. Use them for every edit that is saved with a
 // button; an instant-apply control belongs in a SettingRow instead.
-import { type ReactNode, type Ref, useEffect, useId, useMemo, useState } from 'react';
+import { type ReactNode, type Ref, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Form as AriaForm } from 'react-aria-components';
 import { Button, cx } from '../controls/Button';
 import { useDrawer } from '../overlays/Drawer';
+import { plainText } from '../overlays/InfoTip';
 import { type OutcomeInput, isUnknown } from '../outcome';
 import { type ErrorWordsOptions } from '../states/errorWords';
 import { useStrings } from '../strings';
@@ -129,6 +130,12 @@ export interface FormFooterProps {
   /** One line saying what pressing the primary does or why it is off ("Nothing is sent until you press Connect"),
    *  in the state slot while there is no outcome (it takes the place of "Unsaved changes"). An outcome always wins. */
   reason?: ReactNode;
+  /**
+   * Say why the submit is off, wherever it is: an untouched form (`requireDirty`) shows "No changes yet." in the state
+   * slot, and the line (that one, or a string `reason`) is also the off submit's reason, so it stays focusable and
+   * tells a keyboard or screen reader why. Off by default: a footer without it looks as it always did.
+   */
+  explain?: boolean;
   className?: string;
 }
 
@@ -155,6 +162,7 @@ export function FormFooter({
   error,
   errorWords,
   reason,
+  explain = false,
   className,
 }: FormFooterProps) {
   const t = useStrings(strings);
@@ -197,11 +205,31 @@ export function FormFooter({
     state = <span className={s.footerDirty}>{reason}</span>;
   } else if (dirty && !busy) {
     state = <span className={s.footerDirty}>{t('form.unsaved')}</span>;
+  } else if (explain && requireDirty && !dirty && !busy && !form.locked) {
+    // A locked form (read-only, held, unknown outcome) has its own state line elsewhere: "No changes yet." would be false.
+    state = <span className={s.footerDirty}>{t('form.noChanges')}</span>;
   }
+  const submitOff = Boolean((requireDirty && !dirty) || form.locked || submitDisabled);
+  // With `explain`, the off submit says why: the line the slot shows when it is a plain string, else "No changes yet."
+  // for an untouched form. A pending or failed outcome holds the slot, so the reason stays the page's own line.
+  // A formatted (non-string) reason gives its plain words (a reason with no words of its own keeps the plain disabled
+  // button); it is never replaced by "No changes yet.", and a locked form never says it.
+  const reasonWords = typeof reason === 'string' ? reason : reason ? plainText(reason).trim() : '';
+  const offReason = !explain || !submitOff ? undefined
+    : reasonWords !== '' ? reasonWords
+      : !reason && requireDirty && !dirty && !form.locked ? t('form.noChanges')
+        : undefined;
+  // The state row is not drawn while it has nothing to say; a send keeps the row it had, so a fit drawer does not
+  // shrink by a row (and its buttons jump) while it saves.
+  const shownBefore = useRef(false);
+  useEffect(() => {
+    if (!busy) shownBefore.current = state !== null;
+  });
+  const keepRow = busy && state === null && shownBefore.current;
 
   return (
     <div className={cx(s.footer, className)} data-outcome={kind}>
-      <div className={s.footerState} role={state && !o ? 'status' : undefined}>
+      <div className={s.footerState} role={state && !o ? 'status' : undefined} data-keep={keepRow ? '' : undefined}>
         {state}
       </div>
       <div className={s.footerActions}>
@@ -226,7 +254,8 @@ export function FormFooter({
             tone={tone}
             type={onSubmit ? 'button' : 'submit'}
             busy={busy}
-            isDisabled={(requireDirty && !dirty) || form.locked || submitDisabled}
+            isDisabled={submitOff}
+            {...(offReason ? { disabledReason: offReason } : {})}
             onPress={busy ? undefined : onSubmit}
           >
             {busy ? (busyLabel ?? t('form.saving')) : (submitLabel ?? t('form.save'))}

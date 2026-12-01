@@ -1,24 +1,24 @@
-┃ New key                                                                 Esc ×
-┃ Made in Personal
-┃ ─────────────────────────────────────────────────────────────────────────────
-┃ │ ◷ The key may have been made
-┃ │   The Hub got no answer. Nothing was sent a second time. If the key was
-┃ │   made, its secret can’t be shown again.
-┃
-┃
-┃ Appeared since you sent it
-┃ These keys of this name appeared since you sent it. One may be yours, or one
-┃ made elsewhere at the same time:
-┃ ci
-┃   Key   hdy_3f9a…
-┃   Made  Aug 29, 2004
-┃
-┃
-┃ What to do now
-┃ If one of these is yours, its secret can't be shown again: delete it under
-┃ API keys and make a new key. Check again first if you are not sure.
-┃
-┃
-┃
-┃ ─────────────────────────────────────────────────────────────────────────────
-┃                                     [Stop tracking]  [Close]   ↻ Check again
+ New key                                                              [× Close]
+ Made in Personal
+ ──────────────────────────────────────────────────────────────────────────────
+ │ ◷ The key may have been made
+ │   The Hub got no answer. Nothing was sent a second time. If the key was
+ │   made, its secret can’t be shown again.
+
+
+ Appeared since you sent it
+ These keys of this name appeared since you sent it. One may be yours, or one
+ made elsewhere at the same time:
+ ci
+   Key   hdy_3f9a…
+   Made  Aug 29, 2004
+
+
+ What to do now
+ If one of these is yours, its secret can't be shown again: delete it under API
+ keys and make a new key. Check again first if you are not sure.
+
+
+
+ ──────────────────────────────────────────────────────────────────────────────
+                                      [Stop tracking]  [Close]   ↻ Check again

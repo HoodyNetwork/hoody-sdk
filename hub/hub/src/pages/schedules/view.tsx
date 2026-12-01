@@ -3,7 +3,7 @@
 // links work. Commands and web requests can be created or edited here; scripts, agent timers and loops
 // are changed where they were made.
 import {
-  AgentHint, Band, Button, ConfirmDialog, DataTable, EmptyState, FirstUseState, Icon, ListDetailPage, PageFrame, PageHeader, Skeleton, StatusPill, Switch, Tag, ComputerRequired, TextButton, askOn, createColumnHelper, followPageLink, showToast, startAgentConversation, useAskDock, useDataView, useGo, usePageLink, useSearchParam, useStrings, type AskStartOutcome,
+  AgentHint, Band, Button, ConfirmDialog, DataTable, EmptyState, FirstUseState, Icon, ListDetailPage, PageFrame, PageHeader, Skeleton, Switch, Tag, ComputerRequired, TextButton, askOn, createColumnHelper, followPageLink, showToast, startAgentConversation, useAskDock, useDataView, useGo, usePageLink, useSearchParam, useStrings, type AskStartOutcome,
 } from '@kit';
 import { AgentSignIn, useAgentSignIn, type SignInComp } from '@app/AgentSignIn';
 import { capture, chooseComputer, computerHandle, useAgentScopeFacts } from '@core';
@@ -15,27 +15,32 @@ import { links as botsLinks } from '../bots/links';
 import { links as scriptsLinks } from '../scripts/links';
 import { Detail } from './parts/Detail';
 import { Editor } from './parts/Editor';
+import { LastPill } from './parts/LastPill';
 import { NameCell, NextCell, NextLine, ScheduleCell, termNameCell } from './parts/NameCell';
 import { SummaryLine } from './parts/SummaryLine';
 import { OpNote } from './parts/OpNote';
 import { useListRetry } from './parts/listRetry';
 import { isHeld, onOffUnknown, opsStore, savedArgs, useOps } from './parts/ops';
 import { rowEntries } from './parts/RowActions';
+import { EMPTY_ACTION_FOCUSED } from './parts/stateFocus';
 import { type Zone, labelText, lastShort, lastTone, nextShort, scheduleText, sourceNote, whenText } from './parts/words';
 import strings from './strings.en.json';
 
 const col = createColumnHelper<SchedRow>();
 
 
-/** A source that did not answer: its plain sentence. */
-type SourceLine = { key: SourceKey; text: string };
+/** A source that did not answer: its plain sentence. `again`: reading it once more may list it (a read that failed or
+ *  came back cut), so its line offers that; a program that is too old, turned off or closed to the Hub is not helped by it. */
+type SourceLine = { key: SourceKey; text: string; again: boolean };
+const READ_AGAIN: ReadonlySet<string> = new Set(['failed', 'down', 'ok', 'not_checked', 'absent']);
 
-/** Sources that did not answer: one warning line each under the toolbar. */
-function SourceBand({ lines }: { lines: SourceLine[] }) {
+/** Sources that did not answer: one warning line each under the toolbar, with its way out where there is one. */
+function SourceBand({ lines, onAgain }: { lines: SourceLine[]; onAgain: () => void }) {
+  const t = useStrings(strings);
   return (
     <>
       {lines.map((l) => (
-        <Band key={l.key} tone="warn" size="table">
+        <Band key={l.key} tone="warn" size="table" {...(l.again ? { actions: <TextButton onPress={onAgain}>{t('band.retry')}</TextButton> } : {})}>
           {l.text}
         </Band>
       ))}
@@ -435,11 +440,7 @@ export default function SchedulesPage() {
           const r = c.row.original;
           const op = ops.get(ok(r.key));
           if (op) return <OpNote op={op} compact onCheck={() => void onCheck(r)} onDismiss={() => void onDismiss(r)} />;
-          return (
-            <StatusPill tone={lastTone(r.last)} dot>
-              {lastShort(t, r.last, (at) => whenText(t, at, now, zone))}
-            </StatusPill>
-          );
+          return <LastPill tone={lastTone(r.last)}>{lastShort(t, r.last, (at) => whenText(t, at, now, zone, r.sched.zone))}</LastPill>;
         },
       }),
       col.display({
@@ -449,11 +450,7 @@ export default function SchedulesPage() {
         meta: { list: 'status', table: false },
         cell: (c) => {
           const r = c.row.original;
-          return (
-            <StatusPill tone={lastTone(r.last)} dot>
-              {lastShort(t, r.last, (at) => whenText(t, at, now, zone))}
-            </StatusPill>
-          );
+          return <LastPill tone={lastTone(r.last)}>{lastShort(t, r.last, (at) => whenText(t, at, now, zone, r.sched.zone))}</LastPill>;
         },
       }),
       col.display({
@@ -463,7 +460,8 @@ export default function SchedulesPage() {
         cell: (c) => {
           const r = c.row.original;
           // A script is turned on and off in Scripts: a mark with that reason, never an empty cell.
-          if (!r.can.pause) return r.src === 'exec' ? <Icon name="minus" size="sm" label={t('on.inScripts')} /> : null;
+          // A hand-written line is only shown here: the same mark, with that reason.
+          if (!r.can.pause) return r.src === 'exec' ? <Icon name="minus" size="sm" label={t('on.inScripts')} /> : r.src === 'raw' ? <Icon name="minus" size="sm" label={t('detail.readOnly')} /> : null;
           if (onOffUnknown(ops.get(ok(r.key)))) return <Icon name="clock" size="sm" label={t('on.unknown')} />;
           const name = labelText(t, r.label);
           return <Switch aria-label={r.paused ? t('action.resumeName', { name }) : t('action.pauseName', { name })} label="" isSelected={!r.paused} isDisabled={isHeld(ops.get(ok(r.key)))} onChange={(on) => onPause(r, on)} />;
@@ -561,13 +559,14 @@ export default function SchedulesPage() {
         header={{ title: t('title') }}
         title={errCode === 'forbidden' ? t('st.title.private') : t('st.title.failed')}
         body={errCode === 'forbidden' ? t('st.private', { name }) : t('st.failed')}
+        error={data.error}
         onRetry={() => void data.refetch()}
       />
     );
   }
 
   // A signed-out agent gets the shared sign-in box below in place of its line, when this session may sign it in (else the line
-  // stays, and the box's shared-access note says who can). A stopped Curl has no line (sourceNote), so no Start here.
+  // stays, and the box's shared-access note says who can). A stopped Curl's line only says its schedules can't be listed (sourceNote), so no Start here.
   const signInOwnsLoop = loopOut && signIn.offered;
   // The box while the agent is signed out, and its result (signed in, may have been) after the loops answer again.
   const signInShows = loopOut || signIn.shown !== null;
@@ -575,7 +574,8 @@ export default function SchedulesPage() {
     if (k === 'loop' && signInOwnsLoop) return [];
     const text = sourceNote(t, k, m.sources[k]);
     if (!text) return [];
-    return [{ key: k, text }];
+    // The agent's line offers no Check again while the sign-in box below shows: the box has its own.
+    return [{ key: k, text, again: READ_AGAIN.has(m.sources[k].state) && !(k === 'loop' && signInShows) }];
   }) : [];
   const summary = m ? (
     <SummaryLine
@@ -585,6 +585,7 @@ export default function SchedulesPage() {
         m.next && 'at' in m.next.next ? t('sum.nextIs', { name: labelText(t, m.next.label), when: nextShort(t, m.next, now, zone)?.rel ?? '' }) : '',
         m.failedToday > 0 ? t('sum.failedToday', { count: m.failedToday }) : '',
       ].filter(Boolean).join(' · ')}
+      {...(m.failedToday > 0 ? { danger: t('sum.failedToday', { count: m.failedToday }) } : {})}
       after={[
         ...(computersLink ? [{ key: 'computers', text: t('sum.computers'), node: <TextButton onPress={() => followPageLink(computersLink, go)}>{t('sum.computers')}</TextButton> }] : []),
         ...(m.programsRunning > 0
@@ -604,14 +605,19 @@ export default function SchedulesPage() {
     name
   );
 
+  // The empty list's one action starts focused where stateFocus says so (the terminal: nothing else on the page would be).
+  const emptyAction = (
+    // eslint-disable-next-line jsx-a11y/no-autofocus -- off in the browser (stateFocus); in the terminal an empty list would leave nothing focused
+    <Button variant="primary" autoFocus={EMPTY_ACTION_FOCUSED} onPress={() => setEdit('new')}>{t('action.new')}</Button>
+  );
   const empty = m && m.atLeast ? (
-    <EmptyState icon="schedules" title={t('empty.title')} body={t('st.incomplete')} size="sm" action={<Button variant="primary" onPress={() => setEdit('new')}>{t('action.new')}</Button>} />
+    <EmptyState icon="schedules" title={t('empty.title')} body={t('st.incomplete')} size="sm" action={emptyAction} />
   ) : (
     <FirstUseState
       icon="schedules"
       title={t('empty.title2', { name })}
       body={t('empty.body2')}
-      action={<Button variant="primary" onPress={() => setEdit('new')}>{t('action.new')}</Button>}
+      action={emptyAction}
       {...(guideLink ? { learn: <TextButton onPress={() => followPageLink(guideLink, go)}>{t('empty.guide')}</TextButton> } : {})}
     />
   );
@@ -642,7 +648,7 @@ export default function SchedulesPage() {
                       <OpNote op={op} onCheck={() => void onCheck(op.row as SchedRow)} onDismiss={() => void onDismiss(op.row as SchedRow)} />
                     </Band>
                   ))}
-                  {notes.length > 0 ? <SourceBand lines={notes} /> : null}
+                  {notes.length > 0 ? <SourceBand lines={notes} onAgain={() => void data.refetch()} /> : null}
                 </>
               ),
             }
@@ -660,7 +666,8 @@ export default function SchedulesPage() {
             }}
             onRowAction={(r) => view.open(r.key)}
             empty={empty}
-            countLabel={(n) => t('count', { count: n })}
+            // While a source is unread the list may be missing schedules: the count says "At least", as the summary does.
+            countLabel={(n) => (m?.atLeast && n > 0 ? t('sum.atLeast', { count: n }) : t('count', { count: n }))}
             actions={(r) => {
               const toScript = onScriptsFor(r);
               return rowEntries(t, r, isHeld(ops.get(ok(r.key))), { onRun: () => onRun(r), onPause: () => onPause(r, r.paused), onEdit: () => onEdit(r), onDelete: () => onDelete(r), ...(toScript ? { onScripts: toScript } : {}), ...(botsLink ? { onChat: () => onChat(r) } : {}) });

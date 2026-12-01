@@ -22,7 +22,7 @@
 import { providers } from '@core';
 import { type FocusEvent, type ReactNode, useCallback, useDeferredValue, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Button } from '../controls/Button';
-import { FilterChips, type FilterChip, type FilterOption } from '../data/FilterChips';
+import { FilterChips, FiltersButton, isSegmentedFilter, type FilterChip, type FilterOption } from '../data/FilterChips';
 import { fold as kitFold } from '../data/DataTableViewLogic';
 import { SearchField } from '../forms/fields';
 import { formatNumber } from '../format';
@@ -676,6 +676,10 @@ export function ModelPickBody(p: ModelPickBodyProps) {
     );
 
   const listShown = !p.setup && !!view && view.total > 0;
+  // One filter row that never wraps: the readiness switch is the row; the facets (provider, can, window, price) sit
+  // behind one Filters button beside the search, each value with its count (zero included).
+  const stateChips = chips.filter(isSegmentedFilter);
+  const facetChips = chips.filter((c) => !isSegmentedFilter(c));
   return (
     <div ref={rootRef} className={s.browser} data-mp="" onFocus={keep.onFocus} onBlur={keep.onBlur}>
       <div className={s.head}>{heading}</div>
@@ -692,8 +696,9 @@ export function ModelPickBody(p: ModelPickBodyProps) {
           aria-controls={listShown ? listId : undefined}
           aria-describedby={listShown ? countId : undefined}
         />
+        {facetChips.length > 0 && <FiltersButton filters={facetChips} onClearAll={() => setFilters(clearFilters(f))} />}
       </div>
-      {chips.length > 0 && <FilterChips filters={chips} onClearAll={() => setFilters(clearFilters(f))} />}
+      {stateChips.length > 0 && <FilterChips filters={stateChips} />}
       {!p.setup && inUseCard}
       {consentBar}
       {body}

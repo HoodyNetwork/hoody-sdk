@@ -1,24 +1,24 @@
-┃ Get a computer                                                          Esc ×
-┃ Something is missing. The box below says what.
-┃ ─────────────────────────────────────────────────────────────────────────────
-┃ ┌──────────────────────────────────────────────────────────────────────────┐█
-┃ │ YOU GET                                                                  │█
-┃ │ Not ready yet: you have no server.                                       │█
-┃ │ Get a new server from the Server list.                                   │█
-┃ │ Size      Known once a server is picked                                  │█
-┃ │ System    Debian 13                                                      │█
-┃ │ Software  Hoody Kit, Developer kit, Hoody AI                             │█
-┃ └──────────────────────────────────────────────────────────────────────────┘█
-┃                                                                             █
-┃ ┌──────────────────────────────────────────────────────────────────────────┐█
-┃ │ Computer                                                                 │
-┃ │ ┌──────────────────────────────────────────────────────────────────────┐ │
-┃ │ │                                                                      │ │
-┃ │ │ Name                                                                 │ │
-┃ │ │ Suggested for you. Keep it or type your own.                         │ │
-┃ │ │ ┃ proud-rust-llama                            [Suggest another name] │ │
-┃ │ │                                                                      │ │
-┃ │ │ Server                          │ Choose… ▾                          │ │
-┃ │ │ Computers on a server share     You have no server yet               │ │
-┃ ─────────────────────────────────────────────────────────────────────────────
-┃ [Cancel]  Get computer
+ Get a computer                                                       [× Close]
+ Something is missing. The box below says what.
+ ──────────────────────────────────────────────────────────────────────────────
+ ── Computer ─────────────────────────────────────────────────────────────────█
+                                                                              █
+ Name                            ┃ proud-rust-llama   [Suggest another name]  █
+ Suggested for you. Keep it or                                                █
+ type your own.                                                               █
+                                                                              █
+ Server                          │ Choose… ▾                                  █
+ Computers on a server share     You have no server yet                       █
+ its cores, memory and disk.                                                  █
+                                                                              █
+ Project                         │ █ Home base ▾                              █
+ Groups computers. Its people    [+ New project in this realm]                ▀
+ and access rules apply to this
+ one too.
+
+ Realm                            █  Personal
+ Always added: you're getting
+ this computer inside this
+ realm.
+ ──────────────────────────────────────────────────────────────────────────────
+ Not ready yet: you have no server.                     [Cancel]  Get computer

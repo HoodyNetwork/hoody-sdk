@@ -1,24 +1,24 @@
  ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
- API                                                      ▸ Use with your agent
- ▸ Endpoints    Overview
- ──────────────────────────────────────────────────────────────────────────────
+ API                                                      [Use with your agent]
+  Endpoints   Overview
+ ━━━━━━━━━━━───────────────────────────────────────────────────────────────────
  ‹ API  Esc
  POST /api/v1/users/auth/login
  Login with username and password
 
- ┌────────────────────────────────────────────────────────────────────────────┐
- │ Authorisation                                                              │
- │ Sends your account token: set HOODY_TOKEN to a key from Keys and tokens.   │
- │ No token is documented; examples send your account token.                  │
- └────────────────────────────────────────────────────────────────────────────┘
- ┌────────────────────────────────────────────────────────────────────────────┐
- │ How to call it                                                             │
- │ No example for this request's shape: see the docs.                         │
- └────────────────────────────────────────────────────────────────────────────┘
- ┌────────────────────────────────────────────────────────────────────────────┐
- │ About this endpoint                                                        │
- │ Operation ID  api_login  ⧉ copy                                            │
- │ Service       Account API                                                  │
- │ Docs          https://docs.hoody.com/api/authentication/                   │
- └────────────────────────────────────────────────────────────────────────────┘
+ ── Authorisation ─────────────────────────────────────────────────────────────
+ Sends your account token: set HOODY_TOKEN to a key from Keys and tokens.
+ No token is documented; examples send your account token.
+ ── How to call it ────────────────────────────────────────────────────────────
+ No example for this request's shape: see the docs.
+ ── About this endpoint ───────────────────────────────────────────────────────
+ Operation ID  api_login  ⧉ copy          Docs          https://docs.hoody.com/
+ Service       Account API                              api/authentication/
+
+
+
+
+
+
+
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

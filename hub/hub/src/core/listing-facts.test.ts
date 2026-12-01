@@ -2,7 +2,7 @@
 // Every fact is present in a fixed order; one the row left out reads "Not listed"; sizes from 1024 GB read in TB.
 import { describe, expect, it } from 'vitest';
 import type { MarketRow } from './commerce-pure';
-import { NOT_LISTED, disksLine, factText, instantPromise, isInstant, listingFactWords as W, listingFacts, ramLine, type FactsInput } from './listing-facts';
+import { NOT_LISTED, bandwidthLine, coresLine, locationLine, disksLine, factText, instantPromise, isInstant, listingFactWords as W, listingFacts, ramLine, type FactsInput } from './listing-facts';
 
 const empty: FactsInput = {
   kind: 'offer', model: null, cores: null, threads: null, cpuScore: null, cpuScoreType: null, ramGb: null, ramType: null, ramMhz: null,
@@ -38,7 +38,7 @@ describe('listingFacts', () => {
       ['ipv4', W['fact.ipv4'], '2'],
       ['machine', W['fact.machine'], W['value.whole']],
       ['category', W['fact.category'], W['value.category.storage']],
-      ['location', W['fact.location'], 'HEL1, Helsinki, Finland'],
+      ['location', W['fact.location'], 'Helsinki, Finland'],
       ['delivery', W['fact.delivery'], W['promise.label']],
       ['setup', W['fact.setup'], 'About 20 minutes'],
       ['stockLeft', W['fact.stockLeft'], W['value.stockLeft.none']],
@@ -99,6 +99,39 @@ describe('one-line words and the promise', () => {
     expect(disksLine({ disks: [], diskGb: 2048, diskSummary: '2 x 1 TB nvme' })).toBe('2 TB NVMe');
     expect(ramLine(full)).toBe('384 GB DDR5 ECC');
     expect([disksLine(empty), ramLine(empty)]).toEqual(['', '']);
+  });
+
+  it('locationLine says each place once, city first, and never a datacenter code', () => {
+    expect(locationLine({ city: 'Singapore', region: 'Singapore', country: 'SG' })).toBe('Singapore');
+    expect(locationLine({ city: 'Falkenstein', region: 'Saxony', country: 'DE' })).toBe('Falkenstein, Saxony, Germany');
+    expect(locationLine({ city: 'Falkenstein', region: 'Germany', country: 'DE' })).toBe('Falkenstein, Germany');
+    expect(locationLine({ city: 'Helsinki', region: 'helsinki', country: 'FI' })).toBe('Helsinki, Finland');
+    expect(locationLine({ city: null, region: 'Virginia', country: 'US' })).toBe('Virginia, United States');
+    expect(locationLine({ city: null, region: null, country: null })).toBe('');
+    // A region that is only the country's code or its name, in any case, is left out; the country keeps its own name.
+    expect(locationLine({ city: 'Frankfurt', region: 'DE', country: 'DE' })).toBe('Frankfurt, Germany');
+    expect(locationLine({ city: 'Frankfurt', region: 'germany', country: 'DE' })).toBe('Frankfurt, Germany');
+    expect(locationLine({ city: ' Frankfurt ', region: ' de ', country: ' DE ' })).toBe('Frankfurt, Germany');
+    expect(listingFacts({ ...full, datacenter: 'sgp1', city: 'Singapore', region: 'Singapore', country: 'SG' }).find((f) => f.key === 'location')!.value).toBe('Singapore');
+  });
+
+  it('coresLine says cores and threads as the Cores fact does; either alone when the other is not given', () => {
+    expect(coresLine({ cores: 16, threads: 32 })).toBe('16 cores · 32 threads');
+    expect(coresLine({ cores: 16, threads: 32 })).toBe(factText(listingFacts({ ...full, cores: 16, threads: 32 }).find((f) => f.key === 'cores')!.value));
+    expect(coresLine({ cores: 4, threads: null })).toBe('4');
+    expect(coresLine({ cores: null, threads: 8 })).toBe('8 threads');
+    expect(factText(listingFacts({ ...full, cores: null, threads: 8 }).find((f) => f.key === 'cores')!.value)).toBe('8 threads');
+    expect(coresLine({ cores: null, threads: null })).toBe('');
+  });
+
+  it('bandwidthLine: Mbit/s below 1 Gbit/s, Gbit/s from there with at most one decimal', () => {
+    expect(bandwidthLine(300)).toBe('300 Mbit/s');
+    expect(bandwidthLine(999)).toBe('999 Mbit/s');
+    expect(bandwidthLine(1000)).toBe('1 Gbit/s');
+    expect(bandwidthLine(1500)).toBe('1.5 Gbit/s');
+    expect(bandwidthLine(2500)).toBe('2.5 Gbit/s');
+    expect(bandwidthLine(10000)).toBe('10 Gbit/s');
+    expect(bandwidthLine(1234)).toBe('1.2 Gbit/s');
   });
 
   it('the instant-delivery promise: one label with its asterisk, the footnote and the checkout line from one body', () => {

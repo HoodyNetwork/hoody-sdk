@@ -60,9 +60,18 @@ const ATLAS = '4e0000000000000000000000';
 const ATLAS_TITLE = 'Computer atlas stopped';
 const BOREALIS = '4e0001000000000000000000';
 const BOREALIS_TITLE = 'Payment received for borealis';
+// The row under atlas in the feed: the next notice that waits for the person.
+const NEXT_TITLE = 'Server cedar rental ends in 3 days';
 // The first sentence of the held line, enough to tell one notice's from another's.
 const heldLine = (title: string) => fill(ns.pendingNamed, { title }).split('. ')[0]!;
 const allHeldLine = ns['ack.allPendingDetail'].split('. ')[0]!;
+
+/** The open notice leads to Computers: said beside the list, outside every row (rows have a same-named action of their own). */
+function leadsToComputers(): boolean {
+  const t = tree();
+  const inRow = new Set(queryAllByRole(t, 'row').flatMap(below));
+  return t.flatMap((n) => [n, ...below(n)]).some((n) => !inRow.has(n) && (n.role === 'link' || n.role === 'button') && fold(n.name) === fold(ns['action.computers']));
+}
 
 async function openRow(title: string) {
   expect(await until(() => !!rowWith(title))).toBe(true);
@@ -73,16 +82,15 @@ async function openRow(title: string) {
 
 test('open marks once', async () => {
   s = await renderPage({ page: 'notifications', path: `/notifications?sel=${ATLAS}`, cols: 200, rows: 50 });
-  expect(await until(() => doneAckSends().length > 0 && shows(ns['ack.readDone']))).toBe(true);
+  // The atlas notice's detail leads to Computers; the payment notice's does not: that tells which is open.
+  expect(await until(() => doneAckSends().length > 0 && leadsToComputers())).toBe(true);
   expect(doneAckSends()).toEqual([ATLAS]);
-  // The atlas notice names Computers, so its inspector links there; the payment notice does not: that tells which is open.
-  expect(shows(ns['inspector.openComputers'])).toBe(true);
   await openRow(BOREALIS_TITLE);
-  expect(await until(() => doneAckSends().length === 2 && !shows(ns['inspector.openComputers']))).toBe(true);
+  expect(await until(() => doneAckSends().length === 2 && !leadsToComputers())).toBe(true);
   expect(doneAckSends()).toEqual([ATLAS, BOREALIS]);
   // Read now (kept in the list as read): opening it again sends nothing.
   await openRow(ATLAS_TITLE);
-  expect(await until(() => shows(ns['inspector.openComputers']))).toBe(true);
+  expect(await until(() => leadsToComputers())).toBe(true);
   await until(() => false, 5);
   expect(doneAckSends()).toEqual([ATLAS, BOREALIS]);
 }, 240_000);
@@ -137,7 +145,7 @@ test('bulk skips held', async () => {
   await s.settle();
   await s.keys.press('m');
   expect(await until(() => lostAckSends() === 1 && shows(heldLine(ATLAS_TITLE)))).toBe(true);
-  // Pick atlas and the next row (borealis), then the bulk bar's Mark read.
+  // Pick atlas and the next row, then the bulk bar's Mark read.
   await s.keys.press('space');
   await s.keys.press('down');
   await s.keys.press('space');
@@ -145,10 +153,10 @@ test('bulk skips held', async () => {
   expect(outsideRows(ns.read)).toHaveLength(1);
   act(outsideRows(ns.read)[0]!, 'press');
   await s.settle();
-  // One more send, borealis's: had the loop tried atlas again it would have stopped there (held) and never reached
-  // borealis, so borealis's own held line is the proof atlas was skipped.
+  // One more send, the next row's: had the loop tried atlas again it would have stopped there (held) and never reached
+  // it, so that row's own held line is the proof atlas was skipped.
   expect(await until(() => lostAckSends() === 2)).toBe(true);
-  expect(await until(() => shows(heldLine(ATLAS_TITLE)) && shows(heldLine(BOREALIS_TITLE)))).toBe(true);
+  expect(await until(() => shows(heldLine(ATLAS_TITLE)) && shows(heldLine(NEXT_TITLE)))).toBe(true);
   await until(() => false, 5);
   expect(lostAckSends()).toBe(2);
 }, 240_000);

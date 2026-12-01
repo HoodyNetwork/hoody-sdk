@@ -56,7 +56,7 @@ test('prefix, offered entries, ↓ Enter picks a folder then its entries; leavin
   t.mockInput.pressArrow('down');
   t.mockInput.pressArrow('up');
   f = await t.settle();
-  expect(f).toContain('› src/');
+  expect(f).toContain('▌ src/');
   t.mockInput.pressEnter();
   f = await t.settle();
   expect(got.at(-1)).toEqual(['src/', 'picked']);

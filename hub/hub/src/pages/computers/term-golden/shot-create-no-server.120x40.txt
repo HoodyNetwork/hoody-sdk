@@ -1,40 +1,40 @@
- ▐━┓ HOODY┃ Get a computer                                                                                        Esc ×
- Home     ┃ Something is missing. The box below says what.
-▌Computers┃ ───────────────────────────────────────────────────────────────────────────────────────────────────────────
- Files    ┃ ┌─────────────────────────────────────────────────────────────────────────────────────────────────────────┐
- Bots     ┃ │ YOU GET                                                                                                 │
- Board    ┃ │ Not ready yet: you have no server.                                                                      │
- Demo     ┃ │ Get a new server from the Server list.                                                                  │
- Vault    ┃ │ Size      Known once a server is picked              Software  Hoody Kit, Developer kit, Hoody AI       │
-          ┃ │ System    Debian 13                                                                                     │
-On this co┃ └─────────────────────────────────────────────────────────────────────────────────────────────────────────┘
- Programs ┃
- Schedules┃ ┌─────────────────────────────────────────────────────────────────────────────────────────────────────────┐
- Scripts  ┃ │ Computer                                                                                                │
- Logs     ┃ │ ┌─────────────────────────────────────────────────────────────────────────────────────────────────────┐ │
- Tunnels  ┃ │ │                                                                                                     │ │
- Notes    ┃ │ │ Name                            ┃ proud-rust-llama   [Suggest another name]                         │ │
- AI       ┃ │ │ Suggested for you. Keep it or                                                                       │ │
- VMs      ┃ │ │ type your own.                                                                                      │ │
-          ┃ │ │                                                                                                     │ │
-Account   ┃ │ │ Server                          │ Choose… ▾                                                         │ │
- Plans & B┃ │ │ Computers on a server share     You have no server yet                                              │ │
- Referrals┃ │ │ its cores, memory and disk.                                                                         │ │
- Keys and ┃ │ │                                                                                                     │ │
- API      ┃ │ │ Project                         │ █ Home base ▾                                                     │ │
- Notificat┃ │ │ Groups computers. Its people    [+ New project in this realm]                                       │ │
- Account  ┃ │ │ and access rules apply to this                                                                      │ │
-          ┃ │ │ one too.                                                                                            │ │
- + Rent se┃ │ │                                                                                                     │ │
- Guide    ┃ │ │ Realm                            █  Personal                                                        │ │
- Support  ┃ │ │ Always added: you're getting                                                                        │ │
-          ┃ │ │ this computer inside this                                                                           │ │
-          ┃ │ │ realm.                                                                                              │ │
-          ┃ │ │                                                                                                     │ │
-          ┃ │ └─────────────────────────────────────────────────────────────────────────────────────────────────────┘ │
-          ┃ └─────────────────────────────────────────────────────────────────────────────────────────────────────────┘
-          ┃
-          ┃ ▸ More options  Colour, software, SSH key, a note and variables. All optional.
-          ┃
-          ┃ ───────────────────────────────────────────────────────────────────────────────────────────────────────────
- Typing · ┃ [Cancel]  Get computer
+ ▐━┓ HOODY HUB                                          ◆ Personal ▾  No computers yet ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │ Get a computer                                                                       [× Close]
+▌Computers             │ Something is missing. The box below says what.
+ Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Bots                  │
+ Board                 │ ── Computer ──────────────────────────────────────────────────────────────────────────────────
+ Demo                  │
+ Vault                 │ Name                            ┃ proud-rust-llama   [Suggest another name]
+                       │ Suggested for you. Keep it or
+On this computer       │ type your own.
+ Programs              │
+ Schedules             │ Server                          │ Choose… ▾
+ Scripts               │ Computers on a server share     You have no server yet
+ Logs                  │ its cores, memory and disk.
+ Tunnels               │
+ Notes                 │ Project                         │ █ Home base ▾
+ AI                    │ Groups computers. Its people    [+ New project in this realm]
+ VMs                   │ and access rules apply to this
+                       │ one too.
+Account                │
+ Plans & Billing       │ Realm                            █  Personal
+ Referrals             │ Always added: you're getting
+ Keys and tokens       │ this computer inside this
+ API                   │ realm.
+ Notifications      26 │
+ Account               │
+                       │
+ + Rent servers        │ ▸ More options  Colour, software, SSH key, a note and variables. All optional.
+ Guide                 │
+ Support               │ ──────────────────────────────────────────────────────────────────────────────────────────────
+                       │ YOU GET
+                       │ Not ready yet: you have no server.
+                       │ Get a new server from the Server list.
+                       │ Size      Known once a server is picked          Software  Hoody Kit, Developer kit, Hoody AI
+                       │ System    Debian 13
+                       │
+                       │
+                       │ ──────────────────────────────────────────────────────────────────────────────────────────────
+                       │ Not ready yet: you have no server.                                     [Cancel]  Get computer
+ Typing · Esc leaves the field · Ctrl+K commands

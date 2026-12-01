@@ -1,10 +1,10 @@
  ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  Virtual machines
  Virtual machines
- This is not a VM name
- A VM name has lower-case letters, digits and
- hyphens, and starts with a letter or a digit.
-  All VMs
+ · This is not a VM name
+   A VM name has lower-case letters, digits and
+   hyphens, and starts with a letter or a digit.
+    All VMs
 
 
 

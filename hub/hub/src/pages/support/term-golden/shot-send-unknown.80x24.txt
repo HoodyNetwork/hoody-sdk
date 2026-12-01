@@ -1,12 +1,12 @@
  ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  Support                                                         [+ New ticket]
  ‹ Support  Esc
- Invoice shows the wrong country  ● Waiting for support                     [⋯]
- · Billing 0000…a1b4
+ Invoice shows the wrong country  ◷ Waiting for support                     [⋯]
+ Billing 0000…a1b4
 
+ You · Nov 2, 2026, 12:00 PM
+ The invoice for October lists Germany, but my billing address is in Austria.
 
-  You Nov 2, 2026, 12:00 PM
-  The invoice for October lists Germany, but my billing address is in Austria.
 
 
  ──────────────────────────────────────────────────────────────────────────────
@@ -20,5 +20,5 @@
  Your reply (read only)
  ┃ Any news on this?                                                          │
  17 of 4,000 · Plain text. Never paste passwords, keys or tokens.
-                                                                          Send
+                                                                         [Send]
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

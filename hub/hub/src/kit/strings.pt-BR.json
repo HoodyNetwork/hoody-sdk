@@ -133,5 +133,7 @@
   "held.dismissBody": "Pare de acompanhar só se souber que a ação não foi concluída. Se foi, enviar de novo vai duplicá-la.",
   "held.dismissGo": "Parar de acompanhar mesmo assim",
   "held.elsewhere": "O envio partiu de outra guia ou página. Você só pode parar de acompanhar por lá.",
-  "held.inFlight": "Ainda aguardando a resposta."
+  "held.inFlight": "Ainda aguardando a resposta.",
+  "rule.met": "Feito",
+  "rule.unmet": "Ainda não"
 }

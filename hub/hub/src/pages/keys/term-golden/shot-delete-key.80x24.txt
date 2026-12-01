@@ -1,24 +1,24 @@
  ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
- Keys and tokens                             ▸ Use with your agent  [+ New key]
- A key lets your agent, the CLI or the SDK act for you. Give each one its own
- key, with an end date.
- ▸ API key┌──────────────────────────────────────────────────────────┐
- ─────────│ ! Delete ci-deploy?                                Esc × │─────────
+ Keys and tokens                             [Use with your agent]  [+ New key]
+ A key lets your agent, the CLI or the SDK act for you. Give each one its
+ own key, with an end date.
+  API keys┌──────────────────────────────────────────────────────────┐
+ ━━━━━━━━━│ ! Delete ci-deploy?                                Esc × │─────────
  i Keys th│ ──────────────────────────────────────────────────────── │l realms]
  ‹ Back to│ Anything that uses ci-deploy stops working at once. This │
-   project│ cannot be undone.                                        │
-          │                                                          │
-    Write │                                   [Cancel]  [Delete key] │
-          └──────────────────────────────────────────────────────────┘
-   Other                                                            1 of 10
-   Events
-   resources.events
+ ci-deploy│ cannot be undone.                                        │     [⋯]█
+          │                                                          │        █
+          │                                   [Cancel]  [Delete key] │        █
+   Access └──────────────────────────────────────────────────────────┘
+   Developer    Jan 20, 2027 UTC    Not used yet    Nov 2, 2026
 
-    Read
 
-                                                                              █
-   Delete                                                                     █
-   ┌───────────────────────────────────────────────────────────────────────┐  █
-   │                                                                       │  ▀
-   │ Delete this key                 [Delete…]                             │
+   About this key
+   Key                                                             hdy_9e37…
+   ─────────────────────────────────────────────────────────────────────────
+   Works in                                             Personal f1f1…f1f1 ⧉
+   ─────────────────────────────────────────────────────────────────────────
+   In this realm                                   Computers Programs Shares
+ ──────────────────────────────────────────────────────────────────────────────
+ [Pause]                                                             Edit key…
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

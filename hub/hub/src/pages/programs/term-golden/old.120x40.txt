@@ -1,14 +1,14 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Programs                                             ▸ Use with your agent   + Launch an app
+ Home                  │  Programs                                                                [Use with your agent]
  Computers             │  On atlas
- Files                 │  ▸ Running programs    Apps    Ports & aliases
- Bots                  │  ─────────────────────────────────────────────────────────────────────────────────────────────
- Board                 │              ! Update this computer
- Demo                  │
- Vault                 │              atlas runs an older version that can't list its programs here. Update
-                       │              the computer to manage them.
+ Files                 │   Running programs   Apps   Ports & aliases
+ Bots                  │  ━━━━━━━━━━━━━━━━━━───────────────────────────────────────────────────────────────────────────
+ Board                 │
+ Demo                  │  ✗ Update this computer
+ Vault                 │    atlas runs an older version that can't list its programs here. Update
+                       │    the computer to manage them.
 On atlas ▾             │
-▌Programs              │               How to update
+▌Programs              │     How to update
  Schedules             │
  Scripts               │
  Logs                  │

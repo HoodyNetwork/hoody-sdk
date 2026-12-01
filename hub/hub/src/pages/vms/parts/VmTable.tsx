@@ -2,19 +2,21 @@
 // power. Search, the state filter, sort and paging are the kit table's; a row opens the VM's own screen.
 //
 // The list read gives each VM's name and state. Memory, CPUs, disk, screen and ports come from each VM's own read,
-// made only for the rows of the table page on screen; a cell whose read has not answered is left empty, never zero.
+// made only for the rows of the table page on screen; a cell whose read has not answered shows "—", never zero. A
+// running VM whose own read says it stopped answering shows "Not answering" (warn), never a green Running.
 // Each row offers the one action its state calls for, and the rest in its menu (power-logic powerPlan); an action that
 // cannot be sent now stays visible with its reason. A change that may have gone through, and a refusal, show as the
 // section's notices: they name the VM, so they stay readable when its row is on another table page or gone.
 // The section draws the list read's states (first read, failed, kept rows after a failure); the table draws its own
 // "no VMs yet". The page shows this section only while the VM program answers or is still being asked (parts/gate.ts).
 import {
-  AnatomySection, Band, Button, createColumnHelper, DataTable, EmptyState, formatBytes, HeldBand, StatusPill, useDataView, useGo, useStrings,
+  AnatomySection, Band, Button, createColumnHelper, DataTable, EmptyState, formatBytes, HeldBand, LinkButton, StatusPill, useDataView, useGo, usePageLink, useStrings,
   type RowActionEntry, type SectionState,
 } from '@kit';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { readsDisagree, shownByBoth, useVmFlow, type VmRef } from '../changes';
 import { useVmDetails, useVmList, type Host, type VmListRead, type VmRead } from '../data';
+import { links as billingLinks } from '../../billing/links';
 import { links } from '../links';
 import { rowKind, type RowKind, type VmRow, type VmSpec } from '../logic';
 import { blockOf, CONFIRMED_OPS, powerPlan, type VmOp } from '../power-logic';
@@ -38,6 +40,12 @@ export const VM_PAGE_SIZE = 10;
 /** A row's settings and the VM they were read for (its id). */
 export interface RowSpec { readonly vmId: string; readonly spec: VmSpec }
 const NO_SPECS: ReadonlyMap<string, RowSpec> = new Map();
+const NO_STALLED: ReadonlyMap<string, string> = new Map();
+/** A fact the row's own read has not given: a dash, never empty and never zero. */
+const UNREAD = '—';
+/** Row kinds a VM that stopped answering can have and still read as fine (a failed one already says Failed): such a
+ *  row says it stopped answering in its State cell. */
+const LIVE: readonly RowKind[] = ['running', 'stopping'];
 /** The row's own read, answered now and about this very VM: the list and the VM's own read agree on which VM holds the
  *  name. Anything else (not read yet, a failed read, "not there" with an older answer kept, another VM under the name)
  *  proves nothing, and a change sent by that name could reach whatever holds it by then. */
@@ -61,9 +69,30 @@ export const specFor = (specs: ReadonlyMap<string, RowSpec>, r: Pick<VmRow, 'nam
   return s && r.vmId && s.vmId === r.vmId ? s.spec : undefined;
 };
 
-/** `onNew`: opens New VM, where one can be made; the empty list then carries it beside its words. */
-export function VmTable({ host, list, onNew }: { host: Host; list: VmListRead; onNew?: () => void }) {
+/** The rows whose own read, about this very VM, says it stopped answering (provenRead), by name to the VM's id; a row
+ *  whose own read gives it another state than the list is left out (the reads disagree: neither is trusted). */
+export function stalledOf(rows: readonly VmRow[], details: ReadonlyMap<string, VmRead>): ReadonlyMap<string, string> {
+  const next = new Map<string, string>();
+  for (const r of rows) {
+    const d = provenRead(details, r);
+    if (d && r.vmId && LIVE.includes(rowKind(r)) && d.monitorStalled === true && !readsDisagree(kindOf(d), rowKind(r))) next.set(r.name, r.vmId);
+  }
+  return next;
+}
+
+/** Whether this row is drawn "Not answering", judged as the row renders (as specFor): the verdict is about the VM the row
+ *  is now (its id), the row is still running or stopping, and the list read stands. A VM replaced under its name, or one
+ *  the list now says stopped, is drawn by its own state from its first render. */
+export const isStalled = (stalled: ReadonlyMap<string, string>, r: VmRow, listFailed: boolean): boolean =>
+  !listFailed && !!r.vmId && LIVE.includes(rowKind(r)) && stalled.get(r.name) === r.vmId;
+
+/** `onNew`: opens New VM, where one can be made; the empty list then carries it beside its words. `notAllowed`: the
+ *  server does not allow VMs, and the empty list says so (with the way to bare-metal servers that do). */
+export function VmTable({ host, list, onNew, notAllowed = false }: { host: Host; list: VmListRead; onNew?: () => void; notAllowed?: boolean }) {
   const t = useStrings(strings);
+  const billing = usePageLink('billing');
+  // The bare-metal servers on offer, where VMs are allowed (only while the billing page is served).
+  const serversHref = billing ? billingLinks.servers() : undefined;
   const words = useVmWords();
   const go = useGo();
   const name = host.name;
@@ -77,7 +106,9 @@ export function VmTable({ host, list, onNew }: { host: Host; list: VmListRead; o
   // row's own read that is about this very VM counts (provenRead): a VM replaced under its name shows empty cells until
   // the replacement's own read answers.
   const [specs, setSpecs] = useState(NO_SPECS);
-  const fact = (r: VmRow, show: (s: VmSpec) => string): string => { const s = specFor(specs, r); return s ? show(s) : ''; };
+  // The rows whose VM stopped answering, kept in state as the specs are (the State cell follows it).
+  const [stalled, setStalled] = useState(NO_STALLED);
+  const fact = (r: VmRow, show: (s: VmSpec) => string): string => { const s = specFor(specs, r); const v = s ? show(s) : ''; return v === '' ? UNREAD : v; };
   const columns = useMemo(
     () => [
       col.accessor('name', { header: t('list.col.name'), meta: { pinned: true, mono: true, list: 'primary' } }),
@@ -87,6 +118,7 @@ export function VmTable({ host, list, onNew }: { host: Host; list: VmListRead; o
         meta: { width: '140px', priority: 1, list: 'status' },
         cell: (c) => {
           const kind = rowKind(c.row.original);
+          if (isStalled(stalled, c.row.original, list.failed)) return <StatusPill tone="warn">{t('state.stalled')}</StatusPill>;
           return <StatusPill tone={KIND_TONE[kind]} dot>{t(`state.${kind}`)}</StatusPill>;
         },
       }),
@@ -112,7 +144,7 @@ export function VmTable({ host, list, onNew }: { host: Host; list: VmListRead; o
       }),
     ],
     // eslint-disable-next-line react-hooks/exhaustive-deps -- fact reads only specs
-    [t, specs],
+    [t, specs, stalled, list.failed],
   );
   const view = useDataView<VmRow>({
     rows: rows as VmRow[],
@@ -133,7 +165,9 @@ export function VmTable({ host, list, onNew }: { host: Host; list: VmListRead; o
   const unread = view.rows.filter((r) => { const d = details.get(r.name); return !!d && (d.failed || (!!d.vm && !d.missing && !!r.vmId && d.vm.vmId !== r.vmId)); }).length;
   useEffect(() => {
     setSpecs((was) => { const next = specsOf(view.rows, details); return was.size === next.size && [...next].every(([n, sp]) => was.get(n)?.spec === sp.spec && was.get(n)?.vmId === sp.vmId) ? was : next; });
-  }, [view.rows, details]);
+    // None while the list read failed, as the rows' actions: kept rows say nothing about now.
+    setStalled((was) => { const next = list.failed ? NO_STALLED : stalledOf(view.rows, details); return was.size === next.size && [...next].every(([n, id]) => was.get(n) === id) ? was : next; });
+  }, [view.rows, details, list.failed]);
 
   const reread = useCallback((vm?: string) => {
     setChangedAt(Date.now());
@@ -174,7 +208,8 @@ export function VmTable({ host, list, onNew }: { host: Host; list: VmListRead; o
       return {
         id: op,
         label: remove ? t('delete.remove.named', { vm: r.name }) : t(`power.named.${op}`, { vm: r.name }),
-        short: remove ? t('delete.remove') : t(`power.${op}`),
+        // The row's button says the verb alone ("Remove"); its name says what it removes, and from where.
+        short: remove ? t('delete.remove.go') : t(`power.${op}`),
         ...(inline ? { inline: true } : {}),
         tone: op === 'delete' || op === 'forceStop' ? 'danger' : 'default',
         opens: CONFIRMED_OPS.includes(op),
@@ -206,9 +241,10 @@ export function VmTable({ host, list, onNew }: { host: Host; list: VmListRead; o
         title={t('list.title')}
         state={state}
         flush
-        note={unread > 0 ? t('list.unread', { count: unread }) : undefined}
-        notices={
-          held ? (
+        // Only when there is something to say: an empty notices slot still draws its box (web), above the table's frame.
+        notices={held || other || result || unread > 0 ? (
+          <>
+          {held ? (
             <HeldBand
               text={words.held(held)}
               readOnly={false}
@@ -229,8 +265,11 @@ export function VmTable({ host, list, onNew }: { host: Host; list: VmListRead; o
             <Band tone={result.outcome === 'failed' ? 'danger' : 'warn'} error={result.error} onDismiss={() => flow.clearResult(result.vmId)}>
               {words.result(result)}
             </Band>
-          ) : undefined
-        }
+          ) : null}
+          {/* Above the table, so it is read before the rows whose cells it explains (under ten rows it was off screen). */}
+          {unread > 0 ? <Band tone="neutral" size="table" /* noDetails: a count of rows whose own read failed; each row's screen has its own Details */>{t('list.unread', { count: unread })}</Band> : null}
+          </>
+        ) : undefined}
       >
         <DataTable
           label={t('list.label', { name })}
@@ -239,15 +278,16 @@ export function VmTable({ host, list, onNew }: { host: Host; list: VmListRead; o
           actions={actions}
           onRefresh={list.retry}
           noMatch={t('list.noMatch')}
-          countLabel={(n) => t('list.count', { count: n })}
+          // While a search or filter hides rows: "0 of 17 VMs", so none matching never reads as none at all.
+          countLabel={(n) => (n < rows.length ? t('list.countOf', { shown: n, total: t('list.count', { count: rows.length }) }) : t('list.count', { count: n }))}
           onRowAction={(r) => go(links.item(r.name))}
           storageKey="vms"
           empty={
             <EmptyState
               icon="hoody-kit"
               title={t('list.empty.title', { name })}
-              body={t('list.empty.body')}
-              action={onNew ? <Button icon="plus" onPress={onNew}>{t('create.open')}</Button> : undefined}
+              body={t(notAllowed ? 'list.empty.notAllowed' : 'list.empty.body')}
+              action={onNew ? <Button icon="plus" onPress={onNew}>{t('create.open')}</Button> : notAllowed && serversHref ? <LinkButton href={serversHref}>{t('st.shared.action')}</LinkButton> : undefined}
             />
           }
         />

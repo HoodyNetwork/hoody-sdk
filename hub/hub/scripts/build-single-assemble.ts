@@ -154,6 +154,10 @@ export function inlineFonts(css: string, readFont: (rel: string) => Buffer): str
  *  Named, not listed from the folder, so a missing one refuses the file. A new font family adds its file here. */
 export const FONT_LICENSES = ['OFL-geist.txt', 'OFL-oxanium.txt'] as const;
 
+/** The license of each font family the bundle's own CSS declares (Vite inlines its url() as data:), as a path under
+ *  hub/src: the country flag face of kit/base.css. Named like FONT_LICENSES; a new face of that kind adds its file here. */
+export const BUNDLE_FONT_LICENSES = ['kit/assets/flags/LICENSE.md'] as const;
+
 /** Text that ends an HTML comment early or opens another one. */
 const COMMENT_BREAKERS = /<!--|-->|--!>/;
 

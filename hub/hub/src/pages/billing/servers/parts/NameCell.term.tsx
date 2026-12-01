@@ -1,5 +1,5 @@
-// The Listings name cell in the terminal: the server name on one line, cut with "…" when long, then its tags on a line
-// of their own, as on the web.
+// The Listings title cell in the terminal: the row's name (the processor model) on one line, cut with "…" when long,
+// then its tags on a line of their own, as on the web.
 import { Box, Text } from '@term/prim';
 import type * as Web from './NameCell';
 

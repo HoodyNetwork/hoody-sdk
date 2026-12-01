@@ -1,15 +1,15 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Bots                                                                    ▸ Use with your agent
+ Home                  │  Bots                                                                    [Use with your agent]
  Computers             │
  Files                 │  ‹ Bots  Esc
-▌Bots                  │             ┌──────────────────────────────────────────────────────────────────────┐
- Board                 │             │ ! This Bot isn't here any more                                       │
- Demo                  │             │                                                                      │
- Vault                 │             │ It may have been deleted, or its computer stopped. Pick another Bot  │
-                       │             │ from the list.                                                       │
-On atlas ▾             │             │                                                                      │
- Programs              │             │ [Back to the list]                                                   │
- Schedules             │             └──────────────────────────────────────────────────────────────────────┘
+▌Bots                  │
+ Board                 │  ! This Bot isn't here any more
+ Demo                  │    It may have been deleted, or its computer stopped. Pick another Bot from
+ Vault                 │    the list.
+                       │
+On atlas ▾             │    [Back to the list]
+ Programs              │
+ Schedules             │
  Scripts               │
  Logs                  │
  Tunnels               │

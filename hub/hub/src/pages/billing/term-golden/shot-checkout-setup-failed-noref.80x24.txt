@@ -1,24 +1,24 @@
-┃ Buy a plan                                                              Esc ×
-┃ Small
-┃ ─────────────────────────────────────────────────────────────────────────────
-┃
-┃    !
-┃
-┃ Setup failed
-┃
-┃ We charged $12.00 to your wallet, but setting up
-┃ your server failed. Contact support and tell them
-┃ the time of this purchase: Nov 11, 2026, 9:00 AM.
-┃
-┃
-┃
-┃
-┃
-┃
-┃
-┃
-┃
-┃
-┃
-┃ ─────────────────────────────────────────────────────────────────────────────
-┃ [Done]   View servers
+ Buy a plan                                                           [× Close]
+ Small
+ ──────────────────────────────────────────────────────────────────────────────
+
+    !
+
+ Setup failed
+
+ We charged $12.00 to your wallet, but setting up
+ your server failed. Contact support and tell them
+ the time of this purchase: Nov 11, 2026, 9:00 AM.
+
+
+
+
+
+
+
+
+
+
+
+ ──────────────────────────────────────────────────────────────────────────────
+                                                         [Done]   View servers

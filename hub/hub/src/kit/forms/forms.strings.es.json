@@ -16,6 +16,7 @@
   "outcome.toastTitleOf": "Es posible que se haya aplicado tu cambio en {{subject}}",
   "outcome.toastBody": "La ventana se cerró antes de que el servidor confirmara el cambio. Revisa antes de reintentar.",
   "form.unsaved": "Cambios sin guardar",
+  "form.noChanges": "Aún no hay cambios.",
   "form.saved": "Guardado",
   "form.save": "Guardar",
   "form.saving": "Guardando…",

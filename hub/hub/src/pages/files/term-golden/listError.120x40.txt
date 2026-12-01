@@ -2,12 +2,12 @@
  Home                  │  Files
  Computers             │  The folders on your computers.
 ▌Files                 │
- Bots                  │                        ! Couldn't load your computers
- Board                 │
- Demo                  │                        Files needs the list of your computers. Try again.
+ Bots                  │
+ Board                 │  ✗ Couldn't load your computers
+ Demo                  │    The server had a problem. Try again in a moment.
  Vault                 │
-                       │                        [Try again]
-On this computer       │
+                       │    [Try again]
+On this computer       │    ▸ Details
  Programs              │
  Schedules             │
  Scripts               │

@@ -1,0 +1,24 @@
+ fra-7                                                                [× Close]
+ Frankfurt · A slice of a shared host · Payment overdue
+ ──────────────────────────────────────────────────────────────────────────────
+ ┌───────────────────────────────────────────────────────────────────────────┐█
+ │ THIS SERVER                                                               │█
+ │ This server is not in your list right now, so only what the               │█
+ │ Servers view already knew is shown.                                       │█
+ └───────────────────────────────────────────────────────────────────────────┘█
+                                                                              █
+ ── About this server ────────────────────────────────────────────────────────█
+ Plan                                                                   · Paid█
+ ─────────────────────────────────────────────────────────────────────────────█
+ Place                                                            DE Frankfurt█
+ ─────────────────────────────────────────────────────────────────────────────▀
+ Status                                                        Payment overdue
+ ─────────────────────────────────────────────────────────────────────────────
+
+ ── Usage ────────────────────────────────────────────────────────────────────
+ CPU and memory are shared with the other computers on fra-7; none is
+ reserved for this one. Disk space comes from the same server, and a
+ computer can have its own disk limit.
+ Live usage is not available for this server right now.
+ ──────────────────────────────────────────────────────────────────────────────
+ Unpaid since Oct 20, 2026                                             Pay now

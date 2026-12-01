@@ -226,12 +226,20 @@ hand-off draws its link form. The first case of a page whose frame shows that or
 | `shot-wait-text` | A shot's `waitForText` is not on its 120x40 frame: the terminal draws something else under the shot's name. The match collapses whitespace (line ends included) and also reads every strip between two vertical-border columns, so a line that wraps inside a card or beside the nav still matches (`frameShows`, `scripts/term/wait-text.ts`). | Draw that state in the `.term` sibling with the web's words, or correct the shot if the web changed. A new miss is never listed. |
 | `wait-text-debt-stale` | A row in the page's `waitTextDebt` no longer misses (fixed, or the shot is gone). | `--update` drops the row. The list only shrinks. |
 | `wait-text-debt-malformed` | A `waitTextDebt` row lacks `case`, `text`, `owner` or `reason`. | Correct the row (`scripts/term/wait-text.ts`). |
+| `state-same-as-default` | A fixture state draws the page's default screen, byte for byte, at 80x24 and 120x40: its own state is not drawn or checked. | Say where the state is seen (`stateOpens` in the page's `fixtures.ts`, or a state-only shot with a `realm` or `computer: false`), or fix the fixture so its rules reach the first screen. A state seen only after an action is drawn by a shot: list it in `sameAsDefault` by hand, reviewed. See [goldens-shots.md](goldens-shots.md). |
+| `same-as-default-stale` | A row in the page's `sameAsDefault` draws its own screen now, or is no state any more. | `--update` drops the row. The list only shrinks. |
+| `same-as-default-malformed` | A `sameAsDefault` row is not a state name. | Correct the row (`scripts/term/same-as-default.ts`). |
+| `state-opens-unknown` | A `stateOpens` row names the default state or no state of the page. | Name another state, or drop the row. |
 
 The strict pass draws the default case once more at 120x40 with DOM globals trapped. A failure there shows as
 `crashes strict` in the page's summary row.
 
 Known debt. `waitTextDebt` in each page's `allowance.json` lists the shots whose wait text the terminal
 misses, each with an owner and a reason; it only shrinks.
+
+`sameAsDefault` in the same file lists the fixture states that draw the page's default screen, most of them states a
+shot draws after an action. It only shrinks too. The first rows were written once from the stored goldens
+(`bun scripts/term/same-as-default-seed.ts`, which never touches a page that has the list).
 
 Shots with `click`, `keys` or `act` are replayed (`scripts/term/shot-replay.ts`): the web runner's steps
 (click, then keys, then act) run on the terminal's semantics tree before the frame is judged, so the golden is the page

@@ -19,7 +19,7 @@ export function DomainDrawer({ c, alias, onClose }: { c: Computer | null; alias:
       onOpenChange={(o) => !o && onClose()}
       title={t('domaind.title', { name: row?.name ?? '' })}
       subtitle={t('domaind.lede')}
-      size="sm"
+      size="sm" height="fit"
       cancel={t('domaind.close')}
     >
       {host ? (

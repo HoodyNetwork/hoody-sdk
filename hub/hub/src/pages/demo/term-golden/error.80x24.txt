@@ -1,12 +1,12 @@
  ≡  ▐━┓ HOODY                 ◆ Personal ▾  Computers not loaded ▾  [A]  ^K · ?
  Demo                                                               + New item
  Everything in one list, newest first.
- / Search               Filters                         ↻ Refresh  View options
+ / Search               Filters ▾                   [↻ Refresh]  View options ▾
 
- ✗ Demo: No answer from the server. Check your connection, then try again.
- Try again  ▸ Details
-
-
+ ✗ Demo
+   No answer from the server. Check your connection, then try again.
+   [Try again]
+   ▸ Details
 
 
 

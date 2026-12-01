@@ -198,7 +198,11 @@ export function titleOf(it: DataItem, t: Tx): string {
   if (r.truncated) return t('row.big');
   if (it.kind === 'changes') return cap(abbrev(words(r.event_type))) || t('src.changes');
   if (it.kind === 'account') return t('row.account') + ': ' + t(did(it));
-  if (it.kind === 'script') return scriptName(String(r.path || '')) + ': ' + t('verb.ran');
+  // A run that failed or was turned away is never worded as "ran"; a short reason the run left ("exit status 2") follows.
+  if (it.kind === 'script') {
+    const why = r.outcome === 'failed' && typeof r.error === 'string' && r.error.trim() && r.error.length <= 40 && !/[\r\n]/.test(r.error) ? ` (${r.error.trim()})` : '';
+    return scriptName(String(r.path || '')) + ': ' + t(r.outcome === 'failed' ? 'verb.failed' : r.outcome === 'turned_away' ? 'verb.turned' : 'verb.ran') + why;
+  }
   if (it.kind === 'helper') return (r.component || r.comp ? cap(r.component || r.comp) + ': ' : '') + String(r.msg || r.message || '').slice(0, 300);
   if (r.source === 'backend') return t('row.decision');
   if (r.serviceName === 'bots') return t('row.bot') + (r.data && typeof r.data.bot_label === 'string' ? ': ' + r.data.bot_label.slice(0, 80) : '');
@@ -373,7 +377,9 @@ export function sentence(o: {
   if (o.stats) {
     const x = o.stats, kinds = o.kinds ? ' ' + t('kinds', { count: o.kinds, n: num(o.kinds) }) : '';
     if (!x.total) return t(none, { what: noun(src, 2, t), when: w });
-    if (x.failed) return t('sum.failed', { count: num(x.failed), what: noun(src, x.failed, t), when: w }) + kinds;
+    // The kinds count every problem group, failed or not: when some problems did not fail, the line counts them too,
+    // so "3 failed" never stands beside "7 kinds of problem" alone.
+    if (x.failed) return t(x.problems > x.failed ? 'sum.failedProblems' : 'sum.failed', { count: num(x.failed), what: noun(src, x.failed, t), when: w, problems: num(x.problems) }) + kinds;
     if (x.problems) return t('sum.problems', { count: num(x.total), what: noun(src, x.total, t), when: w, problems: num(x.problems) });
     return t('sum.good', { count: num(x.total), what: noun(src, x.total, t), when: w });
   }

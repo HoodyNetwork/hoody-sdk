@@ -5,7 +5,7 @@ import { Icon, Tag, useStrings } from '@kit';
 import type { ReactNode } from 'react';
 import type { SchedRow } from '../logic';
 import strings from '../strings.en.json';
-import { type Zone, nextShort, nextText } from './words';
+import { type Zone, nextCellText, nextShort, nextText } from './words';
 
 export interface NameCellProps {
   /** The row needs attention: a warn mark before the name. */
@@ -33,7 +33,7 @@ export function NameCell({ row, children }: { row: SchedRow; children: ReactNode
 export function NextLine({ row, now, zone }: { row: SchedRow; now: number; zone: Zone }) {
   const t = useStrings(strings);
   const n = nextShort(t, row, now, zone);
-  return <span>{n ? n.rel : nextText(t, row, now, zone)}</span>;
+  return <span>{n ? n.rel : nextCellText(t, row, now, zone)}</span>;
 }
 
 /** The schedule in words (its children), the expression on hover when there is one. */
@@ -47,5 +47,5 @@ export function NextCell({ row, now, zone }: { row: SchedRow; now: number; zone:
   const t = useStrings(strings);
   const n = nextShort(t, row, now, zone);
   if (n) return <span title={nextText(t, row, now, zone)}>{n.rel}</span>;
-  return <span>{nextText(t, row, now, zone)}</span>;
+  return <span>{nextCellText(t, row, now, zone)}</span>;
 }

@@ -1,40 +1,40 @@
- ▐━┓ HOODY HUB                          ┃ Buy a plan                                                              Esc ×
- Home                  │  Plans & Billin┃ Small
- Computers             │  Upgrade a serv┃ ─────────────────────────────────────────────────────────────────────────────
- Files                 │                ┃ ! Couldn't check the price.
- Bots                  │  ▸ Plans    Bar┃ [Try again]
- Board                 │  ──────────────┃
- Demo                  │  │ ✗ fra-7: On ┃ Location
- Vault                 │                ┃ │ Automatic (best available) ▾
-                       │  ▸ Buy a new se┃ Hoody picks a location with room when you confirm.
-On atlas ▾             │                ┃
- Programs              │  ┌─────────────┃
- Schedules             │  │ Free        ┃
- Scripts               │  │ $0 / month  ┃
- Logs                  │  │ Your free se┃
- Tunnels               │  │ Free server ┃
- Notes                 │  │ ✓ You keep i┃
- AI                    │  │ Computers   ┃
- VMs                   │  │ Hardware    ┃
-                       │  │ Free AI     ┃
-Account                │  │             ┃
-▌Plans & Billing       │  │ Locations   ┃
- Referrals             │  │ No choice of┃
- Keys and tokens       │  │ Next: Small.┃
- API                   │  │ computers.  ┃
- Notifications      26 │  │             ┃
- Account               │  │             ┃
-                       │  │             ┃
- + Rent servers        │  └─────────────┃
- Guide                 │                ┃
- Support               │  ┌─────────────┃
-                       │  │ Medium      ┃
-                       │  │ $29 / month ┃
-                       │  │ Paid monthly┃
-                       │  │ [Choose Medi┃
-                       │  │ Computers   ┃
-                       │  │ CPU cores   ┃
-                       │  │ Memory      ┃
-                       │  │ Disk        ┃
-                       │  │ Hardware    ┃ ─────────────────────────────────────────────────────────────────────────────
- Tab move · Enter open · Ctrl+K commands┃                                                  [Cancel]   Confirm purchase
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │ Buy a plan                                                                           [× Close]
+ Computers             │ Small
+ Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Bots                  │
+ Board                 │ ✗ Couldn't check the price.
+ Demo                  │   [Try again]
+ Vault                 │
+                       │ Location
+On atlas ▾             │ │ Automatic (best available) ▾
+ Programs              │ Hoody picks a location with room when you confirm.
+ Schedules             │
+ Scripts               │
+ Logs                  │
+ Tunnels               │
+ Notes                 │
+ AI                    │
+ VMs                   │
+                       │
+Account                │
+▌Plans & Billing       │
+ Referrals             │
+ Keys and tokens       │
+ API                   │
+ Notifications      26 │
+ Account               │
+                       │
+ + Rent servers        │
+ Guide                 │
+ Support               │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │ ──────────────────────────────────────────────────────────────────────────────────────────────
+                       │                                                                   [Cancel]   Confirm purchase
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

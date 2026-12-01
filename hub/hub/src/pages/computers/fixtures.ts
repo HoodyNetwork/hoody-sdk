@@ -12,6 +12,7 @@ import { featureRoute } from './features';
 import { firewallFixtureRules } from './parts/Firewall.fixtures';
 import type { Computer, Project, Server, Subscription, Usage } from './types';
 import type { OwnState } from './parts/access.logic';
+import type { StateOpen } from '@app/fixtures';
 
 const W = fixtureWorld;
 /** 18 realm ids beyond the world's (createManyRealms). */
@@ -146,16 +147,57 @@ const manyServers: Server[] = [
   }),
 ];
 
-const subs: Subscription[] = W.billing.subscriptions.map((x) => ({
-  id: x.id,
-  state: x.state === 'overdue' ? 'past_due' : x.state,
-  plan: { title: W.billing.plans.find((p) => p.id === x.plan)?.title ?? '' },
-  server_name: x.server,
-  paid_through: paidAhead(x.paidThrough, x.state) ?? x.paidThrough,
-  auto_renew: x.autoRenew,
-}));
-// A full page of subscriptions (the page reads 50): the world's two, then made-up ones on other servers.
-const subsPage: Subscription[] = Array.from({ length: 50 }, (_, i) => subs[i] ?? { ...subs[0]!, id: `sub_pad${i}`, server_name: `pad-${i}` });
+// As the API answers them: each names its server by id and name, and where it is (its region).
+const subs: Subscription[] = W.billing.subscriptions.map((x) => {
+  const v = W.servers.find((y) => y.name === x.server);
+  return {
+    id: x.id,
+    state: x.state === 'overdue' ? 'past_due' : x.state,
+    plan: { title: W.billing.plans.find((p) => p.id === x.plan)?.title ?? '' },
+    server_id: v?.id ?? null,
+    server_name: x.server,
+    region: v ? { region: v.country.toLowerCase(), country: v.country, city: v.city } : null,
+    paid_through: paidAhead(x.paidThrough, x.state) ?? x.paidThrough,
+    auto_renew: x.autoRenew,
+  };
+});
+/** A made-up subscription on a server of its own (not one of the world's), at place i of a long list. */
+const padSub = (i: number): Subscription => ({ ...subs[0]!, id: `sub_pad${i}`, server_id: (0x5e2000 + i).toString(16).padStart(24, '0'), server_name: `pad-${i}` });
+// A full page of subscriptions (one read): the world's two, then made-up ones on other servers.
+const subsPage: Subscription[] = Array.from({ length: 50 }, (_, i) => subs[i] ?? padSub(i));
+/** 63 subscriptions, more than one read of 50: fra-7's overdue one is the 56th, on the second page. */
+const FRA7_SUB = subs.find((x) => x.server_name === 'fra-7')!;
+const subsLong: Subscription[] = Array.from({ length: 63 }, (_, i) => (i === 0 ? subs.find((x) => x.server_name === 'n12')! : i === 55 ? FRA7_SUB : padSub(i)));
+/** subsLong and 50 more: 113, a third page. */
+const subsGrown: Subscription[] = [...subsLong, ...Array.from({ length: 50 }, (_, i) => padSub(63 + i))];
+/** The servers list as the API gives it to someone with a paid subserver: rentals and the free slice only. fra-7, a
+ *  paid slice, has no rental, so it is not a row there (its subscription is the way to it). */
+const listedOnly: Server[] = servers.filter((x) => x.name !== 'fra-7');
+/** GET /servers/:id for a paid subserver: the server alone (no status, end, days or amount; its billing is its
+ *  subscription's), its room, and a slice's specs: cores and memory only (a slice has no disk inventory, and its disk
+ *  limit is not in the answer). */
+const paidView = (v: Server) => ({
+  id: v.id,
+  server_id: v.id,
+  pool_id: null,
+  is_free_tier: false,
+  server: {
+    id: v.id,
+    name: v.name,
+    country: v.cc,
+    city: v.place,
+    is_vm: true,
+    kvm_supported: false,
+    ...(v.cap ? { computer_capacity: v.cap } : {}),
+    specs: {
+      cpu: { model: null, cores: v.cpu, threads: null },
+      ram: { capacity_gb: v.ram },
+      disks: null,
+      network: null,
+      additional: { ipv4_count: 1, ipv6_enabled: false },
+    },
+  },
+});
 
 const usage: Record<string, Usage | null> = Object.fromEntries(
   computers.map((c, i) => [
@@ -243,6 +285,16 @@ const rentals = (v: readonly Server[]) =>
     remaining_days: x.days,
     status: x.status,
   }));
+/** n12 as the API lists a bare-metal rental of its own: the row names its rental and its end. `status` 'hold': the end
+ *  passed two days ago. The panel offers Extend rental (it opens the billing page's Extend rental, ?extend=<rental>). */
+const N12_RENTAL = '7e0000000000000000000012';
+const N12_SERVER = servers.find((x) => x.name === 'n12')?.id;
+const extendRows = (status: 'active' | 'hold') =>
+  rentals(servers).map((r) =>
+    r.server_id === N12_SERVER
+      ? { ...r, id: N12_RENTAL, status, rental_end: new Date(Date.now() + (status === 'hold' ? -2 : 1) * DAY_MS).toISOString(), remaining_days: status === 'hold' ? 0 : 1 }
+      : r,
+  );
 /** The rentals with the first server a slice that reports its room (computer_capacity), as the strip's slots read it. */
 const withRoom = (used: number, max: number) =>
   rentals(servers).map((r, i) => (i === 0 ? { ...r, server: { ...r.server, is_vm: true, computer_capacity: { used, max } } } : r));
@@ -302,7 +354,14 @@ export const projectTrace: string[] = [];
 /** The same reads and changes in one ordered list, each whole (method, path, query, body): counts too. */
 export const projectCalls: { method: string; path: string; query: unknown; body: unknown }[] = [];
 const called = (r: FixtureRequest) => projectCalls.push({ method: r.method, path: r.path, query: r.query, body: r.body ?? null });
-const recorded = (a: FixtureAnswer) => (r: FixtureRequest): FixtureAnswer => (projectTrace.push(`${r.method} ${r.path}`), called(r), projectSends.push({ method: r.method, path: r.path, query: r.query, body: r.body }), a);
+type Answering = FixtureAnswer | ((r: FixtureRequest) => FixtureAnswer | Promise<FixtureAnswer>);
+const recorded = (a: Answering) => (r: FixtureRequest): FixtureAnswer | Promise<FixtureAnswer> => (projectTrace.push(`${r.method} ${r.path}`), called(r), projectSends.push({ method: r.method, path: r.path, query: r.query, body: r.body }), typeof a === 'function' ? a(r) : a);
+/** The id of the project made by this test's POST at place i (listAddsCreated lists it under the same id). */
+const madeId = (i: number): string => `e${String(i).padStart(23, '0')}`;
+/** A project create answers as the API does: the new project's id and alias (recorded has logged the POST already). */
+const madeProject = (r: FixtureRequest): FixtureAnswer => ok({ data: { id: madeId(projectSends.filter((x) => x.method === 'POST').length - 1), alias: String((r.body as { alias?: string } | undefined)?.alias ?? '') } });
+/** createdReadFails: while `fail` is on, a list read that would hold a project made here answers 500. */
+export const createdRead = { fail: true };
 /** SSH key changes as they were sent (path, body), for tests; tests empty it. */
 export const sshKeySends: { path: string; body: unknown }[] = [];
 /** The one API body refusal this fixture models on a key change (the API's own check):
@@ -399,16 +458,21 @@ const importState = (importList?: FixtureAnswer | ((r: FixtureRequest) => Fixtur
   }),
   ...base({ computers: [], zero: 'empty' }),
 ];
-const mutations = (over: Partial<Record<Mut, FixtureAnswer>> = {}): FixtureRule[] =>
+const mutations = (over: Partial<Record<Mut, FixtureAnswer>> = {}, o: Opts = {}): FixtureRule[] =>
   (Object.keys(mutationRoutes) as Mut[]).map((k) => {
     const a = over[k] ?? (k === 'aliasCreate' ? ok({ data: aliasRows[0] }) : ok({}));
-    return reply(mutationRoutes[k], k === 'execute' ? execAnswer(over.execute) : k.startsWith('project') ? recorded(a) : k === 'remove' || k === 'removeBase' ? (r: FixtureRequest) => (removeSends.push({ scope: r.route.scope, id: cidOf(r) }), a) : k === 'feature' || k === 'kvmSet' ? (r: FixtureRequest) => landFeature(r, a) : k === 'setColour' ? (r: FixtureRequest) => (colourSends.push({ path: r.path, body: r.body }), a) : k === 'setSshKey' ? (r: FixtureRequest) => (sshKeySends.push({ path: r.path, body: r.body }), sshKeyBodyProblem(r.body) ?? a) : k === 'copy' ? (r: FixtureRequest) => (copySends.push(r.body), a) : k === 'displayStop' || k === 'desktopEnd' ? (r: FixtureRequest) => (desktopSends.push({ method: r.method, path: r.path, query: r.query, framed: desktopFrameProbe.framed() }), k === 'desktopEnd' && 'status' in a && a.status === 200 && desktopEnded.add(r.path), a) : a);
+    // A project create names the project it made (createHeld: its answer waits, see held; createDelayMs: it comes late).
+    const made: Answering = over.projectCreate ?? (o.createHeld ? (r: FixtureRequest) => held.wait().then(() => madeProject(r)) : o.createDelayMs ? (r: FixtureRequest) => ({ ...madeProject(r), delayMs: o.createDelayMs }) : madeProject);
+    return reply(mutationRoutes[k], k === 'execute' ? execAnswer(over.execute) : k === 'projectCreate' ? recorded(made) : k.startsWith('project') ? recorded(a) : k === 'remove' || k === 'removeBase' ? (r: FixtureRequest) => (removeSends.push({ scope: r.route.scope, id: cidOf(r) }), a) : k === 'feature' || k === 'kvmSet' ? (r: FixtureRequest) => landFeature(r, a) : k === 'setColour' ? (r: FixtureRequest) => (colourSends.push({ path: r.path, body: r.body }), a) : k === 'setSshKey' ? (r: FixtureRequest) => (sshKeySends.push({ path: r.path, body: r.body }), sshKeyBodyProblem(r.body) ?? a) : k === 'copy' ? (r: FixtureRequest) => (copySends.push(r.body), a) : k === 'displayStop' || k === 'desktopEnd' ? (r: FixtureRequest) => (desktopSends.push({ method: r.method, path: r.path, query: r.query, framed: desktopFrameProbe.framed() }), k === 'desktopEnd' && 'status' in a && a.status === 200 && desktopEnded.add(r.path), a) : a);
   });
 
 /** The realm list reads state listEmptyThenMalformed answered since the last reset (the first is the empty list); a test
  *  using the state sets n = 0 before it renders. */
 export const listReads = { n: 0 };
-interface Opts { rebootLost?: boolean; desktopEnvs?: unknown; desktopSessions?: unknown; projectsLater?: { keep: readonly number[] }; listLater?: { drop: number }; projectReadLater?: { place: number; name: string; color: string }; subs?: { rows?: readonly Subscription[]; total?: number | 'none' | 'text'; malformed?: boolean }; listAddsCreated?: boolean; createdListHeld?: boolean; memberWrite?: 'lost' | 'lostApplied' | 'lostLate' | 'exists' | 'notFound' | 'refused' | 'gone'; members?: 'people' | 'peopleFull' | 'peopleLab' | 'peopleLab7' | 'peopleLabCut' | 'peopleMember' | 'labAsread' | 'labAsedit' | 'labAsdelete' | 'peopleOdd' | 'peopleUnknownOnly' | 'peopleNoTotal' | 'people250' | 'people1200' | 'fail'; memberPageFails?: number; projectRules?: keyof typeof PROJECT_DOCS | 'fail' | 'level' | 'hold'; computers?: readonly Computer[]; apiCount?: readonly Computer[]; countDown?: boolean; projectRead?: 'gone' | 'goneSlow' | 'there' | 'thereSlow' | 'down'; listDropsDeleted?: boolean; countLateZero?: boolean; countZeroFor?: number; countSlowAt?: number; servers?: readonly Server[]; zero?: Parameters<typeof setupFixtures>[0]; zeroHold?: { denied?: boolean; claim?: boolean; ahead?: boolean; ready?: boolean; refusedMessage?: string }; failedSetup?: boolean; myIp?: string; accessGroup?: string; freshScope?: string; accessOnce?: boolean; realmProjects?: readonly number[]; projectReadHangs?: boolean; projectReadMoves?: boolean; projectsSlowLater?: boolean; accessShut?: boolean; accessPut?: 'stale' | 'lost' | 'lostApplied' | 'lostLate' | 'lostOther'; scopeLateAfterWrite?: boolean; accessStepLost?: { at: number; applied: boolean }; accessStepStale?: number; accessStepSlow?: number; accessWildOld?: boolean; accessReadFails?: { after: number; reads: number }; accessStepVersioned?: boolean; accessStepLostLate?: number; accessStepForeignAfter?: number; accessStepStaleOther?: number; own?: OwnState; accessClear?: 'stale' | 'lost' | 'lostApplied' | 'lostLate' | 'lostOther' | 'lostRecreate' | 'doneRecreate' | 'doneThenFail'; projectPut?: 'stale' | 'lost' | 'lostApplied' | 'lostLate' | 'lostOther'; projectOwn?: readonly string[]; projectListFails?: boolean; projectListTotal?: number; projectListRefused?: boolean; projectListMalformed?: 'row' | 'status' | 'total'; listMalformed?: boolean | 'afterEmpty'; projectRows?: readonly ProjectRow[]; computerRead?: 'gone' | 'there' | 'down'; }
+/** The paged subscriptions reads (subs.paged): each read's offset, how many reads of the subs.failAt page fail before one
+ *  answers, and whether the subs.grow list has grown. A test sets them back before it renders. */
+export const subsReads = { offsets: [] as number[], fail: 0, grown: false };
+interface Opts { rebootLost?: boolean; desktopEnvs?: unknown; desktopSessions?: unknown; projectsLater?: { keep: readonly number[] }; listLater?: { drop: number }; projectReadLater?: { place: number; name: string; color: string }; subs?: { rows?: readonly Subscription[]; total?: number | 'none' | 'text'; malformed?: boolean; paged?: boolean; slow?: boolean; failAt?: number; grow?: boolean; lateTotal?: number; shortFirst?: boolean }; listAddsCreated?: boolean; createdListHeld?: boolean; madeTwin?: boolean; createdReadFails?: boolean; createHeld?: boolean; createDelayMs?: number; memberWrite?: 'lost' | 'lostApplied' | 'lostLate' | 'exists' | 'notFound' | 'refused' | 'gone'; members?: 'people' | 'peopleFull' | 'peopleLab' | 'peopleLab7' | 'peopleLabCut' | 'peopleMember' | 'labAsread' | 'labAsedit' | 'labAsdelete' | 'peopleOdd' | 'peopleUnknownOnly' | 'peopleNoTotal' | 'people250' | 'people1200' | 'fail'; memberPageFails?: number; projectRules?: keyof typeof PROJECT_DOCS | 'fail' | 'level' | 'hold'; computers?: readonly Computer[]; apiCount?: readonly Computer[]; countDown?: boolean; projectRead?: 'gone' | 'goneSlow' | 'there' | 'thereSlow' | 'down'; listDropsDeleted?: boolean; countLateZero?: boolean; countZeroFor?: number; countSlowAt?: number; servers?: readonly Server[]; zero?: Parameters<typeof setupFixtures>[0]; zeroHold?: { denied?: boolean; claim?: boolean; ahead?: boolean; ready?: boolean; refusedMessage?: string }; failedSetup?: boolean; myIp?: string; accessGroup?: string; freshScope?: string; accessOnce?: boolean; realmProjects?: readonly number[]; projectReadHangs?: boolean; projectReadMoves?: boolean; projectsSlowLater?: boolean; accessShut?: boolean; accessPut?: 'stale' | 'lost' | 'lostApplied' | 'lostLate' | 'lostOther'; scopeLateAfterWrite?: boolean; accessStepLost?: { at: number; applied: boolean }; accessStepStale?: number; accessStepSlow?: number; accessWildOld?: boolean; accessReadFails?: { after: number; reads: number }; accessStepVersioned?: boolean; accessStepLostLate?: number; accessStepForeignAfter?: number; accessStepStaleOther?: number; own?: OwnState; accessClear?: 'stale' | 'lost' | 'lostApplied' | 'lostLate' | 'lostOther' | 'lostRecreate' | 'doneRecreate' | 'doneThenFail'; projectPut?: 'stale' | 'lost' | 'lostApplied' | 'lostLate' | 'lostOther'; projectOwn?: readonly string[]; projectListFails?: boolean; projectListTotal?: number; projectListRefused?: boolean; projectListMalformed?: 'row' | 'status' | 'total'; listMalformed?: boolean | 'afterEmpty'; projectRows?: readonly ProjectRow[]; computerRead?: 'gone' | 'there' | 'down'; }
 // Each computer's access rules, by its place in the list (as its proxy_permissions_scope): 0 the drawer's own
 // "only my IP" document, 1 rules set elsewhere (a password group and a hook; its project has rules too), 2 none
 // yet (the open default, version 0). The password is in the answer, as the API gives it: the page must drop it.
@@ -904,7 +968,7 @@ const laterList = (rows: readonly Computer[], l: { drop: number }) => {
   return reply(containersRoute, async () => (n++ === 0 ? ok({ data: { computers: rows } }) : (await held.wait(), ok({ data: { computers: rows.filter((_, i) => i !== l.drop) } }))), { when: (r) => r.query.include_expired !== 'true' });
 };
 const reads = (o: Opts = {}): FixtureRule[] => [
-  // listMalformed: the realm's list answers 2xx without data.containers (out of contract): a read error, never an empty list.
+  // listMalformed: the realm's list answers 2xx without data.computers (out of contract): a read error, never an empty list.
   // 'afterEmpty': the first read is an empty list, every later one is malformed.
   o.listMalformed ? reply(containersRoute, () => ok(o.listMalformed === 'afterEmpty' && listReads.n++ === 0 ? { data: { computers: [] } } : { data: {} }), { when: (r) => r.query.include_expired !== 'true' }) : o.listLater ? laterList(o.computers ?? computers, o.listLater) : list(o.computers ?? computers),
   // listDropsDeleted: once a DELETE was sent for a project, this realm's list leaves it out (it moved out of view).
@@ -915,8 +979,12 @@ const reads = (o: Opts = {}): FixtureRule[] => [
     return () => {
       const rows = (o.listDropsDeleted ? projectRows.filter((p) => !projectSends.some((x) => x.method === 'DELETE' && x.path.endsWith('/' + p.id))) : projectRows).filter((_, i) => !o.realmProjects || o.realmProjects.includes(i));
       // listAddsCreated: a project made with New project is in this realm's list from the next read on.
-      const made = o.listAddsCreated ? projectSends.filter((x) => x.method === 'POST').map((x, i) => ({ id: `e${String(i).padStart(23, '0')}`, alias: String((x.body as { alias?: string } | undefined)?.alias ?? ''), color: COLORS[0], realm_ids: [W.projects[0]?.realm ?? ''], is_default: false })) : [];
-      const a = ok({ data: { projects: [...rows, ...made] } });
+      const made = o.listAddsCreated ? projectSends.filter((x) => x.method === 'POST').map((x, i) => ({ id: madeId(i), alias: String((x.body as { alias?: string } | undefined)?.alias ?? ''), color: COLORS[0], realm_ids: [W.projects[0]?.realm ?? ''], is_default: false })) : [];
+      // madeTwin: another owner shares a project of the same name, made meanwhile, listed first.
+      const twins = o.madeTwin ? made.map((m, i) => ({ ...m, id: `d${String(i).padStart(23, '0')}`, user_id: 'f'.repeat(24) })) : [];
+      // createdReadFails: once a project was made here, a list read fails while createdRead.fail is on.
+      if (o.createdReadFails && projectSends.some((x) => x.method === 'POST') && createdRead.fail) return answers.refused(500, 'SERVER_ERROR');
+      const a = ok({ data: { projects: [...twins, ...rows, ...made] } });
       // createdListHeld: a read whose list holds a project made here waits (see held), then answers with it.
       if (o.createdListHeld && made.length > 0) {
         n++;
@@ -1021,7 +1089,22 @@ const reads = (o: Opts = {}): FixtureRule[] => [
   reply(routes.aiUsage, () => (aiReads.push(Date.now()), aiUsage(o.servers ?? servers))),
   // The API answers { data, total, limit, offset }. subs: rows and total ('none' leaves total out, 'text' sends a
   // string); malformed answers data as an object instead of a list.
-  reply(subsListRoute, ok({ data: o.subs?.malformed ? {} : (o.subs?.rows ?? subs), ...(o.subs?.total === 'none' ? {} : { total: o.subs?.total === 'text' ? String((o.subs.rows ?? subs).length) : (o.subs?.total ?? (o.subs?.rows ?? subs).length) }), limit: 50, offset: 0 })),
+  // paged: the rows are cut by the read's offset and limit (at most 50, as a smaller page than asked), as the API pages.
+  reply(subsListRoute, (r) => {
+    if (o.subs?.paged) {
+      const at = Number(r.query.offset ?? 0) || 0;
+      subsReads.offsets.push(at);
+      // grow: once a test sets subsReads.grown, 50 more subscriptions (the total names a third page, read slowly).
+      const all = o.subs.grow && subsReads.grown ? subsGrown : (o.subs.rows ?? subs);
+      const n = Math.min(50, Number(r.query.limit ?? 50) || 50);
+      if (o.subs.failAt === at && subsReads.fail > 0) return (subsReads.fail--, answers.refused(500, 'SERVER_ERROR'));
+      // shortFirst: page 1 delivers one row fewer than its size (a row the read left out); the next page still starts at n.
+      const page = { data: all.slice(at, at + n - (o.subs.shortFirst && at === 0 ? 1 : 0)), total: at > 0 && o.subs.lateTotal ? o.subs.lateTotal : all.length, limit: n, offset: at };
+      return o.subs.grow && at >= 100 ? answers.ok(page, 2500) : ok(page);
+    }
+    if (o.subs?.slow) return answers.ok({ data: o.subs.rows ?? subs, total: (o.subs.rows ?? subs).length, limit: 50, offset: 0 }, 900);
+    return ok({ data: o.subs?.malformed ? {} : (o.subs?.rows ?? subs), ...(o.subs?.total === 'none' ? {} : { total: o.subs?.total === 'text' ? String((o.subs.rows ?? subs).length) : (o.subs?.total ?? (o.subs?.rows ?? subs).length) }), limit: 50, offset: 0 });
+  }),
   // scopeLateAfterWrite: once an access write was sent, the project-scope read answers late (the rules come back first).
   // own: the computer's own document state, left out unless named or cleared; accessOwnFails: 500;
   // accessOwnHold: parked until released.
@@ -1038,6 +1121,12 @@ const reads = (o: Opts = {}): FixtureRule[] => [
   // The server panel's own reads (ServerDetail.data.ts): its rows read (the same rentals) and a server's live usage,
   // the dedicated-server shape runtimeOf reads.
   reply(serverDetailRoutes.rows, ok({ data: rentals(o.servers ?? servers) })),
+  // One server by id (read for a server the list does not hold): a paid subserver answers its own view; any other id
+  // is not found.
+  reply(serverDetailRoutes.one, (r) => {
+    const v = servers.find((x) => x.id === sidOf(r));
+    return v && KIND[v.name] === 'subserver' ? ok({ data: paidView(v) }) : answers.refused(404, 'NOT_FOUND');
+  }),
   reply(serverDetailRoutes.runtime, ok({ data: { scope: 'server', uptime_s: 1036800, cpu: { busy_pct: 37 }, mem: { pct: 61 }, storage: { pct: 48 } } })),
   // Server control: a rented dedicated server (kind metal, not free) lists the two readings and the two reboots, with
   // the API's limits (a graceful reboot waits 25 minutes before the next, a forced one 10, ten a day for both); any
@@ -1078,7 +1167,7 @@ const reads = (o: Opts = {}): FixtureRule[] => [
   ...shareRules({ shares: [] }),
   ...firewallFixtureRules(),
 ];
-const base = (o: Opts = {}, over: Partial<Record<Mut, FixtureAnswer>> = {}): FixtureRule[] => [...reads(o), ...mutations(over)];
+const base = (o: Opts = {}, over: Partial<Record<Mut, FixtureAnswer>> = {}): FixtureRule[] => [...reads(o), ...mutations(over, o)];
 /** The reason the API writes on a computer whose server was reinstalled (the API's own text). */
 const REINSTALLED = 'The server this computer ran on was reinstalled. Its files are gone.';
 const expire = (c: Computer, status: string, extra: Partial<ProjectRow> = {}): ProjectRow => ({ ...c, status, server_expired: true, server_expired_reason: status === 'host_reinstalled' ? REINSTALLED : 'Server rental ended', ...extra });
@@ -1098,6 +1187,39 @@ const viaHost = (): string => {
   return u ? new URL(u).hostname : 'exit.example.net';
 };
 
+/**
+ * Where a state is seen when that is not the list (the terminal page gate draws it there: scripts/term/goldens.ts).
+ * These are states of the Projects view and of an open computer.
+ */
+export const stateOpens: Readonly<Record<string, StateOpen>> = {
+  projectExpired: { path: '/projects' },
+  projectOnlyExpired: { path: '/projects' },
+  projectOutsideOnlyDown: { path: '/projects' },
+  projectEmptyPeopleKey: { path: '/projects' },
+  projectPendingSlowGone: { path: '/projects' },
+  detailExpired: { path: '?sel=atlas.00a1' },
+  // A paid server and its subscriptions are seen on Servers; a paid server's panel opens from ?server= (fra-7 by name,
+  // or by its id when its subscription is not among those read: servers.paid.test.tsx opens them the same way).
+  paidSlice: { path: '/servers?server=fra-7' },
+  paidSliceSubsLate: { path: '/servers?server=fra-7' },
+  paidHeld: { path: '/servers?server=fra-7' },
+  paidSettingUp: { path: '/servers?server=fra-7' },
+  paidWiped: { path: '/servers?server=fra-7' },
+  paidOne403: { path: '/servers?server=fra-7' },
+  paidOne404: { path: '/servers?server=fra-7' },
+  paidOne500: { path: '/servers?server=fra-7' },
+  paidUnlisted: { path: `/servers?server=${FRA7_SUB.server_id}` },
+  paidUnlisted403: { path: `/servers?server=${FRA7_SUB.server_id}` },
+  paidUnlisted404: { path: `/servers?server=${FRA7_SUB.server_id}` },
+  paidUnlisted500: { path: `/servers?server=${FRA7_SUB.server_id}` },
+  paidUnlistedOther: { path: `/servers?server=${FRA7_SUB.server_id}` },
+  subsPaged: { path: '/servers' },
+  subsPagedFail: { path: '/servers?server=fra-7' },
+  subsGrow: { path: '/servers?server=fra-7' },
+  subsShortPage: { path: '/servers' },
+  subsLateTotal: { path: '/servers' },
+};
+
 export default defineFixtures({
   default: 'many',
   states: {
@@ -1114,6 +1236,40 @@ export default defineFixtures({
     emptyCreateUnknown: base({ computers: [], zero: 'empty' }, { create: unknown }),
     /** The 50 subscriptions read and a total of 63: the Servers panel says more are not shown. */
     subsMore: base({ subs: { rows: subsPage, total: 63 } }),
+    /** A paid subserver as the API lists it: fra-7 is not in the servers list (it has no rental), only in the
+     *  subscriptions (overdue); its panel opens from its subscription row or ?server=fra-7, its facts read by id. */
+    paidSlice: [reply(serverDetailRoutes.runtime, ok({ data: { scope: 'subserver', cpu: { usage_pct: 12 }, mem: { pct: 41 }, disk: { pct: 23 } } })), ...base({ servers: listedOnly })],
+    /** As paidSlice, with the subscriptions answering after the servers list (a link to fra-7's panel waits for them). */
+    paidSliceSubsLate: [reply(serverDetailRoutes.runtime, ok({ data: { scope: 'subserver', cpu: { usage_pct: 12 }, mem: { pct: 41 }, disk: { pct: 23 } } })), ...base({ servers: listedOnly, subs: { slow: true } })],
+    /** As paidSlice, with fra-7's subscription paid but on hold: starting it again did not complete (no change running,
+     *  nothing owed: delete_at null, which the API sets only when the period is paid, so paid_through is ahead). Starting
+     *  it again is free, in Billing. */
+    paidHeld: [reply(serverDetailRoutes.runtime, ok({ data: { scope: 'subserver', cpu: { usage_pct: 12 }, mem: { pct: 41 }, disk: { pct: 23 } } })), ...base({ servers: listedOnly, subs: { rows: subs.map((x) => (x.id === FRA7_SUB.id ? { ...x, state: 'held', delete_at: null, active_operation_id: null, paid_through: paidAhead(x.paid_through, 'active') ?? x.paid_through } : x)) } })],
+    /** 63 subscriptions read 50 at a time, and fra-7 (overdue, not in the servers list) is the 56th: on the second page. */
+    subsPaged: base({ servers: listedOnly, subs: { rows: subsLong, paged: true } }),
+    /** As subsPaged, with the second page failing while subsReads.fail is above 0 (each failed read takes one). */
+    subsPagedFail: base({ servers: listedOnly, subs: { rows: subsLong, paged: true, failAt: 50 } }),
+    /** As subsPaged; once a test sets subsReads.grown (then Refresh), the total is 113 and the third page answers late. */
+    subsGrow: base({ servers: listedOnly, subs: { rows: subsLong, paged: true, grow: true } }),
+    /** As subsPaged, with page 1 one row short of its size (49 of 50): the next read still starts at 50. */
+    subsShortPage: base({ servers: listedOnly, subs: { rows: subsLong, paged: true, shortFirst: true } }),
+    /** As subsPaged, with the second page counting 70 (more than its rows): the list is cut. */
+    subsLateTotal: base({ servers: listedOnly, subs: { rows: subsLong, paged: true, lateTotal: 70 } }),
+    /** As paidSlice, with fra-7's subscription still being set up (provisioning, its server already named). */
+    paidSettingUp: [reply(serverDetailRoutes.runtime, ok({ data: { scope: 'subserver', cpu: { usage_pct: 12 }, mem: { pct: 41 }, disk: { pct: 23 } } })), ...base({ servers: listedOnly, subs: { rows: subs.map((x) => (x.id === FRA7_SUB.id ? { ...x, state: 'provisioning' } : x)) } })],
+    /** fra-7's subscription closed after the server was deleted: it still names fra-7 (host_wiped keeps the id and name). */
+    paidWiped: base({ servers: listedOnly, subs: { rows: subs.map((x) => (x.id === FRA7_SUB.id ? { ...x, state: 'host_wiped' } : x)) } }),
+    /** fra-7 in neither list (its subscription is not among those read): a link by its id reads it alone. */
+    paidUnlisted: base({ servers: listedOnly, subs: { rows: subs.filter((x) => x.id !== FRA7_SUB.id) } }),
+    /** As paidUnlisted, with fra-7's own read refused (403), failing (500), not found (404), or answering about another server. */
+    paidUnlisted403: [reply(serverDetailRoutes.one, answers.refused(403, 'PERMISSION_DENIED')), ...base({ servers: listedOnly, subs: { rows: subs.filter((x) => x.id !== FRA7_SUB.id) } })],
+    paidUnlisted500: [reply(serverDetailRoutes.one, answers.refused(500, 'SERVER_ERROR')), ...base({ servers: listedOnly, subs: { rows: subs.filter((x) => x.id !== FRA7_SUB.id) } })],
+    paidUnlisted404: [reply(serverDetailRoutes.one, answers.refused(404, 'NOT_FOUND')), ...base({ servers: listedOnly, subs: { rows: subs.filter((x) => x.id !== FRA7_SUB.id) } })],
+    paidUnlistedOther: [reply(serverDetailRoutes.one, ok({ data: { id: 'ffffffffffffffffffffff99', server_id: 'ffffffffffffffffffffff99', server: { id: 'ffffffffffffffffffffff99', name: 'other', city: 'Paris', country: 'FR' } } })), ...base({ servers: listedOnly, subs: { rows: subs.filter((x) => x.id !== FRA7_SUB.id) } })],
+    /** As paidSlice, with fra-7's own read refused (403), failing (500) or not found (404). */
+    paidOne403: [reply(serverDetailRoutes.one, answers.refused(403, 'PERMISSION_DENIED')), ...base({ servers: listedOnly })],
+    paidOne500: [reply(serverDetailRoutes.one, answers.refused(500, 'SERVER_ERROR')), ...base({ servers: listedOnly })],
+    paidOne404: [reply(serverDetailRoutes.one, answers.refused(404, 'NOT_FOUND')), ...base({ servers: listedOnly })],
     /** A full page whose total is 50: the whole list, no notice. */
     subsFullWhole: base({ subs: { rows: subsPage, total: 50 } }),
     /** A total below the rows (0 with rows): total <= rows, so the notice stays off. */
@@ -1189,8 +1345,14 @@ export default defineFixtures({
     // A lost create that core's own read-back proves; a create answered after 1.5 s; a done create whose
     // list refresh is held until the test lets it go; a lost create whose read-back is held the same way.
     projectCreateLostMade: base({ listAddsCreated: true }, { projectCreate: unknown }),
-    projectCreateSlow: base({ listAddsCreated: true }, { projectCreate: answers.ok({}, 1500) }),
+    projectCreateSlow: base({ listAddsCreated: true, createDelayMs: 1500 }),
     projectCreateListHeld: base({ listAddsCreated: true, createdListHeld: true }),
+    // Get a computer's New project: another owner's same-named project listed first; the list never lists the one made
+    // (a read answers without it); list reads fail once one was made; the create's answer waits (see held).
+    projectCreateTwin: base({ listAddsCreated: true, createdListHeld: true, madeTwin: true }),
+    projectCreateUnlisted: base({}),
+    projectCreateReadFails: base({ listAddsCreated: true, createdReadFails: true }),
+    projectCreatePostHeld: base({ listAddsCreated: true, createdListHeld: true, createHeld: true }),
     projectCreateLostHeld: base({ listAddsCreated: true, createdListHeld: true }, { projectCreate: unknown }),
     projectCreateLostSlow: base({ listAddsCreated: true, createdListHeld: true }, { projectCreate: answers.pending5xx(502, 1500) }),
     // A same-named project shows in the list (made elsewhere) while this create is still out; the create is then refused.
@@ -1391,6 +1553,9 @@ export default defineFixtures({
     serversAiDown: [reply(routes.aiUsage, () => (aiReads.push(Date.now()), answers.refused(500, 'SERVER_ERROR'))), ...base()],
     /** The AI usage answer stopped after the first server: the others say they were not read. */
     serversAiCapped: [reply(routes.aiUsage, aiUsage(servers.filter((v) => v.name === 'ash-3'), true)), ...base()],
+    /** n12's own rental, ending tomorrow, and the same rental on hold: the panel's Renewal and billing offers Extend rental. */
+    serverExtend: [reply(routes.servers, ok({ data: extendRows('active') })), ...base()],
+    serverExtendHold: [reply(routes.servers, ok({ data: extendRows('hold') })), ...base()],
     /** One server rented twice: an ended rental the list keeps, then the live one. */
     rentalHistory: [
       reply(routes.servers, ok({ data: [{ ...rentals(servers.slice(0, 1))[0], id: 'rent-old', status: 'expired', remaining_days: 0 }, { ...rentals(servers.slice(0, 1))[0], id: 'rent-new', status: 'active' }, ...rentals(servers.slice(1))] })),
@@ -1591,6 +1756,7 @@ export function resetFixtureServer(): void {
   resetAccess();
   resetSnapshotTakes();
   for (const log of [aiReads, desktopSends, projectSends, projectTrace, projectCalls, sshKeySends, colourSends, copySends, removeSends, realmSends, realmRefused, projectRulesReads, memberReads, memberPages, memberSends, countReads]) log.length = 0;
+  createdRead.fail = true;
   desktopEnded.clear();
   Object.assign(lostReads, { desktops: 0, programs: 0, desktopsDown: 0, programsDown: 0 });
   Object.assign(desktopReads, { delayNext: 0, inc: {}, status: {}, asked: 0 });

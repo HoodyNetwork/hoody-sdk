@@ -8,5 +8,9 @@
   "domUnsupported": [],
   "consoleErrors": [],
   "tableFaults": [],
+  "sameAsDefault": [
+    "save-failed",
+    "save-unknown"
+  ],
   "untranslatable": 0
 }

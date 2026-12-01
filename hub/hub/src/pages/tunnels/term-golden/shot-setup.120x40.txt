@@ -1,40 +1,40 @@
- ▐━┓ HOODY HUB                          ┃ Connect a laptop to atlas                                               Esc ×
- Home                  │  Tunnels       ┃ ─────────────────────────────────────────────────────────────────────────────
- Computers             │  Put a laptop a┃ ┌──────────────────────────────────────────────────────────────────────────┐█
- Files                 │  sessions conne┃ │ WHAT YOU GET                                                             │█
- Bots                  │                ┃ │ Like ngrok without a middleman: put a laptop app online straight         │█
- Board                 │  / Search by ad┃ │ from atlas, with no outside service to pay for.                          │█
- Demo                  │                ┃ │ Next: run the command on the laptop                                      │█
- Vault                 │      Shared as ┃ └──────────────────────────────────────────────────────────────────────────┘█
-                       │  ▾ Session 4f2a┃                                                                             █
-On atlas ▾             │  ›   Web addres┃                                                                             █
- Programs              │      Web addres┃  ✓  What to connect                                                         █
- Schedules             │      Inside thi┃                                                                             █
- Scripts               │                ┃     ┌─────────────────────────────────┐ ┌─────────────────────────────────┐ █
- Logs                  │  ▾ Session 9b1d┃     │ (•) Put a laptop app online     │ │ ( ) Bring a laptop service into │ █
-▌Tunnels               │      Inside thi┃     │     Web pages and WebSockets,   │ │     this computer               │ █
- Notes                 │      Inside thi┃     │     at a web address.           │ │     Any TCP service, such as a  │ █
- AI                    │                ┃     │                                 │ │     database.                   │ █
- VMs                   │  ▾ Reconnecting┃     └─────────────────────────────────┘ └─────────────────────────────────┘ █
-                       │      Web addres┃     ▸ Which one should I pick?                                              █
-Account                │                ┃                                                                             █
- Plans & Billing       │                ┃  ✓  On the laptop                                                           █
- Referrals             │                ┃                                                                             █
- Keys and tokens       │                ┃     Host                          Port                                      █
- API                   │                ┃     │ __________________________  │ 3000                                    █
- Notifications      26 │                ┃     Leave empty for this laptop.                                            █
- Account               │                ┃                                                                             █
-                       │                ┃     ▸ Advanced  A fixed port, or a computer that asks for a password        █
- + Rent servers        │                ┃                                                                             █
- Guide                 │                ┃  3  ┌──────────────────────────────────────────────────────────────────────┐
- Support               │                ┃     │ Run it on the laptop                                                 │
-                       │  Questions     ┃     │ Paste these in a terminal on the laptop.                             │
-                       │  ▸ What is a tu┃     │                                                                      │
-                       │  ▸ Should I put┃     │ ‹ Command line ›  SDK                                                │
-                       │  ▸ Which port o┃     │                                                                      │
-                       │  ▸ Which ports ┃     │ Command line                                              ⧉ Copy all │
-                       │  ▸ When do I ti┃     │ 1. Install                                                           │
-                       │  ▸ Why did my t┃     │  $ curl -fsSL https://install.hoody.com | sh                 ⧉ copy  │
-                       │  ▸ Why doesn't ┃     │ 2. Sign in                                                           │
-                       │  ▸ What does "R┃ ─────────────────────────────────────────────────────────────────────────────
- Tab move · Enter open · Ctrl+K commands┃                                                                       [Close]
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │ Connect a laptop to atlas                                                            [× Close]
+ Computers             │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Files                 │                                                                                              █
+ Bots                  │ ┌───────────────────────────────────────────────────────────────────────────────────────────┐█
+ Board                 │ │ WHAT YOU GET                                                                              │█
+ Demo                  │ │ Like ngrok without a middleman: put a laptop app online straight                          │█
+ Vault                 │ │ from atlas, with no outside service to pay for.                                           │█
+                       │ │ Next: run the command on the laptop                                                       │█
+On atlas ▾             │ └───────────────────────────────────────────────────────────────────────────────────────────┘█
+ Programs              │                                                                                              █
+ Schedules             │                                                                                              █
+ Scripts               │  ✓  What to connect                                                                          █
+ Logs                  │                                                                                              █
+▌Tunnels               │     ┌──────────────────────────────────────────┐ ┌──────────────────────────────────────────┐█
+ Notes                 │     │ (•) Put a laptop app online              │ │ ( ) Bring a laptop service into this     │█
+ AI                    │     │     Web pages and WebSockets, at a web   │ │     computer                             │█
+ VMs                   │     │     address.                             │ │     Any TCP service, such as a database. │█
+                       │     └──────────────────────────────────────────┘ └──────────────────────────────────────────┘█
+Account                │     ▸ Which one should I pick?                                                               █
+ Plans & Billing       │                                                                                              █
+ Referrals             │  ✓  On the laptop                                                                            █
+ Keys and tokens       │                                                                                              █
+ API                   │     Host                          Port                                                       █
+ Notifications      26 │     │ __________________________  │ 3000                                                     █
+ Account               │     Leave empty for this laptop.                                                             █
+                       │                                                                                              ▀
+ + Rent servers        │     ▸ Advanced  A fixed port, or a computer that asks for a password
+ Guide                 │
+ Support               │  3  ┌───────────────────────────────────────────────────────────────────────────────────────┐
+                       │     │ Run it on the laptop                                                                  │
+                       │     │ Paste these in a terminal on the laptop.                                              │
+                       │     │                                                                                       │
+                       │     │ (•) Command line  ( ) SDK                                                             │
+                       │     │                                                                                       │
+                       │     │ Command line                                                               ⧉ Copy all │
+                       │     │ 1. Install                                                                            │
+                       │ ──────────────────────────────────────────────────────────────────────────────────────────────
+                       │                                                                                        [Close]
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

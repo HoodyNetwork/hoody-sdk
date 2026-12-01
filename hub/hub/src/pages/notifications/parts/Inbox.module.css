@@ -12,38 +12,49 @@
   font-size: var(--fs-sm);
 }
 
-.metaRow {
+/* A notice's message: its paragraphs and list lines, one under the other. */
+.body {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
+  flex-direction: column;
   gap: var(--sp-2);
-  color: var(--hx-muted);
-  font-size: var(--fs-sm);
+  min-width: 0;
 }
 
-.message {
+.message,
+.lines {
   margin: 0;
   font-size: var(--fs-md);
   line-height: var(--lh-normal);
   overflow-wrap: anywhere;
+}
+
+.message {
   white-space: pre-wrap;
+}
+
+.lines {
+  padding-inline-start: var(--sp-5);
+  list-style: disc;
+}
+
+/* The row's mark: the kind's icon, and the unread word for a screen reader. */
+.mark {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+}
+
+/* The row's name: the title, then the short words that say what it is (its level, Security, From Hoody, how many it
+   stands for). They wrap whole after the title, never cut. */
+.title {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-1) var(--sp-2);
 }
 
 .unreadTitle {
   font-weight: var(--fw-semibold);
-}
-
-.ellipsis {
-  display: block;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.sev {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--sp-1);
 }
 
 /* Read rows step back: quiet text beside the unread rows' semibold title and edge bar. */
@@ -51,9 +62,9 @@
   color: var(--hx-muted);
 }
 
-/* The detail's mark-read answer: the done line stays while the notice is open (nothing shifts under the reader); a notice with no answer has no slot, so no empty gap in the stack. */
-.ackSlot:empty {
-  display: none;
+/* The cards above the feed: 12 px over the table's frame, never flush on it. */
+.cardsRow {
+  padding-block-end: var(--sp-3);
 }
 
 /* The tip under the list: 8 px below the table's frame. A dismissed tip leaves no gap. */

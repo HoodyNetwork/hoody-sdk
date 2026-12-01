@@ -43,6 +43,20 @@ export interface Fixtures<S extends Readonly<Record<string, FixtureState>> = Rea
   states: S;
 }
 
+/**
+ * Where a fixture state is seen when that is not the page's first screen in the world the fixtures boot. A page's
+ * fixtures.ts may export `stateOpens` (state name to this): the terminal page gate draws the state there
+ * (scripts/term/goldens.ts), so its frame is the state and not the page's default screen.
+ */
+export interface StateOpen {
+  /** Appended to the page path, as a shot's `path`: '/projects', '?sel=item-02'. */
+  readonly path?: string;
+  /** 'all' or a realm id of the fixture world (default Personal). */
+  readonly realm?: string;
+  /** false: no current computer. */
+  readonly computer?: false;
+}
+
 export function defineFixtures<const S extends Readonly<Record<string, FixtureState>>>(fixtures: Fixtures<S>): Fixtures<S> {
   if (!(fixtures.default in fixtures.states)) throw new Error(`defineFixtures: default "${fixtures.default}" is not a state`);
   return fixtures;

@@ -1,40 +1,40 @@
- ▐━┓ HOODY HUB                                              ┃ Ask the Agent about access to atlas                 Esc ×
- Home                  │  Computers                         ┃ Starts a new conversation with the Agent on atlas.
-▌Computers             │                                    ┃ The answer shows in the Agent panel.
- Files                 │  ▸ Computers    Servers    Projects┃ ─────────────────────────────────────────────────────────
- Bots                  │  ──────────────────────────────────┃
- Board                 │                                    ┃ Your request
- Demo                  │  ‹ Computers  Esc                  ┃ Explain who can open atlas
- Vault                 │  atlas  ● Running                  ┃ The Agent explains who can open this computer's programs
-                       │  SG n12 · Home base · █  Personal ·┃ and from where, what is blocked, and anything risky. It
-On atlas ▾             │                                    ┃ changes nothing.
- Programs              │   Overview  Connect ▸Permissions  P┃ ▸ Exact instructions sent with it                  ⧉ copy
- Schedules             │   Storage                          ┃
- Scripts               │  ──────────────────────────────────┃
- Logs                  │  ┌─────────────────────────────────┃ What the Agent reads
- Tunnels               │  │ ACCESS                          ┃  ▸ How access rules combine                       ⧉ copy
- Notes                 │  │ Now: only connections from 203.0┃  ▸ atlas: access rules                            ⧉ copy
- AI                    │  │ Chosen here, in atlas's own rule┃ Passwords and keys are left out and ids are masked.
- VMs                   │  └─────────────────────────────────┃
-                       │                                    ┃ Tell the Agent what you want
-Account                │  ┌─────────────────────────────────┃ │
- Plans & Billing       │  │ Who can open its programs       ┃
- Referrals             │  │ ( ) Anyone with the address     ┃
- Keys and tokens       │  │     No sign-in. Anyone who has a┃ Example: only my office IP can open the terminal. The
- API                   │  │     program.                    ┃ Agent gets your request and these rules, without
- Notifications      26 │  │ (•) Only my IP                  ┃ passwords or keys. It asks you to approve each change. It
- Account               │  │     Only connections from the ad┃ can't add passwords or key links: use Only people or keys
-                       │  │     turned away.                ┃ I pick for those.
- + Rent servers        │  │     SG 203.0.113.7 · Singapore ⧉┃ [Send to the Agent]
- Guide                 │  │     ! Access rules take IPv4 add┃
- Support               │  │       mobile data, a VPN), the p┃
-                       │  │       rule in the Hub from any n┃
-                       │  │       the Hoody API.            ┃
-                       │  │ ( ) Only these IPs              ┃
-                       │  │     Only connections from the ad┃
-                       │  │     with the link is turned away┃
-                       │  │ ( ) Only people or keys I pick  ┃
-                       │  │     Each person signs in with a ┃
-                       │  │     Everyone else is kept out.  ┃
-                       │  │ ( ) Private                     ┃ ─────────────────────────────────────────────────────────
- Tab move · Enter open · Ctrl+K commands · ? keys · q quit  ┃                                [Close]   ✦ Ask the Agent
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │ Ask the Agent about access to atlas                                                  [× Close]
+▌Computers             │ Starts a new conversation with the Agent on atlas. The answer shows in
+ Files                 │ the Agent panel.
+ Bots                  │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Board                 │
+ Demo                  │
+ Vault                 │ Your request
+                       │ Explain who can open atlas
+On atlas ▾             │ The Agent explains who can open this computer's programs and from where, what is blocked, and
+ Programs              │ anything risky. It changes nothing.
+ Schedules             │ ▸ Exact instructions sent with it                                                       ⧉ copy
+ Scripts               │
+ Logs                  │
+ Tunnels               │ What the Agent reads
+ Notes                 │  ▸ How access rules combine                                                            ⧉ copy
+ AI                    │  ▸ atlas: access rules                                                                 ⧉ copy
+ VMs                   │ Passwords and keys are left out and ids are masked.
+                       │
+Account                │ Tell the Agent what you want
+ Plans & Billing       │ │
+ Referrals             │
+ Keys and tokens       │
+ API                   │ Example: only my office IP can open the terminal. The Agent gets your request and these rules,
+ Notifications      26 │ without passwords or keys. It asks you to approve each change. It can't add passwords or key
+ Account               │ links: use Only people or keys I pick for those.
+                       │
+ + Rent servers        │
+ Guide                 │
+ Support               │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │ ──────────────────────────────────────────────────────────────────────────────────────────────
+                       │                                                                     [Close]   ✦ Ask the Agent
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -16,8 +16,9 @@ test('an acting shot is a case with its steps (replayed); one the terminal canno
   expect(shotSkip(css)).toMatch(/css= engine/);
   expect(shotSkip({ name: 'hov', act: [{ hover: 'Help' }] })).toMatch(/no pointer hover/);
   expect(shotSkip({ name: 'meta', keys: ['Meta+K'] })).toMatch(/Meta modifier/);
-  expect(shotCase({ name: 'other-realm', path: '?x', realm: 'all' }, '/ai')).toBeNull();
-  expect(shotSkip({ name: 'other-realm', path: '?x', realm: 'all', click: 'Save' })).toMatch(/another realm/);
+  // Another realm or no current computer is no reason to skip: the case carries its world (state-cases.term.test.ts).
+  expect(shotCase({ name: 'other-realm', path: '?x', realm: 'all' }, '/ai')).toEqual({ name: 'shot-other-realm', fx: null, path: '/ai?x', realm: 'all' });
+  expect(shotSkip({ name: 'other-realm', path: '?x', realm: 'all', click: 'Save' })).toBeNull();
   expect(shotCase({ name: 'state-only', state: 'failed' }, '/ai')).toBeNull();
   expect(shotSkip({ name: 'state-only', state: 'failed' })).toBeNull();
   // An empty action list is no action.

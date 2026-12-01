@@ -1,9 +1,9 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Plans & Billing                                                                  + Add funds
+ Home                  │  Plans & Billing                ! Balance $42.50  Low · 1 server on hold unpaid   + Add funds
  Computers             │  Upgrade a server, rent a whole machine, and see what you pay.
  Files                 │
- Bots                  │    Plans    Bare metal  ▸ Wallet & usage
- Board                 │  ─────────────────────────────────────────────────────────────────────────────────────────────
+ Bots                  │   Plans   Bare metal   Wallet & usage
+ Board                 │  ─────────────────────━━━━━━━━━━━━━━━━────────────────────────────────────────────────────────
  Demo                  │  │ ✗ fra-7: On hold — will be deleted Nov 17, 2026 UTC                              [Pay now]
  Vault                 │
                        │                                                                                              █
@@ -23,10 +23,10 @@ Account                │                                                      
  Keys and tokens       │  Server subscriptions
  API                   │  What you pay for, when it renews, and what needs you. What happens when auto-renew is off
  Notifications      26 │
- Account               │  / Search                   State ▾                                      4 servers  ↻ Refresh
+ Account               │  / Search                   State ▾                                    4 servers  [↻ Refresh]
                        │
  + Rent servers        │    Plan ↑             Server              State                           Price
- Guide                 │  › Medium             DE fra-7            ● On hold                   $29.00/mo     [Pay now]
+ Guide                 │    Medium             DE fra-7            ● On hold                   $29.00/mo     [Pay now]
  Support               │                       Frankfurt, Germany
                        │    Medium             SG Singapore M      ● Active                    $29.00/mo   [Upgrade] ⋯
                        │                       Singapore

@@ -1,40 +1,40 @@
- ▐━┓ HOODY┃ Get a computer                                                                                        Esc ×
- Home     ┃ Everything is filled in for you. Change what you like, then get it.
-▌Computers┃ ───────────────────────────────────────────────────────────────────────────────────────────────────────────
- Files    ┃ ┌──────────────────────────────────────────────────┐ ┌──────────────────────────────────────────────────┐ █
- Bots     ┃ │ (•) A new computer                               │ │ ( ) A copy of one of yours                       │ █
- Board    ┃ │     Debian 13, set up below.                     │ │     Same files as the computer you pick.         │ █
- Demo     ┃ └──────────────────────────────────────────────────┘ └──────────────────────────────────────────────────┘ █
- Vault    ┃                                                                                                           █
-          ┃ ┌────────────────────────────────────────────────────────────────────────────────────────────────────────┐█
-On atlas ▾┃ │ YOU GET                                                                                                │█
- Programs ┃ │ A new computer on n12, Singapore.                                                                      │█
- Schedules┃ │ Size      16 cores, 64 GB RAM, shared                Software  Hoody Kit, Developer kit, Hoody AI      │█
- Scripts  ┃ │ System    Debian 13                                                                                    │█
- Logs     ┃ └────────────────────────────────────────────────────────────────────────────────────────────────────────┘█
- Tunnels  ┃                                                                                                           █
- Notes    ┃ ┌────────────────────────────────────────────────────────────────────────────────────────────────────────┐█
- AI       ┃ │ Computer                                                                                               │█
- VMs      ┃ │ ┌────────────────────────────────────────────────────────────────────────────────────────────────────┐ │█
-          ┃ │ │                                                                                                    │ │█
-Account   ┃ │ │ Name                            │ noble-sage-raven   [Suggest another name]                        │ │█
- Plans & B┃ │ │ Suggested for you. Keep it or                                                                      │ │█
- Referrals┃ │ │ type your own.                                                                                     │ │█
- Keys and ┃ │ │                                                                                                    │ │█
- API      ┃ │ │ Server                          │ SG n12 · Singapore ▾                                             │ │█
- Notificat┃ │ │ Computers on a server share                                                                        │ │█
- Account  ┃ │ │ its cores, memory and disk.                                                                        │ │█
-          ┃ │ │                                                                                                    │ │█
- + Rent se┃ │ │ Project                         │ █ Home base ▾                                                    │ │█
- Guide    ┃ │ │ Groups computers. Its people    [+ New project in this realm]                                      │ │█
- Support  ┃ │ │ and access rules apply to this                                                                     │ │█
-          ┃ │ │ one too.                                                                                           │ │█
-          ┃ │ │                                                                                                    │ │█
-          ┃ │ │ Realm                            █  Personal                                                       │ │█
-          ┃ │ │ Always added: you're getting                                                                       │ │█
-          ┃ │ │ this computer inside this                                                                          │ │█
-          ┃ │ │ realm.                                                                                             │ │
-          ┃ │ │                                                                                                    │ │
-          ┃ │ └────────────────────────────────────────────────────────────────────────────────────────────────────┘ │
-          ┃ ───────────────────────────────────────────────────────────────────────────────────────────────────────────
- Tab move ┃ [Cancel]  Get computer
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │ Get a computer                                                                       [× Close]
+▌Computers             │ Everything is filled in for you. Change what you like, then get it.
+ Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Bots                  │                                                                                              █
+ Board                 │ ┌────────────────────────────────────────────┐ ┌────────────────────────────────────────────┐█
+ Demo                  │ │ (•) A new computer                         │ │ ( ) A copy of one of yours                 │█
+ Vault                 │ │     Debian 13, set up below.               │ │     Same files as the computer you pick.   │█
+                       │ └────────────────────────────────────────────┘ └────────────────────────────────────────────┘█
+On atlas ▾             │                                                                                              █
+ Programs              │ ── Computer ─────────────────────────────────────────────────────────────────────────────────█
+ Schedules             │                                                                                              █
+ Scripts               │ Name                            │ noble-sage-raven   [Suggest another name]                  █
+ Logs                  │ Suggested for you. Keep it or                                                                █
+ Tunnels               │ type your own.                                                                               █
+ Notes                 │                                                                                              █
+ AI                    │ Server                          │ SG n12 · Singapore ▾                                       █
+ VMs                   │ Computers on a server share                                                                  █
+                       │ its cores, memory and disk.                                                                  █
+Account                │                                                                                              █
+ Plans & Billing       │ Project                         │ █ Home base ▾                                              █
+ Referrals             │ Groups computers. Its people    [+ New project in this realm]                                █
+ Keys and tokens       │ and access rules apply to this                                                               █
+ API                   │ one too.                                                                                     █
+ Notifications      26 │                                                                                              █
+ Account               │ Realm                            █  Personal                                                 █
+                       │ Always added: you're getting                                                                 █
+ + Rent servers        │ this computer inside this                                                                    █
+ Guide                 │ realm.                                                                                       █
+ Support               │                                                                                              █
+                       │                                                                                              █
+                       │                                                                                              █
+                       │ ▸ More options  Colour, software, SSH key, a note and variables. All optional.               █
+                       │                                                                                              █
+                       │ ─────────────────────────────────────────────────────────────────────────────────────────────
+                       │ YOU GET
+                       │ A new computer on n12, Singapore.
+                       │ ──────────────────────────────────────────────────────────────────────────────────────────────
+                       │                                                                        [Cancel]  Get computer
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

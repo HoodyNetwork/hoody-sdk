@@ -253,6 +253,7 @@ function EditForm({ api, ask }: { api: EditApi; ask: EditAsk }) {
     <Drawer
       overlayId="programs-edit"
       resizeKey="programs-edit"
+      height="fit"
       isOpen
       onOpenChange={(open) => !open && api.cancel()}
       title={t('ed.title', v)}

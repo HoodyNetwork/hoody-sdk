@@ -127,5 +127,7 @@
   "held.dismissBody": "Hentikan pelacakan hanya jika Anda tahu tindakan itu tidak berhasil. Jika sudah berhasil, pengiriman ulang akan membuat duplikat.",
   "held.dismissGo": "Tetap hentikan pelacakan",
   "held.elsewhere": "Tindakan ini dikirim dari tab atau halaman lain. Pelacakan hanya dapat dihentikan dari sana.",
-  "held.inFlight": "Masih menunggu respons."
+  "held.inFlight": "Masih menunggu respons.",
+  "rule.met": "Terpenuhi",
+  "rule.unmet": "Belum"
 }

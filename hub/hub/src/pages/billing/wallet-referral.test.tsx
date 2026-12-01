@@ -2,7 +2,7 @@
 // Billing). A line under the balance when Referral credit or what is owed is above 0; an owed line only when owed is
 // above 0. Most accounts have neither, and the card stays as it is. The general balance itself never changes.
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, renderPage, screen, userEvent, within } from '@app/testing';
+import { cleanup, renderPage, userEvent, waitFor, within } from '@app/testing';
 import fixtures from './fixtures';
 import page from './page';
 
@@ -24,7 +24,8 @@ beforeEach(() => {
 async function card(state?: string): Promise<HTMLElement> {
   cleanup(); // one page at a time: a second card() in a test replaces the first
   await renderPage(page, state ? { state, path: '/billing?view=wallet' } : { path: '/billing?view=wallet' });
-  await screen.findByText('$42.50');
+  // The header plate shows the same amount: wait for the card's own.
+  await waitFor(() => expect(document.querySelector('[data-card="wallet"]')?.textContent).toContain('$42.50'));
   const el = document.querySelector<HTMLElement>('[data-card="wallet"]');
   expect(el).not.toBeNull();
   return el!;

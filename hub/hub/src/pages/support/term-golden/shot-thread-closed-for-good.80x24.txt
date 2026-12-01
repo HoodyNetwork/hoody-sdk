@@ -2,15 +2,15 @@
  Support                                                         [+ New ticket]
  ‹ Support  Esc
  Old question about bots  · Closed for good                                 [⋯]
- · Bots 0000…a1b7
+ Bots 0000…a1b7
+
+ You · Sep 1, 2026, 12:20 AM
+ Can a bot have two keys?
+
+ │ Hoody support · Sep 1, 2026, 1:10 AM
+ │ Yes, each bot can have several keys.
 
 
-  You Sep 1, 2026, 12:20 AM
-  Can a bot have two keys?
-
-
-  Hoody support Sep 1, 2026, 1:10 AM
-  Yes, each bot can have several keys.
 
 
 
@@ -20,5 +20,5 @@
 
  ──────────────────────────────────────────────────────────────────────────────
  This ticket is closed for good. Open a new ticket for anything else.
- [+ New ticket]
+  + New ticket
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

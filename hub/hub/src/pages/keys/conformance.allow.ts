@@ -32,6 +32,8 @@ export const allow: PageAllow = {
   },
   'layout.explain': {
     'parts/MintPanels.tsx': 1,
+    // the inspector ⋯ items' disabled reasons (every off item says why, the kit's menu rule), counted with the region: Copy and Delete sit in separate groups, so a held key's menu shows the same reason under both
+    'view.tsx': 1,
     'parts/ShareShown.tsx': 3,
   },
   'layout.explainGap': {
@@ -96,7 +98,6 @@ export const allow: PageAllow = {
     'view.tsx': 1,
   },
   'layout.text': {
-    'parts/CopyKeyDrawer.tsx': 1,
     'parts/EditKeyDrawer.tsx': 1,
     'parts/KeyFields.tsx': 1,
     'parts/KeysTab.tsx': 7,
@@ -114,8 +115,6 @@ export const allow: PageAllow = {
   'ui.kitClass': {
     'parts/ShareNote.tsx': 1,
     'parts/CopyKeyDrawer.tsx': 1,
-    'parts/EditKeyDrawer.tsx': 1,
-    'parts/NewKeyDrawer.tsx': 1,
     'parts/RightsPicker.tsx': 1,
     'parts/ShareShown.tsx': 3,
   },

@@ -3,7 +3,8 @@
 // The plate follows the form: the server and the software named there are the ones the create will use, and the size
 // is that server's. A project is always shown, also when the list holds one; with none, the plate says so and the
 // Project row offers New project.
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { fixtureWorld } from '@core';
 import { renderPage, screen, userEvent, within } from '@app/testing';
 import type * as Data from './data';
 import page from './page';
@@ -42,13 +43,18 @@ describe('Get a computer: structure', () => {
     rec.calls = [];
   });
 
-  it('reads top to bottom: what it starts from, what you get, the computer, more options; one heading style', async () => {
+  it('reads top to bottom: what it starts from, the computer, more options, then what you get as its closing section; one heading style', async () => {
     const d = await open();
     const from = within(d).getByRole('radiogroup', { name: strings['create.from'] });
     const computer = within(d).getByRole('heading', { name: strings['create.g.computer'] });
-    expect(before(from, plate(d))).toBe(true);
-    expect(before(plate(d), computer)).toBe(true);
+    expect(before(from, computer)).toBe(true);
     expect(before(computer, more(d))).toBe(true);
+    expect(before(more(d), plate(d))).toBe(true);
+    // The plate is the form's closing section, docked on the footer, with every fact under its label.
+    const section = plate(d).closest('[data-form-section]');
+    expect(section).toHaveAttribute('data-form-section', 'summary');
+    expect(section!.className).toMatch(/docked/);
+    expect(within(plate(d)).getAllByRole('term').map((x) => x.textContent)).toEqual([strings['create.sum.size'], strings['create.image'], strings['create.g.software']]);
     // The heading names the one group that holds every required choice.
     const group = within(d).getByRole('group', { name: strings['create.g.computer'] });
     expect(group).toContainElement(within(d).getByRole('textbox', { name: strings['field.name'] }));
@@ -101,7 +107,7 @@ describe('Get a computer: structure', () => {
     // The server named is the one picked (its name is the first word after the flag in the field).
     const serverName = sentence.replace(/^A new computer on /, '').split(',')[0]!;
     expect(server).toContain(serverName);
-    expect(fact(d, strings['create.sum.size'])).toMatch(/^\d+ cores.*, shared$/);
+    expect(fact(d, strings['create.sum.size'])).toMatch(/^\d+ dedicated cores.*, shared by your computers$/);
     // What the rows under it choose is not repeated as a fact.
     expect(within(plate(d)).queryByText(strings['field.project'], { selector: 'dt' })).toBeNull();
     expect(fact(d, strings['create.image'])).toBe(strings['create.imageFixed']);
@@ -123,6 +129,47 @@ describe('Get a computer: structure', () => {
     await vi.waitFor(() => expect(rec.calls).toHaveLength(1));
     expect(rec.calls[0]!.body).toMatchObject({ ai: false, autostart: false });
   }, 40000);
+
+  // "You get" is what the order sends. Get a computer carries no plan or price (a computer takes a share of a server
+  // the account already has), so the plate's values are the server, its size, the software and the start: each one
+  // read from the plate and checked against the request body the press sent, for the defaults and for every switch
+  // the plate follows turned off.
+  it.each([
+    ['as filled in', [] as string[]],
+    ['with AI, Developer kit and autostart off', ['create.ai', 'create.devKit', 'create.autostart']],
+    ['with Hoody Kit off (Developer kit follows it)', ['create.hoodyKit']],
+  ])('"You get" equals the request body the press sends: %s', async (_name, off) => {
+    const d = await open();
+    if (off.length) {
+      await userEvent.click(more(d));
+      for (const k of off) {
+        await userEvent.click(within(d).getByRole('switch', { name: strings[k as keyof typeof strings] }));
+        // Turning Hoody Kit off asks first.
+        const ask = screen.queryByRole('alertdialog', { name: strings['create.kitOffTitle'] }) ?? screen.queryByRole('dialog', { name: strings['create.kitOffTitle'] });
+        if (ask) await userEvent.click(within(ask).getByRole('button', { name: strings['create.kitOffGo'] }));
+      }
+    }
+    const sentence = plate(d).querySelector('p')!.textContent ?? '';
+    const size = fact(d, strings['create.sum.size']);
+    const software = fact(d, strings['create.g.software']);
+    const stays = within(plate(d)).queryByText(strings['create.sum.stays']) !== null;
+    await userEvent.click(within(d).getByRole('button', { name: strings['create.go'] }));
+    await vi.waitFor(() => expect(rec.calls).toHaveLength(1));
+    const body = rec.calls[0]!.body;
+    // The server: the one sent is the one the sentence names, and the size is that server's.
+    const sv = fixtureWorld.servers.find((x) => x.id === body.server_id);
+    expect(sv).toBeDefined();
+    expect(sentence).toBe(`A new computer on ${sv!.name}, ${sv!.city.split(',')[0]}.`);
+    expect(size.startsWith(`${sv!.cpu} dedicated cores`)).toBe(true);
+    // The software: exactly the kits the body leaves on (Developer kit follows Hoody Kit unless set on its own).
+    const hoody = body.hoody_kit !== false;
+    const dev = 'dev_kit' in body ? body.dev_kit === true : hoody;
+    const ai = body.ai !== false;
+    const want = [hoody && strings['create.hoodyKit'], dev && strings['create.devKit'], ai && strings['create.ai']].filter(Boolean).join(', ');
+    expect(software).toBe(want || strings['create.sum.noSoftware']);
+    // The start: "stays stopped" exactly when the body turns autostart off.
+    expect(stays).toBe(body.autostart === false);
+  }, 60000);
 
   it('a single project is shown and is the one sent', async () => {
     rec.mode = 'one';
@@ -148,6 +195,8 @@ describe('Get a computer: structure', () => {
     expect(go.matches(':disabled, [aria-disabled="true"]')).toBe(true);
     await userEvent.click(go);
     expect(rec.calls).toEqual([]);
+    // Wide, the plate sits right above the footer and says it: the footer adds no second copy.
+    expect(within(d).queryByText(`${strings['create.sum.notReady']} ${strings['create.sum.noProject']}`)).toBeNull();
   }, 40000);
 
   it('a copy: the plate names the computer copied, and asks for one while none is picked', async () => {
@@ -168,5 +217,38 @@ describe('Get a computer: structure', () => {
       expect(group).toContainElement(el);
       expect(row(el)).not.toBeNull();
     }
+  }, 40000);
+});
+
+describe('Get a computer where the plate scrolls with the form (a phone, a short window)', () => {
+  // DOCKED_SCROLLS and the phone query both match; nothing else does.
+  const phoneMedia = (q: string) => /width\s*<\s*600px/.test(q);
+  beforeEach(() => {
+    rec.mode = 'real';
+    rec.calls = [];
+    vi.stubGlobal('matchMedia', vi.fn((q: string) => ({ matches: phoneMedia(q), media: q, addEventListener: () => undefined, removeEventListener: () => undefined, addListener: () => undefined, removeListener: () => undefined, onchange: null, dispatchEvent: () => false })));
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('the plate is the last section, out of view: the footer says what is missing beside the off button', async () => {
+    rec.mode = 'empty';
+    const d = await open();
+    const why = `${strings['create.sum.notReady']} ${strings['create.sum.noProject']}`;
+    expect(within(d).getByText(why, { ignore: '[hidden]' })).toBeVisible();
+    expect(within(d).getByRole('button', { name: strings['create.go'] })).toHaveAccessibleDescription(why);
+    expect(rec.calls).toEqual([]);
+  }, 40000);
+
+  it('a short window on a wide screen does the same (DOCKED_SCROLLS matches on height alone)', async () => {
+    vi.stubGlobal('matchMedia', vi.fn((q: string) => ({ matches: /height\s*<\s*800px/.test(q), media: q, addEventListener: () => undefined, removeEventListener: () => undefined, addListener: () => undefined, removeListener: () => undefined, onchange: null, dispatchEvent: () => false })));
+    rec.mode = 'empty';
+    const d = await open();
+    expect(within(d).getByRole('button', { name: strings['create.go'] })).toHaveAccessibleDescription(`${strings['create.sum.notReady']} ${strings['create.sum.noProject']}`);
+  }, 40000);
+
+  it('ready, the footer has no reason line', async () => {
+    const d = await open();
+    expect(within(d).getByRole('button', { name: strings['create.go'] })).toBeEnabled();
+    expect(within(d).queryByText(new RegExp(`^${strings['create.sum.notReady']}`))).toBeNull();
   }, 40000);
 });

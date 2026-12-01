@@ -6,25 +6,39 @@ export default [
   {
     name: 'detail',
     path: '?sel=4e0000000000000000000000',
-    // Inspector-only text (below 846 px of the page's own width the hidden list behind it holds the title too).
-    waitForText: 'This one needs a look.',
+    // The row and the inspector both hold the title; below 846 px of the page's own width only the inspector shows
+    // (the list behind it is hidden), so the wait is for the title where it is in sight.
+    act: [{ waitFor: 'Computer atlas stopped' }],
   },
   {
     name: 'formatted',
     // The announcement: **bold** and a bare https link in the message (the notice-text rule).
     path: '?sel=4e0007000000000000000000',
-    // Inspector-only text: below 846 px the hidden list behind it holds the message too. The notice is unread.
-    waitForText: 'Marked read',
+    act: [{ waitFor: 'Hoody news: harbor' }],
   },
+  // The platform's own notices (state `feed`; the ids are fixtures.ts FEED): the feed, a notice that needs the person,
+  // the fold of token notices opened on its newest one, and news from Hoody with its link.
+  { name: 'feed', state: 'feed', waitForText: 'Computer failed', extra: ['390-dark'] },
+  { name: 'feed-notice', state: 'feed', path: '?sel=5e0000000000000000000000', act: [{ waitFor: 'Computer failed' }] },
+  { name: 'feed-security', state: 'feed', path: '?sel=5e0003000000000000000000', act: [{ waitFor: 'This row stands for' }] },
+  // "Show each one" pressed: beside the list the band says so and offers the way back; where the notice covers the
+  // list it closes, and the three rows are what shows.
+  { name: 'feed-security-each', state: 'feed', path: '?sel=5e0003000000000000000000', act: [{ waitFor: 'This row stands for' }, { click: 'Show each one' }] },
+  { name: 'feed-news', state: 'feed', path: '?sel=5e0002000000000000000000', act: [{ waitFor: 'Hoody SDK and CLI 1.0.2' }] },
+  { name: 'feed-archive', state: 'feed', path: '?box=archive', waitForText: 'Password changed' },
+  // An empty archive beside unread notices: its way back to them. A notice for every account that the platform marked
+  // an error: its level, and the one address in its text that the Hub may open (the id is fixtures.ts INCIDENT).
+  { name: 'archive-empty', state: 'no-archive', path: '?box=archive', waitForText: 'Back to unread' },
+  { name: 'feed-incident', state: 'incident', path: '?sel=5e0200000000000000000000', act: [{ waitFor: 'Network incident in Frankfurt' }] },
   { name: 'archive', path: '?box=archive', waitForText: 'Payment received' },
   {
     name: 'needs-a-look',
     path: '?look=1',
     waitForText: 'Computer atlas stopped',
   },
-  { name: 'empty', state: 'empty', waitForText: 'No notices yet' },
+  { name: 'empty', state: 'empty', waitForText: 'No notifications yet' },
   { name: 'caught-up', state: 'caught-up', waitForText: 'all caught up' },
-  { name: 'capped', state: 'capped', waitForText: 'Showing newest' },
+  { name: 'capped', state: 'capped', waitForText: 'Showing the newest' },
   { name: 'loading', state: 'loading' },
   { name: 'error', state: 'error' },
   {

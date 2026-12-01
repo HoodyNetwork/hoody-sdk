@@ -32,7 +32,7 @@ const ROWS: Row[] = [
 const rowOf = (name: string) => screen.getByText(name).closest('tr') as HTMLTableRowElement;
 const picked = () => screen.getByTestId('sel').textContent;
 
-function One({ presentation = 'table', onSel }: { presentation?: 'table' | 'list' | 'cards'; onSel?: (ids: Set<string>) => void }) {
+function One({ presentation = 'table', onSel, onConfirm }: { presentation?: 'table' | 'list' | 'cards'; onSel?: (ids: Set<string>) => void; onConfirm?: (r: Row) => void }) {
   const [sel, setSel] = useState<Set<string>>(() => new Set());
   return (
     <>
@@ -45,6 +45,7 @@ function One({ presentation = 'table', onSel }: { presentation?: 'table' | 'list
         getRowId={(r) => r.id}
         selectable="pickOne"
         selectedIds={sel}
+        {...(onConfirm ? { onPickConfirm: onConfirm } : {})}
         onSelectionChange={(ids) => {
           onSel?.(ids);
           setSel(ids);
@@ -92,6 +93,35 @@ describe('DataTable selectable="pickOne"', () => {
     expect(picked()).toBe('b');
     fireEvent.keyDown(rowOf('charlie'), { key: 'o' });
     expect(picked()).toBe('b');
+  });
+
+  for (const presentation of ['table', 'list'] as const)
+    it(`${presentation}: with onPickConfirm, Enter and a double click pick and confirm; a click and Space only pick`, () => {
+      const confirmed: string[] = [];
+      render(<One presentation={presentation} onConfirm={(r) => confirmed.push(r.id)} />);
+      fireEvent.click(rowOf('alpha'));
+      fireEvent.keyDown(rowOf('alpha'), { key: ' ' });
+      expect(picked()).toBe('a');
+      expect(confirmed).toEqual([]);
+      fireEvent.keyDown(rowOf('bravo'), { key: 'Enter' });
+      expect(picked()).toBe('b');
+      expect(confirmed).toEqual(['b']);
+      fireEvent.doubleClick(rowOf('charlie'));
+      expect(picked()).toBe('c');
+      expect(confirmed).toEqual(['b', 'c']);
+    });
+
+  it('inside a locked Form, Enter and a double click confirm nothing', () => {
+    const confirmed: string[] = [];
+    render(
+      <Form locked onSubmit={() => undefined}>
+        <One onConfirm={(r) => confirmed.push(r.id)} />
+      </Form>,
+    );
+    fireEvent.keyDown(rowOf('bravo'), { key: 'Enter' });
+    fireEvent.doubleClick(rowOf('charlie'));
+    expect(picked()).toBe('');
+    expect(confirmed).toEqual([]);
   });
 
   it('the radio itself picks once, not again through the row', () => {

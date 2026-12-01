@@ -27,10 +27,10 @@ const CASES = [
 
 const flat = (frame: string): string => frame.replace(/\s+/g, ' ');
 
-/** The hand-off box's rows (`┃ │ … │`, the drawer's framed part), trimmed: the words wrap at a space the frame
+/** The hand-off box's rows (`│ … │` ending the row: the box, the drawer's framed part), trimmed: the words wrap at a space the frame
  *  drops, the address wraps anywhere. */
 function boxRows(frame: string): string[] {
-  return frame.split('\n').map((r) => /┃ │ (.*?) │/.exec(r)?.[1]?.trim() ?? '').filter((r) => r !== '');
+  return frame.split('\n').map((r) => /│ ([^│]*) │[\s█░▀▄]*$/.exec(r)?.[1]?.trim() ?? '').filter((r) => r !== '');
 }
 
 for (const c of CASES) {

@@ -178,8 +178,12 @@ describe('one read decides what the form offers', () => {
   it('one provider enabled: only that provider is offered', async () => {
     onFetch((c) => (get(c) ? { status: 200, body: cardOnly(5) } : c.method === 'GET' ? { status: 200, body: { data: {} } } : post));
     await mount();
-    expect(await screen.findByRole('radio', { name: strings['top.card'] })).toBeInTheDocument();
-    expect(screen.queryByRole('radio', { name: strings['top.crypto'] })).toBeNull();
+    // Nothing to choose: the one method is named as a fact with what is true for it, and no choice is drawn.
+    expect(await screen.findByText(strings['top.methodOne'])).toBeInTheDocument();
+    expect(screen.getByText(strings['top.card'])).toBeInTheDocument();
+    expect(screen.getByText(strings['top.cardFact'])).toBeInTheDocument();
+    expect(screen.queryByRole('radio')).toBeNull();
+    expect(screen.queryByText(strings['top.crypto'])).toBeNull();
   });
 
   it('a failed read after switched-off: error, then a retry that finds the provider and sends', async () => {

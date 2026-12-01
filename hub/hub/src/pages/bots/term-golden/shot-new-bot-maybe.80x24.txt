@@ -1,24 +1,24 @@
-┃ New Bot                                                                 Esc ×
-┃ ─────────────────────────────────────────────────────────────────────────────
-┃  ░  Bot                                                           Can't tell█
-┃                                                                             █
-┃ ┌──────────────────────────────────────────────────────────────────────────┐█
-┃ │ The Bot                                                                  │█
-┃ │ ┌──────────────────────────────────────────────────────────────────────┐ │█
-┃ │ │                                                                      │ │█
-┃ │ │ Computer                        │ ● SG atlas · Acme client ▾         │ │█
-┃ │ │ The Bot runs here and starts                                         │ │▀
-┃ │ │ its tasks here.                                                      │ │
-┃ │ │                                                                      │ │
-┃ │ │ Name                                                                 │ │
-┃ │ │ │ calm-olive-panda                            [Suggest another name] │ │
-┃ │ │                                                                      │ │
-┃ │ │ Model                           Hoody Free  Included        [Change] │ │
-┃ │ │ The model that answers you.                                          │ │
-┃ │ │ You can change it later in the                                       │ │
-┃ │ │ Bot's Settings, under Model.                                         │ │
-┃ ─────────────────────────────────────────────────────────────────────────────
-┃ │ ◷ The Bot may have been made
-┃ │   Don't create it again. Check the list; if it's there, you're done.
-┃ │   [Check again]  [Stop tracking]
-┃                                                         [Cancel]  Create Bot
+ New Bot                                                              [× Close]
+ ──────────────────────────────────────────────────────────────────────────────
+  ░  Bot                                                            Can't tell█
+                                                                              █
+ ─────────────────────────────────────────────────────────────────────────────█
+ ── The Bot ──────────────────────────────────────────────────────────────────█
+                                                                              █
+ Computer                        │ ● SG atlas · Acme client ▾                 █
+ The Bot runs here and starts                                                 █
+ its tasks here.                                                              █
+                                                                              █
+ Name                            │ calm-olive-panda   [Suggest another name]
+
+ Model                           Hoody Free  Included                 [Change]
+ The model that answers you.
+ You can change it later in the
+ Bot's Settings, under Model.
+
+
+ ──────────────────────────────────────────────────────────────────────────────
+ │ ◷ The Bot may have been made
+ │   Don't create it again. Check the list; if it's there, you're done.
+ │   [Check again]  [Stop tracking]
+                                                          [Cancel] [Create Bot]

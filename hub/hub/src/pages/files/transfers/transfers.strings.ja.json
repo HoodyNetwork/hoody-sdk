@@ -3,6 +3,7 @@
   "tab.transfers": "転送",
   "tab.storage": "ストレージ",
   "storage.pick.title": "「参照」でコンピューターを選択",
+  "storage.sharesElsewhere": "共有フォルダーはウェブ版のHubで管理します。",
   "storage.pick.body": "「参照」の「転送元」に選んだコンピューターのストレージが表示されます。",
   "storage.for": "「参照」の「転送元」に選んだ{{name}}に接続されているストレージです。",
   "tabs.label": "「ファイル」のセクション",

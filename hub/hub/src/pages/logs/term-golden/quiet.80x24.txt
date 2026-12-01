@@ -1,13 +1,10 @@
  ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
- Logs                                  ▸ Use with your agent  [See what failed]
- 3 events failed in the last hour. 7 kinds of problem.
- ▸ Everything    Visits    Bots    Changes    Scripts    Programs   [More ▾]
+ Logs                                  [Use with your agent]   See what failed
+ 3 events failed in the last hour; 9 had a problem.
+ │ Everything ▾                                                        [More ▾]
  │ ● SG atlas · █ Personal ▾ Result ▾  When: 1 hour │ / Search
                                                      [□ off] Live [Refresh] [⋯]
- What keeps going wrong ▾
-  Problem 2 times Terminal [More actions]
-  Problem 2 times Screen [More actions]   Problem once Terminal [More actions]
-  Failed once Browser [More actions]   Problem once Files [More actions]
+ 7 kinds of problem. ▸
    Time     Result              From    What happened                     Took
  ▌ 08:58:33 ● OK                Visits  POST 200 Screen: sent /input     15 ms█
    08:57:06 ● OK                Visits  GET 200 …/backup.tar.gz         458 ms█
@@ -19,6 +16,9 @@
    08:48:24 ● OK                Visits  GET 200 Files: opened /list     236 ms░
    08:46:57 ● OK                Visits  GET 200 …/session/resize        199 ms░
    08:45:30 ● OK                Visits  GET 200 …/session               162 ms░
+
+
+
 
 
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

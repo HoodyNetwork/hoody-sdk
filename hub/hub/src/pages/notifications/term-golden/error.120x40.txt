@@ -1,17 +1,17 @@
  ▐━┓ HOODY HUB                                      ◆ Personal ▾  Computers not loaded ▾  [A]  Ctrl+K commands · ? keys
  Home                  │  Notifications
  Computers             │  Messages about your account: computers, rentals, sign-in and keys.
- Files                 │  ▸ Inbox    Notices    Get notified
- Bots                  │  ─────────────────────────────────────────────────────────────────────────────────────────────
+ Files                 │   Inbox 2   Notices   Get notified
+ Bots                  │  ━━━━━━━━━────────────────────────────────────────────────────────────────────────────────────
  Board                 │
- Demo                  │  / Search                   ‹ Unread ›  Archive    Kind ▾  Level ▾     ↻ Refresh  View options
- Vault                 │
+ Demo                  │  / Search                   Filters ▾
+ Vault                 │  [Show oldest first]  (•) Unread  ( ) Archive  [↻ Refresh]  View options ▾
                        │
-On this computer       │  ✗ Unread notifications: The server had a problem. Try again in a moment.
- Programs              │  Try again  ▸ Details
- Schedules             │
- Scripts               │
- Logs                  │
+On this computer       │
+ Programs              │  ✗ Unread notifications
+ Schedules             │    The server had a problem. Try again in a moment.
+ Scripts               │    [Try again]
+ Logs                  │    ▸ Details
  Tunnels               │
  Notes                 │
  AI                    │

@@ -6,7 +6,36 @@ export { createCliRenderer, type CliRenderer, type KeyEvent, type MouseEvent, ty
 export { ScrollBoxRenderable as ScrollBoxClass } from '@opentui/core';
 export { createRoot, useKeyboard, useRenderer, useTerminalDimensions } from '@opentui/react';
 import * as OTReact from '@opentui/react';
+import { RGBA, TextRenderable } from '@opentui/core';
 import { HOST_TEXT_FILTER } from './safe';
+import { plainInk, setPaint } from './tokens';
+
+// Colours that are not RGB values: a 16-palette slot or 256 index keeps its slot (the engine writes 30-37 / 90-97 or
+// 38;5;n), 'fg' / 'bg' are the terminal's own colours (39 / 49). `ref` is the slot's reference value (tests, blends).
+setPaint((s, ref) => (s === 'fg' ? RGBA.defaultForeground(ref) : s === 'bg' ? RGBA.defaultBackground(ref) : RGBA.fromIndex(s, ref)));
+
+// Loose text: a string React draws outside any text (a component that returns a bare string into a box: Logs' program
+// output, Programs' port rows, AI's Claude status) becomes an engine text of its own (fork patch 0002), whose colour
+// was the engine's fixed white: white on the light page, SGR 97 on a light 16-colour terminal. It takes the colour of
+// words that name none (plainInk) instead. Hooked on the content setter, which the engine's constructor calls for
+// loose text only (an element text gets its words as child nodes, never `content`); it acts once, on the first words,
+// and only while the colour is still the engine's own white. otui.looseInk.term.test.tsx fails if the hook stops
+// taking. The same rule belongs in the fork's loose-text branch at its next rebuild (src/term/docs/fork.md).
+const contentProp = Object.getOwnPropertyDescriptor(TextRenderable.prototype, 'content');
+if (contentProp?.set && contentProp.get) {
+  const setContent = contentProp.set;
+  Object.defineProperty(TextRenderable.prototype, 'content', {
+    ...contentProp,
+    set(this: TextRenderable & { __inked?: boolean }, v: unknown) {
+      setContent.call(this, v);
+      if (this.__inked || typeof v !== 'string' || v === '') return;
+      this.__inked = true;
+      const ink = plainInk();
+      const [r, g, b, a] = this.fg.toInts();
+      if (ink !== undefined && r === 255 && g === 255 && b === 255 && a === 255 && this.fg.intent === 'rgb') this.fg = ink;
+    },
+  });
+}
 
 // Output safety (prim/safe.ts): every string the React host hands the engine goes through HOST_TEXT_FILTER. The patched
 // OpenTUI build exports setHostTextFilter; until it is installed the loader's fork delta publishes the same setter on a

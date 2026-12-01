@@ -1,0 +1,55 @@
+// The cards other pages give Home list their rows with the kit's WidgetRow. A row takes a second line when the card
+// gets narrower; the control that has the focus in that row keeps it across the change (it was mounted again, so the
+// focus was dropped and Enter pressed nothing).
+//
+// | # | Card | Control | One line at | Two lines at |
+// |---|---|---|---|---|
+// | 1 | Bots | the row's Review action | 100 columns | 110 columns |
+// | 2 | Notifications | the row's link | 140 columns | 130 columns |
+// | 3 | Billing | the server's link | 130 columns | 110 columns |
+import { afterEach, expect, test } from 'bun:test';
+import { renderPage, type PageSession } from '../../../scripts/term/render';
+import { focusedNode, semanticsOf, type SemNode } from '../../term/prim/semantics';
+
+let s: PageSession | null = null;
+afterEach(() => { s?.close(); s = null; });
+
+const tree = (): SemNode[] => { const r = s!.renderer as unknown as { root: never; stdin: never }; return semanticsOf({ root: r.root, stdin: r.stdin }); };
+const focused = (): SemNode | undefined => focusedNode(tree()) ?? undefined;
+/** The row's lines: the line that names it and the one under it, without the cards beside it. */
+const rowAt = (words: string): { first: string; second: string } => {
+  const lines = s!.frame.split('\n');
+  const y = lines.findIndex((l) => l.includes(words));
+  expect(y, words).toBeGreaterThan(-1);
+  const x = lines[y]!.indexOf(words);
+  const end = (l: string): number => { const e = l.slice(x).search(/[│┃║]/); return e < 0 ? l.length : x + e; };
+  return { first: lines[y]!.slice(x, end(lines[y]!)), second: (lines[y + 1] ?? '').slice(x, end(lines[y + 1] ?? '')) };
+};
+
+for (const c of [
+  { card: 'Bots', role: 'button', name: 'Review', row: 'Chief · atlas', phrase: 'Waiting for you', one: 100, two: 110 },
+  { card: 'Notifications', role: 'link', name: 'Server cedar rental ends in 3 days', row: 'Server cedar rental ends in 3 days', phrase: '19 days ago', one: 140, two: 130 },
+  { card: 'Billing', role: 'link', name: 'fra-7', row: 'fra-7', phrase: 'Unpaid since Oct 20, 2026', one: 130, two: 110 },
+] as const) {
+  test(`${c.card}: the focused ${c.role} of a row keeps the focus when the row takes a second line`, async () => {
+    s = await renderPage({ page: 'home', cols: c.one, rows: 90 });
+    await s.settle();
+    for (let i = 0; i < 200 && !(focused()?.role === c.role && focused()?.name === c.name); i++) await s.keys.press('tab');
+    expect(focused()?.name).toBe(c.name);
+    // One line: the phrase stands beside the name.
+    expect(rowAt(c.row).first).toContain(c.phrase);
+    await s.resize(c.two, 90);
+    await s.settle();
+    // Two lines: the phrase moved under it.
+    expect(rowAt(c.row).first).not.toContain(c.phrase);
+    expect(rowAt(c.row).second).toContain(c.phrase);
+    expect(focused()?.role).toBe(c.role);
+    expect(focused()?.name).toBe(c.name);
+    // And back.
+    await s.resize(c.one, 90);
+    await s.settle();
+    expect(rowAt(c.row).first).toContain(c.phrase);
+    expect(focused()?.name).toBe(c.name);
+    expect(s.failures).toEqual([]);
+  }, 240_000);
+}

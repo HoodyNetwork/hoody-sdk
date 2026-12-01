@@ -2,20 +2,20 @@
  Virtual machines › win11
  win11  ● Stopped                                                   Start   [⋯]
  A VM inside atlas.
- ▸Ove┌────────────────────────────────────────────────────────────────────┐
- ────│ ! Delete win11?                                              Esc × │────
- ┌───│ ────────────────────────────────────────────────────────────────── │───┐
- │ Ov│ This deletes the VM win11 inside atlas.                            │   │
- │ Me│                                                                    │   │
- │ CP│ • Its disk and everything on it are deleted.                       │   │
- │ Di│ • Its snapshots are deleted.                                       │   │
- │ St│ • This cannot be undone.                                           │   │
- │ TP│                                                                    │   │
- │ Di│ Type win11 to confirm                                              │   │
- │ Sc│ ┌────────────────────────────────────────────────────────────────┐ │   │
- │ Op│ │                                                                │ │   │
- │ St│ └────────────────────────────────────────────────────────────────┘ │   │
- └───│                                                                    │───┘
+  Ove┌────────────────────────────────────────────────────────────────────┐
+ ━━━━│ ! Delete win11?                                              Esc × │────
+ ── O│ ────────────────────────────────────────────────────────────────── │────
+ Memo│ This deletes the VM win11 inside atlas.                            │
+ CPUs│                                                                    │
+ Disk│ • Its disk and everything on it are deleted.                       │
+ Star│ • Its snapshots are deleted.                                       │
+ TPM │ • This cannot be undone.                                           │
+ Disk│                                                                    │
+ Scre│ Type win11 to confirm                                              │
+ Open│ ┌────────────────────────────────────────────────────────────────┐ │
+ Star│ │                                                                │ │
+     │ └────────────────────────────────────────────────────────────────┘ │
+     │                                                                    │
      │                                              [Cancel]  [Delete VM] │
      └────────────────────────────────────────────────────────────────────┘
 

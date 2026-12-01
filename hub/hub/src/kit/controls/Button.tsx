@@ -23,6 +23,7 @@ import { useInButtonStrip } from './ButtonStrip';
 import { useDisabledPressRef } from './disabledPress';
 import { Spinner } from '../states/Spinner';
 import s from './Button.module.css';
+import { BULLETS, leaksAddress, maskedLabel, safeShown, secretHref, webAddress } from './Link.pure';
 import { type ButtonSize, type ButtonTone, type ButtonVariant, type ChipVariant, type SoftOwn, TOOLTIP_DELAY_MS, anchorProps, buttonLook, chipFor, cx, joinDescribedBy, softDisabled, softDisabledProps } from './Button.pure';
 
 // The pure rules live in Button.pure.ts (shared with the terminal); their names stay importable from here.
@@ -424,6 +425,12 @@ interface LinkButtonBaseProps extends Omit<AriaLinkProps, 'children' | 'classNam
   shrink?: boolean;
   /** Why a disabled link cannot go anywhere (only read with `isDisabled`): it stays focusable, never navigates, and says why. */
   disabledReason?: string;
+  /**
+   * The address must not show in the page when it holds an id (a payment page's address): it is then a button with no
+   * href that opens the address in a new tab, and its words are the caller's plain string (never the address). Without
+   * an id in it the address is an ordinary link. Off by default: a computer's own address stays an anchor.
+   */
+  secret?: boolean;
   /** The link element (React 19 ref prop). */
   ref?: Ref<HTMLAnchorElement>;
   className?: string;
@@ -435,8 +442,49 @@ export type LinkButtonProps = LinkButtonBaseProps & ChipProps;
 /**
  * An action that goes somewhere (open an app's page, its terminal) drawn as a button: same variants, sizes and end glyph
  * as `Button`; an external target opens a new tab. Use `Link` instead for a link inside a sentence.
+ *
+ * `secret`: the address is one the page must not show when it holds an id (a payment page). Such an address is then
+ * never put in the page, as a Link's never is (Link.pure secretHref): the same button with no href, which opens it in a
+ * new tab without opener. Any other address stays an anchor.
  */
-export function LinkButton({ href, variant = 'secondary', tone, size = 'md', icon, iconEnd, literal, shrink, disabledReason, ref, className, children, chip, chipIcon, ...rest }: LinkButtonProps) {
+export function LinkButton({ secret, ...props }: LinkButtonProps) {
+  return secret === true && secretHref(props.href) ? <SecretLinkButton {...props} /> : <AnchorButton {...props} />;
+}
+
+/**
+ * LinkButton for an address that holds an id: a Button with the same look, the caller's plain string words (through
+ * safeShown; words that repeat part of the address, or anything that is not a string, show the scheme and bullets) and
+ * no href, so nothing of the address is in the page. A press opens it. The anchor's own props (ref, target, aria-*,
+ * onPress) are dropped: the element is a button, and it opens the address itself.
+ */
+function SecretLinkButton({ href, variant = 'secondary', tone, size, icon, iconEnd, literal, shrink, disabledReason, isDisabled, className, children, chip, chipIcon }: Omit<LinkButtonProps, 'secret'>) {
+  const web = webAddress(href);
+  const mask = web ? maskedLabel(web) : BULLETS;
+  const plain = typeof children === 'string' || typeof children === 'number' ? safeShown(String(children), mask) : mask;
+  const words = web && leaksAddress(plain, web) ? mask : plain;
+  const look = { variant, tone, chip, chipIcon } as ButtonLook;
+  return (
+    <Button
+      {...look}
+      size={size}
+      icon={icon}
+      iconEnd={iconEnd}
+      literal={literal}
+      shrink={shrink}
+      isDisabled={isDisabled}
+      disabledReason={disabledReason}
+      className={className}
+      data-secret-link=""
+      onPress={() => {
+        if (web) window.open(web, '_blank', 'noopener');
+      }}
+    >
+      {words}
+    </Button>
+  );
+}
+
+function AnchorButton({ href, variant = 'secondary', tone, size = 'md', icon, iconEnd, literal, shrink, disabledReason, ref, className, children, chip, chipIcon, ...rest }: Omit<LinkButtonProps, 'secret'>) {
   const soft = softDisabled(disabledReason, rest.isDisabled);
   const anchor = anchorProps(href, rest);
   // The href React Aria renders for it: its router's useHref, which in the Hub is hubHref (app/hrefs.ts: a refused href

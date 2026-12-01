@@ -1,7 +1,7 @@
 // Vitest: Security history's "Through" column says how a sign-in came in with the sessions table's
 // words (logic historyChannel), never the server's raw channel ("web", "cli", "unknown"); a channel it does not know
 // shows the no-value dash. The fixture history signs in through web and once through cli; Everything adds an event
-// with no channel ("backup code used").
+// with no channel ("backup code used", shown capitalised).
 import { renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { describe, expect, it } from 'vitest';
 import page from './page';
@@ -22,7 +22,7 @@ describe('security history: Through', () => {
 
   it('an entry without a known channel shows the no-value dash', async () => {
     await renderPage(page, { path: '/account?history=all' });
-    const cell = (await within(await table()).findByText('backup code used', undefined, SLOW)).closest('tr') as HTMLElement;
+    const cell = (await within(await table()).findByText('Backup code used', undefined, SLOW)).closest('tr') as HTMLElement;
     expect(within(cell).getByText('—')).toBeInTheDocument();
     expect(within(cell).queryByText(strings['s.ch.web'])).toBeNull();
   });

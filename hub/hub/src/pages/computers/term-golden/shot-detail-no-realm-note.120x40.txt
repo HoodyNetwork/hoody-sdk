@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                 ◆ All realms ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  Computers                                           [Use with your agent]  [+ Get a computer]
+▌Computers             │
+ Files                 │   Computers   Servers   Projects
+ Bots                  │  ━━━━━━━━━━━──────────────────────────────────────────────────────────────────────────────────
+ Board                 │
+ Demo                  │  ‹ Computers  Esc
+ Vault                 │  atlas  ● Running                                                        [Open terminal ⇗] [⋯]
+                       │  SG n12 · Home base ·  Current computer
+On atlas ▾             │
+ Programs              │   Overview   Connect   Permissions   Ports & addresses   Desktop   Network   Run    3 ›
+ Schedules             │  ━━━━━━━━━━───────────────────────────────────────────────────────────────────────────────────
+ Scripts               │  SSH address  atlas.ssh.cloud.example  ⧉ copy
+ Logs                  │  [□ off] Show usage
+ Tunnels               │  i Off. Turn it on to read CPU, memory and disk.
+ Notes                 │
+ AI                    │  ── On atlas ────────────────────────────────────────────────────────────────────────────────
+ VMs                   │  Programs   1 of 3 running ›                     Logs       What it logged ›
+                       │  Backups    See the list ›                       Bots       Bots working here ›
+Account                │  Addresses  1 of your own ›                      Board      Pin it to a board ›
+ Plans & Billing       │  Files      Open in Files ›                      SSH keys   All your SSH keys ›              █
+ Referrals             │  Schedules  Commands on a timer ›                                                            █
+ Keys and tokens       │                                                                                              █
+ API                   │                                                                                              █
+ Notifications      26 │                                                                                              █
+ Account               │  ── Access ──────────────────────────────────────────────────────────────────────────────────█
+                       │  SSH key                 SHA256:Xq0hF1x…JkHo     Key added               Sep 13, 2026
+ + Rent servers        │                          Replace on Connect
+ Guide                 │
+ Support               │  Who can open its        [Access of atlas: Has access rules] Access rules apply Permissions
+                       │  programs
+                       │
+                       │  ── Where it ┌─ What no realm means ────────────────┐────────────────────────────────────────
+                       │  Server      │ atlas is in no realm, so it is       │ until  Dec 10, 2026
+                       │  Kind        │ listed only when All realms is       │ect     Home base ⧉ copy
+                       │  Location    │ chosen. A key limited to a realm     │ur      █#3B82F6
+                       │  Datacenter  │ can't see or manage it.              │
+                       │              └──────────────────────────────────────┘
+                       │  Realms      [What no realm means] Not in a realm · Add to a realm
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

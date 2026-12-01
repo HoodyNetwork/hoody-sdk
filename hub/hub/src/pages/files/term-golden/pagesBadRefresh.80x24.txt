@@ -1,12 +1,12 @@
  ≡  ▐━┓ HOODY                  ◆ Personal ▾  Computer not listed ▾  [A]  ^K · ?
- Files                         ▸ Use with your agent  ‹ One pane ›  Two panes
+ Files                       [Use with your agent]  (•) One pane  ( ) Two panes
  The folders on your computers.
- ▸ Browse    Storage    Transfers    Use from your PC                         █
- ─────────────────────────────────────────────────────────────────────────────█
+  Browse   Storage   Transfers   Use from your PC                             █
+ ━━━━━━━━─────────────────────────────────────────────────────────────────────█
  [Up one folder] │ ● SG atlas · █ Personal ▾ /                                █
                                               [Find] [New folder] [Upload] [⋯]█
                                                                               █
- / Search               Filters               9 items  ↻ Refresh  View options█
+ / Search               Filters ▾         9 items  [↻ Refresh]  View options ▾█
    [ ] Name                         Size Modified                Kind ↑       █
  ▌ [ ] bin                               Oct 23, 2025, 6:13 AM   Folder      ⋯█
    [ ] copy Can't open here yet          Oct 22, 2025, 6:13 AM   Folder      ⋯█

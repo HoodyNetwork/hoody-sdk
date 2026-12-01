@@ -2,6 +2,7 @@
 // FormFooter. The rules (what a list shows for a query, time parsing, the unknown-outcome lock, the footer's states) are the web's:
 // more.pure.ts, lock.tsx, Outcome.pure.ts. Lists open in an anchored popover layer (prim/Overlay): keys stay in it,
 // Esc clears the search first and closes next, the focus comes back to the trigger.
+import { gutterText, rowGround } from '@term/kit';
 import { Item } from 'react-stately/Item';
 import { useRadioGroupState } from 'react-stately/useRadioGroupState';
 import { useSelectState } from 'react-stately/useSelectState';
@@ -12,7 +13,7 @@ import { useEffect, useId, useImperativeHandle, useMemo, useRef, useState, type 
 // `typeof` of the web component would describe this file by itself.
 import type { NumberFieldProps, SelectProps, ComboboxProps, EntityPickerProps, RadioGroupProps, FormProps, FormFooterProps, TimeFieldProps } from './more';
 import { Box, Text, useBoxSize, useFocusable, isPressKey, type Key } from '../../term/prim';
-import { focusInk } from '../../term/prim/FocusInk';
+import { focusInk, heldFocusMark, heldWords } from '../../term/prim/FocusInk';
 import type { Focusable } from '../../term/prim/focus';
 import type { BoxRenderable } from '../../term/prim/otui';
 import { FieldInput, type FieldHandle } from '../../term/prim/FieldInput';
@@ -149,8 +150,10 @@ const LIST_ROWS = 10;
 function OptionLine<V extends string>({ o, picked, cursor, focused, slots }: { o: Option<V>; picked: boolean; cursor: boolean; focused: boolean; slots?: boolean }) {
   const off = o.isDisabled === true;
   return (
-    <Text truncate colour={off ? 'faint' : 'ink'} {...focusInk(cursor && focused)}>
-      {cursor ? '›' : ' '}{picked ? '✓ ' : '  '}{o.label}
+    // The list cursor (prim Gutter): "▌" in the focus colour, the whole line on the `selected` plate; while the list is
+    // not focused there is no cursor at all.
+    <Text truncate colour={off ? 'faint' : 'ink'} {...rowGround({ cursor, focused })}>
+      <Text colour="focus">{gutterText(cursor && focused ? 'cursor' : 'none')}</Text>{picked ? '✓ ' : '  '}{o.label}
       {o.description ? <Text colour="faint">{slots ? ` · ${o.description}` : ` ${o.description}`}</Text> : null}
     </Text>
   );
@@ -197,7 +200,7 @@ function SelectList<V extends string>({ rows, value, cursor, setCursor, onPick, 
   handle: Ref<FieldHandle>; reserve: number;
 }) {
   const f = useFocusable({
-    auto: autoFocus,
+    auto: autoFocus ? 'explicit' : undefined,
     onKey: (k) => {
       if (k.name === 'down') { setCursor(nextEnabled(rows, cursor, 1)); return true; }
       if (k.name === 'up') { setCursor(nextEnabled(rows, cursor, -1)); return true; }
@@ -230,7 +233,7 @@ const firstCursor = <V extends string>(rows: Row<V>[], value: V | undefined): nu
 function useTrigger(o: { disabled: boolean; autoFocus?: boolean; onOpen: () => void; onType?: (ch: string) => void }) {
   return useFocusable({
     disabled: o.disabled,
-    auto: o.autoFocus,
+    auto: o.autoFocus ? 'explicit' : undefined,
     onKey: (k: Key) => {
       if (isPressKey(k) || k.name === 'down' || k.name === 'up') { o.onOpen(); return true; }
       if (o.onType && !k.ctrl && !k.meta && k.sequence && k.sequence.length === 1 && k.sequence > ' ') { o.onType(k.sequence); return true; }
@@ -295,7 +298,8 @@ export function Select<V extends string>({ label, description, errorMessage, opt
       <Box boxRef={anchor.ref} dir="row">
         <Box boxRef={trigRef} dir="row" grow={cells ? 1 : 0} shrink={1} onPress={isDisabled ? undefined : () => { trig.focus(); state.open(); }}>
           <ControlRow focused={trig.focused} invalid={v.invalid} disabled={isDisabled}>
-            <Text truncate colour={isDisabled ? 'faint' : picked ? 'ink' : 'faint'} {...focusInk(trig.focused)}>
+            {/* Off and keeping the focus: the field's focus gutter (ControlRow) is its focus mark, the words keep the disabled look. */}
+            <Text truncate colour={isDisabled ? 'faint' : picked ? 'ink' : 'faint'} {...(isDisabled && trig.focused ? { dim: true, ...heldWords() } : focusInk(trig.focused))}>
               {picked ? picked.label : (placeholder ?? t('select.placeholder'))}
             </Text>
             <Text colour="faint">▾</Text>
@@ -469,9 +473,14 @@ function Radio<V extends string>({ o, on, here, off, cards, width, group, onPick
       {...(width !== undefined ? { width, shrink: 0 } : {})}>
       {/* The mark is its own cell run (the web's radio beside its text column): a label that wraps continues under
           its first word, not under the mark. */}
-      <Box shrink={0}><Text colour={off ? 'faint' : 'ink'} {...focusInk(here)}>{on ? '(•) ' : '( ) '}</Text></Box>
+      <Box shrink={0}>
+        {off && here
+          // Off and keeping the focus (the group turned off under it): the held look (FocusInk heldFocusMark).
+          ? <Text><Text {...heldFocusMark()}>(</Text><Text colour="faint" dim {...heldWords()}>{on ? '•' : ' '}</Text><Text {...heldFocusMark()}>)</Text> </Text>
+          : <Text colour={off ? 'faint' : 'ink'} {...focusInk(here)}>{on ? '(•) ' : '( ) '}</Text>}
+      </Box>
       <Box dir="column" shrink={1} minWidth={0}>
-        <Text colour={off ? 'faint' : 'ink'} {...focusInk(here)}>{o.label}{o.isDisabled ? <Text colour="faint"> (unavailable)</Text> : null}</Text>
+        <Text colour={off ? 'faint' : 'ink'} {...(off && here ? { dim: true, ...heldWords() } : focusInk(here))}>{o.label}{o.isDisabled ? <Text colour="faint"> (unavailable)</Text> : null}</Text>
         {o.description ? <Text colour="faint">{o.description}</Text> : null}
       </Box>
     </Box>
@@ -592,7 +601,7 @@ const isDrawer = (d: unknown): d is { requestClose: () => void; reportOutcome?: 
 
 export const FormFooter: (props: FormFooterProps) => JSX.Element = ({
   dirty, busy: busyProp, outcome: outcomeProp, onCheck: onCheckProp, checking, onDiscard, submitLabel, busyLabel, doneText, doneFor, pendingDetail, failedDetail,
-  onSubmit, onCancel, requireDirty = true, submitDisabled, tone = 'default', toastOnLeave = true, nested = false, error, errorWords, reason,
+  onSubmit, onCancel, requireDirty = true, submitDisabled, tone = 'default', toastOnLeave = true, nested = false, error, errorWords, reason, explain = false,
 }) => {
   const t = useStrings(strings);
   const form = useFormState();
@@ -630,6 +639,9 @@ export const FormFooter: (props: FormFooterProps) => JSX.Element = ({
     state = typeof reason === 'string' || typeof reason === 'number' ? <Text colour="muted">{String(reason)}</Text> : reason;
   } else if (dirty && !busy) {
     state = <Text colour="warn">● {t('form.unsaved')}</Text>;
+  } else if (explain && requireDirty && !dirty && !busy && !form.locked) {
+    // As the web: an untouched form says why its submit is off (never a locked one: read-only or held).
+    state = <Text colour="muted">{t('form.noChanges')}</Text>;
   }
 
   return (

@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                 ◆ All realms ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  Virtual machines                                                        [Use with your agent]
+ Computers             │  Full machines that run inside atlas.
+ Files                 │
+ Bots                  │   VMs   Images   KVM on computers
+ Board                 │  ───────────────━━━━━━━━━━━━━━━━━━────────────────────────────────────────────────────────────
+ Demo                  │
+ Vault                 │  ── KVM on each computer ─────────────────────────────────────────────────────────────────────
+                       │  / Search                                             8 computers  [↻ Refresh]  View options ▾
+On atlas ▾             │
+ Programs              │    Computer ↑                     Server              KVM
+ Schedules             │    atlas                          Bare metal          ● On                        [Open VMs] ⋯
+ Scripts               │    borealis                       Shared              ● No: shared server
+ Logs                  │    cedar                          Bare metal          ● Off                      [Turn on KVM]
+ Tunnels               │    dune                           Shared              ● No: shared server
+ Notes                 │    ember                          Shared              ● No: shared server
+ AI                    │    fjord                          Shared              ● No: shared server
+▌VMs                   │    granite                        Bare metal          ● On                        [Open VMs] ⋯
+                       │    harbor                         Shared              ● No: shared server
+Account                │
+ Plans & Billing       │
+ Referrals             │
+ Keys and tokens       │  Questions
+ API                   │  ▸ What is a VM?
+ Notifications      26 │  ▸ Why can't my computer run VMs?
+ Account               │  ▸ How do I see a VM's screen?
+                       │  ▸ How do I install Windows?
+ + Rent servers        │  ▸ How do I reach a website that runs in a VM?
+ Guide                 │  ▸ Why did my VM stop or not start?
+ Support               │  ▸ Is the console line a terminal?
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

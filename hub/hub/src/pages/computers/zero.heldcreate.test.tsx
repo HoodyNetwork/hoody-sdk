@@ -9,6 +9,7 @@ import { CHANGE_STORE_KEY, SENDING_STALE_MS, readChanges, writeChanges, type Sto
 import * as C from '@core/changes';
 import page from './page';
 import strings from './strings.en.json';
+import kitStrings from '@kit/strings.en.json';
 
 const R1 = 'aaaaaaaaaaaaaaaaaaaaaaa1';
 const COULD_NOT_CHECK = "We couldn't check whether a computer is being set up";
@@ -51,11 +52,12 @@ describe('computers zero state: a way out of an unidentified held create', () =>
     expect(screen.getByText(COULD_NOT_CHECK)).toBeInTheDocument();
     expect(C.heldChanges('computer.create', { realm: R1 })).toHaveLength(1);
   });
-  it('a failed setup read with no such hold offers Check again only, no Dismiss', async () => {
+  it('a failed setup read with no such hold is the read\'s error with Try again only, no Dismiss', async () => {
     C.resetChanges();
     await renderPage(page, { state: 'emptySetupDown', realm: R1 });
     expect(await screen.findByText(COULD_NOT_CHECK, {}, { timeout: 8000 })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: strings['zero.unknown.dismiss'] })).toBeNull();
-    expect(screen.getByText(strings['zero.unknown.body'])).toBeInTheDocument();
+    expect(screen.getByRole('alert')).toHaveTextContent(COULD_NOT_CHECK);
+    expect(screen.getByRole('button', { name: kitStrings['action.retry'] })).toBeInTheDocument();
   });
 });

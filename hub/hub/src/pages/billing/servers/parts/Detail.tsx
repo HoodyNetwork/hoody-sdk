@@ -1,14 +1,14 @@
-// The listing inspector: the spec sheet, the term picker, the order as a ledger, delivery and what happens after the
-// term as facts, and "Good to know" as a list in the open, in the order DetailSections gives them; and the sticky footer
-// with what the balance says above the buy button.
+// The listing inspector: a four-fact summary (CPU, memory, storage, bandwidth), the full detail in groups (Processor,
+// Memory, Storage, Network, Machine) with "Not listed" rows left out, the order as one block (term, the ledger, delivery
+// and what happens after the term), then "Good to know", in the order DetailSections gives them; and the sticky footer
+// with what the balance says above the buy button. The title is the processor and the line under it the place and
+// the delivery (View.tsx, placeMeta); the listing's server name is not shown.
 // The buy button is a link to billing's checkout drawer; nothing is bought from here.
-import { deliveryLine } from './Detail.pure';
+import { type SpecRow, deliveryLine, specGroups, stockLeftFact, summaryStats } from './Detail.pure';
 import { DetailSections } from './DetailSections';
-export { placeLine } from './Detail.pure';
-import { Button, DetailBody, DetailFooter, Facts, ItemList, Ledger, Notice, RadioGroup, Stack, SubSection, followPageLink, useGo, usePageLink, useStrings, type Fact } from '@kit';
-import { listingRules } from '@core';
+import { Button, DetailBody, DetailFooter, Facts, Ledger, Notice, RadioGroup, RowNote, Stack, StatStrip, SubSection, followPageLink, useGo, usePageLink, useStrings, type Fact } from '@kit';
 import { links as billing } from '../../links';
-import { type Listing, type Term, buyable, factsOf, money, moneyIn, shortfall, splitTerm } from '../logic';
+import { type Listing, type Term, buyable, money, moneyIn, shortfall, splitTerm } from '../logic';
 import strings from '../strings.en.json';
 import type { T } from './words';
 import s from './Detail.module.css';
@@ -19,38 +19,32 @@ export interface DetailProps {
   onDays: (days: string) => void;
 }
 
-/**
- * Everything the listing says, as one spec sheet: core's listing facts, the very list Billing's checkout shows. A fact
- * the row left out reads "Not listed"; several disk groups go one per line. Location stays although the header names
- * the city: the fact also holds the data centre, the region and the country's name. Delivery and setup are left to the
- * order facts below, which word them as sentences.
- */
-export function specFacts(l: Listing): Fact[] {
-  return listingRules
-    .listingFacts(factsOf(l))
-    .filter((f) => f.key !== 'delivery' && f.key !== 'setup')
-    .map((f) => ({
-      label: f.label,
-      value:
-        typeof f.value === 'string' ? (
-          listingRules.factText(f.value)
-        ) : (
-          <ul className={s.lines}>
-            {f.value.map((line, i) => (
-              <li key={i}>{line}</li>
-            ))}
-          </ul>
-        ),
-    }));
-}
-
-/** What the order says besides its money: how it is delivered and, when the term says, what happens after it (a 0-day
- * hold too: the data is deleted). */
+/** What the order says besides its money: how many are left when the listing counts them, how it is delivered and,
+ * when the term says, what happens after it (a 0-day hold too: the data is deleted). */
 function orderFacts(t: T, l: Listing, term: Term | null): Fact[] {
+  const left = stockLeftFact(l);
   return [
+    ...(left ? [left] : []),
     { label: t('detail.delivery'), value: deliveryLine(t, l) },
     ...(term && term.holdDays !== null ? [{ label: t('term.after'), value: term.holdDays > 0 ? t('term.hold', { count: term.holdDays }) : t('term.hold.none') }] : []),
   ];
+}
+
+/** A detail row as a fact: several disk groups go one per line. */
+function specFact(r: SpecRow): Fact {
+  return {
+    label: r.label,
+    value:
+      typeof r.value === 'string' ? (
+        r.value
+      ) : (
+        <ul className={s.lines}>
+          {r.value.map((line, i) => (
+            <li key={i}>{line}</li>
+          ))}
+        </ul>
+      ),
+  };
 }
 
 export function Detail({ listing: l, term, onDays }: DetailProps) {
@@ -58,55 +52,80 @@ export function Detail({ listing: l, term, onDays }: DetailProps) {
   const parts = term ? splitTerm(term) : { rental: null, setup: null };
   // The summary's lines add up: one has cents, all show cents.
   const sumLines = [parts.rental, parts.setup, term?.totalCents ?? null];
+  const stats = summaryStats(t, l);
+  const groups = specGroups(t, l);
   return (
     <DetailBody>
       <DetailSections
-        specs={<Facts items={specFacts(l)} columns={1} layout="spec" label={t('detail.specs')} />}
-        terms={
-          l.terms.length > 0 ? (
-            <RadioGroup
-              label={t('detail.terms')}
-              value={term ? String(term.days) : undefined}
-              onChange={onDays}
-              options={[...l.terms]
-                .sort((a, b) => a.days - b.days)
-                .map((x) => ({ value: String(x.days), label: t('term.perDays', { days: x.days, amount: money(x.totalCents) }) }))}
-            />
-          ) : null
+        // An odd number of boxes goes one per row on a narrow panel: in pairs the last would sit beside an empty half.
+        summary={stats.length > 0 ? <StatStrip items={stats} label={t('detail.summary')} narrow={stats.length % 2 === 0 ? 'pairs' : 'rows'} appearance="quiet-ledger" /> : null}
+        specs={
+          // No group to show (every fact is in the summary): no empty block, so no doubled gap.
+          groups.length === 0 ? null : (
+            <Stack gap={4}>
+              {groups.map((g) => (
+                <SubSection key={g.id} title={g.title} headingStyle="eyebrow">
+                  <Facts items={g.items.map(specFact)} columns={1} layout="spec" label={g.title} />
+                </SubSection>
+              ))}
+            </Stack>
+          )
         }
         order={
-          term ? (
+          // A listing with no terms has nothing to order: no empty "Your order", only its delivery fact.
+          l.terms.length === 0 ? (
+            <Facts items={orderFacts(t, l, term)} columns={1} layout="plain" label={t('detail.delivery')} />
+          ) : (
             <SubSection title={t('buy.title')}>
-              <Ledger
-                label={t('buy.title')}
-                rows={[
-                  ...(parts.rental !== null ? [{ id: 'rental', label: t('buy.rental'), amount: moneyIn(parts.rental, sumLines) }] : []),
-                  ...(parts.setup ? [{ id: 'setup', label: t('buy.setup'), amount: moneyIn(parts.setup, sumLines) }] : []),
-                ]}
-                total={{ label: t('buy.total'), amount: moneyIn(term.totalCents, sumLines) }}
-              />
+              <Stack gap={4}>
+                <RadioGroup
+                  label={t('detail.terms')}
+                  value={term ? String(term.days) : undefined}
+                  onChange={onDays}
+                  options={[...l.terms]
+                    .sort((a, b) => a.days - b.days)
+                    .map((x) => ({ value: String(x.days), label: t('term.perDays', { days: x.days, amount: money(x.totalCents) }) }))}
+                />
+                {term ? (
+                  <Ledger
+                    label={t('buy.title')}
+                    rows={[
+                      ...(parts.rental !== null ? [{ id: 'rental', label: t('buy.rental'), amount: moneyIn(parts.rental, sumLines) }] : []),
+                      ...(parts.setup ? [{ id: 'setup', label: t('buy.setup'), amount: moneyIn(parts.setup, sumLines) }] : []),
+                    ]}
+                    total={{ label: t('buy.total'), amount: moneyIn(term.totalCents, sumLines) }}
+                  />
+                ) : null}
+                <Facts items={orderFacts(t, l, term)} columns={1} layout="plain" label={t('detail.delivery')} />
+              </Stack>
             </SubSection>
-          ) : null
+          )
         }
-        orderFacts={<Facts items={orderFacts(t, l, term)} columns={1} layout="spec" label={t('detail.delivery')} />}
         perks={<GoodToKnow listing={l} />}
       />
     </DetailBody>
   );
 }
 
-/** "Good to know": what is always true of a purchase, then what a pre-order adds, each sentence a row shown without
- * opening anything (the refund terms are read before the buy button, never behind a question). */
+/** "Good to know": what is always true of a purchase, then what a pre-order adds. Short sentences in the open, read
+ * before the buy button (never behind a question), as a quiet list under a small heading. */
 function GoodToKnow({ listing: l }: { listing: Listing }) {
   const t = useStrings(strings);
-  const items = [
-    { id: 'prepaid', title: t('perk.prepaid') },
-    { id: 'unlimited', title: t('perk.unlimited') },
-    ...(l.kind === 'offer' ? [{ id: 'offer', title: t('perk.offer') }] : []),
-  ];
   return (
-    <SubSection title={t('detail.perks')} state={{ kind: 'ready' }}>
-      <ItemList label={t('detail.perks')} items={items} />
+    <SubSection title={t('detail.perks')} headingStyle="eyebrow" state={{ kind: 'ready' }}>
+      <ul className={s.perks} aria-label={t('detail.perks')}>
+        <li>
+          <RowNote>{t('perk.prepaid')}</RowNote>
+        </li>
+        <li>
+          <RowNote>{t('perk.unlimited')}</RowNote>
+        </li>
+        {l.kind === 'offer' ? (
+          <li>
+            <RowNote>{t('perk.offer')}</RowNote>
+          </li>
+        ) : null}
+      </ul>
     </SubSection>
   );
 }

@@ -172,6 +172,12 @@
   "f.nameDesc": "Letras minúsculas, dígitos y guiones.",
   "f.size": "Tamaño del disco",
   "f.unit": "GB",
+  "f.amount": "Importe",
+  "f.amountCode": "USD",
+  "f.amountDesc": "De $5.00 a $2,000.00.",
+  "f.amountError": "Introduce un importe de $5.00 a $2,000.00.",
+  "f.amountPicks": "Importes rápidos",
+  "f.amountNeeded": "Necesario · {{amount}}",
   "f.region": "Región",
   "f.image": "Imagen",
   "f.imagePh": "Buscar imágenes",
@@ -239,5 +245,11 @@
   "outcome.notSentBody": "Estás sin conexión. Este navegador no envió nada.",
   "outcome.signedOutTitle": "Tu sesión de OpenRouter terminó",
   "outcome.signedOutBody": "No se cambió nada. Vuelve a iniciar sesión para terminar.",
-  "outcome.signIn": "Vuelve a iniciar sesión"
+  "outcome.signIn": "Vuelve a iniciar sesión",
+  "readout.label": "Saldo",
+  "readout.name": "Saldo de la cartera",
+  "readout.low": "Bajo · Próxima renovación $12.00 el 9 dic",
+  "readout.pending": "Recarga pendiente",
+  "readout.reading": "Leyendo el saldo…",
+  "readout.failed": "Saldo no disponible"
 }

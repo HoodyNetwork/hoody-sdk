@@ -16,6 +16,7 @@
   "outcome.toastTitleOf": "Perubahan Anda pada {{subject}} mungkin berhasil",
   "outcome.toastBody": "Jendela ditutup sebelum server mengonfirmasi. Periksa sebelum mencoba lagi.",
   "form.unsaved": "Belum disimpan",
+  "form.noChanges": "Belum ada perubahan.",
   "form.saved": "Tersimpan",
   "form.save": "Simpan",
   "form.saving": "Menyimpan...",

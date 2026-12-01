@@ -1,16 +1,17 @@
  ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
- Plans & Billing                                                   + Add funds
+ Plans & Billing
+ ! Balance $42.50  Low · 1 server on hold unpaid   + Add funds
  Upgrade a server, rent a whole machine, and see what you pay.
- ▸ Plans    Bare metal    Wallet & usage
- ──────────────────────────────────────────────────────────────────────────────
+  Plans   Bare metal   Wallet & usage
+ ━━━━━━━───────────────────────────────────────────────────────────────────────
  │ ✗ fra-7: On hold — will be deleted Nov 17, 2026 UTC               [Pay now]
- ▸ Buy a new server    Upgrade a server 2                                     █
+ (•) Buy a new server  ( ) Upgrade a server 2                                 █
                                                                               █
- ┌────────────────────────────────────┐  ! Couldn't load the offer.
- │ Free                   ✓ Your plan │  No answer from the server. Check your
- │ $0 / month                         │  connection, then try again.
- │ Your free server: ash-3            │  [Try again]
- │ Free server details                │  ▸ Details
+ ┌────────────────────────────────────┐  ✗ Couldn't load the offer.
+ │ Free                   ✓ Your plan │    No answer from the server. Check
+ │ $0 / month                         │    your connection, then try again.
+ │ Your free server: ash-3            │    [Try again]
+ │ Free server details                │    ▸ Details
  │ ✓ You keep it when you buy more.   │
  │ Computers                        3 │
  │ Hardware           Shared hardware │
@@ -20,5 +21,4 @@
  │ No choice of location              │
  └────────────────────────────────────┘
 
- ┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

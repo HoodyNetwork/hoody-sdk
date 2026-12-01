@@ -3,12 +3,12 @@
 
 
 
-      ! Could not load your computers
+ ✗ Could not load your computers
+   Nothing on this page can be shown until the list loads.
+   [Try again]
+   ▸ Details
 
-      Nothing on this page can be shown until the list loads. Nothing was
-      changed.
 
-      [Try again]
 
 
 

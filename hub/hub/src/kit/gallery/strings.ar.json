@@ -172,6 +172,12 @@
   "f.nameDesc": "أحرف صغيرة وأرقام وشرطات.",
   "f.size": "حجم القرص",
   "f.unit": "GB",
+  "f.amount": "المبلغ",
+  "f.amountCode": "USD",
+  "f.amountDesc": "من $5.00 إلى $2,000.00.",
+  "f.amountError": "أدخل مبلغًا من $5.00 إلى $2,000.00.",
+  "f.amountPicks": "مبالغ سريعة",
+  "f.amountNeeded": "المطلوب · {{amount}}",
   "f.region": "منطقة",
   "f.image": "صورة النظام",
   "f.imagePh": "ابحث في الصور",
@@ -239,5 +245,11 @@
   "outcome.notSentBody": "أنت غير متصل. لم يرسل المتصفح أي شيء.",
   "outcome.signedOutTitle": "انتهت جلسة تسجيل دخولك إلى OpenRouter",
   "outcome.signedOutBody": "لم يتغير شيء. سجّل الدخول مجددًا للمتابعة.",
-  "outcome.signIn": "سجّل الدخول مجددًا"
+  "outcome.signIn": "سجّل الدخول مجددًا",
+  "readout.label": "الرصيد",
+  "readout.name": "رصيد المحفظة",
+  "readout.low": "منخفض · التجديد التالي $12.00 في 9 ديسمبر",
+  "readout.pending": "الشحن قيد الانتظار",
+  "readout.reading": "جارٍ قراءة الرصيد…",
+  "readout.failed": "الرصيد غير متاح"
 }

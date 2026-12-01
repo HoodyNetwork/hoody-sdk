@@ -13,7 +13,7 @@ const at = (frame: string, re: RegExp): { x: number; y: number } | null => {
 };
 const sessionsTop = (frame: string): boolean => {
   const lines = frame.split('\n').slice(0, 12);
-  return lines.some((l) => /│ Sign-in sessions\s/.test(l));
+  return lines.some((l) => /(┌|──) Sign-in sessions\s/.test(l)); // the section card's title, in its top border or rule
 };
 
 test('120x40: Review shows the sessions section, and again after scrolling back to the top', async () => {

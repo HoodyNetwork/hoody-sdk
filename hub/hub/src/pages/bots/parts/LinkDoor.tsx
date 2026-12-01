@@ -32,7 +32,7 @@ export function DoorDrawer({ open, door, base, botName, label, onClose }: { open
       resizeKey="bots-link-door"
       isOpen={open && door !== null}
       onOpenChange={(o) => !o && onClose()}
-      size="sm"
+      size="sm" height="fit"
       title={t('door.title', { kind })}
       subtitle={subtitle}
       actions={

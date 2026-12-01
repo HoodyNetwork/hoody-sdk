@@ -1,40 +1,40 @@
- ▐━┓ HOODY HUB                          ┃ Pay for a server                                                        Esc ×
- Home                  │  Plans & Billin┃ 1 Review 2 Confirm
- Computers             │  Upgrade a serv┃ ─────────────────────────────────────────────────────────────────────────────
- Files                 │                ┃ Medium fra-7
- Bots                  │  ▸ Plans    Bar┃
- Board                 │  ──────────────┃  Plan                                                                 $29.00
- Demo                  │  │ ✗ fra-7: On ┃  Charged now                                                          $29.00
- Vault                 │                ┃  Wallet balance                                                       $42.50
-                       │  ▸ Buy a new se┃
-On atlas ▾             │                ┃ Your server starts again and is paid until Dec 11, 2026.
- Programs              │  ┌─────────────┃
- Schedules             │  │ Free        ┃ [ ] I understand this purchase is not eligible for a customer-requested
- Scripts               │  │ $0 / month  ┃     refund, and I agree to the Terms of Service and Privacy Policy.
- Logs                  │  │ Your free se┃
- Tunnels               │  │ Free server ┃
- Notes                 │  │ ✓ You keep i┃
- AI                    │  │ Computers   ┃
- VMs                   │  │ Hardware    ┃
-                       │  │ Free AI     ┃
-Account                │  │             ┃
-▌Plans & Billing       │  │ Locations   ┃
- Referrals             │  │ No choice of┃
- Keys and tokens       │  │ Next: Small.┃
- API                   │  │ computers.  ┃
- Notifications      26 │  │             ┃
- Account               │  │             ┃
-                       │  │             ┃
- + Rent servers        │  └─────────────┃
- Guide                 │                ┃
- Support               │  ┌─────────────┃
-                       │  │ Medium      ┃
-                       │  │ $29 / month ┃
-                       │  │ Paid monthly┃
-                       │  │ [Choose Medi┃
-                       │  │ Computers   ┃
-                       │  │ CPU cores   ┃
-                       │  │ Memory      ┃
-                       │  │ Disk        ┃
-                       │  │ Hardware    ┃ ─────────────────────────────────────────────────────────────────────────────
- Tab move · Enter open · Ctrl+K commands┃                                                   [Cancel]   Confirm payment
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │ Pay for a server                                                                     [× Close]
+ Computers             │ 1 Review 2 Confirm
+ Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Bots                  │
+ Board                 │ Medium fra-7
+ Demo                  │
+ Vault                 │  Plan                                                                                  $29.00
+                       │  Charged now                                                                           $29.00
+On atlas ▾             │  Wallet balance                                                                        $42.50
+ Programs              │
+ Schedules             │ Your server starts again and is paid until Dec 11, 2026.
+ Scripts               │
+ Logs                  │ [ ] I understand this purchase is not eligible for a customer-requested refund, and I agree to
+ Tunnels               │     the Terms of Service and Privacy Policy.
+ Notes                 │
+ AI                    │
+ VMs                   │
+                       │
+Account                │
+▌Plans & Billing       │
+ Referrals             │
+ Keys and tokens       │
+ API                   │
+ Notifications      26 │
+ Account               │
+                       │
+ + Rent servers        │
+ Guide                 │
+ Support               │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │ ──────────────────────────────────────────────────────────────────────────────────────────────
+                       │                                                                    [Cancel]   Confirm payment
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

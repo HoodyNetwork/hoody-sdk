@@ -2,7 +2,7 @@
 // It reads and changes nothing (every request is a GET); a missing or failed read falls back to the Servers row.
 // eslint-disable-next-line no-restricted-imports -- a test harness for the panel, not page code
 import { QueryClientProvider } from '@tanstack/react-query';
-import { act, cleanup, render, screen, within } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { queryClient } from '@core/query';
 import { boot, calls, onFetch, settle } from '@core/test/env';
@@ -14,7 +14,7 @@ import detail from './ServerDetail.strings.en.json';
 import strings from '../strings.en.json';
 import { links as billingLinks } from '../../billing/links';
 
-const out = vi.hoisted(() => ({ billing: vi.fn(), plans: vi.fn(), has: { billing: true, buy: true } }));
+const out = vi.hoisted(() => ({ billing: vi.fn(), plans: vi.fn(), pay: vi.fn(), has: { billing: true, buy: true } }));
 // The kit upgrade piece reads the purchase leaf itself; the rest of core is real.
 const gate = vi.hoisted(() => ({ purchase: true }));
 vi.mock('@core', async (orig) => {
@@ -95,6 +95,7 @@ beforeEach(() => {
   queryClient.clear();
   out.billing.mockReset();
   out.plans.mockReset();
+  out.pay.mockReset();
   out.has.billing = true;
   out.has.buy = true;
   gate.purchase = true;
@@ -261,18 +262,85 @@ describe('server detail', () => {
     expect(upgrade()).toBeNull();
   });
 
-  it('an overdue subscription shows its state and Pay now goes to billing; nothing is sent from here', async () => {
+  it('an overdue subscription says Payment overdue, shows Pay now as the footer\'s one primary beside since when it is unpaid, and Pay now opens its own pay checkout back to this server; nothing is sent from here', async () => {
     serve([row()]);
-    const sub: Subscription = { id: 's1', state: 'past_due', server_name: 'node-7', paid_through: '2026-10-20T00:00:00.000Z', auto_renew: true };
-    await mount(<ServerDetailBody server={server} computers={computers} subs={[sub]} />);
-    expect(await screen.findByText(strings['sub.stPastDue'])).toBeInTheDocument();
+    const sub: Subscription = { id: 's1', state: 'past_due', server_id: SID, server_name: 'node-7', paid_through: '2026-10-20T00:00:00.000Z', auto_renew: true };
+    // Another server's owed subscription with the same name, listed first: never the one paid here.
+    const other: Subscription = { ...sub, id: 'sOther', server_id: 'cccccccccccccccccccccccc' };
+    await mount(<ServerDetailDrawer server={server} computers={computers} subs={[other, sub]} isOpen onOpenChange={() => undefined} />);
+    expect((await screen.findAllByText(strings['sub.stPastDue'])).length).toBeGreaterThan(0);
+    // The header line and About's Status say what is owed, never the rental's "Active".
+    const d = screen.getByRole('dialog', { name: 'node-7' });
+    await waitFor(() => expect(d).toHaveAccessibleDescription(interpolate(detail['sd.lineStatus'], { place: 'Singapore', status: strings['sub.stPastDue'] })));
+    expect(screen.getByText(detail['sd.status']).nextElementSibling?.textContent).toBe(strings['sub.stPastDue']);
     // Nothing renews on the past paid_through date: it says since when it is unpaid (no plan price in this answer: the date alone).
     expect(screen.getByText(detail['sub.fact.unpaidSince']).nextElementSibling?.textContent).toBe('Oct 20, 2026');
     expect(screen.queryByText(detail['sub.fact.nextRenewal'])).toBeNull();
     expect(screen.queryByText(interpolate(strings['sub.renews'], { date: 'Oct 20, 2026' }))).toBeNull();
-    screen.getByRole('button', { name: strings['sub.payNow'] }).click();
-    expect(out.billing).toHaveBeenCalledTimes(1);
+    // Pay now is in the drawer's footer (in view at any scroll), once: the billing row no longer repeats it.
+    const dialog = screen.getByRole('dialog', { name: 'node-7' });
+    const foot = dialog.querySelector('footer') as HTMLElement;
+    expect(within(foot).getAllByRole('button').map((x) => x.textContent?.trim())).toEqual([strings['sub.payNow']]);
+    expect(screen.getAllByRole('button', { name: strings['sub.payNow'] })).toHaveLength(1);
+    const payNow = within(foot).getByRole('button', { name: strings['sub.payNow'] });
+    expect(payNow).toHaveAttribute('data-variant', 'primary');
+    // Since when it is unpaid sits beside Pay now, read just before it.
+    const unpaid = interpolate(strings['sub.unpaidSince'], { date: 'Oct 20, 2026' });
+    expect(foot.querySelector('[data-drawer-reason]')?.textContent).toBe(unpaid);
+    payNow.click();
+    expect(out.pay).toHaveBeenCalledTimes(1);
+    // Back to this server by its id (two servers may share a name).
+    expect(out.pay).toHaveBeenCalledWith('s1', `/computers/servers?server=${SID}`);
+    expect(out.billing).not.toHaveBeenCalled();
     expect(calls.every((c) => c.method === 'GET')).toBe(true);
+  });
+
+  it('an overdue subscription being stopped still says Payment overdue, with no Pay now', async () => {
+    serve([row()]);
+    const sub: Subscription = { id: 's1', state: 'past_due', server_id: SID, server_name: 'node-7', paid_through: '2026-10-20T00:00:00.000Z', auto_renew: true, active_operation_id: 'op1' };
+    await mount(<ServerDetailDrawer server={server} computers={computers} subs={[sub]} isOpen onOpenChange={() => undefined} />);
+    const d = await screen.findByRole('dialog', { name: 'node-7' });
+    await waitFor(() => expect(d).toHaveAccessibleDescription(interpolate(detail['sd.lineStatus'], { place: 'Singapore', status: strings['sub.stPastDue'] })));
+    expect(d.querySelector('footer')).toBeNull();
+    expect(screen.queryByRole('button', { name: strings['sub.payNow'] })).toBeNull();
+  });
+
+  it.each([
+    ['a slice', true, 'sd.kindSlice'],
+    ['a whole machine', false, 'sd.kindMetal'],
+  ] as const)('the header line of %s names the place, the kind and the state', async (_, isVm, kindKey) => {
+    const r = row();
+    serve([{ ...r, server: { ...r.server, is_vm: isVm } }]);
+    await mount(<ServerDetailDrawer server={server} computers={computers} subs={[]} isOpen onOpenChange={() => undefined} />);
+    const d = await screen.findByRole('dialog', { name: 'node-7' });
+    await waitFor(() => expect(d).toHaveAccessibleDescription(interpolate(detail['sd.line'], { place: 'Singapore', kind: detail[kindKey], status: detail['sd.status.active'] })));
+  });
+
+  it('with no place, the header line still names the kind and the state', async () => {
+    const r = row();
+    serve([{ ...r, server: { ...r.server, city: '', is_vm: false } }]);
+    await mount(<ServerDetailDrawer server={{ ...server, place: '' }} computers={computers} subs={[]} isOpen onOpenChange={() => undefined} />);
+    const d = await screen.findByRole('dialog', { name: 'node-7' });
+    await waitFor(() => expect(d).toHaveAccessibleDescription(interpolate(detail['sd.lineKindStatus'], { kind: detail['sd.kindMetal'], status: detail['sd.status.active'] })));
+  });
+
+  it('when the server\'s facts cannot be read, the kind comes from the Servers row', async () => {
+    onFetch(() => ({ status: 500, body: {} }));
+    await mount(<ServerDetailDrawer server={{ ...server, kind: 'metal' }} computers={computers} subs={[]} isOpen onOpenChange={() => undefined} />);
+    const d = await screen.findByRole('dialog', { name: 'node-7' });
+    await waitFor(() => expect(d).toHaveAccessibleDescription(interpolate(detail['sd.line'], { place: 'Singapore', kind: detail['sd.kindMetal'], status: detail['sd.status.active'] })));
+  });
+
+  it('a server with nothing owed has no footer, and its header line says where it is, what kind and its state', async () => {
+    serve([row()]);
+    const sub: Subscription = { id: 's1', state: 'active', server_id: SID, server_name: 'node-7', paid_through: '2099-10-20T00:00:00.000Z', auto_renew: true };
+    await mount(<ServerDetailDrawer server={server} computers={computers} subs={[sub]} isOpen onOpenChange={() => undefined} />);
+    const dialog = await screen.findByRole('dialog', { name: 'node-7' });
+    // The row says no kind here (a slice or a whole machine is not told), so the line is the place and the state.
+    await waitFor(() => expect(dialog).toHaveAccessibleDescription(interpolate(detail['sd.lineStatus'], { place: 'Singapore', status: detail['sd.status.active'] })));
+    expect(screen.getByText(detail['sd.status']).nextElementSibling?.textContent).toBe(detail['sd.status.active']);
+    expect(dialog.querySelector('footer')).toBeNull();
+    expect(screen.queryByRole('button', { name: strings['sub.payNow'] })).toBeNull();
   });
 
   it('yearly billing: an owing row shows "Unpaid since" with the monthly price Pay now charges instead of Next renewal; a paid hold and an active row keep their yearly renewal', async () => {
@@ -285,7 +353,7 @@ describe('server detail', () => {
       renewal: { ...yearly([[12, 2]])[0], falls_back_to_monthly: false },
       plan: { price_cents_per_month: 1500, billing_terms: yearly([[1, 0], [12, 2]]) },
     });
-    const base: Subscription = { id: 's1', state: 'held', server_name: 'node-7', paid_through: '2026-10-20T00:00:00.000Z', auto_renew: true, plan: { title: 'Small', price_cents_per_month: 1500 }, terms };
+    const base: Subscription = { id: 's1', state: 'held', server_id: SID, server_name: 'node-7', paid_through: '2026-10-20T00:00:00.000Z', auto_renew: true, plan: { title: 'Small', price_cents_per_month: 1500 }, terms };
     const unpaid = interpolate(detail['sub.fact.unpaidSinceValue'], { date: 'Oct 20, 2026', price: '$15.00' });
     const cases: [string, Partial<Subscription>, string, string][] = [
       ['unpaid hold', { state: 'held', delete_at: '2026-10-27T00:00:00.000Z' }, detail['sub.fact.unpaidSince'], unpaid],
@@ -316,6 +384,16 @@ describe('server detail', () => {
     await screen.findByText(strings['srv.paid']);
     expect(screen.queryByRole('button', { name: detail['sd.billingOpen'] })).toBeNull();
     expect(screen.queryByRole('button', { name: strings['sub.payNow'] })).toBeNull();
+    // An owed subscription in the drawer: no Pay now and no footer, though the header still says what is owed.
+    cleanup();
+    queryClient.clear();
+    serve([row()]);
+    const owed: Subscription = { id: 's1', state: 'past_due', server_id: SID, server_name: 'node-7', paid_through: '2026-10-20T00:00:00.000Z', auto_renew: true };
+    await mount(<ServerDetailDrawer server={server} computers={computers} subs={[owed]} isOpen onOpenChange={() => undefined} />);
+    const d = await screen.findByRole('dialog', { name: 'node-7' });
+    await waitFor(() => expect(d).toHaveAccessibleDescription(interpolate(detail['sd.lineStatus'], { place: 'Singapore', status: strings['sub.stPastDue'] })));
+    expect(d.querySelector('footer')).toBeNull();
+    expect(screen.queryByRole('button', { name: strings['sub.payNow'] })).toBeNull();
   });
 
   it('a session that may not buy gets no Upgrade and no Pay now; Open billing stays (it only reads)', async () => {
@@ -328,11 +406,31 @@ describe('server detail', () => {
     cleanup();
     queryClient.clear();
     serve([row()]);
-    const sub: Subscription = { id: 's1', state: 'past_due', server_name: 'node-7', paid_through: '2026-10-20T00:00:00.000Z', auto_renew: true };
+    const sub: Subscription = { id: 's1', state: 'past_due', server_id: SID, server_name: 'node-7', paid_through: '2026-10-20T00:00:00.000Z', auto_renew: true };
     await mount(<ServerDetailBody server={server} computers={computers} subs={[sub]} />);
-    expect(await screen.findByText(strings['sub.stPastDue'])).toBeInTheDocument();
+    expect((await screen.findAllByText(strings['sub.stPastDue'])).length).toBeGreaterThan(0);
     expect(screen.queryByRole('button', { name: strings['sub.payNow'] })).toBeNull();
     expect(screen.getByRole('button', { name: detail['sd.billingOpen'] })).toBeInTheDocument();
+    // The drawer itself: the owed subscription draws no Pay now in the footer either.
+    cleanup();
+    queryClient.clear();
+    serve([row()]);
+    await mount(<ServerDetailDrawer server={server} computers={computers} subs={[sub]} isOpen onOpenChange={() => undefined} />);
+    const d = await screen.findByRole('dialog', { name: 'node-7' });
+    await screen.findAllByText(strings['sub.stPastDue']);
+    expect(d.querySelector('footer')).toBeNull();
+    expect(screen.queryByRole('button', { name: strings['sub.payNow'] })).toBeNull();
+  });
+
+  it('About and Billing are one column of label and value at any drawer width (a widened drawer never splits them in two)', async () => {
+    serve([row()]);
+    const sub: Subscription = { id: 's1', state: 'active', server_id: SID, server_name: 'node-7', paid_through: '2099-10-20T00:00:00.000Z', auto_renew: true };
+    await mount(<ServerDetailBody server={server} computers={computers} subs={[sub]} />);
+    for (const name of [detail['sd.about'], detail['sd.billing']]) {
+      const dl = await screen.findByLabelText(name, { selector: 'dl' });
+      expect(dl.className, name).toMatch(/cols1/);
+      expect(dl.className, name).not.toMatch(/cols2/);
+    }
   });
 
   it('a full server says so', async () => {
@@ -446,5 +544,91 @@ describe('server detail: Verdict plate and one Section kind', () => {
     const only = await screen.findByText(detail['sd.freeNoRenew']);
     expect(only.closest('dd')).not.toBeNull();
     expect(only.closest('dl')?.querySelectorAll('dd')).toHaveLength(1);
+  });
+});
+
+// What the drawer says and offers for each subscription state, by this server's id.
+describe('server detail: owed or not, by subscription state', () => {
+  const OTHER = 'cccccccccccccccccccccccc';
+  const owedSub = (o: Partial<Subscription> = {}): Subscription => ({ id: 's1', state: 'past_due', server_id: SID, server_name: 'node-7', paid_through: '2026-10-20T00:00:00.000Z', auto_renew: true, ...o }) as Subscription;
+  const drawer = async (subs: Subscription[] | undefined) => {
+    await mount(<ServerDetailDrawer server={server} computers={computers} subs={subs} isOpen onOpenChange={() => undefined} />);
+    return screen.findByRole('dialog', { name: 'node-7' });
+  };
+  const desc = (status: string) => interpolate(detail['sd.lineStatus'], { place: 'Singapore', status });
+  const aboutStatus = () => screen.queryByText(detail['sd.status'])?.nextElementSibling?.textContent ?? null;
+  const OVERDUE = strings['sub.stPastDue'];
+
+  it('two subscriptions with the same server name, the other server first: Pay now pays the one with this server id', async () => {
+    serve([row()]);
+    const d = await drawer([owedSub({ id: 'sOther', server_id: OTHER }), owedSub({ id: 'sMine' })]);
+    within(d.querySelector('footer') as HTMLElement).getByRole('button', { name: strings['sub.payNow'] }).click();
+    expect(out.pay).toHaveBeenCalledWith('sMine', `/computers/servers?server=${SID}`);
+  });
+
+  it('the same name, only the other server owes: nothing overdue here, no Pay now', async () => {
+    serve([row()]);
+    const d = await drawer([owedSub({ id: 'sOther', server_id: OTHER }), owedSub({ id: 'sMine', state: 'active', paid_through: '2099-01-01T00:00:00.000Z' })]);
+    await waitFor(() => expect(d).toHaveAccessibleDescription(desc(detail['sd.status.active'])));
+    expect(d.querySelector('footer')).toBeNull();
+    expect(aboutStatus()).toBe(detail['sd.status.active']);
+  });
+
+  it('an unpaid hold (delete_at set): Payment overdue in the header and About, Pay now beside since when', async () => {
+    serve([row()]);
+    const d = await drawer([owedSub({ state: 'held', delete_at: '2026-12-20T00:00:00.000Z' })]);
+    await waitFor(() => expect(d).toHaveAccessibleDescription(desc(OVERDUE)));
+    expect(aboutStatus()).toBe(OVERDUE);
+    expect(d.querySelector('footer [data-drawer-reason]')?.textContent).toBe(interpolate(strings['sub.unpaidSince'], { date: 'Oct 20, 2026' }));
+    expect(within(d.querySelector('footer') as HTMLElement).getByRole('button', { name: strings['sub.payNow'] })).toBeInTheDocument();
+  });
+
+  it('a paid hold (delete_at null, its start did not complete): never overdue, no footer', async () => {
+    serve([row()]);
+    const d = await drawer([owedSub({ state: 'held', delete_at: null })]);
+    await waitFor(() => expect(d).toHaveAccessibleDescription(desc(detail['sd.status.active'])));
+    expect(aboutStatus()).toBe(detail['sd.status.active']);
+    expect(d.querySelector('footer')).toBeNull();
+  });
+
+  it.each(['active', 'provisioning', 'cancelled', 'closed'])('%s: not overdue, no footer', async (state) => {
+    serve([row()]);
+    const d = await drawer([owedSub({ state, paid_through: '2099-01-01T00:00:00.000Z' })]);
+    await waitFor(() => expect(d).toHaveAccessibleDescription(desc(detail['sd.status.active'])));
+    expect(aboutStatus()).toBe(detail['sd.status.active']);
+    expect(d.querySelector('footer')).toBeNull();
+  });
+
+  it('subscriptions not readable (subs undefined): nothing overdue, no price, no footer', async () => {
+    serve([row()]);
+    const d = await drawer(undefined);
+    await waitFor(() => expect(d).toHaveAccessibleDescription(desc(detail['sd.status.active'])));
+    expect(d.querySelector('footer')).toBeNull();
+    expect(d.textContent ?? '').not.toContain(OVERDUE);
+    expect(d.textContent ?? '').not.toMatch(/Unpaid since/);
+  });
+
+  it('owed with a plan price: the reason carries the monthly price', async () => {
+    serve([row()]);
+    const d = await drawer([owedSub({ plan: { price_cents_per_month: 1500 } } as Partial<Subscription>)]);
+    await waitFor(() => expect(d.querySelector('footer [data-drawer-reason]')?.textContent).toBe(interpolate(strings['sub.unpaidSincePrice'], { date: 'Oct 20, 2026', price: commerceRules.centsText(1500) })));
+  });
+
+  it('owed with no paid_through: Pay now, and no reason line at all (never an empty "Unpaid since ")', async () => {
+    serve([row()]);
+    const d = await drawer([owedSub({ paid_through: null } as unknown as Partial<Subscription>)]);
+    await waitFor(() => expect(d).toHaveAccessibleDescription(desc(OVERDUE)));
+    const foot = d.querySelector('footer') as HTMLElement;
+    expect(within(foot).getByRole('button', { name: strings['sub.payNow'] })).toBeInTheDocument();
+    expect(foot.querySelector('[data-drawer-reason]')).toBeNull();
+  });
+
+  it('owed, may not buy: overdue said as a fact, no Pay now, no footer', async () => {
+    out.has.buy = false;
+    serve([row()]);
+    const d = await drawer([owedSub({ plan: { price_cents_per_month: 1500 } } as Partial<Subscription>)]);
+    await waitFor(() => expect(d).toHaveAccessibleDescription(desc(OVERDUE)));
+    expect(aboutStatus()).toBe(OVERDUE);
+    expect(d.querySelector('footer')).toBeNull();
   });
 });

@@ -11,17 +11,20 @@ import type { SectionState } from './types';
 let term: TestTerm | null = null;
 afterEach(() => { term?.renderer.destroy(); term = null; });
 
+// Wide enough for the card to draw its frame (under 100 columns it is a titled rule, with no border to keep away from).
+const W = 110;
+
 async function rows(flush: boolean): Promise<string[]> {
-  term = await drawTest(<FocusRoot><Box dir="column" width={40}>
+  term = await drawTest(<FocusRoot><Box dir="column" width={W}>
     <TermSection title="Monthly" description="The last 12 months." promise="Kept for a year." note="Times are UTC." flush={flush}><Text>body row</Text></TermSection>
-  </Box></FocusRoot>, { width: 40, height: 12 });
+  </Box></FocusRoot>, { width: W, height: 12 });
   await term.settle();
   return term.captureCharFrame().split('\n').map((l) => l.trimEnd()).filter((l) => l !== '');
 }
 
 test('a flush card keeps one cell beside its title, description, promise and note; only the body is edge to edge', async () => {
   const r = await rows(true);
-  expect(r.find((l) => l.includes('Monthly'))).toMatch(/^│ Monthly/);
+  expect(r.find((l) => l.includes('Monthly'))).toMatch(/^┌ Monthly ─/);
   expect(r.find((l) => l.includes('The last 12'))).toMatch(/^│ The last 12 months\./);
   expect(r.find((l) => l.includes('Kept for'))).toMatch(/^│ Kept for a year\./);
   expect(r.find((l) => l.includes('Times are'))).toMatch(/^│ Times are UTC\./);
@@ -30,13 +33,13 @@ test('a flush card keeps one cell beside its title, description, promise and not
 
 test('a card that is not flush is unchanged: every row one cell in', async () => {
   const r = await rows(false);
-  for (const word of ['Monthly', 'The last 12', 'Kept for', 'Times are', 'body row']) expect(r.find((l) => l.includes(word))).toMatch(/^│ \S/);
+  for (const word of ['The last 12', 'Kept for', 'Times are', 'body row']) expect(r.find((l) => l.includes(word))).toMatch(/^│ \S/);
 }, 60_000);
 
 async function stateRows(flush: boolean, state: SectionState): Promise<string[]> {
-  term = await drawTest(<FocusRoot><Box dir="column" width={40}>
+  term = await drawTest(<FocusRoot><Box dir="column" width={W}>
     <TermSection title="Waiting" description="Files not sent yet." state={state} flush={flush}><Text>body row</Text></TermSection>
-  </Box></FocusRoot>, { width: 40, height: 14 });
+  </Box></FocusRoot>, { width: W, height: 14 });
   await term.settle();
   return term.captureCharFrame().split('\n').map((l) => l.trimEnd()).filter((l) => l !== '');
 }
@@ -46,12 +49,13 @@ test('a flush card keeps one cell beside a state the kit draws in words: failed,
   for (const flush of [true, false]) {
     const failed = await stateRows(flush, { kind: 'failed', error: null, onRetry: () => {} });
     expect(failed.find((l) => l.includes("This didn't load"))).toMatch(/^│ \S/);
-    expect(failed.find((l) => l.includes('Try again'))).toMatch(/^│ \S/);
+    // The state's actions stand under its title's words, two cells in from its mark.
+    expect(failed.find((l) => l.includes('Try again'))).toMatch(/^│ {3}\S/);
     expect(failed.some((l) => l.includes('body row'))).toBe(false);
     term!.renderer.destroy(); term = null;
     const none = await stateRows(flush, { kind: 'noMatch', onClear: () => {} });
     expect(none.find((l) => l.includes('Nothing matches'))).toMatch(/^│ \S/);
-    expect(none.find((l) => l.includes('Clear'))).toMatch(/^│ \S/);
+    expect(none.find((l) => l.includes('Clear'))).toMatch(/^│ +\S/);
     term!.renderer.destroy(); term = null;
   }
 }, 60_000);

@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │ Add funds                                                                            [× Close]
+ Computers             │ Continue on the provider's page.
+ Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Bots                  │
+ Board                 │ ── Adding $20.00 by card ─────────────────────────────────────────────────────────────────────
+ Demo                  │ Opening the provider's page…
+ Vault                 │ ● Awaiting payment
+                       │
+On atlas ▾             │ Amount                                                                                  $20.00
+ Programs              │ Payment method                                                                            Card
+ Schedules             │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Scripts               │ Balance after                                                                           $62.50
+ Logs                  │ Your wallet updates once the provider confirms the payment. If the payment page doesn't open
+ Tunnels               │ automatically, continue using the button below.
+ Notes                 │
+ AI                    │
+ VMs                   │ ▸ How does adding funds work?
+                       │
+Account                │
+▌Plans & Billing       │
+ Referrals             │
+ Keys and tokens       │
+ API                   │
+ Notifications      26 │
+ Account               │
+                       │
+ + Rent servers        │
+ Guide                 │
+ Support               │
+                       │
+                       │
+                       │                                                  ┌────────────────────────────────────── F6 ─┐
+                       │                                                  │ i Open this address in your     × Dismiss │
+                       │                                                  │   browser                                 │
+                       │                                                  │ https://checkout.stripe.com/c/pay/        │
+                       │                                                  │ cs_live_a1b2c3d4e5                        │
+                       │ ─────────────────────────────────────────────────└───────────────────────────────────────────┘
+                       │                                                               [Close]   Open the payment page
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

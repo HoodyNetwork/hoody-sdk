@@ -3,6 +3,7 @@
   "tab.transfers": "Aktarımlar",
   "tab.storage": "Depolama",
   "storage.pick.title": "Göz at sekmesinde bilgisayar seçin",
+  "storage.sharesElsewhere": "Paylaşılan klasörler web'deki Hub'dan yönetilir.",
   "storage.pick.body": "Burada Göz at sekmesinin Kaynak bölmesindeki bilgisayarın depolama alanları görünür.",
   "storage.for": "Göz at sekmesinin Kaynak bölmesindeki {{name}} adlı bilgisayara bağlı depolama alanları.",
   "tabs.label": "“Dosyalar” sekmeleri",

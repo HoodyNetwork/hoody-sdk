@@ -134,7 +134,12 @@ export interface Subscription {
   state: string;
   /** The plan version the answer nests (its title, and its monthly list price: what Pay now charges an owing row). */
   plan?: { title?: string; price_cents_per_month?: number };
-  server_name?: string;
+  /** The server it pays for (a paid subserver), by its id; null before a purchase places it and after a close. The one
+   *  key a subscription and a server are matched by: a name can come back on another server. */
+  server_id?: string | null;
+  server_name?: string | null;
+  /** Where that server is, as the answer says (`country` is the ISO code the server rows carry); null when it does not. */
+  region?: { region?: string; country?: string; city?: string } | null;
   paid_through?: string;
   delete_at?: string | null;
   auto_renew?: boolean;

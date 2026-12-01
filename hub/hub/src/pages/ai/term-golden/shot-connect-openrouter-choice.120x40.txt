@@ -1,40 +1,40 @@
- ▐━┓ HOODY HUB                          ┃ ‹ Back                                                                  Esc ×
- Home                  │   Chats   Agent┃ Connect OpenRouter
- Computers             │  ▌Models & keys┃ ─────────────────────────────────────────────────────────────────────────────
- Files                 │  atlas › Models┃
- Bots                  │  Models & keys ┃ How to connect OpenRouter
- Board                 │  atlas uses Hoo┃ ┌────────────────────────────────────┐ ┌────────────────────────────────────┐
- Demo                  │                ┃ │ ( ) Sign in with OpenRouter        │ │ ( ) Use an API key                 │
- Vault                 │  ▌Default model┃ │     Use your OpenRouter account    │ │     Pay as you go on your own key  │
-                       │  ──────────────┃ └────────────────────────────────────┘ └────────────────────────────────────┘
-On atlas ▾             │  ┌─────────────┃
- Programs              │  │ Default mode┃
- Schedules             │  │ The model yo┃
- Scripts               │  │ ┌───────────┃
- Logs                  │  │ │           ┃
- Tunnels               │  │ │ AI helper ┃
- Notes                 │  │ │ The model ┃
-▌AI                    │  │ │ everyday w┃
- VMs                   │  │ │ computer. ┃
-                       │  │ │           ┃
-Account                │  │ │ Bots      ┃
- Plans & Billing       │  │ │ Bots follo┃
- Referrals             │  │ │           ┃
- Keys and tokens       │  │ └───────────┃
- API                   │  └─────────────┃
- Notifications      26 │                ┃
- Account               │  ┌─────────────┃
-                       │  │ Accounts    ┃
- + Rent servers        │  │ The AI provi┃
- Guide                 │  │ / Search    ┃
- Support               │  │             ┃
-                       │  │   Provider  ┃
-                       │  │ › H Hoody AI┃
-                       │  │   O OpenAI  ┃
-                       │  └─────────────┃
-                       │                ┃
-                       │  ┌─────────────┃
-                       │  │ Claude Code ┃
-                       │  │ Use your own┃
-                       │  │ ┌───────────┃
- Tab move · Enter open · Ctrl+K commands┃
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │ ‹ Back                                                                               [× Close]
+ Computers             │ Connect OpenRouter
+ Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Bots                  │
+ Board                 │
+ Demo                  │ How to connect OpenRouter
+ Vault                 │ ┌────────────────────────────────────────────┐ ┌────────────────────────────────────────────┐
+                       │ │ ( ) Sign in with OpenRouter                │ │ ( ) Use an API key                         │
+On atlas ▾             │ │     Use your OpenRouter account            │ │     Pay as you go on your own key          │
+ Programs              │ └────────────────────────────────────────────┘ └────────────────────────────────────────────┘
+ Schedules             │
+ Scripts               │
+ Logs                  │
+ Tunnels               │
+ Notes                 │
+▌AI                    │
+ VMs                   │
+                       │
+Account                │
+ Plans & Billing       │
+ Referrals             │
+ Keys and tokens       │
+ API                   │
+ Notifications      26 │
+ Account               │
+                       │
+ + Rent servers        │
+ Guide                 │
+ Support               │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

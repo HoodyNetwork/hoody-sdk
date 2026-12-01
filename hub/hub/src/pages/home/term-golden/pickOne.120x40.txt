@@ -1,40 +1,40 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ○ atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB                                             ◆ Personal ▾  All computers ▾  [A]  Ctrl+K commands · ? keys
 ▌Home                  │  Good morning, Ada                                             [i What is Hoody?]  [Customize]
- Computers             │  ■ Personal · · atlas (Stopped) · SG n12
+ Computers             │  ■ Personal
  Files                 │
- Bots                  │                                                                                              █
- Board                 │  ┌──────────────────────────────────────────────────────────────────────────────────────────┐█
- Demo                  │  │ │ Ask atlas to…                                                                    [Ask] │█
- Vault                 │  │                                                                                          │█
-                       │  │ [Install the popular coding agents] [Keep my app running after restarts]                 │█
-On atlas ▾             │  │ [What is running on atlas?] [Back up my files daily] [Create a bot that…]                │█
- Programs              │  └──────────────────────────────────────────────────────────────────────────────────────────┘█
+ Bots                  │  ── Pick a computer ─────────────────────────────────────────────────────────────────────────█
+ Board                 │  Choose the computer this dashboard should show.                                             █
+ Demo                  │  [atlas] [orion] [All computers]                                                             █
+ Vault                 │                                                                                              █
+                       │  ── Your computer ────────────────────────────────────────────────────────────── View all › ─█
+On this computer ▾     │  · No computer selected                                                                      █
+ Programs              │    Pick a computer                                                                           █
  Schedules             │                                                                                              █
- Scripts               │  ┌──────────────────────────────────────────────────────────────────────────────────────────┐█
- Logs                  │  │ Your computer                                                                 View all › │█
- Tunnels               │  │ atlas ● Stopped SG n12 [▷ Start]                                                         │█
- Notes                 │  │                                                                                          │█
- AI                    │  │ Terminal ⇗                                                                               │█
- VMs                   │  │ Desktop ⇗                                                                                │█
-                       │  │ Files ⇗                                                                                  │█
-Account                │  │ Browser ⇗                                                                                │█
- Plans & Billing       │  │                                                                                          │█
- Referrals             │  │ Start atlas to open its programs.                                          All computers │█
- Keys and tokens       │  └──────────────────────────────────────────────────────────────────────────────────────────┘█
- API                   │                                                                                              █
- Notifications      26 │  ┌────────────────────────────────────────────┐ ┌───────────────────────────────────────────┐█
- Account               │  │ Start something                            │ │ Bots                           View all › │
-                       │  │                                            │ │ ◆ Chief · atl… ◆ Waiting for you [Review] │
- + Rent servers        │  │ New Bot               Open the Board       │ │ i Support · atlas               i Working │
- Guide                 │  │ Assistants that work  Programs, terminals  │ │ i Digest · atlas     i 2 messages waiting │
- Support               │  │ on your computers     and displays side by │ │ ! Ledger · cinder                ! Paused │
-                       │  │                       side                 │ │ · Scout · cinder                   · Idle │
-                       │  │                                            │ │                                           │
-                       │  │ New script            New schedule         │ │                                           │
-                       │  │ Saved commands you    Run something every  │ │                                           │
-                       │  │ can run again         hour, day or week    │ │                                           │
-                       │  │                                            │ │                                           │
-                       │  │ MORE                                       │ │                                           │
-                       │  │ Open Keys and tokens  Open Vault           │ │                                           │
-                       │  │ Connect an AI model  Get another computer  │ │                                           │
+ Scripts               │  ── Start something ─────────────────────────── ── Bots ──────────────────────── View all › ─█
+ Logs                  │                                                   Chief · atlas    ◆ Waiting for you [Review]█
+ Tunnels               │  New Bot                 Open the Board           Support · atlas                   i Working█
+ Notes                 │  Assistants that work    Programs, terminals      Digest · atlas         i 2 messages waiting█
+ AI                    │  on your computers       and displays side by     Ledger · cinder                    ! Paused█
+ VMs                   │                          side                     Scout · cinder                       · Idle█
+                       │                                                                                              █
+Account                │  New script              New schedule                                                        █
+ Plans & Billing       │  Saved commands you can  Run something every                                                 █
+ Referrals             │  run again               hour, day or week                                                   █
+ Keys and tokens       │                                                                                              █
+ API                   │  MORE                                                                                        █
+ Notifications      26 │  Open Keys and tokens  Open Vault                                                            █
+ Account               │  Connect an AI model  Get another computer                                                   █
+                       │                                                                                              █
+ + Rent servers        │  ── Billing ────────────────────── View all › ─ ── Notifications ─────────────── View all › ─█
+ Guide                 │  $42.50                                         ✗ Computer atlas stopped          19 days ago█
+ Support               │  Wallet balance                                 ✓ Payment received for borealis   19 days ago█
+                       │                                                 ! Server cedar rental ends in 3 days         █
+                       │  SERVERS                                          19 days ago                                █
+                       │    fra-7    Unpaid since Oct 20, 2026 ✗ On hold ✓ Computer dune is running        19 days ago█
+                       │  ✓ n12                      Renews Nov 22, 2026 Mark all read                                ▀
+                       │  ✓ Singapore M
+                       │    Runs until Dec 5, 2026, then stops
+                       │
+                       │  ── Your realms ─────────────────────────────── ── Shortcuts ──────────────── All shortcuts ─
+                       │  Each realm is a separate space. Pick one to    Ctrl+K  Search or jump to anything
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

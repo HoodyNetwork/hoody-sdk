@@ -1,0 +1,24 @@
+ ≡  ▐━┓ HOODY                            ◆ All realms ▾  ● atlas ▾  [A]  ^K · ?
+ Vault                                [Use with your agent]   + New entry   [⋯]
+ ‹ Vault  Esc
+ hoody.realm-aliases                                                 ⧉ copy [⋯]
+          ┌──────────────────────────────────────────────────────────┐
+ │ i Hoody│ ! This entry belongs to Hoody                      Esc × │ but not
+ │   repla│ ──────────────────────────────────────────────────────── │
+ ── About │ This entry holds your realm nicknames. Deleting it loses │─────────
+ Belongs t│ them: realms show their short ids again.                 │
+ Encryptio│                                                          │
+ Size     │                                [Cancel]  [Delete anyway] │
+ Updated  └──────────────────────────────────────────────────────────┘
+ Created        Oct 20, 2026, 9:15 AM
+ Other details  None
+
+ ── Value ─────────────────────────────────────────────────────────────────────
+ Value
+ │ •••••••••••• (Not read yet) [Show value] [Copy value]
+ ⚿ Read only on Show value or Copy; hiding it removes it from this page.
+
+ ▸ How is the value read, and what about encrypted values?
+
+
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

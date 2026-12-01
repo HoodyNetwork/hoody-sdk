@@ -65,8 +65,17 @@ function Pick() {
 - `useAnchor()` gives `{ ref, rect }`. `ref` goes on the `Box` around the trigger. `rect` is read when the layer
   renders, so a resize re-places the panel.
 - `Layer` renders nothing while `open` is false. State inside it starts fresh on each open.
-- The first tab stop inside gets the focus on open (`initialFocus="first"`, the default). Pass `"none"` to leave
-  the focus unset.
+- A trapping layer never opens with nothing focused while it has a tab stop. It takes its first stop in reading
+  order when that stop is on screen. When the first stop is below the fold, it takes its resting control instead
+  (`useLayer().rest`; the kit `Drawer`'s `Esc ×`), so Enter never acts on a control nobody can see; with no resting
+  control it takes the first stop without scrolling, and the panel still opens at its top.
+  `initialFocus="none"` only lets a child take the focus first (an `autoFocus`, a menu's own row).
+  The one exception is `initialFocus="held"`: a layer whose only control is an action that cannot be undone (a danger
+  `Dialog` with no Cancel) opens with nothing focused, so no key confirms until the person moves to the action.
+  The layer's own early key rule (`onKeyFirst`, a dialog's Enter in a field) waits for the arrival guard as its
+  controls do. Test: `src/term/prim/layer-rest.term.test.tsx`.
+- The key that opened the layer does not press what it opens on: the arrival guard, see
+  [focus-keys.md](focus-keys.md).
 - When the layer closes, the trigger still has the focus. You write no code for that.
 
 ## Placement

@@ -1,0 +1,24 @@
+ ‹ Back to your computers                                             [× Close]
+ Realms of atlas
+ A realm is a separate space with its own computers, keys and
+ settings. Pick it from the realm menu at the top. Tick every realm
+ this computer should appear in. It can be in several.
+ ──────────────────────────────────────────────────────────────────────────────
+ atlas will show in 2 realms.
+  [x] █   Personal
+      3 computers
+  [ ] █   Acme client
+      3 computers
+  [x] █   Lab
+      2 computers · Shown in the top bar now
+
+ i Keys and shared access limited to one realm see only the computers in it.
+
+ [Rename realms…] [New realm…]
+
+
+
+
+
+ ──────────────────────────────────────────────────────────────────────────────
+ ● Unsaved changes                                       [Cancel]  Save realms

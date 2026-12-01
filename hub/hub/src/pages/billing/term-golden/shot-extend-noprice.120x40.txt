@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  Plans & Billing                ! Balance $42.50  Low · 1 server on hold unpaid   + Add funds
+ Computers             │  Upgrade a server, rent a whole machine, and see what you pay.
+ Files                 │
+ Bots                  │   Plans   Bare metal   Wallet & usage
+ Board                 │  ─────────────────────━━━━━━━━━━━━━━━━────────────────────────────────────────────────────────
+ Demo                  │  │ ✗ fra-7: On hold — will be deleted Nov 17, 2026 UTC                              [Pay now]
+ Vault                 │
+                       │ ┌────────────────────────────────────────────────────────────────────┐                       █
+On atlas ▾             │ │ Extend n12                                                   Esc × │                       █
+ Programs              │ │ ────────────────────────────────────────────────────────────────── │                       █
+ Schedules             │ │ Server                                                         n12 │                       █
+ Scripts               │ │ ────────────────────────────────────────────────────────────────── │                       █
+ Logs                  │ │ Status                                                      Active │                       █
+ Tunnels               │ │ ────────────────────────────────────────────────────────────────── │                       █
+ Notes                 │ │ Rental ends                                           Nov 12, 2026 │                       █
+ AI                    │ │ ────────────────────────────────────────────────────────────────── │                       █
+ VMs                   │ │                                                                    │                       █
+                       │ │ · The price of an extension for this server can't be shown here.   │                       █
+Account                │ │   Ask Support to extend it.                                        │                       █
+▌Plans & Billing       │ │   [Open Support]                                                   │                       ▀
+ Referrals             │ │                                                                    │en auto-renew is off
+ Keys and tokens       │ │                                                            [Close] │
+ API                   │ └────────────────────────────────────────────────────────────────────┘ 4 servers  [↻ Refresh]
+ Notifications      26 │
+ Account               │    Plan ↑             Server              State                           Price
+                       │    Medium             DE fra-7            ● On hold                   $29.00/mo     [Pay now]
+ + Rent servers        │                       Frankfurt, Germany
+ Guide                 │    Medium             SG Singapore M      ● Active                    $29.00/mo   [Upgrade] ⋯
+ Support               │                       Singapore
+                       │    Small              #10111216           ● Setting up                $12.00/mo             ⋯
+                       │    Small              SG n12              ● Active                    $12.00/mo   [Upgrade] ⋯
+                       │                       Singapore
+                       │
+                       │
+                       │  AI usage & limits
+                       │  Each server you own has its own free AI allowance, shared by every computer on it.
+                       │  Where the allowance comes from
+                       │
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

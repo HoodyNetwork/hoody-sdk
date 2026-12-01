@@ -277,11 +277,11 @@ test('a short screen: Select and Combobox lists window to the room; the highligh
   t.mockInput.pressTab();
   t.mockInput.pressEnter();
   let f = await t.settle();
-  expect(f).toContain('›  Zone A');
+  expect(f).toContain('▌  Zone A');
   for (let i = 1; i < 6; i++) {
     t.mockInput.pressArrow('down');
     f = await t.settle();
-    expect(f).toContain(`›  Zone ${String.fromCharCode(65 + i)}`);
+    expect(f).toContain(`▌  Zone ${String.fromCharCode(65 + i)}`);
   }
   t.mockInput.pressEnter();
   await t.settle();
@@ -300,7 +300,7 @@ test('a short screen: Select and Combobox lists window to the room; the highligh
   for (let i = 1; i < 6; i++) {
     t2.mockInput.pressArrow('down');
     f = await t2.settle();
-    expect(f).toContain(`›  Zone ${String.fromCharCode(65 + i)}`);
+    expect(f).toContain(`▌  Zone ${String.fromCharCode(65 + i)}`);
   }
   t2.mockInput.pressEnter();
   await t2.settle();

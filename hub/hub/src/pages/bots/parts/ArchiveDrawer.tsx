@@ -1,9 +1,11 @@
 // The Bot's archive: the rows Start over and Forget moved out of the conversation, read only, a page of 100 at a time
-// (newest page first; Older steps back, Newer forward). It reads only while open, and draws rows as the Activity log does.
+// (newest page first; Older steps back, Newer forward, at the top). It reads only while open, and draws rows as the Activity
+// log does. A read panel: the line under the title says how far back a page is, and there is no footer.
 import { Drawer, EmptyState, ErrorState, Skeleton, TextButton, useStrings } from '@kit';
 import { useState } from 'react';
 import { useArchive } from '../data';
 import strings from '../strings.en.json';
+import archiveStrings from './ArchiveDrawer.strings.en.json';
 import { LogItem } from './ActivityTab';
 import s from './pane.module.css';
 
@@ -16,6 +18,7 @@ interface Props {
 
 export function ArchiveDrawer({ open, onClose, botKey, name }: Props) {
   const t = useStrings(strings);
+  const ta = useStrings(archiveStrings);
   // The pages stepped back through, held with the Bot they belong to: each entry is the seq the page ends before (the
   // newest page has none). Another Bot, or a closed drawer, drops the stack (reset during render, so a return to the
   // first Bot or a reopen starts at its newest page too), and the very first render after either already reads the
@@ -34,8 +37,9 @@ export function ArchiveDrawer({ open, onClose, botKey, name }: Props) {
       onOpenChange={(o) => !o && onClose()}
       size="md"
       title={t('archive.title', { name })}
-      subtitle={t('archive.desc')}
-      cancel={t('archive.close')}
+      // One line under the title: what the archive is on its newest page, and how far back a stepped-back page is.
+      subtitle={stack.length === 0 ? t('archive.desc') : ta('archive.back', { count: stack.length })}
+      // A read panel: no footer (the header's close, Esc and the phone's back arrow close it).
     >
       <div className={s.drawerForm}>
         {(page?.hasOlder || stack.length > 0) && (

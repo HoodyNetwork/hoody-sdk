@@ -2,10 +2,10 @@
  Virtual machines › nope
  nope
  A VM inside atlas.
- No VM named nope inside atlas
- It may have been deleted, or it is inside
- another computer.
-  All VMs
+ · No VM named nope inside atlas
+   It may have been deleted, or it is inside
+   another computer.
+    All VMs
 
 
 

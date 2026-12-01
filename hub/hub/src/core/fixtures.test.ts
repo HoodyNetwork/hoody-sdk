@@ -71,7 +71,7 @@ describe('dev shell on core fixtures', () => {
 
 describe('setup states on core fixtures', () => {
   it.each([
-    ['default', { kind: 'empty', freeSetup: false }], ['setupInvite', { kind: 'invite', signupCodeFailed: false }], ['setupInviteFailed', { kind: 'invite', signupCodeFailed: true }],
+    ['default', { kind: 'empty', freeSetup: false, claimed: true }], ['setupInvite', { kind: 'invite', signupCodeFailed: false }], ['setupInviteFailed', { kind: 'invite', signupCodeFailed: true }],
     ['setupWaiting', { kind: 'waiting' }], ['setupCapacity', { kind: 'capacity' }], ['setupMailbox', { kind: 'mailbox' }], ['setupExpired', { kind: 'expired' }],
     ['setupReview', { kind: 'review', denied: false }], ['setupHeld', { kind: 'held', claim: false, releaseAt: '2030-01-02T15:04:00.000Z' }], ['setupEmailChange', { kind: 'emailChange' }],
     ['setupEmpty', { kind: 'empty', freeSetup: true }],

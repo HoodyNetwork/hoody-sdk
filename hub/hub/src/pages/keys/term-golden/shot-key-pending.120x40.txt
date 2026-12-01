@@ -1,40 +1,40 @@
- ▐━┓ HOODY HUB                          ┃ New key                                                                 Esc ×
- Home                  │  Keys and token┃ Made in Personal
- Computers             │  A key lets you┃ ─────────────────────────────────────────────────────────────────────────────
- Files                 │  date.         ┃ │ ◷ The key may have been made
- Bots                  │  ▸ API keys 5 k┃ │   The Hub got no answer. Nothing was sent a second time. If the key was
- Board                 │  ──────────────┃ │   made, its secret can’t be shown again.
- Demo                  │  i Keys that wo┃ │   No new key of this name is in the list yet. It may still be on its way:
- Vault                 │                ┃ │   check again in a moment. Stop tracking only if you are sure no key was
-                       │  / Search      ┃ │   made.
-On atlas ▾             │  3 keys · 1 exp┃
- Programs              │                ┃
- Schedules             │    Name ↑      ┃
- Scripts               │  › ci-deploy   ┃
- Logs                  │    hoody-agent ┃
- Tunnels               │    sdk-readonly┃
- Notes                 │                ┃
- AI                    │                ┃
- VMs                   │                ┃
-                       │                ┃
-Account                │                ┃
- Plans & Billing       │                ┃
- Referrals             │                ┃
-▌Keys and tokens       │                ┃
- API                   │                ┃
- Notifications      26 │                ┃
- Account               │                ┃
-                       │                ┃
- + Rent servers        │                ┃
- Guide                 │                ┃
- Support               │                ┃
-                       │  Questions     ┃
-                       │  ▸ Can I see a ┃
-                       │  ▸ What is an A┃
-                       │  ▸ Which realms┃
-                       │  ▸ What can a k┃
-                       │  ▸ When does a ┃
-                       │  ▸ How does the┃
-                       │  ▸ What does sh┃
-                       │  ▸ What do I se┃ ─────────────────────────────────────────────────────────────────────────────
- Tab move · Enter open · Ctrl+K commands┃                                     [Stop tracking]  [Close]   ↻ Check again
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │ New key                                                                              [× Close]
+ Computers             │ Made in Personal
+ Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Bots                  │
+ Board                 │ │ ◷ The key may have been made
+ Demo                  │ │   The Hub got no answer. Nothing was sent a second time. If the key was made, its secret
+ Vault                 │ │   can’t be shown again.
+                       │ │   No new key of this name is in the list yet. It may still be on its way: check again in a
+On atlas ▾             │ │   moment. Stop tracking only if you are sure no key was made.
+ Programs              │
+ Schedules             │
+ Scripts               │
+ Logs                  │
+ Tunnels               │
+ Notes                 │
+ AI                    │
+ VMs                   │
+                       │
+Account                │
+ Plans & Billing       │
+ Referrals             │
+▌Keys and tokens       │
+ API                   │
+ Notifications      26 │
+ Account               │
+                       │
+ + Rent servers        │
+ Guide                 │
+ Support               │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │ ──────────────────────────────────────────────────────────────────────────────────────────────
+                       │                                                      [Stop tracking]  [Close]   ↻ Check again
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

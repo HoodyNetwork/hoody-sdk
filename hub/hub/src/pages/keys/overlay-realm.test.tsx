@@ -7,6 +7,7 @@ import { setRealm } from "@core/ctx";
 import { REALM_A, sent } from "./fixtures";
 import page from "./page";
 import strings from "./strings.en.json";
+import { pickInsp } from "./testInsp";
 
 const openRow = async (name: RegExp) => {
   await waitFor(
@@ -23,7 +24,7 @@ describe("keys: overlays after a realm switch", () => {
   it("Edit of an All realms key closes when one realm is chosen", async () => {
     await renderPage(page, { realm: "all" });
     await openRow(/sdk-readonly/);
-    await userEvent.click(await screen.findByRole("button", { name: strings["act.edit"] }));
+    await userEvent.click(await screen.findByRole("button", { name: strings["act.editKey"] }));
     expect(await screen.findByRole("dialog")).toBeInTheDocument();
     act(() => setRealm(REALM_A));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull(), { timeout: 10000 });
@@ -33,8 +34,7 @@ describe("keys: overlays after a realm switch", () => {
     const before = sent.remove;
     await renderPage(page, { realm: "all" });
     await openRow(/sdk-readonly/);
-    const del = await screen.findByRole("button", { name: (n: string) => n.startsWith(strings["act.delete"]) });
-    await userEvent.click(del);
+    await pickInsp(strings["act.deleteKey"]);
     const confirm = await screen.findByRole("alertdialog");
     expect(within(confirm).getAllByRole("button").length).toBeGreaterThan(0);
     act(() => setRealm(REALM_A));

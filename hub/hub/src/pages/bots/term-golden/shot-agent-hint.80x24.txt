@@ -1,24 +1,24 @@
-┃ Use with your agent                                                     Esc ×
-┃ Hoody Agent, or any agent with the Hoody skill, can list your Bots,
-┃ send one a message, read its answer, and manage the links and keys that
-┃ reach it.
-┃ ─────────────────────────────────────────────────────────────────────────────
-┃ ▸ Prompts    Set up    Access    Can do                                     █
-┃ ────────────────────────────────────────────────────────────────────────────█
-┃                                                                             █
-┃ Acts on                                                                     ▀
-┃ Realm     ■ Personal f1f1…f1f1
-┃ Computer  Every computer in this realm
-┃ Names the realm so your agent acts on the right one.
-┃
-┃ Start here
-┃ Work with my Bots
-┃ Your agent asks you what you want before it does anything.
-┃
-┃  ✦ Ask Hoody Agent   ⧉ Copy for your agent
-┃
-┃ Two ways to use it
-┃ Hoody Agent     No set-up. Ask Hoody Agent puts the prompt in the Agent's
-┃                 message box; it waits there until you press Send.
-┃ ─────────────────────────────────────────────────────────────────────────────
-┃ Skills in the Guide                                         Hide on this page
+ Use with your agent                                                  [× Close]
+ Hoody Agent, or any agent with the Hoody skill, can list your Bots,
+ send one a message, read its answer, and manage the links and keys
+ that reach it.
+ ──────────────────────────────────────────────────────────────────────────────
+  Prompts   Set up   Access   Can do                                          █
+ ━━━━━━━━━────────────────────────────────────────────────────────────────────█
+                                                                              █
+ Acts on                                                                      ▀
+ Realm     ■ Personal f1f1…f1f1
+ Computer  Every computer in this realm
+ Names the realm so your agent acts on the right one.
+
+ Start here
+ Work with my Bots
+ Your agent asks you what you want before it does anything.
+
+  ✦ Ask Hoody Agent   ⧉ Copy for your agent
+
+ Two ways to use it
+ Hoody Agent     No set-up. Ask Hoody Agent puts the prompt in the Agent's
+                 message box; it waits there until you press Send.
+ ──────────────────────────────────────────────────────────────────────────────
+ Skills in the Guide                                          Hide on this page

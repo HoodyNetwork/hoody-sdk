@@ -233,6 +233,7 @@ const linkButton = scenarios('LinkButton', LinkButton, {
     onBlur: 'focus events not modelled', 'onKey*': 'keys go through the focus store', download: 'no downloads from the terminal',
     hrefLang: 'anchor attribute: no browser', ping: 'anchor attribute: no browser', referrerPolicy: 'anchor attribute: no browser',
     rel: 'anchor attribute: no browser', target: 'new-tab targets: no browser', routerOptions: 'the terminal router takes the path only',
+    secret: 'no href to hide: the terminal opens an address that holds an id shown masked, marked or not',
   },
   unsupported: {},
   cases: [

@@ -1,24 +1,24 @@
  ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
- Virtual machines                             ▸ Use with your agent   + New VM
+ Virtual machines                             [Use with your agent]   + New VM
  Full machines that run inside atlas.
- ▸ VMs    Images    KVM on computers
- ──────────────────────────────────────────────────────────────────────────────
- ┌───────────────────────────────────────────────────────────────────────────┐█
- │ This computer                                                             │█
- │ VMs need a bare-metal server, with KVM on for the computer.               │█
- │                                                                           │█
- │ KVM                                                                       │█
- │ ┌───────────────────────────────────────────────────────────────────────┐ │█
- │ │                                                                       │ │█
- │ │ Run VMs on this computer        [□ off]                               │ │█
- │ │ KVM is off, so no VM can                                              │ │
- │ │ start. VMs can still be made                                          │ │
- │ │ and changed.                                                          │ │
- │ │                                                                       │ │
- │ └───────────────────────────────────────────────────────────────────────┘ │
- │                                                                           │
- │ Room for VMs                                                              │
- │ Server          Bare metal                                                │
- │ Memory for VMs  ░░░░░░░░░░ 0 B of 16 GB in use                            │
- │ Free disk       410 GB                                                    │
+  VMs   Images   KVM on computers
+ ━━━━━─────────────────────────────────────────────────────────────────────────
+ ── VMs ──────────────────────────────────────────────────────────────────────█
+ · No VMs inside atlas yet                                                    █
+   A VM is a full machine that runs inside this computer, with its own        █
+   system, memory and disk. Press New VM to make one.                         █
+   [+ New VM]                                                                 █
+ ── This computer ────────────────────────────────────────────────────────────█
+ VMs need a bare-metal server, with KVM on for the computer.                  █
+                                                                              █
+ KVM                                                                          █
+ ─────────────────────────────────────────────────────────────────────────────█
+                                                                              █
+ Run VMs on this computer        [□ off]
+ KVM is off, so no VM can
+ start. VMs can still be made
+ and changed.
+
+
+ Room for VMs
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

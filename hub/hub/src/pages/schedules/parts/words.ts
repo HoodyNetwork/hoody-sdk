@@ -78,7 +78,30 @@ export interface Zone {
   mine: string;
 }
 
-const NEXT_KEYS = ['paused', 'expired', 'reboot', 'tz', 'never', 'needs', 'none', 'off', 'unknown', 'running', 'error', 'ended', 'stopped'] as const;
+const MINUTE = 60000;
+const HOUR = 60 * MINUTE;
+
+/** How far away a run is, in words. As the kit's formatRelative, with two differences a list of runs needs:
+ *  under two hours it counts minutes (runs 53 and 68 minutes away are not both "in 1 hour"), and where the kit counts
+ *  days (from 22 hours on) it counts calendar days on the clock the run's date is written in (`zone`), so "tomorrow" is
+ *  always the day after the one that clock shows now, and a run later on the same day is counted in hours. */
+export function relText(when: number, now: number, zone: string | number): string {
+  const diff = when - now;
+  const abs = Math.abs(diff);
+  if (abs >= 45 * MINUTE && abs < 2 * HOUR) return new Intl.RelativeTimeFormat(hubLocale(), { numeric: 'auto' }).format(Math.round(diff / MINUTE), 'minute');
+  if (abs >= 22 * HOUR && abs < 30 * 24 * HOUR) {
+    const a = dayIndex(when, zone);
+    const b = dayIndex(now, zone);
+    // Later on the same calendar day stays in hours: "in 23 hours", never "tomorrow".
+    if (a !== null && b !== null) return new Intl.RelativeTimeFormat(hubLocale(), { numeric: 'auto' }).format(a === b ? Math.round(diff / HOUR) : a - b, a === b ? 'hour' : 'day');
+  }
+  return formatRelative(when, now);
+}
+
+/** The clock a row's times are written on: UTC for scripts and web requests, else the computer's, else yours. */
+const zoneOf = (zone: Zone, source: 'system' | 'utc' | undefined): string | number => (source === 'utc' ? 'utc' : zone.offset ?? zone.mine);
+
+const NEXT_KEYS = ['paused', 'expired', 'reboot', 'tz', 'never', 'needs', 'none', 'invalid', 'off', 'unknown', 'running', 'error', 'ended', 'stopped'] as const;
 
 export function nextText(t: T, r: SchedRow, now: number, zone: Zone): string {
   const n: Next = r.next;
@@ -92,7 +115,15 @@ export function nextShort(t: T, r: SchedRow, now: number, zone: Zone): { rel: st
   if (!('at' in r.next)) return null;
   const src = clock(r.next.at, r.sched.zone === 'utc' ? 'utc' : zone.offset ?? 'utc', hubLocale(), Math.abs(r.next.at - now) >= 20 * 3600000);
   void t;
-  return { rel: formatRelative(r.next.at, now), clock: src };
+  return { rel: relText(r.next.at, now, zoneOf(zone, r.sched.zone)), clock: src };
+}
+
+/** A list cell's next run: the short form when there is a time; a schedule that runs when the computer starts says
+ *  "At start", so the row does not say "When the computer starts" in its Schedule and its Next run alike. */
+export function nextCellText(t: T, r: SchedRow, now: number, zone: Zone): string {
+  const n = nextShort(t, r, now, zone);
+  if (n) return n.rel;
+  return 'k' in r.next && r.next.k === 'reboot' ? t('next.rebootShort') : nextText(t, r, now, zone);
 }
 
 export function loopText(t: T, r: SchedRow): string {
@@ -122,7 +153,7 @@ export function lastText(t: T, l: Last, when: (at: number) => string): string {
 
 export function lastTone(l: Last): Tone {
   switch (l.k) {
-    case 'worked': case 'chat': return 'ok';
+    case 'worked': return 'ok';
     case 'failed': case 'lost': case 'timeout': case 'load_error': case 'problem': return 'danger';
     case 'running': return 'info';
     case 'skipped': case 'incompatible': case 'results_down': case 'needs_cron': return 'warn';
@@ -136,12 +167,15 @@ export function kindText(t: T, r: SchedRow): string {
 
 const SRC_NAME = { cron: 'src.cron', exec: 'src.exec', curl: 'src.curl', loop: 'src.loop' } as const;
 
-/** Why a source was not read completely, in one sentence. null when it was, and for a stopped program (Curl, the
- *  system scheduler) with no schedule of it known: a stopped program can't be listed, so its line would
- *  blame it on a computer that may have none. A source whose schedules may still run unseen keeps its line. */
+/** Why a source was not read completely, in one sentence. null when it was, and for a stopped system scheduler with
+ *  no schedule of it known: its line would blame it on a computer that may have none. A stopped Curl with none listed
+ *  gets a neutral line (they can't be listed), never one that blames Curl. A source whose schedules may still run
+ *  unseen keeps its line. */
 export function sourceNote(t: T, key: SourceKey, s: { state: SourceState; complete: boolean; count: number }): string | null {
   if (s.complete) return null;
-  if (s.state === 'stopped' && s.count === 0) return null;
+  // A stopped Curl never lists its saved web requests, so none is ever known: its line says only that they can't be
+  // listed (the count says "at least"), and never blames Curl, since adding one starts it.
+  if (s.state === 'stopped' && s.count === 0) return key === 'curl' ? t('n.curlUnlisted') : null;
   const what = t(SRC_NAME[key]);
   switch (s.state) {
     case 'private': return t('n.private', { what });
@@ -170,16 +204,17 @@ export function lastShort(t: T, l: Last, when: (at: number) => string): string {
 
 /** One line for a next run: "in 4 min · 05:18", with "· your 04:18" only when the two clocks differ. */
 export function runLine(t: T, when: number, now: number, zone: Zone, source: 'system' | 'utc' = 'system'): string {
-  const rel = formatRelative(when, now);
+  const rel = relText(when, now, zoneOf(zone, source));
   const far = Math.abs(when - now) >= 20 * 3600000;
-  const at = clock(when, source === 'utc' ? 'utc' : zone.offset ?? zone.mine, hubLocale(), far) ?? '';
+  const at = clock(when, zoneOf(zone, source), hubLocale(), far) ?? '';
   const local = clock(when, zone.mine, hubLocale(), far);
   return local !== null && local !== at && source !== 'utc' ? t('next.rowMine', { rel, at, local }) : t('next.row', { rel, at });
 }
 
-/** "Today 06:14", "Yesterday 06:14", "Oct 21 06:14" on the computer's clock. */
-export function whenText(t: T, at: number, now: number, zone: Zone): string {
-  const z = zone.offset ?? zone.mine;
+/** "Today 06:14", "Yesterday 06:14", "Oct 21 06:14" on the clock the row's next runs are written on (`source`: UTC for
+ *  scripts and web requests, else the computer's clock), so a past run never reads hours after the next one. */
+export function whenText(t: T, at: number, now: number, zone: Zone, source: 'system' | 'utc' = 'system'): string {
+  const z = zoneOf(zone, source);
   const time = clock(at, z, hubLocale(), false) ?? '';
   // The calendar day in the zone the time is written in (an IANA zone included): the same day the failed-today count uses.
   const a = dayIndex(at, z);

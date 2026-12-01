@@ -1,24 +1,24 @@
-┃ Connect a laptop to atlas                                               Esc ×
-┃ ─────────────────────────────────────────────────────────────────────────────
-┃ ┌──────────────────────────────────────────────────────────────────────────┐█
-┃ │ WHAT YOU GET                                                             │█
-┃ │ Like ngrok without a middleman: put a laptop app online straight         │█
-┃ │ from atlas, with no outside service to pay for.                          │█
-┃ │ Next: run the command on the laptop                                      │█
-┃ └──────────────────────────────────────────────────────────────────────────┘█
-┃                                                                             █
-┃                                                                             █
-┃  ✓  What to connect
-┃
-┃     ┌─────────────────────────────────┐ ┌─────────────────────────────────┐
-┃     │ (•) Put a laptop app online     │ │ ( ) Bring a laptop service into │
-┃     │     Web pages and WebSockets,   │ │     this computer               │
-┃     │     at a web address.           │ │     Any TCP service, such as a  │
-┃     │                                 │ │     database.                   │
-┃     └─────────────────────────────────┘ └─────────────────────────────────┘
-┃     ▸ Which one should I pick?
-┃
-┃  ✓  On the laptop
-┃
-┃ ─────────────────────────────────────────────────────────────────────────────
-┃                                                                       [Close]
+ Connect a laptop to atlas                                            [× Close]
+ ──────────────────────────────────────────────────────────────────────────────
+ ┌───────────────────────────────────────────────────────────────────────────┐█
+ │ WHAT YOU GET                                                              │█
+ │ Like ngrok without a middleman: put a laptop app online straight          │█
+ │ from atlas, with no outside service to pay for.                           │█
+ │ Next: run the command on the laptop                                       │█
+ └───────────────────────────────────────────────────────────────────────────┘█
+                                                                              █
+                                                                              █
+  ✓  What to connect
+
+     ┌──────────────────────────────────┐ ┌──────────────────────────────────┐
+     │ (•) Put a laptop app online      │ │ ( ) Bring a laptop service into  │
+     │     Web pages and WebSockets, at │ │     this computer                │
+     │     a web address.               │ │     Any TCP service, such as a   │
+     │                                  │ │     database.                    │
+     └──────────────────────────────────┘ └──────────────────────────────────┘
+     ▸ Which one should I pick?
+
+  ✓  On the laptop
+
+ ──────────────────────────────────────────────────────────────────────────────
+                                                                        [Close]

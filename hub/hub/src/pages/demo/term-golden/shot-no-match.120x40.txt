@@ -2,11 +2,11 @@
  Home                  │  Demo                                                                              + New item
  Computers             │  Everything in one list, newest first.
  Files                 │
- Bots                  │  / zzzz                     Status ▾                          0 items  ↻ Refresh  View options
+ Bots                  │  / zzzz                     Status ▾                      0 items  [↻ Refresh]  View options ▾
  Board                 │
 ▌Demo                  │
- Vault                 │  No items match
-                       │  Clear filters
+ Vault                 │  · No items match
+                       │    [Clear filters]
 On atlas ▾             │
  Programs              │
  Schedules             │

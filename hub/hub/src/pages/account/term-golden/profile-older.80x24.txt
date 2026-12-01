@@ -1,24 +1,24 @@
  ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  Account
  Your profile, how you sign in, and where you are signed in.
- ▌Profile  Password  Two-step sign-in  Passcode lock  Sign-in sessions   6 ›
- ──────────────────────────────────────────────────────────────────────────────
+  Profile   Password   Two-step sign-in   Passcode lock    7 ›
+ ━━━━━━━━━─────────────────────────────────────────────────────────────────────
  ┌───────────────────────────────────────────────────────────────────────────┐█
- │ Security                                                                  │▀
+ │ Security                                                                  │█
  │ ✓ Your email address is verified.                                         │
  │ ✓ Two-step sign-in is on.                                                 │
  │ i 11 other browsers or devices are signed in.                    [Review] │
  └───────────────────────────────────────────────────────────────────────────┘
- ┌───────────────────────────────────────────────────────────────────────────┐
- │ Profile                                                                   │
- │                                                                           │
- │ Display name                    Ada                 [Change display name] │
- │                                                                           │
- │ Username                        ada                                       │
- │                                                                           │
- │ Email                           ada@example.com            [Change email] │
- │                                 ✓ Verified                                │
- │                                                                           │
- │ Member since                    Mar 14, 2025                              │
- │                                                                           │
+ ── Profile ──────────────────────────────────────────────────────────────────
+
+ Display name                    Ada                     [Change display name]
+
+ Username                        ada
+
+ Email                           ada@example.com ✓ Verified     [Change email]
+
+ Member since                    Mar 14, 2025
+
+ Account ID                      64f0…0001 ⧉
+ Account deletion goes through support.
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

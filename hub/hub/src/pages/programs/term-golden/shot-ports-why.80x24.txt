@@ -1,8 +1,8 @@
  ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
- Programs                              ▸ Use with your agent   + Launch an app
+ Programs                              [Use with your agent]   + Launch an app
  Open ports and aliases on atlas
-   Running programs    Apps  ▸ Ports & aliases
- ──────────────────────────────────────────────────────────────────────────────
+  Running programs   Apps   Ports & aliases
+ ──────────────────────────━━━━━━━━━━━━━━━━━───────────────────────────────────
  ▸ What happens to an alias when its program stops?
  ▸ Who can open a port's address or an alias?
  ▾ How do I open an alias at my own domain?
@@ -16,7 +16,7 @@
    - Open your domain. HTTPS is set up on the first visit; if
    that visit fails, open it again a minute later.
 
-   The computer's access rules still apply there. The Hub can't               ▄
+   The computer's access rules still apply there. The Hub can't               █
    see your DNS to check it. To stop, delete the DNS record                   █
    first, then the alias: a removed alias's name can be taken by              █
    someone else later.                                                        █

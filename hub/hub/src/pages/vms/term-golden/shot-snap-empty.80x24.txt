@@ -2,14 +2,14 @@
  Virtual machines › win11
  win11  ● Stopped                                                   Start   [⋯]
  A VM inside atlas.
-  Overview  Screen  Ports  Storage ▸Snapshots  Settings  Logs
- ──────────────────────────────────────────────────────────────────────────────
- ┌────────────────────────────────────────────────────────────────────────────┐
- │ Snapshots                                              [+ Take a snapshot] │
- │ A snapshot keeps the VM's disk as it is now, so you can go back to it.     │
- │◷ No snapshots yet                                                          │
- │Take one before a risky change.                                             │
- └────────────────────────────────────────────────────────────────────────────┘
+  Overview   Screen   Ports   Storage   Snapshots   Settings   Logs
+ ──────────────────────────────────────━━━━━━━━━━━─────────────────────────────
+ ── Snapshots ─────────────────────────────────────────── [+ Take a snapshot] ─
+ A snapshot keeps the VM's disk as it is now, so you can go back to it.
+ · No snapshots yet
+   Take one before a risky change.
+
+
 
 
 

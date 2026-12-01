@@ -1,24 +1,23 @@
-┃ Community server                                                        Esc ×
-┃ Discord
-┃ ─────────────────────────────────────────────────────────────────────────────
-┃ │▌Setup                 ┌──────────────────────────────────────────────────┐█
-┃ │ People                │ GET IT WORKING     2 OF 4 DONE · 2 OPTIONAL LEFT │█
-┃ │ Chats                 │ It is paused: it answers nothing until you       │█
-┃ │ Settings              │ resume it.                                       │█
-┃                         │ ━━━━━━━━━━━━ ━━━━━━━━━━━ ┄┄┄┄┄┄┄┄┄┄┄ ┄┄┄┄┄┄┄┄┄┄┄ │█
-┃                         └──────────────────────────────────────────────────┘█
-┃                                                                             █
-┃                          ✓  Connect the app                           Paused█
-┃                          ✓  Become its owner                             Dee█
-┃                         ┌──────────────────────────────────────────────────┐█
-┃                         │  Optional                                        │█
-┃                         │ Add it to a group                                │█
-┃                         │ Chats shows how a group joins with this app's    │█
-┃                         │ settings.                                        │█
-┃                         │ ──────────────────────────────────────────────── │█
-┃                         │ [Open Chats]                                     │█
-┃                         └──────────────────────────────────────────────────┘▀
-┃                          4  Choose a home chat                      Optional
-┃
-┃                         ┌──────────────────────────────────────────────────┐
-┃                         │                                                  │
+ Community server                                                     [× Close]
+ Discord
+ ──────────────────────────────────────────────────────────────────────────────
+ │▌Setup                 ┌───────────────────────────────────────────────────┐█
+ │ People                │ GET IT WORKING      2 OF 4 DONE · 2 OPTIONAL LEFT │█
+ │ Chats                 │ It is paused: it answers nothing until you resume │█
+ │ Settings              │ it.                                               │█
+                         │ ━━━━━━━━━━━━ ━━━━━━━━━━━━ ┄┄┄┄┄┄┄┄┄┄┄ ┄┄┄┄┄┄┄┄┄┄┄ │█
+                         └───────────────────────────────────────────────────┘█
+                                                                              █
+                          ✓  Connect the app                            Paused█
+                          ✓  Become its owner                              Dee█
+                         ┌───────────────────────────────────────────────────┐█
+                         │  Optional                                         │█
+                         │ Add it to a group                                 │█
+                         │ Chats shows how a group joins with this app's     │█
+                         │ settings.                                         │█
+                         │ ───────────────────────────────────────────────── │█
+                         │ [Open Chats]                                      │█
+                         └───────────────────────────────────────────────────┘█
+                          4  Choose a home chat                       Optional▀
+
+                         ─────────────────────────────────────────────────────

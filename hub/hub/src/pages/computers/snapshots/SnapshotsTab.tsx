@@ -487,7 +487,7 @@ export function SnapshotsTab({ computer: c, canWrite }: { computer: Computer; ca
         isOpen={taking && canSnap}
         onOpenChange={(o) => !o && !take.busy && setTaking(false)}
         title={t('take.title')}
-        size="sm"
+        size="sm" height="fit"
         dirty={(typed || days.trim() !== '') && !take.held && !take.busy}
         footer={
           take.held ? undefined : (
@@ -580,7 +580,7 @@ export function SnapshotsTab({ computer: c, canWrite }: { computer: Computer; ca
         onOpenChange={(o) => !o && !rename.busy && !formReading && setRenaming(null)}
         title={t('rename.title', { name: renaming?.name ?? '' })}
         subtitle={t('rename.lede', { name: renaming?.name ?? '' })}
-        size="sm"
+        size="sm" height="fit"
         dirty={labelChanged && !rename.held && !rename.busy}
         footer={
           rename.held ? undefined : (
@@ -625,7 +625,7 @@ export function SnapshotsTab({ computer: c, canWrite }: { computer: Computer; ca
         onOpenChange={(o) => !o && !copy.busy && !formReading && setFrom(null)}
         title={t('from.title', { snap: heldSnap })}
         subtitle={t('from.lede', { snap: heldSnap, name: c.name })}
-        size="sm"
+        size="sm" height="fit"
         dirty={edited && !copy.held && !copy.busy}
         footer={
           canCopy && !copy.held ? (

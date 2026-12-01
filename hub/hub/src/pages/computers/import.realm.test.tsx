@@ -11,11 +11,23 @@ import { computers as fixtureComputers, importLanded, realmSends } from './fixtu
 import { importableRows } from './parts/Drawers';
 import page from './page';
 import strings from './strings.en.json';
+import kitOverlay from '@kit/overlays/strings.en.json';
 
 const LAB = fixtureWorld.realm('Lab').id;
 const PERSONAL = fixtureWorld.realm('Personal').id;
+const ACME = fixtureWorld.realm('Acme client').id;
 const atlas = fixtureWorld.computers.find((c) => c.name === 'atlas');
 if (!atlas) throw new Error('fixture computer atlas');
+
+/** Next is off: natively while a read is on its way, or kept focusable with why (the kit's reason button) while nothing is picked. */
+const expectOff = (b: HTMLElement) => expect(b.hasAttribute('disabled') || b.getAttribute('aria-disabled') === 'true').toBe(true);
+/** While the list loads, failed or is empty the body says so: Next is plainly off (native), with no "pick first" anywhere. */
+const expectPlainOff = (d: HTMLElement) => {
+  const next = within(d).getByRole('button', { name: strings['importd.next'] });
+  expect(next).toBeDisabled();
+  expect(next).not.toHaveAccessibleDescription(strings['importd.pickFirst']);
+  expect(d.textContent).not.toContain(strings['importd.pickFirst']);
+};
 
 const openPicker = async (state = 'emptyElsewhere') => {
   await renderPage(page, { path: '/computers', state, realm: LAB });
@@ -43,7 +55,7 @@ describe('computers: an empty realm takes a computer from another realm', () => 
     // fjord is in no realm (the fixture). A realm host lists only its own computers (the API: an empty realm_ids on
     // a computer is "in no realm"), so fjord is not here and is offered, saying so.
     expect(within(d).getByRole('radio', { name: /^fjord\b/ })).toHaveTextContent(strings['importd.inNone']);
-    expect(within(d).getByRole('button', { name: strings['importd.next'] })).toBeDisabled();
+    expectOff(within(d).getByRole('button', { name: strings['importd.next'] }));
     expect(realmSends).toEqual([]);
   }, 40000);
 
@@ -59,6 +71,174 @@ describe('computers: an empty realm takes a computer from another realm', () => 
     await waitFor(() => expect(realmSends).toHaveLength(1));
     expect(realmSends[0]!.id).toBe(atlas.id);
     expect([...((realmSends[0]!.body as { realm_ids: string[] }).realm_ids)].sort()).toEqual([LAB, PERSONAL].sort());
+  }, 40000);
+
+  it('Next says why it is off until a computer is picked, then names the pick beside it', async () => {
+    const d = await openPicker();
+    await within(d).findByRole('radio', { name: /atlas/ }, { timeout: 8000 });
+    const next = within(d).getByRole('button', { name: strings['importd.next'] });
+    expect(next).toHaveAccessibleDescription(strings['importd.pickFirst']);
+    expect(d.querySelector('[data-drawer-reason]')).toHaveTextContent(strings['importd.pickFirst']);
+    await userEvent.click(within(d).getByRole('radio', { name: /atlas/ }));
+    expect(d.querySelector('[data-drawer-reason]')).toHaveTextContent(interpolate(strings['importd.picked'], { name: 'atlas' }));
+    expect(next).toBeEnabled();
+    expect(next).not.toHaveAttribute('aria-disabled', 'true');
+  }, 40000);
+
+  it('a press on the off Next (its reason button: click, then Enter from the keyboard) does nothing: no realms step, nothing sent', async () => {
+    const d = await openPicker();
+    await within(d).findByRole('radio', { name: /atlas/ }, { timeout: 8000 });
+    const next = within(d).getByRole('button', { name: strings['importd.next'] });
+    // Loaded with nothing picked: the kit's reason button (focusable), so Enter really reaches it.
+    expect(next).toHaveAttribute('aria-disabled', 'true');
+    await userEvent.click(next);
+    next.focus();
+    expect(next).toHaveFocus();
+    await userEvent.keyboard('{Enter}');
+    expect(screen.queryByRole('dialog', { name: interpolate(strings['realmsd.title'], { name: 'atlas' }) })).toBeNull();
+    expect(screen.getByRole('dialog', { name: strings['importd.title'] })).toBe(d);
+    for (const r of within(d).getAllByRole('radio')) expect(r).not.toBeChecked();
+    expect(realmSends).toEqual([]);
+  }, 40000);
+
+  it('the realms step has a Back to the list, with the same computer still picked; nothing is sent', async () => {
+    const d = await openPicker();
+    await userEvent.click(await within(d).findByRole('radio', { name: /atlas/ }, { timeout: 8000 }));
+    await userEvent.click(within(d).getByRole('button', { name: strings['importd.next'] }));
+    const r = await screen.findByRole('dialog', { name: interpolate(strings['realmsd.title'], { name: 'atlas' }) });
+    await userEvent.click(within(r).getByRole('button', { name: strings['importd.back'] }));
+    // Nothing was changed on this step: Back goes at once, with no ask.
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    const again = await screen.findByRole('dialog', { name: strings['importd.title'] });
+    await waitFor(() => expect(within(again).getByRole('radio', { name: /atlas/ })).toBeChecked(), { timeout: 8000 });
+    const next = within(again).getByRole('button', { name: strings['importd.next'] });
+    expect(next).toBeEnabled();
+    expect(next).not.toHaveAttribute('aria-disabled', 'true');
+    await userEvent.click(next);
+    expect(await screen.findByRole('dialog', { name: interpolate(strings['realmsd.title'], { name: 'atlas' }) })).toBeInTheDocument();
+    expect(realmSends).toEqual([]);
+  }, 40000);
+
+  it('Back over a changed tick asks first: Keep editing stays with the change, Discard goes back to the list; nothing is sent', async () => {
+    const d = await openPicker();
+    await userEvent.click(await within(d).findByRole('radio', { name: /atlas/ }, { timeout: 8000 }));
+    await userEvent.click(within(d).getByRole('button', { name: strings['importd.next'] }));
+    const r = await screen.findByRole('dialog', { name: interpolate(strings['realmsd.title'], { name: 'atlas' }) });
+    await userEvent.click(within(r).getByRole('checkbox', { name: /Personal/ }));
+    expect(within(r).getByRole('checkbox', { name: /Personal/ })).not.toBeChecked();
+    await userEvent.click(within(r).getByRole('button', { name: strings['importd.back'] }));
+    let ask = await screen.findByRole('alertdialog', { name: strings['importd.backAsk'] });
+    expect(ask).toHaveTextContent(interpolate(strings['importd.backAskBody'], { name: 'atlas' }));
+    expect(screen.queryByRole('dialog', { name: strings['importd.title'] })).toBeNull();
+    await userEvent.click(within(ask).getByRole('button', { name: strings['importd.backKeep'] }));
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+    const still = screen.getByRole('dialog', { name: interpolate(strings['realmsd.title'], { name: 'atlas' }) });
+    expect(within(still).getByRole('checkbox', { name: /Personal/ })).not.toBeChecked();
+    expect(within(still).getByRole('checkbox', { name: /Lab/ })).toBeChecked();
+    await userEvent.click(within(still).getByRole('button', { name: strings['importd.back'] }));
+    ask = await screen.findByRole('alertdialog', { name: strings['importd.backAsk'] });
+    await userEvent.click(within(ask).getByRole('button', { name: strings['importd.backDiscard'] }));
+    const again = await screen.findByRole('dialog', { name: strings['importd.title'] });
+    await waitFor(() => expect(within(again).getByRole('radio', { name: /atlas/ })).toBeChecked(), { timeout: 8000 });
+    // The step opens again from the computer's realms: the dropped untick is gone.
+    await userEvent.click(within(again).getByRole('button', { name: strings['importd.next'] }));
+    const r2 = await screen.findByRole('dialog', { name: interpolate(strings['realmsd.title'], { name: 'atlas' }) });
+    expect(within(r2).getByRole('checkbox', { name: /Personal/ })).toBeChecked();
+    expect(realmSends).toEqual([]);
+  }, 40000);
+
+  const toRealms = async (state = 'emptyElsewhere') => {
+    const d = await openPicker(state);
+    await userEvent.click(await within(d).findByRole('radio', { name: /atlas/ }, { timeout: 8000 }));
+    await userEvent.click(within(d).getByRole('button', { name: strings['importd.next'] }));
+    const title = interpolate(strings['realmsd.title'], { name: 'atlas' });
+    return { r: await screen.findByRole('dialog', { name: title }), title };
+  };
+
+  it('closing the import step right after Next asks nothing: the import realm was ticked for the person, not by them', async () => {
+    const { title } = await toRealms();
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: title })).toBeNull());
+    expect(screen.queryByText(kitOverlay.discardAsk)).toBeNull();
+    expect(realmSends).toEqual([]);
+  }, 40000);
+
+  it('closing the import step asks over a changed tick, as Back does, even one that leaves the stored realms', async () => {
+    // Unticking the import realm leaves exactly the computer's stored realms: still a change of this step, so Esc asks.
+    const { r, title } = await toRealms();
+    await userEvent.click(within(r).getByRole('checkbox', { name: /Lab/ }));
+    await userEvent.keyboard('{Escape}');
+    expect(await within(r).findByText(kitOverlay.discardAsk)).toBeInTheDocument();
+    expect(screen.getByRole('dialog', { name: title })).toBe(r);
+    await userEvent.click(within(r).getByRole('button', { name: kitOverlay.keepEditing }));
+    // Every realm unticked: the close still asks, and Save still cannot send an empty set.
+    await userEvent.click(within(r).getByRole('checkbox', { name: /Personal/ }));
+    const save = within(r).getByRole('button', { name: strings['realmsd.save'] });
+    expect(save.hasAttribute('disabled') || save.getAttribute('aria-disabled') === 'true').toBe(true);
+    await userEvent.keyboard('{Escape}');
+    expect(await within(r).findByText(kitOverlay.discardAsk)).toBeInTheDocument();
+    expect(realmSends).toEqual([]);
+  }, 40000);
+
+  it('while a changed save is held, Back goes back at once (the change was sent) and no question shows, then or later', async () => {
+    const { r } = await toRealms('emptyElsewhereLost');
+    await userEvent.click(within(r).getByRole('checkbox', { name: /Personal/ }));
+    await userEvent.click(within(r).getByRole('button', { name: strings['realmsd.save'] }));
+    await waitFor(() => expect(realmSends).toHaveLength(1));
+    await within(r).findByRole('button', { name: strings['held.dismiss'] }, { timeout: 8000 });
+    await userEvent.click(within(r).getByRole('button', { name: strings['importd.back'] }));
+    expect(await screen.findByRole('dialog', { name: strings['importd.title'] }, { timeout: 8000 })).toBeInTheDocument();
+    await new Promise((res) => setTimeout(res, 200));
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    expect(realmSends).toHaveLength(1);
+  }, 40000);
+
+  it('Back while the read after a hold is still out goes at once, and no question shows when that read answers', async () => {
+    const { r, title } = await toRealms('emptyElsewhereLost');
+    await userEvent.click(within(r).getByRole('checkbox', { name: /Personal/ }));
+    await userEvent.click(within(r).getByRole('button', { name: strings['realmsd.save'] }));
+    await waitFor(() => expect(realmSends).toHaveLength(1));
+    await within(r).findByRole('button', { name: strings['held.check'] }, { timeout: 8000 });
+    // The hold ends elsewhere, unproved; the drawer's read is slow (and would find atlas moved: no proof).
+    importLanded.read = { slow: [PERSONAL], ms: 1500 };
+    await act(async () => { C.resetChanges(); });
+    const now = screen.getByRole('dialog', { name: title });
+    const back = await within(now).findByRole('button', { name: strings['importd.back'] });
+    await waitFor(() => expect(within(now).queryByRole('button', { name: strings['held.check'] })).toBeNull());
+    // The form is locked while that read is out: the tick is still the person's.
+    expect(within(now).getByRole('checkbox', { name: /Personal/ })).not.toBeChecked();
+    await userEvent.click(back);
+    expect(await screen.findByRole('dialog', { name: strings['importd.title'] }, { timeout: 500 })).toBeInTheDocument();
+    await new Promise((res) => setTimeout(res, 2000));
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    expect(screen.getByRole('dialog', { name: strings['importd.title'] })).toBeInTheDocument();
+    expect(realmSends).toHaveLength(1);
+  }, 40000);
+
+  it('a read that moves the Save baseline never moves what Back compares: back to the opening ticks, Back goes at once', async () => {
+    // atlas is listed in Personal; the read before Save finds it in Personal and Acme client (changed elsewhere).
+    importLanded.read = [PERSONAL, ACME];
+    const { r } = await toRealms();
+    await userEvent.click(within(r).getByRole('button', { name: strings['realmsd.save'] }));
+    await waitFor(() => expect(within(r).getByRole('checkbox', { name: /Acme/ })).toBeChecked(), { timeout: 8000 });
+    expect(realmSends).toEqual([]);
+    await userEvent.click(within(r).getByRole('checkbox', { name: /Acme/ }));
+    await userEvent.click(within(r).getByRole('button', { name: strings['importd.back'] }));
+    expect(await screen.findByRole('dialog', { name: strings['importd.title'] }, { timeout: 8000 })).toBeInTheDocument();
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    expect(realmSends).toEqual([]);
+  }, 40000);
+
+  it('Back after a tick changed and changed back goes at once: the ticks are the ones the step opened with', async () => {
+    const d = await openPicker();
+    await userEvent.click(await within(d).findByRole('radio', { name: /atlas/ }, { timeout: 8000 }));
+    await userEvent.click(within(d).getByRole('button', { name: strings['importd.next'] }));
+    const r = await screen.findByRole('dialog', { name: interpolate(strings['realmsd.title'], { name: 'atlas' }) });
+    await userEvent.click(within(r).getByRole('checkbox', { name: /Personal/ }));
+    await userEvent.click(within(r).getByRole('checkbox', { name: /Personal/ }));
+    await userEvent.click(within(r).getByRole('button', { name: strings['importd.back'] }));
+    expect(await screen.findByRole('dialog', { name: strings['importd.title'] })).toBeInTheDocument();
+    expect(screen.queryByRole('alertdialog')).toBeNull();
   }, 40000);
 
   it('a computer in no realm can be picked: Next ticks only this realm, and Save sends exactly it, once', async () => {
@@ -152,19 +332,29 @@ describe('computers: an empty realm takes a computer from another realm', () => 
     d = await screen.findByRole('dialog', { name: strings['importd.title'] });
     expect(await within(d).findByRole('button', { name: /retry|try again/i }, { timeout: 8000 })).toBeInTheDocument();
     expect(within(d).queryByRole('radio')).toBeNull();
-    expect(within(d).getByRole('button', { name: strings['importd.next'] })).toBeDisabled();
+    expectPlainOff(d);
   }, 40000);
 
   it('a reopen whose fresh read is still on its way shows no earlier row and keeps Next off', async () => {
     let d = await openPicker('emptyElsewhereSlowReopen');
     await userEvent.click(await within(d).findByRole('radio', { name: /atlas/ }, { timeout: 8000 }));
+    // Back from the realms step reads the list again (the fixture answers only the first read): the kept pick is not
+    // named, and Next is plainly off, while that read is out.
+    await userEvent.click(within(d).getByRole('button', { name: strings['importd.next'] }));
+    const r = await screen.findByRole('dialog', { name: interpolate(strings['realmsd.title'], { name: 'atlas' }) });
+    await userEvent.click(within(r).getByRole('button', { name: strings['importd.back'] }));
+    d = await screen.findByRole('dialog', { name: strings['importd.title'] });
+    await new Promise((res) => setTimeout(res, 300));
+    expect(within(d).queryByRole('radio')).toBeNull();
+    expect(d.textContent).not.toContain(interpolate(strings['importd.picked'], { name: 'atlas' }));
+    expectPlainOff(d);
     await userEvent.keyboard('{Escape}');
     await waitFor(() => expect(screen.queryByRole('dialog', { name: strings['importd.title'] })).toBeNull());
     await userEvent.click(screen.getByRole('button', { name: strings['zero.empty.import'] }));
     d = await screen.findByRole('dialog', { name: strings['importd.title'] });
     await new Promise((r) => setTimeout(r, 300));
     expect(within(d).queryByRole('radio')).toBeNull();
-    expect(within(d).getByRole('button', { name: strings['importd.next'] })).toBeDisabled();
+    expectPlainOff(d);
   }, 40000);
 
   it('a hold that ends without proof (freed in another view) is not proof: the drawer stays, its form starts from the realms read now', async () => {
@@ -264,7 +454,7 @@ describe('computers: an empty realm takes a computer from another realm', () => 
     const down = await openPicker('emptyElsewhereDown');
     expect(await within(down).findByRole('button', { name: /retry|try again/i }, { timeout: 8000 })).toBeInTheDocument();
     expect(within(down).queryByRole('radio')).toBeNull();
-    expect(within(down).getByRole('button', { name: strings['importd.next'] })).toBeDisabled();
+    expectPlainOff(down);
   }, 40000);
 
   it('on All realms every computer already shows: no import offer', async () => {
@@ -283,7 +473,7 @@ describe('computers: the Add from another realm drawer', () => {
     expect(strings['importd.lede']).toMatch(/already ticked/);
     const footer = d.querySelector('footer');
     expect(footer).not.toBeNull();
-    expect(within(footer as HTMLElement).getByRole('button', { name: strings['importd.next'] })).toBeDisabled();
+    expectOff(within(footer as HTMLElement).getByRole('button', { name: strings['importd.next'] }));
     await userEvent.click(within(footer as HTMLElement).getByRole('button', { name: /^Cancel$/ }));
     await waitFor(() => expect(screen.queryByRole('dialog', { name: strings['importd.title'] })).toBeNull());
   }, 40000);

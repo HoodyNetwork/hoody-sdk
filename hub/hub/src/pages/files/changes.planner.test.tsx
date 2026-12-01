@@ -135,10 +135,9 @@ describe('delete planner', () => {
     expect(h.asked).toEqual([]);
   });
 
-  // The planner's branch for the Shared folders switch off, which the terminal still takes (its switch is off; these
-  // two cases turn the web switch off for the planner only): the Hub shows no sharing control there, but folders other
-  // computers share with this one can still be mounted under /hoody/shares, so those rules stay and the refusal names
-  // no control the person cannot see.
+  // The planner's words for the Shared folders switch off, which the terminal still uses (its switch is off; these
+  // two cases turn the web switch off for the planner only): the Hub shows no sharing control there, but folders are
+  // still shared both ways, so every share rule stays and the refusal names no control the person cannot see.
   it('sharing switch off: /hoody/shares is still never deleted, and the refusal points at no hidden control', () => {
     h.sharesOff = true;
     const items: DeleteItem[] = [{ path: '/hoody/shares', name: 'shares', dir: true, size: null, modified: 1000 }];
@@ -158,6 +157,42 @@ describe('delete planner', () => {
     const d = screen.getByRole('alertdialog');
     expect(within(d).getByText(strings['delete.received'])).toBeInTheDocument();
     expect(within(d).getByRole('textbox')).toBeInTheDocument();
+  });
+
+  it('says where the item is, and where a link leads', () => {
+    const items: DeleteItem[] = [{ path: '/home/ada/hosts-link', name: 'hosts-link', dir: false, size: 220, modified: 1000 }];
+    h.reads = { ...ready([items[0]!.path]), real: new Map([[items[0]!.path, '/etc/hosts']]) };
+    render(<DeletePlanner c={ATLAS} items={items} onClose={() => undefined} />);
+    const d = screen.getByRole('alertdialog');
+    expect(within(d).getByText(fill(strings['delete.inFolder'], { folder: '/home/ada' }))).toBeInTheDocument();
+    expect(within(d).getByText(fill(strings['delete.leadsTo'], { target: '/etc/hosts' }))).toBeInTheDocument();
+  });
+
+  it('a link whose target holds a line break names it on one line, the break shown as \\x0a', () => {
+    const items = [file('a.txt')];
+    h.reads = { ...ready([items[0]!.path]), real: new Map([[items[0]!.path, '/etc/ho\nsts']]) };
+    render(<DeletePlanner c={ATLAS} items={items} onClose={() => undefined} />);
+    const d = screen.getByRole('alertdialog');
+    expect(within(d).getByText(fill(strings['delete.leadsTo'], { target: '/etc/ho\\x0asts' }))).toBeInTheDocument();
+    expect(d.textContent).not.toContain('/etc/ho\nsts');
+  });
+
+  it('several items in one folder: the folder line names the folder, never "it"', () => {
+    const items = [file('a.txt'), file('b.txt')];
+    h.reads = ready(items.map((i) => i.path));
+    render(<DeletePlanner c={ATLAS} items={items} onClose={() => undefined} />);
+    const d = screen.getByRole('alertdialog');
+    expect(within(d).getByText(fill(strings['delete.inFolder'], { folder: '/home/ada' }))).toBeInTheDocument();
+    expect(strings['delete.inFolder']).not.toMatch(/\bIt\b/);
+  });
+
+  it('a plain file says its folder and names no link target', () => {
+    const items = [file('a.txt')];
+    h.reads = ready([items[0]!.path]);
+    render(<DeletePlanner c={ATLAS} items={items} onClose={() => undefined} />);
+    const d = screen.getByRole('alertdialog');
+    expect(within(d).getByText(fill(strings['delete.inFolder'], { folder: '/home/ada' }))).toBeInTheDocument();
+    expect(d.textContent).not.toContain(strings['delete.leadsTo'].split('{{target}}')[0]!.trim());
   });
 
   it('changes turned off while the dialog is open: Delete goes off and says why', async () => {

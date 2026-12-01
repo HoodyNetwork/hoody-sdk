@@ -707,6 +707,9 @@ describe('a code press', () => {
     const items = await screen.findAllByRole('menuitem');
     expect(items.map((it) => it.textContent)).toEqual([expect.stringMatching(new RegExp(`^${strings['chan.person.remove']}`))]);
     expect(items[0]).toHaveAttribute('aria-disabled', 'true');
+    // The answer was lost, nothing is saving: Remove says to check first, never to wait for a save.
+    expect(items[0]).toHaveAccessibleDescription(expect.stringContaining(strings['chan.pause.maybeBody']));
+    expect(items[0]).not.toHaveAccessibleDescription(expect.stringContaining(strings['model.wait']));
   });
 
   it('a cancel pressed on a shown invite drops it at once, and a lost answer never brings it back', async () => {

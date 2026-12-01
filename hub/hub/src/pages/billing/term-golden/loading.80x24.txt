@@ -1,11 +1,11 @@
  ≡  ▐━┓ HOODY                 ◆ Personal ▾  … Loading computers… ▾  [A]  ^K · ?
- Plans & Billing                                                   + Add funds
+ Plans & Billing                                    Balance ····   + Add funds
  Upgrade a server, rent a whole machine, and see what you pay.
- ▸ Plans    Bare metal    Wallet & usage
- ──────────────────────────────────────────────────────────────────────────────
- ▸ Buy a new server    Upgrade a server                                       █
+  Plans   Bare metal   Wallet & usage
+ ━━━━━━━───────────────────────────────────────────────────────────────────────
+ (•) Buy a new server  ( ) Upgrade a server                                   █
                                                                               █
- ┌────────────────────────────────────┐  Loading…
+ ┌────────────────────────────────────┐  ◷ Loading…                           ▀
  │ Free                   ✓ Your plan │  ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
  │ $0 / month                         │  ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
  │ Included with your account         │  ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁

@@ -1,11 +1,11 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Bots                                                                    ▸ Use with your agent
+ Home                  │  Bots                                                                    [Use with your agent]
  Computers             │
  Files                 │  ‹ Bots  Esc
 ▌Bots                  │  Chief  ● Idle                                                   [Bot settings] [Details] [⋯]
  Board                 │    SG atlas    Hoody Free  · Allow everything is off +2
  Demo                  │
- Vault                 │  ▸ Activity    Link and keys    Chat apps 2 waiting    Work 2 open
+ Vault                 │   Activity   Link and keys   Chat apps 2 waiting   Work 2 open
                        │ ┌────────────────────────────────────────────────────────────────────┐───────────────────────
 On atlas ▾             │ │ ! Delete Chief?                                              Esc × │
  Programs              │ │ ────────────────────────────────────────────────────────────────── │ of the shop failed?

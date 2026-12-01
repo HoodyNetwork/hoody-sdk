@@ -6,8 +6,11 @@ import { renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import kitStrings from '@kit/strings.en.json';
 import type * as Data from './data';
 import { resetFixtureServer } from './fixtures';
+import { inboxTestkit } from './inbox.testkit';
 import page from './page';
 import strings from './strings.en.json';
+
+const { firstRowIds, pressRead } = inboxTestkit(kitStrings);
 
 // Every Forget answers "nothing was dismissed" (its hold was already gone), so the line is what is under test.
 vi.mock('./data', async (orig) => {
@@ -15,14 +18,12 @@ vi.mock('./data', async (orig) => {
   return { ...data, useMarkRead: () => ({ ...data.useMarkRead(), forget: () => Promise.resolve(false) }) };
 });
 
-const table = async () => screen.findByRole('table', {}, { timeout: 8000 });
 const rowEl = async (id: string) =>
   waitFor(() => {
     const r = document.querySelector<HTMLElement>(`tr[data-row-id="${id}"]`);
     if (!r) throw new Error('no row');
     return r;
   });
-const idOf = (b: HTMLElement) => b.closest('tr')!.getAttribute('data-row-id')!;
 const detail = () => screen.findByRole('region', { name: kitStrings['listDetail.detail'] });
 async function open(id: string) {
   const row = await rowEl(id);
@@ -31,10 +32,10 @@ async function open(id: string) {
 }
 async function twoHeld() {
   await renderPage(page, { state: 'ack-lost' });
-  const [a, b] = await within(await table()).findAllByRole('button', { name: strings.read });
-  const ids = [idOf(a!), idOf(b!)] as const;
-  await userEvent.click(a!);
-  await userEvent.click(b!);
+  const [a, b] = (await firstRowIds(2)) as [string, string];
+  const ids = [a, b] as const;
+  await pressRead(a);
+  await pressRead(b);
   await waitFor(() => expect(screen.getAllByText(/may have|Pending|pending/i).length).toBeGreaterThan(0));
   return ids;
 }

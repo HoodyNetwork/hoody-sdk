@@ -1,24 +1,24 @@
-┃ Outgoing spam reported from your server                                 Esc ×
-┃ About n12
-┃ ─────────────────────────────────────────────────────────────────────────────
-┃ ┌──────────────────────────────────────────────────────────────────────────┐█
-┃ │ The notice                                                               │█
-┃ │ │ ! The suspension linked to this notice remains active. Resolving this  │█
-┃ │ │   notice does not lift that suspension.                                │█
-┃ │ Server                                                               n12 │█
-┃ │ ──────────────────────────────────────────────────────────────────────── │█
-┃ │ Status                                                            ! Open │█
-┃ │ ──────────────────────────────────────────────────────────────────────── │█
-┃ │ Sent                                               Oct 22, 2026, 3:00 AM │█
-┃ │ ──────────────────────────────────────────────────────────────────────── │█
-┃ │ Last update                                        Oct 23, 2026, 2:30 AM │▀
-┃ │ ──────────────────────────────────────────────────────────────────────── │
-┃ │ Linked suspension                                               ✗ Active │
-┃ │ ──────────────────────────────────────────────────────────────────────── │
-┃ │ Hoody                                                                    │
-┃ │   Oct 22, 2026, 3:00 AM                                                  │
-┃ │   Message  We received a report about n12. Please check what runs on it  │
-┃ │            and reply here with what you found and what you changed.      │
-┃ │ You                                                                      │
-┃ ─────────────────────────────────────────────────────────────────────────────
-┃                                                         [Close]   Send reply
+ Outgoing spam reported from your server                              [× Close]
+ About n12
+ ──────────────────────────────────────────────────────────────────────────────
+ ── The notice ───────────────────────────────────────────────────────────────█
+ │ ! The suspension linked to this notice remains active. Resolving this      █
+ │   notice does not lift that suspension.                                    █
+ Status             ! Open                                                    █
+ Sent               Oct 22, 2026, 3:00 AM                                     █
+ Last update        Oct 23, 2026, 2:30 AM                                     █
+ Linked suspension  ✗ Active                                                  █
+ Hoody · Oct 22, 2026, 3:00 AM                                                █
+   We received a report about n12. Please check what runs on it and reply here█
+   with what you found and what you changed.                                  █
+ You · Oct 22, 2026, 11:40 PM                                                 █
+   Thanks, I am looking into it now.                                          █
+ Hoody · Oct 23, 2026, 2:00 AM                                                █
+   Thank you. Tell us when the mail queue is clean.                           █
+ ── Reply ────────────────────────────────────────────────────────────────────█
+ │                                                                            █
+                                                                              █
+                                                                              █
+
+ ──────────────────────────────────────────────────────────────────────────────
+                                                          [Close]   Send reply

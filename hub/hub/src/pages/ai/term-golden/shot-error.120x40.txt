@@ -5,9 +5,9 @@
  Bots                  │  Models & keys
  Board                 │  Which AI this computer uses, and what it costs.
  Demo                  │
- Vault                 │  ! Could not load the AI settings
-                       │  Check that the computer is running, then try again.
-On this computer       │  [Try again]
+ Vault                 │  ✗ Could not load the AI settings
+                       │    Check that the computer is running, then try again.
+On this computer       │    [Try again]
  Programs              │
  Schedules             │  Questions
  Scripts               │  ▸ What changes when I pick a default model?

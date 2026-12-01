@@ -188,6 +188,18 @@ describe('kit SshKeyHelp: a key made in the browser', () => {
     expect(before).toContain(live);
   });
 
+  it('"Use this key" is shown off, not hidden, while the field it fills is locked (isDisabled)', async () => {
+    const got: string[] = [];
+    render(<SshKeyHelp computer="atlas" os="linux" isDisabled onKey={(k) => { got.push(k); }} />);
+    await open();
+    await userEvent.click(screen.getByRole('button', { name: strings['sshhelp.make.go'] }));
+    await userEvent.click(await screen.findByRole('button', { name: strings['sshhelp.made.download'] }));
+    const use = screen.getByRole('button', { name: strings['sshhelp.saved.use'] });
+    expect(use).toBeDisabled();
+    await userEvent.click(use);
+    expect(got).toHaveLength(0);
+  });
+
   // Once the key is taken, "How do I get a key?" folds away; opened again it still holds everything. Only a
   // taken key folds it: a use the host refused, or whose outcome is not known, keeps it open.
   describe('after "Use this key"', () => {

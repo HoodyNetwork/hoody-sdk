@@ -1,5 +1,6 @@
 // The `?` sheet: the keys the current page declared (usePageShortcuts) first, in its groups with
-// same-label keys on one row (← or h), then every global key.
+// same-label keys on one row (← or h), then every global key. A pure read panel: one line under the title says how to
+// open it again, and there is no footer.
 import { Kbd } from '@kit/controls/Kbd';
 import { Drawer } from '@kit/overlays/Overlays';
 import { useStrings } from '@kit/strings';
@@ -19,7 +20,7 @@ export function ShortcutsSheet({ isOpen, onOpenChange }: { isOpen: boolean; onOp
   const global = useShortcuts().map((g) => ({ id: g.id, title: g.title, rows: g.rows.map((r) => ({ label: r.label, alts: [r.keys] })) }));
   const groups = [...page, ...global];
   return (
-    <Drawer resizeKey="shell-shortcuts" isOpen={isOpen} onOpenChange={onOpenChange} title={t('keys.title')} size="sm">
+    <Drawer resizeKey="shell-shortcuts" isOpen={isOpen} onOpenChange={onOpenChange} title={t('keys.title')} subtitle={t('keys.sub')} size="sm">
       <div className={s.groups}>
         {groups.map((g) => (
           <section key={g.id} className={s.group}>

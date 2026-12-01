@@ -99,12 +99,12 @@ function Meter({ segments, state }: { segments: readonly Web.VerdictSegment[]; s
   );
 }
 
-export const Verdict: typeof Web.Verdict = ({ tone = 'calm', label, children, next, segments, count, slot, facts }) => {
+export const Verdict: typeof Web.Verdict = ({ tone = 'calm', label, children, next, segments, count, slot, facts, framed = true }) => {
   const marks = useRef<MarkCounter>({ n: 0, label, told: false }).current;
   marks.label = label;
   return (
     <MarkCount.Provider value={marks}>
-      <Box dir="column" border borderColour={tone === 'state' ? 'lineStrong' : 'line'} padX={1} shrink={0} sem={{ role: 'group', name: label }}>
+      <Box dir="column" border={framed} borderColour={tone === 'state' ? 'lineStrong' : 'line'} padX={framed ? 1 : 0} shrink={0} sem={{ role: 'group', name: label }}>
         <Box dir="row" wrap justify="between" gapX={2} shrink={0}>
           <Text colour="muted" shrink={1}>{label.toUpperCase()}</Text>
           {count != null && <Text colour="muted" shrink={1}>{count.toUpperCase()}</Text>}

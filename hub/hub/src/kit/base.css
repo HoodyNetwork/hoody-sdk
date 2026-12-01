@@ -1,5 +1,22 @@
 /* Document base: reset, type, focus and scrollbars. Loaded once by the app, after tokens.css. */
 
+/* Country flags (countryFlag, kit/flag.ts) are pairs of regional-indicator letters, and a system font does not draw
+   them everywhere: Windows shows the two letters. This face draws every flag on every system. Its unicode-range is the
+   regional indicators only, so no other character ever takes it and the browser fetches the file only on a page that
+   shows a flag. Each --font-* stack names it right after its first face (tokens.css). The file is vendored as
+   published (assets/flags/README.md; licence beside it). The legal comment right before the face is the credit the
+   served CSS that names the file carries: the build puts it first in that file, where the minifier keeps it
+   (vite.config.mts flagCredit; hub/scripts/build.ts refuses a build without it). Test: kit/flagFont.test.ts. */
+
+/*! Country flags: TwemojiCountryFlags.woff2, country-flag-emoji-polyfill 0.1.10, MIT, Copyright (c) 2022 TalkJS. Flag art: Twemoji, (c) Twitter, Inc and other contributors, CC BY 4.0, https://creativecommons.org/licenses/by/4.0/, built into a colour font and cut to the flags. */
+@font-face {
+  font-family: "Twemoji Country Flags";
+  font-style: normal;
+  font-display: swap;
+  src: url("./assets/flags/TwemojiCountryFlags.woff2") format("woff2");
+  unicode-range: U+1F1E6-1F1FF;
+}
+
 *,
 *::before,
 *::after {

@@ -15,7 +15,7 @@
 // Hosts. The /subserver-subscriptions family (list, by-id read, purchase quote and purchase, the existing
 // subscription's quote, Pay now, upgrade, auto-renew) is realm-scoped: with a realm selected it goes to the
 // realm host captured with the context, so the server's current-realm membership check applies; in All mode
-// api() sends it to the base host. Market (stock, offers, reserve, rent), reservations, rentals, wallet,
+// api() sends it to the base host. Market (stock, offers, reserve, rent), reservations, rentals (and their extension), wallet,
 // GitHub bonus, plan catalogues and /users/auth/me go to the base host. Nothing leaves except through the
 // routes declared here (defineRoute); api() refuses any other call unsent. The by-id subscription read
 // refuses the id "quote" (that path is the quote route's).
@@ -113,6 +113,9 @@ interface RentBody { rental_days: number; max_charge_cents: Cents }
 interface TransferBody { amount: string; idempotency_key: string; expected_fee_bps?: number }
 interface CheckoutBody { amount: string; idempotency_key: string }
 interface MoneyBody { plan_id?: string; idempotency_key: string; max_charge_cents: Cents; region?: string; term_months?: number }
+// Extend a bare-metal rental: the end it was shown (the API applies it only while the rental still ends there, so a
+// repeated or late request never extends twice) and the price it was shown (never charged above).
+interface ExtendBody { additional_days: number; expected_rental_end: string; max_charge_cents: Cents }
 
 const offersRoute = defineRoute<Env>({ method: 'GET', path: '/offers', scope: 'base' });
 const stockRoute = defineRoute<Env>({ method: 'GET', path: '/servers/available', scope: 'base' });
@@ -121,6 +124,7 @@ const rentRoute = defineRoute<Env, RentBody>({ method: 'POST', path: '/servers/:
 const reservationsRoute = defineRoute<Env>({ method: 'GET', path: '/reservations', scope: 'base', query: ['limit', 'offset'] });
 const reservationRoute = defineRoute<Env>({ method: 'GET', path: '/reservations/:id', scope: 'base' });
 const rentalsRoute = defineRoute<Env>({ method: 'GET', path: '/rentals', scope: 'base' });
+const extendRoute = defineRoute<Env, ExtendBody>({ method: 'POST', path: '/rentals/:id/extend', scope: 'base', body: ['additional_days', 'expected_rental_end', 'max_charge_cents'] });
 const balancesRoute = defineRoute<Env>({ method: 'GET', path: '/wallet/balances', scope: 'base' });
 const availabilityRoute = defineRoute<Env>({ method: 'GET', path: '/wallet/payment-availability', scope: 'base' });
 const bonusRoute = defineRoute<Env>({ method: 'GET', path: '/wallet/github-bonus', scope: 'base' });
@@ -151,7 +155,7 @@ const subRoute = defineRoute<Env>({ method: 'GET', path: '/subserver-subscriptio
 
 /** The declared routes (fixtures and tests name them). /users/auth/me is lifecycle.ts's meRoute. */
 export const commerceRoutes = Object.freeze({
-  offersRoute, stockRoute, reserveRoute, rentRoute, reservationsRoute, reservationRoute, rentalsRoute, meRoute, balancesRoute,
+  offersRoute, stockRoute, reserveRoute, rentRoute, reservationsRoute, reservationRoute, rentalsRoute, extendRoute, meRoute, balancesRoute,
   availabilityRoute, bonusRoute, cardIntentRoute, cryptoIntentRoute, transferRoute, claimRoute, checkoutRoute, invoiceRoute,
   catalogueRoute, plansRoute, buyQuoteRoute, buyRoute, regionsRoute, quoteRoute, payQuoteRoute: quoteRoute, payRoute, upgradeQuoteRoute: quoteRoute, upgradeRoute, autoRenewRoute,
   billingTermRoute, switchQuoteRoute: quoteRoute, subsListRoute, subRoute,

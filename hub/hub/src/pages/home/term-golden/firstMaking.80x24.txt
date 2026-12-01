@@ -2,23 +2,23 @@
  Good morning, Ada                              [i What is Hoody?]  [Customize]
  ■ Personal · i atlas (Starting) · SG n12
 
- ┌───────────────────────────────────────────────────────────────────────────┐█
- │ │ Ask atlas to…                                                     [Ask] │█
- │                                                                           │█
- │ [Install the popular coding agents] [Keep my app running after restarts]  │█
- │ [What is running on atlas?] [Back up my files daily] [Create a bot that…] │█
- └───────────────────────────────────────────────────────────────────────────┘
- ┌───────────────────────────────────────────────────────────────────────────┐
- │ Your computer                                                  View all › │
- │ atlas ● Starting SG n12                                                   │
- │                                                                           │
- │ Terminal ⇗                                                                │
- │ Desktop ⇗                                                                 │
- │ Files ⇗                                                                   │
- │ Browser ⇗                                                                 │
- │                                                                           │
- │ Starting…                                                   All computers │
- └───────────────────────────────────────────────────────────────────────────┘
- ┌────────────────────────────────────┐ ┌────────────────────────────────────┐
- │ Start something                    │ │ Bots                    View all › │
+ ─────────────────────────────────────────────────────────────────────────────█
+ │ Ask atlas to…                                                         [Ask]█
+ atlas is starting. Ask once it is running.                                   █
+                                                                              █
+ [Install the popular coding agents] [Keep my app running after restarts]     █
+ [Back up my files daily] [Create a bot that…]                                █
+ ── Your computer ─────────────────────────────────────────────── View all › ─
+ atlas ● Starting · SG n12
+
+ Terminal ⇗
+ Desktop ⇗
+ Files ⇗
+ Browser ⇗
+
+ Starting…
+ ── First steps ───────────────── [⋯] ─ ── Start something ───────────────────
+ █████░░░░░ 1 of 2
+   You have a computer           ✓ Done New Bot             Open the Board
+ · Make an API key                      Assistants that     Programs,
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

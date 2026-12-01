@@ -13,6 +13,7 @@
 // after the redirect means the keys did not travel.
 import { afterEach, expect, test } from 'bun:test';
 import { renderPage, type PageSession } from '../../../scripts/term/render';
+import { openTab } from '../../term/prim/testing';
 import billing from '../billing/strings.en.json';
 import strings from './strings.en.json';
 
@@ -20,14 +21,17 @@ let s: PageSession | null = null;
 afterEach(() => { s?.close(); s = null; });
 
 const flat = (frame: string): string => frame.replace(/\s+/g, ' ');
+/** The last frame `until` read, as drawn (rows kept): the open view is the tab over the heavy run of the strip's rule. */
+let raw = '';
 /** Settles until `ok` holds on the frame (the redirect, then the Billing page's own lazy load), at most ~10 s. */
 async function until(ok: (frame: string) => boolean): Promise<string> {
-  let frame = flat(await s!.settle());
-  for (let i = 0; i < 100 && !ok(frame); i++) { await new Promise((r) => setTimeout(r, 100)); frame = flat(await s!.settle()); }
+  raw = await s!.settle();
+  let frame = flat(raw);
+  for (let i = 0; i < 100 && !ok(frame); i++) { await new Promise((r) => setTimeout(r, 100)); raw = await s!.settle(); frame = flat(raw); }
   return frame;
 }
-const BARE_METAL = `▸ ${billing['view.servers']}`;
-const PLANS = `▸ ${billing['view.plans']}`;
+const BARE_METAL = billing['view.servers'];
+const PLANS = billing['view.plans'];
 /** The open listing's own block (servers/parts/DetailSections.term.tsx): its order and first payment. */
 const ORDER = /Your order .*Total first payment/;
 /** The payment actions a kept checkout or Add funds key would draw (billing/money-handoff.term.test.tsx CASES). */
@@ -41,9 +45,10 @@ function clean(): void {
 test('an old listing link opens that listing in the Bare metal view', async () => {
   s = await renderPage({ page: 'market', path: '/market?sel=l01&days=30', cols: 120, rows: 40 });
   const frame = await until((f) => ORDER.test(f));
-  expect(frame).toContain(BARE_METAL);
+  expect(openTab(raw)).toBe(BARE_METAL);
   expect(frame).toMatch(ORDER);
-  expect(frame).toContain('Frankfurt L');
+  // The inspector is named by its processor (the listing's server name is not shown).
+  expect(frame).toContain('AMD Ryzen 9 5950X');
   // The market's own "Opening Plans & billing…" stood only until the move.
   expect(frame).not.toContain(strings.opening);
   clean();
@@ -53,7 +58,7 @@ test('an old link carrying checkout and Add funds keys opens the listing and no 
   s = await renderPage({ page: 'market', path: '/market?sel=l01&checkout=rent&item=mkt_sin_m&days=30&sheet=funds', cols: 120, rows: 40 });
   const frame = await until((f) => ORDER.test(f));
   // Positive: the redirect happened and kept what the view reads.
-  expect(frame).toContain(BARE_METAL);
+  expect(openTab(raw)).toBe(BARE_METAL);
   expect(frame).toMatch(ORDER);
   // Negative: neither the rent checkout nor Add funds opened.
   expect(frame.match(PAY)?.[0] ?? null).toBeNull();
@@ -77,9 +82,8 @@ for (const path of ['/market?plan=fam-plus', '/market#plans'] as const) {
   test(`${path} opens the Plans view`, async () => {
     s = await renderPage({ page: 'market', path, cols: 120, rows: 40 });
     const frame = await until((f) => f.includes(billing.plansLede));
-    expect(frame).toContain(PLANS);
+    expect(openTab(raw)).toBe(PLANS);
     expect(frame).toContain(billing.plansLede);
-    expect(frame).not.toContain(BARE_METAL);
     expect(frame.match(PAY)?.[0] ?? null).toBeNull();
     clean();
   }, 180_000);

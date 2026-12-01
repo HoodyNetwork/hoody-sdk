@@ -536,6 +536,16 @@ describe('storage tab', () => {
     expect(sent).toHaveLength(0);
   });
 
+  it('a paused computer says paused and Resume, and offers no Start (Start does not resume it)', async () => {
+    boot({ seed: seed() });
+    const onStart = vi.fn();
+    render(routed(<QueryClientProvider client={queryClient}><StorageTab computer={{ ...C, status: 'paused' } as StorageComputer} canWrite onStart={onStart} /></QueryClientProvider>));
+    expect(await screen.findByText(strings['paused.title'])).toBeInTheDocument();
+    expect(screen.getByText(strings['paused.body'])).toBeInTheDocument();
+    expect(screen.queryByText(strings['notRunning.title'])).toBeNull();
+    expect(screen.queryByRole('button', { name: strings.start })).toBeNull();
+  });
+
   it("the glance shows the computer's own disk only when the page gives it (usage on), and Can't tell when it cannot say", async () => {
     boot({ seed: seed() });
     const view = (disk?: { used: number; total: number } | null) => render(routed(<QueryClientProvider client={queryClient}><StorageTab computer={C} canWrite {...(disk === undefined ? {} : { disk })} /></QueryClientProvider>));

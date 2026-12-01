@@ -1,6 +1,8 @@
 {
   "hint.label": "Usa con il tuo agente",
   "hint.title": "Usa con il tuo agente",
+  "hint.subShort": "Chiedi a Hoody Agent, o copia un prompt per il tuo agente.",
+  "hint.subCopy": "Copia un prompt per il tuo agente.",
   "hint.tabs": "Usa con il tuo agente",
   "hint.tab.prompts": "Prompt",
   "hint.tab.setup": "Configura",
@@ -22,6 +24,7 @@
   "hint.ask.off": "Hoody Agent è disattivato in questo Hub. Copia il prompt per il tuo agente.",
   "hint.ask.framed": "Hoody Agent funziona solo se l'Hub è aperto in una scheda a parte. Copia il prompt o apri l'Hub in una scheda a parte.",
   "hint.copyMain": "Copia per il tuo agente",
+  "hint.copyShort": "Copia il prompt",
   "hint.copyPrompt": "Copia il prompt: {{title}}",
   "hint.actsOn": "Agisce su",
   "hint.fact.computer": "Computer",

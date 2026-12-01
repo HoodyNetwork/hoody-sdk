@@ -55,8 +55,8 @@ describe('parseImages', () => {
   ])('unreadable: %s', (_n, wire) => {
     expect(parseImages(wire)).toBeNull();
   });
-  it('shortSha is the first 12 digits', () => {
-    expect(shortSha(A)).toBe('a'.repeat(12));
+  it('shortSha is the first 12 digits, with a mark that says it goes on', () => {
+    expect(shortSha(A)).toBe(`${'a'.repeat(12)}…`);
   });
 });
 

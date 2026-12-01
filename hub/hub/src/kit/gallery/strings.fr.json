@@ -172,6 +172,12 @@
   "f.nameDesc": "Lettres minuscules, chiffres et tirets.",
   "f.size": "Taille du disque",
   "f.unit": "GB",
+  "f.amount": "Montant",
+  "f.amountCode": "USD",
+  "f.amountDesc": "De $5.00 à $2,000.00.",
+  "f.amountError": "Saisissez un montant de $5.00 à $2,000.00.",
+  "f.amountPicks": "Montants rapides",
+  "f.amountNeeded": "Nécessaire · {{amount}}",
   "f.region": "Région",
   "f.image": "Image",
   "f.imagePh": "Rechercher des images",
@@ -239,5 +245,11 @@
   "outcome.notSentBody": "Vous êtes hors ligne. Le navigateur n’a rien envoyé.",
   "outcome.signedOutTitle": "Votre session OpenRouter a pris fin",
   "outcome.signedOutBody": "Rien n’a changé. Reconnectez-vous pour terminer.",
-  "outcome.signIn": "Se reconnecter"
+  "outcome.signIn": "Se reconnecter",
+  "readout.label": "Solde",
+  "readout.name": "Solde du portefeuille",
+  "readout.low": "Bas · Prochain renouvellement $12.00 le 9 déc.",
+  "readout.pending": "Rechargement en attente",
+  "readout.reading": "Lecture du solde…",
+  "readout.failed": "Solde indisponible"
 }

@@ -3,15 +3,15 @@
  Computers             │
  Files                 │  ‹ Support  Esc
  Bots                  │  Old question about bots  · Closed for good                                                [⋯]
- Board                 │  · Bots 0000…a1b7
+ Board                 │  Bots 0000…a1b7
  Demo                  │
- Vault                 │
-                       │   You Sep 1, 2026, 12:20 AM
-On atlas ▾             │   Can a bot have two keys?
- Programs              │
- Schedules             │
- Scripts               │   Hoody support Sep 1, 2026, 1:10 AM
- Logs                  │   Yes, each bot can have several keys.
+ Vault                 │  You · Sep 1, 2026, 12:20 AM
+                       │  Can a bot have two keys?
+On atlas ▾             │
+ Programs              │  │ Hoody support · Sep 1, 2026, 1:10 AM
+ Schedules             │  │ Yes, each bot can have several keys.
+ Scripts               │
+ Logs                  │
  Tunnels               │
  Notes                 │
  AI                    │
@@ -36,5 +36,5 @@ Account                │
                        │
                        │
                        │  ─────────────────────────────────────────────────────────────────────────────────────────────
-                       │  This ticket is closed for good. Open a new ticket for anything else.           [+ New ticket]
+                       │  This ticket is closed for good. Open a new ticket for anything else.            + New ticket
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

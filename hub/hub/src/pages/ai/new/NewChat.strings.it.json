@@ -135,5 +135,8 @@
   "pick.g.yours": "I tuoi",
   "pick.g.folder": "Questa cartella",
   "pick.g.other": "Altro",
-  "pick.manage": "Gestisci agenti"
+  "pick.manage": "Gestisci agenti",
+  "pick.useAgent": "Usa l’agente",
+  "pick.picked": "Scelto: {{name}}.",
+  "pick.already": "Già in uso in questa chat."
 }

@@ -2,6 +2,9 @@
 import type { Shots } from "@app/shots.types";
 
 const SEL = "?sel=hdy_9e37.3779b1";
+/** The open key's ⋯ and its footer's Edit key…, inside the pane (region "Details"). */
+const MORE = "role=region[name='Details'] >> role=button[name='More for ci-deploy']";
+const EDIT = "role=region[name='Details'] >> role=button[name='Edit key…']";
 /** `n` opens New key, the name is typed, Enter makes it. */
 const MAKE = ["c", "i", "Enter"] as const;
 
@@ -64,21 +67,18 @@ export default [
     click: "New key",
     keys: [...MAKE],
   },
-  { name: "copy-key", path: SEL, click: "Copy with a new secret…" },
-  // The inspector's Delete: below 846 px of the page's own width the list's row actions (also "Delete…") stay in the page, hidden.
-  {
-    name: "delete-key",
-    path: SEL,
-    click: "role=region[name='Details'] >> role=button[name='Delete…']",
-  },
+  // The inspector's ⋯ ("More for ci-deploy") holds Copy with a new secret… and Delete key…; Edit key… is its footer's
+  // primary. Scoped to the pane: the list's row actions (Edit…, Delete…) stay in the page below 846 px, hidden.
+  { name: "copy-key", path: SEL, act: [{ click: MORE }, { click: "role=menuitem[name='Copy with a new secret…']" }] },
+  { name: "delete-key", path: SEL, act: [{ click: MORE }, { click: "role=menuitem[name='Delete key…']" }] },
   { name: "pause-unknown", state: "pendingOps", path: SEL, click: "Pause" },
   // Edit: opened as the key is (Save off, "No changes yet"), then with a guarded change (count and the 2FA line).
-  { name: "edit-key", path: SEL, click: "role=region[name='Details'] >> role=button[name='Edit…']" },
+  { name: "edit-key", path: SEL, click: EDIT },
   {
     name: "edit-key-changed",
     path: SEL,
     act: [
-      { click: "role=region[name='Details'] >> role=button[name='Edit…']" },
+      { click: EDIT },
       { fill: "Name", text: "ci-deploy-2" },
       { click: 'role=dialog >> label:has-text("Never")' },
       { waitFor: "2 changes" },
@@ -90,7 +90,7 @@ export default [
     state: "editHeld",
     path: SEL,
     act: [
-      { click: "role=region[name='Details'] >> role=button[name='Edit…']" },
+      { click: EDIT },
       { fill: "Name", text: "ci-renamed" },
       { click: "Save changes" },
       { waitFor: "The change may have gone through" },

@@ -214,5 +214,14 @@
   "faq.withdraw.q": "Posso prelevare il credito?",
   "faq.withdraw.a": "Solo gli account al livello Creator possono chiedere di convertire il credito referral in denaro. A quel livello puoi chiedere all'assistenza Hoody di prelevare il credito.",
   "faq.creator.q": "Come si calcola il livello Creator?",
-  "faq.creator.a": "Un cliente conta se lo hai invitato e ti ha fatto guadagnare credito referral che è diventato attivo prima dell'inizio del mese. I rimborsi o le verifiche dell'account non devono aver stornato quel credito per intero. Il calcolo considera tutto lo storico. Il livello del mese si basa su questo conteggio e viene fissato all'elaborazione del primo acquisto valido del mese. Fino ad allora è una stima e può cambiare. Se raggiungi o superi la soglia richiesta, per quel mese sei al livello Creator."
+  "faq.creator.a": "Un cliente conta se lo hai invitato e ti ha fatto guadagnare credito referral che è diventato attivo prima dell'inizio del mese. I rimborsi o le verifiche dell'account non devono aver stornato quel credito per intero. Il calcolo considera tutto lo storico. Il livello del mese si basa su questo conteggio e viene fissato all'elaborazione del primo acquisto valido del mese. Fino ad allora è una stima e può cambiare. Se raggiungi o superi la soglia richiesta, per quel mese sei al livello Creator.",
+  "support.open": "Apri Assistenza",
+  "token.signOut": "Esci",
+  "link.notEarning": "I tuoi codici non invitano nessuno finché questo account non guadagna.",
+  "first.paused.mark": "In pausa",
+  "first.paused.next": "Ricontrolla più tardi.",
+  "create.placeholder": "per esempio, my-shop",
+  "create.empty": "Scrivi prima un codice.",
+  "create.held": "Controlla prima il codice inviato: potrebbe essere già stato creato.",
+  "create.refused": "Cambia il codice per riprovare."
 }

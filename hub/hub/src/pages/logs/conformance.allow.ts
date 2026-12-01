@@ -5,9 +5,6 @@ import type { PageAllow } from '@app/conformance/allow';
 // and the test that owns the rule fails on a row that is no longer needed (noarg rows excepted: a call that is gone
 // passes, so drop its row when convenient). Delete the file when it is empty.
 export const allow: PageAllow = {
-  'literal.debt': {
-    'parts/Bands.tsx': 1,
-  },
   'std.textarea': {
     'parts/ExplainDrawer.tsx': 2, // read-only: the exact text and instructions the AI helper is sent (selectable, scrollable)
   },

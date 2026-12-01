@@ -160,6 +160,18 @@ describe('WorldArt', () => {
     expect(css).toMatch(/\.rowStart \{\s*align-items: start;/);
   });
 
+  it('place="above": the picture is a band above the content at every width, not only on a narrow page; beside by default', () => {
+    const above = render(<WorldArt place="above"><p>words</p></WorldArt>).container.firstElementChild as HTMLElement;
+    expect(above.className).toMatch(/rowAbove/);
+    expect(above.children[0]?.textContent).toBe('words');
+    const beside = render(<WorldArt><p>words</p></WorldArt>).container.firstElementChild as HTMLElement;
+    expect(beside.className).not.toMatch(/rowAbove/);
+    // Outside any container query: one column, the picture ordered first.
+    const wide = css.slice(0, css.indexOf('@container content (width < 860px)'));
+    expect(wide).toMatch(/\.rowAbove,\s*\.rowAbove\.rowWide \{\s*grid-template-columns: minmax\(0, 1fr\);/);
+    expect(wide).toMatch(/\.rowAbove > \.side \{\s*order: -1;/);
+  });
+
   it('the terminal draws only what the picture stands beside', () => {
     expect(render(<TermWorldArt />).container.innerHTML).toBe('');
     expect(render(<TermWorldArt variant="computer"><p>words</p></TermWorldArt>).container.innerHTML).toBe('<p>words</p>');

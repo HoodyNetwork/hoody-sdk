@@ -8,5 +8,12 @@
   "domUnsupported": [],
   "consoleErrors": [],
   "tableFaults": [],
+  "sameAsDefault": [
+    "allKeys",
+    "factsUnknown",
+    "manyThenBad",
+    "manyThenFail",
+    "otherRealmRows"
+  ],
   "untranslatable": 0
 }

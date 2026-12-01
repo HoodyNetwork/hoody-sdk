@@ -99,6 +99,9 @@ export const links = {
   /** The Change billing term dialog of one subscription (its whole id), over Wallet & usage; `from`: where it closes to
    *  (a path on this Hub), else the subscriptions. */
   termSwitch: (sub: string, o: { from?: string | null } = {}) => `/billing${query({ view: 'wallet', termSwitch: sub, from: o.from })}`,
+  /** Extend rental of one of the account's bare-metal rentals (the rental's whole id), over Wallet & usage; `from`: where
+   *  it closes to (a path on this Hub), else Wallet & usage. */
+  extend: (rental: string, o: { from?: string | null } = {}) => `/billing${query({ view: 'wallet', extend: rental, from: o.from })}`,
   checkoutFor: (
     t: {
       kind: string;

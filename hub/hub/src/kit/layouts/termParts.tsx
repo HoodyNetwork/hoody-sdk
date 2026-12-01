@@ -8,7 +8,6 @@ import { Box, Text, useTerminalSize, type Colour, type Focusable } from '../../t
 import { SHORT_ROWS } from './termBreaks';
 import { mergeRefs, useSem, type Sem } from '../../term/prim/semantics';
 import { useStyleResolver, type StyleResolver } from '../../term/jsx/style';
-import { useRegionRows } from './scrollOwner';
 
 /** A page header's place for a panel one of its actions opens in place (AgentHint): the row under the title and the
  *  actions, full width. The web's panel is a popover; inline beside the actions it took the row's whole width and pushed
@@ -93,16 +92,16 @@ export function useFocusSem(f: Focusable, sem: Sem): (node: unknown) => void {
   return useMemo(() => mergeRefs(f.ref as never, semRef), [f.ref, semRef]); // contract-any: engine node type
 }
 
-/** A page body that ends in the page's questions (the web's `margin-block-start: auto` on `.faq` /
- *  `.listFaq`): the body is at least as tall as its scroll region and the free rows go above the questions, so under a
- *  short list, table or dashboard they sit at the region's bottom, in flow. A long body has no free rows: they follow
- *  the content and scroll with it. Goes directly inside the region's scroll owner (PageBody). */
+/** A page body that ends in the page's questions: they follow the content after one blank row (none in a short
+ *  terminal) and scroll with it. Never pinned to the bottom of the screen: under a short list that left a block of
+ *  blank rows between the content and its questions (the web's `margin-block-start: auto` on `.faq` is not followed
+ *  here). Goes directly inside the region's scroll owner (PageBody). */
 export function QuestionsLast({ children, faq }: { children: ReactNode; faq: ReactNode }): ReactNode {
-  const rows = useRegionRows();
+  const tall = useTerminalSize().height >= SHORT_ROWS;
   return (
-    <Box dir="column" shrink={0} minHeight={rows ?? 0}>
+    <Box dir="column" shrink={0}>
       {children}
-      <Box grow={1} shrink={1} minHeight={0} />
+      {tall ? <Box height={1} shrink={0} /> : null}
       {faq}
     </Box>
   );

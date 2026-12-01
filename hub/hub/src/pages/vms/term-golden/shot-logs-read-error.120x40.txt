@@ -3,15 +3,15 @@
  Computers             │  web-1  ● Running                                                              Shut down   [⋯]
  Files                 │  A VM inside atlas.
  Bots                  │
- Board                 │   Overview  Screen  Ports  Storage  Snapshots  Settings ▸Logs
- Demo                  │  ─────────────────────────────────────────────────────────────────────────────────────────────
- Vault                 │  ┌───────────────────────────────────────────────────────────────────────────────────────────┐
-                       │  │ Logs                                                                          [↻ Refresh] │
-On atlas ▾             │  │ ! This didn't load                                                                        │
- Programs              │  │ The server had a problem. Try again in a moment.                                          │
- Schedules             │  │ [Try again]                                                                               │
- Scripts               │  │ ▸ Details                                                                                 │
- Logs                  │  └───────────────────────────────────────────────────────────────────────────────────────────┘
+ Board                 │   Overview   Screen   Ports   Storage   Snapshots   Settings   Logs
+ Demo                  │  ─────────────────────────────────────────────────────────────━━━━━━──────────────────────────
+ Vault                 │  ── Logs ─────────────────────────────────────────────────────────────────────── [↻ Refresh] ─
+                       │  ✗ This didn't load
+On atlas ▾             │    The server had a problem. Try again in a moment.
+ Programs              │    [Try again]
+ Schedules             │    ▸ Details
+ Scripts               │
+ Logs                  │
  Tunnels               │
  Notes                 │
  AI                    │

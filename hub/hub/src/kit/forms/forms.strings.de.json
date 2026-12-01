@@ -16,6 +16,7 @@
   "outcome.toastTitleOf": "Deine Änderung an {{subject}} wurde möglicherweise übernommen",
   "outcome.toastBody": "Das Fenster wurde geschlossen, bevor der Server die Aktion bestätigt hat. Prüfe das Ergebnis vor einem erneuten Versuch.",
   "form.unsaved": "Ungespeicherte Änderungen",
+  "form.noChanges": "Noch keine Änderungen.",
   "form.saved": "Gespeichert",
   "form.save": "Speichern",
   "form.saving": "Wird gespeichert …",

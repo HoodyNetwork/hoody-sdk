@@ -68,6 +68,18 @@ describe('Logs bar', () => {
     expect(screen.queryByRole('button', { name: table['act.reset'] })).toBeNull();
   });
 
+  it('See what failed steps back while the Around a moment form is open: the button of that form is the accent then', async () => {
+    mainOf(1200);
+    await renderPage(page, { state: 'quiet', path: '/logs' });
+    const primary = await screen.findByRole('button', { name: table['act.seeFailed'] });
+    expect(primary.className).not.toMatch(/secondary/);
+    const chips = within(bar()).getByRole('group', { name: kitStrings['table.filters'] });
+    await userEvent.click(within(chips).getByRole('button', { name: new RegExp(table['f.window'] as string) }));
+    await userEvent.click(await screen.findByText(table['win.around'] as string));
+    await screen.findByRole('button', { name: table['act.around'] as string });
+    expect(screen.getByRole('button', { name: table['act.seeFailed'] }).className).toMatch(/secondary/);
+  });
+
   it('shows Result and When as the kit filter chips every list page uses, not as selects', async () => {
     mainOf(1200);
     await renderPage(page, { path: '/logs?sev=failed' });

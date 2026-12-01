@@ -1,13 +1,13 @@
  ≡  ▐━┓ HOODY                              ◆ Personal ▾  ○ atlas ▾  [A]  ^K · ?
  Logs
  What happened on this computer, newest first.
-                ┌───────────────────────────────────────────────┐
-                │ atlas is stopped                              │
-                │                                               │
-                │ Start it from Computers, then come back here. │
-                │                                               │
-                │ [Open Computers]                              │
-                └───────────────────────────────────────────────┘
+ · atlas is stopped
+   Start it from Computers, then come back here.
+   [Open Computers]
+
+
+
+
 
 
 

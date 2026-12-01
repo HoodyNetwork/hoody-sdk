@@ -1,15 +1,13 @@
  ≡  ▐━┓ HOODY                 ◆ Personal ▾  … Loading computers… ▾  [A]  ^K · ?
- Tunnels                                                  ▸ Use with your agent
- Put a laptop app online through atlas, or let atlas reach a service on your
- laptop.
+ Tunnels                                                  [Use with your agent]
+ Put a laptop app online through atlas, or let atlas reach a service on
+ your laptop.
 
- Loading…
+ ◷ Loading…
  ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁             ▁▁▁▁▁▁▁▁        ▁▁▁▁▁▁          ▁▁▁▁▁▁▁
  ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁               ▁▁▁▁▁▁▁▁▁       ▁▁▁▁▁▁▁▁        ▁▁▁▁▁▁
  ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁               ▁▁▁▁▁▁▁▁        ▁▁▁▁▁▁▁▁▁       ▁▁▁▁▁▁▁▁
  ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁           ▁▁▁▁▁▁▁         ▁▁▁▁▁▁▁▁        ▁▁▁▁▁▁▁▁▁
-
-
 
 
  Questions
@@ -21,4 +19,6 @@
  ▸ Why did my tunnel fail to open?
  ▸ Why doesn't a web address load?
  ▸ What does "Reconnecting or closing" mean?
+
+
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

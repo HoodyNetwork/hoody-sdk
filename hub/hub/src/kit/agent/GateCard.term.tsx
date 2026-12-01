@@ -96,6 +96,8 @@ function CardButton({ label, keyHint, busy, disabled, primary, onPress, onKey, h
   const off = !!disabled || !!busy;
   return (
     <Pressable
+      // An answer to a waiting request: the keyboard never lands here by itself (a focus handed on from a removed control).
+      guarded
       disabled={!!disabled}
       onPress={() => { if (!off) onPress(); }}
       onKey={onKey}

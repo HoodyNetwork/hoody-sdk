@@ -1,18 +1,19 @@
  ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
- Plans & Billing                                                   + Add funds
+ Plans & Billing
+ ! Balance $42.50  Low · 1 server on hold unpaid   + Add funds
  Upgrade a server, rent a whole machine, and see what you pay.
- ▸ Plans    Bare metal    Wallet & usage
- ──────────────────────────────────────────────────────────────────────────────
+  Plans   Bare metal   Wallet & usage
+ ━━━━━━━───────────────────────────────────────────────────────────────────────
  │ ✗ fra-7: On hold — will be deleted Nov 17, 2026 UTC               [Pay now]
- ▸ Buy a new server    Upgrade a server 2                                     █
-                                                                              ▀
+ (•) Buy a new server  ( ) Upgrade a server 2                                 █
+
  ┌────────────────────────────────────┐  ┌───────────────────────────────────┐
  │ Free                   ✓ Your plan │  │ Small         ✓ 2 of your servers │
  │ $0 / month                         │  │ $12 / month                       │
  │ Included with your account         │  │ Paid monthly from your wallet     │
  │ Free server details                │  │ [Choose Small]                    │
  │ Computers                        3 │  │ Computers                       3 │
- │ Hardware           Shared hardware │  │ CPU cores                       2 │
+ │ Hardware           Shared hardware │  │ vCPU cores                      2 │
  │ Free AI                 Free 1×    │  │ Memory                       4 GB │
  │                         █░░░░░░░░░ │  │ Disk                        60 GB │
  │ Locations                          │  │ Hardware          Shared hardware │
@@ -20,5 +21,4 @@
  │ Next: Small. When you need more    │  │                        ██░░░░░░░░ │
  │ than 3 computers.                  │  │ Locations                         │
  │                                    │  │ DE Frankfurt, Germany             │
- │                                    │  │ FI Helsinki, Finland              │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

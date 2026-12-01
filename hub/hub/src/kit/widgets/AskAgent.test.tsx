@@ -1,8 +1,9 @@
 // AskAgent.test.tsx: the kit's "Ask the Agent". One question per key at a time: held while it waits
 // to be taken or may have reached the Agent, across remounts and other keys; "Stop tracking" lifts the hold, never a
 // second send by itself; an older question's late answer neither speaks nor lifts; a question the page could not
-// build sends nothing and says so; Explain is the drawer's primary and has the focus (open, then Enter); placement in
-// a section head is the kit's (withAskAgent).
+// build sends nothing and says so; the drawer has one primary, Explain while the words box is empty and Send to the
+// Agent once words are typed, and it has the focus (open, then Enter); placement in a section head is the kit's
+// (withAskAgent).
 import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -53,6 +54,7 @@ async function open() {
 }
 const explain = () => within(screen.getByRole('dialog')).getByRole('button', { name: strings['aa.explain'] });
 const send = () => within(screen.getByRole('dialog')).getByRole('button', { name: strings['aa.send'] });
+const noButton = (name: string) => within(screen.getByRole('dialog')).queryByRole('button', { name });
 
 afterEach(() => {
   act(() => dropAskDraft());
@@ -84,6 +86,17 @@ describe('useAskAgent', () => {
     expect(d?.source).toBe('Firewall');
   });
 
+  it('reopened with words kept: the one primary is Send to the Agent and has the focus', async () => {
+    render(<Ask />);
+    await open();
+    await userEvent.type(within(screen.getByRole('dialog')).getByRole('textbox'), 'open port 80');
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await open();
+    await waitFor(() => expect(send()).toHaveFocus());
+    expect(noButton(strings['aa.explain'])).toBeNull();
+  });
+
   it('a direct "sent" closes the drawer and clears the words; reopened, nothing definite is said again', async () => {
     render(<Ask />);
     await open();
@@ -102,7 +115,6 @@ describe('useAskAgent', () => {
     render(<Ask />);
     await open();
     const box = within(screen.getByRole('dialog')).getByRole('textbox');
-    await userEvent.type(box, 'open port 80');
     await userEvent.click(explain());
     expect(screen.getByText(strings['aa.waiting'])).toBeInTheDocument();
     expect(askAgentHeld('k1')).toBe(true);
@@ -111,8 +123,9 @@ describe('useAskAgent', () => {
     expect(screen.getByText(strings['aa.unknown'])).toBeInTheDocument();
     expect(screen.getByText(strings['aa.held'])).toBeInTheDocument();
     expect(explain()).toBeDisabled();
-    expect(send()).toBeDisabled();
     await userEvent.click(explain());
+    await userEvent.type(box, 'open port 80');
+    expect(send()).toBeDisabled();
     await userEvent.click(send());
     await userEvent.type(box, '{Enter}');
     expect(take()).toBeUndefined();
@@ -285,13 +298,16 @@ describe('useAskAgent', () => {
     expect(explain()).toBeDisabled();
     await userEvent.type(within(d).getByRole('textbox'), 'x');
     expect(send()).toBeDisabled();
-    await userEvent.click(explain());
+    await userEvent.click(send());
     expect(take()).toBeUndefined();
   });
 });
 
 describe('the drawer says where it asks in its subtitle, has one primary, and one outcome line (in the drawer footer)', () => {
   const bands = (d: HTMLElement) => d.querySelectorAll('div[role="alert"], div[role="status"]');
+  // In the own drawer the line is the footer's, the body holds no Band.
+  const inBody = (d: HTMLElement) => [...bands(d)].filter((b) => !b.closest('footer'));
+  const foot = (d: HTMLElement) => d.querySelector('footer') as HTMLElement;
 
   it("'aa.on' is the drawer's subtitle under its title, not a paragraph of the body", async () => {
     render(<Ask />);
@@ -300,17 +316,58 @@ describe('the drawer says where it asks in its subtitle, has one primary, and on
     expect(on.closest('header')).not.toBeNull();
   });
 
-  it('one primary: Explain; Send to the Agent is a text action beside the words', async () => {
+  it('one primary, in the footer: Explain while the box is empty, Send to the Agent once words are typed, Explain again once emptied', async () => {
     render(<Ask />);
     const d = await open();
-    expect(explain()).toHaveAttribute('data-variant', 'primary');
-    expect(send()).toHaveAttribute('data-variant', 'ghost');
-    expect(within(d).getAllByRole('button').filter((b) => b.getAttribute('data-variant') === 'primary')).toHaveLength(1);
+    const primaryNow = () => within(d).getAllByRole('button').filter((b) => b.getAttribute('data-variant') === 'primary');
+    expect(primaryNow()).toHaveLength(1);
+    expect(primaryNow()[0]).toBe(explain());
+    expect(explain().closest('footer')).not.toBeNull();
+    expect(noButton(strings['aa.send'])).toBeNull();
+    const box = within(d).getByRole('textbox');
+    // Spaces alone are no words: Explain stays.
+    await userEvent.type(box, '   ');
+    expect(primaryNow()[0]).toBe(explain());
+    await userEvent.type(box, 'open port 80');
+    expect(primaryNow()).toHaveLength(1);
+    expect(primaryNow()[0]).toBe(send());
+    expect(send().closest('footer')).not.toBeNull();
+    expect(noButton(strings['aa.explain'])).toBeNull();
+    expect(within(foot(d)).getAllByRole('button').map((x) => x.textContent)).toEqual([strings['aa.close'], strings['aa.send']]);
+    await userEvent.clear(box);
+    expect(primaryNow()).toHaveLength(1);
+    expect(primaryNow()[0]).toBe(explain());
+    await userEvent.click(explain());
+    // The fixed question went, not the words that were typed.
+    const q = take();
+    expect(q?.text).toMatch(/^Explain the firewall of atlas/);
+    act(() => q?.onStart?.('notSent'));
+    expect(outcomes).toEqual(['explain:notSent']);
   });
 
-  // In the own drawer the line is the footer's, the body holds no Band.
-  const inBody = (d: HTMLElement) => [...bands(d)].filter((b) => !b.closest('footer'));
-  const foot = (d: HTMLElement) => d.querySelector('footer') as HTMLElement;
+  it('with words typed, the one primary sends those words (not the fixed question)', async () => {
+    render(<Ask />);
+    await open();
+    await userEvent.type(within(screen.getByRole('dialog')).getByRole('textbox'), 'block ping');
+    await userEvent.click(send());
+    const d = take();
+    expect(d?.text).toMatch(/^block ping/);
+    expect(d?.text).not.toMatch(/Explain the firewall/);
+    act(() => d?.onStart?.('notSent'));
+    expect(outcomes).toEqual(['tell:notSent']);
+  });
+
+  it("the words' own reason (tell.disabledReason): the footer says it once words are typed, never over an empty box", async () => {
+    render(<Ask tell={{ label: 'Tell the Agent what you want', disabledReason: 'A change is being saved', check: (text) => ({ q: { text } }) }} />);
+    const d = await open();
+    expect(explain()).toBeEnabled();
+    expect(foot(d).querySelector('[data-drawer-reason]')).toBeNull();
+    await userEvent.type(within(d).getByRole('textbox'), 'block ping');
+    expect(foot(d).querySelector('[data-drawer-reason]')).toHaveTextContent('A change is being saved');
+    await userEvent.click(send());
+    expect(take()).toBeUndefined();
+  });
+
 
   it('a disabled reason and a held question: one Outcome line in the footer says both, and no Band in the body', async () => {
     const r = render(<Ask />);
@@ -355,6 +412,94 @@ describe('the drawer says where it asks in its subtitle, has one primary, and on
     expect(within(d).getAllByRole('button').filter((b) => b.getAttribute('data-variant') === 'primary')).toHaveLength(1);
   });
 
+  it("the words' reason, a failed Explain, then words typed: the footer's outcome line still says why Send is off", async () => {
+    render(<Ask tell={{ label: 'Tell the Agent what you want', disabledReason: 'A change is being saved', check: (text) => ({ q: { text } }) }} />);
+    const d = await open();
+    await userEvent.click(explain());
+    act(() => take()?.onStart?.('notSent'));
+    await userEvent.type(within(d).getByRole('textbox'), 'block ping');
+    const line = foot(d).querySelector('[data-outcome]');
+    expect(line).toHaveAttribute('data-outcome', 'not_sent');
+    expect(line).toHaveTextContent(strings['aa.notSent']);
+    expect(line).toHaveTextContent('A change is being saved');
+    expect(send()).toHaveAttribute('aria-disabled', 'true');
+    // Emptied: Explain can ask again, so its line says no reason.
+    await userEvent.clear(within(d).getByRole('textbox'));
+    expect(foot(d).querySelector('[data-outcome]')).not.toHaveTextContent('A change is being saved');
+  });
+
+  it("the words' reason with a held question: the one footer line says the reason and the hold", async () => {
+    render(<Ask tell={{ label: 'Tell the Agent what you want', disabledReason: 'A change is being saved', check: (text) => ({ q: { text } }) }} />);
+    const d = await open();
+    await userEvent.click(explain());
+    act(() => take()?.onStart?.('unknown'));
+    await userEvent.type(within(d).getByRole('textbox'), 'block ping');
+    const lines = foot(d).querySelectorAll('[data-outcome]');
+    expect(lines).toHaveLength(1);
+    expect(lines[0]).toHaveTextContent('A change is being saved');
+    expect(lines[0]).toHaveTextContent(strings['aa.held']);
+  });
+
+  it("the words' reason is heard when typing reveals it (a polite live region), and is empty over an empty box", async () => {
+    render(<Ask tell={{ label: 'Tell the Agent what you want', disabledReason: 'A change is being saved', check: (text) => ({ q: { text } }) }} />);
+    const d = await open();
+    const live = d.querySelector('[data-ask-why]') as HTMLElement;
+    expect(live).toHaveAttribute('aria-live', 'polite');
+    expect(live).toHaveTextContent('');
+    await userEvent.type(within(d).getByRole('textbox'), 'block ping');
+    expect(d.querySelector('[data-ask-why]')).toHaveTextContent('A change is being saved');
+    await userEvent.clear(within(d).getByRole('textbox'));
+    expect(d.querySelector('[data-ask-why]')).toHaveTextContent('');
+  });
+
+  it('on the web, what the Agent reads (a text) stays above the words box, before and after typing', async () => {
+    // Only the terminal moves it below the box (its drawer scrolls to a field only when focus moves); the web caps the
+    // text's height, so the page reads in its own order: what the Agent reads, then what you tell it.
+    render(<Ask />);
+    const d = await open();
+    const above = () => {
+      const reads = within(d).getByRole('figure', { name: strings['aa.reads'] });
+      const box = within(d).getByRole('textbox');
+      return !!(reads.compareDocumentPosition(box) & Node.DOCUMENT_POSITION_FOLLOWING);
+    };
+    expect(above()).toBe(true);
+    await userEvent.type(within(d).getByRole('textbox'), 'block ping');
+    expect(above()).toBe(true);
+  });
+
+  it("words typed: 'Your request' is what Send sends (its title and exact text), not Explain's request; emptied, Explain's is back", async () => {
+    const request = { title: 'Explain who can open atlas', summary: 'It changes nothing.', text: 'EXPLAIN QUESTION' };
+    render(<Ask request={request} reads="explain context" tell={{ label: 'Tell the Agent what you want', check: (text) => ({ q: { text: `CHANGE: ${text}`, title: `Change: ${text}`, context: 'tell context' } }) }} />);
+    const d = await open();
+    expect(within(d).getByText('Explain who can open atlas')).toBeInTheDocument();
+    expect(within(d).getByText('It changes nothing.')).toBeInTheDocument();
+    await userEvent.type(within(d).getByRole('textbox'), 'block ping');
+    expect(within(d).getByText('Change: block ping')).toBeInTheDocument();
+    expect(within(d).queryByText('Explain who can open atlas')).toBeNull();
+    expect(within(d).queryByText('It changes nothing.')).toBeNull();
+    expect(d.textContent).not.toContain('EXPLAIN QUESTION');
+    expect(d.textContent).not.toContain('explain context');
+    expect(d.textContent).toContain('tell context');
+    await userEvent.click(within(d).getByRole('button', { name: strings['aa.requestExact'] }));
+    expect(d.textContent).toContain('CHANGE: block ping');
+    await userEvent.click(send());
+    // Sent: the same title, exact text and context the drawer showed.
+    const sent = take()?.text ?? '';
+    expect(sent).toContain('Change: block ping');
+    expect(sent).toContain('CHANGE: block ping');
+    expect(sent).toContain('tell context');
+    expect(sent).not.toContain('EXPLAIN QUESTION');
+  });
+
+  it("words typed with no title from the page: the request's title is the words themselves", async () => {
+    render(<Ask request={{ title: 'Explain who can open atlas', summary: 'It changes nothing.' }} />);
+    const d = await open();
+    await userEvent.type(within(d).getByRole('textbox'), '  block ping ');
+    expect(within(d).getAllByText('block ping').some((e) => e.tagName === 'P')).toBe(true);
+    expect(within(d).queryByText('Explain who can open atlas')).toBeNull();
+    expect(within(d).queryByText('It changes nothing.')).toBeNull();
+  });
+
   // The step (a host drawer shows the panel), a blocked Explain, and a held question's actions.
   function StepAsk(p: Partial<UseAskAgentOptions>) {
     const a = useAskAgent({
@@ -381,7 +526,7 @@ describe('the drawer says where it asks in its subtitle, has one primary, and on
   }
   const primaries = (el: HTMLElement) => within(el).getAllByRole('button').filter((b) => b.getAttribute('data-variant') === 'primary');
 
-  it('a step: the subtitle is given to the host and is the panel\'s first line, once; Explain the one primary, Send a text action', async () => {
+  it('a step: the subtitle is given to the host and is the panel\'s first line, once; one primary after the words box, Explain until words are typed', async () => {
     render(<StepAsk />);
     const on = strings['aa.on'].replace('{{computer}}', 'atlas');
     expect(screen.getByTestId('sub')).toHaveTextContent(on);
@@ -391,7 +536,14 @@ describe('the drawer says where it asks in its subtitle, has one primary, and on
     expect(panel.querySelector('p')).toHaveTextContent(on);
     expect(primaries(panel)).toHaveLength(1);
     expect(primaries(panel)[0]).toHaveTextContent(strings['aa.explain']);
-    expect(within(panel).getByRole('button', { name: strings['aa.send'] })).toHaveAttribute('data-variant', 'ghost');
+    expect(within(panel).queryByRole('button', { name: strings['aa.send'] })).toBeNull();
+    const box = within(panel).getByRole('textbox');
+    // After the box in reading order: it is what the box's words become.
+    expect(box.compareDocumentPosition(primaries(panel)[0] as HTMLElement) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    await userEvent.type(box, 'block ping');
+    expect(primaries(panel)).toHaveLength(1);
+    expect(primaries(panel)[0]).toHaveTextContent(strings['aa.send']);
+    expect(within(panel).queryByRole('button', { name: strings['aa.explain'] })).toBeNull();
   });
 
   it('a step with Explain blocked: still one primary, disabled, and the reason in the one Band', async () => {
@@ -405,6 +557,35 @@ describe('the drawer says where it asks in its subtitle, has one primary, and on
   });
 
   // The 480 px footer holds the line, Close and Explain only; a held question's actions are a row in the body.
+  it("a step: the words' reason stays in the one Band after an outcome", async () => {
+    render(<StepAsk tell={{ label: 'Tell the Agent what you want', disabledReason: 'A change is being saved', check: (text) => ({ q: { text } }) }} />);
+    await userEvent.click(screen.getByRole('button', { name: 'host' }));
+    const panel = screen.getByTestId('panel');
+    expect(bands(panel)).toHaveLength(0);
+    await userEvent.click(primaries(panel)[0] as HTMLElement);
+    act(() => take()?.onStart?.('notSent'));
+    await userEvent.type(within(panel).getByRole('textbox'), 'block ping');
+    expect(bands(panel)).toHaveLength(1);
+    expect(bands(panel)[0]).toHaveTextContent(strings['aa.notSent']);
+    expect(bands(panel)[0]).toHaveTextContent('A change is being saved');
+  });
+
+  it("a step: a late sent while the words' reason shows keeps the one Band a warning (the reason is still why Send is off)", async () => {
+    render(<StepAsk tell={{ label: 'Tell the Agent what you want', disabledReason: 'A change is being saved', check: (text) => ({ q: { text } }) }} />);
+    await userEvent.click(screen.getByRole('button', { name: 'host' }));
+    const panel = screen.getByTestId('panel');
+    await userEvent.click(primaries(panel)[0] as HTMLElement);
+    const d = take();
+    act(() => d?.onStart?.('unknown'));
+    await userEvent.type(within(panel).getByRole('textbox'), 'block ping');
+    act(() => d?.onStart?.('sent'));
+    expect(bands(panel)).toHaveLength(1);
+    expect(bands(panel)[0]).toHaveTextContent(strings['aa.sent']);
+    expect(bands(panel)[0]).toHaveTextContent('A change is being saved');
+    // warn, not the neutral tone of a plain "Asked": a warning Band is an alert.
+    expect(bands(panel)[0]).toHaveAttribute('role', 'alert');
+  });
+
   it('a held question keeps both its actions in a row at the body end, outside any Band; the footer keeps only Close and Explain', async () => {
     const r = render(<Ask />);
     await open();

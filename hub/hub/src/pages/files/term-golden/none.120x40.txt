@@ -1,25 +1,25 @@
  ▐━┓ HOODY HUB                                          ◆ Personal ▾  No computers yet ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Files
+ Home                  │  Files                                                                   [Use with your agent]
  Computers             │  The folders on your computers.
-▌Files                 │
- Bots                  │              ┌───────────────────────────────────────────────────────────────────┐
- Board                 │              │ No computers in this realm                                        │
- Demo                  │              │                                                                   │
- Vault                 │              │ Show all realms to see every computer on this account, or to get  │
-                       │              │ one.                                                              │
-On this computer       │              │                                                                   │
- Programs              │              │  Show all realms                                                  │
- Schedules             │              └───────────────────────────────────────────────────────────────────┘
+▌Files                 │   Browse   Storage   Transfers   Use from your PC
+ Bots                  │  ━━━━━━━━─────────────────────────────────────────────────────────────────────────────────────
+ Board                 │
+ Demo                  │
+ Vault                 │  · No computers in this realm
+                       │    Show all realms to see every computer on this account, or to get one.
+On this computer       │
+ Programs              │     Show all realms
+ Schedules             │
  Scripts               │
- Logs                  │
- Tunnels               │
- Notes                 │
- AI                    │
- VMs                   │
-                       │
-Account                │
- Plans & Billing       │
- Referrals             │
+ Logs                  │  Questions
+ Tunnels               │  ▸ How do I open a computer's files on my own device?
+ Notes                 │  ▸ How do I mount the files on Linux without a desktop?
+ AI                    │  ▸ Can I mount from the command line or from my code?
+ VMs                   │  ▸ What do I need to use a computer's files from my PC?
+                       │  ▸ How do I put a folder from my PC into a computer?
+Account                │  ▸ Which storage can I connect, and how do I sign in to Google Drive or Dropbox?
+ Plans & Billing       │  ▸ What happens to files I write into a storage folder?
+ Referrals             │  ▸ How much can I upload, copy or download at once?
  Keys and tokens       │
  API                   │
  Notifications      26 │

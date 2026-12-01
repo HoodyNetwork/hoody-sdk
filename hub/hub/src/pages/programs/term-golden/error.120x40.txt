@@ -1,13 +1,13 @@
  ▐━┓ HOODY HUB                                      ◆ Personal ▾  Computers not loaded ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Programs                                             ▸ Use with your agent   + Launch an app
+ Home                  │  Programs                                                                [Use with your agent]
  Computers             │  On atlas
- Files                 │  ▸ Running programs    Apps    Ports & aliases
- Bots                  │  ─────────────────────────────────────────────────────────────────────────────────────────────
- Board                 │                               ! This didn't load
- Demo                  │
- Vault                 │                               Couldn't read the programs on atlas.
+ Files                 │   Running programs   Apps   Ports & aliases
+ Bots                  │  ━━━━━━━━━━━━━━━━━━───────────────────────────────────────────────────────────────────────────
+ Board                 │
+ Demo                  │  ✗ This didn't load
+ Vault                 │    Couldn't read the programs on atlas.
                        │
-On this computer       │                               [Try again]
+On this computer       │    [Try again]
 ▌Programs              │
  Schedules             │
  Scripts               │

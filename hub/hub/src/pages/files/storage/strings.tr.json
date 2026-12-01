@@ -203,6 +203,8 @@
   "pu.files.empty": "Bekleyen dosya yok.",
   "start": "Başlat",
   "notRunning.title": "Bilgisayar durduruldu",
+  "paused.title": "Bilgisayar duraklatıldı",
+  "paused.body": "Depolama alanını görmek veya değiştirmek için bilgisayarı sürdürün.",
   "noAddress.title": "Henüz adres yok",
   "why.unread": "Listelerin tamamının okunması bekleniyor.",
   "why.busy": "Burada başka bir değişiklik sürüyor.",

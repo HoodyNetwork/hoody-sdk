@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                               ◆ Lab ▾  No computers yet ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │ ‹ Back to your computers                                                             [× Close]
+▌Computers             │ Realms of atlas
+ Files                 │ A realm is a separate space with its own computers, keys and settings.
+ Bots                  │ Pick it from the realm menu at the top. Tick every realm this computer
+ Board                 │ should appear in. It can be in several.
+ Demo                  │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Vault                 │
+                       │ atlas will show in 2 realms.
+On this computer       │  [x] █   Personal
+ Programs              │      3 computers
+ Schedules             │  [ ] █   Acme client
+ Scripts               │      3 computers
+ Logs                  │  [x] █   Lab
+ Tunnels               │      2 computers · Shown in the top bar now
+ Notes                 │
+ AI                    │ i Keys and shared access limited to one realm see only the computers in it.
+ VMs                   │
+                       │ [Rename realms…] [New realm…]
+Account                │
+ Plans & Billing       │
+ Referrals             │
+ Keys and tokens       │
+ API                   │
+ Notifications      26 │
+ Account               │
+                       │
+ + Rent servers        │
+ Guide                 │
+ Support               │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │ ──────────────────────────────────────────────────────────────────────────────────────────────
+                       │ ● Unsaved changes                                                       [Cancel]  Save realms
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

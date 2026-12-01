@@ -203,6 +203,8 @@
   "pu.files.empty": "No files are held.",
   "start": "Start",
   "notRunning.title": "The computer is stopped",
+  "paused.title": "The computer is paused",
+  "paused.body": "Resume the computer to see or change its storage.",
   "noAddress.title": "No address yet",
   "why.unread": "Waits for the lists to be read whole.",
   "why.busy": "Another change here is still going.",

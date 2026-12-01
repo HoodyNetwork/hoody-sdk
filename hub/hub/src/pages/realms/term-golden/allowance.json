@@ -8,5 +8,20 @@
   "domUnsupported": [],
   "consoleErrors": [],
   "tableFaults": [],
+  "sameAsDefault": [
+    "colours",
+    "computerHeld",
+    "computerLanded",
+    "computerMixed",
+    "computerRefused",
+    "computerUnknown",
+    "many",
+    "nameLanded",
+    "nameLost",
+    "nameLostThenRefused",
+    "nameNoEtag",
+    "nameRefused",
+    "nameUnchecked"
+  ],
   "untranslatable": 0
 }

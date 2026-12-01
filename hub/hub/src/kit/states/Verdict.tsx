@@ -71,12 +71,15 @@ type Tone =
       slot?: ReactNode;
       /** Its facts (a kit Facts). */
       facts?: ReactNode;
+      /** false: no frame or fill of its own, for a plate that a docked FormSection summary already draws. */
+      framed?: boolean;
     }
   | {
       /** state: the ink plate in a CutFrame, only for a panel that reports a live health state (setup tabs, inspectors). */
       tone: 'state';
       slot?: never;
       facts?: never;
+      framed?: never;
     };
 
 export type VerdictProps = Progress & Tone & {
@@ -89,7 +92,7 @@ export type VerdictProps = Progress & Tone & {
   className?: string;
 };
 
-function VerdictRoot({ tone = 'calm', label, children, next, segments, count, slot, facts, className }: VerdictProps) {
+function VerdictRoot({ tone = 'calm', label, children, next, segments, count, slot, facts, framed = true, className }: VerdictProps) {
   const labelId = useId();
   const marks = useRef<MarkCounter>({ n: 0, label, told: false }).current;
   marks.label = label;
@@ -121,7 +124,7 @@ function VerdictRoot({ tone = 'calm', label, children, next, segments, count, sl
           {plate}
         </CutFrame>
       ) : (
-        <div className={cx(s.verdict, s.tone_calm, className)} role="group" aria-labelledby={labelId}>
+        <div className={cx(s.verdict, s.tone_calm, !framed && s.unframed, className)} role="group" aria-labelledby={labelId}>
           {plate}
         </div>
       )}

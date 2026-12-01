@@ -24,15 +24,17 @@ const shownSubjects = () => {
 };
 const listReads = () => requestLog.filter((r) => r.route === 'list' && r.query.limit !== '50');
 const loadMore = () => userEvent.click(screen.getByRole('button', { name: strings['action.loadMore'] }));
+/** The left-out note of the `dropped` state: one ticket the page could not read. */
+const DROPPED = strings['list.dropped_one'].replace('{{count}}', '1');
 
 describe("the list's notes sit in the list", () => {
   // Above the list, as the list's own notices (ListDetailPage toolbar), not loose lines over both panes.
   const listPane = () => screen.getByRole('region', { name: strings.title });
   it('a ticket left out is said in the list pane, as a notice', async () => {
     await renderPage(page, { state: 'dropped' });
-    const note = await screen.findByText(strings['list.dropped'], undefined, { timeout: 10000 });
+    const note = await screen.findByText(DROPPED, undefined, { timeout: 10000 });
     expect(listPane()).toContainElement(note);
-    expect(note.closest('[role="status"]')).not.toBeNull();
+    expect(note.closest('[role="status"],[role="alert"]')).not.toBeNull();
   });
   it('the unchecked replies note is said in the list pane, as a notice', async () => {
     await renderPage(page, { state: 'badgePartial' });
@@ -42,7 +44,7 @@ describe("the list's notes sit in the list", () => {
   });
   // The notes are absent when nothing calls for them.
   const noNotes = () => {
-    expect(screen.queryByText(strings['list.dropped'])).toBeNull();
+    expect(screen.queryByText(DROPPED)).toBeNull();
     expect(screen.queryByText(strings['list.badgePartial'])).toBeNull();
   };
   // The page's own count (the hook the nav badge and the unchecked note read) has settled to a number: only then can an
@@ -66,9 +68,9 @@ describe("the list's notes sit in the list", () => {
   it('a filter whose rows are all readable drops the left-out note; one that meets the bad row keeps it', async () => {
     await renderPage(page, { state: 'dropped', path: '/support?status=closed' });
     await screen.findByText(String(T_CLOSED.subject), undefined, { timeout: 10000 });
-    expect(screen.queryByText(strings['list.dropped'])).toBeNull();
+    expect(screen.queryByText(DROPPED)).toBeNull();
     await userEvent.click(screen.getByRole('radio', { name: strings['filter.waitingSupport'] }));
-    const note = await screen.findByText(strings['list.dropped'], undefined, { timeout: 10000 });
+    const note = await screen.findByText(DROPPED, undefined, { timeout: 10000 });
     expect(listPane()).toContainElement(note);
   });
 });

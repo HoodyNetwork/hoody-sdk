@@ -2,9 +2,16 @@
 import { describe, expect, it } from 'vitest';
 import { countryFlag } from '@kit';
 import { listings, reservations } from './fixtures';
-import { bareFromCents, delivery, fromDollars, fromTerm, money, overdue, shortfall, termFor, type Term } from './logic';
+import { bareFromCents, coresPair, delivery, fromDollars, fromTerm, money, overdue, shortfall, termFor, type Term } from './logic';
 
 describe('bare metal logic', () => {
+  it('the Cores / threads cell: both when they differ, the cores alone otherwise, "— / 8" with threads only, empty with neither', () => {
+    expect(coresPair({ cores: 4, threads: 8 })).toBe('4 / 8');
+    expect(coresPair({ cores: 4, threads: 4 })).toBe('4');
+    expect(coresPair({ cores: 4, threads: null })).toBe('4');
+    expect(coresPair({ cores: null, threads: 8 })).toBe('— / 8');
+    expect(coresPair({ cores: null, threads: null })).toBe('');
+  });
   it('prices from the cheapest first payment', () => {
     expect(fromTerm(listings[2]!)?.totalCents).toBe(22800);
     expect(fromTerm({ terms: [] })).toBeNull();

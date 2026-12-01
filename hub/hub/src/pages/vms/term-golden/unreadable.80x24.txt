@@ -1,24 +1,24 @@
  ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
- Virtual machines                                         ▸ Use with your agent
+ Virtual machines                                         [Use with your agent]
  Full machines that run inside atlas.
- ▸ VMs    Images    KVM on computers
- ──────────────────────────────────────────────────────────────────────────────
- │ ! The VM program inside atlas answered in a way this [Check again]  Details
- │   Hub cannot read. The Hub or the computer's
- │   programs may need an update.
- ┌───────────────────────────────────────────────────────────────────────────┐█
- │ This computer                                                             │█
- │ VMs need a bare-metal server, with KVM on for the computer.               │█
- │                                                                           │█
- │ KVM                                                                       │█
- │ ┌───────────────────────────────────────────────────────────────────────┐ │█
- │ │                                                                       │ │█
- │ │ Run VMs on this computer        [■ on ]                               │ │▀
- │ │ KVM is on for this computer.                                          │ │
- │ │                                                                       │ │
- │ └───────────────────────────────────────────────────────────────────────┘ │
- │ Server  Bare metal                                                        │
- └───────────────────────────────────────────────────────────────────────────┘
- ┌───────────────────────────────────────────────────────────────────────────┐
- │ VMs                                                                       │
+  VMs   Images   KVM on computers
+ ━━━━━─────────────────────────────────────────────────────────────────────────
+ │ ! The VM program inside atlas answered in a way this Hub cannot     Details
+ │   read. The Hub or the computer's programs may need an update.
+ ── VMs ──────────────────────────────────────────────────────────────────────█
+ · The VMs inside atlas cannot be shown.                                      █
+   This Hub cannot read what its VM program                                   █
+   answered. Check again later; if it stays,                                  █
+   contact support.                                                           █
+    Check again                                                               █
+ ── This computer ────────────────────────────────────────────────────────────█
+ VMs need a bare-metal server, with KVM on for the computer.                  █
+                                                                              █
+ KVM                                                                          █
+ ─────────────────────────────────────────────────────────────────────────────
+
+ Run VMs on this computer        [■ on ]
+ KVM is on for this computer.
+
+ Server  Bare metal
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

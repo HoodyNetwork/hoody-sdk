@@ -7,6 +7,7 @@ import userEvent from "@testing-library/user-event";
 import { renderPage, screen, waitFor, within } from "@app/testing";
 import page from "./page";
 import strings from "./strings.en.json";
+import { pickInsp } from "./testInsp";
 
 const select = async (name: RegExp) => {
   await waitFor(
@@ -17,7 +18,7 @@ const select = async (name: RegExp) => {
     },
     { timeout: 10000, interval: 300 },
   );
-  await userEvent.click(await screen.findByRole("button", { name: strings["act.copy"] }));
+  await pickInsp(strings["act.copy"]);
   return screen.findByRole("dialog");
 };
 const reason = (d: HTMLElement) => d.querySelector("[data-drawer-reason]")?.textContent ?? null;

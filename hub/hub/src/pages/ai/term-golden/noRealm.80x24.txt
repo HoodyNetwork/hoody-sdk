@@ -4,13 +4,13 @@
  What should we do?
 
 
-         ┌────────────────────────────────────────────────────────────┐
-         │ Pick a computer                                            │
-         │                                                            │
-         │ AI runs on one of your computers. Pick one in the top bar. │
-         │                                                            │
-         │ [Pick a computer]                                          │
-         └────────────────────────────────────────────────────────────┘
+ · Pick a computer
+   AI runs on one of your computers. Pick one in the top bar.
+   [Pick a computer]
+
+
+
+
 
 
 

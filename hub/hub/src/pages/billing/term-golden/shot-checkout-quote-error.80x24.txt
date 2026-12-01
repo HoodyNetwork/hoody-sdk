@@ -1,24 +1,24 @@
-┃ Buy a plan                                                              Esc ×
-┃ Small
-┃ ─────────────────────────────────────────────────────────────────────────────
-┃ ! Couldn't check the price.
-┃ [Try again]
-┃
-┃ Location
-┃ │ Automatic (best available) ▾
-┃ Hoody picks a location with room when you confirm.
-┃
-┃
-┃
-┃
-┃
-┃
-┃
-┃
-┃
-┃
-┃
-┃
-┃
-┃ ─────────────────────────────────────────────────────────────────────────────
-┃                                                  [Cancel]   Confirm purchase
+ Buy a plan                                                           [× Close]
+ Small
+ ──────────────────────────────────────────────────────────────────────────────
+ ✗ Couldn't check the price.
+   [Try again]
+
+ Location
+ │ Automatic (best available) ▾
+ Hoody picks a location with room when you confirm.
+
+
+
+
+
+
+
+
+
+
+
+
+
+ ──────────────────────────────────────────────────────────────────────────────
+                                                   [Cancel]   Confirm purchase

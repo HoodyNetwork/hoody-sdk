@@ -90,7 +90,7 @@ describe('a confirm acts on the Bot it was opened for', () => {
 
   it('Restart the conversation does the same', async () => {
     const { queryClient } = await renderPage(page, { state: 'idle', path: at('reset') });
-    const dialog = await screen.findByRole('alertdialog', { name: strings['conv.reset.title'] });
+    const dialog = await screen.findByRole('alertdialog', { name: strings['conv.reset.title'].replace('{{name}}', 'Chief') });
     const own = spy.seen.get(CHIEF);
     expect(own).toBeTruthy();
     spy.swap = 'u-replaced';

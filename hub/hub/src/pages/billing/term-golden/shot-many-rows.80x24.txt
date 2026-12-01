@@ -1,14 +1,15 @@
  ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
- Plans & Billing                                                   + Add funds
+ Plans & Billing
+ ! Balance $42.50  Low · 8 servers on hold unpaid   + Add funds
  Upgrade a server, rent a whole machine, and see what you pay.
-   Plans    Bare metal  ▸ Wallet & usage
- ──────────────────────────────────────────────────────────────────────────────
+  Plans   Bare metal   Wallet & usage
+ ─────────────────────━━━━━━━━━━━━━━━━─────────────────────────────────────────
  │ ✗ node-2: On hold — will be deleted Nov 17, 2026 UTC              [Pay now]
  │ ✗ node-5: On hold — will be deleted Nov 17, 2026 UTC              [Pay now]
  │ ✗ node-8: On hold — will be deleted Nov 17, 2026 UTC              [Pay now]
  │ ! 5 more servers are held                                  [Wallet & usage]
                                                                               █
-   WALLET                                                                     █
+   WALLET                                                                     ▀
    $42.50
    Pays for servers and plans.
 
@@ -20,5 +21,4 @@
 
 
  Server subscriptions
- What you pay for, when it renews, and what needs you.
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

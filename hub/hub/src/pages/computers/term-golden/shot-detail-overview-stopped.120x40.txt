@@ -1,40 +1,40 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Computers                                           ▸ Use with your agent  [+ Get a computer]
+ Home                  │  Computers                                           [Use with your agent]  [+ Get a computer]
 ▌Computers             │
- Files                 │  ▸ Computers    Servers    Projects
- Bots                  │  ─────────────────────────────────────────────────────────────────────────────────────────────
+ Files                 │   Computers   Servers   Projects
+ Bots                  │  ━━━━━━━━━━━──────────────────────────────────────────────────────────────────────────────────
  Board                 │
  Demo                  │  ‹ Computers  Esc
  Vault                 │  cedar  ● Stopped                                                  ▷ Start  [Make current] [⋯]
                        │  SG n12 · Home base · █  Personal
 On atlas ▾             │
- Programs              │  ▸Overview  Connect  Permissions  Ports & addresses  Desktop  Network  Run  Programs  Backups
- Schedules             │   Storage
- Scripts               │  ─────────────────────────────────────────────────────────────────────────────────────────────
- Logs                  │  ┌──────────────────────────────────────────────────────────────────────────────────────────┐█
- Tunnels               │  │ Open on cedar                                                                            │█
- Notes                 │  │                                                                                          │█
- AI                    │  │   Terminal                                     Desktop                                   │█
- VMs                   │  │   Start                                        Start                                     │█
-                       │  │                                                                                          │▀
-Account                │  │                                                                                          │
- Plans & Billing       │  │                                                                                          │
- Referrals             │  │   Files                                        Browser                                   │
- Keys and tokens       │  │   Start                                        Start                                     │
- API                   │  │                                                                                          │
- Notifications      26 │  │                                                                                          │
- Account               │  │                                                                                          │
-                       │  │   Agent                                        Website                                   │
- + Rent servers        │  │   Start                                        Start                                     │
- Guide                 │  │                                                                                          │
- Support               │  │                                                                                          │
-                       │  │                                                                                          │
-                       │  │   SSH                                                                                    │
-                       │  │   Connect ›                                                                              │
-                       │  │                                                                                          │
-                       │  └──────────────────────────────────────────────────────────────────────────────────────────┘
+ Programs              │   Overview   Connect   Permissions   Ports & addresses   Desktop   Network   Run    3 ›
+ Schedules             │  ━━━━━━━━━━───────────────────────────────────────────────────────────────────────────────────
+ Scripts               │  ── Open on cedar ───────────────────────────────────────────────────────────────────────────█
+ Logs                  │                                                                                              █
+ Tunnels               │    Terminal                                       Desktop                                    █
+ Notes                 │    Start                                          Start                                      █
+ AI                    │                                                                                              █
+ VMs                   │                                                                                              █
+                       │                                                                                              ▀
+Account                │    Files                                          Browser
+ Plans & Billing       │    Start                                          Start
+ Referrals             │
+ Keys and tokens       │
+ API                   │
+ Notifications      26 │    Agent                                          Website
+ Account               │    Start                                          Start
+                       │
+ + Rent servers        │
+ Guide                 │
+ Support               │    SSH
+                       │    Connect ›
                        │
                        │
-                       │  ┌──────────────────────────────────────────────────────────────────────────────────────────┐
-                       │  │ Status and usage                                                                         │
+                       │
+                       │
+                       │  ── Status and usage ────────────────────────────────────────────────────────────────────────
+                       │  CPU and memory are shared with the other computers on n12; none is
+                       │  reserved for this one. Disk space comes from the same server, and a
+                       │  computer can have its own disk limit.
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

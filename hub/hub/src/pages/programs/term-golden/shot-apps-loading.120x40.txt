@@ -1,11 +1,11 @@
  ▐━┓ HOODY HUB                                      ◆ Personal ▾  … Loading computers… ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Programs                                             ▸ Use with your agent   + Launch an app
+ Home                  │  Programs                                             [Use with your agent]   + Launch an app
  Computers             │  Apps on atlas: programs you open only when you need them.
- Files                 │    Running programs  ▸ Apps    Ports & aliases
- Bots                  │  ─────────────────────────────────────────────────────────────────────────────────────────────
+ Files                 │   Running programs   Apps   Ports & aliases
+ Bots                  │  ───────────────────━━━━━━────────────────────────────────────────────────────────────────────
  Board                 │
  Demo                  │  ━━━━━━━━━━━━
- Vault                 │  / Search opened apps       State ▾                                                  ↻ Refresh
+ Vault                 │  / Search opened apps       State ▾                                                [↻ Refresh]
                        │
 On this computer       │  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
 ▌Programs              │  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░

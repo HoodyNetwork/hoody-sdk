@@ -1,14 +1,14 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ○ atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │  Schedules
  Computers             │
- Files                 │             ┌─────────────────────────────────────────────────────────────────────┐
- Bots                  │             │ This computer is stopped                                            │
- Board                 │             │                                                                     │
- Demo                  │             │ atlas is stopped. Nothing scheduled on it runs while it's stopped,  │
- Vault                 │             │ and it can't be checked.                                            │
-                       │             │                                                                     │
-On atlas ▾             │             │ [Open Computers]                                                    │
- Programs              │             └─────────────────────────────────────────────────────────────────────┘
+ Files                 │
+ Bots                  │  · This computer is stopped
+ Board                 │    atlas is stopped. Nothing scheduled on it runs while it's stopped, and
+ Demo                  │    it can't be checked.
+ Vault                 │
+                       │    [Open Computers]
+On atlas ▾             │
+ Programs              │
 ▌Schedules             │
  Scripts               │
  Logs                  │

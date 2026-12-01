@@ -1,15 +1,15 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Notes                                                     ▸ Use with your agent  [+ New note]
- Computers             │  The notes on your computers. Everyone who opens Notes on a computer shares the same notes.
- Files                 │
- Bots                  │              ┌────────────────────────────────────────────────────────────────────┐
- Board                 │              │ No notes yet                                                       │
- Demo                  │              │                                                                    │
- Vault                 │              │ Notes are saved on each of your computers, and none of them has a  │
-                       │              │ note yet.                                                          │
-On atlas ▾             │              │                                                                    │
- Programs              │              │  + New note   [Open Notes]                                         │
- Schedules             │              └────────────────────────────────────────────────────────────────────┘
+ Home                  │  Notes                                                                   [Use with your agent]
+ Computers             │  The notes on your computers. Everyone who opens Notes on a computer
+ Files                 │  shares the same notes.
+ Bots                  │
+ Board                 │
+ Demo                  │  · No notes yet
+ Vault                 │    Notes are saved on each of your computers, and none of them has a note
+                       │    yet.
+On atlas ▾             │
+ Programs              │     + New note   [Open Notes on atlas]
+ Schedules             │
  Scripts               │
  Logs                  │
  Tunnels               │

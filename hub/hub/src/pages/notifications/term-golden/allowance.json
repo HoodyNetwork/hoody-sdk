@@ -7,11 +7,7 @@
   "domRefused": [],
   "domUnsupported": [],
   "consoleErrors": [],
-  "tableFaults": [
-    "120x40|table-cut-unmarked",
-    "200x50|table-cut-unmarked",
-    "240x67|table-cut-unmarked"
-  ],
+  "tableFaults": [],
   "waitTextDebt": [
     {
       "case": "shot-learn-browser-ask",
@@ -55,6 +51,41 @@
       "owner": "pages",
       "reason": "browser alerts are a browser feature: the terminal draws the hand-off to the web Hub in place of the control the web shot waits for"
     }
+  ],
+  "sameAsDefault": [
+    "ack-failed",
+    "ack-first-pending",
+    "ack-lost",
+    "ack-pending",
+    "ack-pending-then-failed",
+    "ack-pending-unreadable",
+    "ack-slow",
+    "ack-slow-pending",
+    "browser-ask",
+    "browser-blocked",
+    "browser-broken",
+    "browser-insecure",
+    "browser-ios",
+    "browser-off",
+    "browser-on",
+    "notice-check-slow",
+    "notice-check-wrong",
+    "notice-get-500",
+    "notice-get-bad",
+    "notice-get-lost",
+    "notice-reply-admin-ok",
+    "notice-reply-bad-ok",
+    "notice-reply-lost",
+    "notice-reply-not-201",
+    "notice-reply-refused",
+    "notice-reply-slow",
+    "notice-reply-unknown",
+    "notices-empty",
+    "notices-error",
+    "notices-loading",
+    "notices-many",
+    "notices-page2-bad",
+    "notices-page2-error"
   ],
   "untranslatable": 0
 }

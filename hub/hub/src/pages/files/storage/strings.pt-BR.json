@@ -203,6 +203,8 @@
   "pu.files.empty": "Nenhum arquivo retido.",
   "start": "Iniciar",
   "notRunning.title": "O computador está parado",
+  "paused.title": "O computador está pausado",
+  "paused.body": "Retome o computador para ver ou alterar o armazenamento.",
   "noAddress.title": "Ainda sem endereço",
   "why.unread": "Aguarda a leitura completa das listas.",
   "why.busy": "Outra alteração ainda está em andamento.",

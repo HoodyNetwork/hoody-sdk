@@ -3,9 +3,9 @@
 import { createContext, useContext, useEffect, useImperativeHandle, useRef, useState, type ReactNode, type Ref } from 'react';
 import type * as Web from './fields';
 import { useToggleState } from 'react-stately/useToggleState';
-import { Box, Pressable, Text, useKeys } from '../../term/prim';
-import { searchFieldMounted } from '../../term/prim/searchPresence';
-import { focusInk } from '../../term/prim/FocusInk';
+import { Box, Pressable, Text, useFocusControl, useKeys } from '../../term/prim';
+import { focusSearch, registerSearchTarget, searchFieldMounted } from '../../term/prim/searchPresence';
+import { focusInk, heldFocusMark, heldWords } from '../../term/prim/FocusInk';
 import { FieldInput, type FieldHandle } from '../../term/prim/FieldInput';
 import { textOf } from '../../term/prim/semantics';
 import { Button } from '../controls/Button';
@@ -27,7 +27,8 @@ export const fieldWidthClass: typeof Web.fieldWidthClass = (width) => (width ? `
 type ElementPart = Pick<HTMLInputElement & HTMLTextAreaElement, 'focus' | 'select' | 'blur' | 'value' | 'setSelectionRange'>;
 function elementLike(handle: { current: FieldHandle | null }, value: () => string): HTMLInputElement & HTMLTextAreaElement {
   const part: ElementPart = {
-    focus: () => handle.current?.focus(), select: () => handle.current?.focus(), blur: () => {}, get value() { return value(); },
+    // preventScroll is honoured: the field takes the focus and the page stays where it is until the person types.
+    focus: (o?: FocusOptions) => handle.current?.focus(o?.preventScroll ? { quiet: true } : undefined), select: () => handle.current?.focus(), blur: () => {}, get value() { return value(); },
     setSelectionRange: (_start, end) => { handle.current?.setCaret?.(end ?? value().length); },
   };
   // The ref's declared type is the whole element (the web contract); the members above are all a page may use here.
@@ -127,8 +128,6 @@ export const RuleChecklist: typeof Web.RuleChecklist = ({ rules, label }) => (
   </Box>
 );
 
-// The page search: `/` focuses the newest search field mounted (the shell's data-hub-search rule on the web).
-const searches: Array<{ current: FieldHandle | null }> = [];
 
 const SEARCH_MIN_CELLS = 25;
 const SEARCH_MAX_CELLS = 45;
@@ -140,12 +139,27 @@ export const SearchField: typeof Web.SearchField = ({ placeholder, label, width,
   const latestValue = useRef(value);
   latestValue.current = value;
   useImperativeHandle(inputRef as Ref<HTMLInputElement> | undefined, () => elementLike(handle, () => latestValue.current), []);
-  useEffect(() => { searches.push(handle); const gone = searchFieldMounted(); return () => { gone(); const i = searches.indexOf(handle); if (i >= 0) searches.splice(i, 1); }; }, []);
-  useKeys((k) => {
-    if (isDisabled || k.ctrl || k.meta || k.sequence !== '/' || searches[searches.length - 1] !== handle) return false;
-    handle.current?.focus();
-    return true;
-  });
+  const searchFc = useFocusControl();
+  const lockedNow = useRef(isDisabled);
+  lockedNow.current = isDisabled;
+  // `/` has one path (term/prim/searchPresence): every search field registers a target and the newest one that takes
+  // the focus wins. The answer is this field's own: another field holding the focus is not "taken".
+  const searchMine = useRef<unknown>(null);
+  useEffect(() => {
+    const gone = searchFieldMounted();
+    const off = registerSearchTarget({ focus: () => {
+      if (lockedNow.current || !handle.current) return false;
+      const before = searchFc.current();
+      handle.current.focus();
+      const now = searchFc.current();
+      if (!searchFc.inField() || (now === before && now !== searchMine.current)) return false;
+      searchMine.current = now;
+      return true;
+    } });
+    return () => { off(); gone(); };
+  }, [searchFc]);
+  // Inside a layer the shell's `/` is not reached: the field asks the same registry itself.
+  useKeys((k) => (k.ctrl || k.meta || k.sequence !== '/' ? false : focusSearch()));
   const [focused, setFocused] = useState(false);
   const clear = (): void => { setValue(''); rest.onClear?.(); };
   const cells = width ? FIELD_CELLS[width] : undefined;
@@ -184,6 +198,16 @@ export const SearchField: typeof Web.SearchField = ({ placeholder, label, width,
 
 /** The switch's mark: [■ on ] / [ off □]: the word carries the state, the colour only repeats it. */
 function SwitchMark({ on, focused, disabled }: { on: boolean; focused: boolean; disabled: boolean }) {
+  // Off and focused (its change is held): the disabled look, and the focus on its brackets (FocusInk heldFocusMark).
+  if (disabled && focused) {
+    return (
+      <Text>
+        <Text {...heldFocusMark()}>[</Text>
+        <Text colour="faint" dim {...heldWords()}>{on ? '■ on ' : '□ off'}</Text>
+        <Text {...heldFocusMark()}>]</Text>
+      </Text>
+    );
+  }
   return (
     <Text colour={disabled ? 'faint' : on ? 'ok' : 'muted'} dim={disabled} {...focusInk(focused)}>
       {on ? '[■ on ]' : '[□ off]'}
@@ -256,7 +280,12 @@ export const Checkbox: typeof Web.Checkbox = ({ label, description, ...rest }) =
       {({ focused }) => (
         <>
           {/* The mark is one piece; the label beside it wraps (or is cut) when the row is narrow. */}
-          <Text shrink={0} colour={isDisabled ? 'faint' : v.invalid ? 'danger' : 'ink'} {...focusInk(focused)}>{mixed ? '[-]' : on ? '[x]' : '[ ]'}</Text>
+          {isDisabled && focused ? (
+            // Off and keeping the focus: the held look (FocusInk heldFocusMark), as the Button and the Switch mark.
+            <Text shrink={0}><Text {...heldFocusMark()}>[</Text><Text colour="faint" dim {...heldWords()}>{mixed ? '-' : on ? 'x' : ' '}</Text><Text {...heldFocusMark()}>]</Text></Text>
+          ) : (
+            <Text shrink={0} colour={isDisabled ? 'faint' : v.invalid ? 'danger' : 'ink'} {...focusInk(focused)}>{mixed ? '[-]' : on ? '[x]' : '[ ]'}</Text>
+          )}
           {(label || description) && (
             <Box dir="column" shrink={1} minWidth={0}>
               {label ? <Text colour={isDisabled ? 'faint' : 'ink'}>{label}</Text> : null}

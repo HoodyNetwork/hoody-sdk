@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                 ◆ All realms ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │ Get a computer                                                                       [× Close]
+▌Computers             │ Everything is filled in for you. Change what you like, then get it.
+ Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Bots                  │   later.
+ Board                 │
+ Demo                  │
+ Vault                 │
+                       │   ── Machine ────────────────────────────────────────────────────────────────────────────────
+On atlas ▾             │
+ Programs              │   Autostart                       [■ on ]
+ Schedules             │   Start the computer as soon as
+ Scripts               │   it is ready.
+ Logs                  │
+ Tunnels               │   RAM disk                        [■ on ]
+ Notes                 │   Fast temporary storage in
+ AI                    │   memory.
+ VMs                   │
+                       │   Virtual machine                 [□ off]
+Account                │   Gives the computer /dev/kvm,
+ Plans & Billing       │   so you can run VMs inside it.
+ Referrals             │   Only on servers allowed to run                                                             ▄
+ Keys and tokens       │   VMs: rented bare-metal                                                                     █
+ API                   │   servers.                                                                                   █
+ Notifications      26 │                                                                                              █
+ Account               │                                                                                              █
+                       │                                                                                              █
+ + Rent servers        │   ── Access ─────────────────────────────────────────────────────────────────────────────────█
+ Guide                 │                                                                                              █
+ Support               │   SSH key                         │ _______________________________________________________  █
+                       │   Paste a public key to connect   Optional: Hoody Terminal opens in your browser without a   █
+                       │   from your own SSH client.       key.                                                       ▀
+                       │                                   ▸ How do I get a key?
+                       │
+                       │   Realms                          1 selected
+                       │                                   ▌[x] █   Personal
+                       │                                        3 computers
+                       │ ──────────────────────────────────────────────────────────────────────────────────────────────
+                       │ ● Unsaved changes                                                      [Cancel]  Get computer
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

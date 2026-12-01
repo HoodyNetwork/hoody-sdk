@@ -1,10 +1,10 @@
  ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
- Logs                                                     ▸ Use with your agent
+ Logs                                                     [Use with your agent]
  Program output
-   Everything    Visits    Bots    Changes    Scripts  ▸ Programs   [More ▾]  █
+ │ Programs ▾                                                         [More ▾]█
  │ ● SG atlas · █ Personal ▾ │ / Search                          [Refresh] [⋯]█
  Program: worker × [Clear all]                                                █
- │  worker  ▾   Normal output  ‹ Errors › [↻ Refresh] [✦ Explain]             █
+ │  worker  ▾ ( ) Normal output  (•) Errors [↻ Refresh] [✦ Explain]           █
  The Hub adds no times to program output; a program may print its own. Output █
  is not kept forever: this is what the program wrote most recently.           █
  Recent output as of Nov 11, 09:00 AM. Refresh to read it again.              █

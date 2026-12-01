@@ -40,7 +40,9 @@ test('row: label, help, value and actions side by side when wide; stacked when n
   expect(f).toContain('Profile');
   expect(f).toMatch(/Display name\s+Ada\s+\[Change\]/);
   expect(f).toContain('What people see.');
-  expect(f).toContain('┌');
+  // Under 100 columns the group is a titled rule, not a box.
+  expect(f).toMatch(/── Profile ─+/);
+  expect(f).not.toContain('┌');
   t.renderer.destroy();
   t = await drawTest(ui, { width: 40, height: 14 });
   f = await t.settle();

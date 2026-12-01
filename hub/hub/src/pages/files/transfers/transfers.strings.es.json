@@ -3,6 +3,7 @@
   "tab.transfers": "Transferencias",
   "tab.storage": "Almacenamiento",
   "storage.pick.title": "Elige una computadora en Explorar",
+  "storage.sharesElsewhere": "Las carpetas compartidas se gestionan en el Hub en la web.",
   "storage.pick.body": "Aquí se muestra el almacenamiento de la computadora del panel De en Explorar.",
   "storage.for": "Almacenamiento conectado a {{name}}, la computadora del panel De en Explorar.",
   "tabs.label": "Secciones de Archivos",

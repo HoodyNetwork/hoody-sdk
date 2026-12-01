@@ -2,39 +2,39 @@
 ▌Home                  │  Good morning, Ada                                             [i What is Hoody?]  [Customize]
  Computers             │  ■ Personal · ✓ production-build-runner-singapore-01 (Running) · SG n12
  Files                 │
- Bots                  │                                                                                              █
- Board                 │  ┌──────────────────────────────────────────────────────────────────────────────────────────┐█
- Demo                  │  │ │ Ask production-build-runner-singapore-01 to…                                     [Ask] │█
- Vault                 │  │                                                                                          │█
-                       │  │ [Install the popular coding agents] [Keep my app running after restarts]                 │█
-On production-build-ru…│  │ [What is running on production-build-runner-singapore-01?] [Back up my files daily]      │█
- Programs              │  │ [Create a bot that…]                                                                     │█
- Schedules             │  └──────────────────────────────────────────────────────────────────────────────────────────┘█
- Scripts               │                                                                                              █
- Logs                  │  ┌──────────────────────────────────────────────────────────────────────────────────────────┐█
- Tunnels               │  │ Your computer                                                                 View all › │█
- Notes                 │  │ production-build-runner-singapore-01 ● Running SG n12 Up 5d 0h                           │█
- AI                    │  │                                                                                          │█
- VMs                   │  │ Terminal ⇗  ⧉ copy [QR] [Put Terminal on Board]                                          │█
-                       │  │ Desktop ⇗   ⧉ copy [QR] [Put Desktop on Board]                                           │█
-Account                │  │ Files ⇗     ⧉ copy [QR] [Put Files on Board]                                             │█
- Plans & Billing       │  │ Browser ⇗   ⧉ copy [QR] [Put Browser on Board]                                           │█
- Referrals             │  │                                                                                          │
- Keys and tokens       │  │ Programs: 10 running ! 4 need a look                                       All computers │
- API                   │  └──────────────────────────────────────────────────────────────────────────────────────────┘
- Notifications      26 │
- Account               │  ┌────────────────────────────────────────────┐ ┌───────────────────────────────────────────┐
-                       │  │ Start something                            │ │ Bots                           View all › │
- + Rent servers        │  │                                            │ │ ◆ Chief · atl… ◆ Waiting for you [Review] │
- Guide                 │  │ New Bot               Open the Board       │ │ i Support · atlas               i Working │
- Support               │  │ Assistants that work  Programs, terminals  │ │ i Digest · atlas     i 2 messages waiting │
-                       │  │ on your computers     and displays side by │ │ ! Ledger · cinder                ! Paused │
-                       │  │                       side                 │ │ · Scout · cinder                   · Idle │
-                       │  │                                            │ │                                           │
-                       │  │ New script            New schedule         │ │                                           │
-                       │  │ Saved commands you    Run something every  │ │                                           │
-                       │  │ can run again         hour, day or week    │ │                                           │
-                       │  │                                            │ │                                           │
-                       │  │ MORE                                       │ │                                           │
-                       │  │ Open Keys and tokens  Open Vault           │ │                                           │
+ Bots                  │  ────────────────────────────────────────────────────────────────────────────────────────────█
+ Board                 │  │ Ask production-build-runner-singapore-01 to…                                          Ask █
+ Demo                  │                                                                                              █
+ Vault                 │  [Install the popular coding agents] [Keep my app running after restarts]                    █
+                       │  [What is running on production-build-runner-singapore-01?] [Back up my files daily]         █
+On production-build-ru…│  [Create a bot that…]                                                                        █
+ Programs              │                                                                                              █
+ Schedules             │  ── Your computer ────────────────────────────────────────────────────────────── View all › ─█
+ Scripts               │  production-build-runner-singapore-01 ● Running · SG n12 · Up 5d 0h                          █
+ Logs                  │                                                                                              █
+ Tunnels               │  Terminal ⇗  ⧉ copy [QR] [Put Terminal on Board]                                             █
+ Notes                 │  Desktop ⇗   ⧉ copy [QR] [Put Desktop on Board]                                              █
+ AI                    │  Files ⇗     ⧉ copy [QR] [Put Files on Board]                                                █
+ VMs                   │  Browser ⇗   ⧉ copy [QR] [Put Browser on Board]                                              █
+                       │                                                                                              █
+Account                │  Programs: 10 running ! 4 need a look                                                        █
+ Plans & Billing       │                                                                                              █
+ Referrals             │  ── First steps ───────────────────────── [⋯] ─ ── Start something ──────────────────────────█
+ Keys and tokens       │  █████░░░░░ 1 of 2                                                                           █
+ API                   │    You have a computer                   ✓ Done New Bot                Open the Board        █
+ Notifications      26 │  · Make an API key                              Assistants that work   Programs, terminals   █
+ Account               │                                                 on your computers      and displays side by
+                       │  TRY NEXT                                                              side
+ + Rent servers        │  · Open production-build-runner-singapore-01
+ Guide                 │  · Make a Bot                                   New script             New schedule
+ Support               │                                                 Saved commands you     Run something every
+                       │  New to Hoody? See how it fits together         can run again          hour, day or week
+                       │
+                       │                                                 MORE
+                       │                                                 Open Keys and tokens  Open Vault
+                       │                                                 Connect an AI model  Get another computer
+                       │
+                       │  ── Bots ───────────────────────── View all › ─ ── Billing ───────────────────── View all › ─
+                       │    Chief · atlas     ◆ Waiting for you [Review] $42.50
+                       │    Support · atlas                    i Working Wallet balance
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

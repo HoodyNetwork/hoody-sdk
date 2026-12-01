@@ -90,7 +90,7 @@ export function ProjectDrawer({ isOpen, project, projects, onClose, onDone }: { 
       onOpenChange={(o) => !o && onClose()}
       title={project ? t('projd.editTitle', { name: project.name }) : t('projd.newTitle')}
       subtitle={t('projd.lede')}
-      size="sm"
+      size="sm" height="fit"
       dirty={!held && (project ? !unchanged : clean !== '')}
       footer={
         <FormFooter

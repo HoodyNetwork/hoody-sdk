@@ -1,4 +1,4 @@
 {
-  "term.note.reason": "Catatan adalah halaman dari program Catatan yang tampil dalam bingkai browser. Terminal tidak dapat menampilkan bingkai itu.",
-  "term.note.what": "Halaman Catatan"
+  "term.note.reason": "Catatan adalah halaman dari program Catatan, yang tidak dapat ditampilkan terminal. Tombol di atas membuka catatan itu sendiri.",
+  "term.note.what": "Daftar Catatan"
 }

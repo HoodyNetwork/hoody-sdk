@@ -1,19 +1,19 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Plans & Billing                                                                  + Add funds
+ Home                  │  Plans & Billing                ! Balance $42.50  Low · 1 server on hold unpaid   + Add funds
  Computers             │  Upgrade a server, rent a whole machine, and see what you pay.
  Files                 │
- Bots                  │  ▸ Plans    Bare metal    Wallet & usage
- Board                 │  ─────────────────────────────────────────────────────────────────────────────────────────────
+ Bots                  │   Plans   Bare metal   Wallet & usage
+ Board                 │  ━━━━━━━──────────────────────────────────────────────────────────────────────────────────────
  Demo                  │  │ ✗ fra-7: On hold — will be deleted Nov 17, 2026 UTC                              [Pay now]
  Vault                 │
-                       │  ▸ Buy a new server    Upgrade a server 2                                                    █
+                       │  (•) Buy a new server  ( ) Upgrade a server 2                                                █
 On atlas ▾             │                                                                                              █
- Programs              │  ┌───────────────────────────────────────────┐  ! Couldn't load the offer.                   █
- Schedules             │  │ Free                          ✓ Your plan │  No answer from the server. Check your        █
- Scripts               │  │ $0 / month                                │  connection, then try again.                  █
- Logs                  │  │ Your free server: ash-3                   │  [Try again]                                  █
- Tunnels               │  │ Free server details                       │  ▸ Details                                    █
- Notes                 │  │ ✓ You keep it when you buy more.          │                                               ▀
+ Programs              │  ┌───────────────────────────────────────────┐  ✗ Couldn't load the offer.                   █
+ Schedules             │  │ Free                          ✓ Your plan │    No answer from the server. Check your      █
+ Scripts               │  │ $0 / month                                │    connection, then try again.                █
+ Logs                  │  │ Your free server: ash-3                   │    [Try again]                                █
+ Tunnels               │  │ Free server details                       │    ▸ Details                                  █
+ Notes                 │  │ ✓ You keep it when you buy more.          │                                               █
  AI                    │  │ Computers                               3 │
  VMs                   │  │ Hardware                  Shared hardware │
                        │  │ Free AI                           Free 1× │
@@ -27,7 +27,7 @@ Account                │  │                                   █       │
                        │  ┃ A whole machine for you alone                                                            ┃
  + Rent servers        │  ┃ From $30 a month                                                                         ┃
  Guide                 │  ┃ Hardware                 Dedicated hardware   Locations  Pick a listing and its location ┃
- Support               │  ┃ Cores                                  4–32   Memory                        32 GB–512 GB ┃
+ Support               │  ┃ Dedicated cores                        4–32   Memory                        32 GB–512 GB ┃
                        │  ┃ Disk                        500 GB–19.75 TB   Countries                                4 ┃
                        │  ┃                                                                                          ┃
                        │  ┃ [Browse machines →]                                                                      ┃

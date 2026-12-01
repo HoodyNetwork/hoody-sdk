@@ -1,7 +1,8 @@
 // Vitest: the Computers zero state of an account whose free server is under review, on hold, or waiting on a recent
 // email change (core setup kinds 'review', 'held', 'emailChange'). Each says what it is in its own words and sends the
-// person to Home, which holds the claim, the code field and the way to Support. Never the "could not check" state,
-// never a claim or a redeem from here.
+// person to Home, which holds the claim and the code field. Beside it, the way out each has in place: Check again on a
+// hold or an email change (a read again, as Home's), Support under review, Rent a server once declined. Never the
+// "could not check" state, never a claim or a redeem from here.
 import { afterEach, describe, expect, it } from 'vitest';
 import { renderPage, screen, userEvent, waitFor } from '@app/testing';
 import { answers, redeemRoute, reply, retrySetupRoute, type FixtureRule } from '@core';
@@ -29,14 +30,20 @@ describe('computers zero state: a free server on hold or under review', () => {
     ['emptyHeld', 'held'],
     ['emptyHeldClaim', 'heldClaim'],
     ['emptyEmailChange', 'emailChange'],
-  ] as const)('%s: its own title and words, Go to Home, nothing sent', async (state, kind) => {
+  ] as const)('%s: its own title and words, Go to Home and its way out, nothing sent', async (state, kind) => {
     for (const realm of [R1, 'all']) {
       const r = await renderPage(page, { state, realm, rules: counting });
       expect(await screen.findByText(strings[`zero.${kind}.title`], undefined, { timeout: 8000 })).toBeInTheDocument();
       expect(screen.getByText(strings[`zero.${kind}.body`])).toBeInTheDocument();
       expect(screen.queryByText(strings['zero.unknown.title'])).toBeNull();
       expect(button(strings['zero.home'])).not.toBeNull();
-      for (const k of ['zero.retry', 'zero.empty.create', 'zero.invite.go'] as const) expect(button(strings[k])).toBeNull();
+      for (const k of ['zero.empty.create', 'zero.invite.go'] as const) expect(button(strings[k])).toBeNull();
+      // Check again only reads again: on a hold or an email change.
+      const again = button(strings['zero.retry']);
+      expect({ kind, again: again !== null }).toEqual({ kind, again: kind === 'held' || kind === 'emailChange' });
+      if (again) await userEvent.click(again);
+      expect({ kind, support: button(strings['zero.support']) !== null }).toEqual({ kind, support: kind === 'review' });
+      expect({ kind, rent: button(strings['zero.capacity.rent']) !== null }).toEqual({ kind, rent: kind === 'reviewDenied' });
       expect(posts).toEqual({ retry: 0, redeem: 0 });
       r.unmount();
     }

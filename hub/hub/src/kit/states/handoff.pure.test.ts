@@ -4,6 +4,21 @@ import { declaredPaths, declaredRoute, handoffRoute, hasRepeatedKey, isHubRoute,
 const PAGES = ['/', '/schedules', '/vault', '/files', '/keys', '/ai', '/ai/f'];
 
 describe('handoff.pure', () => {
+  test('Get notified and its sections travel by their fixed names; nothing else below /notifications does', () => {
+    const pages = [...PAGES, '/notifications'];
+    const at = (to: string) => hubWebAddress(to, 'https://hub.example.com', undefined, pages);
+    expect(at('/notifications/learn#browser')).toBe('https://hub.example.com/auth/home#/notifications/learn#browser');
+    expect(at('/notifications/learn')).toBe('https://hub.example.com/auth/home#/notifications/learn');
+    for (const section of ['kinds', 'where', 'browser', 'phone']) expect(pageRoute(`/notifications/learn#${section}`, '/notifications')).toBe(`/notifications/learn#${section}`);
+    // The Inbox, the Notices view, an open notice, a search, another anchor, other text: the page alone.
+    const canary = 'hdy_K5canaryQz7x4Lp9Tv';
+    for (const to of ['/notifications', '/notifications/notices', '/notifications?sel=4e0000000000000000000000', `/notifications/learn#${canary}`, `/notifications/learn?x=${canary}#browser`, `/notifications/learn/${canary}`, '/notifications/learn#browser#phone', '/notifications/LEARN#browser', `/notifications/${canary}`]) {
+      expect(pageRoute(to, '/notifications'), to).toBe('/notifications');
+      expect(at(to), to).toBe('https://hub.example.com/auth/home#/notifications');
+    }
+    // The words belong to that page: under another page they are no route of it.
+    expect(pageRoute('/notifications/learn#browser', '/vault')).toBe('/vault');
+  });
   test('whole address with an origin, path form without', () => {
     expect(hubWebAddress('/schedules', 'https://hub.example.com', undefined, PAGES)).toBe('https://hub.example.com/auth/home#/schedules');
     expect(hubWebAddress('/vault', null, undefined, PAGES)).toBe('/auth/home#/vault');
@@ -103,6 +118,16 @@ describe('handoff.pure', () => {
     // Other pages carry nothing extra.
     expect(pageRoute(`/vault/open/atlas.00a1/terminal-1?add=terminal-1&cid=${atlas.id}`, '/vault', known)).toBe('/vault');
     expect(hubWebAddress(`/board/open/atlas.00a1/terminal-1?add=terminal-1&cid=${atlas.id}`, null, undefined, ['/board'], known)).toBe(`/auth/home#/board/open/atlas.00a1/terminal-1?add=terminal-1&cid=${atlas.id}`);
+  });
+  test('Home carries its setup panel (setup=1, exactly), and nothing else', () => {
+    expect(pageRoute('/home?setup=1', '/home')).toBe('/home?setup=1');
+    expect(pageRoute('/home?x=hdy_k5canary&setup=1', '/home')).toBe('/home?setup=1');
+    for (const bad of ['/home', '/home?setup=2', '/home?x=1', '/home?setup=1&setup=1', '/home?setup=', '/home#setup=1', '/home/x?setup=1', '/homex?setup=1'])
+      expect(pageRoute(bad, '/home')).toBe('/home');
+    // Another page with setup=1 carries nothing extra.
+    expect(pageRoute('/keys?setup=1', '/keys')).toBe('/keys');
+    expect(hubWebAddress('/home?setup=1', 'https://hub.example.com', { realm: 'all', realms: [{ id: '0123456789abcdef01234567' }] }, [...PAGES, '/home'])).toBe('https://hub.example.com/auth/home?realm=all#/home?setup=1');
+    expect(hubWebAddress('/home?setup=2', 'https://hub.example.com', { realm: 'all', realms: [{ id: '0123456789abcdef01234567' }] }, [...PAGES, '/home'])).toBe('https://hub.example.com/auth/home?realm=all#/home');
   });
   test('routeOf drops empty values', () => {
     expect(routeOf('/keys', { a: '1', b: '', c: undefined })).toBe('/keys?a=1');

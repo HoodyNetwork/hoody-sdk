@@ -14,6 +14,7 @@ import { checkHeld, dismissAdd, heldAdds, sendAdd, type AddOutcome, type CheckRe
 import { EMPTY_ADD, checkAdd, withMode, type AddField, type AddForm, type AddMode, type PortMode, type Policy } from './addform';
 import { EMPTY_ADVANCED, advancedBody, checkAdvanced, draftFacts, type AdvField, type AdvProblem, type Advanced } from './advanced';
 import { usePart } from './data';
+import { ENTER_SENDS } from '../parts/listPlan';
 import { EMPTY_FORM, applyPreset, check as checkSandbox, formRestricts, toBlock, type Field as SbField, type Form as SbForm, type Preset } from './form';
 import { text as sbText } from './SandboxEditor';
 import { SandboxFields } from './SandboxFields';
@@ -34,6 +35,9 @@ export interface NewProgramProps {
   onOpenTaken?: () => void;
 }
 
+// The text fields a problem can mark, in the order the form draws them.
+const FOCUS_ORDER: readonly (AddField | AdvField)[] = ['name', 'command', 'user', 'port', 'rangeStart', 'rangeEnd', 'portParam', 'directory', 'startSecs', 'logSizeMb', 'logBackups'];
+
 type Shown = Extract<AddOutcome, { kind: 'refused' | 'notSent' | 'stale' }> | null;
 
 export function NewProgram({ target, onAdded, startDone, keepOrOnce, openAsked = false, onOpenTaken }: NewProgramProps) {
@@ -53,6 +57,18 @@ export function NewProgram({ target, onAdded, startDone, keepOrOnce, openAsked =
   // Bumped by a submit that found problems: after that render, focus goes to the first marked field.
   const [focusTick, setFocusTick] = useState(0);
   const formRef = useRef<HTMLDivElement>(null);
+  // Each text field's own input (the kit's inputRef), by field: where there is no DOM to search (the terminal), the
+  // first marked field takes the focus through it.
+  const inputs = useRef<Partial<Record<AddField | AdvField, { focus: () => void } | null>>>({});
+  const inputOf = (f: AddField | AdvField) => (el: { focus: () => void } | null) => void (inputs.current[f] = el);
+  // Enter in a one-line field sends as the primary does, where listPlan says so (the terminal): through send, so the
+  // page's own check runs first and marks every field with a problem, the first one taking the focus.
+  const sendRef = useRef<() => void>(() => undefined);
+  const onEnter = (e: { key: string; preventDefault: () => void }) => {
+    if (!ENTER_SENDS || e.key !== 'Enter') return;
+    e.preventDefault();
+    sendRef.current();
+  };
   const [policyTouched, setPolicyTouched] = useState(false);
   const [showErrors, setShowErrors] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -203,6 +219,7 @@ export function NewProgram({ target, onAdded, startDone, keepOrOnce, openAsked =
       setShown(out);
     }
   };
+  sendRef.current = () => void send();
 
   const check = async (hold: string, name: string) => {
     if (!target || checking) return;
@@ -229,10 +246,26 @@ export function NewProgram({ target, onAdded, startDone, keepOrOnce, openAsked =
     if (partRef.current === from) setChecked({ hold, r: r.kind, name });
   };
 
+  // The marked fields that have an input of their own, in the order the form draws them.
+  const marked = FOCUS_ORDER.filter((f) => problems.some((p) => p.field === f) || (f === 'directory' && sbDirProblem !== undefined));
+  const markedRef = useRef(marked);
+  markedRef.current = marked;
   useEffect(() => {
     if (!focusTick) return;
     const first = formRef.current?.querySelector<HTMLElement>('input[aria-invalid="true"], textarea[aria-invalid="true"], [role="radiogroup"][aria-invalid="true"] input, [data-np-focus]');
-    first?.focus();
+    if (first) {
+      first.focus();
+      return;
+    }
+    // No such element (the terminal draws no DOM inputs): the first marked field's own input, which the kit scrolls
+    // into view as it takes the focus. Without it the focus stayed on the button, with the marked field off screen.
+    for (const f of markedRef.current) {
+      const el = inputs.current[f];
+      if (el) {
+        el.focus();
+        return;
+      }
+    }
   }, [focusTick]);
 
   const name = pend?.meta.name ?? '';
@@ -318,6 +351,7 @@ export function NewProgram({ target, onAdded, startDone, keepOrOnce, openAsked =
             isRequired={keep}
             value={form.name}
             onChange={set('name')}
+            inputRef={inputOf('name')} onKeyDown={onEnter}
             errorMessage={errOf('name')}
             isDisabled={busy}
           />
@@ -328,10 +362,11 @@ export function NewProgram({ target, onAdded, startDone, keepOrOnce, openAsked =
             isRequired
             value={form.command}
             onChange={set('command')}
+            inputRef={inputOf('command')} onKeyDown={onEnter}
             errorMessage={errOf('command')}
             isDisabled={busy}
           />
-          <TextField label={t('np.user')} description={t('np.user.d')} mono isRequired value={form.user} onChange={set('user')} errorMessage={errOf('user')} isDisabled={busy} />
+          <TextField label={t('np.user')} description={t('np.user.d')} mono isRequired value={form.user} onChange={set('user')} inputRef={inputOf('user')} onKeyDown={onEnter} errorMessage={errOf('user')} isDisabled={busy} />
           {keep && (
             <Stack gap={2}>
               <SegmentedControl<PortMode>
@@ -344,15 +379,15 @@ export function NewProgram({ target, onAdded, startDone, keepOrOnce, openAsked =
                 items={(['none', 'one', 'range'] as const).map((m) => ({ id: m, label: t(`np.ports.${m}` as Key) }))}
               />
               {form.ports === 'one' && (
-                <TextField label={t('np.port')} description={t('np.port.d')} mono inputMode="numeric" value={form.port} onChange={set('port')} errorMessage={errOf('port')} isDisabled={busy} />
+                <TextField label={t('np.port')} description={t('np.port.d')} mono inputMode="numeric" value={form.port} onChange={set('port')} inputRef={inputOf('port')} onKeyDown={onEnter} errorMessage={errOf('port')} isDisabled={busy} />
               )}
               {form.ports === 'range' && (
                 <Stack gap={2}>
                   <Row gap={2} align="start" wrap>
-                    <TextField label={t('np.rangeStart')} description={t('np.range.d')} mono inputMode="numeric" value={form.rangeStart} onChange={set('rangeStart')} errorMessage={errOf('rangeStart')} isDisabled={busy} />
-                    <TextField label={t('np.rangeEnd')} mono inputMode="numeric" value={form.rangeEnd} onChange={set('rangeEnd')} errorMessage={errOf('rangeEnd')} isDisabled={busy} />
+                    <TextField label={t('np.rangeStart')} description={t('np.range.d')} mono inputMode="numeric" value={form.rangeStart} onChange={set('rangeStart')} inputRef={inputOf('rangeStart')} onKeyDown={onEnter} errorMessage={errOf('rangeStart')} isDisabled={busy} />
+                    <TextField label={t('np.rangeEnd')} mono inputMode="numeric" value={form.rangeEnd} onChange={set('rangeEnd')} inputRef={inputOf('rangeEnd')} onKeyDown={onEnter} errorMessage={errOf('rangeEnd')} isDisabled={busy} />
                   </Row>
-                  <TextField label={t('np.portParam')} description={t('np.portParam.d')} mono placeholder={t('np.portParam.ph')} value={form.portParam} onChange={set('portParam')} errorMessage={errOf('portParam')} isDisabled={busy} />
+                  <TextField label={t('np.portParam')} description={t('np.portParam.d')} mono placeholder={t('np.portParam.ph')} value={form.portParam} onChange={set('portParam')} inputRef={inputOf('portParam')} onKeyDown={onEnter} errorMessage={errOf('portParam')} isDisabled={busy} />
                 </Stack>
               )}
             </Stack>
@@ -373,7 +408,7 @@ export function NewProgram({ target, onAdded, startDone, keepOrOnce, openAsked =
           {keep && (
             <Disclosure title={t('np.adv')} isExpanded={advOpen} onExpandedChange={setAdvOpen}>
               <Stack gap={3}>
-                <TextField label={t('np.directory')} description={t('np.directory.d')} mono value={adv.directory} onChange={setA('directory')} errorMessage={advErr('directory')} isDisabled={busy} />
+                <TextField label={t('np.directory')} description={t('np.directory.d')} mono value={adv.directory} onChange={setA('directory')} inputRef={inputOf('directory')} onKeyDown={onEnter} errorMessage={advErr('directory')} isDisabled={busy} />
                 <TextField label={t('np.description')} description={t('np.description.d')} value={adv.description} onChange={setA('description')} isDisabled={busy} />
                 <EnvRows
                   rows={env}
@@ -402,7 +437,7 @@ export function NewProgram({ target, onAdded, startDone, keepOrOnce, openAsked =
                   isDisabled={busy}
                 />
                 <EnvProblems t={t} problems={showErrors ? advProblems : []} />
-                <TextField label={t('np.startSecs')} description={t('np.startSecs.d')} mono inputMode="numeric" value={adv.startSecs} onChange={setA('startSecs')} errorMessage={advErr('startSecs')} isDisabled={busy} />
+                <TextField label={t('np.startSecs')} description={t('np.startSecs.d')} mono inputMode="numeric" value={adv.startSecs} onChange={setA('startSecs')} inputRef={inputOf('startSecs')} onKeyDown={onEnter} errorMessage={advErr('startSecs')} isDisabled={busy} />
                 {startDone && (
                   <Why question={t('np.startSecs.q')} faq={{ item: startDone, label: t('np.startSecs.more') }}>
                     {t('np.startSecs.why')}
@@ -411,8 +446,8 @@ export function NewProgram({ target, onAdded, startDone, keepOrOnce, openAsked =
                 <Switch label={t('np.logs')} description={t('np.logs.d')} isSelected={adv.logs} onChange={setA('logs')} isDisabled={busy} />
                 {adv.logs && (
                   <Row gap={2} align="start" wrap>
-                    <TextField label={t('np.logSize')} description={t('np.logSize.d')} mono inputMode="numeric" value={adv.logSizeMb} onChange={setA('logSizeMb')} errorMessage={advErr('logSizeMb')} isDisabled={busy} />
-                    <TextField label={t('np.logBackups')} description={t('np.logBackups.d')} mono inputMode="numeric" value={adv.logBackups} onChange={setA('logBackups')} errorMessage={advErr('logBackups')} isDisabled={busy} />
+                    <TextField label={t('np.logSize')} description={t('np.logSize.d')} mono inputMode="numeric" value={adv.logSizeMb} onChange={setA('logSizeMb')} inputRef={inputOf('logSizeMb')} onKeyDown={onEnter} errorMessage={advErr('logSizeMb')} isDisabled={busy} />
+                    <TextField label={t('np.logBackups')} description={t('np.logBackups.d')} mono inputMode="numeric" value={adv.logBackups} onChange={setA('logBackups')} inputRef={inputOf('logBackups')} onKeyDown={onEnter} errorMessage={advErr('logBackups')} isDisabled={busy} />
                   </Row>
                 )}
               </Stack>

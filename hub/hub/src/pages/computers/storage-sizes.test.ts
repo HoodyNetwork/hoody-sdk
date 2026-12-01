@@ -7,7 +7,7 @@ import { sizeText, usageOfText } from './logic';
 import strings from './strings.en.json';
 
 const t = (k: string, v?: Record<string, unknown>) => {
-  const key = k === 'size.cores' ? (v?.count === 1 ? 'size.cores_one' : 'size.cores_other') : k;
+  const key = k === 'size.cores' || k === 'server.specs' ? `${k}_${v?.count === 1 ? 'one' : 'other'}` : k;
   return interpolate((strings as Record<string, string>)[key] ?? k, v as never);
 };
 

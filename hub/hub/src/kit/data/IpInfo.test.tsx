@@ -1,5 +1,5 @@
 // IpInfo: an IP address with its place at a glance (a flag drawn from the ISO country code, no
-// image fetch; the code text where flags do not draw) and every detail GET /api/v1/ip gives, on hover, keyboard focus
+// image fetch; the Hub's flag face draws it on every system) and every detail GET /api/v1/ip gives, on hover, keyboard focus
 // or a press (tap). Fields the API does not give are left out, never guessed.
 import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -67,14 +67,14 @@ describe('IpInfo', () => {
     expect(screen.getByRole('img', { name: 'France' })).toHaveTextContent('🇫🇷');
   });
 
-  it('shows the country code as text where flags do not draw', () => {
+  it('shows the country code as text when asked for the code', () => {
     render(<IpInfo details={ipDetailsFrom(answer)!} flags="code" />);
     expect(screen.getByRole('img', { name: 'France' })).toHaveTextContent('FR');
   });
 
-  it('by default draws the flag only where the system draws flags (none here: no canvas), else the code', () => {
+  it('by default draws the flag, whatever the system (the Hub flag face draws it everywhere)', () => {
     render(<IpInfo details={ipDetailsFrom(answer)!} />);
-    expect(screen.getByRole('img', { name: 'France' })).toHaveTextContent('FR');
+    expect(screen.getByRole('img', { name: 'France' })).toHaveTextContent('🇫🇷');
   });
 
   it('has a copy button for the address', () => {

@@ -1,27 +1,26 @@
-// Tabs in the terminal: one strip line, then a rule, then only the open tab's panel. The open tab is "▸ Label" (bold,
-// and filled while the strip has the focus), the others "  Label", so the choice reads in mono; a badge follows its label
-// in muted text, with its unit as on the web. One Tab stop: Left/Right move and select (skipping disabled tabs), Home
-// and End go to the first and last, as React Aria's tabs with automatic activation. A strip wider than its room shows
-// the run of tabs around the open one with "‹ n" / "n ›" counting the hidden ones at each end (tabWindow); the keys and
-// a click still reach every tab. `before`, `after` and `end` sit on the strip's row. With `param` the open tab lives in
-// the URL; an item's `href` is followed on selection. `sticky` holds in a ListDetail detail that scrolls whole (the
-// strip sticks under the detail's header). Not drawn here: the accent band, the edit gestures (rename, reorder, ⋯ menu)
-// and the drop target.
-import { Fragment, useContext, useRef, type ReactNode } from 'react';
+// Tabs in the terminal: one strip line, then a rule, then only the open tab's panel. The strip is a row of labels
+// (prim TabFace) over the strip's rule, which is heavy under the open tab (prim TabRule: ━━━ on ───), so the choice
+// reads in mono and picking a tab moves nothing; the open label is bold, and filled while the strip has the focus
+// (the bar is then in the focus colour). A badge follows its label in muted text, with its unit as on the web. One Tab stop: Left/Right move and
+// select (skipping disabled tabs), Home and End go to the first and last, as React Aria's tabs with automatic
+// activation. A strip wider than its room shows the run of tabs around the open one with "‹ n" / "n ›" counting the
+// hidden ones at each end (tabWindow); the keys and a click still reach every tab. `before`, `after` and `end` sit on
+// the strip's row. With `param` the open tab lives in the URL; an item's `href` is followed on selection. `sticky`
+// holds in a ListDetail detail that scrolls whole (the strip sticks under the detail's header). Not drawn here: the
+// accent band, the edit gestures (rename, reorder, ⋯ menu) and the drop target.
+import { useContext, useEffect, useRef, type ReactNode } from 'react';
 import { Item } from 'react-stately/Item';
 import { useTabListState } from 'react-stately/useTabListState';
 import type * as Web from './Tabs';
-import { Box, Text, useBoxSize, useFocusable, useTerminalSize, type Focusable } from '../../term/prim';
+import { Box, Text, useBoxSize, useFocusControl, useFocusable, useTerminalSize, type Focusable } from '../../term/prim';
 import { SHORT_ROWS } from '../layouts/termBreaks';
-import { focusInk } from '../../term/prim/FocusInk';
 import { useSem } from '../../term/prim/semantics';
 import type { BoxRenderable } from '../../term/prim/otui';
 import { DetailStickCtx, useSticky } from '../../term/jsx/sticky';
-import { cellWidth } from '../../term/prim/Caret';
 import { useGoTerm } from '../../term/app/nav';
 import { useSearchParam } from '../nav';
 import { TAB_MORE_CELLS, badgeText, tabWindow } from './Tabs.pure';
-import { useHoverFill } from '@term/kit';
+import { useHoverFill, TabRule, TabFace, tabFaceCells, TAB_LEAD_CELLS, tabUnder } from '@term/kit';
 
 export type { TabItem, TabsEdit, TabsEditHandle, TabsProps } from './Tabs';
 export { dropIndex } from './Tabs.pure';
@@ -35,11 +34,16 @@ const badgeWords = (x: Item): string | null => {
   const b = badgeText(x.badge, x.badgeUnit);
   return typeof b === 'string' || typeof b === 'number' ? String(b) : null;
 };
-/** Cells one tab takes: its mark, label, badge and the gap after it. */
-const tabCells = (x: Item): number => {
-  const b = badgeWords(x);
-  return 2 + cellWidth(x.label) + (b !== null ? cellWidth(b) + 1 : x.badge !== undefined ? 3 : 0) + 2;
-};
+/** Cells one tab takes, open or not: its sides, label and badge. */
+const tabCells = (x: Item): number => tabFaceCells(x.label, badgeWords(x), x.badge !== undefined);
+
+/** A tab picked by key whose view is drawn by another layout: the strip the person is on goes away with the old view and
+ *  the same strip is drawn again in the new one. The new strip takes the focus, so Left and Right go on from it. Kept by
+ *  the focus scope (FocusControl.carry),
+ *  keyed by the strip's tabs; one use, only for a moment (a strip that stays drawn drops it at once). A strip of links
+ *  (Inbox, Notices) changes the route: the carry outlives the scope's forget, so the next page's same strip takes it. */
+const CARRY_MS = 1500;
+const stripKey = (items: readonly Item[]): string => items.map((x) => x.id).join('\u0000');
 
 function TabsView({ items, label, value, onChange, children, before, after, end, go, sticky }: ViewProps) {
   // The web's rule: the value when it names an enabled tab, else the first enabled one.
@@ -52,8 +56,10 @@ function TabsView({ items, label, value, onChange, children, before, after, end,
     selectedKey: current, onSelectionChange: (k) => { if (k !== null && String(k) !== current) onChange(String(k)); },
     disabledKeys: items.filter((x) => x.isDisabled).map((x) => x.id),
   });
-  const pick = (id: string | undefined): void => {
+  const ctl = useFocusControl();
+  const pick = (id: string | undefined, /** A click on a tab: the strip has the focus from this press on. */ clicked = false): void => {
     if (id === undefined || id === current) return;
+    ctl.carry(clicked || focusedNow.current ? stripKey(items) : null);
     state.setSelectedKey(id);
     const href = items.find((x) => x.id === id)?.href;
     if (href && go) go(href);
@@ -73,14 +79,25 @@ function TabsView({ items, label, value, onChange, children, before, after, end,
       return false;
     },
   });
+  const focusedNow = useRef(false);
+  focusedNow.current = f.focused;
+  const drawn = useRef(false);
+  useEffect(() => {
+    const at = ctl.takeCarry(stripKey(items));
+    if (at === null) { drawn.current = true; return; }
+    // Still drawn after its own pick: nothing to carry. Drawn new within the moment: it takes the focus.
+    if (!drawn.current && performance.now() - at < CARRY_MS) f.focus();
+    drawn.current = true;
+  }, [current]); // eslint-disable-line react-hooks/exhaustive-deps
   const [size, onSize] = useBoxSize();
+  const [beforeSize, onBeforeSize] = useBoxSize();
   // A sticky strip in a detail that scrolls whole sticks under the detail's sticky header (the web's --tabs-sticky-top).
   const stick = useContext(DetailStickCtx);
   const self = useRef<BoxRenderable | null>(null);
   useSticky(self, sticky && stick?.on ? { top: stick.head } : undefined);
   const widths = items.map(tabCells);
   const at = Math.max(0, items.findIndex((x) => x.id === current));
-  const win = size ? tabWindow(widths, at, size.width) : { from: 0, to: items.length };
+  const win = size ? tabWindow(widths, at, Math.max(0, size.width - TAB_LEAD_CELLS)) : { from: 0, to: items.length };
   const hiddenBefore = win.from;
   const hiddenAfter = items.length - win.to;
   const panels = items.some((x) => x.content !== undefined);
@@ -100,19 +117,17 @@ function TabsView({ items, label, value, onChange, children, before, after, end,
     // rows above Bots "Link and keys" at 240x67, 24 at 320x90). It still grows in a row parent (Board's strip row).
     <Box boxRef={self} dir="column" grow={1} shrink={1} alignSelf="stretch" {...(hasBody ? {} : { maxHeight: 2 })} {...(sticky && stick?.on ? { bg: 'bg' as const } : {})}>
       <Box dir="row" shrink={0} gap={1}>
-        {before !== undefined ? <Box dir="row" shrink={0}>{before}</Box> : null}
+        {before !== undefined ? <Box dir="row" shrink={0} onSize={onBeforeSize}>{before}</Box> : null}
         <Box dir="row" grow={1} shrink={1} onSize={onSize}>
           <Box boxRef={f.ref} dir="row" shrink={0} sem={{ role: 'tablist', name: label }}>
+            {TAB_LEAD_CELLS > 0 ? <Text>{' '.repeat(TAB_LEAD_CELLS)}</Text> : null}
             {hiddenBefore > 0 ? <Text colour="muted">{`‹ ${hiddenBefore} `.padEnd(TAB_MORE_CELLS)}</Text> : null}
             {items.slice(win.from, win.to).map((x) => {
               const on = x.id === current;
               const off = x.isDisabled === true;
               const b = badgeWords(x);
               return (
-                <Fragment key={x.id}>
-                  <TabCell item={x} on={on} off={off} badge={b} strip={f} onPress={() => { f.focus(); pick(x.id); }} />
-                  <Text>{'  '}</Text>
-                </Fragment>
+                <TabCell key={x.id} item={x} on={on} off={off} badge={b} strip={f} onPress={() => { f.focus(); pick(x.id, true); }} />
               );
             })}
             {hiddenAfter > 0 ? <Text colour="muted">{` ${hiddenAfter} ›`.padStart(TAB_MORE_CELLS)}</Text> : null}
@@ -121,14 +136,15 @@ function TabsView({ items, label, value, onChange, children, before, after, end,
         </Box>
         {end !== undefined ? <Box dir="row" shrink={0}>{end}</Box> : null}
       </Box>
-      <Box border={['bottom']} borderColour="line" height={1} shrink={0} />
+      {/* The strip's rule, heavy under the open tab. Before the first layout: the whole rule. */}
+      <TabRule focused={f.focused} under={size ? tabUnder(widths, at, win.from, win.to, (before !== undefined ? (beforeSize?.width ?? 0) + 1 : 0) + TAB_LEAD_CELLS + (hiddenBefore > 0 ? TAB_MORE_CELLS : 0)) : null} />
       {hasBody && air > 0 && <Box height={air} shrink={0} />}
       {hasBody ? <Box dir="column" grow={1} shrink={1} sem={{ role: 'tabpanel', name: open?.label }}>{body}</Box> : null}
     </Box>
   );
 }
 
-/** One tab: "▸ Label" open, "  Label" not. The open tab carries the strip's focus (React Aria keeps the focus on the
+/** One tab: "│ Label │" open, "  Label  " not. The open tab carries the strip's focus (React Aria keeps the focus on the
  *  selected tab), so a reader sees it focused; the others are reached by a click or the arrows. */
 function TabCell({ item, on, off, badge, strip, onPress }: { item: Item; on: boolean; off: boolean; badge: string | null; strip: Focusable; onPress: () => void }) {
   // A closed tab's focus is the strip's, moved onto it: focusing a tab selects it (automatic activation).
@@ -137,11 +153,7 @@ function TabCell({ item, on, off, badge, strip, onPress }: { item: Item; on: boo
   const hover = useHoverFill(off, on && strip.focused);
   return (
     <Box boxRef={semRef} dir="row" shrink={0} {...hover} onPress={off ? undefined : onPress}>
-      <Text colour={off ? 'faint' : on ? 'ink' : 'muted'} bold={on} dim={off} {...focusInk(on && strip.focused)}>
-        {on ? '▸ ' : '  '}
-        {item.label}
-        {badge !== null ? <Text colour="muted">{` ${badge}`}</Text> : item.badge !== undefined ? <Text colour="muted"> •</Text> : null}
-      </Text>
+      <TabFace label={item.label} badge={badge} dot={item.badge !== undefined} open={on} focused={on && strip.focused} off={off} />
     </Box>
   );
 }

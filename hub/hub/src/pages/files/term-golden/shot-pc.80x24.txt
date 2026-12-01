@@ -1,24 +1,24 @@
  ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
- Files                                                    ▸ Use with your agent
+ Files                                                    [Use with your agent]
  The folders on your computers.
-   Browse    Storage    Transfers  ▸ Use from your PC                         █
- ─────────────────────────────────────────────────────────────────────────────█
- ┌───────────────────────────────────────────────────────────────────────────┐█
- │ What do you want to do?                                                   │█
- │ Pick one. The steps below are for that choice only.                       │
- │ ┌─────────────────────┐ ┌─────────────────────┐ ┌─────────────────────┐   │
- │ │ (•) Work on atlas's │ │ ( ) Open them as a  │ │ ( ) Give atlas a    │   │
- │ │     files in a      │ │     network drive   │ │     folder from     │   │
- │ │     folder on your  │ │     Nothing to      │ │     your PC         │   │
- │ │     PC              │ │     install:        │ │     The folder      │   │
- │ │     Open, edit and  │ │     Finder, File    │ │     shows up inside │   │
- │ │     save them with  │ │     Explorer or     │ │     atlas while a   │   │
- │ │     your own        │ │     GNOME Files.    │ │     command runs on │   │
- │ │     programs, at    │ │     Best for a      │ │     your PC. Needs  │   │
- │ │     any size. Needs │ │     quick look and  │ │     the Hoody CLI.  │   │
- │ │     the Hoody CLI.  │ │     small files.    │ │                     │   │
- │ └─────────────────────┘ └─────────────────────┘ └─────────────────────┘   │
- │ ┌─────────────────────┐                                                   │
- │ │ ( ) Do it from your │                                                   │
- │ │     code            │                                                   │
+  Browse   Storage   Transfers   Use from your PC                             █
+ ───────────────────────────────━━━━━━━━━━━━━━━━━━────────────────────────────█
+ ── What do you want to do? ──────────────────────────────────────────────────█
+ Pick one. The steps below are for that choice only.                          █
+ ┌───────────────────────┐ ┌───────────────────────┐ ┌───────────────────────┐▀
+ │ (•) Work on atlas's   │ │ ( ) Open them as a    │ │ ( ) Give atlas a      │
+ │     files in a folder │ │     network drive     │ │     folder from your  │
+ │     on your PC        │ │     Nothing to        │ │     PC                │
+ │     Open, edit and    │ │     install: Finder,  │ │     The folder shows  │
+ │     save them with    │ │     File Explorer or  │ │     up inside atlas   │
+ │     your own          │ │     GNOME Files. Best │ │     while a command   │
+ │     programs, at any  │ │     for a quick look  │ │     runs on your PC.  │
+ │     size. Needs the   │ │     and small files.  │ │     Needs the Hoody   │
+ │     Hoody CLI.        │ │                       │ │     CLI.              │
+ └───────────────────────┘ └───────────────────────┘ └───────────────────────┘
+ ┌───────────────────────┐
+ │ ( ) Do it from your   │
+ │     code              │
+ │     Mount atlas's     │
+ │     files from        │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -1,24 +1,24 @@
-┃ Port scanning reported from your server                                 Esc ×
-┃ About fra-7
-┃ ─────────────────────────────────────────────────────────────────────────────
-┃ │ Status                                                            ! Open │
-┃ │ ──────────────────────────────────────────────────────────────────────── │
-┃ │ Sent                                               Oct 21, 2026, 3:00 AM │▄
-┃ │ ──────────────────────────────────────────────────────────────────────── │█
-┃ │ Last update                                       Oct 23, 2026, 12:53 AM │█
-┃ │ ──────────────────────────────────────────────────────────────────────── │█
-┃ │ Hoody                                                                    │█
-┃ │   Oct 21, 2026, 3:00 AM                                                  │█
-┃ │   Message  We received a report about fra-7. Please check what runs on   │█
-┃ │            it and reply here with what you found and what you changed.   │█
-┃ │ You                                                                      │█
-┃ │   Oct 23, 2026, 3:00 AM                                                  │█
-┃ │   Message  Removed the script and rotated the keys.                      │█
-┃ └──────────────────────────────────────────────────────────────────────────┘█
-┃ ┌──────────────────────────────────────────────────────────────────────────┐
-┃ │ Reply                                                                    │
-┃ │ │ ◷ This may have gone through                                           │
-┃ │ │   Your reply may have been sent. We couldn't confirm it.               │
-┃ │ │   Check again reads this notice's messages. It never sends anything,   │
-┃ ─────────────────────────────────────────────────────────────────────────────
-┃                                                         [Close]   Send reply
+ Port scanning reported from your server                              [× Close]
+ About fra-7
+ ──────────────────────────────────────────────────────────────────────────────
+ ── The notice ────────────────────────────────────────────────────────────────
+ Status       ! Open                      Last update  Oct 23, 2026, 12:53 AM
+ Sent         Oct 21, 2026, 3:00 AM
+ Hoody · Oct 21, 2026, 3:00 AM
+   We received a report about fra-7. Please check what runs on it and reply
+   here with what you found and what you changed.
+ You · Oct 23, 2026, 3:00 AM
+   Removed the script and rotated the keys.
+ ── Reply ─────────────────────────────────────────────────────────────────────
+ │ ◷ This may have gone through
+ │   Your reply may have been sent. We couldn't confirm it.
+ │   Check again reads this notice's messages. It never sends anything, and a
+ │   message with the same text may be an earlier one.
+ │   If you stop tracking it, the reply box unlocks. If it did go through,
+ │   sending it again posts it twice.
+ │   [Check again]  [Stop tracking]
+ ┃ Removed the script and rotated the keys.                                   │
+ Read only while this reply is out. 40 of 4,000 characters. You can send 19
+ more replies on this notice.
+ ──────────────────────────────────────────────────────────────────────────────
+                                                          [Close]  [Send reply]

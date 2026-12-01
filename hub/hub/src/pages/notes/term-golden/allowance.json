@@ -8,5 +8,17 @@
   "domUnsupported": [],
   "consoleErrors": [],
   "tableFaults": [],
+  "sameAsDefault": [
+    "colours",
+    "createFailed",
+    "createFound",
+    "createNotSent",
+    "createPending",
+    "createProtected",
+    "createTaken",
+    "downloadFailed",
+    "downloadTooBig",
+    "hostileId"
+  ],
   "untranslatable": 0
 }

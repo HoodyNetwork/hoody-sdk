@@ -43,7 +43,7 @@ const press = async () => {
   render(<TwoFactorSection onOpen={() => undefined} />, { wrapper: wrap });
   await act(flush);
   await act(async () => {
-    fireEvent.click(await screen.findByRole('switch', { name: strings['2fa.gateSwitch'] }));
+    fireEvent.click(await screen.findByRole('switch', { name: strings['2fa.gate'] }));
     await flush();
   });
 };

@@ -10,6 +10,7 @@ import { BODY_MAX, CATEGORIES, SUBJECT_MAX, bodyEmpty, bodyProblem, bodySize, du
 import strings from '../strings.en.json';
 import { AttemptBanner, answerOwed } from './Attempt';
 import { Limits } from './Limits';
+import { messageBoxRows } from './rows';
 import s from './parts.module.css';
 import { busyUntil, fieldError, refusalWords } from './words';
 
@@ -147,7 +148,7 @@ export function NewTicket({ onClose, onCreated, followUp }: { onClose: () => voi
       resizeKey="support-new"
       onOpenChange={(open) => (open || sent ? undefined : onClose())}
       title={t('new.title')}
-      size="sm"
+      size="sm" height="fit"
       dirty={dirty}
       busy={sendOut}
       {...(need ? { reason: need } : {})}
@@ -186,7 +187,7 @@ export function NewTicket({ onClose, onCreated, followUp }: { onClose: () => voi
         <TextField
           label={t('new.message')}
           multiline
-          rows={rows}
+          rows={messageBoxRows(rows, shownBody)}
           value={shownBody}
           onChange={(v) => {
             setBody(v);

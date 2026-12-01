@@ -2,7 +2,8 @@ import * as React from 'react';
 // Box: the layout container (flexbox in cells).
 import { cloneElement, createElement, Fragment, isValidElement, useEffect, useMemo, useRef, type ReactElement, type ReactNode, type Ref } from 'react';
 import { el, TextAttributes, type BoxRenderable, type MouseEvent } from './otui';
-import { colour, plainInk, textColour, type Colour } from './tokens';
+import { colour, fill, isTermDefault, plainInk, textColour, type Colour } from './tokens';
+import { ReversedRow, reverseCells, reversesRow, useReversed } from './ReverseRow';
 import { useDefaultInk } from './DefaultInk';
 import { useFocusInkCtx } from './FocusInk';
 import { mergeRefs, useSem, type Sem } from './semantics';
@@ -82,8 +83,12 @@ export function layoutOf(p: BoxProps): Record<string, unknown> {
   if (p.alignSelf) s.alignSelf = ALIGN[p.alignSelf];
   if (p.wrap) s.flexWrap = 'wrap';
   if (p.border) { s.border = p.border; const c = colour(p.borderColour ?? 'lineStrong'); if (c !== undefined) s.borderColor = c; }
-  const bg = colour(p.bg);
+  // The current row where no ground is painted: reverse video (ReverseRow.ts), its own cells first, then its children.
+  // A bordered box on `selected` (the current plan's card) keeps its border as the mark instead.
+  const rev = reversesRow(p.bg) && !p.border;
+  const bg = rev ? undefined : fill(p.bg);
   if (bg !== undefined) s.backgroundColor = bg;
+  if (rev) s.renderBefore = reverseCells;
   if (p.title) s.title = p.title;
   // Every box clips its own children (no two boxes ever paint the same cells: a child laid out past its box, by a
   // shrink or a fixed size, is cut at the box edge instead of drawn over its neighbours). `raw.overflow` may still
@@ -144,9 +149,12 @@ function BareText({ children }: { children: string }): ReactElement {
   const base = useDefaultInk();
   const ink = useFocusInkCtx();
   const props: Record<string, unknown> = {};
-  const fg = textColour(ink?.colour ?? base ?? undefined) ?? plainInk();
-  const bg = colour(ink?.bg);
-  const attributes = (ink?.bold ? TextAttributes.BOLD : 0) | (ink?.underline ? TextAttributes.UNDERLINE : 0);
+  const plate = fill(ink?.bg);
+  // On a reversed row the words take the row's reverse video and the text colour, unless they stand on a plate of their own.
+  const rev = useReversed() && (plate === undefined || isTermDefault(plate));
+  const fg = rev ? plainInk() : textColour(ink?.colour ?? base ?? undefined) ?? plainInk();
+  const bg = rev ? undefined : plate;
+  const attributes = (ink?.bold ? TextAttributes.BOLD : 0) | (ink?.underline ? TextAttributes.UNDERLINE : 0) | (rev ? TextAttributes.INVERSE : 0);
   if (fg !== undefined) props.fg = fg;
   if (bg !== undefined) props.bg = bg;
   if (attributes) props.attributes = attributes;
@@ -188,7 +196,14 @@ export function Box(p: BoxProps): ReactElement {
   const self = useRef<unknown>(null);
   s.ref = useMemo(() => mergeRefs(p.boxRef, semRef, self as never), [p.boxRef, semRef]);
   usePopupCheck(!!p.absolute, self, typeof s.id === 'string' ? s.id : undefined);
-  return el('box', s, inkBare(p.children));
+  // Inside a reversed row a box painting the terminal's own ground would cut a hole in the band: it paints nothing.
+  const inRev = useReversed();
+  if (inRev && isTermDefault(s.backgroundColor as never)) delete s.backgroundColor;
+  // What is inside: reversed in a reversed row; not reversed on a plate of this box's own (a filled button in the band
+  // keeps its words as its fill pairs them). The provider is always here, so a row's children are not remounted each
+  // time the band moves to or off the row.
+  const ownPlate = s.backgroundColor !== undefined && s.backgroundColor !== 'transparent' && !isTermDefault(s.backgroundColor as never);
+  return el('box', s, createElement(ReversedRow, { value: s.renderBefore === reverseCells || (inRev && !ownPlate) }, inkBare(p.children)));
 }
 /** Fills the space left in its row or column. */
 export const Spacer = (): ReactElement => createElement(Box, { grow: 1 });

@@ -1,18 +1,18 @@
  ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
- Plans & Billing                                                   + Add funds
+ Plans & Billing
+ ! Balance $42.50  Low · 1 server on hold unpaid   + Add funds
  Upgrade a server, rent a whole machine, and see what you pay.
- ▸ Plans    Bare metal    Wallet & usage
- ──────────────────────────────────────────────────────────────────────────────
+  Plans   Bare metal   Wallet & usage
+ ━━━━━━━───────────────────────────────────────────────────────────────────────
  │ ✗ fra-7: On hold — will be deleted Nov 17, 2026 UTC               [Pay now]
- └────────────────────────────────────┘  └───────────────────────────────────┘
 
  ┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
  ┃ Bare metal                                                                ┃
- ┃ A whole machine for you alone                                             ┃█
- ┃ From $30 a month                                                          ┃
+ ┃ A whole machine for you alone                                             ┃
+ ┃ From $30 a month                                                          ┃█
  ┃ Hardware         Dedicated hardware   Locations                           ┃
  ┃                                           Pick a listing and its location ┃
- ┃ Cores                          4–32   Memory                 32 GB–512 GB ┃
+ ┃ Dedicated cores                4–32   Memory                 32 GB–512 GB ┃
  ┃ Disk                500 GB–19.75 TB   Countries                         4 ┃
  ┃                                                                           ┃
  ┃ [Browse machines →]                                                       ┃

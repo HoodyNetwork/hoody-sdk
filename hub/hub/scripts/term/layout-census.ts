@@ -112,7 +112,7 @@ async function runPage(page: string, out: string, sizes: [number, number][], ren
       const t0 = performance.now();
       let s: Awaited<ReturnType<typeof renderPage>>;
       try {
-        s = await renderPage({ page, fx: c.fx, cols, rows, ...(c.path ? { path: c.path } : {}), settleMs: c.loading ? 3000 : Math.min(20000, renderMs) });
+        s = await renderPage({ page, fx: c.fx, cols, rows, ...(c.path ? { path: c.path } : {}), ...g.worldBoot(c), settleMs: c.loading ? 3000 : Math.min(20000, renderMs) });
       } catch (e) { put({ ...base, status: 'threw', why: sd(String((e as Error)?.message ?? e), 400).split('\n')[0]!, ms: Math.round(performance.now() - t0) }); continue; }
       try {
         const r0 = s.renderer as unknown as { root: never; stdin?: { emit(e: 'data', b: Buffer): unknown } };

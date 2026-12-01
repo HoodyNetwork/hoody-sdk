@@ -93,9 +93,12 @@ export function BareBand({ t, open, facts, quiet }: { t: T; open: () => void; fa
   ];
   // The "from" is the card's price line (never a row of the list), only over a whole market read.
   if (facts) rows.push({ id: 'from', label: t('plans.bareFromLabel'), value: t('plans.bareFrom', { amount: money(facts.fromCents) }), price: true });
-  if (facts?.cores) rows.push({ id: 'cores', label: t('plans.bareCores'), value: spanText(facts.cores, String) });
-  if (facts?.ramGb) rows.push({ id: 'ram', label: t('plans.bareRam'), value: spanText(facts.ramGb, formatStorage) });
-  if (facts?.diskGb) rows.push({ id: 'disk', label: t('plans.bareDisk'), value: spanText(facts.diskGb, formatStorage) });
+  // A range as it is; one value worded "From", as the price is (one machine on sale is no fixed size; Compare's Bare
+  // metal column says the same). The cores are a machine's own, dedicated ones.
+  const span = (s: Span, f: (n: number) => string) => (s[0] === s[1] ? t('plans.cmp.bareFrom', { value: f(s[0]) }) : spanText(s, f));
+  if (facts?.cores) rows.push({ id: 'cores', label: t('plans.bareCores'), value: span(facts.cores, String) });
+  if (facts?.ramGb) rows.push({ id: 'ram', label: t('plans.bareRam'), value: span(facts.ramGb, formatStorage) });
+  if (facts?.diskGb) rows.push({ id: 'disk', label: t('plans.bareDisk'), value: span(facts.diskGb, formatStorage) });
   if (facts && facts.countries > 0) rows.push({ id: 'countries', label: t('plans.bareCountries'), value: String(facts.countries) });
   return (
     <PlanCard

@@ -2,39 +2,39 @@
  Home                  │  Account
  Computers             │  Your profile, how you sign in, and where you are signed in.
  Files                 │
- Bots                  │  ‹ 5   Agent sign-in  Security history  SSH keys  Emails  Elsewhere ▌This device  Questions
- Board                 │  ─────────────────────────────────────────────────────────────────────────────────────────────
- Demo                  │  ┌───────────────────────────────────────────────────────────────────────────────────────┐
- Vault                 │  │ This device                                                                           │
-                       │  │ What the Hub keeps on this device. Nothing here changes your account or your          │
-On atlas ▾             │  │ computers.                                                                            │
- Programs              │  │                                                                                       │
- Schedules             │  │ Language                        [English ▾]                                           │
- Scripts               │  │ The language the Hub is                                                               │
- Logs                  │  │ written in.                                                                           │
- Tunnels               │  │                                                                                       │
- Notes                 │  │ Performance mode                [□ off]                                               │
- AI                    │  │ A terminal draws no shadows,                                                          │
- VMs                   │  │ animations or transitions, so                                                         │
-                       │  │ this switch changes nothing                                                           │
-Account                │  │ here.                                                                                 │
- Plans & Billing       │  │                                                                                       │
- Referrals             │  │ Remove all local data           [Remove local data]                                   │
- Keys and tokens       │  │ Removes this account's saved                                                          │
- API                   │  │ settings, layouts, drafts and                                                         │
- Notifications      26 │  │ tracked changes from this                                                             │
-▌Account               │  │ device, then leaves the Hub.                                                          │
-                       │  │ You stay signed in: to sign                                                           │
- + Rent servers        │  │ out, run hoody logout.                                                                │
- Guide                 │  └───────────────────────────────────────────────────────────────────────────────────────┘
+ Bots                  │  ‹ 6   Security history   SSH keys   Emails   Elsewhere   This device   Questions
+ Board                 │  ────────────────────────────────────────────────────────━━━━━━━━━━━━━────────────────────────
+ Demo                  │  ── This device ──────────────────────────────────────────────────────────────────────────
+ Vault                 │  What the Hub keeps on this device. Nothing here changes your account or
+                       │  your computers.
+On atlas ▾             │
+ Programs              │  Language                        [English ▾]
+ Schedules             │  The language the Hub is
+ Scripts               │  written in.
+ Logs                  │
+ Tunnels               │  Performance mode                [□ off]
+ Notes                 │  A terminal draws no shadows,
+ AI                    │  animations or transitions, so
+ VMs                   │  this switch changes nothing
+                       │  here.
+Account                │
+ Plans & Billing       │  Remove all local data           [Remove local data]
+ Referrals             │  Removes this account's saved
+ Keys and tokens       │  settings, layouts, drafts and
+ API                   │  tracked changes from this
+ Notifications      26 │  device, then leaves the Hub.
+▌Account               │  You stay signed in: to sign
+                       │  out, run hoody logout.
+ + Rent servers        │
+ Guide                 │
  Support               │
-                       │
                        │  Questions
                        │  ▸ What does the passcode lock protect, and what doesn't it?
                        │  ▸ Where does the passcode apply, and what removes it?
-                       │  ▸ What does Remove all local data do?                                                    █
+                       │  ▸ What does Remove all local data do?                                                    ▄
                        │  ▸ What happens when I change my email address?                                           █
                        │  ▸ What happens when I end a sign-in session?                                             █
                        │  ▸ What does two-step sign-in change?                                                     █
                        │  ▸ What do Check again and Stop tracking mean on a change that may have gone through?     █
+                       │  ▸ What does the number of days for my agent set?                                         █
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

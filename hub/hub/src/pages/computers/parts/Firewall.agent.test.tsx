@@ -62,6 +62,8 @@ async function openAsk() {
 }
 const explainB = () => within(screen.getByRole('dialog')).getByRole('button', { name: ask['aa.explain'] });
 const sendB = () => within(screen.getByRole('dialog')).getByRole('button', { name: ask['aa.send'] });
+/** The drawer has one primary: Explain while the words box is empty, Send to the Agent once words are typed. */
+const noB = (name: string) => within(screen.getByRole('dialog')).queryByRole('button', { name });
 const boxOf = () => within(screen.getByRole('dialog')).findByLabelText(new RegExp(strings['fw.agent.tellLabel']));
 const closed = () => waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
 
@@ -109,11 +111,34 @@ describe('Network > Firewall: the Agent', () => {
     expect(dlg).toHaveTextContent('No SSH from there');
     expect(dlg).not.toHaveTextContent(C.id);
   });
+  it('words typed: What the Agent reads is the context Send sends (the change guide and the rules), not the Explain guide', async () => {
+    boot();
+    const dlg = await openAsk();
+    const reads = () => within(dlg).getByRole('figure', { name: ask['aa.reads'] }).textContent ?? '';
+    const explainGuide = strings['fw.agent.explainGuide'];
+    const tellGuide = strings['fw.agent.tellGuide'].replace('{{name}}', C.name);
+    expect(reads()).toContain(explainGuide);
+    await userEvent.type(await boxOf(), 'block outbound mail');
+    expect(reads()).toContain(tellGuide.slice(0, 60));
+    expect(reads()).not.toContain(explainGuide);
+    expect(reads()).toContain('No SSH from there');
+    const shown = reads();
+    await userEvent.click(sendB());
+    const d = take();
+    // What was shown is what went: the sent text holds the shown context whole.
+    expect(d?.text).toContain(tellGuide.slice(0, 60));
+    expect(d?.text).not.toContain(explainGuide);
+    expect((d?.text ?? '').replace(/\s+/g, ' ')).toContain(shown.replace(/\s+/g, ' ').trim().slice(0, 200));
+    act(() => d?.onStart?.('notSent'));
+    await userEvent.clear(await boxOf());
+    expect(reads()).toContain(explainGuide);
+  });
   it("Tell sends the person's words with the rules; sent clears the box and closes the drawer, and nothing is sent twice", async () => {
     boot();
     await openAsk();
     const box = await boxOf();
-    expect(sendB()).toBeDisabled();
+    expect(noB(ask['aa.send'])).toBeNull();
+    expect(explainB()).toBeEnabled();
     await userEvent.type(box, 'block outbound mail');
     await userEvent.click(sendB());
     const d = take();
@@ -212,7 +237,7 @@ describe('Network > Firewall: the Agent', () => {
     act(() => d?.onStart?.('unknown'));
     expect(screen.getByText(ask['aa.held'])).toBeInTheDocument();
     expect(send).toBeDisabled();
-    expect(explainB()).toBeDisabled();
+    expect(noB(ask['aa.explain'])).toBeNull();
     // A second press (and Enter) with the same words starts nothing.
     await userEvent.click(send);
     await userEvent.type(box, '{Enter}');
@@ -338,7 +363,8 @@ describe('Network > Firewall: Ask the Agent across computers, failed reads and o
     reads = 0;
     failReads = false;
     bootFixtureCore({ rules: [reply(firewallRoutes.rules, () => { reads++; return failReads ? answers.refused(503, 'FIREWALL_HOST_UNAVAILABLE') : answers.ok({ statusCode: 200, data: { ingress, egress: [], rule_count: 1, max_rules: 500 } }); })] });
-    const ui = (c: Computer | null) => <QueryClientProvider client={queryClient}><Probe />{c ? <Firewall c={c} canWrite={false} /> : null}</QueryClientProvider>;
+    // Keyed by computer, as Network renders it: a switch remounts the part, so its words go with it.
+    const ui = (c: Computer | null) => <QueryClientProvider client={queryClient}><Probe />{c ? <Firewall key={c.id} c={c} canWrite={false} /> : null}</QueryClientProvider>;
     const r = render(ui(first));
     return (c: Computer | null) => r.rerender(ui(c));
   }
@@ -430,7 +456,8 @@ describe('Network > Firewall: Ask the Agent across computers, failed reads and o
     await openAsk();
     expect(await boxOf()).toHaveValue('');
   });
-  it('words typed for each computer come back with it: A, then B, then A again', async () => {
+  it('words are kept while that computer stays shown: another computer starts empty, and a switch leaves the words behind', async () => {
+    // Network renders the part keyed by computer, so a switch remounts it (lifting drafts across computers is a follow-up).
     const show = boot2(B);
     await screen.findByText('No SSH from there');
     await openAsk();
@@ -443,11 +470,7 @@ describe('Network > Firewall: Ask the Agent across computers, failed reads and o
     show(B);
     await closed();
     await openAsk();
-    expect(await boxOf()).toHaveValue('words for B');
-    show(C);
-    await closed();
-    await openAsk();
-    expect(await boxOf()).toHaveValue('words for C');
+    expect(await boxOf()).toHaveValue('');
   });
   it('a re-read that fails while the drawer is closed: the drawer still opens, says why, and Read the rules again recovers', async () => {
     boot2(C);
@@ -501,11 +524,13 @@ describe('Network > Firewall: Ask the Agent across computers, failed reads and o
     await openAsk();
     const back = await boxOf();
     expect(screen.getByText(ask['aa.held'])).toBeInTheDocument();
+    // Remounted (keyed by computer): the box is empty, so the one primary is Explain, held.
+    expect(back).toHaveValue('');
     expect(explainB()).toBeDisabled();
     await userEvent.type(back, 'open port 8080');
     expect(sendB()).toBeDisabled();
     await userEvent.type(back, '{Enter}');
-    await userEvent.click(explainB());
+    await userEvent.click(sendB());
     expect(take()).toBeUndefined();
     // The first start's late definite answer still lifts atlas's pause after the remount.
     act(() => d?.onStart?.('notSent'));
@@ -588,7 +613,7 @@ describe('Network > Firewall: Ask the Agent across computers, failed reads and o
     expect(box).toHaveValue('block ping instead');
     expect(screen.getByText(ask['aa.sent'])).toBeInTheDocument();
     expect(within(screen.getByRole('dialog')).getByText(strings['fw.agent.stale'].replace('{{name}}', C.name))).toBeInTheDocument();
-    expect(explainB()).toBeDisabled();
+    expect(noB(ask['aa.explain'])).toBeNull();
     expect(screen.queryByText(SUMMARY)).toBeNull();
     failReads = false;
     await userEvent.click(screen.getByRole('button', { name: strings['fw.agent.reread'] }));

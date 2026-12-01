@@ -19,7 +19,6 @@ export const allow: PageAllow = {
   'layout.actionRow': {
     // New script wizard: kept until the wizard moves onto kit anatomy (its three dialogs are named).
     'new/Flow.tsx': 1,
-    'parts/AiDrawer.tsx': 1,
     'parts/Bits.tsx': 1,
     'parts/Building.tsx': 2,
     'parts/DeletedDrawer.tsx': 1,

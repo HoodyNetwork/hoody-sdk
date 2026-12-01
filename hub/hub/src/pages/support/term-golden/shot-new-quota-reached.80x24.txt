@@ -1,0 +1,24 @@
+ New ticket                                                           [× Close]
+ ──────────────────────────────────────────────────────────────────────────────
+ Category * (required)
+ │ Billing ▾
+ Subject * (required)
+ │ A question
+
+ Message * (required)
+ ┃ Details here.
+
+
+ 13 of 4,000 · Plain text. Never paste passwords, keys or tokens. Say what you
+ did and what happened.
+ │ ✗ This didn't go through
+ │   You have opened the most new tickets allowed today. You can send again in
+ │   2 hours.
+ │   ▸ Details
+ │   [Hide this note]
+
+
+
+
+ ──────────────────────────────────────────────────────────────────────────────
+                                                        [Cancel]   Send ticket

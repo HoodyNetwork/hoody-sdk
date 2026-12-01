@@ -1,15 +1,15 @@
  ≡  ▐━┓ HOODY                     ◆ Personal ▾  No computers yet ▾  [A]  ^K · ?
  Notifications
  Messages about your account: computers, rentals, sign-in and keys.
- ▸ Inbox    Notices    Get notified
- ──────────────────────────────────────────────────────────────────────────────
-        ┌───────────────────────────────────────────────────────────────┐
-        │ No notices yet                                                │
-        │                                                               │
-        │ Hoody writes a notice when something happens to your account. │
-        │                                                               │
-        │ [Get notified]  What is not sent, and what you cannot pick    │
-        └───────────────────────────────────────────────────────────────┘
+  Inbox   Notices   Get notified
+ ━━━━━━━───────────────────────────────────────────────────────────────────────
+ · No notifications yet
+   Hoody writes a notice when something happens to your account.
+   [Get notified]  What Hoody sends
+
+
+
+
 
 
 

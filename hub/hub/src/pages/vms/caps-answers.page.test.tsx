@@ -74,7 +74,7 @@ describe('an answer this Hub does not read', () => {
     await renderPage(page, { rules: capsAnswer(UNREADABLE) });
     expect(await screen.findByText(say('st.unreadable', { name: 'atlas' }), undefined, WAIT)).toBeInTheDocument();
     expect(screen.queryByText(say('st.unreachable', { name: 'atlas' }))).toBeNull();
-    expect(screen.getAllByRole('button', { name: strings['st.check'] }).length).toBeGreaterThan(0);
+    expect(screen.getAllByRole('button', { name: strings['blocked.check.name'] }).length).toBe(1);
     const blocked = document.querySelector('#vms-blocked') as HTMLElement;
     expect(blocked).not.toBeNull();
     expect(within(blocked).getByText(say('blocked.unreadable.title', { name: 'atlas' }))).toBeInTheDocument();

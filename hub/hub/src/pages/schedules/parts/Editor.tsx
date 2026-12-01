@@ -2,14 +2,14 @@
 // agent). The command is never loaded on edit (empty keeps the saved one). The preview is computed from the fields themselves
 // (logic.nextRuns), so it can never disagree with them; the kit is asked only for what that cannot read.
 import {
-  Band, Button, Checkbox, ConfirmDialog, useWipeOn, Drawer, Form, FormFooter, ItemList, NumberField, PickCard, Row, SegmentedControl, Select, Stack, TextButton, TextField, TimeField, Verdict, normalizeTime, useStrings,
+  Band, Button, Checkbox, ConfirmDialog, useWipeOn, Drawer, Fieldset, Form, FormFooter, ItemList, NumberField, PickCard, Row, SegmentedControl, Select, Stack, TextButton, TextField, TimeField, Verdict, normalizeTime, useStrings,
   type AskStartOutcome, type OutcomeLike, type Option,
 } from '@kit';
 import scheduleAsk from '@kit/scheduleAsk.strings.en.json';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useDescribe } from '../data';
 import {
-  type Draft, EVERY, MAX_COMMAND, MAX_NAME, type Kit, type Preset, type Preview, type SchedRow, draftExpr, draftFrom, emptyDraft, nextRuns, problem, storedName,
+  type Draft, EVERY, MAX_COMMAND, MAX_NAME, type Kit, type Preset, type Preview, type SchedRow, badExpr, draftExpr, draftFrom, emptyDraft, nextRuns, problem, storedName,
 } from '../logic';
 import strings from '../strings.en.json';
 import s from './Editor.module.css';
@@ -109,24 +109,11 @@ export function Editor({ target, now, zone, busy, outcome, onCheck, checking, st
   // the choice the person came from on Back.
   const box = useRef<HTMLTextAreaElement>(null);
   const nameBox = useRef<HTMLInputElement>(null);
+  const exprBox = useRef<HTMLInputElement>(null);
   const isNew = !row;
   const cmdChoice = useRef<HTMLButtonElement>(null);
   const agentChoice = useRef<HTMLButtonElement>(null);
   const backFrom = useRef<'form' | 'agent' | null>(null);
-  useEffect(() => {
-    if (step === 'agent') {
-      const el = box.current;
-      if (el) {
-        el.focus();
-        el.setSelectionRange(el.value.length, el.value.length);
-      }
-    } else if (step === 'form' && isNew) {
-      nameBox.current?.focus();
-    } else if (step === 'pick' && backFrom.current) {
-      (backFrom.current === 'agent' ? agentChoice : cmdChoice).current?.focus();
-      backFrom.current = null;
-    }
-  }, [step, isNew]);
   const back = () => {
     backFrom.current = step === 'agent' ? 'agent' : 'form';
     setStep('pick');
@@ -136,11 +123,33 @@ export function Editor({ target, now, zone, busy, outcome, onCheck, checking, st
   const name0 = row ? storedName(row) : '';
   const initial = useMemo(() => (row ? draftFrom(row, name0) : emptyDraft()), [row, name0]);
   const [draft, setDraft] = useState<Draft>(initial);
+  // Opened with its expression out of range (the list marks it Invalid schedule): read once, at open.
+  const [openedBroken] = useState(() => !!row && initial.kind === 'custom' && badExpr(initial.custom));
+  useEffect(() => {
+    if (step === 'agent') {
+      const el = box.current;
+      if (el) {
+        el.focus();
+        el.setSelectionRange(el.value.length, el.value.length);
+      }
+    } else if (step === 'form' && isNew) {
+      nameBox.current?.focus();
+    } else if (step === 'form' && openedBroken) {
+      // A saved line the computer can never run opens on the field that says why, not on its valid name.
+      exprBox.current?.focus();
+    } else if (step === 'pick' && backFrom.current) {
+      (backFrom.current === 'agent' ? agentChoice : cmdChoice).current?.focus();
+      backFrom.current = null;
+    }
+  }, [step, isNew, openedBroken]);
   const set = (patch: Partial<Draft>) => setDraft((d) => ({ ...d, ...patch }));
   // The typed command may hold a secret: a context end clears it.
   useWipeOn(() => setDraft((d) => ({ ...d, command: '' })));
   const time0 = `${pad(initial.hour)}:${pad(initial.minute)}`;
   const [timeText, setTimeText] = useState(time0);
+  // The Command field's own error waits for the field's first edit: typing a name never puts an error on a field the
+  // person has not reached yet (the footer says what Create waits for until then).
+  const [commandEdited, setCommandEdited] = useState(false);
   const expr = draftExpr(kit, draft);
   const problemKey = problem(kit, draft, !row);
   const dirty = JSON.stringify(draft) !== JSON.stringify(initial);
@@ -156,7 +165,7 @@ export function Editor({ target, now, zone, busy, outcome, onCheck, checking, st
     else setStep(to);
   };
   const leave = () => {
-    if (leaving === 'agent') { setDraft(initial); setTimeText(time0); }
+    if (leaving === 'agent') { setDraft(initial); setTimeText(time0); setCommandEdited(false); }
     else { setWords(sa('prompt')); setSent(null); }
     setStep(leaving ?? 'pick');
     setLeaving(null);
@@ -208,12 +217,16 @@ export function Editor({ target, now, zone, busy, outcome, onCheck, checking, st
   const exprError = shown?.kind === 'error' && draft.kind === 'custom' ? shown.text : undefined;
 
   // A typed expression in words ("Every 15 minutes"), above its next runs; none for shapes it cannot name.
-  const meaning = draft.kind === 'custom' ? exprText(t, kit, draft.custom) : null;
+  // A preset says itself the same way ("Every Monday at 03:30"), so the plate never just repeats its own heading.
+  const said = draft.kind === 'custom' ? draft.custom : (expr ?? '');
+  const meaning = said ? exprText(t, kit, said) : null;
   const title = row ? t('ed.title.edit', { name: labelText(t, row.label) }) : t('ed.title.new');
   const kindOptions: Option<Preset['k']>[] = KINDS.filter((k) => !(k === 'reboot' && kit === 'curl')).map((k) => ({ value: k, label: t(`ed.k.${k}`) }));
   const days = [0, 1, 2, 3, 4, 5, 6] as const;
   const needsTime = draft.kind === 'daily' || draft.kind === 'weekdays' || draft.kind === 'weekly' || draft.kind === 'monthly';
-  const err = (k: typeof problemKey) => (problemKey === k && dirty ? t(k === 'name' ? 'e.badName' : k === 'command' ? 'e.badCmd' : k === 'curl' ? 'e.curlFields' : 'e.needWhen') : undefined);
+  // A field's error waits for a change. The Command field's waits for its own first edit, and stays once there is one
+  // (typed and erased leaves the draft as it opened, and the field still says why).
+  const err = (k: typeof problemKey) => (problemKey === k && (k === 'command' ? commandEdited || (dirty && draft.command !== '') : dirty) ? t(k === 'name' ? 'e.badName' : k === 'command' ? 'e.badCmd' : k === 'curl' ? 'e.curlFields' : 'e.needWhen') : undefined);
   const onTime = (v: string) => {
     setTimeText(v);
     const m = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(normalizeTime(v));
@@ -221,21 +234,21 @@ export function Editor({ target, now, zone, busy, outcome, onCheck, checking, st
   };
   const timeBad = needsTime && !/^([01]\d|2[0-3]):([0-5]\d)$/.test(normalizeTime(timeText));
   const canSave = problemKey === null && !timeBad && shown?.kind !== 'error' && !changed;
-  // A new schedule opens with the command empty and Create off; the field's own error waits for a first edit, so until
-  // then the footer says what Create waits for.
-  const need = isNew && !dirty && problemKey === 'command' ? t('e.badCmd') : undefined;
+  // A new schedule opens with the command empty and Create off; the field's own error waits for a first edit, so while
+  // the field says nothing the footer says what Create waits for.
+  const need = isNew && problemKey === 'command' && !err('command') ? t('e.badCmd') : undefined;
 
   const picker = (
     <div className={s.choices}>
       <p className={s.lead}>{t('new.pick')}</p>
-      {/* Each way to start is a kit PickCard; one that opens another place says where (its end words, the external mark). */}
+      {/* Each way to start is a kit PickCard; one that opens another page of the Hub says where (its end words, the go mark). */}
       <PickCard ref={cmdChoice} title={t('new.cmd')} line={t('new.cmdBody')} onPress={() => enter('form')} />
-      {onPrograms && <PickCard title={t('new.web')} line={t('new.webBody')} end={t('new.webGo')} endIcon="external" onPress={onPrograms} />}
-      {onScripts && <PickCard title={t('new.script')} line={t('new.scriptBody')} end={t('new.scriptGo')} endIcon="external" onPress={onScripts} />}
+      {onPrograms && <PickCard title={t('new.web')} line={t('new.webBody')} end={t('new.webGo')} endIcon="chevron-right" onPress={onPrograms} />}
+      {onScripts && <PickCard title={t('new.script')} line={t('new.scriptBody')} end={t('new.scriptGo')} endIcon="chevron-right" onPress={onScripts} />}
       {asks ? (
         <PickCard ref={agentChoice} title={t('new.agent')} line={t('new.agentBody', { example: sa('prompt') + sa('ex.backups') })} onPress={() => enter('agent')} />
       ) : (
-        onChat && <PickCard title={t('new.agent')} line={t('new.agentBody', { example: sa('prompt') + sa('ex.backups') })} end={t('new.agentGoBots')} endIcon="external" onPress={onChat} />
+        onChat && <PickCard title={t('new.agent')} line={t('new.agentBody', { example: sa('prompt') + sa('ex.backups') })} end={t('new.agentGoBots')} endIcon="chevron-right" onPress={onChat} />
       )}
     </div>
   );
@@ -296,7 +309,7 @@ export function Editor({ target, now, zone, busy, outcome, onCheck, checking, st
             label={t('e.cmd')}
             description={row ? t('e.cmdKeep') : t('e.cmdHelp')}
             value={draft.command}
-            onChange={(v) => set({ command: v })}
+            onChange={(v) => { setCommandEdited(true); set({ command: v }); }}
             placeholder={row ? t('e.keepCmd') : t('ed.cmd.ph')}
             mono
             maxLength={MAX_COMMAND + 1}
@@ -334,16 +347,19 @@ export function Editor({ target, now, zone, busy, outcome, onCheck, checking, st
             {draft.kind === 'monthly' && <NumberField label={t('e.dom')} minValue={1} maxValue={31} value={draft.dom} onChange={(v) => set({ dom: Number.isFinite(v) ? v : 1 })} />}
           </div>
           {draft.kind === 'weekly' && (
-            <Row gap={3} wrap>
-              {days.map((d) => (
-                <Checkbox
-                  key={d}
-                  label={t(`ed.dowShort.${d}`)}
-                  isSelected={draft.days.includes(d)}
-                  onChange={(on) => set({ days: on ? [...draft.days, d].sort() : draft.days.filter((x) => x !== d) })}
-                />
-              ))}
-            </Row>
+            // A named set (Days), and two cells between days in the terminal, so "Sun [x] Mon" reads one way only.
+            <Fieldset label={t('e.days')}>
+              <Row gap={4} wrap>
+                {days.map((d) => (
+                  <Checkbox
+                    key={d}
+                    label={t(`ed.dowShort.${d}`)}
+                    isSelected={draft.days.includes(d)}
+                    onChange={(on) => set({ days: on ? [...draft.days, d].sort() : draft.days.filter((x) => x !== d) })}
+                  />
+                ))}
+              </Row>
+            </Fieldset>
           )}
           {draft.kind === 'custom' && (
             <TextField
@@ -352,6 +368,7 @@ export function Editor({ target, now, zone, busy, outcome, onCheck, checking, st
               placeholder={kit === 'curl' ? t('e.exprPhCurl') : t('e.exprPh')}
               value={draft.custom}
               onChange={(v) => set({ custom: v })}
+              inputRef={exprBox}
               mono
               errorMessage={exprError ?? err('curl')}
             />
@@ -360,11 +377,12 @@ export function Editor({ target, now, zone, busy, outcome, onCheck, checking, st
         {/* What the schedule means and when it runs next, re-read as the fields change and announced politely. */}
         <div aria-live="polite">
           {shown?.kind === 'error' ? (
-            <Band tone="danger" size="table" /* noDetails: the typed schedule is judged invalid (a field hint); there is no rejection */>{shown.text}</Band>
+            // The field that holds the expression already says what is wrong with it: the band says what to do, once.
+            <Band tone="danger" size="table" /* noDetails: the typed schedule is judged invalid (a field hint); there is no rejection */>{exprError ? t('pv.fixFirst') : shown.text}</Band>
           ) : (
             <Verdict
               label={t('pv.runs')}
-              {...(shown?.kind === 'runs' && !shown.never ? { next: kit === 'curl' ? t('e.zoneUtc') : offsetKnown ? t('pv.zoneComputer') : t('pv.zoneMine'), slot: <ItemList label={t('pv.runs')} items={shown.runs.map((at) => ({ id: String(at), title: runLine(t, at, now, zone) }))} /> } : {})}
+              {...(shown?.kind === 'runs' && !shown.never ? { next: kit === 'curl' ? t('tip.zoneUtc') : offsetKnown ? t('tip.zoneSystem') : t('pv.zoneMine'), slot: <ItemList label={t('pv.runs')} items={shown.runs.map((at) => ({ id: String(at), title: runLine(t, at, now, zone) }))} /> } : {})}
             >
               {shown?.kind === 'runs' ? (shown.never ? t('pv.never') : (meaning ?? t('pv.runsLead'))) : shown?.kind === 'text' ? shown.text : t('ed.previewWait')}
             </Verdict>

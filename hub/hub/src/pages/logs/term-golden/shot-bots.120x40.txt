@@ -1,23 +1,23 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Logs                                                 ▸ Use with your agent  [See what failed]
- Computers             │  1 Bot call failed in the last hour. 2 kinds of problem.
+ Home                  │  Logs                                                 [Use with your agent]   See what failed
+ Computers             │  1 Bot call failed in the last hour; 2 had a problem. 2 kinds of problem.
  Files                 │
- Bots                  │    Everything    Visits  ▸ Bots    Changes    Scripts    Programs   [More ▾]
+ Bots                  │  ( ) Everything  ( ) Visits  (•) Bots  ( ) Changes  ( ) Scripts  ( ) Programs [More ▾]
  Board                 │  │ ● SG atlas · █ Personal ▾ Result ▾  When: 1 hour │ / Search
  Demo                  │                                                                     [□ off] Live [Refresh] [⋯]
  Vault                 │  [Clear all]
                        │  What keeps going wrong ▾
 On atlas ▾             │   Problem once Bots [More actions]   Failed once Bots [More actions]
- Programs              │    Time     Result    From What happened                          Visitor                Took
- Schedules             │  ▌ 08:38:00 ● OK      Bots Bot call: release-notes                                    1,171 ms
- Scripts               │    08:34:00 ● OK      Bots Bot call: support-desk                                     1,118 ms
-▌Logs                  │    08:30:00 ● OK      Bots Bot call: release-notes                                    1,065 ms
- Tunnels               │    08:26:00 ● Problem Bots Bot call: support-desk                                     1,012 ms
- Notes                 │    08:22:00 ● OK      Bots Bot call: release-notes                                      959 ms
- AI                    │    08:18:00 ● Failed  Bots Bot call: support-desk                                       906 ms
- VMs                   │    08:14:00 ● OK      Bots Bot call: release-notes                                      853 ms
-                       │    08:10:00 ● OK      Bots Bot call: support-desk                                       800 ms
-Account                │
+ Programs              │
+ Schedules             │    Time     Result    From What happened                          Visitor                Took
+ Scripts               │  ▌ 08:38:00 ● OK      Bots Bot call: release-notes                                    1,171 ms
+▌Logs                  │    08:34:00 ● OK      Bots Bot call: support-desk                                     1,118 ms
+ Tunnels               │    08:30:00 ● OK      Bots Bot call: release-notes                                    1,065 ms
+ Notes                 │    08:26:00 ● Problem Bots Bot call: support-desk                                     1,012 ms
+ AI                    │    08:22:00 ● OK      Bots Bot call: release-notes                                      959 ms
+ VMs                   │    08:18:00 ✗ Failed  Bots Bot call: support-desk                                       906 ms
+                       │    08:14:00 ● OK      Bots Bot call: release-notes                                      853 ms
+Account                │    08:10:00 ● OK      Bots Bot call: support-desk                                       800 ms
  Plans & Billing       │
  Referrals             │
  Keys and tokens       │

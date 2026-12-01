@@ -83,7 +83,7 @@ export * as agent from './agent';
 export { LANES, clock, laneLevel, laneWords, readLanes, usageRefusal, type Lane, type LaneKey, type LaneReading, type LaneWord, type UsageLaneWire } from './ai-usage';
 export { usePurchase, useTopUp, useAttempt, type Purchase, type PurchaseSnapshot, type TopUp, type TopUpSnapshot, type Attempt, type AttemptSnapshot, type AttemptKind, type AttemptTarget } from './commerce';
 // Notifications: the bell's summary (read-only for pages), the acknowledgement notes, and rows.
-export { notificationSummary, onNotificationSummary, refreshNotificationSummary, noteNotificationsRead, noteAllNotificationsRead, notificationRow, notificationListRoute, notificationSummaryRoute, readUnreadSince, type NotificationSummary, type NotificationRow, type NoticeSeverity, type NoticeType, type UnreadSince } from './notifications';
+export { notificationSummary, onNotificationSummary, refreshNotificationSummary, noteNotificationsRead, noteAllNotificationsRead, notificationRow, noticeTextLink, notificationListRoute, notificationSummaryRoute, readUnreadSince, type NotificationSummary, type NotificationRow, type NoticeSeverity, type NoticeType, type UnreadSince } from './notifications';
 // Browser alerts and discovery hints: the notifications page and the shell's alert runner share one copy.
 // The pure half lives in alerts.pure.ts (shared with the terminal build), the browser half in alerts.ts.
 export type {

@@ -43,12 +43,13 @@ export function resumeRealm(receipt: ShipReceipt, startRealm: string): string {
   return typeof r === 'string' && (r === 'all' || /^[0-9a-f]{24}$/.test(r)) ? r : startRealm;
 }
 
-type Tier = 'truecolor' | 'ansi16' | 'mono';
+type Tier = 'truecolor' | 'ansi256' | 'ansi16' | 'mono';
 /** The same rule as src/term/prim/tokens.ts tierFromEnv (kept equal by hub-main.term.test.ts). */
 export function tierOf(env: Readonly<Record<string, string | undefined>>): Tier {
   if ((env.NO_COLOR ?? '') !== '' || env.TERM === 'dumb') return 'mono';
-  if (env.HUB_TERM_COLOUR === 'truecolor' || env.HUB_TERM_COLOUR === 'ansi16' || env.HUB_TERM_COLOUR === 'mono') return env.HUB_TERM_COLOUR;
+  if (env.HUB_TERM_COLOUR === 'truecolor' || env.HUB_TERM_COLOUR === 'ansi256' || env.HUB_TERM_COLOUR === 'ansi16' || env.HUB_TERM_COLOUR === 'mono') return env.HUB_TERM_COLOUR;
   if (env.COLORTERM === 'truecolor' || env.COLORTERM === '24bit' || /-(direct|truecolor)$/.test(env.TERM ?? '')) return 'truecolor';
+  if (/-256colou?r$/.test(env.TERM ?? '')) return 'ansi256';
   return 'ansi16';
 }
 

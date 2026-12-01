@@ -1,24 +1,24 @@
  ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
- Virtual machines                                         ▸ Use with your agent
+ Virtual machines                                         [Use with your agent]
  Full machines that run inside atlas.
- ▸ VMs    Images    KVM on computers
- ──────────────────────────────────────────────────────────────────────────────
- │ ! Cannot reach the VM service inside atlas. Check    [Check again]  Details
- │   that the computer and its VM program are running,
- │   and that its access rules let you in.
- ┌───────────────────────────────────────────────────────────────────────────┐█
- │ This computer                                                             │█
- │ VMs need a bare-metal server, with KVM on for the computer.               │█
- │                                                                           │█
- │ KVM                                                                       │█
- │ ┌───────────────────────────────────────────────────────────────────────┐ │█
- │ │                                                                       │ │█
- │ │ Run VMs on this computer        [■ on ]                               │ │▀
- │ │ KVM is on for this computer.                                          │ │
- │ │                                                                       │ │
- │ └───────────────────────────────────────────────────────────────────────┘ │
- │ Server  Bare metal                                                        │
- └───────────────────────────────────────────────────────────────────────────┘
- ┌───────────────────────────────────────────────────────────────────────────┐
- │ VMs                                                                       │
+  VMs   Images   KVM on computers
+ ━━━━━─────────────────────────────────────────────────────────────────────────
+ │ ! This computer's access rules keep the Hub out of the VM program   Details
+ │   inside atlas.
+ ── VMs ──────────────────────────────────────────────────────────────────────█
+ · Let the Hub in to see the VMs inside atlas.                                █
+   Access rules are set on the computer, under                                █
+   Ports & addresses in Computers. Whoever manages                            █
+   the computer can change them. Then check again.                            █
+    Check again                                                               █
+ ── This computer ────────────────────────────────────────────────────────────█
+ VMs need a bare-metal server, with KVM on for the computer.                  █
+                                                                              █
+ KVM                                                                          █
+ ─────────────────────────────────────────────────────────────────────────────
+
+ Run VMs on this computer        [■ on ]
+ KVM is on for this computer.
+
+ Server  Bare metal
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -132,6 +132,7 @@ const otherPageRemove = defineMutation<{ id: string }>(routes.remove, {
   page: "account",
 });
 import strings from "./strings.en.json";
+import { findInspPane, inspFooter, inspMenuItems, pickInsp } from "./testInsp";
 
 /** The share's Create is on its Review step: Review first (it waits for the rights list). */
 async function toReviewed() {
@@ -514,7 +515,7 @@ describe("keys page", () => {
     sent.appeared = 0;
     await renderPage(page, { state: "pendingAppeared" });
     await openRow(/ci-deploy/);
-    await userEvent.click(await screen.findByRole("button", { name: strings["act.copy"] }));
+    await pickInsp(strings["act.copy"], "ci-deploy");
     const drawer = await screen.findByRole("dialog");
     await userEvent.type(within(drawer).getByLabelText(strings["nk.name"]), "ci");
     await userEvent.click(within(drawer).getByRole("button", { name: strings["cp.go"] }));
@@ -881,9 +882,7 @@ describe("keys page", () => {
     sent.remove = 0;
     await renderPage(page, { state: "pauseCut" });
     await openRow(/ci-deploy/);
-    await userEvent.click(
-      await screen.findByRole("button", { name: strings["act.delete"] }),
-    );
+    await pickInsp(strings["act.deleteKey"], "ci-deploy");
     await userEvent.click(
       await screen.findByRole("button", { name: strings["del.go"] }),
     );
@@ -1141,17 +1140,14 @@ describe("keys page", () => {
     await renderPage(page, { path: "/keys?state=paused" });
     act(() => setRealm(REALM_A));
     await openRow(/laptop-cli/);
-    expect(
-      await screen.findByRole("button", { name: strings["act.copy"] }),
-    ).toBeDisabled();
+    const copy = (await inspMenuItems("laptop-cli")).find((i) => i.label.includes(strings["act.copy"]));
+    expect(copy?.off).toBe(true);
     expect(screen.getByText(strings["copy.notHere"])).toBeInTheDocument();
   });
   it("a copy is refused at send when the realm shown now no longer fits the key", async () => {
     await renderPage(page);
     await openRow(/ci-deploy/);
-    await userEvent.click(
-      await screen.findByRole("button", { name: strings["act.copy"] }),
-    );
+    await pickInsp(strings["act.copy"], "ci-deploy");
     const drawer = await screen.findByRole("dialog");
     act(() => setRealm(REALM_B));
     await userEvent.click(
@@ -1226,9 +1222,7 @@ describe("keys page", () => {
     await userEvent.keyboard("{Escape}");
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     await openRow(/ci-deploy/);
-    await userEvent.click(
-      await screen.findByRole("button", { name: strings["act.copy"] }),
-    );
+    await pickInsp(strings["act.copy"], "ci-deploy");
     await screen.findByRole("dialog");
     await userEvent.keyboard("n");
     expect(screen.getAllByRole("dialog")).toHaveLength(1);
@@ -1348,9 +1342,7 @@ describe("keys page", () => {
     sent.remove = 0;
     await renderPage(page, { state: "deleteLands" });
     await openRow(/ci-deploy/);
-    await userEvent.click(
-      await screen.findByRole("button", { name: strings["act.delete"] }),
-    );
+    await pickInsp(strings["act.deleteKey"], "ci-deploy");
     await userEvent.click(
       await screen.findByRole("button", { name: strings["del.go"] }),
     );
@@ -1364,6 +1356,8 @@ describe("keys page", () => {
     expect(
       within(row).queryByRole("button", { name: strings["act.delete"] }),
     ).toBeNull();
+    // Nor in the inspector: its ⋯ keeps Delete key… off while the delete is unconfirmed.
+    expect((await inspMenuItems("ci-deploy")).find((i) => i.label.includes(strings["act.deleteKey"]))?.off).toBe(true);
     await userEvent.click(
       await within(row).findByRole("button", { name: "Check again" }),
     );
@@ -2899,9 +2893,7 @@ describe("keys page", () => {
     act(() => setRealm(REALM_A));
     const id = ciId();
     await openRow(/ci-deploy/);
-    await userEvent.click(
-      await screen.findByRole("button", { name: strings["act.delete"] }),
-    );
+    await pickInsp(strings["act.deleteKey"], "ci-deploy");
     const go = await screen.findByRole("button", { name: strings["del.go"] });
     await act(async () => {
       await otherPageRemove.run({ id });
@@ -2986,9 +2978,7 @@ describe("keys page", () => {
     act(() => setRealm(REALM_A));
     const id = ciId();
     await openRow(/ci-deploy/);
-    await userEvent.click(
-      await screen.findByRole("button", { name: strings["act.delete"] }),
-    );
+    await pickInsp(strings["act.deleteKey"], "ci-deploy");
     const go = await screen.findByRole("button", { name: strings["del.go"] });
     const settle = useSettleChange();
     // Tab B deletes the key while this dialog is open (outcome unknown, held); then this dialog's Delete is pressed.
@@ -3155,9 +3145,9 @@ describe("keys page", () => {
     expect(
       within(row).queryByRole("button", { name: strings["dismiss.act"] }),
     ).toBeNull();
-    // The inspector says the same, with no Check again or Dismiss either.
+    // The inspector says the same, with no Check again or Dismiss either (its footer shows no button).
     await openRow(/ci-deploy/);
-    const insp = await screen.findByRole("region", { name: "Details" });
+    const insp = await findInspPane();
     expect(
       await within(insp).findByText(strings["op.heldElsewhere"]),
     ).toBeInTheDocument();
@@ -3169,6 +3159,7 @@ describe("keys page", () => {
     expect(
       within(insp).queryByRole("button", { name: strings["dismiss.act"] }),
     ).toBeNull();
+    expect(inspFooter()).toBeNull();
   }, 40000);
   it("a stop another page holds shows on the share's row read-only, with no Stop, Check again or Dismiss", async () => {
     await renderPage(page, {
@@ -3227,9 +3218,7 @@ describe("keys page", () => {
     act(() => setRealm(REALM_A));
     const k = keys.find((x) => x.name === "ci-deploy");
     await openRow(/ci-deploy/);
-    await userEvent.click(
-      await screen.findByRole("button", { name: strings["act.delete"] }),
-    );
+    await pickInsp(strings["act.deleteKey"], "ci-deploy");
     const go = await screen.findByRole("button", { name: strings["del.go"] });
     // Another page sends the same delete while the dialog is open: this page's press is refused under its hold.
     await act(async () => {
@@ -3566,9 +3555,7 @@ describe("keys page", () => {
     vi.mocked(showToast).mockClear();
     await renderPage(page, { state: "pendingOps" });
     await openRow(/ci-deploy/);
-    await userEvent.click(
-      await screen.findByRole("button", { name: strings["act.delete"] }),
-    );
+    await pickInsp(strings["act.deleteKey"], "ci-deploy");
     let ask = await screen.findByRole("alertdialog");
     await userEvent.click(
       within(ask).getByRole("button", { name: strings["del.go"] }),
@@ -3854,7 +3841,7 @@ describe("keys page", () => {
     vi.mocked(showToast).mockClear();
     await renderPage(page, { state: "deleteUnknownListed" });
     await openRow(/ci-deploy/);
-    await userEvent.click(await screen.findByRole("button", { name: strings["act.copy"] }));
+    await pickInsp(strings["act.copy"], "ci-deploy");
     const drawer = await screen.findByRole("dialog");
     await userEvent.type(within(drawer).getByLabelText(strings["nk.name"]), "ci");
     await userEvent.click(within(drawer).getByRole("button", { name: strings["cp.go"] }));
@@ -3895,7 +3882,7 @@ describe("keys page", () => {
     vi.mocked(showToast).mockClear();
     await renderPage(page, { state: "pauseCut" });
     await openRow(/ci-deploy/);
-    await userEvent.click(await screen.findByRole("button", { name: strings["act.delete"] }));
+    await pickInsp(strings["act.deleteKey"], "ci-deploy");
     await userEvent.click(await screen.findByRole("button", { name: strings["del.go"] }));
     const dlg = await screen.findByRole("alertdialog");
     await userEvent.click(await within(dlg).findByRole("button", { name: /Check/ }));

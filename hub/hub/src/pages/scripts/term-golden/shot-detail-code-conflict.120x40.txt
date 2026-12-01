@@ -1,12 +1,12 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Scripts                                                 ▸ Use with your agent   + New script
+ Home                  │  Scripts                                                 [Use with your agent]   + New script
  Computers             │
  Files                 │  ‹ Scripts  Esc
  Bots                  │  Weather lookup  ● Working                                [▷ Try it] [✦ Ask the assistant] [⋯]
  Board                 │  /weather ·  atlas
  Demo                  │
- Vault                 │   Overview ▸Code  Test  Settings
-                       │  ─────────────────────────────────────────────────────────────────────────────────────────────
+ Vault                 │   Overview   Code   Test   Settings
+                       │  ───────────━━━━━━────────────────────────────────────────────────────────────────────────────
 On atlas ▾             │  │   [Load the saved version]
  Programs              │                                                                                              ▄
  Schedules             │  ⧉ copy                                                                                      █
@@ -31,10 +31,10 @@ Account                │    }                                                 
                        │                                                                                              █
                        │  Enter new line · Tab next control · Ctrl+S save                                             █
                        │
-                       │  ┌──────────────────────────────────────────────────────────────────────────────────────────┐
-                       │  │ Versions                                                                                 │
-                       │  │ Every save is kept, newest first. Restore puts an older one back as a new save.          │
-                       │  │ Oct 22, 2026, 9:12 AM                                                          [Preview] │
+                       │  ── Versions ────────────────────────────────────────────────────────────────────────────────
+                       │  Every save is kept, newest first. Restore puts an older one back as a
+                       │  new save.
+                       │  Oct 22, 2026, 9:12 AM                                                              [Preview]
                        │  ─────────────────────────────────────────────────────────────────────────────────────────────
-                       │  [Discard changes]  [✓ Save Ctrl+S]
+                       │  [Discard changes]   ✓ Save Ctrl+S
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

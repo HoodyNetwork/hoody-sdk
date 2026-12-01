@@ -1,9 +1,9 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Plans & Billing                                                                  + Add funds
+ Home                  │  Plans & Billing                ! Balance $42.50  Low · 1 server on hold unpaid   + Add funds
  Computers             │  Upgrade a server, rent a whole machine, and see what you pay.
  Files                 │
- Bots                  │    Plans    Bare metal  ▸ Wallet & usage
- Board                 │  ─────────────────────────────────────────────────────────────────────────────────────────────
+ Bots                  │   Plans   Bare metal   Wallet & usage
+ Board                 │  ─────────────────────━━━━━━━━━━━━━━━━────────────────────────────────────────────────────────
  Demo                  │  │ ✗ fra-7: On hold — will be deleted Nov 17, 2026 UTC                              [Pay now]
  Vault                 │
                        │                                                                                              █
@@ -19,10 +19,10 @@ On atlas ▾             │    WALLET                                          
                        │  Server subscriptions                                                                        █
 Account                │  What you pay for, when it renews, and what needs you. What happens when auto-renew is off   █
 ▌Plans & Billing       │                                                                                              █
- Referrals             │  / Search                   State ▾                                      4 servers  ↻ Refresh▀
+ Referrals             │  / Search                   State ▾                                    4 servers  [↻ Refresh]
  Keys and tokens       │
  API                   │    Plan ↑             Server              State                           Price
- Notifications      26 │  › Medium             DE fra-7            ● On hold                   $29.00/mo     [Pay now]
+ Notifications      26 │    Medium             DE fra-7            ● On hold                   $29.00/mo     [Pay now]
  Account               │                       Frankfurt, Germany
                        │    Medium             SG Singapore M      ● Active                    $29.00/mo   [Upgrade] ⋯
  + Rent servers        │                       Singapore
@@ -35,6 +35,6 @@ Account                │  What you pay for, when it renews, and what needs you
                        │  Each server you own has its own free AI allowance, shared by every computer on it.
                        │  Where the allowance comes from
                        │
-                       │                                                            5 servers  ↻ Refresh  View options
+                       │                                                        5 servers  [↻ Refresh]  View options ▾
                        │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

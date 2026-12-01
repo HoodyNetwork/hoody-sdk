@@ -135,6 +135,24 @@
   gap: var(--sp-2);
 }
 
+/* The drawer's room row: the fill meter takes what is left (it may shrink), the count ("2 of 8") keeps its own width on
+   one line, inside the panel. The list's usage cell keeps .usageBars and its fixed 60 px meter. */
+.roomBar {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.roomBar > :first-child {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+}
+
+.roomBar > .mono {
+  flex: none;
+  white-space: nowrap;
+}
+
 /* The list's Usage cell (CPU, memory, disk): the three meters stacked, so the 140 px column holds three 60 px meters. */
 .usageStack {
   display: inline-flex;
@@ -430,7 +448,8 @@
 /* On a coarse pointer each footer link is a --ctl-h tall target (44 px there), so the footer grows instead of the
    links' targets overlapping when they wrap at 390. */
 @media (pointer: coarse) {
-  .widgetFoot > :is(a, button) {
+  .widgetFoot > :is(a, button),
+  .widgetFoot > .footLink > a {
     display: inline-flex;
     align-items: center;
     min-height: var(--ctl-h);

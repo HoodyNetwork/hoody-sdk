@@ -3,7 +3,8 @@
 // one call); a question takes a typed answer. A decision whose answer is unknown ("may have gone through") shows only
 // Check again, which reads back and never sends a second decision. The delegate's summary is Prose with its secrets hidden.
 import K from '@kit/agent/Conversation.strings.en.json';
-import { render, screen, userEvent } from '@app/testing';
+import KS from '@kit/strings.en.json';
+import { render, screen, userEvent, within } from '@app/testing';
 import { describe, expect, it, vi } from 'vitest';
 import type { BotView, Change, Gate } from './data';
 import { gateShowOf, gateViewOf } from './model-adapters';
@@ -91,7 +92,12 @@ describe('the Bot gate card (kit GateCard)', () => {
     expect(c.readBack).toHaveBeenCalledTimes(1);
     await userEvent.keyboard('y');
     expect(c.run).toHaveBeenCalledTimes(1);
+    // Stop tracking asks the kit's warned question first; only its yes stops tracking, and nothing is sent.
     await userEvent.click(screen.getByRole('button', { name: K['agent.dismissDecision'] }));
+    expect(c.dismiss).not.toHaveBeenCalled();
+    const ask = screen.getByRole('alertdialog');
+    expect(within(ask).getByText(KS['held.dismissTitle'])).toBeInTheDocument();
+    await userEvent.click(within(ask).getByRole('button', { name: KS['held.dismissGo'] }));
     expect(c.dismiss).toHaveBeenCalledTimes(1);
     expect(c.run).toHaveBeenCalledTimes(1);
   });

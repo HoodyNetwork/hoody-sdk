@@ -9,6 +9,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
 import { isHubHashedName } from '../../src/utils/auth-static';
+import { flagCreditProblems } from './build-credits';
 import { bundleTexts, fixtureScanProblems, scanFixtureMarkers } from '../e2e-live/fixture-markers';
 import { LOCK_BUSY, lockOutcome } from './build-lock';
 import { API_ROOT, HUB, cacheBase, runTool } from './lib';
@@ -61,6 +62,17 @@ async function main(): Promise<number> {
   const unhashed = walk(path.join(OUT, 'assets')).filter((f) => !isHubHashedName(f));
   if (unhashed.length > 0) {
     console.error(`hub:build: assets without a content hash: ${unhashed.map((f) => path.basename(f)).join(', ')}`);
+    return 1;
+  }
+
+  // The country flag font carries no licence of its own: the CSS that names it keeps its credit (build-credits.ts).
+  const built = walk(path.join(OUT, 'assets'));
+  const creditProblems = flagCreditProblems(
+    built.map((f) => path.basename(f)),
+    built.filter((f) => f.endsWith('.css')).map((f) => [path.basename(f), fs.readFileSync(f, 'utf8')] as const),
+  );
+  if (creditProblems.length > 0) {
+    console.error(`hub:build: the flag font's credit is missing:\n  ${creditProblems.join('\n  ')}`);
     return 1;
   }
 

@@ -172,6 +172,12 @@
   "f.nameDesc": "Lettere minuscole, cifre e trattini.",
   "f.size": "Dimensione disco",
   "f.unit": "GB",
+  "f.amount": "Importo",
+  "f.amountCode": "USD",
+  "f.amountDesc": "Da $5.00 a $2,000.00.",
+  "f.amountError": "Inserisci un importo da $5.00 a $2,000.00.",
+  "f.amountPicks": "Importi rapidi",
+  "f.amountNeeded": "Necessario · {{amount}}",
   "f.region": "Regione",
   "f.image": "Immagine",
   "f.imagePh": "Cerca immagini",
@@ -239,5 +245,11 @@
   "outcome.notSentBody": "Non hai connessione. Il browser non ha inviato nulla.",
   "outcome.signedOutTitle": "La sessione di OpenRouter è terminata",
   "outcome.signedOutBody": "Nessuna modifica apportata. Accedi di nuovo per completare l'operazione.",
-  "outcome.signIn": "Accedi di nuovo"
+  "outcome.signIn": "Accedi di nuovo",
+  "readout.label": "Saldo",
+  "readout.name": "Saldo del portafoglio",
+  "readout.low": "Basso · Prossimo rinnovo $12.00 il 9 dic",
+  "readout.pending": "Ricarica in sospeso",
+  "readout.reading": "Lettura del saldo…",
+  "readout.failed": "Saldo non disponibile"
 }

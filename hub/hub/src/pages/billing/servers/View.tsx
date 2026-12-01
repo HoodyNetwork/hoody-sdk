@@ -1,6 +1,6 @@
 // The Bare metal view of Plans & billing: the servers for rent and pre-order (table, inspector in side mode) and your
-// reservations. Browse and detail only; the buy button in the inspector opens the page's checkout drawer. The page owns the header (Add funds) and this view adds the balance as its
-// meta; the page's view bar comes in as `views`, and the banner (the money notices) is drawn here as ../view.tsx draws it
+// reservations. Browse and detail only; the buy button in the inspector opens the page's checkout drawer. The page owns the header (Add funds) and this view adds the balance plate
+// before it, from its own balance read; the page's view bar comes in as `views`, and the banner (the money notices) is drawn here as ../view.tsx draws it
 // for the other views.
 import {
   Band,
@@ -14,7 +14,6 @@ import {
   type PageViews,
   RowNote,
   SegmentedControl,
-  Skeleton,
   StatusPill,
   TextButton,
   countryFlag,
@@ -36,6 +35,7 @@ import { links as billing } from '../links';
 import { refusedHere } from '../logic';
 import { useIdentity, useUnknownCheckouts } from '../data';
 import { HeldServerBands, BannedBand, ReturnBand, UnknownBands } from '../parts/Bands';
+import { HeaderBalance } from '../parts/HeaderBalance';
 import { HeldTopUpSlot } from '../parts/HeldTopUp';
 import { OpenNotice } from '../parts/OpenNotice';
 import billingStrings from '../strings.en.json';
@@ -49,6 +49,7 @@ import {
   RAM_RANGE,
   TRAFFIC_RANGE,
   canonList,
+  coresPair,
   diskTypeKey,
   ramTypeKey,
   trafficValue,
@@ -67,10 +68,12 @@ import {
   termFor,
   factsOf,
 } from './logic';
-import { Detail, OrderFooter, placeLine } from './parts/Detail';
+import { Detail, OrderFooter } from './parts/Detail';
+import { placeMeta } from './parts/placeMeta';
 import { nameCell } from './parts/NameCell';
+import { widestFloor } from './parts/widestFloor';
 import { ReservationDetail, ReservationFooter } from './parts/ReservationDetail';
-import { countryName, deliveryText, priceText, readyText } from './parts/words';
+import { countryName, deliveryCell, priceText, readyText } from './parts/words';
 import strings from './strings.en.json';
 import css from './View.module.css';
 
@@ -84,6 +87,10 @@ const NOT_LISTED_TEXT = listingRules.factText(listingRules.NOT_LISTED);
 const placeText = (l: Listing): string => `${countryFlag(l.country)} ${l.city || countryName(l.country)}`.trim();
 const ramText = (l: Listing): string => listingRules.ramLine(factsOf(l)) || NOT_LISTED_TEXT;
 const diskText = (l: Listing): string => listingRules.disksLine(factsOf(l)) || NOT_LISTED_TEXT;
+const cpuText = (l: Listing): string => l.cpu || NOT_LISTED_TEXT;
+const bandwidthText = (l: Listing): string => (l.bandwidthMbps === null ? '' : listingRules.bandwidthLine(l.bandwidthMbps));
+// The list row's words for the same fact ("4 cores · 8 threads"), the words the detail's Cores fact uses.
+const coresLong = (l: Listing): string => listingRules.coresLine(factsOf(l));
 
 export interface ServersViewProps {
   /** The page header: its title and its primary (Add funds). This view only quiets the primary while the inspector shows its own. */
@@ -132,27 +139,36 @@ export function ServersView({ header: pageHeader, views, onSuspension, held = nu
   // The one line over the table: bare metal's "from", read from the live listings alone.
   const bareFrom = useMemo(() => (list.data ? bareFromCents(list.data.listings) : null), [list.data]);
 
-  // Column widths (the segmented bar design): the server name takes the room the others leave and ends in an ellipsis
-  // when it is long; its tags sit on a line of their own under it, so they never squeeze the name. Every other column
-  // is sized to its own text (kit 'fit'). Priority-1 floors are the widest text they show; Disk and Delivery floor at
-  // their widest text over the loaded listings, so a narrower table drops them (and Processor first) instead of
-  // cutting their words.
+  // Column widths (the segmented bar design): the processor model names the row (the listing's own server name is
+  // left out: it says nothing about the machine). It takes the room the others leave and, in a narrow column, wraps
+  // onto a second line rather than lose its number. The row's tags (Pre-order, Featured, "N left") sit on a line of
+  // their own under it, where a row is read first, so they never squeeze the model. Every other column is sized to its
+  // own text (kit 'fit'). Priority-1 floors are the widest text they show; Disk and Delivery floor at their widest text
+  // over the loaded listings, so a narrower table drops them instead of cutting their words. Memory's floor (120 px,
+  // 15 cells) is its widest text in a terminal: at 120 columns that leaves Cores / threads and a whole model beside it.
   const diskFloor = useMemo(() => Math.max(119, fitWidth((all ?? []).map(diskText))), [all]);
-  const deliveryFloor = useMemo(() => Math.max(104, fitWidth((all ?? []).map((l) => deliveryText(t, delivery(l.deliveryHours))))), [all, t]);
+  // The price and the memory are never cut: their floors are their widest texts over the loaded listings
+  // (parts/widestFloor.ts), so Cores / threads gives way before the memory loses its kind ("256 GB DDR4 E…").
+  const fromText = useMemo(() => (l: Listing): string => (buyable(l) ? priceText(t, fromTerm(l)) : t('price.none')), [t]);
+  const fromFloor = useMemo(() => widestFloor((all ?? []).map(fromText), 112, { mono: true }), [all, fromText]);
+  const ramFloor = useMemo(() => widestFloor((all ?? []).map(ramText), 120), [all]);
+  // A short translated header ("核 / 线程") must not let the column go under its widest pair ("128 / 256").
+  const coresFloor = useMemo(() => widestFloor((all ?? []).map(coresPair), 82, { mono: true }), [all]);
+  const deliveryFloor = useMemo(() => Math.max(72, fitWidth((all ?? []).map((l) => deliveryCell(t, delivery(l.deliveryHours))))), [all, t]);
   const columns = useMemo(
     () => [
-      col.accessor((l) => l.name, {
-        id: 'name',
-        header: t('col.name'),
+      col.accessor('cpu', {
+        header: t('col.cpu'),
         meta: { pinned: true, priority: 1, list: 'primary', size: 'fill', minWidth: 160 },
         cell: (c) => {
           const l = c.row.original;
           const tags = [
             l.kind === 'offer' ? <StatusPill key="offer" tone="neutral">{t('kind.offer')}</StatusPill> : null,
             l.featured ? <StatusPill key="featured" tone="ok">{t('chip.featured')}</StatusPill> : null,
-            l.kind === 'stock' && l.stockLeft !== null && l.stockLeft > 0 && l.stockLeft <= 3 ? <StatusPill key="left" tone="warn">{t('chip.left', { n: l.stockLeft })}</StatusPill> : null,
+            // "N left" for a pre-order too: the API's `stock` counts what is left of an offer (null: no limit).
+            l.stockLeft !== null && l.stockLeft > 0 && l.stockLeft <= 3 ? <StatusPill key="left" tone="warn">{t('chip.left', { n: l.stockLeft, count: l.stockLeft })}</StatusPill> : null,
           ].filter(Boolean);
-          return nameCell({ name: l.name, tags });
+          return nameCell({ name: cpuText(l), tags });
         },
       }),
       col.accessor((l) => `${l.city} ${l.country}`, {
@@ -161,32 +177,39 @@ export function ServersView({ header: pageHeader, views, onSuspension, held = nu
         meta: { size: 'fit', fitText: placeText, minWidth: 124, priority: 1, list: 'meta' },
         cell: (c) => placeText(c.row.original),
       }),
-      col.accessor('cpu', { header: t('col.cpu'), meta: { size: 'fit', minWidth: 150, priority: 4, list: false } }),
-      col.accessor((l) => l.cores, { id: 'cores', header: t('col.cores'), meta: { align: 'end', size: 'fit', fitText: (l: Listing) => String(l.cores ?? ''), minWidth: 82, mono: true, priority: 3, list: 'meta' }, cell: (c) => c.row.original.cores ?? '' }),
+      // Cores and threads in one column ("4 / 8"), sorted and filtered by the cores. A list row says it in words. A narrow
+      // table breaks the header onto two lines ("Cores /" over "threads") before it drops the column.
+      col.accessor((l) => l.cores, { id: 'cores', header: t('col.coresThreads'), meta: { align: 'end', size: 'fit', fitText: coresPair, minWidth: coresFloor, mono: true, priority: 3, list: false, headerWraps: true }, cell: (c) => coresPair(c.row.original) }),
+      col.accessor((l) => l.cores, { id: 'coresLine', header: t('col.coresThreads'), enableSorting: false, meta: { table: false, list: 'meta' }, cell: (c) => coresLong(c.row.original) }),
       // Memory and disks carry their kinds on the row and the card ("128 GB DDR4 ECC", "2 × 1 TB NVMe").
       // The price outlasts every spec: among equal priorities the column furthest right drops first (planColumns), so
       // with Memory at 1 the From column went before it and a narrow list showed machines with no price. Memory is 2
-      // and Cores 3, which keeps the order the specs give way in (delivery, disks, cores, memory); the price goes after
-      // them. Location is priority 1 too and sits left of From, so of the two the price is the first to give way.
-      col.accessor((l) => l.ramGb, { id: 'ram', header: t('col.ram'), meta: { size: 'fit', fitText: ramText, minWidth: 132, priority: 2, list: 'meta' }, cell: (c) => ramText(c.row.original) }),
-      col.accessor((l) => l.diskGb, { id: 'disk', header: t('col.disk'), meta: { size: 'fit', fitText: diskText, minWidth: diskFloor, priority: 3, list: 'meta' }, cell: (c) => diskText(c.row.original) }),
+      // and Cores / threads and Bandwidth 3, Disk and Delivery 4, which gives the order the specs give way in as the
+      // table narrows: delivery, disks, bandwidth, cores / threads, memory; the price goes after them. Location is
+      // priority 1 too and sits left of From, so of the two the price is the first to give way.
+      col.accessor((l) => l.ramGb, { id: 'ram', header: t('col.ram'), meta: { size: 'fit', fitText: ramText, minWidth: ramFloor, priority: 2, list: 'meta', cut: 'never' }, cell: (c) => ramText(c.row.original) }),
+      col.accessor((l) => l.diskGb, { id: 'disk', header: t('col.disk'), meta: { size: 'fit', fitText: diskText, minWidth: diskFloor, priority: 4, list: 'meta' }, cell: (c) => diskText(c.row.original) }),
+      // The port speed ("1 Gbit/s", "300 Mbit/s"), the words of the detail's Bandwidth fact; empty when not given. A list
+      // row shows at most three fields on its second line and keeps a wrapping one past them (planList): `listWraps`
+      // keeps the speed on a phone, after the memory.
+      col.accessor((l) => l.bandwidthMbps, { id: 'bandwidth', header: t('col.bandwidth'), meta: { align: 'end', size: 'fit', fitText: bandwidthText, minWidth: 96, mono: true, priority: 3, list: 'meta', listWraps: true }, cell: (c) => bandwidthText(c.row.original) }),
       col.accessor((l) => l.deliveryHours, {
         id: 'delivery',
         header: t('col.delivery'),
-        meta: { size: 'fit', fitText: (l: Listing) => deliveryText(t, delivery(l.deliveryHours)), minWidth: deliveryFloor, priority: 3, list: false },
-        cell: (c) => deliveryText(t, delivery(c.row.original.deliveryHours)),
+        meta: { size: 'fit', fitText: (l: Listing) => deliveryCell(t, delivery(l.deliveryHours)), minWidth: deliveryFloor, priority: 4, list: false },
+        cell: (c) => deliveryCell(t, delivery(c.row.original.deliveryHours)),
       }),
       col.accessor((l) => fromTerm(l)?.totalCents ?? null, {
         id: 'from',
         header: t('col.from'),
-        meta: { align: 'end', size: 'fit', fitText: (l: Listing) => (buyable(l) ? priceText(t, fromTerm(l)) : t('price.none')), minWidth: 112, mono: true, priority: 1, list: 'status', cut: 'never' },
+        meta: { align: 'end', size: 'fit', fitText: fromText, minWidth: fromFloor, mono: true, priority: 1, list: 'status', cut: 'never' },
         cell: (c) => {
           const l = c.row.original;
           return buyable(l) ? priceText(t, fromTerm(l)) : <RowNote cut>{t('price.none')}</RowNote>;
         },
       }),
     ],
-    [t, diskFloor, deliveryFloor],
+    [t, diskFloor, deliveryFloor, fromText, fromFloor, ramFloor, coresFloor],
   );
 
   const view = useDataView<Listing>({
@@ -237,24 +260,25 @@ export function ServersView({ header: pageHeader, views, onSuspension, held = nu
     if (disk !== diskParam) setDiskParam(disk, { replace: true });
   }, [ramParam, diskParam, setRamParam, setDiskParam]);
 
-  // The header balance: the General balance, a line while it reads (a first read, a refetch or a stale answer read
-  // again), and a failed read with its details and Retry, never an amount read earlier.
-  const balanceMeta = balance.error ? (
-    <ErrorState size="compact" title={t('balance.failed')} error={balance.error} onRetry={() => void balance.refetch()} />
-  ) : balance.data ? (
-    <span>
-      <span className={css.muted}>{t('balance.label')} </span>
-      <span className={css.mono}>{money(balance.data.general)}</span>
-    </span>
-  ) : (
-    <Skeleton variant="text" rows={1} />
+  // The header balance: the page's plate (parts/HeaderBalance), from this view's own balance read. While it reads (a
+  // first read, a refetch or a stale answer read again) the plate shows no amount; a failed read says so with its
+  // retry, never an amount read earlier.
+  const balancePlate = (
+    <HeaderBalance
+      generalCents={balance.data?.general}
+      referralCents={balance.data?.referral ?? 0}
+      loading={!balance.data && !balance.error}
+      failed={!!balance.error}
+      onRetry={() => void balance.refetch()}
+      retrying={balance.isFetching}
+    />
   );
   // One primary per screen: while the inspector shows its own primary (Rent or Reserve) the header's
   // Add funds is quiet. With no selection, a listing not for sale, or a suspended account, Add funds stays the primary.
   // A suspended account has no Add funds at all.
   const { primary, ...headerText } = pageHeader;
   const inspectorBuys = tab === 'listings' && !!current && buyable(current) && !!billingLink;
-  const header: PageHeaderProps = { ...headerText, meta: balanceMeta, ...(banned || !primary ? {} : { primary, primaryQuiet: inspectorBuys }) };
+  const header: PageHeaderProps = { ...headerText, actions: balancePlate, ...(banned || !primary ? {} : { primary, primaryQuiet: inspectorBuys }) };
 
   const resColumns = useMemo(
     () => [
@@ -508,19 +532,17 @@ export function ServersView({ header: pageHeader, views, onSuspension, held = nu
         ) : tab !== 'listings' || !view.activeId ? null : current ? (
           <>
             <DetailHeader
-              title={current.name}
+              // Named by its hardware, as the list names it; the line under it says the place once and the delivery (an
+              // instant machine needs no pill: that line says it). The listing's server name is not shown.
+              title={current.cpu || t('detail.untitled')}
               status={
                 !buyable(current) ? (
                   <StatusPill tone="neutral">{t('chip.unbuyable')}</StatusPill>
                 ) : current.kind === 'offer' ? (
                   <StatusPill tone="neutral">{t('kind.offer')}</StatusPill>
-                ) : (
-                  <StatusPill tone="ok" dot>
-                    {listingRules.instantPromise.label}
-                  </StatusPill>
-                )
+                ) : null
               }
-              meta={placeLine(t, current)}
+              meta={placeMeta(t, current)}
             />
             <Detail listing={current} term={term} onDays={(d) => setDays(d, { replace: true })} />
           </>

@@ -1,23 +1,23 @@
  ▐━┓ HOODY HUB            AI                        ◆ Personal ▾  Computers not loaded ▾  [A]  Ctrl+K commands · ? keys
  Home                  │   New chat
  Computers             │  ▌✦ Chats ●     Agents     Automations     Knowledge     Settings
- Files                 │  / Search                   Filters     5 chats  ‹ This computer ›  All computers    ↻ Refresh
- Bots                  │
- Board                 │  ▾ Needs you · 1
- Demo                  │  ›     Deploy the staging site                                                      last month
- Vault                 │
-                       │  ▾ Today · 2
-On this computer       │        Fix the failing checkout tests                                            2 minutes ago
- Programs              │        Review the release notes                                                    3 hours ago
- Schedules             │         Claude Code
- Scripts               │
- Logs                  │  ▾ Yesterday · 1
- Tunnels               │        Answer the support ticket                                                     yesterday
- Notes                 │         Bot support-desk
-▌AI                    │
- VMs                   │  ▾ Older · 1
-                       │        Plan the backup job                                                          last month
-Account                │
+ Files                 │  / Search                   Filters ▾
+ Bots                  │  5 chats  (•) This computer  ( ) All computers  [↻ Refresh]
+ Board                 │
+ Demo                  │  ▾ Needs you · 1
+ Vault                 │        Deploy the staging site                                                      last month
+                       │
+On this computer       │  ▾ Today · 2
+ Programs              │        Fix the failing checkout tests                                            2 minutes ago
+ Schedules             │        Review the release notes                                                    3 hours ago
+ Scripts               │         Claude Code
+ Logs                  │
+ Tunnels               │  ▾ Yesterday · 1
+ Notes                 │        Answer the support ticket                                                     yesterday
+▌AI                    │         Bot support-desk
+ VMs                   │
+                       │  ▾ Older · 1
+Account                │        Plan the backup job                                                          last month
  Plans & Billing       │
  Referrals             │
  Keys and tokens       │

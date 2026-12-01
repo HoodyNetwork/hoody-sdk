@@ -36,6 +36,8 @@ import { holdFixtureClock } from './clock';
 import { actionNoop, awaitText, debtListed, waitShown, WAIT_SIZE, waitTextProblems, type WaitDebt, type WaitHit } from './wait-text';
 import { replay, replayEnvOf, shotSteps, staticSkip, type ReplayStep } from './shot-replay';
 import { crashShown } from './crash-shown';
+import { sameAsDefault, sameAsDefaultProblems } from './same-as-default';
+import type * as BootMod from '../../src/term/app/boot';
 import { closureOf as importClosure } from './static-imports';
 
 export const SIZES: ReadonlyArray<readonly [number, number]> = [[80, 24], [120, 40]];
@@ -52,8 +54,12 @@ export const GOLDEN_DIR = 'term-golden';
 export interface Problem { file: string; rule: string; message: string; fix: string }
 type ListKey = 'crashes' | 'placeholders' | 'holes' | 'traps' | 'domRefused' | 'domUnsupported' | 'consoleErrors' | 'tableFaults';
 const LISTS: readonly ListKey[] = ['crashes', 'placeholders', 'holes', 'traps', 'domRefused', 'domUnsupported', 'consoleErrors', 'tableFaults'];
-export type Allowance = { _doc?: string; untranslatable: number; /** Shots whose waitForText the frame lacks (wait-text.ts), owned rows. */ waitTextDebt?: WaitDebt[] } & Record<ListKey, string[]>;
-export interface Case { name: string; fx: string | null; path?: string; /** The case opens scrolled on purpose (a shot's `scrolled: true`, e.g. a deep link to an anchor). */ scrolled?: boolean;
+export type Allowance = { _doc?: string; untranslatable: number; /** Shots whose waitForText the frame lacks (wait-text.ts), owned rows. */ waitTextDebt?: WaitDebt[];
+  /** States that draw the page's default screen (same-as-default.ts), reviewed rows. */ sameAsDefault?: string[] } & Record<ListKey, string[]>;
+export interface Case { name: string; fx: string | null; path?: string;
+  /** The world the case opens in when it is not the one the fixtures boot (a shot's `realm` / `computer: false`, a
+   *  state's `stateOpens`): 'all' or a realm id; false = no current computer. */ realm?: string; computer?: false;
+  /** A fixture state of the page (not a shot): judged by same-as-default.ts. */ state?: true; /** The case opens scrolled on purpose (a shot's `scrolled: true`, e.g. a deep link to an anchor). */ scrolled?: boolean;
   /** null: the host gives no web origin (an added `-no-origin` case); absent: FIXTURE_WEB_ORIGIN. */ webOrigin?: null;
   /** A deliberate loading state (the page's fixtures.ts `loadingStates`): drawn after a short deadline, never settles. */ loading?: boolean;
   /** Also drawn at WIDE_SIZE (stored) and LAYOUT_SIZE (layout only): the page's default state and its main states. */ wide?: boolean;
@@ -129,18 +135,65 @@ export async function casesOf(page: string, skipped?: Record<string, string>): P
   const states = await statesOf(page);
   const loading = new Set(await loadingStatesOf(page));
   const wide = new Set([states[0]!, ...((await wideStatesOf(page)) ?? DEFAULT_WIDE)]);
-  const cases: Case[] = states.map((s) => ({ name: s, fx: s === 'default' ? null : s, ...(loading.has(s) ? { loading: true } : {}), ...(wide.has(s) && !loading.has(s) ? { wide: true } : {}) }));
+  const cases: Case[] = states.map((s) => ({ name: s, fx: s === 'default' ? null : s, state: true as const, ...(loading.has(s) ? { loading: true } : {}), ...(wide.has(s) && !loading.has(s) ? { wide: true } : {}) }));
   const shotsFile = path.join(SRC, 'pages', page, 'shots.ts');
-  if (!fs.existsSync(shotsFile)) return cases;
-  const pageDef = ((await import(path.join(SRC, 'pages', page, 'page.ts'))) as { default: { path: string } }).default;
-  const shots = ((await import(shotsFile)) as { default: ShotLike[] }).default;
+  const shots = fs.existsSync(shotsFile) ? ((await import(shotsFile)) as { default: ShotLike[] }).default : [];
+  // Where each state is seen: the page's own `stateOpens`, else the world of its state-only shot.
+  const own = (await stateOpensOf(page)) ?? {};
+  const fromShots = shotWorlds(shots, states[0]!);
+  if (!shots.length && !Object.keys(own).length) return cases;
+  const pagePath = ((await import(path.join(SRC, 'pages', page, 'page.ts'))) as { default: { path: string } }).default.path;
+  const taken = new Set<string>();
+  for (const c of cases) {
+    if (c.name === states[0]) continue;
+    const at: StateOpen | undefined = own[c.name] ?? fromShots[c.name];
+    if (!at) continue;
+    if (!own[c.name]) taken.add(fromShots[c.name]!.shot);
+    if (at.path) c.path = pagePath + at.path;
+    if (at.realm) c.realm = at.realm;
+    if (at.computer === false) c.computer = false;
+  }
   for (const s of shots) {
-    const c = shotCase(s, pageDef.path);
+    // A state-only shot whose world its state case took is that state case: not drawn twice.
+    if (taken.has(s.name)) continue;
+    const c = shotCase(s, pagePath);
     if (c) { cases.push(c); continue; }
     const why = shotSkip(s);
     if (why && skipped) skipped['shot-' + s.name] = why;
   }
   return cases;
+}
+
+/** Where a fixture state is seen when that is not the page's first screen in the world the fixtures boot. */
+export interface StateOpen { /** Appended to the page path, as a shot's `path`: '/projects', '?sel=item-02'. */ path?: string; /** 'all' or a realm id of the fixture world. */ realm?: string; /** false: no current computer. */ computer?: false }
+/** A page's `stateOpens` (fixtures.ts, optional): state name to where it is seen. */
+export async function stateOpensOf(page: string): Promise<Record<string, StateOpen> | null> {
+  const f = path.join(SRC, 'pages', page, 'fixtures.ts');
+  if (!fs.existsSync(f)) return null;
+  const m = (await import(f)) as { stateOpens?: unknown };
+  return m.stateOpens && typeof m.stateOpens === 'object' ? (m.stateOpens as Record<string, StateOpen>) : null;
+}
+/** A shot that only names a world (a `realm` and/or `computer: false`; no path, no action). */
+const worldOnly = (s: ShotLike): boolean => (!!s.realm || s.computer === false) && !s.path && shotSteps(s).length === 0;
+/**
+ * The world of each state's state-only shot (the first one that names the state): the state case opens there, as the
+ * web shot does. A world-only shot of the default state, or a second one of a state, stays a shot case of its own.
+ */
+export function shotWorlds(shots: readonly ShotLike[], defaultState: string): Record<string, StateOpen & { shot: string }> {
+  const out: Record<string, StateOpen & { shot: string }> = {};
+  for (const s of shots) {
+    if (!worldOnly(s) || langSkip(s) || !s.state || s.state === defaultState || out[s.state]) continue;
+    out[s.state] = { ...(s.realm ? { realm: s.realm } : {}), ...(s.computer === false ? { computer: false as const } : {}), shot: s.name };
+  }
+  return out;
+}
+/** The render option that boots a case's world (render.ts `afterBoot`): nothing for the world the fixtures boot. */
+export function worldBoot(c: Pick<Case, 'realm' | 'computer'>): { afterBoot?: () => Promise<void> } {
+  if (!c.realm && c.computer !== false) return {};
+  return { afterBoot: async () => {
+    const b = (await import(path.join(SRC, 'term/app/boot.ts'))) as typeof BootMod;
+    await b.rebootTermFixtures({ ...(c.realm ? { realm: c.realm } : {}), ...(c.computer === false ? { computer: false as const } : {}) });
+  } };
 }
 
 /** A crash's allowance key: its case and its (redacted, digit-folded) message. */
@@ -156,7 +209,13 @@ export function crashAllowed(allowed: readonly string[], key: string): boolean {
  *  one item (`sel=` in the query: the list scrolls to it). With none of these a page opens at the top (`scrolled-open`). */
 export const opensScrolledOnPurpose = (c: { scrolled?: boolean; steps?: readonly unknown[]; path?: string }): boolean =>
   !!c.scrolled || !!c.steps?.length || /[?&]sel=/.test(c.path ?? '');
-export interface ShotLike { name: string; state?: string; path?: string; act?: readonly unknown[]; click?: string; keys?: readonly string[]; realm?: string; computer?: false; scrolled?: boolean; waitForText?: string; noChange?: boolean }
+export interface ShotLike { name: string; state?: string; path?: string; act?: readonly unknown[]; click?: string; keys?: readonly string[]; realm?: string; computer?: false; scrolled?: boolean; waitForText?: string; noChange?: boolean; lang?: string }
+
+/** Why a shot in another language is no case: the terminal Hub is in English only (kit/chooseLanguage.term.ts), so its
+ *  frame would be the English shot again under the language's name. Null for an English shot. */
+export function langSkip(s: Pick<ShotLike, 'lang'>): string | null {
+  return s.lang && s.lang !== 'en' ? `lang ${JSON.stringify(s.lang)}: the terminal Hub is in English only, so this frame would be the English shot again` : null;
+}
 
 /**
  * A shot's golden case, or null when the terminal gate cannot draw what the shot names:
@@ -164,33 +223,37 @@ export interface ShotLike { name: string; state?: string; path?: string; act?: r
  *     tree (shot-replay.ts, `steps`) so the frame is the page AFTER the action; an action with no terminal mapping (css=,
  *     xpath=, hover, a Meta key) is no case (shotSkip says why). Never drawn without its action: that frame was the page
  *     BEFORE the action under the action's name (ai shot-impact stored the picker).
- *   - `realm`, `computer: false`: another world than the fixtures boot.
- *   - no `path` and no action: a state-only shot is a state case already (an acting shot opens the page's own path).
+ *   - `realm`, `computer: false`: another world than the fixtures boot. The case carries it and the render boots it
+ *     (`worldBoot`). A shot that names only a world and a state is that STATE's case (casesOf, `shotWorlds`).
+ *   - no `path`, no action and no world: a state-only shot is a state case already (an acting shot opens the page's
+ *     own path).
  * `waitForText` alone is drawn (the gate's settle waits for the page) and its frame must show that text (wait-text.ts).
  * On an acting shot it is judged on the frame BEFORE the replayed action, as the web runner does (shots.spec.ts waits
  * for the text, then acts): the text names the screen the action starts from. Judged after the action, it would
  * fail correct frames whose action leaves that screen (account: "Save name" is the button pressed).
  * The frame after the action must differ from the one before it (`shot-action-noop`), unless the shot says `noChange`.
+ * A shot in another language (`lang`) is no case (langSkip says why).
  */
 export function shotCase(s: ShotLike, pagePath: string): Case | null {
-  if (s.realm || s.computer === false) return null;
+  if (langSkip(s)) return null;
   const wait = s.waitForText ? { waitForText: s.waitForText } : {};
+  const world = { ...(s.realm ? { realm: s.realm } : {}), ...(s.computer === false ? { computer: false as const } : {}) };
   const steps = shotSteps(s);
   if (steps.length) {
     if (staticSkip(steps)) return null;
-    return { name: 'shot-' + s.name, fx: s.state ?? null, path: pagePath + (s.path ?? ''), steps, ...(s.scrolled ? { scrolled: true } : {}), ...(s.noChange ? { noChange: true } : {}), ...wait };
+    return { name: 'shot-' + s.name, fx: s.state ?? null, path: pagePath + (s.path ?? ''), ...world, steps, ...(s.scrolled ? { scrolled: true } : {}), ...(s.noChange ? { noChange: true } : {}), ...wait };
   }
-  if (!s.path) return null;
-  return { name: 'shot-' + s.name, fx: s.state ?? null, path: pagePath + s.path, ...(s.scrolled ? { scrolled: true } : {}), ...wait };
+  if (!s.path && !worldOnly(s)) return null;
+  return { name: 'shot-' + s.name, fx: s.state ?? null, path: pagePath + (s.path ?? ''), ...world, ...(s.scrolled ? { scrolled: true } : {}), ...wait };
 }
 
-/** Why an ACTING shot is no case (an action the terminal cannot replay; another realm or no computer), else null. A
- *  shot with no action that is no case (a state-only shot) is no skip: its state is drawn as a state case. */
+/** Why a shot is no case: another language (langSkip), or an ACTING shot whose action the terminal cannot replay; else
+ *  null. A shot with no action that is no case (a state-only shot) is no skip: its state is drawn as a state case. */
 export function shotSkip(s: ShotLike): string | null {
+  const lang = langSkip(s);
+  if (lang) return lang;
   const steps = shotSteps(s);
   if (!steps.length) return null;
-  if (s.realm) return `another realm (${s.realm}) than the fixtures boot`;
-  if (s.computer === false) return 'no current computer (the fixtures boot one)';
   return staticSkip(steps);
 }
 
@@ -207,6 +270,7 @@ function writeAllowance(page: string, a: Allowance, dir = goldenDir(page)): void
   const out: Record<string, unknown> = { _doc: DOC };
   for (const k of LISTS) out[k] = [...a[k]].sort();
   if (a.waitTextDebt) out.waitTextDebt = [...a.waitTextDebt].sort((x, y) => (x.case + x.text).localeCompare(y.case + y.text));
+  if (a.sameAsDefault) out.sameAsDefault = [...a.sameAsDefault].sort();
   out.untranslatable = a.untranslatable;
   fs.writeFileSync(path.join(dir, 'allowance.json'), JSON.stringify(out, null, 2) + '\n');
 }
@@ -225,7 +289,7 @@ export function frameDiff(want: string, got: string, max = 6): string {
 
 export { crashShown };
 
-type Render = (opts: { page: string; fx: string | null; cols: number; rows: number; path?: string; strictGlobals?: boolean; settleMs?: number }) => Promise<PageSession>;
+type Render = (opts: { page: string; fx: string | null; cols: number; rows: number; path?: string; strictGlobals?: boolean; settleMs?: number; /** Boots the case's world (worldBoot). */ afterBoot?: () => void | Promise<void> }) => Promise<PageSession>;
 
 /**
  * Every frame is drawn with the strict DOM-global traps on, as the live mount runs: a trap is a hard `trap` problem
@@ -245,6 +309,11 @@ async function runPageGoldensHeld(page: string, o: { update: boolean; render: Re
   const problems: Problem[] = [];
   const skipped: Record<string, string> = {};
   const cases = await casesOf(page, skipped);
+  // A `stateOpens` row must name a state other than the default (the default is the page's own first screen).
+  for (const k of Object.keys((await stateOpensOf(page)) ?? {})) {
+    const c = cases.find((x) => x.state && x.name === k);
+    if (!c || c === cases[0]) problems.push({ file: rel(path.join(SRC, 'pages', page, 'fixtures.ts')), rule: 'state-opens-unknown', message: `"${page}" stateOpens names "${k}", which is ${c ? 'the default state' : 'no fixture state of the page'}`, fix: 'Name a state of `states` other than the default, or drop the row.' });
+  }
   const semMod = (await import(path.join(SRC, 'term/prim/semantics.ts'))) as typeof SemanticsMod;
   if (o.loading) for (const c of cases) { if (o.loading.includes(c.name)) c.loading = true; else delete c.loading; }
   const domMod = (await import(path.join(SRC, 'term/jsx/dom.ts'))) as typeof DomMod;
@@ -286,6 +355,8 @@ async function runPageGoldensHeld(page: string, o: { update: boolean; render: Re
     for (const e of s.errors) if (!ACT_WARNING.test(e) && !/TERM_GLOBAL/.test(e)) sets.consoleErrors.add(keyR(e));
   };
   let noOriginAdded = false;
+  // The frames of each state case by size, as compared (same-as-default.ts).
+  const stateFrames = new Map<string, Map<string, string>>();
   for (const c of cases) {
     for (const [cols, rows] of sizesOf(c)) {
       if (skipped[c.name]) break;
@@ -293,7 +364,7 @@ async function runPageGoldensHeld(page: string, o: { update: boolean; render: Re
       if (!layoutOnly(cols, rows)) seen.add(path.basename(file));
       let s: PageSession;
       try {
-        s = await o.render({ page, fx: c.fx, cols, rows, ...(c.path ? { path: c.path } : {}), ...(c.webOrigin === null ? { webOrigin: null } : {}), ...(c.loading ? { settleMs: LOADING_MS } : {}) });
+        s = await o.render({ page, fx: c.fx, cols, rows, ...(c.path ? { path: c.path } : {}), ...worldBoot(c), ...(c.webOrigin === null ? { webOrigin: null } : {}), ...(c.loading ? { settleMs: LOADING_MS } : {}) });
       } catch (e) {
         crashes.set(c.name, `threw: ${keyR(String((e as Error)?.message ?? e))}`);
         continue;
@@ -377,6 +448,7 @@ async function runPageGoldensHeld(page: string, o: { update: boolean; render: Re
         // LAYOUT_SIZE: judged by the layout and table gates above, never stored or compared.
         if (layoutOnly(cols, rows)) continue;
         const got = normal(s.frame);
+        if (c.state && c.webOrigin !== null) { if (!stateFrames.has(c.name)) stateFrames.set(c.name, new Map()); stateFrames.get(c.name)!.set(`${cols}x${rows}`, got); }
         // A shot's waitForText (wait-text.ts): waited for above at every size; a `-no-origin` repeat is not judged. One
         // hit per case. An acting shot's text was waited for on the page before its steps.
         if (waits && atWait) waitJudged.add(c.name);
@@ -468,6 +540,15 @@ async function runPageGoldensHeld(page: string, o: { update: boolean; render: Re
   const was = readAllowance(page, dir);
   const allowFile = rel(path.join(dir, 'allowance.json'));
   const wait = waitTextProblems(page, allowFile, waitHits.map((h) => ({ ...h, text: red(h.text) })), waitJudged, was?.waitTextDebt ?? [], { complete: crashes.size === 0, update: o.update });
+  // A state case that draws the default screen (same-as-default.ts): judged on the two stored sizes every case has.
+  const stdSizes = new Set(SIZES.map(([c, r]) => `${c}x${r}`));
+  const std = (m: Map<string, string> | undefined): Map<string, string> => new Map([...(m ?? [])].filter(([k]) => stdSizes.has(k)));
+  const defName = cases[0]!.name;
+  const sameNow = sameAsDefault(std(stateFrames.get(defName)), new Map(cases.filter((c) => c.state && c.name !== defName && c.webOrigin !== null && stateFrames.has(c.name)).map((c) => [c.name, std(stateFrames.get(c.name))])));
+  const same = sameAsDefaultProblems(page, allowFile, sameNow, new Set(cases.filter((c) => c.state).map((c) => c.name)), was?.sameAsDefault ?? [], { complete: crashes.size === 0, update: o.update });
+  // A first allowance is written by --update with what the page shows today, this list too.
+  if (was || !o.update) problems.push(...same.problems);
+  if (!was && sameNow.length) now.sameAsDefault = sameNow;
   // A page with no allowance file yet: its misses are new (the debt was seeded once).
   if (!was) problems.push(...wait.problems);
   if (!was) {
@@ -503,12 +584,13 @@ async function runPageGoldensHeld(page: string, o: { update: boolean; render: Re
       // is re-keyed to the crash its case shows today: never a new case).
       shrunk.crashes = now.crashes.filter((x) => crashAllowed(was.crashes, x));
       if (was.waitTextDebt) shrunk.waitTextDebt = wait.kept;
+      if (was.sameAsDefault) shrunk.sameAsDefault = same.kept;
       writeAllowance(page, shrunk, dir);
     }
   }
   // Problem text never carries a fixture secret (a diff line, an error message): the secrets gate's redaction.
   if (sec) for (const p of problems) { p.message = sec.redact(p.message, sec.needles); p.fix = sec.redact(p.fix, sec.needles); }
-  return { page, states: cases.filter((c) => !c.path && c.webOrigin !== null).map((c) => c.name), cases: cases.map((c) => c.name), crashes: Object.fromEntries(crashes), frames, changed, problems, zeroPlaceholders: sets.placeholders.size === 0, placeholders: [...sets.placeholders].sort(), ms: Math.round(performance.now() - t0), layout, timing,
+  return { page, states: cases.filter((c) => c.state && c.webOrigin !== null).map((c) => c.name), cases: cases.map((c) => c.name), crashes: Object.fromEntries(crashes), frames, changed, problems, zeroPlaceholders: sets.placeholders.size === 0, placeholders: [...sets.placeholders].sort(), ms: Math.round(performance.now() - t0), layout, timing,
     closure: await closureOf(), tableSeen: table.seen, skipped, frameFiles: [...seen].sort(), unstored };
 }
 

@@ -105,7 +105,6 @@ export function CopyKeyDrawer({
       <div role="presentation" onKeyDown={enterSubmits(() => void submit())}>
         <Form onSubmit={() => void submit()} className={s.newForm}>
           <div className={s.newCol}>
-            <p className={s.help}>{t("cp.intro")}</p>
             <TextField
               label={t("nk.name")}
               description={t("cp.nameH")}
@@ -175,7 +174,9 @@ export function CopyKeyDrawer({
       isOpen
       onOpenChange={request}
       title={title}
-      size="sm"
+      // What a copy is, in the header while the form shows (the header line, not a body paragraph).
+      {...(result ? {} : { subtitle: t("cp.intro") })}
+      size="sm" height="fit"
       {...foot}
       {...(phase.kind === "shown"
         ? { discardText: t("sh.closeAsk"), discardLabel: t("sh.closeNow") }

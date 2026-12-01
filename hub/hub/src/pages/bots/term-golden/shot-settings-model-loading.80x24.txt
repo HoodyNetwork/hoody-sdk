@@ -1,24 +1,20 @@
-┃ Settings for Chief                                                      Esc ×
-┃ Model, behaviour, guardrails and voice.
-┃ ─────────────────────────────────────────────────────────────────────────────
-┃ │ The Bot itself        ┌───────────────────────────────────────────────────┐
-┃ │▌Model                 │ Model                           [Helpers' models] │
-┃ │ Behaviour             │ The model the Bot itself answers you with.        │
-┃ │ Voice                 │ Helpers it starts don't use it.                   │
-┃ │ The helpers it        │ Checking models…                                  │
-┃ │ starts                │                                                   │
-┃ │ Helpers               │ │ / Search models and providers                   │
-┃ │ Guardrails and        │                                                   │
-┃ │ limits                │  ( ) Agent's default                              │
-┃ │ Advanced              │      Uses the agent's configured model, also whe… │
-┃                         │  (•) Hoody Free Current · Recommended · Checking  │
-┃                         │                                                   │
-┃                         │ Loading…                                          │
-┃                         │ ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                    │
-┃                         │ ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                          │
-┃                         │ ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                │
-┃                         │                                                   │
-┃                         │ ▸ Do the Bot's helpers use this model?            │
-┃                         └───────────────────────────────────────────────────┘
-┃
-┃
+ Settings for Chief                                                   [× Close]
+ Model, behaviour, guardrails and voice.
+ ──────────────────────────────────────────────────────────────────────────────
+ │ The Bot itself        ── Model ───────────────────────── [Helpers' models] ─
+ │▌Model                 The model the Bot itself answers you with. Helpers it
+ │ Behaviour             starts don't use it.
+ │ Voice                 Checking models…
+ │ The helpers it
+ │ starts                │ / Search models and providers
+ │ Helpers
+ │ Guardrails and         ( ) Agent's default
+ │ limits                     Uses the agent's configured model, also when tha…
+ │ Advanced               (•) Hoody Free Current · Recommended · Checking
+
+                         ◷ Loading…
+                         ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
+                         ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
+                         ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
+
+                         ▸ Do the Bot's helpers use this model?

@@ -10,7 +10,7 @@ import { GROUPS } from '../logic';
 import strings from '../strings.en.json';
 import { BrowserCard } from './BrowserCard';
 import { landOnSection } from './landSection';
-import { usePageViews } from './PageTabs';
+import { usePageViews, useTabUnread } from './PageTabs';
 import s from './Learn.module.css';
 
 /** Each kind of notice as a row. A row list with literal keys, so the search index can read every label. */
@@ -51,7 +51,7 @@ function Way({ icon, title, line, item, more }: { icon: IconName; title: string;
 
 export function Learn() {
   const t = useStrings(strings);
-  const unread = useUnreadCount();
+  const unread = useTabUnread(useUnreadCount());
   // Inbox | Get notified: the layout's view switch, under the header (the Inbox draws the same tabs in its toolbar)
   const views = usePageViews('learn', unread);
   const account = useAccountId();

@@ -4,11 +4,11 @@
 import { Button, ComputerMark, DetailPage, Link, LinkButton, OutcomeBanner, StatusPill, Tag, Tooltip, useSearchParam, useStrings, type MenuEntry, useContainerNarrow } from '@kit';
 import { computerColor, useCore } from '@core';
 import { useEffect } from 'react';
-import { type Caps, allowedOps, allows, bucket, serverLabel } from '../logic';
+import { type Caps, access, allowedOps, allows, bucket, serverLabel } from '../logic';
 import strings from '../strings.en.json';
 import type { Computer, Project, Realm } from '../types';
 import { programUrl } from '../urls';
-import { useUsage } from '../data';
+import { useAccessSeen, useUsage } from '../data';
 import { links } from '../links';
 import { Connect } from './Connect';
 import { Desktop } from './Desktop';
@@ -68,6 +68,8 @@ export function DetailView({
   const tn = useStrings(networkStrings);
   const narrow = useContainerNarrow(600);
   const out = useOut();
+  // A newer read of the computer's access (the Permissions tab's, a save's re-read) wins over its list row.
+  const seen = useAccessSeen(c.id);
   const [tab, setTab] = useSearchParam('tab');
   useEffect(() => {
     if (tab === 'advanced') setTab('ports', { replace: true });
@@ -146,7 +148,7 @@ export function DetailView({
         ],
         // Title line: colour mark, name, state. Under it one meta row. On the end side one cluster, every control the
         // kit's default size: the way in (Open terminal while it runs, else Start, Resume or Restart; an expired computer
-        // links to its server instead), Make current; the kit adds the list control, then the computer's menu last.
+        // links to its server instead), Make current; the kit adds the computer's menu, then the list control last.
         // Pinning the terminal to a board is on the Terminal tile of Open on, so the head does not repeat it.
         leading,
         ...(narrow ? {} : { meta: state }),
@@ -193,7 +195,9 @@ export function DetailView({
           ),
         },
         { id: 'connect', label: t('tab.connect'), content: <Connect c={c} canSshKey={caps === 'all' || caps.has('account')} onSshKey={() => onOverlay('ssh')} /> },
-        { id: 'permissions', label: t('tab.permissions'), content: <Permissions c={c} projects={projects} onRealms={allows(caps, 'realms') ? () => onOverlay('realms') : undefined} /> },
+        // No access rules at all (the row says so and no newer read shows any): the tab says so from the bar (a warn
+        // icon, its sentence on hover or keyboard focus).
+        { id: 'permissions', label: t('tab.permissions'), warn: access(c).state === 'open' && !seen.ruled ? t('tab.permissions.warn') : undefined, content: <Permissions c={c} projects={projects} onRealms={allows(caps, 'realms') ? () => onOverlay('realms') : undefined} /> },
         { id: 'ports', label: t('tab.ports'), content: <Ports c={c} onOverlay={onOverlay} /> },
         { id: 'desktop', label: t('tab.desktop'), content: <Desktop key={c.id} c={c} own={own} canStart={canStart} onStart={() => primary && onAction(c, primary)} /> },
         { id: 'network', label: tn('network.tab'), content: <Network c={c} canWrite={caps === 'all' || caps.has('account')} /> },

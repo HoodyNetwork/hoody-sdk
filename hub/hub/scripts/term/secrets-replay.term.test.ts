@@ -81,9 +81,9 @@ test('a page failure during the action, or a throwing replay, is an error; an ac
   expect(hover.why).toMatch(/hover/);
 });
 
-test('the case loop passes each case its steps and waitForText; reveal shots keep their secret cells at both sizes', () => {
+test('the case loop passes each case its steps, waitForText and world; reveal shots keep their secret cells at both sizes', () => {
   const src = fs.readFileSync(path.join(import.meta.dir, 'secrets.ts'), 'utf8');
-  expect(src).toContain('for (const c of cases) await drive(c.name, c.fx, c.path, [], c.steps, c.waitForText);');
+  expect(src).toContain('for (const c of cases) await drive(c.name, c.fx, c.path, [], c.steps, c.waitForText, c);');
   expect(src).toContain('casesOf(page, staticSkipped)');
   expect(src).toMatch(/shot\(`\$\{label\}@120x40`, reveal\);\s+await s\.resize\(80, 24\);\s+shot\(`\$\{label\}@80x24`, reveal\);/);
   expect(REVEAL_CASES.vault).toContain('shot-value-shown');

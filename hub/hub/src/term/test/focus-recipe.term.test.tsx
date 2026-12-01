@@ -4,7 +4,7 @@
 import { afterEach, expect, test } from 'bun:test';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { drawTest, type TestTerm } from '../prim/testing';
+import { drawTest, openTab, type TestTerm } from '../prim/testing';
 import { FocusRoot } from '../prim';
 import { TRUECOLOR, setColourTier } from '../prim/tokens';
 import { TabStrip } from '../../kit/layouts/termTabs';
@@ -26,7 +26,7 @@ test('no control takes inverse from its focus (focusInk is the recipe)', () => {
   const found: string[] = [];
   for (const file of sources(SRC)) {
     readFileSync(file, 'utf8').split('\n').forEach((line, i) => {
-      // The one exception names the mono tier: the tab strip, whose open tab already is bold and underlined.
+      // An exception would have to name the mono tier; none is left (the tab strip's open tab is a shape, so focusInk reads).
       for (const m of line.matchAll(/\binverse=\{([^}]*)\}/g)) if (/\bfocused\b/.test(m[1]!) && !m[1]!.includes("'mono'")) found.push(`${file.slice(SRC.length + 1)}:${i + 1}`);
     });
   }
@@ -54,14 +54,14 @@ test('the focused tab stands on the focus plate, not on a plate of its own word 
   expect(hex(span('Beta').bg)).not.toBe(TRUECOLOR.dark.focus);
 });
 
-test('mono: the focused tab is bold, underlined and inverse; the open tab alone is not inverse', async () => {
+test('mono: the focused tab is bold and underlined, never inverse; the open tab alone is bold over the heavy run of the rule, and not underlined', async () => {
   setColourTier('mono');
   t = await drawTest(strip, { width: 40, height: 3 });
   t.mockInput.pressTab();
   await t.settle();
   const a = span('Alpha').attributes ?? 0;
-  expect(a & (BOLD | UNDERLINE | INVERSE)).toBe(BOLD | UNDERLINE | INVERSE);
+  expect(a & (BOLD | UNDERLINE | INVERSE)).toBe(BOLD | UNDERLINE);
   const b = span('Beta').attributes ?? 0;
-  expect(b & (BOLD | UNDERLINE)).toBe(BOLD | UNDERLINE);
-  expect(b & INVERSE).toBe(0);
+  expect(b & (BOLD | UNDERLINE | INVERSE)).toBe(BOLD);
+  expect(openTab(t.captureCharFrame())).toBe('Beta');
 });

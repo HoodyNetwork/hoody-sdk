@@ -25,7 +25,7 @@ import { engineOffsetOf, unitsOf, type MeasureText } from './Caret';
 
 /** The editor's own offset rule (its width method and tab width): Caret.ts converts with it. */
 const measureOf = (n: TextareaRenderable): MeasureText => (s) => n.editBuffer.measureText(s);
-import { colour } from './tokens';
+import { colour, fill } from './tokens';
 import { useSem, type Sem } from './semantics';
 import { editorText } from './safe';
 
@@ -83,7 +83,7 @@ export function Compose(p: ComposeProps): ReactElement {
   const f = useFocusable({
     editor: true,
     disabled: p.disabled,
-    auto: p.autoFocus,
+    auto: p.autoFocus ? 'explicit' : undefined,
     onKey: (k) => {
       routed.current = k;
       if (live.current.onKey?.(k) === true) { k.preventDefault(); return true; }
@@ -158,7 +158,7 @@ export function Compose(p: ComposeProps): ReactElement {
   const props: Record<string, unknown> = {
     ref: setRef,
     initialValue: p.value,
-    focused: f.focused,
+    focused: f.focused && !p.disabled,
     placeholder: p.placeholder ?? null,
     height: lines,
     wrapMode: 'word',
@@ -189,7 +189,7 @@ export function Compose(p: ComposeProps): ReactElement {
     // A key the focus store did not route here (the engine still had this editor focused while the store moved on).
     onKeyDown: (k: Key) => { if (routed.current !== k) k.preventDefault(); },
     // Selected text as a field draws it (FieldInput `colours`): `bg` words on the focus fill.
-    ...(fg ? { textColor: fg, focusedTextColor: fg, placeholderColor: colour('faint'), cursorColor: colour('focus'), selectionBg: colour('focus'), selectionFg: colour('bg') } : {}),
+    ...(fg ? { textColor: fg, focusedTextColor: fg, placeholderColor: colour('faint'), cursorColor: fill('focus'), selectionBg: fill('focus'), selectionFg: colour('bg') } : {}),
   };
   return createElement('box', { flexGrow: 1, flexShrink: 1, minWidth: 1, onSizeChange: resized }, createElement('textarea', props));
 }

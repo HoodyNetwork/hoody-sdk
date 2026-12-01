@@ -2,14 +2,14 @@
  Home                  │  Demo
  Computers             │  Everything in one list, newest first.
  Files                 │
- Bots                  │              ┌────────────────────────────────────────────────────────────────────┐
- Board                 │              │ Your items live here                                               │
-▌Demo                  │              │                                                                    │
- Vault                 │              │ An item keeps one thing you track. Create the first one to see it  │
-                       │              │ here.                                                              │
-On this computer       │              │                                                                    │
- Programs              │              │  + New item                                                        │
- Schedules             │              └────────────────────────────────────────────────────────────────────┘
+ Bots                  │
+ Board                 │  · Your items live here
+▌Demo                  │    An item keeps one thing you track. Create the first one to see it here.
+ Vault                 │
+                       │     + New item
+On this computer       │
+ Programs              │
+ Schedules             │
  Scripts               │
  Logs                  │
  Tunnels               │

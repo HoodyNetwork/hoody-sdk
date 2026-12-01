@@ -1,12 +1,12 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Bots                                                       ▸ Use with your agent   + New Bot
+ Home                  │  Bots                                                       [Use with your agent]   + New Bot
  Computers             │  Every Bot on your running computers, and the page of each one.
  Files                 │
 ▌Bots                  │  Bots              Working now    ! Need you                         In chat apps
  Board                 │  5                 0              3                                  2
  Demo                  │  on 2 computers    All quiet      3 paused after a sign-in change    Show
  Vault                 │
-                       │  / Search                   Filters                            2 Bots  ↻ Refresh  View options
+                       │  / Search                   Filters ▾                      2 Bots  [↻ Refresh]  View options ▾
 On atlas ▾             │  ‖ sunny-red-lemur: 2 Bots are paused after a sign-in change.                         [Resume]
  Programs              │  ─────────────────────────────────────────────────────────────────────────────────────────────
  Schedules             │  ‖ glad-silver-falcon: 1 Bot is paused after a sign-in change.                        [Resume]
@@ -22,19 +22,19 @@ Account                │      Last active 19 days ago · Watches deploys and r
  Referrals             │      Telegram  Public link
  Keys and tokens       │
  API                   │
- Notifications      26 │
- Account               │
-                       │
- + Rent servers        │
- Guide                 │  Questions
- Support               │  ▸ What is a Bot, and where does it run?
+ Notifications      26 │  Questions
+ Account               │  ▸ What is a Bot, and where does it run?
                        │  ▸ What is the default Bot of a realm?
-                       │  ▸ What is a link, and what do keys do?
-                       │  ▸ What do Other websites (CORS) and the call limits mean?
-                       │  ▸ What does Allow everything do, and what does mixed mean?
+ + Rent servers        │  ▸ What is a link, and what do keys do?
+ Guide                 │  ▸ What do Other websites (CORS) and the call limits mean?
+ Support               │  ▸ What does Allow everything do, and what does mixed mean?
                        │  ▸ Who becomes the owner of a chat app, and how do others join?
                        │  ▸ What does the warning that privacy is on mean?
                        │  ▸ What does the Bot read in a group?
                        │  ▸ Which model answers me, and which do the Bot's helpers use?
                        │  ▸ What is the file that Save as HTML makes?
+                       │
+                       │
+                       │
+                       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

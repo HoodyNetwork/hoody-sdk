@@ -203,6 +203,8 @@
   "pu.files.empty": "Keine zurückgehaltenen Dateien.",
   "start": "Starten",
   "notRunning.title": "Der Computer ist gestoppt",
+  "paused.title": "Der Computer ist pausiert",
+  "paused.body": "Setze den Computer fort, um seinen Speicher zu sehen oder zu ändern.",
   "noAddress.title": "Noch keine Adresse",
   "why.unread": "Wartet, bis alle Listen vollständig geladen sind.",
   "why.busy": "Hier wird bereits eine andere Änderung verarbeitet.",

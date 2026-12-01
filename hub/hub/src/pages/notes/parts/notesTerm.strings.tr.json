@@ -1,4 +1,4 @@
 {
-  "term.note.reason": "Not, Notlar programının tarayıcı çerçevesinde açılan bir sayfasıdır. Terminal bu çerçeveyi gösteremez.",
-  "term.note.what": "Notlar sayfası"
+  "term.note.reason": "Not, Notlar programının bir sayfasıdır ve terminal bunu gösteremez. Yukarıdaki düğme notun kendisini açar.",
+  "term.note.what": "Not listesi"
 }

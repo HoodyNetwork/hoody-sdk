@@ -99,16 +99,38 @@ export interface KnownComputer { readonly id: string; readonly name: string }
  *    listed computer; program is one of the Board's tile programs and n a number (no free text);
  *  - /board?add=<program>-<n|new>&cid=<id>: cid must be a listed computer's id; add a tile program (or port) and a
  *    number or `new`. Both or neither.
- *  No list (outside a shell, or not loaded yet) = the declared page only. Script views (free route text), any other key
- *  and any other page carry nothing extra. Kept here, not taken from the page, so the whole surface is reviewed in one
- *  place. Regex literals only: loading this module builds no RegExp or table (kitpure). */
+ *  - /notifications/learn, alone or with one of its four section anchors (#kinds, #where, #browser, #phone): a view
+ *    and a section of the page by their fixed names; it needs no list.
+ *  - /home?setup=1: Home's setup panel (the free-server check, Home's links.setup). Only that fixed key and value, no
+ *    free text: any other key or value, or setup given twice, leaves /home alone.
+ *  No list (outside a shell, or not loaded yet) = the declared page only (Home's setup=1 and Get notified need no list).
+ *  Script views (free route text), any other key and any other page carry nothing extra. Kept here, not taken from the
+ *  page, so the whole surface is reviewed in one place. Regex literals only: loading this module builds no RegExp or
+ *  table (kitpure). */
 const BOARD_VIEW = /^\/open\/([^/]+)\/(agent|terminal|display|files|browser|code|sqlite|notes|port)-([1-9][0-9]{0,4})$/;
 const BOARD_ADD = /^(agent|terminal|display|files|browser|code|sqlite|notes|port)-([1-9][0-9]{0,4}|new)$/;
 const handleOf = (c: KnownComputer): string => `${c.name}.${c.id.slice(-4)}`;
+/** Get notified and its four sections (/notifications/learn, #kinds, #where, #browser, #phone): fixed words, nothing a
+ *  person typed. The route must be exactly that view, with no search; any other text below /notifications is dropped. */
+const NOTIFY_LEARN = /^\/notifications\/learn(?:#(kinds|where|browser|phone))?$/;
+// Home's own path (no sub-path) with setup=1 given once in its search; other keys ride along unread and never travel.
+const homeSetup = (to: string): boolean => {
+  const [pathPart = '', rest = ''] = to.split('?', 2);
+  if (pathPart.toLowerCase() !== '/home') return false;
+  const setup = new URLSearchParams(rest.split('#', 1)[0] ?? '').getAll('setup');
+  return setup.length === 1 && setup[0] === '1';
+};
 
 /** The route a hand-off carries for page `base` (a declaredRoute result): `base`, plus the Board extras that name a
- *  verified target (see above); for any other page, or with no `known` list, `base` alone. */
+ *  verified target, Home's setup=1 or Get notified (see above); for any other page, or with no `known` list on the
+ *  Board, `base` alone. */
 export function pageRoute(to: string, base: string, known?: readonly KnownComputer[]): string {
+  if (base === '/home') return isHubRoute(to) && homeSetup(to) ? '/home?setup=1' : base;
+  if (base === '/notifications') {
+    // What travels is rebuilt from the fixed words, never copied from the route.
+    const m = isHubRoute(to) ? NOTIFY_LEARN.exec(to) : null;
+    return m ? `/notifications/learn${m[1] ? `#${m[1]}` : ''}` : base;
+  }
   if (base !== '/board' || !known?.length || !isHubRoute(to)) return base;
   const listed = known.filter((c) => typeof c?.id === 'string' && COMPUTER_RE.test(c.id) && typeof c.name === 'string' && c.name !== '');
   const [pathPart = '/', rest = ''] = to.split('?', 2);

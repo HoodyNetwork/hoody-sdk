@@ -70,7 +70,9 @@ test('the cursor and the open row keep the mark beside their bar', async () => {
   t!.mockInput.pressKey('k');
   f = await t!.settle();
   expect(line(f, 'alpha')).toContain('▌ alpha');
-  expect(line(f, 'charlie')).toContain('│•charlie'); // the open row's bar, then its mark
+  // The open row has no bar in the colour tiers (its ground says it); its mark keeps its cell.
+  expect(line(f, 'charlie')).toContain(' •charlie');
+  expect(line(f, 'charlie')).not.toContain('▌');
   expect(line(f, 'bravo')).toContain('•bravo');
   expect(line(f, 'bravo')).not.toContain('▌');
 });

@@ -1,9 +1,10 @@
 // What the server detail shows, read from the API's own answers. No React, no I/O.
 // GET /servers (the rentals list: real rentals plus the free-tier slices) carries the server snapshot with
 // specs as { cpu: { cores }, ram: { capacity_gb }, disks: { config, total_gb, summary }, network, additional }; the computers page's
-// container snapshot spells them cpu_cores / ram_gb / disk_gb. Both are read, so a row of either shape fills the panel.
+// computer snapshot spells them cpu_cores / ram_gb / disk_gb. Both are read, so a row of either shape fills the panel.
 // The runtime read (GET /rentals/:id/runtime) is a server's whole-box reading or a slice's own.
 import { commerceRules, stringOrEmpty as str } from '@core';
+import type { Server } from '../types';
 
 type Raw = Record<string, unknown> | undefined;
 const obj = (v: unknown): Raw => (v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : undefined);
@@ -112,6 +113,36 @@ export function pickFacts(raw: unknown, who: Who): ServerFacts | null {
     .filter((r): r is { f: ServerFacts; status: string } => r.f !== null && r.f.serverId === who.serverId);
   if (who.rentalId) return rows.find((r) => r.f.rentalId === who.rentalId)?.f ?? null;
   return (rows.find((r) => r.status === 'active' || r.status === 'hold') ?? rows[0])?.f ?? null;
+}
+
+/**
+ * The answer of GET /servers/:id, read for a server the list does not hold. For a paid subserver it is the server alone
+ * (its id as the row's id, no status, end, days or amount: its billing is its subscription's), so those facts stay
+ * unknown and show nothing. Only an answer about this server counts.
+ */
+export function oneFacts(raw: unknown, serverId: string): ServerFacts | null {
+  const f = factsOf(obj(raw)?.data);
+  return f && serverId && f.serverId === serverId ? f : null;
+}
+
+/** A Servers row made from one server's own facts (useServerById), for a link to a server no list row holds: what the
+ *  answer gives, nothing more. A rental's id only when the answer is a rental's (a paid subserver's row id is its own). */
+export function factsServer(f: ServerFacts): Server {
+  return {
+    id: f.serverId,
+    name: f.name,
+    place: f.city,
+    ...(f.cc ? { cc: f.cc } : {}),
+    cpu: f.cores,
+    ram: f.ramGb,
+    disk: f.diskGb,
+    free: f.free,
+    days: f.days,
+    status: f.status,
+    cap: f.cap,
+    kind: f.free ? 'free' : f.isVm === false ? 'metal' : f.isVm === true ? 'subserver' : null,
+    ...(f.rentalId && f.rentalId !== f.serverId ? { rentalId: f.rentalId } : {}),
+  };
 }
 
 export interface ServerRuntime {

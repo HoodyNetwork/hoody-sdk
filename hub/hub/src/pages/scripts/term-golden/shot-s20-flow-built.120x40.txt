@@ -1,32 +1,32 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │  New script
  Computers             │
- Files                 │  Step 3 of 5 · Build it  ██████░░░░
- Bots                  │   ✓ What it does  ✓ Where it answers ▸3 Build it  4 Check it  5 Make it live
- Board                 │  ─────────────────────────────────────────────────────────────────────────────────────────────
- Demo                  │  ▸ Your script so far
+ Files                 │  ✓1 What it does  ✓2 Where it answers  ▌3 Build it   4 Check it   5 Make it live
+ Bots                  │  ─────────────────────────────────────────────────────────────────────────────────────────────
+ Board                 │  ▸ Your script so far
+ Demo                  │  ── Build it ─────────────────────────────────────────────────────────────────────────────────
  Vault                 │  ┌───────────────────────────────────────────────────────────────────────────────────────────┐
-                       │  │ Build it                                                                                  │
-On atlas ▾             │  │ ┌───────────────────────────────────────────────────────────────────────────────────────┐ │
- Programs              │  │ │ THE BUILD                                                                             │ │
- Schedules             │  │ │ Your script is written.                                                               │ │
-▌Scripts               │  │ └───────────────────────────────────────────────────────────────────────────────────────┘ │
- Logs                  │  │ Adds a 404 for unknown cities.                                                            │
- Tunnels               │  │ ▸ See the code                                                                            │
- Notes                 │  │ [Build again]                                                                             │
- AI                    │  └───────────────────────────────────────────────────────────────────────────────────────────┘
- VMs                   │
-                       │  Questions
-Account                │  ▸ What is a script?
- Plans & Billing       │  ▸ Do I need to know how to code?
- Referrals             │  ▸ What can a script do?
- Keys and tokens       │  ▸ How does the assistant write a script?
- API                   │  ▸ How do I make a script run on a schedule?
- Notifications      26 │  ▸ What is a public link, and how is its name chosen?
- Account               │  ▸ How does a script key work?
-                       │  ▸ Where do I keep secrets such as passwords or API keys?
- + Rent servers        │  ▸ What are magic comments, and what do the settings do?
- Guide                 │  ▸ Can I undo a change or bring back a deleted script?
+                       │  │ THE BUILD                                                                                 │
+On atlas ▾             │  │ Your script is written.                                                                   │
+ Programs              │  └───────────────────────────────────────────────────────────────────────────────────────────┘
+ Schedules             │  Adds a 404 for unknown cities.
+▌Scripts               │  ▸ See the code
+ Logs                  │  [Build again]
+ Tunnels               │
+ Notes                 │
+ AI                    │  Questions
+ VMs                   │  ▸ What is a script?
+                       │  ▸ Do I need to know how to code?
+Account                │  ▸ What can a script do?
+ Plans & Billing       │  ▸ How does the assistant write a script?
+ Referrals             │  ▸ How do I make a script run on a schedule?
+ Keys and tokens       │  ▸ What is a public link, and how is its name chosen?
+ API                   │  ▸ How does a script key work?
+ Notifications      26 │  ▸ Where do I keep secrets such as passwords or API keys?
+ Account               │  ▸ What are magic comments, and what do the settings do?
+                       │  ▸ Can I undo a change or bring back a deleted script?
+ + Rent servers        │
+ Guide                 │
  Support               │
                        │
                        │

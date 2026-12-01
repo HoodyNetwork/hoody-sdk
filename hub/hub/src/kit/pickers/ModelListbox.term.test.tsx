@@ -1,4 +1,4 @@
-// Terminal ModelListbox: rows read like PickerPanel's (›, (•)/( ), tags as words, the state on the line under it, a warn
+// Terminal ModelListbox: rows read like PickerPanel's (▌, (•)/( ), tags as words, the state on the line under it, a warn
 // state starting with "!"); one Tab stop on the value; an asked focus (`focusSpec` + a new `focusToken`) moves the
 // cursor; when the focused row leaves the list the cursor goes to the nearest survivor.
 import { afterEach, expect, test } from 'bun:test';
@@ -28,7 +28,7 @@ const draw = async (node: React.ReactNode, w = 70, h = 16) => {
   return t.settle();
 };
 
-test('rows: the value is (•) and bold, tags are words, a warn state says "!", facts at the line end; the cursor is ›', async () => {
+test('rows: the value is (•) and bold, tags are words, a warn state says "!", facts at the line end; the cursor is ▌', async () => {
   let f = await draw(<ModelListbox id="ml" labelledBy="h" groups={groups()} onActivate={() => {}} />);
   const lines = f.split('\n');
   expect(lines.find((l) => l.includes('Hoody Free'))).toMatch(/^ \(•\) Hoody Free Current · Recommended/);
@@ -39,7 +39,7 @@ test('rows: the value is (•) and bold, tags are words, a warn state says "!", 
   // One Tab stop: the value.
   t!.mockInput.pressTab();
   f = await t!.settle();
-  expect(f).toContain('›(•) Hoody Free');
+  expect(f).toContain('▌(•) Hoody Free');
 });
 
 test('arrows cross groups; Enter activates the cursor row; End goes to the last row', async () => {
@@ -67,10 +67,10 @@ test('focusSpec with a new token moves the cursor; the focused row leaving goes 
   await draw(<Host />);
   ask('o/mini');
   let f = await t!.settle();
-  expect(f).toContain('›( ) GPT-5 mini');
+  expect(f).toContain('▌( ) GPT-5 mini');
   drop('o/mini');
   f = await t!.settle();
   await t!.settle();
   f = await t!.settle();
-  expect(f).toContain('›( ) GPT-5 nano');
+  expect(f).toContain('▌( ) GPT-5 nano');
 });

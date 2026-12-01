@@ -44,11 +44,16 @@ terminal it is not squeezed in. A full-screen layer says how large the terminal 
   shrinks and never unmounts. The page always keeps at least 48 columns (`ASK_PAGE_MIN_COLS`). Below 120 columns it
   is a full-screen sheet on the overlay layer.
 - **Open state.** The kit's `useAskDock()`: the same store as the web.
-- **The key.** Alt+J opens and closes it. The web's Ctrl+J is a line feed in a terminal. The chord is in the `?`
+- **The key.** Alt+J opens it, enters a pane that is open but was left, and closes it from inside. The web's Ctrl+J is a line feed in a terminal. The chord is in the `?`
   sheet and in the palette ("Open or close Agent").
 - **Focus.** The dock is its own `FocusRoot`. Opening moves the focus in: to where it was left, else to the first
   tab stop. In the pane, Esc goes back to the page and the dock stays open. A click in the pane goes back in.
-  Alt+J closes. In the sheet, Esc closes.
+  In the sheet, Esc closes.
+- **An area of the Tab cycle.** An open pane is the fourth area for Tab and F6, after the sidebar, the top bar and
+  the page. Tab past the page's last stop, or F6, enters it at its first stop; Shift+Tab from the screen's first
+  stop enters it at its last. Tab past the pane's last stop goes on to the next area. Esc after such an entry gives
+  the focus back to the page control it came from. A stop that draws nothing stands for the pane in the page's
+  scope (`DockDoor`). Test: `src/term/shell/ask-door.term.test.tsx`.
 - **Width.** Stored under the pane-width key `hub.v3.pane.shell.ask` in web px, between `DOCK_MIN` and `DOCK_MAX`.
   The rule on its left is a pane separator.
 - **Content.** The `AskPanel` of `src/ask`, loaded lazily. `loadAsk()` imports it once at shell start, after the

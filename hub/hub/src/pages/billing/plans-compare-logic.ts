@@ -92,8 +92,6 @@ const text = (s: string): CmpCell => ({ kind: 'text', text: s });
 const NOT_LISTED: CmpCell = { kind: 'none', why: 'notListed' };
 const NOT_INCLUDED: CmpCell = { kind: 'none', why: 'notIncluded' };
 
-const spanText = ([a, b]: Span, f: (n: number) => string): string => (a === b ? f(a) : `${f(a)}–${f(b)}`);
-
 /** The catalogue facts in the table's order, before and after the two rows about hardware and regions. Every fact id
  *  has a place (the record is exhaustive, so a new fact in core fails to compile here until it is placed). Disk speed
  *  is no row of its own while the catalogue has a Disk row: each plan's speed is the tip of its Disk value. */
@@ -131,20 +129,33 @@ const fromCompare = (c: CompareCell | undefined): CmpCell => {
   return typeof c.value === 'string' ? text(c.value) : { kind: 'word', word: c.value };
 };
 
-/** Bare metal's cell for a fact: the ranges of the machines on the market, when one whole read gave them. */
+/** The facts Bare metal's column reads from the market: only these draw a row the catalogue has no row for. */
+const BARE_MARKET: ReadonlySet<FactId> = new Set<FactId>(['cores', 'ram', 'disk', 'net']);
+
+/** A market span in words: a range as it is ("32 GB–512 GB", "500–1000 Mbps" with `unit` once at the end); one value
+ *  worded "From", as the column's price is, since one machine on sale is no fixed size (the next listing may be larger)
+ *  and a bare "32 GB" reads as a plan's spec. */
+const bareSpan = ([a, b]: Span, f: (n: number) => string, unit = ''): CmpCell =>
+  a === b ? word('plans.cmp.bareFrom', { value: `${f(a)}${unit}` }) : text(`${f(a)}–${f(b)}${unit}`);
+
+/** Bare metal's cell for a fact, when one whole market read gave it. Its cores are a machine's own physical cores, so
+ *  the cell names them dedicated, as the plans' cells name theirs vCPU. */
 function bareFact(id: FactId, bare: BareFacts | null): CmpCell {
   switch (id) {
     case 'computers':
       return word('plans.cmp.bareComputers');
-    case 'cores':
-      return bare?.cores ? text(spanText(bare.cores, String)) : NOT_LISTED;
+    case 'cores': {
+      if (!bare?.cores) return NOT_LISTED;
+      const [a, b] = bare.cores;
+      return a === b ? word('plans.cmp.bareCores', { count: a }) : word('plans.cmp.bareCoresRange', { from: a, to: b });
+    }
     case 'ram':
-      return bare?.ramGb ? text(spanText(bare.ramGb, (n) => formatStorage(n))) : NOT_LISTED;
+      return bare?.ramGb ? bareSpan(bare.ramGb, (n) => formatStorage(n)) : NOT_LISTED;
     case 'disk':
-      return bare?.diskGb ? text(spanText(bare.diskGb, (n) => formatStorage(n))) : NOT_LISTED;
+      return bare?.diskGb ? bareSpan(bare.diskGb, (n) => formatStorage(n)) : NOT_LISTED;
     case 'net':
       // In the plans' own unit (their cells read "500 Mbps").
-      return bare?.netMbps ? text(`${spanText(bare.netMbps, String)} Mbps`) : NOT_LISTED;
+      return bare?.netMbps ? bareSpan(bare.netMbps, String, ' Mbps') : NOT_LISTED;
     case 'ai':
       return { kind: 'ai', tier: 'bare_metal', mult: null };
     default:
@@ -161,6 +172,10 @@ function planRealms(p: PlanCard): CmpCell {
 }
 
 const hasValue = (c: CmpCell): boolean => c.kind !== 'none';
+
+/** A plan's cores cell as vCPUs ("3 vCPU"): the catalogue gives a count as text; anything that is not a whole count
+ *  stays as given. */
+const vcpuCell = (c: CmpCell): CmpCell => (c.kind === 'text' && /^\d+$/.test(c.text.trim()) ? word('plans.cmp.vcpu', { n: Number(c.text.trim()) }) : c);
 
 /** A plan's value with its tip; a dash or a cell of another kind stays as it is. */
 const withTip = (c: CmpCell, tip: CmpTip | null): CmpCell => (tip && (c.kind === 'text' || c.kind === 'word') ? { ...c, tip } : c);
@@ -222,7 +237,10 @@ export function compareTable({ cmp, bare, regions, term = null }: CmpInput): Cmp
     // Disk speed shows as the Disk values' tip; only a catalogue without a Disk row keeps it as a row.
     if (id === 'io' && catalogue.has('disk')) return null;
     const last = bareFact(id, bare);
-    if (!own && id !== 'ai' && !(hasValue(last) && last.kind === 'text')) return null;
+    if (!own && id !== 'ai' && !(BARE_MARKET.has(id) && hasValue(last))) return null;
+    // The cores row holds two kinds of core (the plans' vCPUs, Bare metal's dedicated ones), so its label names neither
+    // and each cell says its own: "3 vCPU", "From 6 dedicated cores".
+    if (id === 'cores') return { id, label: 'plans.cmp.cores', cells: across((_p, i) => vcpuCell(fromCompare(own?.cells[i])), last) };
     return {
       id,
       label: id === 'ai' ? 'plans.aiLabel' : (own?.label ?? FACT_LABEL[id]),

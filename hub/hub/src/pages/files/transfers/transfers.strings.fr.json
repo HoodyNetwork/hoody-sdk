@@ -3,6 +3,7 @@
   "tab.transfers": "Transferts",
   "tab.storage": "Stockage",
   "storage.pick.title": "Choisir un ordinateur dans Parcourir",
+  "storage.sharesElsewhere": "Les dossiers partagés se gèrent dans le Hub sur le Web.",
   "storage.pick.body": "Cet onglet affiche le stockage de l’ordinateur du volet De dans Parcourir.",
   "storage.for": "Stockage connecté à {{name}}, l’ordinateur du volet De dans Parcourir.",
   "tabs.label": "Sections de Fichiers",

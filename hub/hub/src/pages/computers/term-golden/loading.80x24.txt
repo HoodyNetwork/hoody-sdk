@@ -1,16 +1,13 @@
  ≡  ▐━┓ HOODY                 ◆ Personal ▾  … Loading computers… ▾  [A]  ^K · ?
- Computers                            ▸ Use with your agent   + Get a computer
+ Computers                            [Use with your agent]   + Get a computer
  Your computers: start them, open a terminal, and manage access.
- ▸ Computers    Servers    Projects
- ──────────────────────────────────────────────────────────────────────────────
- / Search computers     Filters         [ ] Show usage  ↻ Refresh  View options
+  Computers   Servers   Projects
+ ━━━━━━━━━━━───────────────────────────────────────────────────────────────────
+ / Search computers     Filters ▾   [ ] Show usage  [↻ Refresh]  View options ▾
  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
-
-
-
 
  Questions
  ▸ What does a new computer come with?
@@ -21,4 +18,7 @@
  ▸ How do I use my own domain for a web address?
  ▸ How do I get a shell on my computer?
  ▸ What is the difference between a snapshot and a zip backup?
+
+
+
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

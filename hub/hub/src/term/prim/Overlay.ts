@@ -27,13 +27,14 @@
 // the context. Pinned by Overlay.opaque.term.test.tsx ('mono scrim hides what is beneath').
 //
 // A trapping layer may also be entered from outside (the toast stack, which never takes focus by itself): useEnteredKeys.
-import { createElement, Fragment, createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactElement, type ReactNode, type RefObject } from 'react';
+import { createElement, Fragment, createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactElement, type ReactNode, type RefObject } from 'react';
 import { createPortal, AppContext, useAppContext } from '@opentui/react';
 import { InputRenderable, KeyEvent, RGBA, type BoxRenderable, type CliRenderer, type Renderable } from '@opentui/core';
 import { Box } from './Box';
+import { ReversedRow } from './ReverseRow';
 import { OneLine, Text } from './Text';
 import { FocusRoot, useFocusControl, useKeys, type FocusControl, type Key } from './focus';
-import { colour, colourTier, type Colour } from './tokens';
+import { colourHex, fill, colourTier, type Colour } from './tokens';
 import { useTerminalDimensions } from './otui';
 import type { Sem } from './semantics';
 
@@ -60,7 +61,13 @@ export type Place =
    *  only when the screen is narrower than `fullBelow`. `keepFrom`: `keep` holds only from that many columns (where
    *  the shell draws the rail it keeps in view); narrower, nothing is kept and a page strip under `minPage` columns is
    *  not left either (the panel takes the whole width). Without `keepFrom`, `minPage` is not used beside `fullBelow`. */
-  | { at: 'right'; width: number; minPage?: number; keep?: number; keepFrom?: number; fullBelow?: number }
+  | { at: 'right'; width: number; minPage?: number; keep?: number; keepFrom?: number; fullBelow?: number;
+      /** The sheet's area is the content pane (paneRect.ts usePaneRect), not the screen: the rows above `top` (the top
+       *  bar) and under `top + height` (the status line) stay in view, and the columns before `left` (the sidebar) are
+       *  never covered. In that area the sheet leaves a page strip only when the strip is at least `stripMin` columns;
+       *  else it takes the whole area, and so it does when the screen is narrower than `fullBelow`. With `pane`, the
+       *  `keep`, `keepFrom` and `minPage` rules are not used. */
+      pane?: { left: number; top: number; width: number; height: number; stripMin: number } }
   /** The whole screen (a phone sheet). */
   | { at: 'full' }
   /** Against a rectangle: below it (flips above), above it (flips below), or beside it (end: right, start: left). */
@@ -104,6 +111,16 @@ export function placeLayer(place: Place, cols: number, rows: number, h: number |
     case 'full':
       return { left: 0, top: 0, width: W, height: H, maxHeight: H, room: H };
     case 'right': {
+      if (place.pane) {
+        const top = clampN(place.pane.top, 0, H - 1);
+        const height = clampN(place.pane.height, 1, H - top);
+        const from = clampN(place.pane.left, 0, W - 1);
+        const area = clampN(place.pane.width, 1, W - from);
+        const want = Math.min(place.width, area);
+        const whole = (place.fullBelow !== undefined && W < place.fullBelow) || area - want < place.pane.stripMin;
+        const width = whole ? area : want;
+        return { left: from + area - width, top, width, height, maxHeight: height, room: height };
+      }
       if (place.fullBelow !== undefined) {
         if (W < place.fullBelow) return { left: 0, top: 0, width: W, height: H, maxHeight: H, room: H };
         if (place.keepFrom !== undefined && W < place.keepFrom) {
@@ -201,6 +218,9 @@ interface Entry {
   escape: RefObject<(() => void) | undefined>;
   /** Sees each key first (`inField`: the focused thing is a one-line text field in this layer). True takes it. */
   pre: RefObject<((k: KeyEvent, inField: boolean) => boolean) | undefined>;
+  /** The layer scope's arrival guard (arrival.ts): asked before `pre`, which would otherwise act on the Enter that
+   *  opened the layer (a dialog's "Enter in a field presses the primary"). */
+  held: RefObject<((k: KeyEvent) => boolean) | undefined>;
   /** The engine's focused renderable when the layer opened, given back on close. */
   saved: Renderable | null;
 }
@@ -247,6 +267,7 @@ function stackOf(renderer: CliRenderer): Stack {
     const e = stack.entries[top]!;
     const fr = renderer.currentFocusedRenderable;
     const inField = !!fr && !fr.isDestroyed && fr instanceof InputRenderable && inside(fr, e.panel.current);
+    if (e.held.current?.(k) === true) { k.preventDefault(); k.stopPropagation(); return; }
     if (e.pre.current?.(k, inField) === true) { k.stopPropagation(); return; }
     e.keys.emit(k);
     // The engine's own field inside the layer still edits (its handler is a renderable one, which the stop below skips).
@@ -280,7 +301,7 @@ function useStack(): Stack | null {
 function useEntry(open: boolean, trap: boolean, onEscape: (() => void) | undefined, pre?: (k: KeyEvent, inField: boolean) => boolean): Entry {
   const stack = useStack();
   const ref = useRef<Entry | null>(null);
-  if (!ref.current) ref.current = { id: nextEntry++, trap, keys: new LayerKeys(), panel: { current: null }, escape: { current: undefined }, pre: { current: undefined }, saved: null };
+  if (!ref.current) ref.current = { id: nextEntry++, trap, keys: new LayerKeys(), panel: { current: null }, escape: { current: undefined }, pre: { current: undefined }, held: { current: undefined }, saved: null };
   const e = ref.current;
   e.trap = trap;
   e.escape.current = trap ? undefined : onEscape;
@@ -326,6 +347,14 @@ export function useLayerCount(o: { trapping?: boolean } = {}): number {
   return o.trapping ? stack.entries.filter((e) => e.trap).length : stack.entries.length;
 }
 
+/** Test probe: the key source of the top trapping layer (what gets the keys), or null when none is open. */
+export function topKeySource(renderer: CliRenderer): unknown {
+  const s = stacks.get(renderer);
+  if (!s) return null;
+  for (let i = s.entries.length - 1; i >= 0; i--) if (s.entries[i]!.trap) return s.entries[i]!.keys;
+  return null;
+}
+
 /** A key handler that runs before any layer and the page (F6 into the toasts). Return true to take the key. */
 export function useGlobalKey(handler: (k: Key) => boolean): void {
   const stack = useStack();
@@ -367,7 +396,7 @@ export interface LayerProps {
    * 'first': once laid out, focus goes to the first focusable in reading order (Tab from nothing), unless a child took
    * it with autoFocus. 'none': only children's autoFocus.
    */
-  initialFocus?: 'first' | 'none';
+  initialFocus?: 'first' | 'none' | 'held';
   /** Pad inside the frame. */
   padX?: number;
   /**
@@ -392,6 +421,9 @@ interface LayerApi {
   room: number;
   /** Move focus inside the layer as Tab / Shift-Tab would. */
   tab: (back?: boolean) => void;
+  /** The layer's resting control (a drawer's Esc ×): where the focus opens when no tab stop of the layer is on screen
+   *  (a drawer whose first control is below the fold). Set by the control itself. */
+  rest: { current: { focus(): void } | null };
 }
 const LayerCtx = createContext<LayerApi | null>(null);
 /** Inside a layer: its state and focus moves; null outside one. */
@@ -415,7 +447,7 @@ function ScopeCtl({ into }: { into: { current: FocusControl | null } }): null {
  * own background (SGR 49, no colour emitted). Spread into a Box's `raw`.
  */
 export function opaqueRaw(bg: Colour = 'card'): { backgroundColor: string | RGBA } {
-  const c = colour(bg);
+  const c = fill(bg);
   return { backgroundColor: c ?? RGBA.defaultBackground() };
 }
 
@@ -451,32 +483,56 @@ function OpenLayer(p: LayerProps): ReactElement | null {
   const [settled, setSettled] = useState(false);
   const depth = useLayerIndex(entry, p.open);
   const ctl = useRef<FocusControl | null>(null);
+  entry.held.current = (k) => ctl.current?.heldBack(k) === true;
+  const rest = useRef<{ focus(): void } | null>(null);
+  // The layer's opening focus. A trapping layer never opens with nothing focused while it has a stop ('none' only lets
+  // a child decide first: a menu's own row, a chooser's search): a popover that opened with no focus took no key. The
+  // first stop is taken without scrolling the body (React Aria's focusWithoutScrolling): the panel opens at its top.
+  // When that stop turns out to be below the fold once laid out, the layer's resting control takes the focus instead
+  // (a drawer's Esc ×): Enter never acts on a control nobody can see. With no resting control the first stop keeps it.
+  const openFocus = (c: FocusControl): void => {
+    if (c.current() !== null) return;
+    // 'held': a layer whose only control is an action that cannot be undone, with no Cancel and no × beside it (a danger
+    // dialog). It opens with nothing focused, so no key confirms until the person moves to the action.
+    if (p.initialFocus === 'held') return;
+    c.focusFirst(null, 'auto');
+    // The key that opened the layer must not also press what the layer opens on (arrival.ts): Enter held on Delete
+    // would answer the dialog it opened. Also when the focus is given at a later layout pass.
+    if (c.current() !== null) c.arrived();
+    c.onceUnshown(() => {
+      if (!rest.current) return;
+      rest.current.focus();
+      if (c.current() !== null) c.arrived();
+    });
+  };
   useEffect(() => {
     if (!p.open) { setSettled(false); setSize(null); setNatural(null); return; }
-    if (p.initialFocus !== 'first') { setSettled(true); return; }
-    // After the first layout (positions decide the reading order): the first Tab stop of the layer's own root.
+    // After the first layout (positions decide the reading order).
     const id = setTimeout(() => {
-      // A control that took focus itself (autoFocus) keeps it, as React Aria's FocusScope autoFocus does. The first
-      // stop is focused without scrolling the body (React Aria's focusWithoutScrolling): the panel opens at its top.
-      if (ctl.current) { if (ctl.current.current() === null) ctl.current.focusFirst(null, 'auto'); } else entry.keys.emit(syntheticTab(false));
+      // A control that took focus itself (autoFocus) keeps it, as React Aria's FocusScope autoFocus does.
+      const c = ctl.current;
+      if (c) {
+        // A control that took the focus itself is guarded the same way (arrival.ts).
+        if (trap && c.current() !== null) c.arrived();
+        if (trap) openFocus(c);
+      } else if (p.initialFocus === 'first') entry.keys.emit(syntheticTab(false));
       setSettled(true);
     }, 0);
     return () => clearTimeout(id);
-  }, [p.open, p.initialFocus, entry]);
+  }, [p.open, p.initialFocus, entry, trap]);
   // A panel whose content is laid out in two steps (a scrolling body first measures its content: Popover's PopBody)
   // can lose that first focus: it is given before the layout, and the sweep drops an auto focus whose target stood
   // under a box with no size yet (computers' realm list opened with the focus nowhere, its search field unfocused).
   // Given again when the measured height changes while nothing in the layer has the focus; a focus a person moved
   // is never touched.
   useEffect(() => {
-    if (!p.open || p.initialFocus !== 'first' || !settled || natural === null) return;
-    if (ctl.current && ctl.current.current() === null) ctl.current.focusFirst(null, 'auto');
+    if (!p.open || !trap || !settled || natural === null) return;
+    if (ctl.current) openFocus(ctl.current);
   }, [natural]); // eslint-disable-line react-hooks/exhaustive-deps
   const keySource = useMemo(() => ({ keyHandler: entry.keys as unknown as never, renderer }), [entry, renderer]);
   // Anchored panels measure their content unclipped; other placements fill or centre and need no natural height.
   // A layer is drawn over the page, not in its flow: the OneLine of where it is declared (a table cell) ends at the
-  // panel, so its words wrap at the panel's width. An InfoTip in an AI Agents cell drew "Hoody owns this agent. Only
-  // its" and dropped the rest.
+  // panel, so its words wrap at the panel's width.
   const own = (children: ReactNode): ReactNode => createElement(OneLine, { off: true }, children);
   const measured = (children: ReactNode): ReactNode => own(p.place.at !== 'anchor' ? children : createElement(Box, {
     shrink: 0, onSize: (_w: number, h: number) => setNatural((n) => (n === h ? n : h)),
@@ -484,13 +540,30 @@ function OpenLayer(p: LayerProps): ReactElement | null {
   const frame = p.frame ?? 'single';
   const needed = natural === null ? (size?.h ?? null) : natural + (frame !== 'none' ? 2 : 0);
   const placed = placeLayer(p.place, cols, rows, needed);
+  // An anchored panel follows its anchor: the place is worked out at each render, but the anchor can move with no
+  // render of this layer (the card around a menu's trigger narrowed and its actions went to another row). Read before
+  // each paint; a moved anchor renders the layer again, so the panel keeps its offset from its trigger.
+  const anchorOf = (): string => {
+    if (p.place.at !== 'anchor' || typeof p.place.anchor !== 'function') return '';
+    const r = p.place.anchor();
+    return r ? `${r.x},${r.y},${r.width},${r.height}` : '-';
+  };
+  const placedFor = useRef('');
+  placedFor.current = anchorOf();
+  const [, replace] = useState(0);
+  const watch = useRef<(() => void) | null>(null);
+  watch.current = () => { const now = anchorOf(); if (now !== placedFor.current) { placedFor.current = now; replace((n) => n + 1); } };
+  const watchRef = useCallback((n: BoxRenderable | null) => {
+    if (n) (n as unknown as { renderBefore?: () => void }).renderBefore = function () { watch.current?.(); };
+  }, []);
   const room = Math.max(1, placed.room - (frame !== 'none' ? 2 : 0));
-  const api = useMemo<LayerApi>(() => ({ settled, width: size?.w ?? 0, height: size?.h ?? 0, room, tab: (back = false) => { if (ctl.current) ctl.current.moveFocus(back ? -1 : 1); else entry.keys.emit(syntheticTab(back)); } }), [settled, size, room, entry]);
+  const api = useMemo<LayerApi>(() => ({ settled, width: size?.w ?? 0, height: size?.h ?? 0, room, rest, tab: (back = false) => { if (ctl.current) ctl.current.moveFocus(back ? -1 : 1); else entry.keys.emit(syntheticTab(back)); } }), [settled, size, room, entry]);
   if (!p.open || !renderer) return null;
   const z = BASE_Z + depth * 10;
   const under: ReactElement[] = [];
   if (p.kind !== 'tip') {
-    const scrim = p.kind === 'modal' && colourTier() !== 'mono' ? colour('bg') : undefined;
+    // The shade is a blend, so it takes the ground's reference value (an RGB value at every colour tier).
+    const scrim = p.kind === 'modal' && colourTier() !== 'mono' ? colourHex('bg', 'fill') : undefined;
     under.push(createElement(Box, {
       key: 'under', absolute: { top: 0, left: 0 }, width: cols, height: rows, z,
       raw: scrim ? { backgroundColor: scrim + 'b3' } : { backgroundColor: 'transparent' },
@@ -520,7 +593,7 @@ function OpenLayer(p: LayerProps): ReactElement | null {
     // Opaque in every tier (raw beats the bg prop): no scrim cell or page text ever shows inside a layer. A framed
     // panel fills only INSIDE its frame (the body box below): the frame's cells keep the ground under them. A line
     // glyph sits mid-cell, so a filled frame cell showed a band of panel colour outside the line, which read as a
-    // second frame around the first (seen on the Computer menu and the Bots row menu). The web's border is the edge.
+    // second frame around the first. The web's border is the edge.
     ...(frame !== 'none'
       ? { raw: { backgroundColor: 'transparent', borderStyle: frame }, border: true, borderColour: p.frameColour ?? 'lineStrong' }
       : { bg: p.bg ?? 'card', raw: opaqueRaw(p.bg ?? 'card'), ...(p.padX ? { padX: p.padX } : {}) }),
@@ -535,7 +608,11 @@ function OpenLayer(p: LayerProps): ReactElement | null {
       trap
         ? createElement(FocusRoot, null, createElement(ScopeCtl, { into: ctl }), measured(p.children), createElement(EscKey, { onEscape: p.onEscape }))
         : measured(p.children)))));
-  return portalToRoot(createElement(Fragment, null, ...under, panel, titleStrip), renderer.root);
+  // A layer is its own surface: opened from the current row (a row menu), it is no part of the row's reversed band.
+  const watcher = p.place.at === 'anchor' && typeof p.place.anchor === 'function'
+    ? createElement(Box, { key: 'anchor-watch', width: 0, height: 0, boxRef: watchRef, raw: { position: 'absolute', top: 0, left: 0 } })
+    : null;
+  return portalToRoot(createElement(ReversedRow, { value: false }, ...under, panel, titleStrip, watcher), renderer.root);
 }
 
 /** A portal into the renderer's root, typed as the element it renders as. @opentui/react declares createPortal's result as
@@ -574,12 +651,14 @@ export function OverlayHost({ children }: { children?: ReactNode }): ReactElemen
  * pushed while `active`, with its own FocusRoot; entering puts the focus on its first control (as a layer's 'first').
  * Returns the provider to wrap the surface's controls in.
  */
-export function useEnteredKeys(active: boolean, onEscape: () => void): { wrap: (children: ReactNode) => ReactElement; panel: RefObject<BoxRenderable | null> } {
+export function useEnteredKeys(active: boolean, onEscape: () => void, onEdge?: (by: 1 | -1) => boolean): { wrap: (children: ReactNode) => ReactElement; panel: RefObject<BoxRenderable | null> } {
   const { renderer } = useAppContext();
   const entry = useEntry(active, true, undefined);
   const keySource = useMemo(() => ({ keyHandler: entry.keys as unknown as never, renderer }), [entry, renderer]);
   const esc = useRef(onEscape);
   esc.current = onEscape;
+  const edge = useRef(onEdge);
+  edge.current = onEdge;
   const ctl = useRef<FocusControl | null>(null);
   useEffect(() => {
     if (!active) return;
@@ -589,7 +668,7 @@ export function useEnteredKeys(active: boolean, onEscape: () => void): { wrap: (
   }, [active, entry]);
   return {
     panel: entry.panel,
-    wrap: (children) => createElement(AppContext.Provider, { value: keySource }, createElement(FocusRoot, null, createElement(ScopeCtl, { into: ctl }), children, createElement(EscKey, { onEscape: () => esc.current() }))),
+    wrap: (children) => createElement(AppContext.Provider, { value: keySource }, createElement(FocusRoot, { onEdge: (by: 1 | -1) => edge.current?.(by) === true }, createElement(ScopeCtl, { into: ctl }), children, createElement(EscKey, { onEscape: () => esc.current() }))),
   };
 }
 

@@ -53,6 +53,7 @@ const KEEP: Record<string, string> = {
   'pages/schedules/strings.en.json op.dismiss': 'closes a note',
   'pages/scripts/strings.en.json outcome.dismiss': 'closes a note',
   'shell/strings.en.json hint.dismiss': 'closes a tip',
+  'shell/strings.en.json notice.dismissFile': 'closes the newer Hub file notice',
   'shell/strings.en.json lock.forgot.title': 'names the lock screen action Forget this browser',
   'shell/strings.en.json lock.noWebLocks': 'names the lock screen action Forget this browser',
   'shell/strings.en.json lock.screen.forget': 'the lock screen action Forget this browser',

@@ -1,24 +1,24 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Bots                                                                    ▸ Use with your agent
+ Home                  │  Bots                                                                    [Use with your agent]
  Computers             │
  Files                 │  ‹ Bots  Esc
 ▌Bots                  │  Chief  ● Idle                                                              [Bot settings] [⋯]
  Board                 │    SG atlas    Hoody Free  · Allow everything is off +2
  Demo                  │
- Vault                 │    Activity  ▸ Link and keys    Chat apps 2 waiting    Work 2 open
-                       │  ─────────────────────────────────────────────────────────────────────────────────────────────
+ Vault                 │   Activity   Link and keys   Chat apps 2 waiting   Work 2 open
+                       │  ───────────━━━━━━━━━━━━━━━───────────────────────────────────────────────────────────────────
 On atlas ▾             │
- Programs              │    ┌───────────────────────────────────────────────────────────────────────────────────────┐
- Schedules             │    │ Addresses                                                                             │
- Scripts               │    │ A public address people and programs can call, protected by keys.                     │
- Logs                  │    │ No link yet                                                                           │
- Tunnels               │    │ A link gives this Bot its own address that apps                                       │
- Notes                 │    │ and people can call with a key. Nothing is                                            │
- AI                    │    │ public until you make a key.                                                          │
- VMs                   │    │ It will look like:                                                                    │
-                       │    │ https://quiet-amber-heron-bot.hoody.bot                                               │
-Account                │    │  + Give it a link                                                                     │
- Plans & Billing       │    └───────────────────────────────────────────────────────────────────────────────────────┘
+ Programs              │    ── Addresses ────────────────────────────────────────────────────────────────────────────
+ Schedules             │    A public address people and programs can call, protected by keys.
+ Scripts               │    · No link yet
+ Logs                  │      A link gives this Bot its own address that apps
+ Tunnels               │      and people can call with a key. Nothing is
+ Notes                 │      public until you make a key.
+ AI                    │      It will look like:
+ VMs                   │      https://quiet-amber-heron-bot.hoody.bot
+                       │       + Give it a link
+Account                │
+ Plans & Billing       │
  Referrals             │
  Keys and tokens       │
  API                   │

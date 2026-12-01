@@ -2,7 +2,7 @@
 // make an alias.
 // Each keeps its form only while open (nothing is kept after close) and shows the change outcome in
 // its footer; a change whose answer was lost is read back, never sent again.
-import { Band, Button, CodeLine, ComputerMark, ConfirmDialog, Drawer, Form, FormFooter, Verdict, Why, IconButton, Notice, PickerPanel, ProjectPicker, PropagatingNote, InlineActions, Select, Row, SettingRow, Stack, SuggestionActions, TextButton, TextField, useGo, useRenameRealms, useServedPageLink, useStrings, useWipeOn } from '@kit';
+import { Band, Button, CodeLine, ComputerMark, ConfirmDialog, Drawer, Facts, Form, FormFooter, Verdict, Why, IconButton, Notice, PickerPanel, ProjectPicker, PropagatingNote, InlineActions, Select, Row, SettingGroup, SettingRow, Stack, SuggestionActions, TextButton, TextField, useGo, useRenameRealms, useServedPageLink, useStrings, useWipeOn } from '@kit';
 import { useCan, useRealms } from '@core';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { aliasesBefore, copyOriginUnsaid, keptBefore, pressBefore, pressRealm, readRealmIds, useAccountComputers, useAliases, useComputers, useCopy, useCreateAlias, useHostRealm, useRemoveAlias, useRuntime, useSetRealms, useSetSshKey, useShownRealm, type CopyVars } from '../data';
@@ -10,7 +10,7 @@ import { holdWatch, sameSet, type ShownHold } from './holdWatch';
 import { aliasProblem, bucket, computerColor, hasSshKey, maskUrl, copyRoom, sshHost, suggestAliasName, validName } from '../logic';
 import { pageFaq } from '../faq';
 import { serverOptions } from '../create-logic';
-import { checkSshKey, secretLike } from '../ssh-logic';
+import { checkSshKey, keySummary, secretLike } from '../ssh-logic';
 import strings from '../strings.en.json';
 import type { Computer, Project, Realm, Server } from '../types';
 import { portUrl } from '../urls';
@@ -36,7 +36,9 @@ export function SshDrawer({ c, onClose, onDone }: DrawerProps) {
   const set = useRunner(useSetSshKey(), { lock: 'computer.ssh_key', change: 'sshKey', pick: (i) => i.computer === c?.id, vars: (i) => ({ id: String(i.computer ?? ''), key: null as string | null }) });
   const [text, setText] = useState('');
   const [error, setError] = useState<string | undefined>();
-  const [removing, setRemoving] = useState(false);
+  // Remove key… asks first (a ConfirmDialog); the removal then runs through the same runner as a save, so a held or
+  // refused answer still shows in this drawer's footer.
+  const [asking, setAsking] = useState(false);
   // Counts the private keys (and pieces of one) the field refused since the drawer opened on this computer. Each
   // refusal gives the field a new editor, so the refused text goes with its undo; after the first one the field is
   // strict (secretLike).
@@ -46,12 +48,12 @@ export function SshDrawer({ c, onClose, onDone }: DrawerProps) {
   useWipeOn(() => {
     setText('');
     setError(undefined);
-    setRemoving(false);
+    setAsking(false);
   }, c?.id);
   useEffect(() => {
     setText('');
     setError(undefined);
-    setRemoving(false);
+    setAsking(false);
     setRefusals(0);
     set.reset();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -88,18 +90,22 @@ export function SshDrawer({ c, onClose, onDone }: DrawerProps) {
       onOpenChange={(o) => !o && onClose()}
       title={t('sshd.title', { name: c?.name ?? '' })}
       subtitle={t('sshd.lede')}
-      size="sm"
+      size="sm" height="fit"
       dirty={text.trim() !== '' && !set.held}
       footer={
         <FormFooter
-          dirty={(removing || text.trim() !== '') && !set.held}
+          dirty={text.trim() !== '' && !set.held}
           submitDisabled={set.held !== null}
           busy={set.busy}
           outcome={set.held || inUse ? undefined : set.outcome}
           error={refusal(set.outcome)}
           onCheck={async () => { const ok = await set.check(); onDone(); if (ok) onClose(); }}
-          submitLabel={removing ? t('sshd.removeGo') : has ? t('sshd.replace') : t('sshd.save')}
-          onSubmit={() => void save(removing ? null : text)}
+          submitLabel={has ? t('sshd.replace') : t('sshd.save')}
+          onSubmit={() => void save(text)}
+          // A held change has its own words in the body (Held), and a send in flight its busy button: neither says
+          // "No changes yet." or "Paste a public key.".
+          explain={!set.held}
+          reason={!set.held && !set.busy && text.trim() === '' ? t('sshd.needKey') : undefined}
         />
       }
     >
@@ -107,7 +113,15 @@ export function SshDrawer({ c, onClose, onDone }: DrawerProps) {
         <Held kind="ssh" name={c?.name ?? ''} elsewhere={set.elsewhere} onCheck={async () => { const ok = await set.check(); onDone(); if (ok) onClose(); }} onDismiss={set.dismiss} />
       ) : (
       <div className={s.stack}>
-        <Notice>{has ? t('ssh.key.on') : t('sshd.none', { name: c?.name ?? '' })}</Notice>
+        <Facts
+          layout="spec"
+          columns={1}
+          label={t('sshd.currentLabel')}
+          items={[
+            { label: t('sshd.currentLabel'), value: has && c?.ssh_public_key ? <span className={s.mono}>{keySummary(c.ssh_public_key)}</span> : t('sshd.currentNone') },
+            ...(c && sshHost(c) ? [{ label: t('sshd.address'), value: <span className={s.mono}>{sshHost(c)}</span>, copy: sshHost(c) }] : []),
+          ]}
+        />
         <TextField
           key={refusals}
           label={t('sshd.field')}
@@ -115,6 +129,8 @@ export function SshDrawer({ c, onClose, onDone }: DrawerProps) {
           rows={5}
           mono
           value={text}
+          // Locked while a save or a removal runs: a key typed then would be dropped when the drawer closes.
+          isDisabled={set.busy}
           onChange={(v) => {
             // A private key pasted by mistake is refused at once: it never stays on screen until Save. So is a piece
             // of one with no armour words and, once a private key was refused here, anything that does not start as
@@ -130,26 +146,42 @@ export function SshDrawer({ c, onClose, onDone }: DrawerProps) {
           description={t('sshd.fieldHelp')}
           errorMessage={error}
           focusOnError
-          isDisabled={removing}
           autoComplete="off"
           spellCheck="false"
           {...{ 'data-secret': 'masked' }}
         />
-        {removing ? null : <SshKeyHelp {...(c && sshHost(c) ? { host: sshHost(c) } : {})} computer={c?.name} onKey={(k) => { setText(k); setError(undefined); return true; }} />}
+        <SshKeyHelp {...(c && sshHost(c) ? { host: sshHost(c) } : {})} computer={c?.name} isDisabled={set.busy} onKey={(k) => { setText(k); setError(undefined); return true; }} />
         {has ? (
-          <Button size="sm" variant={removing ? 'secondary' : 'ghost'} onPress={() => setRemoving((v) => !v)}>
-            {removing ? t('sshd.keep') : t('sshd.remove')}
-          </Button>
+          <SettingGroup tone="danger" label={t('sshd.removeLabel')}>
+            <SettingRow
+              label={t('sshd.removeLabel')}
+              help={t('sshd.removeHelp')}
+              tone="danger"
+              actions={<Button size="sm" tone="danger" icon="trash" isDisabled={set.busy} onPress={() => setAsking(true)}>{t('sshd.remove')}</Button>}
+            />
+          </SettingGroup>
         ) : null}
-        {removing ? <Notice>{t('sshd.removeBody', { name: c?.name ?? '' })}</Notice> : null}
       </div>
       )}
+      <ConfirmDialog
+        overlayId="computers-ssh-remove"
+        isOpen={asking && c !== null}
+        onOpenChange={(o) => { if (!o) setAsking(false); }}
+        tone="danger"
+        title={t('sshd.removeTitle')}
+        body={t('sshd.removeBody', { name: c?.name ?? '' })}
+        confirmLabel={t('sshd.removeGo')}
+        onConfirm={() => {
+          setAsking(false);
+          void save(null);
+        }}
+      />
     </Drawer>
   );
 }
 
 /** add: a realm ticked from the start (the import flow's own realm); nothing is sent until Save. */
-export function RealmsDrawer({ c, realms, add, onClose, onDone }: DrawerProps & { realms: Realm[] | undefined; add?: string }) {
+export function RealmsDrawer({ c, realms, add, onBack, onClose, onDone }: DrawerProps & { realms: Realm[] | undefined; add?: string; /** The import flow's second step: back to its computer list, the pick kept. */ onBack?: () => void }) {
   const t = useStrings(strings);
   const set = useRunner<{ id: string; realmIds: string[]; expected?: string[] }>(useSetRealms(), { lock: 'computer.realms', change: 'setRealms', pick: (i) => i.computer === c?.id, vars: (i) => ({ id: String(i.computer ?? ''), realmIds: Array.isArray(i.realms) ? (i.realms as string[]) : [] }) });
   const [picked, setPicked] = useState<string[]>([]);
@@ -177,6 +209,12 @@ export function RealmsDrawer({ c, realms, add, onClose, onDone }: DrawerProps & 
   // any other refusal, and never without the question.
   const [unreadable, setUnreadable] = useState(false);
   const [repairing, setRepairing] = useState<string[] | null>(null);
+  // Back (the import flow's second step) over ticks the person changed: asks before it drops them.
+  const [askBack, setAskBack] = useState(false);
+  // The ticks this step opened with (the computer's realms plus the import realm), taken once per computer and import
+  // realm. A read that moves the Save baseline never moves it: going back, or closing the import, asks only when the
+  // person's ticks differ from these.
+  const [opened, setOpened] = useState<string[]>([]);
   // A shown hold whose end is not settled yet (held now, or ended and not yet judged or released): the form stays
   // locked meanwhile, so nothing proved can be sent again before the drawer knows (the hold itself no longer
   // blocks once core freed it). Judgments and releases act only while their hold is still the one `ending` holds
@@ -196,11 +234,14 @@ export function RealmsDrawer({ c, realms, add, onClose, onDone }: DrawerProps & 
   }, [c?.id]);
   useEffect(() => {
     const own = c?.realm_ids ?? [];
-    setPicked(add && !own.includes(add) ? [...own, add] : own);
+    const first = add && !own.includes(add) ? [...own, add] : own;
+    setPicked(first);
+    setOpened(first);
     setBase(null);
     setPre(null);
     setUnreadable(false);
     setRepairing(null);
+    setAskBack(false);
     set.reset();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [c?.id, add]);
@@ -243,14 +284,25 @@ export function RealmsDrawer({ c, realms, add, onClose, onDone }: DrawerProps & 
   const settling = set.held !== null || ending !== null;
   const before = base ?? c?.realm_ids ?? [];
   const dirty = picked.length !== before.length || picked.some((r) => !before.includes(r));
+  // Leaving the import flow's step (Back, or a close) keeps nothing of it: it asks only while the person's ticks differ
+  // from the ones it opened with. While a save is held or settling the ticks were already sent: Back goes at once (the
+  // sent change stays tracked) and nothing asks. Elsewhere a close asks over any unsaved change, as before. Save's own
+  // eligibility (a change from the stored realms, at least one realm) is the footer's `dirty`, unchanged.
+  const importing = onBack !== undefined;
+  const changedHere = !sameSet(picked, opened);
+  const closeAsks = importing ? changedHere && !settling : dirty && picked.length > 0 && !settling;
+  const back = onBack ? () => (settling || !changedHere ? onBack() : setAskBack(true)) : undefined;
+  // A held or settling save withdraws an open Back question: nothing is left to drop.
+  useEffect(() => { if (settling) setAskBack(false); }, [settling]);
   return (
     <Drawer overlayId="computers-realms" resizeKey="computers-realms"
       isOpen={c !== null}
       onOpenChange={(o) => !o && onClose()}
       title={t('realmsd.title', { name: c?.name ?? '' })}
       subtitle={t('realmsd.lede')}
+      {...(back ? { onBack: back, backLabel: t('importd.back') } : {})}
       size="sm"
-      dirty={dirty && picked.length > 0 && !settling}
+      dirty={closeAsks}
       footer={
         <FormFooter
           dirty={dirty && picked.length > 0 && !settling}
@@ -365,6 +417,17 @@ export function RealmsDrawer({ c, realms, add, onClose, onDone }: DrawerProps & 
         />
       </div>
       )}
+      {/* Outside the held switch: a Back question is never left mounted only in a form that went away. */}
+      <ConfirmDialog
+        overlayId="computers-realms-back"
+        isOpen={askBack && onBack !== undefined && !settling}
+        onOpenChange={(o) => { if (!o) setAskBack(false); }}
+        title={t('importd.backAsk')}
+        body={t('importd.backAskBody', { name: c?.name ?? '' })}
+        confirmLabel={t('importd.backDiscard')}
+        cancelLabel={t('importd.backKeep')}
+        onConfirm={() => { setAskBack(false); onBack?.(); }}
+      />
     </Drawer>
   );
 }
@@ -384,21 +447,25 @@ export function importableRows(rows: readonly Computer[], here: string): Compute
   });
 }
 
-export function ImportDrawer({ isOpen, realms, onClose, onPick }: { isOpen: boolean; realms: Realm[] | undefined; onClose: () => void; onPick: (c: Computer) => void }) {
+export function ImportDrawer({ isOpen, realms, initial, onClose, onPick }: { isOpen: boolean; realms: Realm[] | undefined; /** The computer picked before Back from its realms step. */ initial?: string; onClose: () => void; onPick: (c: Computer) => void }) {
   const t = useStrings(strings);
   const here = useShownRealm();
   const q = useAccountComputers(isOpen);
   const [picked, setPicked] = useState<string[]>([]);
   useEffect(() => {
     if (!isOpen) return;
-    setPicked([]);
+    setPicked(initial ? [initial] : []);
     // A fresh list each time it opens: a computer moved in since must not be offered from a kept answer.
     void q.refetch();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen]);
   const rows = useMemo(() => (q.data && !q.isError ? importableRows(q.data.rows, here) : undefined), [q.data, q.isError, here]);
   const nameOf = (id: string) => realms?.find((r) => r.id === id)?.name;
-  const choice = rows?.find((c) => c.id === picked[0]);
+  // The reason line and Next's description speak only of a list that answered and has rows: while it loads, failed or
+  // is empty the body says so (its skeleton, Retry or empty line), and Next is plainly off.
+  const ready = !q.isFetching && !q.isError && rows !== undefined;
+  const choice = ready ? rows.find((c) => c.id === picked[0]) : undefined;
+  const canPick = ready && rows.length > 0;
   return (
     <Drawer overlayId="computers-import" resizeKey="computers-import"
       isOpen={isOpen}
@@ -407,8 +474,10 @@ export function ImportDrawer({ isOpen, realms, onClose, onPick }: { isOpen: bool
       subtitle={t('importd.lede')}
       size="sm"
       cancel
+      // What Next does, or why it is off: the pick is named beside it.
+      {...(choice ? { reason: t('importd.picked', { name: choice.name }) } : canPick ? { reason: t('importd.pickFirst') } : {})}
       primary={
-        <Button variant="primary" isDisabled={!choice || q.isFetching} onPress={() => choice && onPick(choice)}>
+        <Button variant="primary" isDisabled={!choice} {...(!choice && canPick ? { disabledReason: t('importd.pickFirst') } : {})} onPress={() => choice && onPick(choice)}>
           {t('importd.next')}
         </Button>
       }
@@ -613,7 +682,7 @@ export function CopyDrawer({ c, projects, projectsError, projectsBusy, onProject
       onOpenChange={(o) => !o && onClose()}
       title={t('copyd.title', { name: c?.name ?? '' })}
       subtitle={t('copyd.lede', { name: c?.name ?? '' })}
-      size="sm"
+      size="sm" height="fit"
       dirty={form.dirty}
       footer={form.footer}
     >
@@ -696,7 +765,7 @@ export function AliasDrawer({ c, port: preset, onClose, onDone }: DrawerProps & 
       /* With no port given, the lede says the port can be any, with nothing running on it yet; the Port field has no help
          line of its own (its rule shows as its error). */
       subtitle={ask ? t('aliasd.ledeAny') : t('aliasd.lede')}
-      size="sm"
+      size="sm" height="fit"
       dirty={typedSomething && !create.held}
       footer={
         <FormFooter
@@ -788,7 +857,7 @@ export function RemoveAlias({ c, alias, onClose, onDone }: DrawerProps & { alias
       isOpen={c !== null && alias !== null}
       onOpenChange={(o) => !o && onClose()}
       title={aliasName !== undefined ? t('aliasr.title', { name: aliasName }) : t('alias.remove')}
-      size="sm"
+      size="sm" height="fit"
       footer={
         <FormFooter
           dirty={!remove.held}

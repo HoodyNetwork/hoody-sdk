@@ -87,7 +87,6 @@ export const allow: PageAllow = {
     'Find.tsx': 6,
     'Upload.tsx': 5,
     'changes.tsx': 2,
-    'view.tsx': 1,
   },
   // layout:end
   // ui:begin (UI-standard allowances, one row per file and scope. Lower or delete rows as sites are fixed.)

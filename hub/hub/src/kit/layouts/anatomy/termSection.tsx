@@ -1,13 +1,16 @@
 // The strict section's card in the terminal, shared by AnatomySection (Section.term.tsx) and SettingsPage's sections
 // (Layouts.term.tsx), as the web shares its head and body rules: title + whole count + About, the ActionBar (the
 // primary held off while nothing is read, moved into the empty state when empty), description, notices, promise, the
-// state's body (StateBody), note. A danger tone colours the frame and puts '!' before the title (reads in mono).
+// state's body (StateBody), note. The card is the kit's CardFrame: the title, the count and About stand in the top
+// border with the ActionBar at its end (a titled rule on a narrow pane or inside another card). A danger tone colours
+// the frame and puts '!' before the title (reads in mono).
 // `anchor` is the engine id a scroll owner reveals (SettingsPage's jump, focusSection).
 import { useRef, type ReactNode } from 'react';
 import type { BoxRenderable } from '../../../term/prim/otui';
 import { InfoTip } from '../../overlays/InfoTip';
 import { useStrings } from '../../strings';
 import { Box, Text } from '../../../term/prim';
+import { CardFrame, Measure, useCardFramed } from '@term/kit';
 import { useTermAnchorId } from '../../../term/jsx/dom';
 import type { NodeLike } from '../../../term/jsx/element';
 import { Inline } from '../termParts';
@@ -48,7 +51,9 @@ export function TermSection({ anchor, title, count, info, description, actions, 
   const level = Math.min(6, useHeadingLevel() + 1);
   // The web's `flush` takes the padding off the BODY only (lay.flush on .panelBody): the head keeps its padding and the
   // promise and note get it back (s.inset). So a flush card pads those rows itself and leaves the body edge to edge.
-  const inset = frame && flush ? 1 : 0;
+  // An open card (a titled rule: narrow pane, or inside another card) has no border to keep away from: no inset.
+  const framed = useCardFramed();
+  const inset = frame && framed && flush ? 1 : 0;
   // A state the kit draws in words (empty, nothing matches, failed, not here) keeps that inset too: on the web it is the
   // sm state's own padding; here it would sit against the border ("│! This didn't load", "│[Try again]"). A table's
   // states stay edge to edge with the table: the loading rows, and the warn bands over its rows (partial, stale, unknown).
@@ -57,19 +62,18 @@ export function TermSection({ anchor, title, count, info, description, actions, 
   // `anchor` also answers a #hash jump (the router's HashAnchor), as the web section's DOM id does.
   const box = useRef<BoxRenderable | null>(null);
   useTermAnchorId(anchor, () => box.current as unknown as NodeLike | null);
-  return (
-    <Box dir="column" shrink={0} sem={{ role: 'region', name: title }} border={frame} borderColour={danger ? 'danger' : current ? 'lineStrong' : 'line'} padX={frame && !flush ? 1 : 0}
-      raw={anchor ? { id: anchor } : undefined} boxRef={box}>
-      <Box dir="row" wrap gapX={2} justify="between" padX={inset}>
-        <Box dir="row" gap={1} shrink={1}>
-          {danger && <Text colour="danger" bold>!</Text>}
-          <Text bold colour="ink" sem={{ role: 'heading', level, name: title }}>{title}</Text>
-          {showCount && <Text colour="muted">{String(count!.total)}</Text>}
-          {info && <InfoTip text={info} subject={title} />}
-        </Box>
-        {actions && <ActionBar label={title} {...actions} primary={primary} withoutPrimary={moved} />}
-      </Box>
-      {description !== undefined && description !== null && description !== false && <Box dir="column" padX={inset}><Inline>{description}</Inline></Box>}
+  const head = (
+    <>
+      {danger && <Text colour="danger" bold shrink={0}>!</Text>}
+      <Text bold colour="ink" truncate={frame} sem={{ role: 'heading', level, name: title }}>{title}</Text>
+      {showCount && <Text colour="muted" shrink={0}>{String(count!.total)}</Text>}
+      {info && <InfoTip text={info} subject={title} />}
+    </>
+  );
+  const bar = actions ? <ActionBar label={title} {...actions} primary={primary} withoutPrimary={moved} /> : null;
+  const rest = (
+    <>
+      {description !== undefined && description !== null && description !== false && <Box dir="column" padX={inset}><Measure><Inline>{description}</Inline></Measure></Box>}
       {notices}
       {promise && <Box dir="column" padX={inset}><Text colour="muted" italic>{promise}</Text></Box>}
       <HeadingLevel>
@@ -78,6 +82,23 @@ export function TermSection({ anchor, title, count, info, description, actions, 
         </StrictScope>
       </HeadingLevel>
       {note && <Box dir="column" padX={inset}><Text colour="faint">{note}</Text></Box>}
+    </>
+  );
+  if (frame) {
+    return (
+      <CardFrame title={head} end={bar} tone={danger ? 'danger' : current ? 'current' : undefined} padX={flush ? 0 : 1}
+        sem={{ role: 'region', name: title }} raw={anchor ? { id: anchor } : undefined} boxRef={box}>
+        {rest}
+      </CardFrame>
+    );
+  }
+  return (
+    <Box dir="column" shrink={0} sem={{ role: 'region', name: title }} raw={anchor ? { id: anchor } : undefined} boxRef={box}>
+      <Box dir="row" wrap gapX={2} justify="between">
+        <Box dir="row" gap={1} shrink={1}>{head}</Box>
+        {bar}
+      </Box>
+      {rest}
     </Box>
   );
 }

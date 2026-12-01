@@ -46,6 +46,7 @@
   "old.thisFile": "Bu dosya",
   "old.needs": "Gereken",
   "old.build": "Derleme {{n}}",
+  "old.versionBuild": "{{version}} (Derleme {{n}})",
   "old.buildOrLater": "Derleme {{n}} veya sonrası",
   "old.kept": "Oturumunuz hâlâ açık. Hiçbir şey değiştirilmedi.",
   "old.download": "Güncel Hub'ı indir",

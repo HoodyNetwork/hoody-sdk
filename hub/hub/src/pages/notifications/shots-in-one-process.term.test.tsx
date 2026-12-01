@@ -16,9 +16,15 @@
 import { expect, test } from 'bun:test';
 import { renderPage } from '../../../scripts/term/render';
 import { frameShows } from '../../../scripts/term/wait-text';
+import { openTabs } from '../../term/prim/testing';
 import termStrings from './parts/BrowserCard.term.strings.en.json';
 
 // Judged as the golden runner judges a shot (scripts/term/wait-text.ts): the whole frame, whitespace collapsed.
+
+/** The last shot's frame as drawn (rows kept). */
+let drawn = '';
+/** The section its strip shows: the page's tabs are the first strip of the frame, the sections the last. */
+const sectionShown = (frame: string): string | undefined => openTabs(frame).at(-1);
 
 async function shot(o: { path: string; fx?: string }, want: string): Promise<string> {
   const s = await renderPage({ page: 'notifications', cols: 120, rows: 40, ...o });
@@ -30,6 +36,7 @@ async function shot(o: { path: string; fx?: string }, want: string): Promise<str
     // The shot shows its text, or the test fails here, naming the shot; callers then read the real frame.
     const name = o.fx ? `${o.path} (${o.fx})` : o.path;
     expect({ name, shown: frameShows(text, want) }).toEqual({ name, shown: true });
+    drawn = text;
     return text.replace(/\s+/g, ' ');
   } finally {
     s.close();
@@ -40,22 +47,22 @@ test('each shot shows its text, whatever was drawn before it', async () => {
   const atlas = '/notifications?sel=4e0000000000000000000000';
   const news = '/notifications?sel=4e0007000000000000000000';
   // detail: opening the atlas notice marks it read on the fake server.
-  expect(await shot({ path: atlas }, 'This one needs a look.')).toContain('This one needs a look.');
+  expect(await shot({ path: atlas }, 'Notifications 25')).toContain('Start it again from Computers');
   // needs-a-look: a new boot, so atlas is unread again and leads the list.
   const look = await shot({ path: '/notifications?look=1' }, 'Computer atlas stopped');
   expect(look).toContain('Computer atlas stopped');
   expect(look).toContain('Inbox 26');
-  // formatted, twice: unread both times, so both say Marked read.
-  expect(await shot({ path: news }, 'Marked read')).toContain('Marked read');
-  expect(await shot({ path: news }, 'Marked read')).toContain('Marked read');
+  // formatted, twice: unread both times, so both times its mark-read takes the count from 26 to 25.
+  expect(await shot({ path: news }, 'Notifications 25')).toContain('Hoody news: harbor');
+  expect(await shot({ path: news }, 'Notifications 25')).toContain('Hoody news: harbor');
   // The ack states still have a notice to mark.
   await shot({ path: atlas, fx: 'ack-lost' }, 'Check again before trying it twice');
   expect(await shot({ path: atlas, fx: 'ack-failed' }, 'as read.')).toContain('as read.');
   // Get notified, arriving on #browser, in each browser state: the terminal's hand-off, whatever the fixture browser.
   const reason = termStrings['term.alerts.reason'];
   for (const fx of ['browser-ask', 'browser-on', 'browser-off', 'browser-blocked', 'browser-broken', 'browser-ios', 'browser-insecure'] as const) {
-    const text = await shot({ path: '/notifications/learn#browser', fx }, reason);
-    // The Browser alerts section is the one marked in the rail, not the first.
-    expect(text).toContain('▌Browser alerts');
+    await shot({ path: '/notifications/learn#browser', fx }, reason);
+    // The Browser alerts section is the one shown in the section strip (over the heavy run of its rule), not the first.
+    expect(sectionShown(drawn)).toBe('Browser alerts');
   }
 }, 600_000);

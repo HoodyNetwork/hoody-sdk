@@ -1,17 +1,13 @@
  ≡  ▐━┓ HOODY                 ◆ Personal ▾  … Loading computers… ▾  [A]  ^K · ?
- Vault                                     ▸ Use with your agent   + New entry
- Tokens, passwords and settings your tools and agents read by name. The list
- shows only names.
+ Vault                                     [Use with your agent]   + New entry
+ Tokens, passwords and settings your tools and agents read by name. The
+ list shows only names.
  These entries belong to Personal. Other realms and Global have their own.
- / Search               Filters                         ↻ Refresh  View options
+ / Search               Filters ▾                   [↻ Refresh]  View options ▾
  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
-
-
-
-
 
  Questions
  ▸ What goes in the vault?
@@ -21,4 +17,8 @@
  ▸ What can I put in a name and a value?
  ▸ What is metadata?
  ▸ What does Export vault do?
+
+
+
+
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

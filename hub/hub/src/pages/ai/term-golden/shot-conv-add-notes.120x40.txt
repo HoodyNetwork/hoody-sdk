@@ -9,10 +9,10 @@
           │                                                                                                  │
 On atlas ▾│ ! The notes of 1 running computer couldn't be read.                                    Try again │
  Programs │                                                                                                  │
- Schedules│ / Search notes                                                               10 notes  ↻ Refresh │
+ Schedules│ / Search notes                                                             10 notes  [↻ Refresh] │
  Scripts  │                                                                                                  │
  Logs     │   [ ] Title                                          Computer              Changed ↓             │
- Tunnels  │ › [ ] Weekly plan                                    atlas                 12 minutes ago        │
+ Tunnels  │   [ ] Weekly plan                                    atlas                 12 minutes ago        │
  Notes    │   [ ] Staging release notes                          borealis              40 minutes ago        │
 ▌AI       │   [ ] Deploy checklist                               atlas                 2 hours ago           │
  VMs      │   [ ] Customer feedback                              borealis              5 hours ago           │

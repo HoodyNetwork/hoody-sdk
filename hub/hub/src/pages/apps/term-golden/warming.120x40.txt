@@ -1,10 +1,10 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Programs                                             ▸ Use with your agent   + Launch an app
+ Home                  │  Programs                                             [Use with your agent]   + Launch an app
  Computers             │  Apps on atlas: programs you open only when you need them.
- Files                 │    Running programs  ▸ Apps    Ports & aliases
- Bots                  │  ─────────────────────────────────────────────────────────────────────────────────────────────
+ Files                 │   Running programs   Apps   Ports & aliases
+ Bots                  │  ───────────────────━━━━━━────────────────────────────────────────────────────────────────────
  Board                 │
- Demo                  │  / Search opened apps       State ▾                                         10 apps  ↻ Refresh
+ Demo                  │  / Search opened apps       State ▾                                       10 apps  [↻ Refresh]
  Vault                 │
                        │    Name                             State                 Opens in        Action
 On atlas ▾             │  ▌ Grafana Nix                      ● Getting ready       Web             Getting ready…     ⋯
@@ -14,9 +14,9 @@ On atlas ▾             │  ▌ Grafana Nix                      ● Getting r
  Logs                  │    Firefox Installed                ● Warming up          Display         [Open display]     ⋯
  Tunnels               │    VS Code Registry                 ● Starting            Web             Starting…          ⋯
  Notes                 │    Shared folder Registry           ● Stopped             Web             [Open again]       ⋯
- AI                    │    btop Installed                   ● Error               Terminal        [Open again]       ⋯
+ AI                    │    btop Installed                   ✗ Error               Terminal        [Open again]       ⋯
  VMs                   │    sqlite-web pkgx                  ● Check needed        Web             [Check again]      ⋯
-                       │    Open WebUI Registry              ● Port in use         Web             [See open apps]    ⋯
+                       │    Open WebUI Registry              ✗ Port in use         Web             [See open apps]    ⋯
 Account                │
  Plans & Billing       │
  Referrals             │

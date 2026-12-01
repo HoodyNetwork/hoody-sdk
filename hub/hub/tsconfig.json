@@ -44,6 +44,7 @@
     "src/kit/data/termIcons.ts",
     "src/kit/icons.glyphs.ts",
     "src/kit/controls/termPress.tsx",
+    "src/kit/controls/termSegmented.ts",
     "src/kit/forms/termField.tsx",
     "src/kit/layouts/scrollOwner.tsx",
     "src/kit/layouts/termHarness.tsx",

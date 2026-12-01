@@ -6,8 +6,9 @@ import { Flag } from './Flag';
 import { RealmDot } from './RealmDot';
 export { Flag } from './Flag';
 export { RealmDot } from './RealmDot';
-import { Button, ComputerMark, IconButton, Tag, TextButton, Tooltip, Popover, StatusPill, useStrings, openOutside } from '@kit';
+import { Button, ComputerMark, IconButton, Tag, TextButton, Tooltip, Popover, StatusPill, StatusToggle, useStrings, openOutside, type IconName, type Tone } from '@kit';
 import type { ReactNode } from 'react';
+import { useCan } from '@core';
 import { access, bucket, serverLabel } from '../logic';
 import strings from '../strings.en.json';
 import type { Computer, Realm } from '../types';
@@ -115,13 +116,25 @@ export function StatePill({ status }: { status: string | undefined }) {
   );
 }
 
+/** How the worded access reads as a state (the Computers card footer): a kit StatusPill, as the card's Running beside it.
+ *  No rules at all is the one state in the warning tone; rules set say only that they exist (neutral, a lock), never
+ *  that the computer is safe; a state the Hub could not read is neutral. */
+const ACCESS_PILL: Readonly<Record<ReturnType<typeof access>['state'], { tone: Tone; icon?: IconName }>> = {
+  set: { tone: 'neutral', icon: 'lock' },
+  open: { tone: 'warn', icon: 'warn' },
+  unchecked: { tone: 'neutral' },
+  unknown: { tone: 'neutral' },
+};
+
 /** The padlock: closed when permissions are set. It describes the setting, never safety: a scope of 'set' only says
  *  rules exist, never who they let in, so it reads "Has access rules", never Private or Locked.
- *  `onView` opens the access drawer (absent when this session may not see it). `worded` draws the trigger as a small
- *  secondary Button with the short word (the Computers card footer); the popover and actions are the same. Its name holds
- *  that shown word (WCAG 2.5.3 label in name): the long name when the word is the long state or has no letters ("—", where
- *  axe compares nothing), else the word then the state's own sentence ("Shared. Anyone with the address of cedar can open
- *  its programs."), so the name still says what the state means. */
+ *  `onView` opens the access drawer (absent when this session may not see it). `worded` draws the trigger as the state
+ *  itself (the Computers card footer): a kit status pill in its state's tone that is also the press for the same popover
+ *  (StatusToggle with no pressed state), never a secondary button with a chevron. Its name holds that shown word (WCAG
+ *  2.5.3 label in name): the long name when the word is the long state or has no letters ("—", where axe compares
+ *  nothing), else the word then the state's own sentence ("Access not known. We could not tell who can reach cedar."), so
+ *  the name still says what the state means. With no rules the popover's action reads "Set access rules" for a sign-in
+ *  that may set them. */
 export function AccessLock({ computer, onView, worded, className }: { computer: Computer; onView?: () => void; worded?: boolean; className?: string }) {
   const t = useStrings(strings);
   const a = access(computer);
@@ -131,15 +144,19 @@ export function AccessLock({ computer, onView, worded, className }: { computer: 
   const short = t(`access.short.${a.state}`);
   const about = a.state === 'set' ? t(`access.set.${a.scope}.body`, { name: computer.name }) : t(`access.${a.state}.body`, { name: computer.name });
   const wordedName = short === label || !/\p{L}/u.test(short) ? name : t('access.ariaWorded', { name: computer.name, short, about });
+  const pill = ACCESS_PILL[a.state];
+  // Set access rules only for a sign-in that may change them (the Permissions tab reads rules only for those); any
+  // other opens the tab to look, as View access rules.
+  const canSet = useCan('resources.proxy_aliases');
   return (
     <Popover
       label={t('access.title')}
       placement="bottom end"
       trigger={
         worded ? (
-          <Button size="sm" variant="secondary" iconEnd={icon} {...(className ? { className } : {})} aria-label={wordedName}>
-            {t(`access.short.${a.state}`)}
-          </Button>
+          <StatusToggle tone={pill.tone} {...(pill.icon ? { icon: pill.icon } : {})} {...(className ? { className } : {})} aria-label={wordedName}>
+            {short}
+          </StatusToggle>
         ) : (
           <IconButton icon={icon} size="sm" variant="ghost" label={name} />
         )
@@ -151,7 +168,7 @@ export function AccessLock({ computer, onView, worded, className }: { computer: 
         <p className={s.help}>{t('access.how')}</p>
         {onView ? (
           <Button size="sm" onPress={onView}>
-            {t('access.view')}
+            {t(a.state === 'open' && canSet ? 'access.setRules' : 'access.view')}
           </Button>
         ) : null}
         <Button size="sm" {...(onView ? { variant: 'ghost' as const } : {})} iconEnd="external" onPress={() => openOutside(DOCS_PERMISSIONS)}>

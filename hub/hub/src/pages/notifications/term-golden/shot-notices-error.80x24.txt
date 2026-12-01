@@ -1,17 +1,17 @@
  ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  Notifications
- Notices Hoody sent you about one of your servers. Read them and reply here.
-   Inbox 26  ▸ Notices    Get notified
- ──────────────────────────────────────────────────────────────────────────────
- ┌────────────────────────────────────────────────────────────────────────────┐
- │ Notices from Hoody                                                         │
- │/ Search               Filters                       ↻ Refresh  View options│
- │                                                                            │
- │✗ Notices about your servers: The server had a problem. Try again in a      │
- │moment.                                                                     │
- │Try again  ▸ Details                                                        │
- │                                                                            │
- └────────────────────────────────────────────────────────────────────────────┘
+ Notices Hoody sent you about one of your servers. Read them and reply
+ here.
+  Inbox 26   Notices   Get notified
+ ───────────━━━━━━━━━──────────────────────────────────────────────────────────
+ ── Notices from Hoody ────────────────────────────────────────────────────────
+ / Search               Filters ▾                   [↻ Refresh]  View options ▾
+
+ ✗ Notices about your servers
+   The server had a problem. Try again in a moment.
+   [Try again]
+   ▸ Details
+
 
 
 

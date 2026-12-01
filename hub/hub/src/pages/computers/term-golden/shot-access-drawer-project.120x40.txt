@@ -1,40 +1,40 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Computers                                           ▸ Use with your agent  [+ Get a computer]
+ Home                  │  Computers                                           [Use with your agent]  [+ Get a computer]
 ▌Computers             │
- Files                 │  ▸ Computers    Servers    Projects
- Bots                  │  ─────────────────────────────────────────────────────────────────────────────────────────────
+ Files                 │   Computers   Servers   Projects
+ Bots                  │  ━━━━━━━━━━━──────────────────────────────────────────────────────────────────────────────────
  Board                 │
  Demo                  │  ‹ Computers  Esc
  Vault                 │  atlas  ● Running                                                        [Open terminal ⇗] [⋯]
                        │  SG n12 · Home base · █  Personal ·  Current computer
 On atlas ▾             │
- Programs              │   Overview  Connect ▸Permissions  Ports & addresses  Desktop  Network  Run  Programs  Backups
- Schedules             │   Storage
- Scripts               │  ─────────────────────────────────────────────────────────────────────────────────────────────
- Logs                  │  ┌──────────────────────────────────────────────────────────────────────────────────────────┐█
- Tunnels               │  │ ACCESS                                                                                   │█
- Notes                 │  │ Now: rules set outside the Hub decide who can open the programs.                         │█
- AI                    │  │ Its project has access rules too.                                                        │█
- VMs                   │  │ hub-my-ip           IP range 203.0.113.7/32                                              │█
-                       │  │ hub-my-ip may open  every program, Logs                                                  │█
-Account                │  │ Everyone else       Kept out                                                             │█
- Plans & Billing       │  └──────────────────────────────────────────────────────────────────────────────────────────┘█
- Referrals             │                                                                                              █
- Keys and tokens       │  ┌──────────────────────────────────────────────────────────────────────────────────────────┐█
- API                   │  │ Who can open its programs                                              [✦ Ask the Agent] │█
- Notifications      26 │  │ This computer's own rules say:                                                           │█
- Account               │  │ Only members of hub-my-ip can open the programs, and only what its rule allows. Everyone │
-                       │  │ else is kept out.                                                                        │
- + Rent servers        │  │ Its project has access rules too. They can let more people in, ask for a password, or    │
- Guide                 │  │ switch the addresses off, so these rules alone don't tell who gets in.                   │
- Support               │  │ ▸ Why can't I change these here?                                                         │
-                       │  │ Change them with the Hoody API                                                           │
-                       │  └──────────────────────────────────────────────────────────────────────────────────────────┘
+ Programs              │  ‹ 2   Permissions   Ports & addresses   Desktop   Network   Run   Programs   Backups    1 ›
+ Schedules             │  ─────━━━━━━━━━━━━━───────────────────────────────────────────────────────────────────────────
+ Scripts               │  ┌──────────────────────────────────────────────────────────────────────────────────────────┐█
+ Logs                  │  │ ACCESS                                                                                   │█
+ Tunnels               │  │ Now: rules set outside the Hub decide who can open the programs.                         │█
+ Notes                 │  │ Its project has access rules too.                                                        │█
+ AI                    │  │ hub-my-ip           IP range 203.0.113.7/32                                              │█
+ VMs                   │  │ hub-my-ip may open  every program, Logs                                                  │█
+                       │  │ Everyone else       Kept out                                                             │█
+Account                │  └──────────────────────────────────────────────────────────────────────────────────────────┘█
+ Plans & Billing       │                                                                                              █
+ Referrals             │  ── Who can open its programs ─────────────────────────────────────────── [✦ Ask the Agent] ─█
+ Keys and tokens       │  This computer's own rules say:                                                              █
+ API                   │  Only members of hub-my-ip can open the programs, and only what its rule allows. Everyone    █
+ Notifications      26 │  else is kept out.                                                                           █
+ Account               │  Its project has access rules too. They can let more people in, ask for a password, or switch█
+                       │  the addresses off, so these rules alone don't tell who gets in.                             ▀
+ + Rent servers        │  ▸ Why can't I change these here?
+ Guide                 │  Change them with the Hoody API
+ Support               │
                        │
-                       │  ┌──────────────────────────────────────────────────────────────────────────────────────────┐
-                       │  │ Where these rules come from                                           [Open permissions] │
-                       │  │ Its project Home base has access rules.                                                  │
-                       │  │ This computer keeps its own answer for everyone not in a group and inherits the          │
-                       │  │ project's groups and rules.                                                              │
-                       │  └──────────────────────────────────────────────────────────────────────────────────────────┘
+                       │  ── Where these rules come from ──────────────────────────────────────── [Open permissions] ─
+                       │  Its project Home base has access rules.
+                       │  This computer keeps its own answer for everyone not in a group and inherits the project's
+                       │  groups and rules.
+                       │
+                       │
+                       │  ── Use only the project's rules ───────────────────────────────────── [Use project rules…] ─
+                       │  Removes this computer's own rules. The project's rules then decide
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

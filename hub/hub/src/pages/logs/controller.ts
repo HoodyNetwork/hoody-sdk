@@ -24,6 +24,8 @@ const SNAP_LINES = 2000;
 const FRESH_MS = 1200;
 const HELD_MAX = 500;
 const SAVED_MAX = 10;
+/** How long a list read that was told to slow down may just say "still reading" before the page names the next try. */
+export const WAIT_SAY_MS = 10_000;
 
 export interface Computer {
   id: string;
@@ -60,6 +62,12 @@ export interface Snapshot {
   v: ViewState;
   items: ListItem[];
   loading: boolean;
+  /** Still loading, and the read of this list was told to slow down: it waits its turn and is sent once more. The rows
+   *  shown so far are not the whole list yet. True for the first seconds of the wait only (see `waitUntil`). */
+  waiting: boolean;
+  /** The wait has gone on for a while and the list read is still held back: when it is sent again (clock ms). Then the
+   *  page says so, with Try again, instead of "still reading". Null otherwise. */
+  waitUntil: number | null;
   err: ErrState | null;
   /** A one-off note (a string key), e.g. the hand-off could not be reopened. */
   note: string | null;
@@ -173,6 +181,11 @@ export function createLogs(d: Deps): Logs {
   let err: ErrState | null = null;
   let note: string | null = null;
   let loading = false;
+  /** The current query's list read was answered "too many reads" and waits to be sent again (kget); `slowKey` is the
+   *  computer and program it waits on, `slowUntil` is set once the wait has lasted WAIT_SAY_MS. */
+  let slowed = false;
+  let slowKey = '';
+  let slowUntil: number | null = null;
   let tooBig = false;
   let chgFailed = false;
   let parts: R.Parts | null = null;
@@ -226,7 +239,32 @@ export function createLogs(d: Deps): Logs {
   // ── reads ──────────────────────────────────────────────────────────────────────────
   function kget(kit: 'logs' | 'exec' | 'daemon', prio: R.Prio, path: string | null, sig?: AbortSignal): Promise<unknown> {
     if (path === null) return Promise.reject({ code: 'failed', notSent: true });
-    return SCHED.run(cid + '|' + kit, prio, (sg) => api.kit(kit, path, { signal: sg }), { signal: sig });
+    const my = q, key = cid + '|' + kit;
+    const sent = SCHED.run(key, prio, (sg) => {
+      // The held list read goes out again after the band named its time: that time is past, so the page is plain loading.
+      if (prio === 'list' && alive(my) && slowed && slowUntil !== null) { slowed = false; slowUntil = null; emit(); }
+      return Promise.resolve(api.kit(kit, path, { signal: sg })).then(undefined, prio === 'list' ? (e: unknown) => slow(my, key, e) : undefined);
+    }, { signal: sig });
+    // The list read answered (after a wait or not): nothing is held back any more, whatever else still loads.
+    return prio === 'list' ? sent.then((r) => { if (alive(my) && slowed) { slowed = false; slowUntil = null; emit(); } return r; }) : sent;
+  }
+  /** The list read was answered "too many reads": it is sent once more after a wait (rules.ts). While the query is still
+   *  loading the page says it is still reading, so the rows that came first (another source's) are never taken for the
+   *  whole list. Only the list read counts: the counts and the kinds of problem are extras, and their wait says nothing
+   *  about the rows. After WAIT_SAY_MS of waiting the snapshot names the time of the next try instead. */
+  function slow(my: number, key: string, e: unknown): never {
+    if (alive(my) && loading && !slowed && R.problem(e).code === 'rate_limited') {
+      slowed = true; slowKey = key; slowUntil = null;
+      emit();
+      later(WAIT_SAY_MS, () => {
+        if (my !== q || !slowed || !loading || err) return;
+        const wait = SCHED.state(slowKey).waitMs;
+        // Sent again and only slow to answer: that is plain loading. Still held back: say until when.
+        if (wait > 0) slowUntil = clock.now() + wait; else slowed = false;
+        emit();
+      });
+    }
+    throw e;
   }
   const aget = (scope: 'realm' | 'base', path: string | null, sig?: AbortSignal): Promise<unknown> => (path === null ? Promise.reject({ code: 'failed', notSent: true }) : api.side(scope, path, { signal: sig }));
 
@@ -250,7 +288,7 @@ export function createLogs(d: Deps): Logs {
     const view = v;
     win = R.createWindow();
     side = []; sideMore = false; sideCut = false; sidePage = 0; more = null; marks = []; outs = {};
-    stats = null; groups = null; spikeAt = null; err = null; parts = null; loading = true; tooBig = false; chgFailed = false; olderBusy = false; asOf = null;
+    stats = null; groups = null; spikeAt = null; err = null; parts = null; loading = true; slowed = false; slowUntil = null; tooBig = false; chgFailed = false; olderBusy = false; asOf = null;
     programs = view.source === 'programs' ? programs : null;
     ready = false;
     P = null;
@@ -731,7 +769,7 @@ export function createLogs(d: Deps): Logs {
     const rows = items.filter(isData).length;
     const p = prefs();
     return {
-      v, items, loading, err, note, stats, groups, spike: spikeAt, tooBig, chgFailed, skippedChanges: !!(parts && parts.skipped.length),
+      v, items, loading, waiting: loading && slowed && slowUntil === null && !err, waitUntil: loading && slowed && !err ? slowUntil : null, err, note, stats, groups, spike: spikeAt, tooBig, chgFailed, skippedChanges: !!(parts && parts.skipped.length),
       liveOn: liveOn || liveAfter === q, liveNote, held, asOf, newCount: buffered.length,
       moreOlder: !!(ws && ws.moreOlder) || sideMore, moreNewer: !!(ws && ws.moreNewer), olderBusy,
       rows, moreRows: sideMore || !!(ws && ws.moreOlder),

@@ -1,7 +1,7 @@
 // The registry files (Table R and S) hold what the detector's built-in DEFAULT_REGISTRY holds, plus only the
 // strict anatomy's own entries, the DetailHeader slots, the page banner slots and
 // PlanCard's, the Composer's Talk slots, the list-detail panes and the overlay
-// and banner props, the menu trigger and the tab strip's controls: once they exist the detector reads them instead, so any other difference would change the
+// and banner props, the menu trigger and the tab strip's controls, the page header's actions and the HeaderReadout's text: once they exist the detector reads them instead, so any other difference would change the
 // layout test's count. They stay plain data the detector can evaluate without imports.
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
@@ -73,6 +73,9 @@ function slotHits(page: string): string[] {
       'export function CopyButton(p: any) { return <button />; }',
       'export function Row(p: any) { return <div>{p.children}</div>; }',
       'export function InfoTip(p: any) { return <button />; }',
+      'export function PageHeader(p: any) { return <header>{p.actions}</header>; }',
+      'export function HeaderReadout(p: any) { return <div role="group">{p.value}{p.note}</div>; }',
+      'export function Band(p: any) { return <div>{p.children}{p.actions}</div>; }',
     ].join('\n'),
   };
   const r = A.scan({ ...kit, 'pages/x/view.tsx': page }, { registry: A.loadRegistry(join(import.meta.dirname)) });
@@ -86,7 +89,12 @@ describe('kit/layouts/anatomy registries', () => {
     expect(loaded.slots.AnatomySection).toEqual({ notices: 'notices' });
     expect(loaded.slots.DetailHeader).toEqual({ title: 'header-text', status: 'header-text', meta: 'header-text', actions: 'header-actions' });
     expect(loaded.slotTypes.actions).toEqual([...base.slotTypes.actions!, 'ActionBar']);
-    expect(loaded.slots.ListDetailPage).toEqual({ banner: 'notices', list: 'pane', detail: 'pane' });
+    expect(loaded.slots.PageHeader).toEqual({ actions: 'page-actions' });
+    expect(loaded.slotTypes['page-actions']).toEqual([...loaded.slotTypes.actions!, 'HeaderReadout']);
+    expect(loaded.slots.HeaderReadout).toEqual({ value: 'inline-text', note: 'inline-text' });
+    expect(loaded.slots.ListDetailPage).toEqual({ banner: 'notices', list: 'pane', detail: 'pane', detailFooter: 'detail-footer' });
+    expect(loaded.slotTypes['detail-footer']).toEqual(['DetailFooter']);
+    expect(loaded.slots.DetailFooter).toEqual({ start: 'actions' });
     expect(loaded.slots.RailPane).toEqual({ head: 'actions', nav: 'surface', foot: 'surface', handle: 'handle' });
     expect(loaded.slotTypes.handle).toEqual(['PaneSeparator']);
     expect(loaded.slots.RailFoot).toEqual({ action: 'surface', end: 'actions' });
@@ -177,6 +185,8 @@ describe('kit/layouts/anatomy registries', () => {
     delete rest.slotTypes['field-affix'];
     for (const k of ['card-mark', 'card-tag', 'card-text', 'pick-card']) delete rest.slotTypes[k];
     delete rest.slotTypes['menu-trigger'];
+    delete rest.slotTypes['detail-footer'];
+    delete rest.slots.DetailFooter;
     delete rest.slotTypes['tabs-control'];
     delete rest.slotTypes['tabs-end'];
     rest.slots.OutcomeBanner = base.slots.OutcomeBanner!;
@@ -189,6 +199,9 @@ describe('kit/layouts/anatomy registries', () => {
     rest.slots.IntroPanel = base.slots.IntroPanel!;
     delete rest.slotTypes['header-text'];
     delete rest.slotTypes['header-actions'];
+    rest.slots.PageHeader = base.slots.PageHeader!;
+    delete rest.slots.HeaderReadout;
+    delete rest.slotTypes['page-actions'];
     delete rest.slotTypes['voice-mic'];
     delete rest.slotTypes['voice-bar'];
     delete rest.slotTypes['voice-captions'];
@@ -257,6 +270,14 @@ describe('kit/layouts/anatomy registries', () => {
     expect(slotHits(page('list={<p>none</p>}'))).toEqual(['ListDetailPage.list: a raw <p> in a pane slot']);
     expect(slotHits(page('detail={<Button />}'))).toEqual(['ListDetailPage.detail: <Button> in a pane slot']);
     expect(slotHits(page('toolbar={<Button />}'))).toEqual(['ListDetailPage.toolbar takes caller content and is not in the slot table']);
+  });
+
+  it('PageHeader: a HeaderReadout stands among the actions before a button; it is refused in other action slots', () => {
+    const page = (el: string) => `import { PageHeader, HeaderReadout, Button, Band, IdChip, AddressRow } from '@kit';\nexport function V({ v }: { v: string }) { return ${el}; }`;
+    expect(slotHits(page('<PageHeader actions={<><HeaderReadout label="Balance" value={v} /><Button /></>} />'))).toEqual([]);
+    expect(slotHits(page('<PageHeader actions={<HeaderReadout label="Balance" value={v} note={<>Low · <IdChip /></>} />} />'))).toEqual([]);
+    expect(slotHits(page('<Band actions={<HeaderReadout label="Balance" value={v} />} />'))).toEqual(['Band.actions: <HeaderReadout> in a actions slot']);
+    expect(slotHits(page('<HeaderReadout label="Balance" note={<AddressRow />} />'))).toEqual(['HeaderReadout.note: <AddressRow> in a inline-text slot']);
   });
 
   it('DetailHeader: bare words beside a chip are header text; AddressRow and Fab are refused there', () => {

@@ -3,8 +3,8 @@
  Computers             │
  Files                 │
  Bots                  │  What should we do?
- Board                 │  Give an agent a task on atlas, or just chat with a model. To use another computer, pick it in
- Demo                  │  the top bar.
+ Board                 │  Give an agent a task on atlas, or just chat with a model. To use another
+ Demo                  │  computer, pick it in the top bar.
  Vault                 │  ■ Personal · ✓ atlas (Running)
                        │
 On atlas ▾             │

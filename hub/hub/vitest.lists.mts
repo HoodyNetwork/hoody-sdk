@@ -262,7 +262,6 @@ export const NODE_SHARED: readonly string[] = [
   'src/pages/computers/snapshots/zip.test.ts',
   'src/pages/computers/storage-sizes.test.ts',
   'src/pages/files/archive.test.ts',
-  'src/pages/files/data.upload.test.ts',
   'src/pages/files/label.test.ts',
   'src/pages/files/listing.whole.test.ts',
   'src/pages/files/logic.exec.test.ts',
@@ -378,6 +377,9 @@ export const NODE_ISOLATED: readonly string[] = [
   'src/pages/billing/servers/servers.logic.test.ts',
   'src/pages/board/links.test.ts',
   'src/pages/bots/fixtures.providers.test.ts',
+  // vi.mock('@core') applies only to a fresh module graph: in the shared worker a file run before it (computers
+  // elsewhere.test.ts) has already loaded files/data.ts with the real core.
+  'src/pages/files/data.upload.test.ts',
   'src/pages/programs/page.op.test.ts',
   'src/pages/programs/page.temp.test.ts',
   'src/pages/programs/sandbox/scrub.test.ts',

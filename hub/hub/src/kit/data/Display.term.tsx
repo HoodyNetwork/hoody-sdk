@@ -5,7 +5,7 @@ import { Children, Fragment, isValidElement, useCallback, useRef, useState, type
 import type * as Web from './Display';
 import { Box, OneLine, Pressable, Text, TONE_MARK, colourTier, useBoxSize, useInText, type Colour } from '../../term/prim';
 import type { BoxRenderable } from '../../term/prim/otui';
-import { useSem } from '@term/kit';
+import { useSem, StatusCell } from '@term/kit';
 import { cellWidth, cleanText, padCells } from '../../term/prim/TableCells';
 import { Link } from '../controls/Link';
 import { Meter } from '../widgets/Widgets';
@@ -62,7 +62,11 @@ function Words({ node, colour, bold, before, bg }: { node: ReactNode; colour?: C
 
 // A tip (what the state means) makes the pill an InfoTip term, as on the web.
 export const StatusPill: typeof Web.StatusPill = ({ tone = 'neutral', dot, children, tip }) => {
-  const pill = <Words node={children} colour={TONE[tone]} before={`${dot ? '●' : MARK[tone]} `} />;
+  // Plain words on a line of their own: the kit's status cell (the mark first, then the word). Inside running text, or
+  // with a node for words, the same mark and words as a span or a row.
+  const inText = useInText();
+  const word = tone !== 'accent' && !inText ? plain(children) : null;
+  const pill = word !== null && tone !== 'accent' ? <StatusCell tone={tone} word={word} dot={dot} /> : <Words node={children} colour={TONE[tone]} before={`${dot ? '●' : MARK[tone]} `} />;
   return tip ? <InfoTip text={tip} subject={plainText(children)}>{pill}</InfoTip> : pill;
 };
 

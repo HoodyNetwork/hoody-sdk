@@ -29,6 +29,8 @@ interface ComputerRequiredBase {
   /** The page's own content that stays at the top while it waits for a computer (Scripts' builds in this browser):
    *  under the header, above the state. */
   top?: ReactNode;
+  /** failed: the rejection of the read that failed: its reason shows with the state and its facts sit behind Details. */
+  error?: unknown;
   /** failed: Try again. */
   onRetry?: () => void;
   retrying?: boolean;
@@ -45,7 +47,7 @@ export type ComputerRequiredProps = ComputerRequiredBase &
 
 /** The state to draw under the header (or alone, inline). */
 export function useComputerRequiredContent(props: ComputerRequiredProps): ReactNode {
-  const { state, name, title, body, action, onRetry, retrying } = props;
+  const { state, name, title, body, action, error, onRetry, retrying } = props;
   const t = useStrings(strings);
   const go = useGo();
   const computers = usePageLink('computers');
@@ -81,7 +83,7 @@ export function useComputerRequiredContent(props: ComputerRequiredProps): ReactN
   }
   if (read === 'loading') return <Skeleton rows={4} />;
   if (state === 'failed') {
-    return <ErrorState {...(title !== undefined ? { title } : {})} {...(body !== undefined ? { body } : {})} {...(onRetry ? { onRetry } : {})} {...(retrying ? { retrying } : {})} />;
+    return <ErrorState {...(title !== undefined ? { title } : {})} {...(body !== undefined ? { body } : {})} {...(error !== undefined ? { error } : {})} {...(onRetry ? { onRetry } : {})} {...(retrying ? { retrying } : {})} />;
   }
   if (state === 'stopped') {
     // The default body names Computers only when its button is there.

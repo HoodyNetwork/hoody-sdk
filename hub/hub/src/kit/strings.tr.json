@@ -130,5 +130,7 @@
   "held.dismissBody": "İşlemin gerçekleşmediğinden eminseniz takibi bırakın. Gerçekleştiyse yeniden göndermek ikinci bir işlem oluşturur.",
   "held.dismissGo": "Yine de takibi bırak",
   "held.elsewhere": "İstek başka bir sekmeden veya sayfadan gönderildi. Takibi yalnızca oradan bırakabilirsiniz.",
-  "held.inFlight": "Yanıt hâlâ bekleniyor."
+  "held.inFlight": "Yanıt hâlâ bekleniyor.",
+  "rule.met": "Tamam",
+  "rule.unmet": "Henüz değil"
 }

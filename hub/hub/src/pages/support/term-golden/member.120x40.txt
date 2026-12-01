@@ -1,9 +1,9 @@
  ▐━┓ HOODY HUB            Support                                ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │                           ┌──────────────────────────────────────────┐
- Computers             │                           │ You don't have access to this            │
- Files                 │                           │                                          │
- Bots                  │                           │ Support tickets are for member accounts. │
- Board                 │                           └──────────────────────────────────────────┘
+ Home                  │
+ Computers             │ · You don't have access to this
+ Files                 │   Support tickets are for member accounts.
+ Bots                  │
+ Board                 │   [Leave the Hub]
  Demo                  │
  Vault                 │
                        │

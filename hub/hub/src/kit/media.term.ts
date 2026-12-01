@@ -102,3 +102,6 @@ export const useContainerNarrow: typeof Web.useContainerNarrow = (px, ref?: RefO
 };
 /** A terminal is never a tab left and come back to. */
 export const useReloadOnReturn: typeof Web.useReloadOnReturn = () => {};
+/** The first height with room to spare: an 80x24 terminal is short, 120x40 is not. */
+const ROOMY_ROWS = 30;
+export const useShortScreen: typeof Web.useShortScreen = () => useTerminalSize().height < ROOMY_ROWS;

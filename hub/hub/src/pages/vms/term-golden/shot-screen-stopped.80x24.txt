@@ -2,12 +2,12 @@
  Virtual machines › win11
  win11  ● Stopped                                                   Start   [⋯]
  A VM inside atlas.
-  Overview ▸Screen  Ports  Storage  Snapshots  Settings  Logs
- ──────────────────────────────────────────────────────────────────────────────
- ┌────────────────────────────────────────────────────────────────────────────┐
- │ Screen ⓘ                                            [Ctrl+Alt+Del] [Enter] │
- │ The screen shows while the VM runs. Start the VM to see it.                │
- └────────────────────────────────────────────────────────────────────────────┘
+  Overview   Screen   Ports   Storage   Snapshots   Settings   Logs
+ ───────────━━━━━━━━───────────────────────────────────────────────────────────
+ ── Screen ⓘ ───────────────────────────────────────── [Ctrl+Alt+Del] [Enter] ─
+ The screen shows while the VM runs. Start the VM to see it.
+
+
 
 
 

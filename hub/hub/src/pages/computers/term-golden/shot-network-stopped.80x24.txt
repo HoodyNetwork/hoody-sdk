@@ -1,24 +1,24 @@
  ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
- Computers                            ▸ Use with your agent  [+ Get a computer]
- ▸ Computers    Servers    Projects
- ──────────────────────────────────────────────────────────────────────────────
+ Computers                            [Use with your agent]  [+ Get a computer]
+  Computers   Servers   Projects
+ ━━━━━━━━━━━───────────────────────────────────────────────────────────────────
  ‹ Computers  Esc
  cedar  ● Stopped                                   ▷ Start  [Make current] [⋯]
  SG n12 · Home base · █  Personal
 
-  Overview  Connect  Permissions  Ports & addresses  Desktop ▸Network  Run
-  Programs  Backups  Storage
- ──────────────────────────────────────────────────────────────────────────────
- ┌───────────────────────────────────────────────────────────────────────────┐█
- │ At a glance                                                               │█
- │ Internet access      Allowed                                              │█
- │ Firewall             4 of 500 █░░░░░░░░░                                  │
- │                                                                           │
- │ Traffic leaves from  Not read while cedar is stopped                      │
- └───────────────────────────────────────────────────────────────────────────┘
+ ‹ 4   Desktop   Network   Run   Programs   Backups   Storage
+ ───────────────━━━━━━━━━──────────────────────────────────────────────────────
+ ── At a glance ──────────────────────────────────────────────────────────────█
+ Internet access      Allowed            Firewall             4 of 500        █
+                                                              █░░░░░░░░░      █
+                                                                              █
+ Traffic leaves from  Not read while cedar is stopped                         ▀
 
- ┌───────────────────────────────────────────────────────────────────────────┐
- │ Internet access ⓘ                                  Block internet access  │
- │ Whether cedar can open new connections to the internet.                   │
- │ ✓ Allowed cedar can open connections to the internet.                     │
+ ── Internet access ⓘ ──────────────────────────────  Block internet access  ─
+ Whether cedar can open new connections to the internet.
+ ✓ Allowed cedar can open connections to the internet.
+
+ ── Where your traffic comes out ─────────────────────────────────────────────
+                          [Exit addresses in the docs] [VPN inside a computer]
+ Sites see the exit, not you. A change applies to everyone who uses
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

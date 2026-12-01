@@ -11,7 +11,7 @@
 // A RailPane's `handle` takes the one kit PaneSeparator.
 // The kit Composer's Talk slots: each takes exactly its one kit voice part.
 // The list-detail panes: ListDetailPage `list` and `detail` take `pane` content, the `body` parts
-// plus the states a pane shows and the pane's own header, body and footer.
+// plus the states a pane shows and the pane's own header, body and footer; its `detailFooter` takes the one kit DetailFooter.
 // The overlay and banner props: a Dialog, ConfirmDialog or DangerConfirm `body` is the consequence in one
 // or two sentences (inline text) and `titleMark` the computer's colour mark beside the title (mark: aria-hidden, no text of its own, so a ComputerMark only); Dialog
 // `outcomeDetail` and OutcomeBanner `body` are inline text on the outcome's line (a span; the component draws its own
@@ -30,6 +30,8 @@
 // A WizardPage `aside` (the flow variant's side card) holds the summary's place: a side-card slot, the summary parts plus
 // one AnatomySection, which draws the card itself (the flow aside has no frame of its own, unlike `summary`).
 // A TextField's `prefix` and `suffix` are field affixes: words, a mark or status, or one compact control inside the border.
+// A page header's actions (PageHeader `actions`, page-actions) take the actions list plus the one HeaderReadout, the figure
+// plate that stands before the primary; a HeaderReadout's `value` and `note` are inline text.
 
 export const SLOTS = {
   DataTable: {
@@ -50,7 +52,8 @@ export const SLOTS = {
   EmptyState: { body: 'text', action: 'actions', secondary: 'actions', hint: 'text' },
   IntroPanel: { actions: 'intro-actions', hide: 'actions', calloutAction: 'intro-actions' },
   ErrorState: { body: 'text', action: 'actions', secondary: 'actions' },
-  PageHeader: { actions: 'actions' },
+  PageHeader: { actions: 'page-actions' },
+  HeaderReadout: { value: 'inline-text', note: 'inline-text' },
   FirstUseState: { body: 'text', action: 'actions', learn: 'text', hint: 'text' },
   NoAccessState: { body: 'text', action: 'actions' },
   SessionView: { empty: 'empty' },
@@ -59,7 +62,9 @@ export const SLOTS = {
   DetailPage: { banner: 'notices', notice: 'notices' },
   /** A table page's band above the table (kit/layouts/Layouts.tsx TablePage `notice`): page-level notices. */
   TablePage: { notice: 'notices' },
-  ListDetailPage: { banner: 'notices', list: 'pane', detail: 'pane' },
+  ListDetailPage: { banner: 'notices', list: 'pane', detail: 'pane', detailFooter: 'detail-footer' },
+  // a DetailFooter's start-edge action (Pause): an action, as the buttons after it
+  DetailFooter: { start: 'actions' },
   PlanCard: { chip: 'text', lead: 'text', marks: 'text', footnote: 'notices', note: 'text', action: 'actions', actionNote: 'text' },
   /** PlanGrid's switch row: the switch, a quiet note or one small control after it, and the end part (a term control or a line). */
   PlanGrid: { bar: 'field', barNote: 'field', barEnd: 'field', notice: 'notices' },
@@ -116,6 +121,8 @@ export const SLOT_TYPES = {
   outcome: ['Outcome'],
   /** A WizardPage's footer row: the kit WizardFooter, which lays out Back, the secondary and the primary (Layouts.tsx). */
   'wizard-footer': ['WizardFooter'],
+  /** A list-detail pane's sticky footer (ListDetailPage `detailFooter`): the one kit DetailFooter, which holds the buttons. */
+  'detail-footer': ['DetailFooter'],
   /** A ticket's stub (CutFrame footer): one action, or a Row holding the action and its InfoTip. */
   'ticket-footer': ['CopyButton', 'Button', 'Row'],
   /** What that Row holds (the anatomy lint checks a Row in a ticket-footer slot as this type): the action and its InfoTip. */
@@ -412,6 +419,24 @@ export const SLOT_TYPES = {
     'PageLinkTo',
     'FileButton',
     'ActionBar',
+  ] as const,
+  /** A page header's actions: `actions` plus the HeaderReadout figure plate before the primary. */
+  'page-actions': [
+    'FaqLink',
+    'Button',
+    'IconButton',
+    'LinkButton',
+    'TextButton',
+    'ActionMenu',
+    'ReasonButton',
+    'ItemActions',
+    'CopyButton',
+    'Fab',
+    'QrButton',
+    'PageLinkTo',
+    'FileButton',
+    'ActionBar',
+    'HeaderReadout',
   ] as const,
   /** The Composer's Talk entry beside Send. */
   'voice-mic': ['MicButton'] as const,

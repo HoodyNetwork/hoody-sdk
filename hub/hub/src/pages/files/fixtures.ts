@@ -24,7 +24,8 @@ export const ATLAS_TREE: Record<string, Node> = {
   '/usr': { dir: ['bin', 'lib', 'share'] },
   '/usr/bin': { dir: [], files: [['env', 43_976], ['node', 98_112_400]] },
   '/usr/lib': { dir: [] },
-  '/usr/share': { dir: [] },
+  // A name past the 32 characters a tile keeps: the terminal's Icons view draws it whole (icons-rows.term.test.tsx).
+  '/usr/share': { dir: [], files: [['a-file-with-a-rather-long-name-for-icons.txt', 1_024]] },
   '/home': { dir: ['ada'] },
   '/home/ada': { dir: ['projects', 'odd%dir', 'caf�'], files: [['notes.txt', 1_204], ['report.pdf', 482_113], ['bell\u0007.txt', 3], ['hosts-link', 220]] },
   '/home/ada/projects': { dir: ['site'], files: [['README.md', 2_048]] },
@@ -616,12 +617,14 @@ export default defineFixtures({
     findOff: [openRules, ...folders(tree), ...ro({ find: 'off' })],
     /** Search fails (a gateway error). */
     findDown: [openRules, ...folders(tree), ...ro({ find: 'down' })],
-    /** Every folder read fails (a gateway error). */
-    error: folders(() => answers.pending5xx(502)),
+    /** Every folder read fails (a gateway error). These three name the computer list themselves (openRules): where
+     *  every page is loaded, another page's state of the same name would answer it first and this page would show
+     *  that page's failed or loading list, never its own folder. */
+    error: [openRules, ...folders(() => answers.pending5xx(502))],
     /** Nothing answers a folder read. */
-    unreachable: folders(() => answers.lost()),
+    unreachable: [openRules, ...folders(() => answers.lost())],
     /** Folder reads never answer in time. */
-    loading: folders((r, p) => answers.slow(tree(r, p).body, 60_000)),
+    loading: [openRules, ...folders((r, p) => answers.slow(tree(r, p).body, 60_000))],
     /** The proxy refuses the Hub (401). */
     access: folders(() => answers.refused(401, 'UNAUTHORIZED')),
     /** atlas has access rules and they refuse the Hub (403). */
@@ -657,6 +660,8 @@ export default defineFixtures({
     none: [reply(containersRoute, answers.ok({ data: { computers: [] } })), ...folders(tree)],
     /** The computer list cannot be read. */
     listError: [reply(containersRoute, answers.refused(500, 'SERVER_ERROR')), ...folders(tree)],
+    /** The computer list answers, but with a row that is no computer: a failure with no HTTP status. */
+    listMalformed: [reply(containersRoute, answers.ok({ data: { computers: [{ id: 5, name: 7 }] } })), ...folders(tree)],
     /** 140 other computers come first, so atlas and the rest are on page 2 of the list. */
     pages: [pagedList(140), ...folders(tree), ...ro()],
     /** As pages, with page 2 slow to answer: a link to a computer there is not known yet. */

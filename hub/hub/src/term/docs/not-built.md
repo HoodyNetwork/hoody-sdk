@@ -44,7 +44,7 @@ Each item says what the terminal build does not do and what you meet because of 
 
 - No theme choice. The terminal draws the dark tokens only.
 - No motion.
-- No hover states in class styles (a `:hover` rule is dropped). Hover is drawn only by terminal parts that ask for it through `useHover` (`src/term/prim/Hover.ts`): the `hover` ground under the part the pointer is on, truecolor only. These are the sidebar's rows, the rows of a section menu and of a rail's switcher, the tabs (`Tabs`, the page tab strip, the side tabs) a wizard's done steps, and the kit's buttons that have no fill of their own (never one that is off, shows a reason instead of acting, or is busy). Table and list rows, menus and pick lists draw no hover.
+- No hover states in class styles (a `:hover` rule is dropped). Hover is drawn only by terminal parts that ask for it through `useHover` (`src/term/prim/Hover.ts`): the `hover` ground under the part the pointer is on, in truecolor and on 256 colours only. These are the sidebar's rows, the rows of a section menu and of a rail's switcher, the tabs (`Tabs`, the page tab strip, the side tabs) a wizard's done steps, and the kit's buttons that have no fill of their own (never one that is off, shows a reason instead of acting, or is busy). Table and list rows, menus and pick lists draw no hover.
 - No images. An `img` keeps only its `alt` in the semantics tree.
 - No in-app text selection. The terminal's own selection is used.
 - No drag and drop.

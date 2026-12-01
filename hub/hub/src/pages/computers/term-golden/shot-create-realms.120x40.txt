@@ -1,40 +1,40 @@
- ▐━┓ HOODY┃ Get a computer                                                                                        Esc ×
- Home     ┃ Everything is filled in for you. Change what you like, then get it.
-▌Computers┃ ───────────────────────────────────────────────────────────────────────────────────────────────────────────
- Files    ┃   ┌──────────────────────────────────────────────────────────────────────────────────────────────────────┐
- Bots     ┃   │ Machine                                                                                              │
- Board    ┃   │ ┌──────────────────────────────────────────────────────────────────────────────────────────────────┐ │
- Demo     ┃   │ │                                                                                                  │ │
- Vault    ┃   │ │ Autostart                       [■ on ]                                                          │ │
-          ┃   │ │ Start the computer as soon as                                                                    │ │
-On atlas ▾┃   │ │ it is ready.                                                                                     │ │
- Programs ┃   │ │                                                                                                  │ │
- Schedules┃   │ │ RAM disk                        [■ on ]                                                          │ │
- Scripts  ┃   │ │ Fast temporary storage in                                                                        │ │
- Logs     ┃   │ │ memory.                                                                                          │ │
- Tunnels  ┃   │ │                                                                                                  │ │
- Notes    ┃   │ │ Virtual machine                 [□ off]                                                          │ │
- AI       ┃   │ │ Gives the computer /dev/kvm,                                                                     │ │
- VMs      ┃   │ │ so you can run VMs inside it.                                                                    │ │
-          ┃   │ │ Only on servers allowed to run                                                                   │ │
-Account   ┃   │ │ VMs: rented bare-metal                                                                           │ │
- Plans & B┃   │ │ servers.                                                                                         │ │
- Referrals┃   │ │                                                                                                  │ │
- Keys and ┃   │ └──────────────────────────────────────────────────────────────────────────────────────────────────┘ │
- API      ┃   └──────────────────────────────────────────────────────────────────────────────────────────────────────┘
- Notificat┃
- Account  ┃   ┌──────────────────────────────────────────────────────────────────────────────────────────────────────┐▄
-          ┃   │ Access                                                                                               │█
- + Rent se┃   │ ┌──────────────────────────────────────────────────────────────────────────────────────────────────┐ │█
- Guide    ┃   │ │                                                                                                  │ │█
- Support  ┃   │ │ SSH key                         │ ___________________________________________________________    │ │█
-          ┃   │ │ Paste a public key to connect   Optional: Hoody Terminal opens in your browser without a key.    │ │█
-          ┃   │ │ from your own SSH client.       ▸ How do I get a key?                                            │ │█
-          ┃   │ │                                                                                                  │ │█
-          ┃   │ │ Other realms                    1 selected                                                       │ │█
-          ┃   │ │                                  [ ] █   Acme client                                             │ │█
-          ┃   │ │                                      3 computers                                                 │ │
-          ┃   │ │                                 ›[✓] █   Lab                                                     │ │
-          ┃   │ │                                      2 computers                                                 │ │
-          ┃ ───────────────────────────────────────────────────────────────────────────────────────────────────────────
- Tab move ┃ ● Unsaved changes                                                                   [Cancel]  Get computer
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │ Get a computer                                                                       [× Close]
+▌Computers             │ Everything is filled in for you. Change what you like, then get it.
+ Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Bots                  │
+ Board                 │
+ Demo                  │   ── Machine ────────────────────────────────────────────────────────────────────────────────
+ Vault                 │
+                       │   Autostart                       [■ on ]
+On atlas ▾             │   Start the computer as soon as
+ Programs              │   it is ready.
+ Schedules             │
+ Scripts               │   RAM disk                        [■ on ]
+ Logs                  │   Fast temporary storage in
+ Tunnels               │   memory.
+ Notes                 │
+ AI                    │   Virtual machine                 [□ off]
+ VMs                   │   Gives the computer /dev/kvm,
+                       │   so you can run VMs inside it.
+Account                │   Only on servers allowed to run
+ Plans & Billing       │   VMs: rented bare-metal
+ Referrals             │   servers.
+ Keys and tokens       │
+ API                   │                                                                                              █
+ Notifications      26 │                                                                                              █
+ Account               │   ── Access ─────────────────────────────────────────────────────────────────────────────────█
+                       │                                                                                              █
+ + Rent servers        │   SSH key                         │ _______________________________________________________  █
+ Guide                 │   Paste a public key to connect   Optional: Hoody Terminal opens in your browser without a   █
+ Support               │   from your own SSH client.       key.                                                       █
+                       │                                   ▸ How do I get a key?                                      █
+                       │                                                                                              █
+                       │   Other realms                    1 selected                                                 ▀
+                       │                                    [ ] █   Acme client
+                       │                                        3 computers
+                       │                                   ▌[x] █   Lab
+                       │                                        2 computers
+                       │ ──────────────────────────────────────────────────────────────────────────────────────────────
+                       │ ● Unsaved changes                                                      [Cancel]  Get computer
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

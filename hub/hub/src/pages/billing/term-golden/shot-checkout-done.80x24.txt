@@ -1,24 +1,24 @@
-┃ Buy a plan                                                              Esc ×
-┃ Small
-┃ ─────────────────────────────────────────────────────────────────────────────
-┃
-┃    ✓
-┃
-┃ Small is yours
-┃
-┃ Charged $12.00 to your wallet on Nov 11, 2026.
-┃
-┃ Paid until Dec 11, 2026. Your new server is in
-┃ Frankfurt, Germany.
-┃
-┃
-┃
-┃
-┃
-┃
-┃
-┃
-┃
-┃
-┃ ─────────────────────────────────────────────────────────────────────────────
-┃ [Done]   View servers
+ Buy a plan                                                           [× Close]
+ Small
+ ──────────────────────────────────────────────────────────────────────────────
+
+    ✓
+
+ Small is yours
+
+ Charged $12.00 to your wallet on Nov 11, 2026.
+
+ Paid until Dec 11, 2026. Your new server is in
+ Frankfurt, Germany.
+
+
+
+
+
+
+
+
+
+
+ ──────────────────────────────────────────────────────────────────────────────
+                                                         [Done]   View servers

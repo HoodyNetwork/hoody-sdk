@@ -1,40 +1,40 @@
- ▐━┓ HOODY HUB                          ┃ Buy a plan                                                              Esc ×
- Home                  │  Plans & Billin┃ Small · $12.00 / month
- Computers             │  Upgrade a serv┃ ─────────────────────────────────────────────────────────────────────────────
- Files                 │                ┃ ┌──────────────────────────────────────────────────────────────────────────┐█
- Bots                  │  ▸ Plans    Bar┃ │ YOUR PURCHASE                                                            │█
- Board                 │  ──────────────┃ │ This adds a new server to your account. Your free server ash-3           │█
- Demo                  │  │ ✗ fra-7: On ┃ │ stays as it is.                                                          │█
- Vault                 │                ┃ └──────────────────────────────────────────────────────────────────────────┘█
-                       │  ▸ Buy a new se┃                                                                             █
-On atlas ▾             │                ┃ Plan                                                                  $12.00█
- Programs              │  ┌─────────────┃ ────────────────────────────────────────────────────────────────────────────█
- Schedules             │  │ Free        ┃ Charged now                                                           $12.00█
- Scripts               │  │ $0 / month  ┃                                                                             █
- Logs                  │  │ Your free se┃ Wallet balance                                                        $42.50█
- Tunnels               │  │ Free server ┃                                                                             █
- Notes                 │  │ ✓ You keep i┃ What you get                                                                █
- AI                    │  │ Computers   ┃ Computers                                                                  3█
- VMs                   │  │ Hardware    ┃ ────────────────────────────────────────────────────────────────────────────█
-                       │  │ Free AI     ┃ CPU cores                                                                  2█
-Account                │  │             ┃ ────────────────────────────────────────────────────────────────────────────█
-▌Plans & Billing       │  │ Locations   ┃ Memory                                                                  4 GB█
- Referrals             │  │ No choice of┃ ────────────────────────────────────────────────────────────────────────────█
- Keys and tokens       │  │ Next: Small.┃ Disk                                                                   60 GB█
- API                   │  │ computers.  ┃ ────────────────────────────────────────────────────────────────────────────█
- Notifications      26 │  │             ┃ Disk speed                                   400 MiB/s read, 200 MiB/s write█
- Account               │  │             ┃ ────────────────────────────────────────────────────────────────────────────█
-                       │  │             ┃ Network                                                             500 Mbps█
- + Rent servers        │  └─────────────┃ ────────────────────────────────────────────────────────────────────────────█
- Guide                 │                ┃ Snapshots per computer                                                     3█
- Support               │  ┌─────────────┃ ────────────────────────────────────────────────────────────────────────────▀
-                       │  │ Medium      ┃ Custom computer URLs                                                       6
-                       │  │ $29 / month ┃ ────────────────────────────────────────────────────────────────────────────
-                       │  │ Paid monthly┃ Bot URLs                                                                   3
-                       │  │ [Choose Medi┃ ────────────────────────────────────────────────────────────────────────────
-                       │  │ Computers   ┃ Free AI                                                                   4×
-                       │  │ CPU cores   ┃ ────────────────────────────────────────────────────────────────────────────
-                       │  │ Memory      ┃
-                       │  │ Disk        ┃ Location
-                       │  │ Hardware    ┃ ─────────────────────────────────────────────────────────────────────────────
- Tab move · Enter open · Ctrl+K commands┃ Tick the box to agree to the terms first.        [Cancel]   Confirm purchase
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │ Buy a plan                                                                           [× Close]
+ Computers             │ Small · $12.00 / month
+ Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Bots                  │                                                                                              █
+ Board                 │ ┌───────────────────────────────────────────────────────────────────────────────────────────┐█
+ Demo                  │ │ YOUR PURCHASE                                                                             │█
+ Vault                 │ │ This adds a new server to your account. Your free server ash-3                            │█
+                       │ │ stays as it is.                                                                           │█
+On atlas ▾             │ └───────────────────────────────────────────────────────────────────────────────────────────┘█
+ Programs              │                                                                                              █
+ Schedules             │ Plan                                                                                   $12.00█
+ Scripts               │ ─────────────────────────────────────────────────────────────────────────────────────────────█
+ Logs                  │ Charged now                                                                            $12.00█
+ Tunnels               │                                                                                              █
+ Notes                 │ Wallet balance                                                                         $42.50█
+ AI                    │                                                                                              █
+ VMs                   │ What you get                                                                                 █
+                       │ Computers                                                                                   3█
+Account                │ ─────────────────────────────────────────────────────────────────────────────────────────────█
+▌Plans & Billing       │ vCPU cores                                                                                  2█
+ Referrals             │ ─────────────────────────────────────────────────────────────────────────────────────────────█
+ Keys and tokens       │ Memory                                                                                   4 GB█
+ API                   │ ─────────────────────────────────────────────────────────────────────────────────────────────█
+ Notifications      26 │ Disk                                                                                    60 GB█
+ Account               │ ─────────────────────────────────────────────────────────────────────────────────────────────█
+                       │ Disk speed                                                    400 MiB/s read, 200 MiB/s write█
+ + Rent servers        │ ─────────────────────────────────────────────────────────────────────────────────────────────█
+ Guide                 │ Network                                                                              500 Mbps
+ Support               │ ─────────────────────────────────────────────────────────────────────────────────────────────
+                       │ Snapshots per computer                                                                      3
+                       │ ─────────────────────────────────────────────────────────────────────────────────────────────
+                       │ Custom computer URLs                                                                        6
+                       │ ─────────────────────────────────────────────────────────────────────────────────────────────
+                       │ Bot URLs                                                                                    3
+                       │ ─────────────────────────────────────────────────────────────────────────────────────────────
+                       │ Free AI                                                                                    4×
+                       │ ──────────────────────────────────────────────────────────────────────────────────────────────
+                       │ Tick the box to agree to the terms first.                         [Cancel]   Confirm purchase
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

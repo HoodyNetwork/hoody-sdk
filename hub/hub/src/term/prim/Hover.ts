@@ -15,7 +15,7 @@
 // A pointer that leaves the terminal window sends nothing more: the hover is dropped when the terminal loses the focus
 // (ScreenRoot). A terminal that reports no focus change keeps the last part on the hover ground until the next move.
 import { useEffect, useMemo, useRef, useSyncExternalStore } from 'react';
-import { colourTier } from './tokens';
+import { paintsGround } from './tokens';
 
 let current: object | null = null;
 const subs = new Set<() => void>();
@@ -40,13 +40,13 @@ export interface Hover {
 /** `off`: a disabled part, which never shows hover. */
 export function useHover(off = false): Hover {
   const id = useRef<object>({}).current;
-  const live = !off && colourTier() === 'truecolor';
+  const live = !off && paintsGround();
   const hovered = useSyncExternalStore(subscribe, () => live && current === id, () => false);
   useEffect(() => () => { if (current === id) set(null); }, [id]);
   useEffect(() => { if (!live && current === id) set(null); }, [live, id]);
   const raw = useMemo(() => ({
     onMouseMove: () => {
-      if (colourTier() === 'truecolor') set(id);
+      if (paintsGround()) set(id);
     },
     // Not cleared at once: the engine sends `out` and then `over` in one go when the leaf under a pointer that did not
     // move changes (a badge mounting in the row, a list scrolling under the pointer), and `out`, `over`, `move` when the

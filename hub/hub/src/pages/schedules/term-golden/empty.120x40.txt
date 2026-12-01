@@ -1,14 +1,14 @@
  ▐━┓ HOODY HUB                                          ◆ Personal ▾  No computers yet ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Schedules                                             ▸ Use with your agent  [+ New schedule]
+ Home                  │  Schedules                                             [Use with your agent]  [+ New schedule]
  Computers             │  0 schedules on atlas · Computers › · 9 programs running ›
  Files                 │
- Bots                  │              ┌───────────────────────────────────────────────────────────────────┐
- Board                 │              │ No schedules on atlas yet                                         │
- Demo                  │              │                                                                   │
- Vault                 │              │ Run a command or a web request on a timer, like a nightly backup. │
-                       │              │                                                                   │
-On this computer       │              │  New schedule   How schedules work                                │
- Programs              │              └───────────────────────────────────────────────────────────────────┘
+ Bots                  │
+ Board                 │  · No schedules on atlas yet
+ Demo                  │    Run a command or a web request on a timer, like a nightly backup.
+ Vault                 │
+                       │     New schedule   How schedules work
+On this computer       │
+ Programs              │
 ▌Schedules             │
  Scripts               │
  Logs                  │

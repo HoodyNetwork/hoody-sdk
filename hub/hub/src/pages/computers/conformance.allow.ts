@@ -26,7 +26,6 @@ export const allow: PageAllow = {
     'parts/Bits.tsx': 1,
     'parts/ComputerCard.tsx': 1,
     'parts/Desktop.tsx': 5,
-    'parts/Drawers.tsx overlay:computers-ssh': 1,
     // The Access fact's padlock and Permissions link beside its word.
     'parts/Overview.tsx': 3,
     'parts/ProgramStrip.tsx': 1, // moved with the Home card's strip from widget.tsx: the same site, net zero
@@ -64,13 +63,13 @@ export const allow: PageAllow = {
     'parts/AccessProject.tsx': 2,
     'parts/AliasEdit.tsx overlay:computers-alias-edit': 1, // the drawer's subtitle and body text in one region, 223 characters (budget 150)
     'parts/ConnectProxy.tsx': 3,
-    'parts/ConnectProxy.tsx overlay:computers-connect-proxy': 8,
+    'parts/ConnectProxy.tsx overlay:computers-connect-proxy': 7,
     'parts/CreateDrawer.tsx overlay:computers-create': 1,
     'parts/CreateDrawer.tsx overlay:computers-create-kit-off': 2,
     'parts/DomainDrawer.tsx overlay:computers-domain': 7,
     'parts/Drawers.tsx overlay:computers-import': 1,
     'parts/Drawers.tsx overlay:computers-realms': 2,
-    'parts/Drawers.tsx overlay:computers-ssh': 3,
+    'parts/Drawers.tsx overlay:computers-ssh': 1,
     'parts/ExitIp.tsx': 8,
     'parts/ExitIp.tsx overlay:computers-exit-ip': 7,
     'parts/Firewall.tsx': 5,
@@ -103,7 +102,7 @@ export const allow: PageAllow = {
     'parts/ExitIp.tsx overlay:computers-exit-ip': 1,
     'parts/Firewall.tsx': 3,
     'parts/Firewall.tsx overlay:computers-firewall-confirm-dialog-1': 1,
-    'parts/Firewall.tsx overlay:computers-firewall-confirm-dialog-2': 1, // the detector's count after a kit fix (IpAllowlistField readIp is data)
+    'parts/Firewall.tsx overlay:computers-firewall-confirm-dialog-2': 1, // IpAllowlistField readIp is data
     'parts/Firewall.tsx overlay:computers-firewall-cut': 1,
     'parts/Firewall.tsx overlay:computers-firewall-delete': 1,
     'parts/Firewall.tsx overlay:computers-firewall-reset': 1,
@@ -129,7 +128,6 @@ export const allow: PageAllow = {
   },
   'layout.heading': {
     'parts/ComputerCard.tsx': 1,
-    'parts/ZeroState.tsx': 1,
   },
   'layout.landmark': {
     'parts/ComputerCard.tsx': 1,
@@ -144,7 +142,6 @@ export const allow: PageAllow = {
   'layout.localChrome': {
     'parts/ComputerCard.tsx': 1,
     'parts/Elsewhere.tsx': 1,
-    'parts/ZeroState.tsx': 1,
     'snapshots/ZipBackup.tsx': 1,
   },
   'layout.screens': {
@@ -157,7 +154,7 @@ export const allow: PageAllow = {
     'parts/AccessPeople.tsx overlay:computers-access-people-confirm-dialog': 1,
     'parts/AccessPeople.tsx overlay:computers-access-people-remove': 1,
     'parts/Dialogs.tsx overlay:computers-dialogs-delete': 1, // anatomy-wrapper-root-check (until=slot-wrapper-platform): a page-local wrapper in a slot is judged by what it renders
-    // (moved, not new: the overlay rows' helper hits now land in the same-file helpers, a debt row): ConfirmDialog.body gets a raw <span>; a real hit (one site left)
+    // a debt row: ConfirmDialog.body gets a raw <span>; a real hit (one site left)
     'parts/Drawers.tsx overlay:computers-copy': 1, // slot-direct-fail-closed (until=slot-direct-platform): 0 -> 1, a value written directly in a slot that takes no text must be one the check can read
     'parts/Held.tsx': 1, // slot-direct-fail-closed (until=slot-direct-platform): 0 -> 1, a value written directly in a slot that takes no text must be one the check can read
     'parts/ProjectDrawers.tsx': 3, // anatomy-wrapper-root-check (until=slot-wrapper-platform): a raw <span> with a Button in ConfirmDialog.body (:227)
@@ -167,7 +164,6 @@ export const allow: PageAllow = {
     'parts/ComputerCard.tsx': 1,
     'parts/ComputersList.tsx': 12,
     'parts/Connect.tsx': 2,
-    'parts/ConnectProxy.tsx overlay:computers-connect-proxy': 1,
     'parts/CreateDrawer.tsx overlay:computers-create': 1, // slot-direct-fail-closed (until=slot-direct-platform): a value written directly in a slot that takes no text must be one the check can read
     'parts/Desktop.tsx': 6,
     'parts/Firewall.tsx': 2, // slot-direct-fail-closed (until=slot-direct-platform): 1 -> 2, a value written directly in a slot that takes no text must be one the check can read
@@ -206,6 +202,10 @@ export const allow: PageAllow = {
     'parts/ProjectsView.tsx': 1,
     'parts/RealmsLine.tsx': 1,
     'parts/ServersView.tsx': 1,
+    // The web placeholder while the first setup read is out, moved here from ZeroState.tsx (ZeroBits.term.tsx draws a
+    // status line instead). ZeroState.tsx's 5 now count the ErrorState of a failed setup read in its place. The zero
+    // state is the whole page, so no Section holds its state.
+    'parts/ZeroBits.tsx': 1,
     'parts/ZeroState.tsx': 5,
     'view.tsx': 2,
     // the ErrorState for an unreadable list. The kit Widget
@@ -241,7 +241,7 @@ export const allow: PageAllow = {
     'parts/ServerDetail.tsx overlay:computers-server-detail-drawer': 4,
     'parts/ServersView.tsx': 6,
     'parts/ZeroState.tsx overlay:computers-zero-state-held-dismiss': 1,
-    'widget.tsx': 4,
+    'widget.tsx': 3,
   },
   // layout:end
   // ui:begin (UI-standard allowances, one row per file and scope. Lower or delete rows as sites are fixed.)

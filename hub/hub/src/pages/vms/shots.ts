@@ -76,11 +76,12 @@ export default [
   { name: 'vm-power-pending', state: 'power-lost', path: '/web-1', act: [{ click: 'Shut down' }, { waitFor: 'text=The shut-down of web-1 may have gone through.' }], noOutcome: 'a held change shows as the kit HeldBand (Check again, Stop tracking), not an Outcome line', extra: ['390-dark'] },
   { name: 'delete-ask', state: 'power-ok', path: '/win11', act: [{ click: 'More actions' }, { click: 'role=menuitem[name=/^Delete/]' }, { waitFor: 'text=Delete win11?' }], extra: ['390-dark'] },
   { name: 'delete-pending', state: 'power-lost', path: '?q=win11', act: [{ click: 'Row actions' }, { click: 'role=menuitem[name=/^Delete win11/]' }, { fill: 'Type win11 to confirm', text: 'win11' }, { press: 'Tab' }, { click: 'Delete VM' }, { waitFor: 'text=The delete of win11 may have gone through.' }], noOutcome: 'a held change shows as the kit HeldBand (Check again, Stop tracking), not an Outcome line', extra: ['390-dark'] },
-  // Images view: the image store and its downloads; nothing kept; the first read; a failed image read.
-  { name: 'images-many', state: 'images-many', path: '?view=images', waitForText: 'releases.ubuntu.com', extra: ['390-dark'] },
+  // Images view: the image store and its downloads; nothing kept; the first read; a failed image read. The downloads
+  // wait on the file's name, which a download's From leads with on every width (its site may be cut in a narrow column).
+  { name: 'images-many', state: 'images-many', path: '?view=images', waitForText: 'ubuntu-24.04.1-live', extra: ['390-dark'] },
   { name: 'images-empty', state: 'images-empty', path: '?view=images', waitForText: 'No images yet', extra: ['390-dark'] },
   { name: 'images-loading', state: 'images-loading', path: '?view=images', waitForText: 'Downloads' },
-  { name: 'images-error', state: 'images-error', path: '?view=images', waitForText: 'releases.ubuntu.com' },
+  { name: 'images-error', state: 'images-error', path: '?view=images', waitForText: 'ubuntu-24.04.1-live' },
   // Snapshots tab: a stopped VM's snapshots, a running VM (take and restore off), none yet, a failed read.
   { name: 'snap-many', state: 'snap-many', path: '/win11?tab=snapshots', waitForText: 'Move this VM', extra: ['390-dark'] },
   { name: 'snap-running', state: 'snap-many', path: '/web-1?tab=snapshots', waitForText: 'Move this VM', extra: ['390-dark'] },

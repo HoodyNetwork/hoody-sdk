@@ -1,15 +1,15 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Notes                                                     ▸ Use with your agent   + New note
+ Home                  │  Notes                                                     [Use with your agent]   + New note
  Computers             │
  Files                 │  ‹ Notes  Esc
  Bots                  │  Note
  Board                 │
- Demo                  │             ┌──────────────────────────────────────────────────────────────────────┐
- Vault                 │             │ This note's computer is not in this list.                            │
-                       │             │                                                                      │
-On atlas ▾             │             │ It may be in another realm, or no longer on this account. Choose its │
- Programs              │             │ realm, or look for it in Computers.                                  │
- Schedules             │             └──────────────────────────────────────────────────────────────────────┘
+ Demo                  │
+ Vault                 │  · This note's computer is not in this list.
+                       │    It may be in another realm, or no longer on this account. Choose its
+On atlas ▾             │    realm, or look for it in Computers.
+ Programs              │
+ Schedules             │    [↻ Refresh]  Open Computers
  Scripts               │
  Logs                  │
  Tunnels               │

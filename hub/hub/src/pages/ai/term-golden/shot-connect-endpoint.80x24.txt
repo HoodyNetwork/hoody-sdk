@@ -1,24 +1,20 @@
-┃ ‹ Back                                                                  Esc ×
-┃ Connect an account
-┃ ─────────────────────────────────────────────────────────────────────────────
-┃ Name * (required)
-┃ │ ___________________________________________________________________________
-┃
-┃ Address * (required)
-┃ │ https://
-┃ A public https address, for example https://api.example.com/v1.
-┃
-┃ Models * (required)
-┃ │
-┃
-┃
-┃
-┃ One model name per line, as the endpoint names it.
-┃
-┃ ▸ Advanced
-┃
-┃ [Cancel]  Add endpoint
-┃
-┃
-┃
-┃
+ ‹ Back                                                               [× Close]
+ Connect an account
+ ──────────────────────────────────────────────────────────────────────────────
+ Name * (required)
+ │ ____________________________________________________________________________
+
+ Address * (required)
+ │ https://
+ A public https address, for example https://api.example.com/v1.
+
+ Models * (required)
+ │
+
+
+
+ One model name per line, as the endpoint names it.
+
+ ▸ Advanced
+
+ [Cancel]  Add endpoint

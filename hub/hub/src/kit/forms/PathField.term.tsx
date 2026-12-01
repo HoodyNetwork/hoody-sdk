@@ -4,10 +4,10 @@
 // folder opens its own entries next). Browse (the web's folder dialog) is a Handoff line to the web Hub. The host is
 // asked for one folder at a time through `read.want`, and told want(null) on leaving, unmount or lock. Enter and leaving
 // the field tell `onCommit`, as the web's box does; so does the field going away while it has the focus.
+import { gutterText, rowGround } from '@term/kit';
 import { type ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type * as Web from './PathField';
 import { Box, Text } from '../../term/prim';
-import { focusInk } from '../../term/prim/FocusInk';
 import { Handoff } from '../states/Handoff';
 import { useStrings } from '../strings';
 import { FieldInput } from '../../term/prim/FieldInput';
@@ -114,8 +114,8 @@ export const PathField: typeof Web.PathField = ({ label, description, errorMessa
           {shown.slice(top, top + ROWS).map((e, i) => {
             const on = top + i === at;
             return (
-              <Text key={e.name} colour={on ? 'ink' : 'muted'} {...focusInk(on)}>
-                {on ? '› ' : '  '}{e.dir ? `${e.name}/` : e.name}
+              <Text key={e.name} colour={on ? 'ink' : 'muted'} {...rowGround({ cursor: on, focused: true })}>
+                <Text colour="focus">{gutterText(on ? 'cursor' : 'none')}</Text>{' '}{e.dir ? `${e.name}/` : e.name}
               </Text>
             );
           })}

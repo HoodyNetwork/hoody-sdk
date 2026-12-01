@@ -16,6 +16,7 @@
   "outcome.toastTitleOf": "Sua alteração em {{subject}} pode ter sido aplicada",
   "outcome.toastBody": "A janela fechou antes de o servidor confirmar. Verifique antes de tentar de novo.",
   "form.unsaved": "Alterações não salvas",
+  "form.noChanges": "Nenhuma alteração ainda.",
   "form.saved": "Salvo",
   "form.save": "Salvar",
   "form.saving": "Salvando…",

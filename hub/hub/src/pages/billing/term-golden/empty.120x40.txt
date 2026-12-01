@@ -1,19 +1,19 @@
  ▐━┓ HOODY HUB                                          ◆ Personal ▾  No computers yet ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Plans & Billing                                                                  + Add funds
+ Home                  │  Plans & Billing                                                 Balance $42.50   + Add funds
  Computers             │  Upgrade a server, rent a whole machine, and see what you pay.
  Files                 │
- Bots                  │  ▸ Plans    Bare metal    Wallet & usage
- Board                 │  ─────────────────────────────────────────────────────────────────────────────────────────────
+ Bots                  │   Plans   Bare metal   Wallet & usage
+ Board                 │  ━━━━━━━──────────────────────────────────────────────────────────────────────────────────────
  Demo                  │
- Vault                 │  ▸ Buy a new server    Upgrade a server                                                      █
+ Vault                 │  (•) Buy a new server  ( ) Upgrade a server                                                  █
                        │                                                                                              █
 On this computer       │  ┌───────────────────────────────────────────┐  ┌───────────────────────────────────────────┐█
  Programs              │  │ Free                                      │  │ Small                                     │█
  Schedules             │  │ $0 / month                                │  │ $12 / month                               │█
- Scripts               │  │ Included with your account                │  │ Paid monthly from your wallet             │▀
+ Scripts               │  │ Included with your account                │  │ Paid monthly from your wallet             │█
  Logs                  │  │ Free server details                       │  │ [Choose Small]                            │
  Tunnels               │  │ Hardware                  Shared hardware │  │ Computers                               3 │
- Notes                 │  │ Free AI                        Free 1×    │  │ CPU cores                               2 │
+ Notes                 │  │ Free AI                        Free 1×    │  │ vCPU cores                              2 │
  AI                    │  │                                █░░░░░░░░░ │  │ Memory                               4 GB │
  VMs                   │  │ Locations                                 │  │ Disk                                60 GB │
                        │  │ No choice of location                     │  │ Hardware                  Shared hardware │
@@ -32,7 +32,7 @@ Account                │  │ Next: Small.                              │  �
                        │  │ Paid monthly from your wallet             │  │ Paid monthly from your wallet             │
                        │  │ [Choose Medium]                           │  │ [Choose Large]                            │
                        │  │ Computers                               8 │  │ Computers                              16 │
-                       │  │ CPU cores                               4 │  │ CPU cores                               8 │
+                       │  │ vCPU cores                              4 │  │ vCPU cores                              8 │
                        │  │ Memory                               8 GB │  │ Memory                              16 GB │
                        │  │ Disk                               160 GB │  │ Disk                               320 GB │
                        │  │ Hardware                  Shared hardware │  │ Hardware                  Shared hardware │

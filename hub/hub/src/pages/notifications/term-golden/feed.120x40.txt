@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  Notifications                                                               [✓ Mark all read]
+ Computers             │  Messages about your account: computers, rentals, sign-in and keys.
+ Files                 │   Inbox 12   Notices   Get notified
+ Bots                  │  ━━━━━━━━━━───────────────────────────────────────────────────────────────────────────────────
+ Board                 │
+ Demo                  │  / Search                   Filters ▾
+ Vault                 │  12 unread  [Show oldest first]  (•) Unread  ( ) Archive  [↻ Refresh]  View options ▾
+                       │
+On atlas ▾             │  ▾ Needs you · 2                                                                             █
+ Programs              │  ▌•   Computer failed                                       14 minutes ago [Open Computers] ⋯█
+ Schedules             │       ✗ Error  ember on fra-7 entered FAILED state (host reported error). Try restarting it  █
+ Scripts               │       from Computers in the Hub.                                                             █
+ Logs                  │                                                                                              █
+ Tunnels               │   •   Server rental expiring soon                           2 hours ago      [Open Servers] ⋯█
+ Notes                 │       ! Warning  Your rental of fra-7 (Frankfurt) ends in 3 days. Renew before then to keep  █
+ AI                    │       it running.                                                                            █
+ VMs                   │                                                                                              █
+                       │  ▾ Today · 3                                                                                 █
+Account                │   •   Hoody SDK and CLI 1.0.2                               22 minutes ago  [Release notes] ⋯█
+ Plans & Billing       │        From Hoody   Hoody SDK and CLI 1.0.2 is out: the TypeScript SDK, the hoody command and█
+ Referrals             │       the Hub in one package.                                                                █
+ Keys and tokens       │                                                                                              █
+ API                   │   •   API token created                                     26 minutes ago  [Review tokens] ⋯█
+▌Notifications      12 │        Security    3 alike   A new API token "ci-deploy" was created on your account. If you █
+ Account               │       didn't make this change, revoke it right away under Keys and tokens in the Hub.        █
+                       │                                                                                              █
+ + Rent servers        │   •   Two-factor authentication enabled                     41 minutes ago   [Open Account] ⋯█
+ Guide                 │        Security   Two-factor authentication is now active on your account.                   █
+ Support               │                                                                                              ░
+                       │  ▾ Earlier this week · 4                                                                     ░
+                       │   •   Payment received                                      yesterday         [Open wallet] ⋯░
+                       │       Your payment of $50.00 was added to your wallet. Your balance is now $84.50.           ░
+                       │                                                                                              ░
+                       │   •   Support reply                                         2 days ago       [Open Support] ⋯░
+                       │       You have a new reply in a support ticket. Sign in to read it.                          ░
+                       │                                                                                              ░
+                       │   New notices appear here and are counted beside            [How it works] [Dismiss this tip]
+                       │   Notifications in the sidebar.
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

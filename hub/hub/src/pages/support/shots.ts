@@ -20,7 +20,7 @@ export default [
   { name: 'list-closed-unread', path: '?status=closed' },
   { name: 'list-error', state: 'error' },
   { name: 'list-partial', state: 'partial', act: [{ click: 'Load more' }, { waitFor: "text=Some tickets couldn't be loaded." }] },
-  { name: 'list-badge-partial', state: 'badgePartial', waitForText: "The unread count isn't available." },
+  { name: 'list-badge-partial', state: 'badgePartial', waitForText: 'Some tickets could not be checked for new replies.' },
   { name: 'list-loading', state: 'loading' },
   // The thread
   { name: 'thread-waiting-you', path: `?sel=${WAITING}`, extra: DARK },

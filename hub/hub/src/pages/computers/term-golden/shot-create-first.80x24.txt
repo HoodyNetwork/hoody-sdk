@@ -1,24 +1,24 @@
-┃ Get a computer                                                          Esc ×
-┃ Everything is filled in for you. Change what you like, then get it.
-┃ ─────────────────────────────────────────────────────────────────────────────
-┃ ┌──────────────────────────────────────────────────────────────────────────┐█
-┃ │ YOU GET                                                                  │█
-┃ │ A new computer on n12, Singapore.                                        │█
-┃ │ Size      16 cores, 64 GB RAM, shared                                    │█
-┃ │ System    Debian 13                                                      │█
-┃ │ Software  Hoody Kit, Developer kit, Hoody AI                             │█
-┃ └──────────────────────────────────────────────────────────────────────────┘█
-┃                                                                             █
-┃ ┌──────────────────────────────────────────────────────────────────────────┐█
-┃ │ Computer                                                                 │█
-┃ │ ┌──────────────────────────────────────────────────────────────────────┐ │
-┃ │ │                                                                      │ │
-┃ │ │ Name                                                                 │ │
-┃ │ │ Suggested for you. Keep it or type your own.                         │ │
-┃ │ │ ┃ proud-rust-llama                            [Suggest another name] │ │
-┃ │ │                                                                      │ │
-┃ │ │ Server                          │ SG n12 · Singapore ▾               │ │
-┃ │ │ Computers on a server share                                          │ │
-┃ │ │ its cores, memory and disk.                                          │ │
-┃ ─────────────────────────────────────────────────────────────────────────────
-┃ [Cancel]  Get computer
+ Get a computer                                                       [× Close]
+ Everything is filled in for you. Change what you like, then get it.
+ ──────────────────────────────────────────────────────────────────────────────
+ ── Computer ─────────────────────────────────────────────────────────────────█
+                                                                              █
+ Name                            ┃ proud-rust-llama   [Suggest another name]  █
+ Suggested for you. Keep it or                                                █
+ type your own.                                                               █
+                                                                              █
+ Server                          │ SG n12 · Singapore ▾                       █
+ Computers on a server share                                                  █
+ its cores, memory and disk.                                                  █
+                                                                              █
+ Project                         │ █ Home base ▾                              █
+ Groups computers. Its people    [+ New project in this realm]                █
+ and access rules apply to this
+ one too.
+
+ Realm                            █  Personal
+ Always added: you're getting
+ this computer inside this
+ realm.
+ ──────────────────────────────────────────────────────────────────────────────
+                                                        [Cancel]  Get computer

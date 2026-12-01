@@ -1,7 +1,7 @@
 // PickerPanel in the terminal (the web's PickerPanel.tsx; same contract, same pure rules in pickerLogic.ts).
 //   - Rows are one line each: the mark, the lead, the label, the note (muted) and the aside at the line's end; the
 //     description (or a disabled row's reason) and the facts on lines under it. The mark is a glyph, never a colour:
-//     single mode (•) / ( ), multi [✓] / [ ]; a disabled row is faint AND says why.
+//     single mode (•) / ( ), multi [x] / [ ]; a disabled row is faint AND says why.
 //   - One Tab stop for the list (roving, the web's): arrows / Home / End move, Space picks or ticks, Enter picks
 //     (single) or confirms (multi); ↓ from the last row enters the create slot, ↑ from the first row goes to the search.
 //     Typing a letter on a row starts the search. A fold toggle (▸ / ▾ and the count) is a stop in the same order.
@@ -10,6 +10,7 @@
 //   - The list scrolls inside its host (a popover is clamped to the screen) and keeps the focused row in view. With
 //     `maxRows` and more rows than that, it is as tall as its first maxRows rows and scrolls the rest.
 //   - The footer is two buttons under a hairline, outside the list: Tab reaches it, arrows never do.
+import { GLYPH, gutterText } from '@term/kit';
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
 import type * as Web from './PickerPanel';
 import { Box, Scroll, Text, isPressKey, useFocusChange, useFocusControl, useFocusable, useKeys, type Focusable, type Key } from '../../term/prim';
@@ -160,7 +161,7 @@ export const PickerPanel: typeof Web.PickerPanel = ({ label, showLabel, 'aria-de
     const on = value.includes(i.id);
     const off = Boolean(i.isDisabled || isDisabled);
     const sub = off && i.disabledReason ? i.disabledReason : i.description;
-    const mark = mode === 'multi' ? (on ? '[✓]' : '[ ]') : on ? '(•)' : '( )';
+    const mark = mode === 'multi' ? (on ? GLYPH.checkOn : GLYPH.checkOff) : on ? GLYPH.radioOn : GLYPH.radioOff;
     // The row's text as the web reads it: the label, its note, then what the aside draws (its words are `keywords`).
     const said = [i.label, i.note].filter((w): w is string => !!w);
     // Then the description (or a disabled row's reason) and the facts: the web reads them as part of the row too.
@@ -186,7 +187,7 @@ export const PickerPanel: typeof Web.PickerPanel = ({ label, showLabel, 'aria-de
         {(focused) => (
           <>
             <Box dir="row" gap={1} shrink={0} sem={{ hidden: true }}>
-              <Text colour={off ? 'faint' : 'ink'} {...focusInk(focused)}>{focused ? '›' : ' '}{mark}</Text>
+              <Text colour={off ? 'faint' : 'ink'} {...focusInk(focused)}>{gutterText(focused ? 'cursor' : 'none')}{mark}</Text>
               {i.lead !== undefined ? <Box dir="row" shrink={0} gap={1}>{i.lead}</Box> : null}
               <Text truncate colour={off ? 'faint' : 'ink'} {...focusInk(focused)} bold={on}>{i.label}</Text>
               {i.note ? <Text colour="muted" shrink={0}>{i.note}</Text> : null}
@@ -257,7 +258,7 @@ export const PickerPanel: typeof Web.PickerPanel = ({ label, showLabel, 'aria-de
                     onFocusChange={(f) => { if (f) { setActive(key); held.current = key; } else if (held.current === key) held.current = null; }}
                     sem={{ role: 'button', name: t('pp.groupCount', { title: heading, n: g.rows.length }), expanded: open }}
                   >
-                    {(focused) => <Box shrink={0} sem={{ hidden: true }}><Text colour="muted" bold {...focusInk(focused)}>{`${focused ? '›' : ' '}${open ? '▾' : '▸'} ${t('pp.groupCount', { title: heading, n: g.rows.length })}`}</Text></Box>}
+                    {(focused) => <Box shrink={0} sem={{ hidden: true }}><Text colour="muted" bold {...focusInk(focused)}>{`${gutterText(focused ? 'cursor' : 'none')}${open ? '▾' : '▸'} ${t('pp.groupCount', { title: heading, n: g.rows.length })}`}</Text></Box>}
                   </StopBox>
                   {open ? rows : null}
                 </Box>

@@ -1,12 +1,12 @@
  ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
- Vault                                ▸ Use with your agent   + New entry   [⋯]
- Tokens, passwords and settings your tools and agents read by name. The list
- shows only names.
+ Vault                                [Use with your agent]   + New entry   [⋯]
+ Tokens, passwords and settings your tools and agents read by name. The
+ list shows only names.
  These entries belong to Personal. Other realms and Global have their own.
 
  Entries here    Size here    Account storage
  140             10 KB        3% of 50 MB
- / entry-01             Filters            10 entries  ↻ Refresh  View options█
+ / entry-01             Filters ▾      10 entries  [↻ Refresh]  View options ▾█
    Name ↑                   Encrypted     Kind    Updated                     █
  ▌ entry-010                · Not marked  Yours   Oct 23, 2026, 4:40 PM       █
    entry-011                · Not marked  Yours   Oct 23, 2026, 4:40 PM       █

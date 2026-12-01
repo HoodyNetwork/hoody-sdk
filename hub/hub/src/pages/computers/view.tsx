@@ -30,6 +30,7 @@ import { ServersView } from './parts/ServersView';
 import { StatStrip } from './parts/StatStrip';
 import { useViewSwitch } from './parts/ViewSwitch';
 import { ZeroState } from './parts/ZeroState';
+import { ZeroWrap } from './parts/ZeroBits';
 import s from './parts/parts.module.css';
 import { pageFaq } from './faq';
 
@@ -325,7 +326,8 @@ export default function ComputersPage() {
         startFrom={overlay?.kind === 'create' ? overlay.from : undefined}
         projectsBusy={projects.isFetching}
         projectsError={projects.isError ? (projects.error ?? true) : undefined}
-        onProjectsRetry={() => void projects.refetch()}
+        // Resolves with the read (joining one in flight): Get a computer judges a project made there by it.
+        onProjectsRetry={() => projects.refetch({ cancelRefetch: false })}
         onNewProject={(from) => openOverlay({ kind: 'newProject', from })}
         onClose={closeOverlay}
         onDone={() => void reload()}
@@ -358,9 +360,17 @@ export default function ComputersPage() {
           host's delete). Keyed by that, so a mount never switches its change. */}
       <DeleteComputer key={overlay?.kind === 'delete' && overlay.expired ? 'expired' : 'live'} c={overlay?.kind === 'delete' ? overlay.c : null} expired={overlay?.kind === 'delete' && overlay.expired === true} onClose={closeOverlay} onDone={() => { select(undefined); void reload(); }} />
       <SshDrawer c={overlay?.kind === 'ssh' ? overlay.c : null} onClose={closeOverlay} onDone={() => void reload()} />
-      <RealmsDrawer c={overlay?.kind === 'realms' ? overlay.c : null} realms={realms.data} add={overlay?.kind === 'realms' ? overlay.add : undefined} onClose={closeOverlay} onDone={() => void reload()} />
+      <RealmsDrawer
+        c={overlay?.kind === 'realms' ? overlay.c : null}
+        realms={realms.data}
+        add={overlay?.kind === 'realms' ? overlay.add : undefined}
+        // Reached from Add one you already have: its Back returns to that list with the same computer picked.
+        {...(overlay?.kind === 'realms' && overlay.add !== undefined ? { onBack: () => openOverlay({ kind: 'import', from: overlay.c }) } : {})}
+        onClose={closeOverlay}
+        onDone={() => void reload()}
+      />
       {/* A computer from another realm, then the Realms drawer with the realm shown now ticked. */}
-      <ImportDrawer isOpen={overlay?.kind === 'import'} realms={realms.data} onClose={closeOverlay} onPick={(c) => openOverlay({ kind: 'realms', c, add: shownRealm })} />
+      <ImportDrawer isOpen={overlay?.kind === 'import'} realms={realms.data} {...(overlay?.kind === 'import' && overlay.from ? { initial: overlay.from.id } : {})} onClose={closeOverlay} onPick={(c) => openOverlay({ kind: 'realms', c, add: shownRealm })} />
       <CopyDrawer c={overlay?.kind === 'copy' ? overlay.c : null} projects={projects.data} projectsError={projects.isError ? (projects.error ?? true) : undefined} projectsBusy={projects.isFetching} onProjectsRetry={() => void projects.refetch()} servers={servers.data} onClose={closeOverlay} onDone={() => void reload()} onNewProject={overlay?.kind === 'copy' ? () => openOverlay({ kind: 'copyNewProject', c: overlay.c }) : undefined} />
       <AliasDrawer c={overlay?.kind === 'alias' ? overlay.c : null} port={overlay?.kind === 'alias' ? (overlay.port ?? null) : null} onClose={closeOverlay} onDone={() => undefined} />
       <RemoveAlias c={overlay?.kind === 'removeAlias' ? overlay.c : null} alias={overlay?.kind === 'removeAlias' ? (overlay.alias ?? null) : null} onClose={closeOverlay} onDone={() => undefined} />
@@ -415,7 +425,7 @@ export default function ComputersPage() {
   if (view === 'servers') {
     return tableRoot(
       out.has.market ? { ...header, primary: { label: t('srv.market'), onPress: () => out.market() } } : header,
-      <ServersView servers={servers.data} subs={subs.data} computers={list} known={{ computers: !computers.isError, subs: !subs.isError }} loading={servers.isPending} error={servers.error} onRetry={() => void servers.refetch()} />,
+      <ServersView servers={servers.data} subs={subs.data} computers={list} known={{ computers: !computers.isError, subs: !subs.isError }} loading={servers.isPending} error={servers.error} onRetry={() => (void servers.refetch(), subs.refetch())} />,
     );
   }
 
@@ -430,9 +440,9 @@ export default function ComputersPage() {
   if (noComputers) {
     return tableRoot(
       header,
-      <div className={s.zeroWrap}>
+      <ZeroWrap>
         <ZeroState onDone={() => void reload()} onCreate={allows(caps, 'create') ? () => openOverlay({ kind: 'create' }) : undefined} onImport={allows(caps, 'realms') ? () => openOverlay({ kind: 'import' }) : undefined} realmCount={realms.data?.length ?? 0} />
-      </div>,
+      </ZeroWrap>,
       { notice: 'held' },
     );
   }

@@ -19,8 +19,8 @@ async function draw(width: number, opts: { help?: boolean; actions?: boolean } =
   t.renderer.destroy();
   return f.split('\n').map((r) => r.trimEnd()).filter((r) => r !== '');
 }
-/** Rows inside the group's frame, without the frame. */
-const inner = (rows: string[]): string[] => rows.filter((r) => r.startsWith('│')).map((r) => r.replace(/^│ ?/, '').replace(/ ?│$/, '').trimEnd()).filter((r) => r !== '');
+/** The group's rows, without its rule (under 100 columns a group is a rule and its rows, not a box). */
+const inner = (rows: string[]): string[] => rows.filter((r) => !/^─+$/.test(r));
 
 test('50 columns: the switch is at the end of the label line', async () => {
   const rows = inner(await draw(50));

@@ -29,8 +29,9 @@ for (const [cols, rows] of [[120, 40], [80, 24]] as const) {
     const frame = await s.settle();
     clean();
     expect(says(strings['term.screen.reason'])).toBe(true);
-    // The hand-off names the web Hub's VMs page; the screen's own address sits above it, masked.
-    expect(frame).toContain('#/vms');
+    // The hand-off names the web Hub's VMs page (the address may wrap inside its box, so the box's rows are read as
+    // one); the screen's own address sits above it, masked.
+    expect(frame.replace(/ *│ *\n *│ */g, '')).toContain('#/vms');
     expect(says(strings['screen.address'])).toBe(true);
     expect(all('button', CAD).length).toBe(1);
     expect(all('button', strings['screen.keys.enter']).length).toBe(1);

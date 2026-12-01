@@ -59,7 +59,7 @@ describe('New note: a proven create and the dialog that sent it', () => {
   it('a recovery from a closed dialog leaves a newer New note and its title alone, and does not navigate', async () => {
     const r = await unknownCreate();
     // Close the dialog: its unknown outcome moves to a toast with its own Check again.
-    await userEvent.click(within(theDialog()).getByRole('button', { name: 'Cancel' }));
+    await userEvent.click(within(theDialog()).getByRole('button', { name: (n, el) => n === strings['new.close'] && !el.hasAttribute('data-dialog-close') }));
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     await waitFor(() => expect(pendingToasts()).toHaveLength(1), { timeout: 8000 });
     expect(pendingToasts()[0]?.action?.label).toBe(kit['outcome.check']);

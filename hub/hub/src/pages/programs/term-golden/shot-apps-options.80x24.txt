@@ -1,24 +1,24 @@
-┃ ‹ Back to Launch an app                                                 Esc ×
-┃ Options for JupyterLab
-┃ Change how it opens this time.
-┃ ─────────────────────────────────────────────────────────────────────────────
-┃ Arguments
-┃ ┃
-┃
-┃
-┃
-┃ One per line, passed exactly as typed.
-┃
-┃ Environment variables
-┃ Name and value pairs. Values stay hidden and are never saved.
-┃ [Add a variable]
-┃
-┃ Where it opens
-┃ ( ) On the display
-┃ ( ) In a terminal
-┃ (•) As a web page
-┃ Where the app opens, as far as Hoody can tell. You can change it.
-┃
-┃
-┃ ─────────────────────────────────────────────────────────────────────────────
-┃ [Cancel]  Open
+ ‹ Back to Launch an app                                              [× Close]
+ Options for JupyterLab
+ Change how it opens this time.
+ ──────────────────────────────────────────────────────────────────────────────
+ Arguments
+ ┃
+
+
+
+ One per line, passed exactly as typed.
+
+ Environment variables
+ Name and value pairs. Values stay hidden and are never saved.
+ [Add a variable]
+
+ Where it opens
+ ( ) On the display
+ ( ) In a terminal
+ (•) As a web page
+ Where the app opens, as far as Hoody can tell. You can change it.
+
+
+ ──────────────────────────────────────────────────────────────────────────────
+                                                                [Cancel]  Open

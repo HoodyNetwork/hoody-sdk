@@ -1,24 +1,24 @@
-┃ ‹ Back                                                                  Esc ×
-┃ Connect Anthropic
-┃ ─────────────────────────────────────────────────────────────────────────────
-┃                                                                             █
-┃ How do you want to use Claude on atlas?                                     █
-┃ ┌───────────────────────────────────┐ ┌───────────────────────────────────┐ █
-┃ │ (•) Use your Claude plan          │ │ ( ) Use an API key                │ █
-┃ │     Runs Claude Code, Anthropic's │ │     Pay as you go on your own key │ █
-┃ │     own app, on atlas. You sign   │ │                                   │ █
-┃ │     in on Anthropic's page with   │ │                                   │ █
-┃ │     your own account.             │ │                                   │ █
-┃ └───────────────────────────────────┘ └───────────────────────────────────┘ █
-┃ Anthropic's terms for Claude Code                                           █
-┃                                                                             █
-┃ Claude Code on atlas                                                        █
-┃ ┌──────────────────────────────────────────────────────────────────────────┐█
-┃ │                                                                          │█
-┃ │ Signed in to Claude Code and                                             │█
-┃ │ verified                                                                 │█
-┃ │                                                                          │█
-┃ │ Use Claude Code                 [Go back to my models]                   │
-┃ │ New chats use Claude Code                                                │
-┃ ─────────────────────────────────────────────────────────────────────────────
-┃                                                               [Back]  [Close]
+ ‹ Back                                                               [× Close]
+ Connect Anthropic
+ ──────────────────────────────────────────────────────────────────────────────
+
+ How do you want to use Claude on atlas?
+ ┌────────────────────────────────────┐ ┌────────────────────────────────────┐
+ │ (•) Use your Claude plan           │ │ ( ) Use an API key                 │
+ │     Runs Claude Code, Anthropic's  │ │     Pay as you go on your own key  │
+ │     own app, on atlas. You sign in │ │                                    │
+ │     on Anthropic's page with your  │ │                                    │
+ │     own account.                   │ │                                    │
+ └────────────────────────────────────┘ └────────────────────────────────────┘
+ Anthropic's terms for Claude Code
+
+ ── Claude Code on atlas ──────────────────────────────────────────────────────
+
+ Signed in to Claude Code and
+ verified
+
+ Use Claude Code                 [Go back to my models]
+ New chats use Claude Code
+
+ ──────────────────────────────────────────────────────────────────────────────
+                                                                [Back]  [Close]

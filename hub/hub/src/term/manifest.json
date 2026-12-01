@@ -415,6 +415,8 @@
     "useCardCut": "T2k-4",
     "useChromeHidden": "T1b",
     "useComputerChoice": "T2k-1",
+    "useFocusInto": "T1b",
+    "useShortScreen": "T1b",
     "useStringParts": "T2k-4",
     "useContainerNarrow": "T1b",
     "useContributions": "T1b",

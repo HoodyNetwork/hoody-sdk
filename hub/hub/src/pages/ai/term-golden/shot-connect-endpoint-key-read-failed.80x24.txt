@@ -1,24 +1,10 @@
-┃ ‹ Back                                                                  Esc ×
-┃ Connect an account
-┃ ─────────────────────────────────────────────────────────────────────────────
-┃ My endpoint API key * (required)
-┃ ┃
-┃ Stored on atlas only. It is never shown again.
-┃
-┃ Couldn't read My endpoint's settings. [Try again]
-┃
-┃ [Cancel]  Check and save
-┃
-┃
-┃
-┃
-┃
-┃
-┃
-┃
-┃
-┃
-┃
-┃
-┃
-┃
+ ‹ Back                                                               [× Close]
+ Connect an account
+ ──────────────────────────────────────────────────────────────────────────────
+ My endpoint API key * (required)
+ ┃
+ Stored on atlas only. It is never shown again.
+
+ Couldn't read My endpoint's settings. [Try again]
+
+ [Cancel]  Check and save

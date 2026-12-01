@@ -1,40 +1,40 @@
- ▐━┓ HOODY HUB                          ┃ Add storage                                                             Esc ×
- Home                  │  Files         ┃ This computer checks the details with the storage before it keeps them.
- Computers             │  Storage connec┃ ─────────────────────────────────────────────────────────────────────────────
-▌Files                 │    Browse  ▸ St┃ ┌───────────────────────────────────────────────────────────────────────────┐
- Bots                  │  ──────────────┃ │ WHERE YOUR KEYS GO                                                        │
- Board                 │                ┃ │ Keys, passwords and tokens you enter go only to this computer's           │
- Demo                  │  ┌─────────────┃ │ files program, once, and are kept there in a private file. The            │
- Vault                 │  │ At a glance ┃ │ Hub never keeps them.                                                     │
-                       │  │ Connected st┃ │ Nothing is sent until you press Connect.                                  │
-On atlas ▾             │  │ Open as fold┃ └───────────────────────────────────────────────────────────────────────────┘
- Programs              │  │             ┃
- Schedules             │  └─────────────┃ Storage
- Scripts               │                ┃ ┃ Amazon S3 or compatible                                                   ▾
- Logs                  │  ┌─────────────┃ ┌──────────────────────────────────────────────┐
- Tunnels               │  │ Connected st┃ │›✓ Amazon S3 or compatible                    │
- Notes                 │  │ Connect stor┃ │   SFTP server                                │
- AI                    │  │ Keys, passwo┃ │   WebDAV (Nextcloud, ownCloud and others)    │
- VMs                   │  │ are kept the┃ │   MEGA                                       │
-                       │  │No storage co┃ │   Windows share (SMB)                        │_____________________________
-Account                │  │Works with Am┃ │   FTP server                                 │
- Plans & Billing       │  │Microsoft One┃ │   Google Drive                               │
- Referrals             │  └─────────────┃ │   Dropbox                                    │
- Keys and tokens       │                ┃ │   Microsoft OneDrive                         │
- API                   │                ┃ │   pCloud                                     │
- Notifications      26 │                ┃ │  ↓ 98                                        │_____________________________
- Account               │                ┃ └──────────────────────────────────────────────┘
-                       │                ┃ Endpoint
- + Rent servers        │                ┃ │ ___________________________________________________________________________
- Guide                 │                ┃ Needed for services other than Amazon.
- Support               │                ┃
-                       │  Questions     ┃
-                       │  ▸ How do I ope┃
-                       │  ▸ How do I mou┃
-                       │  ▸ Can I mount ┃
-                       │  ▸ What do I ne┃
-                       │  ▸ How do I put┃
-                       │  ▸ Which storag┃
-                       │  ▸ What happens┃
-                       │  ▸ How much can┃ ─────────────────────────────────────────────────────────────────────────────
- Typing · Esc leaves the field · Ctrl+K ┃ [Cancel]  Connect
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │ Add storage                                                                          [× Close]
+ Computers             │ This computer checks the details with the storage before it keeps them.
+▌Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Bots                  │
+ Board                 │ ┌────────────────────────────────────────────────────────────────────────────────────────────┐
+ Demo                  │ │ WHERE YOUR KEYS GO                                                                         │
+ Vault                 │ │ Keys, passwords and tokens you enter go only to this computer's                            │
+                       │ │ files program, once, and are kept there in a private file. The                             │
+On atlas ▾             │ │ Hub never keeps them.                                                                      │
+ Programs              │ │ Nothing is sent until you press Connect.                                                   │
+ Schedules             │ └────────────────────────────────────────────────────────────────────────────────────────────┘
+ Scripts               │
+ Logs                  │ Storage
+ Tunnels               │ ┃ Amazon S3 or compatible                                                                    ▾
+ Notes                 │ ┌──────────────────────────────────────────────┐
+ AI                    │ │▌✓ Amazon S3 or compatible                    │
+ VMs                   │ │   SFTP server                                │
+                       │ │   WebDAV (Nextcloud, ownCloud and others)    │
+Account                │ │   MEGA                                       │
+ Plans & Billing       │ │   Windows share (SMB)                        │______________________________________________
+ Referrals             │ │   FTP server                                 │
+ Keys and tokens       │ │   Google Drive                               │
+ API                   │ │   Dropbox                                    │
+ Notifications      26 │ │   Microsoft OneDrive                         │
+ Account               │ │   pCloud                                     │
+                       │ │  ↓ 98                                        │______________________________________________
+ + Rent servers        │ └──────────────────────────────────────────────┘
+ Guide                 │ Endpoint
+ Support               │ │ ____________________________________________________________________________________________
+                       │ Needed for services other than Amazon.
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │ ──────────────────────────────────────────────────────────────────────────────────────────────
+                       │                                                                             [Cancel]  Connect
+ Typing · Esc leaves the field · Ctrl+K commands

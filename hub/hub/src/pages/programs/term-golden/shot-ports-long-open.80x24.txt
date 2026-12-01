@@ -1,24 +1,24 @@
  ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
- Programs                              ▸ Use with your agent   + Launch an app
+ Programs                              [Use with your agent]   + Launch an app
  Open ports and aliases on atlas
-   Running programs    Apps  ▸ Ports & aliases
- ──────────────────────────────────────────────────────────────────────────────
- └───────────────────────────────────────────────────────────────────────────┘
- ┌───────────────────────────────────────────────────────────────────────────┐
- │ Aliases and domains                                        [Create alias] │
- │ Short addresses that point to a web port or a program. Each one can also  │
- │ open at a domain you own.                                                 │
- │› lively-harbor-aik27wtzxcjd0vw3            Script · Probe ai (/probe-ai) ⋯│█
- │  lively-harbor-aik27wtzxcjd0vw3.atlas.computers.example.test              │█
- │  humble-robin-h4fg2pflcajyi9md                                 Port 3000 ⋯│█
- │  humble-robin-h4fg2pflcajyi9md.atlas.computers.example.test               │█
- │  customer-portal-staging-environment-for-the-spring-release-v2 Port 8001 ⋯│█
- │  customer-portal-staging-environment-for-the-spring-release-v2.atlas.comp…│▀
- │  quiet-otter-p2k9d7fh1smq0x        Script no longer exists (/old-report) ⋯│
- │  quiet-otter-p2k9d7fh1smq0x.atlas.computers.example.test                  │
- │  brave-falcon-7tq2m                                           Terminal 2 ⋯│
- │  brave-falcon-7tq2m.atlas.computers.example.test                          │
- │  calm-meadow-z8r1v                                             Desktop 1 ⋯│
- │  calm-meadow-z8r1v.atlas.computers.example.test                           │
- │  ▾ How do I use my own domain?                                            │
+  Running programs   Apps   Ports & aliases
+ ──────────────────────────━━━━━━━━━━━━━━━━━───────────────────────────────────
+   9229              node             Only inside atlas
+ 2 ports Hoody uses itself are not shown.
+ ── Aliases and domains ───────────────────────────────────── [Create alias] ─
+ Short addresses that point to a web port or a program. Each one can also     ▄
+ open at a domain you own.                                                    █
+   lively-harbor-aik27wtzxcjd0vw3              Script · Probe ai (/probe-ai) ⋯█
+   lively-harbor-aik27wtzxcjd0vw3.atlas.computers.example.test                █
+   humble-robin-h4fg2pflcajyi9md                                   Port 3000 ⋯█
+   humble-robin-h4fg2pflcajyi9md.atlas.computers.example.test                 █
+   customer-portal-staging-environment-for-the-spring-release-v2   Port 8001 ⋯█
+   customer-portal-staging-environment-for-the-spring-release-v2.atlas.comput…
+   quiet-otter-p2k9d7fh1smq0x          Script no longer exists (/old-report) ⋯
+   quiet-otter-p2k9d7fh1smq0x.atlas.computers.example.test
+   brave-falcon-7tq2m                                             Terminal 2 ⋯
+   brave-falcon-7tq2m.atlas.computers.example.test
+   calm-meadow-z8r1v                                               Desktop 1 ⋯
+   calm-meadow-z8r1v.atlas.computers.example.test
+   ▾ How do I use my own domain?
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

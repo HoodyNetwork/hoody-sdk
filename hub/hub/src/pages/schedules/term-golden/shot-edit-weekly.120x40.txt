@@ -1,40 +1,40 @@
- ▐━┓ HOODY HUB                          ┃ Edit rotate-logs                                                        Esc ×
- Home                  │  Schedules     ┃ Runs a command on a timer.
- Computers             │  15 schedules o┃ ─────────────────────────────────────────────────────────────────────────────
- Files                 │  9 programs run┃ Name
- Bots                  │                ┃ ┃ rotate-logs
- Board                 │  / Search sched┃
- Demo                  │  ‹ Any ›  Comma┃ Command
- Vault                 │  15 schedules  ┃ │ Unchanged
-                       │                ┃ Leave empty to keep the current command.
-On atlas ▾             │    Name        ┃
- Programs              │  ›   ping-api  ┃ Runs
-▌Schedules             │    ! queue-drai┃ │ Some days of the week ▾
- Scripts               │      Watch the ┃
- Logs                  │    ! sync-photo┃ Time
- Tunnels               │      Nightly ba┃ │ 03:30
- Notes                 │      nightly-di┃
- AI                    │      morning-ch┃ [ ] Sun [x] Mon [ ] Tue [ ] Wed [ ] Thu [ ] Fri [ ] Sat
- VMs                   │    ! POST hooks┃
-                       │      rotate-log┃ ┌───────────────────────────────────────────────────────────────────────────┐
-Account                │      cleanup-tm┃ │ NEXT RUNS                                                                 │
- Plans & Billing       │    ! Unnamed lo┃ │ It runs at these times.                                                   │
- Referrals             │      archive   ┃ │ Times are on the computer's clock.                                        │
- Keys and tokens       │      old-report┃ │ in 2 days · Oct 26, 03:30 · your Oct 25, 19:30                            │
- API                   │      poll.sh   ┃ │ in 9 days · Nov 2, 03:30 · your Nov 1, 19:30                              │
- Notifications      26 │      warm-cache┃ │ in 16 days · Nov 9, 03:30 · your Nov 8, 19:30                             │
- Account               │                ┃ │ in 23 days · Nov 16, 03:30 · your Nov 15, 19:30                           │
-                       │                ┃ │ next month · Nov 23, 03:30 · your Nov 22, 19:30                           │
- + Rent servers        │                ┃ └───────────────────────────────────────────────────────────────────────────┘
- Guide                 │                ┃
- Support               │                ┃
-                       │                ┃
-                       │                ┃
-                       │                ┃
-                       │                ┃
-                       │                ┃
-                       │                ┃
-                       │                ┃
-                       │                ┃
-                       │                ┃ ─────────────────────────────────────────────────────────────────────────────
- Typing · Esc leaves the field · Ctrl+K ┃ [Cancel]  Save
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │ Edit rotate-logs                                                                     [× Close]
+ Computers             │ Runs a command on a timer.
+ Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Bots                  │
+ Board                 │ Name
+ Demo                  │ ┃ rotate-logs
+ Vault                 │
+                       │ Command
+On atlas ▾             │ │ Unchanged
+ Programs              │ Leave empty to keep the current command.
+▌Schedules             │
+ Scripts               │ Runs
+ Logs                  │ │ Some days of the week ▾
+ Tunnels               │
+ Notes                 │ Time
+ AI                    │ │ 03:30
+ VMs                   │
+                       │ Days
+Account                │ [ ] Sun  [x] Mon  [ ] Tue  [ ] Wed  [ ] Thu  [ ] Fri  [ ] Sat
+ Plans & Billing       │
+ Referrals             │ ┌────────────────────────────────────────────────────────────────────────────────────────┐
+ Keys and tokens       │ │ NEXT RUNS                                                                              │
+ API                   │ │ Every Monday at 03:30                                                                  │
+ Notifications      26 │ │ Times are in the computer's time zone.                                                 │
+ Account               │ │ in 3 days · Oct 26, 03:30 · your Oct 25, 19:30                                         │
+                       │ │ in 10 days · Nov 2, 03:30 · your Nov 1, 19:30                                          │
+ + Rent servers        │ │ in 17 days · Nov 9, 03:30 · your Nov 8, 19:30                                          │
+ Guide                 │ │ in 24 days · Nov 16, 03:30 · your Nov 15, 19:30                                        │
+ Support               │ │ next month · Nov 23, 03:30 · your Nov 22, 19:30                                        │
+                       │ └────────────────────────────────────────────────────────────────────────────────────────┘
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │ ──────────────────────────────────────────────────────────────────────────────────────────────
+                       │                                                                                [Cancel]  Save
+ Typing · Esc leaves the field · Ctrl+K commands

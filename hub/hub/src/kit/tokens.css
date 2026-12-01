@@ -399,9 +399,9 @@
   --focus-ring-inset: inset 0 0 0 2px var(--hx-focus);
 
   /* ── Type ─────────────────────────────────────────────────── */
-  --font-head: "Oxanium", system-ui, sans-serif;
-  --font-text: "Geist", system-ui, -apple-system, "Segoe UI", roboto, sans-serif;
-  --font-mono: "Geist Mono", ui-monospace, "SF Mono", menlo, consolas, monospace;
+  --font-head: "Oxanium", "Twemoji Country Flags", system-ui, sans-serif;
+  --font-text: "Geist", "Twemoji Country Flags", system-ui, -apple-system, "Segoe UI", roboto, sans-serif;
+  --font-mono: "Geist Mono", "Twemoji Country Flags", ui-monospace, "SF Mono", menlo, consolas, monospace; /* second in each stack: the country flags only, on every system (base.css) */
   --fs-xs: 11px;
   --fs-tag: 10.5px; /* a StatusPill's mono capitals only (below the --fs-xs floor) */
   --fs-sm: 12px;
@@ -1064,7 +1064,7 @@
 
 /* Arabic joins its letters: no tracking anywhere (spacing would pull the joins apart), and its words in a mono label
    are drawn by a text face, since a system's monospaced Arabic spaces every letter. Latin stays in Geist Mono. */
-:lang(ar) { --btn-tracking: normal; --tracking-head: normal; --tracking-title: normal; --tracking-code: normal; --font-mono: "Geist Mono", "Geeza Pro", "Segoe UI", "Noto Sans Arabic", "Noto Naskh Arabic", system-ui, sans-serif, ui-monospace, "SF Mono", menlo, consolas, monospace; }
+:lang(ar) { --btn-tracking: normal; --tracking-head: normal; --tracking-title: normal; --tracking-code: normal; --font-mono: "Geist Mono", "Twemoji Country Flags", "Geeza Pro", "Segoe UI", "Noto Sans Arabic", "Noto Naskh Arabic", system-ui, sans-serif, ui-monospace, "SF Mono", menlo, consolas, monospace; }
 
 /* Density: compact tables and toolbars. Compact makes rows dense and never makes a control shorter: a control keeps
    the size it asks for (44 on a coarse pointer), and a dense row that needs a smaller one asks for xs. */

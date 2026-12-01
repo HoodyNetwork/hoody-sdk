@@ -303,7 +303,7 @@ function reachesBelow(n: ScrollBoxRenderable['content'], bottom: number): boolea
 /** Beside the list there is no Back line: the focus lands on the detail's title (DetailHeader), as on the web. */
 const FocusTitle = createContext<{ key: string | undefined; taken: MutableRefObject<string | undefined> } | null>(null);
 
-export const DetailHeader: typeof Web.DetailHeader = ({ title, status, meta, actions, menu }) => {
+export const DetailHeader: typeof Web.DetailHeader = ({ title, status, meta, actions, menu, menuLabel }) => {
   const t = useStrings(kitStrings);
   const pane = useDetailPane();
   const handOff = useContext(FocusTitle);
@@ -337,7 +337,8 @@ export const DetailHeader: typeof Web.DetailHeader = ({ title, status, meta, act
         </Box>
         <Box dir="row" gap={1} shrink={0} align="center">
           {actions}
-          {menu && menu.length > 0 && <ActionMenu items={menu} />}
+          {/* Named as on the web ("More for <name>"); without menuLabel the kit's "More actions". */}
+          {menu && menu.length > 0 && <ActionMenu items={menu} {...(menuLabel !== undefined ? { label: menuLabel } : {})} />}
           {pane && !pane.onePane && pane.mode === 'fill' && <IconButton icon="sidebar-left" label={pane.listHidden ? t('listDetail.showList') : t('listDetail.hideList')} onPress={pane.toggleList} shortcut="\" />}
           {pane && !pane.onePane && pane.mode === 'side' && <IconButton icon="x" label={t('listDetail.close')} onPress={pane.close} shortcut="Esc" />}
         </Box>
@@ -349,9 +350,13 @@ export const DetailHeader: typeof Web.DetailHeader = ({ title, status, meta, act
 
 export const DetailBody: typeof Web.DetailBody = ({ children }) => <Box dir="column" gap={1}>{children}</Box>;
 
-export const DetailFooter: typeof Web.DetailFooter = ({ notice, children }) => (
+export const DetailFooter: typeof Web.DetailFooter = ({ notice, start, children }) => (
   <Box dir="column" shrink={0}>
     {notice && <Inline>{notice}</Inline>}
-    <Box dir="row" gapX={2} wrap justify="end">{children}</Box>
+    {/* start: the web's start-edge action, first in its own box so the buttons after it never move it. */}
+    <Box dir="row" gapX={2} wrap justify="end">
+      {start !== undefined && start !== null && start !== false && <Box grow={1}>{start}</Box>}
+      {children}
+    </Box>
   </Box>
 );

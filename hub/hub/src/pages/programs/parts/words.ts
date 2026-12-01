@@ -18,6 +18,21 @@ export function endsText(t: T, ends: number, now: number = Date.now()): string {
   return t('ends', { rel: formatRelative(ends, now), time: clock().format(new Date(ends)) });
 }
 
+// An end that is not today names its day: the weekday within the next days, the date after that.
+const dayClock = byLocale((l) => new Intl.DateTimeFormat(l, { weekday: 'short', hour: '2-digit', minute: '2-digit' }));
+const dateClock = byLocale((l) => new Intl.DateTimeFormat(l, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }));
+const DAY_MS = 86_400_000;
+
+/** "Ends 04:39 PM": the short wording for a narrow column. An end after today says its day: "Ends Mon, 04:39 PM",
+ *  "Ends Dec 9, 04:39 PM". */
+export function endsShort(t: T, ends: number, now: number = Date.now()): string {
+  const at = new Date(ends);
+  const today = at.toDateString() === new Date(now).toDateString();
+  // Six days, not seven: a weekday then names one day only.
+  const fmt = today ? clock() : Math.abs(ends - now) < 6 * DAY_MS ? dayClock() : dateClock();
+  return t('ends.short', { time: fmt.format(at) });
+}
+
 /** The same time under a label that already says "Ends": "in 24 minutes (04:39)". */
 export function endsValue(t: T, ends: number, now: number = Date.now()): string {
   return t('ends.value', { rel: formatRelative(ends, now), time: clock().format(new Date(ends)) });

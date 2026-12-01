@@ -1,15 +1,13 @@
  ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
- Files                         ▸ Use with your agent  ‹ One pane ›  Two panes
+ Files                       [Use with your agent]  (•) One pane  ( ) Two panes
  The folders on your computers.
- ▸ Browse    Storage    Transfers    Use from your PC
- ──────────────────────────────────────────────────────────────────────────────
+  Browse   Storage   Transfers   Use from your PC
+ ━━━━━━━━──────────────────────────────────────────────────────────────────────
  [Up one folder] │ ● SG atlas · █ Personal ▾ / › copy     [New folder] [Upload]
 
- ! The Hub can't open this folder yet: the files program reads its name as a
-   command.
- Up one folder
-
-
+ ! The Hub can't open this folder yet: the files program reads its name as
+   a command.
+   Up one folder
 
  Questions
  ▸ How do I open a computer's files on my own device?
@@ -21,4 +19,6 @@
  Dropbox?
  ▸ What happens to files I write into a storage folder?
  ▸ How much can I upload, copy or download at once?
+
+
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

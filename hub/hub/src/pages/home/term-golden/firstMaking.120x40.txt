@@ -2,39 +2,39 @@
 ▌Home                  │  Good morning, Ada                                             [i What is Hoody?]  [Customize]
  Computers             │  ■ Personal · i atlas (Starting) · SG n12
  Files                 │
- Bots                  │                                                                                              █
- Board                 │  ┌──────────────────────────────────────────────────────────────────────────────────────────┐█
- Demo                  │  │ │ Ask atlas to…                                                                    [Ask] │█
- Vault                 │  │                                                                                          │█
-                       │  │ [Install the popular coding agents] [Keep my app running after restarts]                 │█
-On atlas ▾             │  │ [What is running on atlas?] [Back up my files daily] [Create a bot that…]                │█
- Programs              │  └──────────────────────────────────────────────────────────────────────────────────────────┘█
- Schedules             │                                                                                              █
- Scripts               │  ┌──────────────────────────────────────────────────────────────────────────────────────────┐█
- Logs                  │  │ Your computer                                                                 View all › │█
- Tunnels               │  │ atlas ● Starting SG n12                                                                  │█
- Notes                 │  │                                                                                          │█
- AI                    │  │ Terminal ⇗                                                                               │█
- VMs                   │  │ Desktop ⇗                                                                                │█
-                       │  │ Files ⇗                                                                                  │█
-Account                │  │ Browser ⇗                                                                                │█
- Plans & Billing       │  │                                                                                          │█
- Referrals             │  │ Starting…                                                                  All computers │▀
- Keys and tokens       │  └──────────────────────────────────────────────────────────────────────────────────────────┘
- API                   │
- Notifications      26 │  ┌────────────────────────────────────────────┐ ┌───────────────────────────────────────────┐
- Account               │  │ Start something                            │ │ Bots                           View all › │
-                       │  │                                            │ │ ◆ Chief · atl… ◆ Waiting for you [Review] │
- + Rent servers        │  │ New Bot               Open the Board       │ │ i Support · atlas               i Working │
- Guide                 │  │ Assistants that work  Programs, terminals  │ │ i Digest · atlas     i 2 messages waiting │
- Support               │  │ on your computers     and displays side by │ │ ! Ledger · cinder                ! Paused │
-                       │  │                       side                 │ │ · Scout · cinder                   · Idle │
-                       │  │                                            │ │                                           │
-                       │  │ New script            New schedule         │ │                                           │
-                       │  │ Saved commands you    Run something every  │ │                                           │
-                       │  │ can run again         hour, day or week    │ │                                           │
-                       │  │                                            │ │                                           │
-                       │  │ MORE                                       │ │                                           │
-                       │  │ Open Keys and tokens  Open Vault           │ │                                           │
-                       │  │ Connect an AI model  Get another computer  │ │                                           │
+ Bots                  │  ────────────────────────────────────────────────────────────────────────────────────────────█
+ Board                 │  │ Ask atlas to…                                                                        [Ask]█
+ Demo                  │  atlas is starting. Ask once it is running.                                                  █
+ Vault                 │                                                                                              █
+                       │  [Install the popular coding agents] [Keep my app running after restarts]                    █
+On atlas ▾             │  [Back up my files daily] [Create a bot that…]                                               █
+ Programs              │                                                                                              █
+ Schedules             │  ── Your computer ────────────────────────────────────────────────────────────── View all › ─█
+ Scripts               │  atlas ● Starting · SG n12                                                                   █
+ Logs                  │                                                                                              █
+ Tunnels               │  Terminal ⇗                                                                                  █
+ Notes                 │  Desktop ⇗                                                                                   █
+ AI                    │  Files ⇗                                                                                     █
+ VMs                   │  Browser ⇗                                                                                   █
+                       │                                                                                              █
+Account                │  Starting…                                                                                   █
+ Plans & Billing       │                                                                                              █
+ Referrals             │  ── First steps ───────────────────────── [⋯] ─ ── Start something ──────────────────────────█
+ Keys and tokens       │  █████░░░░░ 1 of 2                                                                           █
+ API                   │    You have a computer                   ✓ Done New Bot                Open the Board        █
+ Notifications      26 │  · Make an API key                              Assistants that work   Programs, terminals   █
+ Account               │                                                 on your computers      and displays side by
+                       │  TRY NEXT                                                              side
+ + Rent servers        │  · Open atlas
+ Guide                 │  · Make a Bot                                   New script             New schedule
+ Support               │                                                 Saved commands you     Run something every
+                       │  New to Hoody? See how it fits together         can run again          hour, day or week
+                       │
+                       │                                                 MORE
+                       │                                                 Open Keys and tokens  Open Vault
+                       │                                                 Connect an AI model  Get another computer
+                       │
+                       │  ── Bots ───────────────────────── View all › ─ ── Billing ───────────────────── View all › ─
+                       │    Chief · atlas     ◆ Waiting for you [Review] $42.50
+                       │    Support · atlas                    i Working Wallet balance
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

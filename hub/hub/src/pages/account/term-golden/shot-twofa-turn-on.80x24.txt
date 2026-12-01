@@ -1,24 +1,24 @@
-┃ Turn on two-step sign-in                                                Esc ×
-┃ Step 1 of 2: confirm it is you
-┃ ─────────────────────────────────────────────────────────────────────────────
-┃ Current password
-┃ ┃
-┃
-┃
-┃
-┃
-┃
-┃
-┃
-┃
-┃
-┃
-┃
-┃
-┃
-┃
-┃
-┃
-┃
-┃ ─────────────────────────────────────────────────────────────────────────────
-┃ Next: add Hoody to your authenticator app.               [Cancel]   Continue
+ Turn on two-step sign-in                                             [× Close]
+ Step 1 of 2: confirm it is you
+ ──────────────────────────────────────────────────────────────────────────────
+ Current password
+ ┃
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+ ──────────────────────────────────────────────────────────────────────────────
+ Next: add Hoody to your authenticator app.                [Cancel]   Continue

@@ -6,6 +6,7 @@ import { reloadChangesForTests, resetChanges } from '@core/changes';
 import { renderPage, screen, userEvent, within } from '@app/testing';
 import page from './page';
 import strings from './strings.en.json';
+import kitStrings from '@kit/strings.en.json';
 
 const PREPARING = 'Your first computer is being prepared';
 const CREATE_FIRST = 'Get your first computer';
@@ -65,11 +66,13 @@ describe('computers zero state', () => {
     expect(await screen.findByRole('button', { name: CREATE_FIRST }, { timeout: 8000 })).toBeInTheDocument();
     expect(screen.queryByText(PREPARING)).toBeNull();
   });
-  it('the setup state cannot be read: "couldn\'t check" with Check again, never "being prepared"', async () => {
+  it('the setup state cannot be read: "couldn\'t check" as the read\'s error, with Try again and its Details, never "being prepared"', async () => {
     mock.creating = false;
     await renderPage(page, { state: 'emptySetupDown', realm: R1 });
     expect(await screen.findByText(COULD_NOT_CHECK, {}, { timeout: 8000 })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: strings['zero.retry'] })).toBeInTheDocument();
+    expect(screen.getByRole('alert')).toHaveTextContent(COULD_NOT_CHECK);
+    expect(screen.getByRole('button', { name: kitStrings['action.retry'] })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^details$/i })).toBeInTheDocument();
     expect(screen.queryByText(PREPARING)).toBeNull();
   });
   it('positive evidence: this browser\'s computer create is out, so "being prepared" shows', async () => {

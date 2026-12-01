@@ -46,6 +46,7 @@
   "old.thisFile": "File ini",
   "old.needs": "Diperlukan",
   "old.build": "Build {{n}}",
+  "old.versionBuild": "{{version}} (Build {{n}})",
   "old.buildOrLater": "Build {{n}} atau lebih baru",
   "old.kept": "Anda masih masuk. Tidak ada yang berubah.",
   "old.download": "Unduh Hub terbaru",

@@ -88,9 +88,12 @@ describe('referrals page', () => {
     expect(screen.getByText('https://api.hoody.com/auth/signup?ref=k7m2q9xa')).toBeInTheDocument();
   });
 
-  it('earning paused: the neutral band, codes without links or Copy, credit and months still shown', async () => {
+  it('earning paused: the warning band, codes without links or Copy, credit and months still shown', async () => {
     await open('earningPaused');
     expect(await screen.findByText(strings['band.earningPaused'], undefined, { timeout: T })).toBeInTheDocument();
+    // A warning (an alert), not a neutral status, with the way to Support.
+    expect(screen.getByText(strings['band.earningPaused']).closest('[role="alert"]')).not.toBeNull();
+    expect(screen.getByRole('button', { name: strings['support.open'] })).toBeInTheDocument();
     expect(screen.getByText(strings['link.codes'], { selector: 'h2' })).toBeInTheDocument();
     expect(screen.queryByText(strings['link.title'])).toBeNull();
     expect(screen.queryByText(strings['link.share'], { exact: false })).toBeNull();
@@ -109,6 +112,9 @@ describe('referrals page', () => {
   it('removed: the warning band, no link, no Copy, no Creator encouragement, credit and history as returned', async () => {
     await open('removed');
     expect(await screen.findByText(strings['band.removed'], undefined, { timeout: T })).toBeInTheDocument();
+    // A warning (an alert), not a neutral status, with the way to Support.
+    expect(screen.getByText(strings['band.removed']).closest('[role="alert"]')).not.toBeNull();
+    expect(screen.getByRole('button', { name: strings['support.open'] })).toBeInTheDocument();
     expect(screen.getByText('Referrer · 5%')).toBeInTheDocument();
     expect(screen.queryByText(/signup\?ref=/)).toBeNull();
     expect(copyButtons()).toHaveLength(0);

@@ -3,8 +3,8 @@
 import { Button } from '@kit';
 import { useEffect, useState } from 'react';
 import { useGo, useLocationHash, useSearch } from '@kit';
-import { type UnknownCheckout, dropPaymentReturn, useBalance, usePaymentReturn, usePlans, useResume, useSubs, walletChanged } from '../data';
-import { heldRef, heldRows, returnView } from '../logic';
+import { type UnknownCheckout, dropPaymentReturn, useBalance, usePaymentReturn, usePlans, useResume, useSubs, walletCredited } from '../data';
+import { centsFromUsd, heldRef, heldRows, returnView, usd } from '../logic';
 import { type BillingView, links, viewOf } from '../links';
 import type { ReturnState } from '../types';
 import { usePlace } from '../pagelinks';
@@ -121,8 +121,22 @@ export function ReturnBand({ t }: { t: T }) {
   const balance = useBalance();
   // A verified credit, or a review that already credited: both changed the wallet.
   const credited = ret.data?.state === 'received' || (ret.data?.state === 'review' && ret.data.credited);
+  // Only a balance read that started after the credit is the wallet with the payment in it: the band's own read
+  // (walletCredited), never the answer of a read that was already out. Once that read has ended, the balance as read
+  // is from after the credit; a read that failed shows no amount.
+  const [readAfter, setReadAfter] = useState(false);
   useEffect(() => {
-    if (credited) walletChanged(balance);
+    if (!credited) return;
+    let live = true;
+    void walletCredited(balance).then(
+      () => {
+        if (live) setReadAfter(true);
+      },
+      () => undefined,
+    );
+    return () => {
+      live = false;
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [credited]);
   if (dismissed || ret.isError) return null;
@@ -131,9 +145,13 @@ export function ReturnBand({ t }: { t: T }) {
   const v = returnView(st);
   const received = st.state === 'received';
   const r = resume.data ?? null;
+  // The received band ends with the wallet as it is now, once it was read again after the credit: never the amount from
+  // before the payment, and nothing while that read is on its way or failed.
+  const walletNow = received && readAfter && balance.data && !balance.isError ? balance.data.general : null;
   return (
     <Band
       tone={v.tone}
+      positive={received}
       dataAttr={`return-${st.state}`}
       outcome={st.state === 'failed' ? 'failed' : undefined}
       actions={
@@ -176,6 +194,7 @@ export function ReturnBand({ t }: { t: T }) {
       }
     >
       {say(t, v.word)}
+      {walletNow !== null && centsFromUsd(walletNow) !== null ? ` ${t('ret.receivedBalance', { balance: usd(walletNow) })}` : null}
     </Band>
   );
 }

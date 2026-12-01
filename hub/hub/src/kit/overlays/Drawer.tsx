@@ -2,7 +2,7 @@
 // confirm or a decision with at most 3 fields, and Sheet for a phone-only full-screen picker. React Aria gives the
 // focus trap, Escape, scrim click and scroll lock; this adds the rest of the contract:
 //   - sizes sm / md / lg, a head bar, a scrolling body, and a sticky footer with the Outcome slot at the start and
-//     Cancel + primary at the end;
+//     Cancel + primary at the end; `height="fit"` makes a short form's panel as tall as its content (desktop only);
 //   - the dirty guard: ×, Esc, scrim, Cancel, browser Back and leaving the page all ask
 //     "Discard changes?" inline in the footer first (no second dialog); a reload gets the browser's own confirm;
 //   - in flight (`busy`) nothing closes it, so the answer always has its place; an unknown
@@ -12,7 +12,7 @@
 //   - one drawer at a time (a sub-flow replaces the body and passes `onBack`);
 //   - resizable: a separator on the inline-start edge, drag or keys (see DrawerResizer); the width
 //     is remembered per panel on this browser and never exceeds the viewport less the rail; phones keep the full-screen sheet.
-import { type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode, type RefObject, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode, type RefObject, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Dialog, Heading, Modal, ModalOverlay } from 'react-aria-components';
 import { useRouter } from '@tanstack/react-router';
 import { Button, IconButton, cx } from '../controls/Button';
@@ -24,20 +24,29 @@ import s from './Drawer.module.css';
 import footRow from './footRow.module.css';
 // The context, the footers' reports and the URL-kept drawer hook are shared with the terminal build: Drawer.shared.ts.
 import { type DrawerApi, DrawerContext, drawsSomething, NavGuard, useDrawer, useDrawerReports } from './Drawer.shared';
+import { footNeed, footStacks, type FootRoom } from './Drawer.pure';
 
 export { useDrawer, useDrawerParam } from './Drawer.shared';
 export type { DrawerReportState } from './Drawer.shared';
 
 export type DrawerSize = 'sm' | 'md' | 'lg';
+export type DrawerHeight = 'full' | 'fit';
 
 export interface DrawerProps {
   isOpen: boolean;
   onOpenChange: (open: boolean) => void;
   title: string;
-  /** One line under the title. */
+  /** One line under the title: what the panel is for, or a lasting state ("Waiting to confirm your last change.",
+   *  "Read-only in this realm"), never a passing one ("Saving…" is the busy button's). It describes the dialog. */
   subtitle?: ReactNode;
   /** sm 480 (1-5 fields), md 640 (create forms), lg 880 (form with a section rail). Phones get the full screen. */
   size?: DrawerSize;
+  /**
+   * `full` (default): the panel runs the viewport's height. `fit`: a short form (one to five fields, one action) is as
+   * tall as its content, docked to the top corner, so its footer sits under the last field instead of a screen away;
+   * a body taller than the viewport still scrolls. Desktop only: a phone always gets the full screen.
+   */
+  height?: DrawerHeight;
   /** The primary action, rightmost in the footer (a kit Button, `variant="primary"`). */
   primary?: ReactNode;
   /** Extra footer actions, left of Cancel. */
@@ -123,6 +132,7 @@ export function Drawer({
   title,
   subtitle,
   size = 'md',
+  height = 'full',
   primary,
   secondary,
   outcome,
@@ -147,6 +157,7 @@ export function Drawer({
 }: DrawerProps) {
   const t = useStrings(strings);
   const phone = useIsPhone();
+  const subtitleId = useId();
   const resize = useDrawerWidth(isOpen, size, resizeKey);
   const [ask, setAskState] = useState<Ask | null>(null);
   // Focus before the ask, restored by Keep editing (the ask's buttons leave the DOM).
@@ -329,6 +340,12 @@ export function Drawer({
   const showCancel = cancel === undefined ? structured : cancel !== false;
   const cancelLabel = typeof cancel === 'string' ? cancel : undefined;
   const hasFooter = footer !== undefined || structured || showCancel;
+  // The structured footer keeps its reason line readable: when the line would get less than its least room beside the
+  // buttons (a long primary label in a 480 px panel), the footer lays out as a narrow drawer's (data-narrow below).
+  const footRef = useRef<HTMLElement>(null);
+  // Measured only while nothing else lays the footer out narrow (the drawn width, or the mirrored primary): there the
+  // buttons are already stretched, so a measure would read the stretched widths as the need and never let go.
+  const footStack = useFootStack(footRef, isOpen && !phone && footer === undefined && !ask && resize.shown >= NARROW_BELOW && !footPrimary);
 
   return (
     <ModalOverlay
@@ -339,12 +356,12 @@ export function Drawer({
       className={s.scrim}
     >
       <Modal
-        className={cx(s.drawer, s[size], !phone && resize.stored !== null && s.sized, className)}
-        data-narrow={!phone && (resize.shown < NARROW_BELOW || footPrimary) ? '' : undefined}
+        className={cx(s.drawer, s[size], !phone && resize.stored !== null && s.sized, !phone && height === 'fit' && s.fit, className)}
+        data-narrow={!phone && (resize.shown < NARROW_BELOW || footPrimary || footStack) ? '' : undefined}
         {...(!phone && resize.stored !== null ? { style: { '--drawer-w': `${resize.stored}px` } as CSSProperties } : {})}
       >
         <OverlayClosedNotice />
-        <Dialog className={s.dialog} data-hub-overlay={overlayId} aria-label={title} aria-busy={busy || undefined}>
+        <Dialog className={s.dialog} data-hub-overlay={overlayId} aria-label={title} aria-describedby={subtitle ? subtitleId : undefined} aria-busy={busy || undefined}>
           <DrawerContext.Provider value={api}>
             <CardScopeReset>
               {/* Inside the dialog, so it is part of the named dialog; absolutely placed on the drawer's inline-start edge. */}
@@ -364,7 +381,7 @@ export function Drawer({
                 <Heading slot="title" className={s.title}>
                   {title}
                 </Heading>
-                {subtitle && <p className={s.subtitle}>{subtitle}</p>}
+                {subtitle && <p id={subtitleId} className={s.subtitle}>{subtitle}</p>}
                 {(actions || !phone || onBack) && (
                   <div className={s.trail}>
                     {actions}
@@ -401,7 +418,7 @@ export function Drawer({
                 />
               ) : (
                 hasFooter && (
-                  <footer className={cx(s.foot, footRow.row)}>
+                  <footer ref={footRef} className={cx(s.foot, footRow.row)}>
                     {footer ?? (
                       <>
                         <div className={s.outcome}>
@@ -521,6 +538,66 @@ function useFootPrimary(bodyRef: RefObject<HTMLDivElement | null>, wanted: boole
     return () => ro.disconnect();
   }, [bodyRef, wanted, phone]);
   return wanted && narrow;
+}
+
+/** What the structured footer measures: its own width, and each item after the reason slot. */
+function footRoom(foot: HTMLElement): FootRoom {
+  const cs = getComputedStyle(foot);
+  const kids = Array.from(foot.children) as HTMLElement[];
+  const slot = kids.find((k) => k.classList.contains(s.outcome ?? ''));
+  const items = kids.filter((k) => k !== slot).map((k) => Math.max(k.getBoundingClientRect().width, k.scrollWidth));
+  return {
+    width: foot.clientWidth,
+    pad: padInline(foot),
+    gap: parseFloat(cs.columnGap) || 0,
+    items,
+    hasLine: Boolean(slot && slot.childNodes.length > 0),
+  };
+}
+
+/**
+ * Whether the structured footer stacks its reason line above the buttons. Judged on the one-row layout, before paint:
+ * a stacked footer's buttons grow, so the need found before stacking is kept, and the footer returns to one row once
+ * it is that wide again. When the footer's content changes (another reason, another label) it is judged afresh.
+ */
+function useFootStack(footRef: RefObject<HTMLElement | null>, enabled: boolean): boolean {
+  const [stack, setStack] = useState(false);
+  const [judge, setJudge] = useState(0);
+  const need = useRef(0);
+  useLayoutEffect(() => {
+    // Off (closed, narrow for another reason, a custom footer): forget the last judgement, so a reopen or a widening
+    // starts from the one-row layout and is measured afresh.
+    if (!enabled) {
+      need.current = 0;
+      setStack(false);
+      return;
+    }
+    const foot = footRef.current;
+    if (!foot || stack) return;
+    const room = footRoom(foot);
+    need.current = footNeed(room);
+    if (footStacks(room)) setStack(true);
+  }, [footRef, enabled, stack, judge]);
+  useEffect(() => {
+    const foot = footRef.current;
+    if (!enabled || !foot) return;
+    const again = () => {
+      setStack(false);
+      setJudge((n) => n + 1);
+    };
+    const words = typeof MutationObserver === 'undefined' ? null : new MutationObserver(again);
+    words?.observe(foot, { childList: true, subtree: true, characterData: true });
+    const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => {
+      if (foot.clientWidth > 0 && foot.clientWidth + 0.5 >= need.current) again();
+      else setJudge((n) => n + 1);
+    });
+    ro?.observe(foot);
+    return () => {
+      words?.disconnect();
+      ro?.disconnect();
+    };
+  }, [footRef, enabled]);
+  return enabled && stack;
 }
 
 /** Below this drawn width the footer lays out as on a phone (the discard ask and the buttons would not fit one row). */

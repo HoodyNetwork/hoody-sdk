@@ -31,7 +31,7 @@ test('the toolbar holds still at every width: segmented or chip, decided once', 
     for (let i = 0; i < 4; i++) { await t.renderOnce(); await new Promise((r) => setTimeout(r, 5)); frames.push(t.captureCharFrame().split('\n')[0]!); }
     t.renderer.destroy();
     if (new Set(frames).size > 1) moving.push(width);
-    if (width >= 120) expect(frames[0]).toContain('‹ Unread ›'); // room for the segmented row: it shows
+    if (width >= 120) expect(frames[0]).toContain('(•) Unread'); // room for the segmented row: it shows
   }
   expect(moving).toEqual([]);
 }, 60_000);

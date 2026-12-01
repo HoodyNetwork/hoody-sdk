@@ -153,7 +153,13 @@ describe('computers page', () => {
   it('shows the detail of a deep-linked computer without its full id', async () => {
     const { container } = await renderPage(page, { path: '/computers?sel=atlas.00a1' });
     expect((await screen.findAllByText('atlas', {}, { timeout: 8000 })).length).toBeGreaterThan(0);
-    expect(container.innerHTML.match(/.{40}[0-9a-f]{24}.{12}/g) ?? []).toEqual([]);
+    // The page never shows the full id. Its one use in the markup is the Files link's `cid`, which the Files page
+    // reads as that computer exactly (files/logic.ts startHref), so the link opens it even past the list Files reads.
+    expect(container.textContent?.match(/[0-9a-f]{24}/g) ?? []).toEqual([]);
+    const files = [...container.querySelectorAll('a[href^="#/files?"]')].map((a) => a.getAttribute('href'));
+    expect(files).toEqual(['#/files?computer=atlas.00a1&cid=c0a7150000000000000000a1']);
+    const rest = container.innerHTML.replaceAll('#/files?computer=atlas.00a1&amp;cid=c0a7150000000000000000a1"', '#/files?computer=atlas.00a1"');
+    expect(rest.match(/.{40}[0-9a-f]{24}.{12}/g) ?? []).toEqual([]);
   });
 
   it('says so when the selected computer is gone', async () => {

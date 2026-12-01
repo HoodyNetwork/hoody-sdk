@@ -2,23 +2,23 @@
  Good morning, Ada                                           [i What is Hoody?]
  ■ Personal
 
-
-
-    ! Could not check your account's setup
-
-    Home could not read whether your first computer is being set up. Nothing
-    was changed.
-
-    [Try again]
-
-
-
-
-
-
-
-
-
-
-
+ │ ! Could not check your account's setup                Check again  Details █
+                                                                              █
+                                                                              █
+ · Personal has no computers yet                                              █
+   Each realm has its own computers. Get one for this realm, or show all      █
+   your realms.                                                               █
+    Get a computer   [Show all realms]                                        █
+                                                                              █
+                                                                              █
+ ── Bots ───────────────── View all › ─ ── Billing ────────────── View all › ─█
+   Chief · atlas               [Review] $42.50                                ▀
+   ◆ Waiting for you                    Wallet balance
+   Support · atlas            i Working
+   Digest · atlas  i 2 messages waiting SERVERS
+   Ledger · cinder             ! Paused   fra-7                      ✗ On hold
+   Scout · cinder                · Idle   Unpaid since Oct 20, 2026
+                                        ✓ n12              Renews Nov 22, 2026
+                                        ✓ Singapore M
+                                          Runs until Dec 5, 2026, then stops
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

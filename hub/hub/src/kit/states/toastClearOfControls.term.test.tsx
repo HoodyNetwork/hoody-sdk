@@ -13,17 +13,18 @@ test('sign-in step at 120x40: after Open the toast leaves Back, the heading and 
   await s.settle();
   const sem = await import('../../term/prim/semantics');
   const tree = () => { const r = s!.renderer as unknown as { root: never; stdin: never }; return sem.semanticsOf({ root: r.root, stdin: r.stdin }); };
-  const press = async (role: 'button' | 'link' | 'menuitemradio' | 'option', name: string | RegExp) => { sem.act(sem.getByRole(tree(), role, { name }), 'press'); await new Promise((r) => setTimeout(r, 150)); return s!.settle(); };
+  const press = async (role: 'button' | 'link' | 'radio' | 'option', name: string | RegExp) => { sem.act(sem.getByRole(tree(), role, { name }), 'press'); await new Promise((r) => setTimeout(r, 150)); return s!.settle(); };
   // The chooser opens on the ready models: Show: All lists the providers that need setup, and such a model's row opens
   // its provider's setup step.
-  await press('button', 'Show Ready');
-  await press('menuitemradio', 'All');
+  // The drawer takes the content pane, so the Show choice has the room to be drawn whole (its three segments).
+  await press('radio', 'All');
   const before = await press('option', 'OpenRouter Auto');
   const lines = before.split('\n');
   // What must stay readable: each such line of the drawer, as drawn before the toast (right-trimmed).
   const back = lines.find((l) => l.includes('[← Back to models]'));
   const heading = lines.filter((l) => l.includes('Set up OpenRouter')).at(-1);
-  const radios = lines.filter((l) => /\((•| )\) \S/.test(l));
+  // The step's two ways to connect (the chooser's Show choice above them is radios too, and is not the step's).
+  const radios = lines.filter((l) => /\((•| )\) (Sign in with|Use an API key)/.test(l));
   expect(back).toBeDefined();
   expect(heading).toBeDefined();
   expect(radios.length).toBe(2);
@@ -37,8 +38,8 @@ test('sign-in step at 120x40: after Open the toast leaves Back, the heading and 
   for (const want of [back!, heading!, ...radios]) expect(afterLines, want.trim()).toContain(want.trimEnd());
 }, 240_000);
 
-// The stack's "F6" sat on a row of its own above the stack, over page content (Referrals at 120x40, it
-// replaced the links card's right border). It is now in the top toast's frame: nothing outside the box is drawn over.
+// The stack's "F6" hint is in the top toast's frame, never on a row of its own above the stack: nothing outside the
+// box is drawn over the page.
 test('Referrals at 120x40: the F6 hint is in the toast frame, the row above the stack keeps the page', async () => {
   s = await renderPage({ page: 'referrals', cols: 120, rows: 40 });
   await s.settle();

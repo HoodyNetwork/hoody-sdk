@@ -1,7 +1,7 @@
 // Work: the tasks (delegate sessions) the Bot opened, what each is doing and what it waits on.
 // Stop asks first (with "also close it"); one stop at a time, and an unknown outcome shows only
 // "Check again" until the state is read back, never a second Stop.
-import { AnatomySection, Checkbox, ConfirmDialog, DataTable, EmptyState, OutcomeBanner, Skeleton, StatusPill, TextButton, createColumnHelper, formatRelative, useDataView, useSearchParam, useStrings, type RowActionEntry, type Tone } from '@kit';
+import { AnatomySection, Checkbox, ConfirmDialog, DataTable, EmptyState, OutcomeBanner, Skeleton, StatusPill, TextButton, createColumnHelper, statusPillMetrics, formatRelative, useDataView, useSearchParam, useStrings, type RowActionEntry, type Tone } from '@kit';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { heldAttempt, type Change, type Computer, type Delegate, type FinishedList } from '../data';
 import { plainLine, scrubSecrets } from '../logic';
@@ -50,8 +50,8 @@ export function WorkTab({ delegates, computers, stop, canStop, finished, loading
     () => [
       col.accessor('title', {
         header: t('work.col.task'),
-        // Measured columns: Where and Started take their words' width (their widths stay their floors), the
-        // task takes the rest; State is a pill and keeps its width.
+        // Measured columns: Where, State and Started take their words' width (their widths stay their floors), the
+        // task takes the rest.
         meta: { pinned: true, size: 'fill' },
         cell: (c) => (
           taskCell(c.row.original, t)
@@ -60,16 +60,19 @@ export function WorkTab({ delegates, computers, stop, canStop, finished, loading
       col.accessor(where, {
         id: 'computer',
         header: t('work.col.where'),
-        meta: { width: '160px', priority: 2, size: 'fit' },
+        // Gives way before State (priority 3): on a narrow screen a task's state is what the row is for.
+        meta: { width: '160px', priority: 3, size: 'fit' },
       }),
       col.accessor('state', {
         header: t('work.col.state'),
-        meta: { width: '170px' },
+        // A state is never cut ("Waiting for approval", not "Waiting for…"): a pill column takes its widest words.
+        meta: { width: '170px', size: 'fit', cut: 'never', fitMetrics: statusPillMetrics(true), fitText: (d: Delegate) => (unknown && lastStop === d.sessionId ? t('work.unknown') : t(`work.state.${d.state}`)) },
         cell: (c) =>
           unknown && lastStop === c.row.original.sessionId ? (
             <StatusPill tone="warn">{t('work.unknown')}</StatusPill>
           ) : (
-            <StatusPill tone={TONE[c.getValue()]} dot>
+            // A task that waits on the person is a warning, with its mark; the others are live states with a dot.
+            <StatusPill tone={TONE[c.getValue()]} {...(c.getValue() === 'waiting' ? { icon: 'warn' as const } : { dot: true })}>
               {t(`work.state.${c.getValue()}`)}
             </StatusPill>
           ),
@@ -135,7 +138,7 @@ export function WorkTab({ delegates, computers, stop, canStop, finished, loading
   // Message is the row's inline action (the same form the Details panel opens); Stop sits in the row menu, confirmed as before.
   const entries = (d: Delegate): RowActionEntry[] => [
     ...(onMessageTask ? [{ id: 'message', label: t('task.message'), inline: true, opens: true, onAction: () => onMessageTask(d) }, '-' as const] : []),
-    { id: 'stop', label: t('work.stopMenu'), icon: 'stop', tone: 'danger', isDisabled: unknown || !canStop || d.state === 'stopping', onAction: () => ask(d.sessionId) },
+    { id: 'stop', label: t('work.stopMenu'), icon: 'stop', tone: 'danger', isDisabled: unknown || !canStop || d.state === 'stopping', ...(d.state === 'stopping' ? { disabledReason: t('work.state.stopping') } : unknown ? { disabledReason: t(lastStop === d.sessionId ? 'work.unknown' : 'work.checkFirst') } : {}), onAction: () => ask(d.sessionId) },
   ];
 
   return (

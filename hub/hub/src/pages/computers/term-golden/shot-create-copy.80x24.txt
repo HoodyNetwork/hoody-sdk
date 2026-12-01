@@ -1,24 +1,24 @@
-┃ Get a computer                                                          Esc ×
-┃ Pick one of your computers. The copy starts with the same files.
-┃ ─────────────────────────────────────────────────────────────────────────────
-┃ ┌───────────────────────────────────┐ ┌───────────────────────────────────┐ █
-┃ │ ( ) A new computer                │ │ (•) A copy of one of yours        │ █
-┃ │     Debian 13, set up below.      │ │     Same files as the computer    │ █
-┃ │                                   │ │     you pick.                     │ █
-┃ └───────────────────────────────────┘ └───────────────────────────────────┘ █
-┃                                                                             █
-┃ ┌──────────────────────────────────────────────────────────────────────────┐█
-┃ │ YOU GET                                                                  │█
-┃ │ A copy of cedar on n12, Singapore.                                       │█
-┃ │ Size     16 cores, 64 GB RAM, shared                                     │█
-┃ │ Files    Same as cedar has now                                           │▀
-┃ │ Project  Home base                                                       │
-┃ │ Realm    Personal                                                        │
-┃ └──────────────────────────────────────────────────────────────────────────┘
-┃
-┃ ┌──────────────────────────────────────────────────────────────────────────┐
-┃ │ Computer                                                                 │
-┃ │ ┌──────────────────────────────────────────────────────────────────────┐ │
-┃ │ │                                                                      │ │
-┃ ─────────────────────────────────────────────────────────────────────────────
-┃ ● Unsaved changes                                        [Cancel]  Make copy
+ Get a computer                                                       [× Close]
+ Pick one of your computers. The copy starts with the same files.
+ ──────────────────────────────────────────────────────────────────────────────
+ ┌────────────────────────────────────┐ ┌────────────────────────────────────┐█
+ │ ( ) A new computer                 │ │ (•) A copy of one of yours         │█
+ │     Debian 13, set up below.       │ │     Same files as the computer you │█
+ │                                    │ │     pick.                          │█
+ └────────────────────────────────────┘ └────────────────────────────────────┘█
+                                                                              █
+ ── Computer ─────────────────────────────────────────────────────────────────█
+                                                                              █
+ Copy from                       ┃ ○ █ SG cedar ▾                             █
+                                                                              █
+ Name                            │ cedar-copy                                 █
+ Letters, numbers, dashes and                                                 █
+ underscores, 3 to 100
+ characters.
+
+ Server                          │ SG n12 · Singapore ▾
+                                 Same server as cedar: a copy stays on its
+                                 machine.
+
+ ──────────────────────────────────────────────────────────────────────────────
+ ● Unsaved changes                                         [Cancel]  Make copy

@@ -1,24 +1,24 @@
-┃ Edit rotate-logs                                                        Esc ×
-┃ Runs a command on a timer.
-┃ ─────────────────────────────────────────────────────────────────────────────
-┃ Name                                                                        █
-┃ ┃ rotate-logs                                                               █
-┃                                                                             █
-┃ Command                                                                     █
-┃ │ Unchanged                                                                 █
-┃ Leave empty to keep the current command.                                    █
-┃                                                                             █
-┃ Runs                                                                        █
-┃ │ Some days of the week ▾                                                   █
-┃                                                                             █
-┃ Time                                                                        █
-┃ │ 03:30                                                                     █
-┃                                                                             █
-┃ [ ] Sun [x] Mon [ ] Tue [ ] Wed [ ] Thu [ ] Fri [ ] Sat                     █
-┃
-┃ ┌──────────────────────────────────────────────────────────────────────────┐
-┃ │ NEXT RUNS                                                                │
-┃ │ It runs at these times.                                                  │
-┃ │ Times are on the computer's clock.                                       │
-┃ ─────────────────────────────────────────────────────────────────────────────
-┃ [Cancel]  Save
+ Edit rotate-logs                                                     [× Close]
+ Runs a command on a timer.
+ ──────────────────────────────────────────────────────────────────────────────
+ Name                                                                         █
+ ┃ rotate-logs                                                                █
+                                                                              █
+ Command                                                                      █
+ │ Unchanged                                                                  █
+ Leave empty to keep the current command.                                     █
+                                                                              █
+ Runs                                                                         █
+ │ Some days of the week ▾                                                    █
+                                                                              █
+ Time                                                                         █
+ │ 03:30                                                                      █
+                                                                              █
+ Days                                                                         ▀
+ [ ] Sun  [x] Mon  [ ] Tue  [ ] Wed  [ ] Thu  [ ] Fri  [ ] Sat
+
+ ┌───────────────────────────────────────────────────────────────────────────┐
+ │ NEXT RUNS                                                                 │
+ │ Every Monday at 03:30                                                     │
+ ──────────────────────────────────────────────────────────────────────────────
+                                                                [Cancel]  Save

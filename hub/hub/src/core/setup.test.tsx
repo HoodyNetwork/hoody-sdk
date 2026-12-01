@@ -212,14 +212,14 @@ describe('setup: provisioning only from a real signal', () => {
     onFetch((c) => (isGate(c) ? g : isAcct(c) ? (typeof acct === 'function' ? acct() : acct) : isList(c) ? list : { status: 404, body: {} }));
   }
   it.each([
-    ['all realms, the free server owned (already_claimed), nothing reports preparation: empty without free setup, never provisioning', 'all', gate({ gate_enabled: true, claim_blocked_reason: 'already_claimed' }), { kind: 'empty', freeSetup: false }],
-    ['all realms, owned, gate off, an unready server and no job: empty, never provisioning', 'all', gate({ gate_enabled: false, claim_blocked_reason: 'already_claimed', has_free_server: true }), { kind: 'empty', freeSetup: false }],
+    ['all realms, the free server owned (already_claimed), nothing reports preparation: empty without free setup, never provisioning', 'all', gate({ gate_enabled: true, claim_blocked_reason: 'already_claimed' }), { kind: 'empty', freeSetup: false, claimed: true }],
+    ['all realms, owned, gate off, an unready server and no job: empty, never provisioning', 'all', gate({ gate_enabled: false, claim_blocked_reason: 'already_claimed', has_free_server: true }), { kind: 'empty', freeSetup: false, claimed: true }],
     ['all realms, nothing claimed yet (can claim): empty, the free computer can be set up', 'all', gate({ gate_enabled: false, claim_blocked_reason: 'none' }), { kind: 'empty', freeSetup: true }],
-    ['a realm, the free server claimed: empty (the free computer never lands in a realm)', R1, gate({ claim_blocked_reason: 'already_claimed' }), { kind: 'empty', freeSetup: false, accountComputers: true }],
+    ['a realm, the free server claimed: empty (the free computer never lands in a realm)', R1, gate({ claim_blocked_reason: 'already_claimed' }), { kind: 'empty', freeSetup: false, accountComputers: true, claimed: true }],
     ['a realm, nothing claimed yet: empty, no free setup offered in a realm', R1, gate({ claim_blocked_reason: 'none' }), { kind: 'empty', freeSetup: false, accountComputers: true }],
     ['an empty pool with the gate off is capacity, never provisioning', 'all', gate({ gate_enabled: false, claim_blocked_reason: 'pool_empty' }), { kind: 'capacity' }],
     // A free server came: the next read retires the waiting card (owned, so never waiting again, whatever a stray flag says).
-    ['all realms, the free server owned after waiting: empty, never waiting', 'all', gate({ claim_blocked_reason: 'already_claimed', free_server_waiting: true }), { kind: 'empty', freeSetup: false }],
+    ['all realms, the free server owned after waiting: empty, never waiting', 'all', gate({ claim_blocked_reason: 'already_claimed', free_server_waiting: true }), { kind: 'empty', freeSetup: false, claimed: true }],
     ['a realm, on the list: waiting (account-wide, like capacity)', R1, gate({ claim_blocked_reason: 'pool_empty', free_server_waiting: true }), { kind: 'waiting' }],
     ['a realm keeps the account facts: mailbox', R1, gate({ claim_blocked_reason: 'mailbox_already_used' }), { kind: 'mailbox' }],
   ] as const)('%s', async (_n, realm, g, want) => {
@@ -288,8 +288,8 @@ describe('setup: provisioning only from a real signal', () => {
     await expect(readSetupState()).rejects.toMatchObject({ superseded: true });
   });
   it.each([
-    ['provisioning', R1, {}, { kind: 'empty', freeSetup: false, accountComputers: false }],
-    ['provisioning', 'all', {}, { kind: 'empty', freeSetup: false }],
+    ['provisioning', R1, {}, { kind: 'empty', freeSetup: false, accountComputers: false, claimed: true }],
+    ['provisioning', 'all', {}, { kind: 'empty', freeSetup: false, claimed: true }],
     ['empty', 'all', {}, { kind: 'empty', freeSetup: true }],
     ['empty', R1, {}, { kind: 'empty', freeSetup: false, accountComputers: false }],
     ['empty', R1, { accountComputers: true }, { kind: 'empty', freeSetup: false, accountComputers: true }],

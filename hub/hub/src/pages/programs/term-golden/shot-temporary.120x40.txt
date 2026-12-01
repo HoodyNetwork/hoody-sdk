@@ -1,15 +1,15 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Programs                            ▸ Use with your agent  [+ New program]   + Launch an app
+ Home                  │  Programs                            [Use with your agent]  [+ New program]   + Launch an app
  Computers             │  19 programs on atlas · 11 running · 4 need a look
  Files                 │  ‹ Programs  Esc
  Bots                  │  http-server  ● Running                                                           [■ Stop] [⋯]
  Board                 │
- Demo                  │  ┌───────────────────────────────────────────────────────────────────────────────────────────┐
- Vault                 │  │ At a glance                                                                               │
-                       │  │ Kind   Temporary program                                                                  │
-On atlas ▾             │  │ State  Running                                                                            │
-▌Programs              │  │ Ends   in 40 minutes (09:40 AM)                                                           │
- Schedules             │  └───────────────────────────────────────────────────────────────────────────────────────────┘
+ Demo                  │  ── At a glance ──────────────────────────────────────────────────────────────────────────────
+ Vault                 │  Kind   Temporary program
+                       │  State  Running
+On atlas ▾             │  Ends   in 40 minutes (09:40 AM)
+▌Programs              │
+ Schedules             │
  Scripts               │
  Logs                  │
  Tunnels               │

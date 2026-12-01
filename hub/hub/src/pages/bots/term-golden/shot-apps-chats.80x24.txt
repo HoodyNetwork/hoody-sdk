@@ -1,24 +1,17 @@
-┃ Support chat                                                            Esc ×
-┃ Telegram
-┃ ─────────────────────────────────────────────────────────────────────────────
-┃ │ Setup                 ! In groups the Bot sees only commands   [How to fix]
-┃ │ People                  and replies to its messages.
-┃ │▌Chats
-┃ │ Settings
-┃                         ▸ Add the Bot to a group
-┃
-┃
-┃                         ┌───────────────────────────────────────────────────┐
-┃                         │ Chats                                             │
-┃                         │ A private chat shows here when someone writes to  │
-┃                         │ the Bot; a group, when it asks to join.           │
-┃                         │› Support chat…        ● Approved [Chat settings] ⋯│
-┃                         │  Kind Group                                       │
-┃                         │  Ana                  ● Approved [Chat settings] ⋯│
-┃                         │  Kind Direct message                              │
-┃                         └───────────────────────────────────────────────────┘
-┃
-┃
-┃
-┃
-┃
+ Support chat                                                         [× Close]
+ Telegram
+ ──────────────────────────────────────────────────────────────────────────────
+ │ Setup                 ! In groups the Bot sees only commands    [How to fix]
+ │ People                  and replies to its messages.
+ │▌Chats
+ │ Settings
+                         ▸ Add the Bot to a group
+
+
+                         ── Chats ─────────────────────────────────────────────
+                         A private chat shows here when someone writes to the
+                         Bot; a group, when it asks to join.
+                           Support chat…           ● Approved [Chat settings] ⋯
+                           Kind Group
+                           Ana                     ● Approved [Chat settings] ⋯
+                           Kind Direct message

@@ -1,6 +1,6 @@
 // Vitest: the zero state of an account whose expired computers' server was reinstalled. Nothing renews them:
 // the page says what happened and its action opens Projects (where each project's Computers tab deletes them). Beside
-// it: Get a computer only when the account has a server or slice with room for one (and this login may create);
+// it: Get a computer (not "your first": the account had computers) only when the account has a server or slice with room for one (and this login may create);
 // otherwise Rent a server, so an ex-renter with no server left is never stuck.
 import { describe, expect, it } from 'vitest';
 import { renderPage, screen, userEvent, waitFor } from '@app/testing';
@@ -13,13 +13,15 @@ const R1 = 'aaaaaaaaaaaaaaaaaaaaaaa1';
 const button = (name: string) => screen.queryByRole('button', { name });
 
 describe('computers zero state: a reinstalled server', () => {
-  it('with no server left: says what happened, offers Projects and Rent a server, no Create and no Renew', async () => {
+  it('with no server left: says what happened and that the new computer needs a rented server, offers Projects and Rent a server, no Create and no Renew', async () => {
     await renderPage(page, { state: 'emptyReinstalled', realm: R1 });
     expect(await screen.findByText(strings['zero.reinstalled.title'], undefined, { timeout: 8000 })).toBeInTheDocument();
-    expect(screen.getByText(strings['zero.reinstalled.body'])).toBeInTheDocument();
+    expect(screen.getByText(strings['zero.reinstalled.bodyRent'])).toBeInTheDocument();
+    expect(screen.queryByText(strings['zero.reinstalled.body'])).toBeNull();
     expect(button(strings['zero.reinstalled.projects'])).not.toBeNull();
+    expect(button(strings['zero.reinstalled.projects'])!.getAttribute('data-variant')).toBe('primary');
     expect(await screen.findByRole('button', { name: strings['zero.capacity.rent'] })).toBeInTheDocument();
-    expect(button(strings['zero.empty.create'])).toBeNull();
+    expect(button(strings['action.get'])).toBeNull();
     expect(button(strings['zero.expired.renew'])).toBeNull();
     expect(screen.queryByText(strings['zero.expired.title'])).toBeNull();
   }, 30000);
@@ -34,23 +36,33 @@ describe('computers zero state: a reinstalled server', () => {
     await renderPage(page, { state: 'emptyReinstalledServer', realm: R1 });
     expect(await screen.findByText(strings['zero.reinstalled.title'], undefined, { timeout: 8000 })).toBeInTheDocument();
     expect(button(strings['zero.reinstalled.projects'])).not.toBeNull();
-    expect(await screen.findByRole('button', { name: strings['zero.empty.create'] })).toBeInTheDocument();
+    expect(button(strings['action.get'])).not.toBeNull();
+    expect(button(strings['zero.empty.create'])).toBeNull();
+    expect(screen.getByText(strings['zero.reinstalled.body'])).toBeInTheDocument();
     expect(button(strings['zero.capacity.rent'])).toBeNull();
     expect(button(strings['zero.expired.renew'])).toBeNull();
   }, 30000);
 
   it('with only a slice whose room is not said: Get a computer and Rent a server', async () => {
     await renderPage(page, { state: 'emptyReinstalledSlice', realm: R1 });
-    expect(await screen.findByRole('button', { name: strings['zero.empty.create'] }, { timeout: 8000 })).toBeInTheDocument();
+    // The zero state first: while the list loads the page header offers its own Get a computer.
+    await screen.findByText(strings['zero.reinstalled.title'], undefined, { timeout: 8000 });
+    expect(button(strings['action.get'])).not.toBeNull();
     expect(button(strings['zero.capacity.rent'])).not.toBeNull();
     expect(button(strings['zero.reinstalled.projects'])).not.toBeNull();
   }, 30000);
 
-  it('with the server list unreadable: Rent a server, never Get a computer on a guess', async () => {
+  it('with the server list unreadable: says so with Check again, keeps Rent a server, never Get a computer on a guess', async () => {
     await renderPage(page, { state: 'emptyReinstalledServersDown', realm: R1 });
     expect(await screen.findByRole('button', { name: strings['zero.capacity.rent'] }, { timeout: 8000 })).toBeInTheDocument();
     expect(button(strings['zero.reinstalled.projects'])).not.toBeNull();
-    expect(button(strings['zero.empty.create'])).toBeNull();
+    expect(button(strings['action.get'])).toBeNull();
+    expect(screen.getByText(strings['zero.reinstalled.serversDown'])).toBeInTheDocument();
+    expect(button(strings['zero.retry'])).not.toBeNull();
+    // With no Create on screen the body promises none: it says to delete them in Projects, never "then create".
+    expect(screen.getByText(strings['zero.reinstalled.bodyUnknown'])).toBeInTheDocument();
+    expect(screen.queryByText(strings['zero.reinstalled.body'])).toBeNull();
+    expect(document.body.textContent).not.toContain('then create a new computer');
   }, 30000);
 
   it('an expired account is unchanged: Renew, no Projects, no Rent and no Create', async () => {

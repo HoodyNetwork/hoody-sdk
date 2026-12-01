@@ -320,13 +320,14 @@ describe('schedules page', () => {
   it('previews the hour and minute the fields say, not a canned time', async () => {
     await renderPage(page, { path: '/schedules?edit=cron%3Auser%2Fa1' });
     const dlg = within(await screen.findByRole('dialog'));
-    expect(await dlg.findAllByText(/02:00/)).toHaveLength(5);
+    // Five run lines, and the preset's own sentence over them ("Every day at 02:00") names the time once more.
+    expect(await dlg.findAllByText(/02:00/)).toHaveLength(6);
     await pickRuns('weekdays');
-    expect(await dlg.findAllByText(/02:00/)).toHaveLength(5);
+    expect(await dlg.findAllByText(/02:00/)).toHaveLength(6);
     const time = dlg.getByLabelText(strings['ed.time']);
     await userEvent.clear(time);
     await userEvent.type(time, '09:30');
-    expect(await dlg.findAllByText(/09:30/)).toHaveLength(5);
+    expect(await dlg.findAllByText(/09:30/)).toHaveLength(6);
     expect(dlg.queryByText(/02:00/)).not.toBeInTheDocument();
   });
 

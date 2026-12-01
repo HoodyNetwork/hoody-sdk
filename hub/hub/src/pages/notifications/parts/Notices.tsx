@@ -21,7 +21,7 @@ import { useUnreadCount } from '../data';
 import type { AbuseNotice } from '../abuseLogic';
 import strings from '../strings.en.json';
 import { NoticeDrawer, NoticeStatus } from './NoticeDrawer';
-import { usePageViews } from './PageTabs';
+import { usePageViews, useTabUnread } from './PageTabs';
 import { SignOutAction } from './SignOutAction';
 
 const col = createColumnHelper<AbuseNotice>();
@@ -34,11 +34,13 @@ function useNoticeColumns() {
         header: t('an.col.title'),
         meta: { pinned: true, minWidth: 220, size: 'fill', list: 'primary' },
       }),
-      // Server outranks Updated: the same notice title repeats, and the server is what tells those rows apart.
-      col.accessor((n) => n.serverLabel ?? t('an.serverUnknown'), {
+      // Server outranks Updated: the same notice title repeats, and the server is what tells those rows apart. A name
+      // that was not kept is one short word here (the column is as wide as its longest value, and the titles get the
+      // rest); the open notice says it in full.
+      col.accessor((n) => n.serverLabel ?? t('an.serverShort'), {
         id: 'server',
         header: t('an.col.server'),
-        meta: { width: '160px', size: 'fit', fitText: (n: AbuseNotice) => n.serverLabel ?? t('an.serverUnknown'), priority: 1, list: 'meta' },
+        meta: { width: '160px', size: 'fit', fitText: (n: AbuseNotice) => n.serverLabel ?? t('an.serverShort'), priority: 1, list: 'meta' },
       }),
       col.accessor('status', {
         header: t('an.col.status'),
@@ -64,7 +66,7 @@ export function Notices() {
   const account = useAbuseAccount();
   const list = useAbuseNotices();
   const [selected, select] = useSelection();
-  const unread = useUnreadCount();
+  const unread = useTabUnread(useUnreadCount());
 
   const columns = useNoticeColumns();
 

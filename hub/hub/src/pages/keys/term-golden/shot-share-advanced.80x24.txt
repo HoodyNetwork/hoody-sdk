@@ -1,24 +1,24 @@
-┃ Share Personal                                                          Esc ×
-┃ ─────────────────────────────────────────────────────────────────────────────
-┃
-┃
-┃ ▸ Computer features  0 of 5             ▸Projects
-┃                                          1 of 4 · 1 shows account details
-┃
-┃
-┃ ▸ Network and publishing  0 of 4
-┃ ▸ Never included
-┃
-┃
-┃ Limits                                                                      █
-┃ Ends                                                                        █
-┃   1 day  ‹ 7 days ›  30 days    Pick a date and time                        █
-┃ Only from these addresses                                                   █
-┃ │ 203.0.113.7                                                               █
-┃ Comma separated. Empty works anywhere.                                      █
-┃ [Add my IP]                                                                 █
-┃ Who it's for                                                                █
-┃ ┃ Alex                                                                      ▀
-┃ Optional.
-┃ ─────────────────────────────────────────────────────────────────────────────
-┃                                                            [Cancel]   Review
+ Share Personal                                                       [× Close]
+ ──────────────────────────────────────────────────────────────────────────────
+
+
+ ▸ Computer features  0 of 5             ▸ Projects
+                                           1 of 4 · 1 shows account details
+
+
+ ▸ Network and publishing  0 of 4
+ ▸ Never included
+
+
+ Limits                                                                       █
+ Ends                                                                         █
+ ( ) 1 day  (•) 7 days  ( ) 30 days  ( ) Pick a date and time                 █
+ Only from these addresses                                                    █
+ │ 203.0.113.7                                                                █
+ Comma separated. Empty works anywhere.                                       █
+ [Add my IP]                                                                  █
+ Who it's for                                                                 █
+ ┃ Alex                                                                       ▀
+ Optional.
+ ──────────────────────────────────────────────────────────────────────────────
+                                                             [Cancel]   Review

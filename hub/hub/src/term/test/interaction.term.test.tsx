@@ -32,24 +32,37 @@ test('a disabled FieldInput: click, type and paste are inert', async () => {
   t.renderer.destroy();
 });
 
-test('focus() on a disabled control is refused; becoming disabled gives the focus up', async () => {
+test('focus() on a disabled control is refused; a control that turns off keeps an inert focus until it is on again', async () => {
   const h: { current: Focusable | null } = { current: null };
+  const other: { current: Focusable | null } = { current: null };
   let setOff: (b: boolean) => void = () => {};
   let presses = 0;
   function P() {
     const [off, set] = useState(false);
     setOff = set;
-    return <Pressable handle={h} disabled={off} onPress={() => { presses++; }}><Text>Go</Text></Pressable>;
+    return (
+      <Box dir="row" gap={1}>
+        <Pressable handle={h} disabled={off} onPress={() => { presses++; }}><Text>Go</Text></Pressable>
+        <Pressable handle={other} disabled onPress={() => { presses += 100; }}><Text>Off</Text></Pressable>
+      </Box>
+    );
   }
   const t = await draw(<P />);
   h.current!.focus(); await t.settle();
   expect(h.current!.focused).toBe(true);
+  // Off under the focus: it keeps the focus (drawn focused), takes no key and presses nothing.
   setOff(true); await t.settle();
-  expect(h.current!.focused).toBe(false);
-  h.current!.focus(); await t.settle();
-  expect(h.current!.focused).toBe(false);
+  expect(h.current!.focused).toBe(true);
   t.mockInput.pressEnter(); await t.settle();
   expect(presses).toBe(0);
+  // A control that is off never takes the focus.
+  other.current!.focus(); await t.settle();
+  expect(other.current!.focused).toBe(false);
+  expect(h.current!.focused).toBe(true);
+  // On again: the focus it kept acts.
+  setOff(false); await t.settle();
+  t.mockInput.pressEnter(); await t.settle();
+  expect(presses).toBe(1);
   t.renderer.destroy();
 });
 

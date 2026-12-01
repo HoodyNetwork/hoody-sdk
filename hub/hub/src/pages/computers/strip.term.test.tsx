@@ -4,6 +4,7 @@
 // narrow rows (80 columns) put each row's actions after its own name: Agent's at another column than Terminal's.
 import { afterEach, expect, test } from 'bun:test';
 import { renderPage, type PageSession } from '../../../scripts/term/render';
+import { semanticsOf, type SemNode } from '../../term/prim/semantics';
 import { PROGRAMS } from './logic';
 import strings from './strings.en.json';
 
@@ -26,11 +27,22 @@ async function until(p: PageSession, ok: (frame: string) => boolean): Promise<st
 for (const cols of [80, 120, 200] as const) {
   test(`${cols} columns: one line a program, every actions row whole and at one column`, async () => {
     s = await renderPage({ page: 'home', cols, rows: 60, settleMs: 3000 });
-    const frame = await until(s, (f) => f.includes(strings['widget.title']) && f.includes(strings['widget.all']));
+    const FOOT = strings['widget.programs_other'].split('{{count}}')[0]!.trim();
+    const frame = await until(s, (f) => f.includes(strings['widget.title']) && f.includes(FOOT));
     const lines = frame.split('\n');
-    // The card's lines: from its title to its foot ("All computers").
+    // The card's lines: from its title to its foot (the programs line; the header's "View all" is the card's one link
+    // to Computers, so the foot repeats none).
     const top = lines.findIndex((l) => l.includes(strings['widget.title']));
-    const foot = lines.findIndex((l, i) => i > top && l.includes(strings['widget.all']));
+    const foot = lines.findIndex((l, i) => i > top && l.includes(FOOT));
+    expect(frame).not.toContain(strings['widget.all']);
+    // The first line's facts are set apart; the "need a look" pill is not under the programs link's underline.
+    expect(lines.slice(top, foot + 1).join('\n')).toMatch(/atlas .*Running · .*n12 · Up /);
+    // The foot: the link is the programs count only; "need a look" stands after it, outside the link.
+    const r = s.renderer as unknown as { root: never; stdin: never };
+    const flat = (ns: readonly SemNode[], out: SemNode[] = []): SemNode[] => { for (const n of ns) { out.push(n); flat(n.children, out); } return out; };
+    const links = flat(semanticsOf({ root: r.root, stdin: r.stdin })).filter((n) => n.role === 'link' && n.name.startsWith(FOOT));
+    expect(links.map((n) => n.name)).toEqual([strings['widget.programs_other'].replace('{{count}}', '10')]);
+    expect(lines[foot]).toMatch(/Programs: 10 running +! 4 need a look/);
     expect(top).toBeGreaterThan(-1);
     expect(foot).toBeGreaterThan(top);
     const card = lines.slice(top, foot);
@@ -50,3 +62,28 @@ for (const cols of [80, 120, 200] as const) {
     expect(s.failures).toEqual([]);
   }, 240_000);
 }
+
+// A computer whose server has no name: its facts line has no dot left hanging ("Running ·", "· ·").
+test('no server name: no dot stands alone on the facts line', async () => {
+  s = await renderPage({
+    page: 'home', cols: 120, rows: 60, settleMs: 3000,
+    wrapHoody: (inner) => async (method, url, body, opts, meta) => {
+      const answer = await inner(method, url, body, opts, meta);
+      const list = (answer as { data?: { computers?: Record<string, unknown>[] } } | undefined)?.data?.computers;
+      if (method.toUpperCase() === 'GET' && /\/computers(\?|$)/.test(url) && Array.isArray(list)) {
+        return { ...(answer as object), data: { ...(answer as { data: object }).data, computers: list.map((c) => ({ ...c, server_name: undefined, server: undefined })) } };
+      }
+      return answer;
+    },
+  });
+  const frame = await until(s, (f) => f.includes(strings['widget.title']) && f.includes('Terminal'));
+  const lines = frame.split('\n');
+  const top = lines.findIndex((l) => l.includes(strings['widget.title']));
+  const facts = lines[top + 1] ?? '';
+  expect(facts).toContain('atlas');
+  expect(facts).toContain('Running');
+  expect(facts).not.toMatch(/·\s*·/);
+  expect(facts).not.toMatch(/Running\s*·\s*(│|$)/);
+  expect(facts).not.toContain('n12');
+  expect(s.failures).toEqual([]);
+}, 240_000);

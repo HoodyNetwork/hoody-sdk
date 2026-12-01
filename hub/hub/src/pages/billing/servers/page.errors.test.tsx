@@ -3,18 +3,19 @@
 import { describe, expect, it } from 'vitest';
 import { act, renderPage, screen, waitFor, within } from '@app/testing';
 import kit from '@kit/states/strings.en.json';
-import { money } from './logic';
 import page from '../page';
 import billingStrings from '../strings.en.json';
 import strings from './strings.en.json';
 
 /** The error surfaces that offer their Details (status, code, trace id and Copy details for support). */
+/** The header plate's amount for the default wallet: the general balance with its cents. */
+const HEADER_BALANCE = '$250.00';
 const details = () => screen.queryAllByRole('button', { name: kit['err.details'] });
 
 describe('a failed balance refresh', () => {
   it('drops the old amount and the enough verdict: the balance shows as unavailable, and the order box says it could not read it', async () => {
     const { queryClient } = await renderPage(page, { path: '/billing?view=servers&sel=l01' });
-    expect(await screen.findByText(money(25000))).toBeInTheDocument();
+    expect(await screen.findByText(HEADER_BALANCE)).toBeInTheDocument();
     expect(await screen.findByText(strings['buy.enough'])).toBeInTheDocument();
     // A failed refetch as TanStack leaves it: status error, the previous answer still in `data`.
     await act(async () => {
@@ -25,18 +26,23 @@ describe('a failed balance refresh', () => {
         q.setState({ status: 'error', error: Object.assign(new Error('refetch failed'), { status: 503, code: 'UNAVAILABLE' }), fetchStatus: 'idle' });
       }
     });
-    await waitFor(() => expect(screen.queryByText(money(25000))).toBeNull());
+    await waitFor(() => expect(screen.queryByText(HEADER_BALANCE)).toBeNull());
     expect(screen.queryByText(strings['buy.enough'])).toBeNull();
-    expect(screen.getByText(strings['balance.failed'])).toBeInTheDocument();
+    expect(screen.getByText(billingStrings['balance.failed'])).toBeInTheDocument();
     expect(screen.getByText(strings['buy.noBalance'])).toBeInTheDocument();
   });
 });
 
 describe('a failed market read offers its details for support', () => {
-  it('the balance read', async () => {
+  // The header's balance plate is the exception: one fixed sentence and its retry inside the plate, no fold.
+  it('the balance read: the header plate says so and offers its retry, with no amount read earlier', async () => {
     await renderPage(page, { path: '/billing?view=servers', state: 'servers-balance-failed' });
-    expect(await screen.findByText(strings['balance.failed'])).toBeInTheDocument();
-    await waitFor(() => expect(details().length).toBe(1));
+    expect(await screen.findByText(billingStrings['balance.failed'])).toBeInTheDocument();
+    const plate = document.querySelector<HTMLElement>('[data-header-readout]')!;
+    expect(plate).toHaveAttribute('data-header-readout', 'error');
+    expect(within(plate).getByRole('button')).toBeEnabled();
+    expect(plate.textContent).not.toMatch(/\$\d/);
+    expect(details().length).toBe(0);
   });
   it('one rail: the warning that the other rail is shown alone', async () => {
     await renderPage(page, { path: '/billing?view=servers', state: 'servers-one-failed' });

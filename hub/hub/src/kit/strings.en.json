@@ -130,5 +130,7 @@
   "held.dismissBody": "Stop tracking only if you know it did not go through. If it did, sending again makes a second one.",
   "held.dismissGo": "Stop tracking anyway",
   "held.elsewhere": "It was sent from another tab or page, so only that one can stop tracking it.",
-  "held.inFlight": "Still waiting for the answer."
+  "held.inFlight": "Still waiting for the answer.",
+  "rule.met": "Done",
+  "rule.unmet": "Not yet"
 }

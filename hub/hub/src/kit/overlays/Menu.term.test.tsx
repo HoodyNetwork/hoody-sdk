@@ -53,7 +53,7 @@ async function openMenu(t: Awaited<ReturnType<typeof draw>>): Promise<string> {
   t.mockInput.pressEnter();
   return t.settle();
 }
-const focusedRow = (f: string) => f.split('\n').find((l) => l.includes('›'))?.replace(/.*›\s*/, '').replace(/[│\s].*$/, '');
+const focusedRow = (f: string) => f.split('\n').find((l) => l.includes('▌'))?.replace(/.*▌\s*/, '').replace(/[│\s].*$/, '');
 
 test('opens from the trigger, below it; marks: shortcut, …, reason', async () => {
   const t = await draw([]);
@@ -211,9 +211,9 @@ test('flips above when the room below is short', async () => {
   t.renderer.destroy();
 });
 
-// Bots row menu: "Open" carries the chevron-right icon, which draws as the focus mark itself; focused, the row
-// read "› › Open". The focused row draws one mark; unfocused, the icon is back.
-test('an icon that draws as the focus mark is left out while its row is focused', async () => {
+// Bots row menu: "Open" carries the chevron-right icon (›). The cursor is the list's own mark (▌), never a second ›, so
+// the icon stays where it is whether its row has the cursor or not.
+test('the cursor is ▌; an icon that draws as › keeps its cell on the cursor row', async () => {
   const items: MenuList = [
     { id: 'open', label: 'Open', icon: 'chevron-right', onAction: () => {} },
     { id: 'settings', label: 'Settings', icon: 'sliders', onAction: () => {} },
@@ -222,11 +222,11 @@ test('an icon that draws as the focus mark is left out while its row is focused'
   await t.settle();
   let f = await openMenu(t);
   const open = () => f.split('\n').find((l) => l.includes('Open')) ?? '';
-  expect(open()).toContain('Open');
-  expect((open().match(/›/g) ?? []).length).toBe(1);
+  expect(open()).toMatch(/▌ › +Open/);
   t.mockInput.pressArrow('down');
   f = await t.settle();
-  expect(f.split('\n').find((l) => l.includes('Settings'))).toContain('›');
+  expect(f.split('\n').find((l) => l.includes('Settings'))).toContain('▌');
+  expect(open()).not.toContain('▌');
   expect((open().match(/›/g) ?? []).length).toBe(1);
 });
 
@@ -255,14 +255,14 @@ test('a short screen: the list scrolls with the focus; a row Enter chooses is al
     t.mockInput.pressArrow('down');
     f = await t.settle();
     // The focused row is drawn, inside the screen, whatever its place in the list.
-    expect(f).toContain(`› Item ${String.fromCharCode(65 + i)}`);
+    expect(f).toContain(`▌ Item ${String.fromCharCode(65 + i)}`);
   }
   t.mockInput.pressKey('HOME');
   f = await t.settle();
-  expect(f).toContain('› Item A');
+  expect(f).toContain('▌ Item A');
   t.mockInput.pressKey('END');
   f = await t.settle();
-  expect(f).toContain('› Item L');
+  expect(f).toContain('▌ Item L');
   t.mockInput.pressEnter();
   await t.settle();
   expect(log).toEqual(['m11']);

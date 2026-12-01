@@ -53,7 +53,7 @@ import {
   type AgentHintScope,
   type AgentKind,
 } from './agentHints';
-import { focusInk } from '@term/kit';
+import { PressFace } from '@term/kit';
 
 export type { AgentHintProps } from './AgentHint';
 
@@ -85,7 +85,8 @@ function PageHint({ page, facts }: Web.AgentHintProps) {
       {/* Never wider than its parent (a page header that sizes its children to their content). */}
       <Box dir="column" shrink={0} maxWidth="100%">
         <Pressable dir="row" shrink={0} onPress={() => setOpen(true)} sem={{ name: t('hint.label') }}>
-          {({ focused }) => <Text colour="blueText" {...focusInk(focused)}>▸ {t('hint.label')}</Text>}
+          {/* It opens a drawer, so it is a button ([Label]); "▸" is the mark of a fold and nothing else. */}
+          {({ focused }) => <PressFace label={t('hint.label')} focused={focused} />}
         </Pressable>
       </Box>
       <Drawer

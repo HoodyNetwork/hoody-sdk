@@ -70,6 +70,8 @@ export const ROUTE_PERMS: Readonly<Record<string, RouteNeed>> = {
   'GET /reservations/:id': 'financial.billing.read',
   // no gate; amount/transaction omitted without financial.billing.read, capacity gauge never shown to tokens
   'GET /rentals': null,
+  // the owner-or-token guard as rent; an unrestricted token needs the extend leaf (LACKS_SENTENCES below)
+  'POST /rentals/:id/extend': 'financial.server_rental.extend_rentals',
   // realm-bound tokens refused outright; unrestricted tokens need financial.wallet.read
   'GET /wallet/balances': { realmBound: 'never', leaf: 'financial.wallet.read' },
   'GET /wallet/payment-availability': 'financial.wallet.read',
@@ -117,6 +119,12 @@ export const ROUTE_PERMS: Readonly<Record<string, RouteNeed>> = {
   'GET /users/me/onboarding/answers': 'never',
   // same guards as the read
   'PUT /users/me/onboarding/answers/:question': 'never',
+  // the free-server claim check is the account holder's own sign-in: refused on a realm host; every auth token refused
+  'POST /challenges/claim': 'never',
+  // same guards as the start
+  'POST /challenges/claim/poll': 'never',
+  // same guards as the start
+  'POST /challenges/claim/no-phone': 'never',
   // delegation gate; the child cannot exceed the creator (TOKEN_CEILING_EXCEEDED)
   'POST /auth/tokens': 'resources.create_tokens',
   // leaf by :op
@@ -127,6 +135,8 @@ export const ROUTE_PERMS: Readonly<Record<string, RouteNeed>> = {
   'GET /computers/:id/stats': null,
   // no gate; money fields omitted without financial.billing.read
   'GET /servers': null,
+  // no gate (the same handler as GET /rentals/:id); money fields omitted without financial.billing.read
+  'GET /servers/:id': null,
   // realm-bound tokens refused outright; unrestricted tokens need only computers.read
   'GET /users/me/free-ai-usage': { realmBound: 'never', leaf: null },
   'GET /computers/:id/proxy/permissions': 'resources.proxy_aliases',

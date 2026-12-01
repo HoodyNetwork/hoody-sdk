@@ -16,6 +16,7 @@
   "outcome.toastTitleOf": "Votre modification de {{subject}} a peut-être été appliquée",
   "outcome.toastBody": "La fenêtre s’est fermée avant la confirmation du serveur. Vérifiez avant de réessayer.",
   "form.unsaved": "Modifications non enregistrées",
+  "form.noChanges": "Aucune modification pour l’instant.",
   "form.saved": "Enregistré",
   "form.save": "Enregistrer",
   "form.saving": "Enregistrement…",

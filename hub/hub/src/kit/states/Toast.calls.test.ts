@@ -320,6 +320,7 @@ const QUIET: Record<string, string> = {
   'shell/notices.tsx|notice.offline': NO_PLACE,
   'shell/realmParam.shared.tsx|realmParam.unknown': NO_PLACE,
   'pages/computers/firstPick.ts|said.current': `${NO_PLACE} The Get a computer drawer has closed; the top bar shows the new current computer.`,
+  'pages/billing/parts/ExtendDialog.tsx|ext.done|ext.doneCharged': `Two cases. A send that went through closes the Extend rental dialog (${NO_PLACE}): the new end shows as the server's Paid until in Computers > Servers, and the wallet shows the charge. An earlier send that another tab's newer send replaced is said while the dialog stays open on that newer one: the place the dialog has belongs to the newer send's outcome, and its Rental ends shows the new end.`,
   'pages/computers/firstPick.ts|first.ready': `${NO_PLACE} The Get a computer drawer has closed; its Make current is a choice, not an Undo.`,
   'pages/computers/parts/CreateDrawer.tsx|create.sshNotInstalled': `${NO_PLACE} The create drawer closes on done; the computer was made without its SSH key and the toast says where to add one.`,
   'pages/logs/view.tsx|v.cleared': NO_PLACE,

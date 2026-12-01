@@ -813,6 +813,34 @@ describe('nothing authored is a silent zero', () => {
     expect(gaps(page(`[...more()]`))).toHaveLength(1);
   });
 
+  it('a DetailHeader menu (an inspector\'s ⋯) is read entry by entry as a DetailPage menu is: the same explanation and the same gaps, never a silent zero', () => {
+    // The fake kit gets a DetailHeader (a ListDetailPage inspector header); the page imports it beside the usual HEAD.
+    const kit = { 'kit/layouts/Layouts.tsx': `${KIT['kit/layouts/Layouts.tsx']}\nexport function DetailHeader(p: any) { return <header>{p.title}</header>; }` };
+    const both = (menu: string, pre = '') => {
+      const dp = scan(view(`${pre} return <DetailPage header={{ title: 'D' }} menu={${menu}} />;`), L, kit);
+      const dh = scan(`import { DetailHeader } from '@kit';\n${view(`${pre} return <DetailPage header={{ title: 'D' }}><DetailHeader title="x" menu={${menu}} /></DetailPage>;`)}`, L, kit);
+      return { dp: [explain(dp).length, gaps(dp).length], dh: [explain(dh).length, gaps(dh).length] };
+    };
+    // [case, menu, code before the return, [explain, gap]] for both components
+    const cases: [string, string, string, [number, number]][] = [
+      ['labels only (a long label, a conditional spread)', `[{ id: 'a', label: t('long'), onAction: () => undefined }, '-', ...(ok ? [{ id: 'b', label: t('long'), onAction: () => undefined }] : [])]`, '', [0, 0]],
+      ['a description literal', `[{ id: 'a', label: 'A', description: t('long'), onAction: () => undefined }]`, '', [2, 0]],
+      ['a disabledReason literal', `[{ id: 'a', label: 'A', disabledReason: t('long'), onAction: () => undefined }]`, '', [2, 0]],
+      ['a group note', `[{ label: 'G', note: t('long'), items: [{ id: 'a', label: 'A', onAction: () => undefined }] }]`, '', [2, 0]],
+      ['an unreadable list (a call)', `menuOf()`, '', [0, 1]],
+      ['entries pushed in place', `entries`, `const entries: any[] = []; entries.push({ id: 'a', label: 'A', description: t('long'), onAction: () => undefined });`, [0, 1]],
+      ['an entry written in place', `[e]`, `const e: any = { id: 'a', label: 'A', onAction: () => undefined }; e.description = t('long');`, [0, 1]],
+      ['a variable holding a description', `entries`, `const entries = [{ id: 'a', label: 'A', description: t('long'), onAction: () => undefined }];`, [2, 0]],
+      ['a variable holding a disabledReason', `entries`, `const entries = [{ id: 'a', label: 'A', disabledReason: t('long'), onAction: () => undefined }];`, [2, 0]],
+      ['a description from an unreadable call', `[{ id: 'a', label: 'A', description: why(), onAction: () => undefined }]`, '', [0, 1]],
+    ];
+    for (const [name, menu, pre, want] of cases) {
+      const got = both(menu, pre);
+      expect(got.dp, `DetailPage: ${name}`).toEqual(want);
+      expect(got.dh, `DetailHeader: ${name}`).toEqual(want);
+    }
+  });
+
   it('FilterChips filters are labels and data (chip and option labels, counts, callbacks), an option description is text; CardGrid keyOf, textOf and renderCard are data', () => {
     const chips = (opt: string) => `return <FilterChips onClearAll={() => undefined} filters={[{ id: 'k', label: t('long'), value: undefined, onChange: () => undefined, options: ${opt} }]} />;`;
     for (const opt of [`[{ value: 'a', label: t('long'), count: 3 }]`, `rows.map((r: any) => ({ value: r.id, label: r.name, count: r.n }))`]) {

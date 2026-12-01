@@ -6,16 +6,16 @@
  Board                 │  │ ! This VM needs repair: what is left of its last run cannot be matched to it. Nothing here
  Demo                  │  │   can start or stop it.
  Vault                 │
-                       │  ▸Overview  Screen  Ports  Storage  Snapshots  Settings  Logs
-On atlas ▾             │  ─────────────────────────────────────────────────────────────────────────────────────────────
- Programs              │  ┌───────────────────────────────────────────────────────────────────────────────────────────┐
- Schedules             │  │ Overview                                                                                  │
- Scripts               │  │ Memory                2 GB                    Disk connection       VirtIO                │
- Logs                  │  │ CPUs                  2                       Screen                Off                   │
- Tunnels               │  │ Disk                  20 GB                   Open ports            0                     │
- Notes                 │  │ Starts with           UEFI                    Starts with computer  No                    │
- AI                    │  │ TPM                   No                                                                  │
-▌VMs                   │  └───────────────────────────────────────────────────────────────────────────────────────────┘
+                       │   Overview   Screen   Ports   Storage   Snapshots   Settings   Logs
+On atlas ▾             │  ━━━━━━━━━━───────────────────────────────────────────────────────────────────────────────────
+ Programs              │  ── Overview ─────────────────────────────────────────────────────────────────────────────────
+ Schedules             │  Memory                2 GB                      Disk connection       VirtIO
+ Scripts               │  CPUs                  2                         Screen                Off
+ Logs                  │  Disk                  20 GB                     Open ports            0
+ Tunnels               │  Starts with           UEFI                      Starts with computer  No
+ Notes                 │  TPM                   No
+ AI                    │
+▌VMs                   │
                        │
 Account                │
  Plans & Billing       │

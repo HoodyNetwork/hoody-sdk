@@ -3,7 +3,7 @@
 // | # | Web behaviour (Drawer.tsx) | Test |
 // |---|---|---|
 // | 1 | A side sheet on the right, full height, title + subtitle + ×, a body, a footer (outcome/reason, secondary, Cancel, primary) | 'draws' |
-// | 2 | Sizes sm/md/lg (480/640/880 px = 60/80/110 columns); never past the screen less the 7-column rail where the shell draws it (100 columns and up; narrower no strip is kept, nor a page strip under 20 columns); under 75 columns (the web's 600 px) the whole screen | 'sizes' |
+// | 2 | Sizes sm/md/lg (480/640/880 px = 60/80/110 columns); inside the content pane (the top bar, the status line and the sidebar stay in view); a page strip under 40 columns is not left (the drawer takes the whole pane, no handle); under 75 columns (the web's 600 px) the whole pane | 'sizes' |
 // | 3 | ×, Esc, a scrim press, Cancel: onOpenChange(false) when clean | 'closes when clean' |
 // | 4 | dirty: every close asks "Discard changes?" first; Keep editing is focused (Enter keeps); Discard closes | 'dirty asks' |
 // | 5 | busy: every close refused, Cancel disabled, × shows no Esc | 'busy refuses' |
@@ -19,6 +19,7 @@ import { FocusRoot, Pressable, Text, usePaneSize } from '../../term/prim';
 import { OverlayHost } from '../../term/prim/Overlay';
 import { Button } from '../controls/Button';
 import { Drawer, useDrawer } from './Drawer';
+import { PaneEdges } from '../../term/prim/paneRect';
 import type { DrawerSize } from './Drawer';
 
 async function esc(t: { mockInput: { pressEscape(): void }; settle(): Promise<string> }): Promise<string> {
@@ -65,7 +66,7 @@ test('draws: header, body, footer with reason, Cancel, primary', async () => {
   const f = await t.settle();
   expect(f).toContain('New schedule');
   expect(f).toContain('Runs a command on a computer.');
-  expect(f).toContain('Esc ×');
+  expect(f).toContain('[× Close]');
   expect(f).toContain('Body line');
   expect(f).toMatch(/Name the schedule first\.\s+\[Cancel\]\s+.?Create/);
   t.renderer.destroy();
@@ -77,27 +78,54 @@ test('sizes: md is 80 columns at the right; narrow terminal = whole screen', asy
     const lines = (await t.settle()).split('\n');
     const row = lines.find((l) => l.includes('New schedule'))!;
     // the drawer's left edge (the handle) starts at width - cols
-    expect(row.indexOf('┃')).toBe(120 - cols);
+    expect(row.indexOf('│')).toBe(120 - cols);
     t.renderer.destroy();
   }
-  // Where the shell draws its sidebar (100 columns and up): never wider than the screen less the collapsed rail
-  // (56 px = 7 columns), so the rail stays in view, as the web's calc(100vw - var(--sidebar-w-collapsed)).
-  // Narrower there is no rail to keep: no strip is kept, and a page strip under 20 columns (cut page text) is covered
-  // too; a drawer that leaves 20 columns or more keeps its own width.
-  for (const [size, w, edge] of [['lg', 100, 7], ['md', 80, 0], ['md', 90, 0], ['lg', 99, 0], ['sm', 80, 20]] as const) {
+  // A page strip is left only when it is at least 40 columns (PAGE_STRIP_MIN): a narrower one is cut words, so the
+  // drawer takes the whole pane and draws no handle. `edge` null = the whole pane.
+  for (const [size, w, edge] of [['lg', 100, null], ['md', 80, null], ['md', 90, null], ['lg', 99, null], ['sm', 80, null], ['sm', 100, 40], ['md', 119, null], ['lg', 150, 40]] as const) {
     const t = await draw(<Page log={[]} size={size} />, w, 24);
     const f = await t.settle();
     const row = f.split('\n').find((l) => l.includes('New schedule'))!;
-    expect(row.indexOf('┃')).toBe(edge);
-    if (edge === 0) expect(f).not.toContain('[Page]');
+    if (edge === null) {
+      expect(row.indexOf('New schedule')).toBe(1);
+      expect(f).not.toContain('[Page]');
+      expect(f).not.toContain('│');
+    } else {
+      expect(row.indexOf('│')).toBe(edge);
+      expect(f).toContain('[Page]');
+    }
     t.renderer.destroy();
   }
   // Under 75 columns (the web's `@media (width < 600px)`): the whole screen, no handle.
   const t = await draw(<Page log={[]} size="md" />, 74, 24);
   const f = await t.settle();
   expect(f).not.toContain('[Page]');
-  expect(f).not.toContain('┃');
+  expect(f).not.toContain('│');
   expect(f.split('\n').find((l) => l.includes('New schedule'))!.indexOf('New schedule')).toBe(1);
+  t.renderer.destroy();
+});
+
+test('in the shell: the drawer stays in the content pane; the top bar, the status line and the sidebar are never covered', async () => {
+  // The shell says where its pane is (PaneEdges): a 24-column sidebar, one row of top bar, one of status line.
+  const shell = (size: DrawerSize) => <PaneEdges left={24} top={1} bottom={1}><Page log={[]} size={size} /></PaneEdges>;
+  // 120 columns: the pane is 96 wide, an 80-column drawer would leave 16 columns of cut page, so it takes the pane.
+  let t = await draw(shell('md'), 120, 30);
+  let lines = (await t.settle()).split('\n');
+  expect(lines[0]).toContain('[Page]');
+  expect(lines[0]).not.toContain('New schedule');
+  expect(lines[1]!.indexOf('New schedule')).toBe(25);
+  expect(lines[1]!.slice(0, 24).trim()).toBe('[Inner close]');
+  expect(lines[28]).toContain('Create');
+  expect(lines[29]!.trim()).toBe('');
+  expect(lines.join('\n')).not.toContain('│');
+  t.renderer.destroy();
+  // 160 columns: the pane is 136 wide, the drawer keeps its 80 columns and a 56-column page strip shows, with the handle.
+  t = await draw(shell('md'), 160, 30);
+  lines = (await t.settle()).split('\n');
+  expect(lines[1]!.indexOf('│')).toBe(80);
+  expect(lines[0]).not.toContain('│');
+  expect(lines[29]).not.toContain('│');
   t.renderer.destroy();
 });
 
@@ -151,11 +179,12 @@ test('dirty: Esc on the question keeps editing; the next Esc asks again; nothing
   t.renderer.destroy();
 });
 
-test('busy refuses every close; Cancel disabled; no Esc on the ×', async () => {
+test('busy refuses every close; Cancel and Close disabled', async () => {
   const log: string[] = [];
   const t = await draw(<Page log={log} busy />);
   let f = await t.settle();
-  expect(f).not.toContain('Esc ×');
+  // Close stays drawn (the head never moves) and is off: Tab finds no button to press.
+  expect(f).toContain('[× Close]');
   f = await esc(t);
   await t.mockMouse.click(2, 10);
   for (let i = 0; i < 6; i++) { t.mockInput.pressTab(); t.mockInput.pressEnter(); }
@@ -212,7 +241,7 @@ test('resize: ← on the handle widens by 2; the width is kept for the next open
   const t = await draw(<Page log={[]} size="sm" />);
   let f = await t.settle();
   const row = () => f.split('\n').find((l) => l.includes('New schedule'))!;
-  expect(row().indexOf('┃')).toBe(60);
+  expect(row().indexOf('│')).toBe(60);
   expect(f).toContain('[Page]');
   await t.mockMouse.click(60, 5);
   await t.settle();
@@ -220,11 +249,11 @@ test('resize: ← on the handle widens by 2; the width is kept for the next open
   await t.settle();
   t.mockInput.pressArrow('left');
   f = await t.settle();
-  expect(f.split('\n').find((l) => l.includes('New schedule'))!.search(/[┃◂▸│]/)).toBe(56);
+  expect(f.split('\n').find((l) => l.includes('New schedule'))!.search(/[◂▸│]/)).toBe(56);
   t.renderer.destroy();
   const t2 = await draw(<Page log={[]} size="sm" />);
   f = await t2.settle();
-  expect(f.split('\n').find((l) => l.includes('New schedule'))!.indexOf('┃')).toBe(56);
+  expect(f.split('\n').find((l) => l.includes('New schedule'))!.indexOf('│')).toBe(56);
   t2.renderer.destroy();
 });
 
@@ -270,7 +299,8 @@ test('a page footer: its note shrinks beside the buttons; nothing runs past the 
     expect(row).toContain('Ask again');
     // The note wraps under its first line, beside the buttons: every word of it is drawn.
     expect(f).toContain('may use more of your AI');
-    expect(f).toContain("helper's budget.");
+    expect(f).toContain("helper's");
+    expect(f).toContain('budget.');
     t.renderer.destroy();
   }
 });

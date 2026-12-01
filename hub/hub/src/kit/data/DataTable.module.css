@@ -698,6 +698,16 @@ button.tbWords {
   text-overflow: ellipsis;
 }
 
+/* A header that may break onto two lines (meta.headerWraps): it breaks only at the one space its words leave open, and
+   the row grows with it. */
+.thead th.thWraps {
+  white-space: normal;
+}
+
+.thead th.thWraps .thKeep {
+  white-space: nowrap;
+}
+
 /* A header label with its InfoTip after it (meta.tip). The tip's box (`--sp-6`, `--touch-min` on a coarse pointer) overhangs
    the label's line instead of growing the header row. */
 .thTip {

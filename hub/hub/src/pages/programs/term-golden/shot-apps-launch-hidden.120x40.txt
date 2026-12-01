@@ -1,40 +1,40 @@
- ▐━┓ HOODY┃ Launch an app                                                                                         Esc ×
- Home     ┃ ───────────────────────────────────────────────────────────────────────────────────────────────────────────
- Computers┃ Start a program on atlas. It opens in a window, a terminal or a web page.
- Files    ┃
- Bots     ┃ ‹ Find an app ›  From GitHub
- Board    ┃
- Demo     ┃ │ / jupyter                                 ×
- Vault    ┃
-          ┃ Category: All
-On atlas ▾┃
-▌Programs ┃  ● Ready to install: 1 ● On this computer: 1 ● Program index: 0 ● Nix: 4 ● pkgx: 1 ● AppImage: 0
- Schedules┃  ● Docker: 1 [Hide libraries and plugins]
- Scripts  ┃
- Logs     ┃                                                                                           8 apps  ↻ Refresh
- Tunnels  ┃
- Notes    ┃     Name                                                    Found in            Opens in
- AI       ┃ ▾ On this computer · 1
- VMs      ┃     jupyter-notebook Jupyter notebook server, a terminal-…  · On this computer  Terminal           [Open] ⋯
-          ┃
-Account   ┃ ▾ Ready to install · 1
- Plans & B┃ ›   JupyterLab Notebooks in the browser                     · Ready to install  Web                [Open] ⋯
- Referrals┃
- Keys and ┃ ▾ Other sources · 6
- API      ┃     jupyter Multi-user version of the Jupyter notebook, a…  · Nix               Terminal           [Open] ⋯
- Notificat┃     jupyter Jupyter notebooks, a command-line tool          · pkgx              Terminal           [Open] ⋯
- Account  ┃     jupyterlab Jupyter lab environment notebook server ex…  · Nix               Might be a tool
-          ┃     jupyter-core Base package on which Jupyter projects r…  · Nix               Not an app
- + Rent se┃     jupyter/base-notebook Base image for Jupyter notebooks  · Docker            Terminal           [Open] ⋯
- Guide    ┃     jupytext-nvim Vim plugin for jupyter notebooks          · Nix               Not an app
- Support  ┃
-          ┃
-          ┃
-          ┃
-          ┃
-          ┃
-          ┃
-          ┃
-          ┃
-          ┃
- Tab move ┃
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │ Launch an app                                                                        [× Close]
+ Computers             │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Files                 │
+ Bots                  │ Category: All
+ Board                 │
+ Demo                  │                                                       8 apps  [Search sources ▾]  [↻ Refresh]
+ Vault                 │                                                                                              █
+                       │ ▾ On this computer · 1                                                                       █
+On atlas ▾             │   ( )   jupyter-notebook Jupyter notebook server, a terminal-based tool                     ⋯█
+▌Programs              │         · On this computer · Terminal                                                        █
+ Schedules             │                                                                                              █
+ Scripts               │ ▾ Ready to install · 1                                                                       █
+ Logs                  │   ( )   JupyterLab Notebooks in the browser                                                 ⋯█
+ Tunnels               │         · Ready to install · Web                                                             █
+ Notes                 │                                                                                              █
+ AI                    │ ▾ Other sources · 6                                                                          █
+ VMs                   │   ( )   jupyter Multi-user version of the Jupyter notebook, a command-line tool             ⋯█
+                       │         · Nix · Terminal                                                                     █
+Account                │                                                                                              █
+ Plans & Billing       │   ( )   jupyter Jupyter notebooks, a command-line tool                                      ⋯█
+ Referrals             │         · pkgx · Terminal                                                                    █
+ Keys and tokens       │                                                                                              █
+ API                   │   ( )   jupyterlab Jupyter lab environment notebook server extension                         █
+ Notifications      26 │         · Nix · Might be a tool                                                              █
+ Account               │                                                                                              █
+                       │   ( )   jupyter-core Base package on which Jupyter projects rely, a library                  █
+ + Rent servers        │         · Nix · Not an app                                                                   █
+ Guide                 │                                                                                              █
+ Support               │   ( )   jupyter/base-notebook Base image for Jupyter notebooks                              ⋯█
+                       │         · Docker · Terminal                                                                  █
+                       │                                                                                              █
+                       │   ( )   jupytext-nvim Vim plugin for jupyter notebooks                                       █
+                       │         · Nix · Not an app                                                                   █
+                       │                                                                                              █
+                       │                                                                                              █
+                       │ [Hide libraries and plugins] Install from GitHub                                             █
+                       │ ──────────────────────────────────────────────────────────────────────────────────────────────
+                       │ Pick an app to open.                                                      [Cancel]   Open app
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

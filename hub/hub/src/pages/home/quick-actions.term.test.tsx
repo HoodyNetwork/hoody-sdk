@@ -32,7 +32,11 @@ for (const [cols, rows] of [[80, 50], [120, 40], [160, 45], [240, 67]] as const)
     // No meaning is cut: no ellipsis inside this card (between its side borders) from the first tile name to the More
     // links. A card beside it on the same lines (Your realms, Notifications) may cut its own rows: not this card's.
     const left = lines[y]!.slice(0, x1).search(/[│┃║][^│┃║]*$/);
-    const right = x2 + lines[y]!.slice(x2).search(/[│┃║]/);
+    // The card's end: its side border when it is framed; when it is a titled rule (a pane under 100 columns), where
+    // the next card's rule starts on the title row, or the row's end.
+    const border = lines[y]!.slice(x2).search(/[│┃║]/);
+    const nextCard = lines[y - 2]!.indexOf(' ── ', x1);
+    const right = border >= 0 ? x2 + border : nextCard > x2 ? nextCard : lines[y]!.length;
     expect(right).toBeGreaterThan(x2);
     const more = lines.findIndex((l, i) => i > y && l.includes('MORE'));
     const block = lines.slice(y, more > y ? more : lines.length - 1);
@@ -41,7 +45,8 @@ for (const [cols, rows] of [[80, 50], [120, 40], [160, 45], [240, 67]] as const)
     const col = (from: number, to: number, a: number, b: number): string => flat(lines.slice(a, b).map((l) => l.slice(from, to)).join(' ')).trim();
     const y2 = lines.findIndex((l, i) => i > y && l.includes('New script'));
     expect(y2).toBeGreaterThan(y);
-    const w = x2 - x1;
+    // The second column is as wide as the first, and ends with the card.
+    const w = Math.min(x2 - x1, right - x2);
     expect(col(x1, x2, y + 1, y2)).toBe(strings[BODIES[0]]);
     expect(col(x2, x2 + w, y + 1, y2)).toBe(strings[BODIES[1]]);
     // The second line of tiles ends at the first row with nothing in either column (the card may be cut by a short screen).

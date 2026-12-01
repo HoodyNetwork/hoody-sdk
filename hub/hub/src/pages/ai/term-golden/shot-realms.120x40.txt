@@ -3,38 +3,38 @@
  Computers             │  Models & keys                                                           + Connect an account
  Files                 │  atlas uses Hoody Free for everything.
  Bots                  │
- Board                 │  ▌Default model  Accounts  Claude Code  Hoody AI allowance  Spending  Advanced  Questions
- Demo                  │  ─────────────────────────────────────────────────────────────────────────────────────────────
- Vault                 │  ┌───────────────────────────────────────────────────────────────────────────────────────┐█
-                       │  │ Default model                                                                         │█
-On this computer ▾     │  │ The model your AI helper and your Bots use unless told otherwise.                     │█
- Programs              │  │ Choose a realm                                                                        │█
- Schedules             │  │ This computer is in more than one realm. A realm                                      │█
- Scripts               │  │ is a separate space with its own computers, keys                                      │█
- Logs                  │  │ and settings. Pick it from the realm menu at the                                      │█
- Tunnels               │  │ top. Pick one there to see its default model.                                         │█
- Notes                 │  └───────────────────────────────────────────────────────────────────────────────────────┘█
-▌AI                    │                                                                                           █
- VMs                   │  ┌───────────────────────────────────────────────────────────────────────────────────────┐
-                       │  │ Accounts                                                                              │
-Account                │  │ The AI providers this computer can use, and how each one connects.                    │
- Plans & Billing       │  │ / Search                                                        2 accounts  ↻ Refresh │
- Referrals             │  │                                                                                       │
- Keys and tokens       │  │   Provider        How it connects               Status          Used by               │
- API                   │  │ › H Hoody AI      Included with Hoody           ● Ready         2 Bots                │
- Notifications      26 │  │   O OpenAI        Your key                      ● Ready         1 Bot               ⋯ │
- Account               │  └───────────────────────────────────────────────────────────────────────────────────────┘
+ Board                 │   Default model   Accounts   Claude Code   Hoody AI allowance   Spending   Advanced    1 ›
+ Demo                  │  ━━━━━━━━━━━━━━━──────────────────────────────────────────────────────────────────────────────
+ Vault                 │  ── Default model ────────────────────────────────────────────────────────────────────────█
+                       │  The model your AI helper and your Bots use unless told otherwise.                        █
+On this computer ▾     │  · Choose a realm                                                                         █
+ Programs              │    This computer is in more than one realm. A realm                                       █
+ Schedules             │    is a separate space with its own computers, keys                                       █
+ Scripts               │    and settings. Pick it from the realm menu at the                                       █
+ Logs                  │    top. Pick one there to see its default model.                                          █
+ Tunnels               │                                                                                           █
+ Notes                 │                                                                                           █
+▌AI                    │  ── Accounts ─────────────────────────────────────────────────────────────────────────────█
+ VMs                   │  The AI providers this computer can use, and how each one connects.                       ▀
+                       │  / Search                                                          2 accounts  [↻ Refresh]
+Account                │
+ Plans & Billing       │    Provider         How it connects                Status           Used by
+ Referrals             │    H Hoody AI       Included with Hoody            ● Ready          2 Bots
+ Keys and tokens       │    O OpenAI         Your key                       ● Ready          1 Bot                ⋯
+ API                   │
+ Notifications      26 │
+ Account               │  ── Claude Code ──────────────────────────────────────────────────────────────────────────
+                       │  Use your own Claude plan through Claude Code on this computer.
+ + Rent servers        │  · Choose a realm
+ Guide                 │    This computer is in more than one realm. A realm
+ Support               │    is a separate space with its own computers, keys
+                       │    and settings. Pick it from the realm menu at the
+                       │    top. Pick one there to see its default model.
                        │
- + Rent servers        │  ┌───────────────────────────────────────────────────────────────────────────────────────┐
- Guide                 │  │ Claude Code                                                                           │
- Support               │  │ Use your own Claude plan through Claude Code on this computer.                        │
-                       │  │ Choose a realm                                                                        │
-                       │  │ This computer is in more than one realm. A realm                                      │
-                       │  │ is a separate space with its own computers, keys                                      │
-                       │  │ and settings. Pick it from the realm menu at the                                      │
-                       │  │ top. Pick one there to see its default model.                                         │
-                       │  └───────────────────────────────────────────────────────────────────────────────────────┘
                        │
-                       │  ┌───────────────────────────────────────────────────────────────────────────────────────┐
-                       │  │ Hoody AI allowance                                                                    │
+                       │  ── Hoody AI allowance ───────────────────────────────────────────────────────────────────
+                       │  Each server you own has its own free AI allowance, shared by every
+                       │  computer on it.
+                       │
+                       │  Your servers
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -59,7 +59,8 @@ export default [
   { name: 'apps-detail-check-needed', path: '?tab=apps&appsel=a7b8c9' },
   { name: 'apps-detail-port', path: '?tab=apps&appsel=b8c9d0' },
   { name: 'apps-detail-error', path: '?tab=apps&appsel=f6a7b8' },
-  { name: 'apps-note-opening', path: '?tab=apps&launch=1', act: [{ click: 'role=dialog >> role=row[name=/VS Code/] >> role=button[name="Open"]' }, { waitFor: 'text=Already opening >> visible=true' }] },
+  // The catalogue's VS Code (never the recent row of the same name) picked, then the footer's Open app.
+  { name: 'apps-note-opening', path: '?tab=apps&launch=1', act: [{ click: 'role=dialog >> role=table[name="Find apps"] >> role=row[name=/VS Code/] >> role=radio' }, { click: 'role=dialog >> role=button[name="Open app"]' }, { waitFor: 'text=Already opening >> visible=true' }] },
   { name: 'apps-filter-attention', path: '?tab=apps&appf=attention' },
   { name: 'apps-no-match', path: '?tab=apps&appq=zzzz' },
   { name: 'apps-launch-starters', path: '?tab=apps&launch=1' },

@@ -132,7 +132,7 @@ export function ShareDialog({ isOpen, onClose, source, path: given0, computers, 
       onOpenChange={(o) => { if (!o && !working) onClose(); }}
       title={t('new.title')}
       subtitle={t('new.subtitle', { name: source.name })}
-      size="sm"
+      size="sm" height="fit"
       dirty={touched && !held && !working}
       busy={working}
       outcome={held || !create.outcome ? undefined : (

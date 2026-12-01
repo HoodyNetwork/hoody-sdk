@@ -5,6 +5,7 @@ import userEvent from "@testing-library/user-event";
 import { renderPage, screen, waitFor, within } from "@app/testing";
 import page from "./page";
 import strings from "./strings.en.json";
+import { pickInsp } from "./testInsp";
 
 const openRow = async (name: RegExp) => {
   await waitFor(
@@ -36,7 +37,7 @@ describe("keys: smaller fixes", () => {
   it("the Copy drawer explains the copy once, in the body", async () => {
     await renderPage(page);
     await openRow(/ci-deploy/);
-    await userEvent.click(await screen.findByRole("button", { name: strings["act.copy"] }));
+    await pickInsp(strings["act.copy"]);
     const d = await screen.findByRole("dialog");
     expect(within(d).getAllByText("Same rights, realms and addresses, with a new secret. The original keeps working.")).toHaveLength(1);
     expect(within(d).queryByText("A new secret with the same settings.")).toBeNull();

@@ -4,20 +4,20 @@
  A VM inside atlas.
  │ ! Another change to this VM may have gone through. Check it where it was
  │   made.
-  Overview  Screen ▸Ports  Storage  Snapshots  Settings  Logs
- ──────────────────────────────────────────────────────────────────────────────
- ┌────────────────────────────────────────────────────────────────────────────┐
- │ Ports                                                         Open a port  │
- │ Ports that lead into the VM.                                               │
- │◷ The new ports of win11 may have gone        [Check again]  [Stop tracking]│
- │  through. It is not confirmed yet.                                         │
- │  ┌──────────────────────────────────────────────────────────────────────┐  │
- │  │ No open ports                                                        │  │
- │  │                                                                      │  │
- │  │ The VM can reach out, and nothing can reach in. Open a port to let a │  │
- │  │ service in.                                                          │  │
- │  └──────────────────────────────────────────────────────────────────────┘  │
- └────────────────────────────────────────────────────────────────────────────┘
+  Overview   Screen   Ports   Storage   Snapshots   Settings   Logs
+ ────────────────────━━━━━━━───────────────────────────────────────────────────
+ ── Ports ───────────────────────────────────────────────────── [Open a port] ─
+ Ports that lead into the VM.
+ ◷ The new ports of win11 may have gone through. [Check again]  [Stop tracking]
+   It is not confirmed yet.
+ · No open ports
+   The VM can reach out, and nothing can reach in. Open a port to let a
+   service in.
+
+
+
+
+
 
 
 

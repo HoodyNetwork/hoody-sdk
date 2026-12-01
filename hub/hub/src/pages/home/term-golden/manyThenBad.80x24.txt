@@ -2,23 +2,23 @@
  Good morning, Ada                              [i What is Hoody?]  [Customize]
  ■ Personal · ✓ atlas (Running) · SG n12
 
- ┌───────────────────────────────────────────────────────────────────────────┐█
- │ │ Ask atlas to…                                                     [Ask] │█
- │                                                                           │█
- │ [Install the popular coding agents] [Keep my app running after restarts]  │█
- │ [What is running on atlas?] [Back up my files daily] [Create a bot that…] │█
- └───────────────────────────────────────────────────────────────────────────┘█
- ┌───────────────────────────────────────────────────────────────────────────┐█
- │ Your computer                                                  View all › │
- │ ! Couldn't read your computers No answer from the     · Try again Details │
- │   server. Check your connection, then try again.                          │
- └───────────────────────────────────────────────────────────────────────────┘
- ┌────────────────────────────────────┐ ┌────────────────────────────────────┐
- │ Start something                    │ │ Bots                    View all › │
- │                                    │ │ ◆ Chie… ◆ Waiting for you [Review] │
- │ New Bot           Open the Board   │ │ i Support · atlas        i Working │
- │ Assistants that   Programs,        │ │ i Digest · a… i 2 messages waiting │
- │ work on your      terminals and    │ │ ! Ledger · cinder         ! Paused │
- │ computers         displays side by │ │ · Scout · cinder            · Idle │
- │                   side             │ │                                    │
+ ─────────────────────────────────────────────────────────────────────────────█
+ │ Ask atlas to…                                                          Ask █
+                                                                              █
+ [Install the popular coding agents] [Keep my app running after restarts]     █
+ [What is running on atlas?] [Back up my files daily] [Create a bot that…]    █
+ ── Your computer ─────────────────────────────────────────────── View all › ─█
+ atlas ● Running · SG n12 · Up 5d 0h                                          █
+                                                                              ▀
+ Terminal ⇗  ⧉ copy [QR] [Put Terminal on Board]
+ Desktop ⇗   ⧉ copy [QR] [Put Desktop on Board]
+ Files ⇗     ⧉ copy [QR] [Put Files on Board]
+ Browser ⇗   ⧉ copy [QR] [Put Browser on Board]
+
+ Programs: 10 running ! 4 need a look
+ ── Start something ─────────────────── ── Bots ───────────────── View all › ─
+                                          Chief · atlas               [Review]
+ New Bot             Open the Board       ◆ Waiting for you
+ Assistants that     Programs,            Support · atlas            i Working
+ work on your        terminals and        Digest · atlas  i 2 messages waiting
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import page from './page';
 import strings from './strings.en.json';
+import { pickInsp } from './testInsp';
 
 describe('keys: unnamed keys, empty realms and the phone list', () => {
   it('a key with no name reads "Unnamed key" in its row and in its Delete question', async () => {
@@ -18,7 +19,7 @@ describe('keys: unnamed keys, empty realms and the phone list', () => {
       },
       { timeout: 10000, interval: 300 },
     );
-    await userEvent.click(await screen.findByRole('button', { name: strings['act.delete'] }));
+    await pickInsp(strings['act.deleteKey'], strings.unnamed);
     const dlg = await screen.findByRole('alertdialog');
     expect(within(dlg).getByText(strings['del.title'].replace('{{name}}', strings.unnamed))).toBeInTheDocument();
   }, 40000);

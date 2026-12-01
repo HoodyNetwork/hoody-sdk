@@ -23,11 +23,8 @@ test('80x24: the issued invite code wraps inside its step', async () => {
   f = (await s.settle()).split('\n');
   const masked = f.findIndex((l) => l.includes('Hidden until you'));
   expect(masked).toBeGreaterThan(-1);
-  // The words of the masked line are all on screen inside the card: nothing is cut under its right border.
-  const line = f[masked]!;
-  const right = line.lastIndexOf('│');
-  const left = line.lastIndexOf('│', line.indexOf('•') - 3);
-  const inCard = (l: string): string => l.slice(left + 1, right);
-  const words = `${inCard(line)} ${inCard(f[masked + 1]!)}`.replace(/[│ ]+/g, ' ');
+  // The words of the masked line are all on screen: nothing is cut at the pane's end (at 80 columns the step is a
+  // titled rule, so the line and the one it wraps to are the pane's own rows).
+  const words = `${f[masked]!} ${f[masked + 1]!}`.replace(/[│█░ ]+/g, ' ');
   expect(words).toContain('(Hidden until you press Show)');
 }, 180_000);

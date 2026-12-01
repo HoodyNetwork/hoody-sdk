@@ -244,10 +244,10 @@ test('Account: the profile shows a verified address and a display name', async (
 
 test('Billing: the servers for rent show their prices', async () => {
   // demo-answers.ts GET /servers/available: each listing's terms in the API's tier shape (servers strings price.none).
-  const s = await drawn('billing', '/billing?view=servers', 'Singapore M', 'Not for sale');
+  // A row is named by its processor (the listing's server name is not drawn in the list).
+  const s = await drawn('billing', '/billing?view=servers', 'AMD EPYC 7313P', 'Not for sale');
   expect(s).not.toContain('Not for sale');
-  expect(s).toContain('Singapore M');
-  expect(s).toContain('$79');
+  expect(s).toMatch(/AMD EPYC 7313P.*\$79 for 30 days/);
 });
 
 /** The live terminal's hand-off of a payment (pages/billing/parts/moneyTerm.strings.en.json term.money.reason). */
@@ -260,7 +260,7 @@ const MONEY_TROUBLE = ['Purchase not completed', "didn't go through", 'may have 
 /** The hand-off box's rows (`┃ │ … │`: the drawer's edge, then the box), trimmed and joined, as
  *  pages/billing/money-handoff.term.test.tsx reads them: the words wrap at a space the frame drops, and nothing drawn
  *  beside the box gets in between. */
-const handoffBox = (s: string): string => s.split('\n').map((r) => /┃ │ (.*?) │/.exec(r)?.[1]?.trim() ?? '').filter((r) => r !== '').join(' ');
+const handoffBox = (s: string): string => s.split('\n').map((r) => /[┃│] │ (.*?) │/.exec(r)?.[1]?.trim() ?? '').filter((r) => r !== '').join(' ');
 
 test('Billing: Add funds hands the payment to the web Hub', async () => {
   const s = await drawn('billing', '/billing?sheet=funds', 'Payments and plan', 'Continue to payment');

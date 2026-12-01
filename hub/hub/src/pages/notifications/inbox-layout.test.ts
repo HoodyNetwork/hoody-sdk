@@ -1,13 +1,16 @@
 // Vitest: the Inbox on the kit list/detail layout: the detail is the kit's
-// pane with its header, and row actions come from the table's declared `actions`. (Browser choices are core's:
+// pane with its header and footer, and row actions come from the table's declared `actions`. (Browser choices are core's:
 // core/alerts.test.ts.)
 import { beforeEach, describe, expect, it } from 'vitest';
 import { bootFixtureCore } from '@core';
 import { renderPage, screen, userEvent, within } from '@app/testing';
 import kitStrings from '@kit/strings.en.json';
 import { resetFixtureServer } from './fixtures';
+import { inboxTestkit } from './inbox.testkit';
 import page from './page';
 import strings from './strings.en.json';
+
+const { closeMenu, firstRowIds, readItem, rowOf } = inboxTestkit(kitStrings);
 
 const openAtlas = async () => {
   const table = await screen.findByRole('table', {}, { timeout: 8000 });
@@ -32,21 +35,26 @@ describe('Inbox on the kit list/detail layout', () => {
     expect(within(pane).getByRole('button', { name: kitStrings['listDetail.close'] })).toBeInTheDocument();
   });
 
-  // At a fine pointer Mark read is the row's hover icon, so it is not listed again in ⋯.
-  it('an unread row offers Mark read once, as its row icon', async () => {
+  // A feed row shows one action beside it, where its notice leads; Mark read is in its ⋯ menu, once.
+  it('an unread row offers where it leads as its one button, and Mark read once, in its menu', async () => {
     await renderPage(page, { state: 'ack-pending-unreadable' });
     const table = await screen.findByRole('table', {}, { timeout: 8000 });
-    const markRead = (await within(table).findAllByRole('button', { name: new RegExp(`^${strings.read}`) }))[0] as HTMLElement;
-    // Mark read is that unread row's only action, so with it drawn the row has no ⋯ at all.
-    const row = markRead.closest('tr') as HTMLElement;
-    expect(within(row).queryByRole('button', { name: kitStrings['table.rowActions'] })).toBeNull();
+    const [id] = await firstRowIds(1);
+    const row = await rowOf(id!);
+    expect(within(row).getByRole('button', { name: strings['action.computers'] })).toBeInTheDocument();
+    expect(within(table).queryAllByRole('button', { name: new RegExp(`^${strings.read}`) })).toHaveLength(0);
+    await readItem(id!);
+    expect(within(screen.getByRole('menu')).getAllByRole('menuitem')).toHaveLength(1);
+    await closeMenu();
   });
 
-  it('the internal Computers and logs links in a notice are kit links', async () => {
+  it('where a notice leads is a kit link in its detail: Computers, the one place it can name', async () => {
     await renderPage(page);
     await openAtlas();
     const pane = await screen.findByRole('region', { name: kitStrings['listDetail.detail'] });
-    const link = within(pane).getByRole('link', { name: strings['inspector.openComputers'] });
+    const link = within(pane).getByRole('link', { name: strings['action.computers'] });
     expect(link).toHaveAttribute('data-rac');
+    expect(link).toHaveAttribute('data-variant', 'primary');
+    expect(within(pane).getAllByRole('link').map((a) => a.getAttribute('href') ?? '').filter((h) => h.includes('logs'))).toEqual([]);
   });
 });

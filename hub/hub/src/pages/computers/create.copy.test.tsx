@@ -65,7 +65,7 @@ describe('Get a computer: Start from', () => {
     await chooseCopy(d);
     expect(screen.queryByRole('dialog', { name: strings['copyd.title'].replace('{{name}}', src.name) })).toBeNull();
     // The plate says what the copy starts with.
-    expect(within(d).getByText(strings['create.sum.filesSame'].replace('{{name}}', src.name))).toBeInTheDocument();
+    expect(within(within(d).getByRole('group', { name: strings['create.sum.label'] })).getByText(strings['create.sum.filesSame'].replace('{{name}}', src.name))).toBeInTheDocument();
     await waitFor(() => expect(makeCopy(d)).toBeEnabled(), { timeout: 8000 });
     await userEvent.click(makeCopy(d));
     await waitFor(() => expect(copySends).toHaveLength(1));

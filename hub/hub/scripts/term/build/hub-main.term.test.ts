@@ -14,9 +14,9 @@ import { openAccountStore, readResume } from './hub-store-open';
 test('the executable\'s colour tier is tierFromEnv for every environment that decides it', () => {
   const values = {
     NO_COLOR: [undefined, '', '1'],
-    TERM: [undefined, 'dumb', 'xterm-256color', 'xterm-direct', 'foot-truecolor'],
+    TERM: [undefined, 'dumb', 'xterm', 'xterm-256color', 'screen-256colour', 'xterm-direct', 'foot-truecolor'],
     COLORTERM: [undefined, 'truecolor', '24bit', 'yes'],
-    HUB_TERM_COLOUR: [undefined, 'truecolor', 'ansi16', 'mono', 'other'],
+    HUB_TERM_COLOUR: [undefined, 'truecolor', 'ansi256', 'ansi16', 'mono', 'other'],
   };
   let n = 0;
   for (const NO_COLOR of values.NO_COLOR) for (const TERM of values.TERM) for (const COLORTERM of values.COLORTERM) for (const HUB_TERM_COLOUR of values.HUB_TERM_COLOUR) {
@@ -24,7 +24,7 @@ test('the executable\'s colour tier is tierFromEnv for every environment that de
     expect({ env, tier: tierOf(env) }).toEqual({ env, tier: tierFromEnv(env) });
     n++;
   }
-  expect(n).toBe(300);
+  expect(n).toBe(504);
 });
 
 test('after the engine loaded, the cache leaves the environment children inherit; a user\'s own BUN_TMPDIR stays', () => {

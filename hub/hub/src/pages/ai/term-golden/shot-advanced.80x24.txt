@@ -4,21 +4,21 @@
  atlas › Models & keys
  Models & keys                                            + Connect an account
  atlas uses Hoody Free for everything.
- ‹ 2   Claude Code  Hoody AI allowance  Spending ▌Advanced  Questions
- ──────────────────────────────────────────────────────────────────────────────
- ┌───────────────────────────────────────────────────────────────────────────┐
- │ Advanced                                                                  │
- │ ▾ Show advanced                                                           │
- │   ┌─────────────────────────────────────────────────────────────────────┐ │
- │   │                                                                     │ │
- │   │ Helper model                    Follows the default                 │ │
- │   │ Set on the general agent                                            │ │
- │   │                                                                     │ │
- │   │ Bot model                       Follows the default                 │ │
- │   │ Set on the bot agent                                                │ │
- │   │                                                                     │ │█
- │   │ reviewer uses its own model     openai/gpt-5-mini                   │ │▀
- │   │ GPT-5 mini                                                          │ │
- │   │                                                                     │ │
- │   │ Ensembles                       Duo ensemble                        │ │
+ ‹ 2   Claude Code   Hoody AI allowance   Spending   Advanced   Questions
+ ───────────────────────────────────────────────────━━━━━━━━━━─────────────────
+ ── Advanced ─────────────────────────────────────────────────────────────────
+ ▾ Show advanced
+   ───────────────────────────────────────────────────────────────────────────
+
+   Helper model                    Follows the default
+   Set on the general agent
+
+   Bot model                       Follows the default
+   Set on the bot agent
+                                                                              ▄
+   reviewer uses its own model     openai/gpt-5-mini                          █
+   GPT-5 mini
+
+   Ensembles                       Duo ensemble
+   Combined models. Read only.
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

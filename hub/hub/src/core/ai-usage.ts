@@ -73,7 +73,7 @@ export function laneWords(l: LaneReading): LaneWord {
   return at ? word('aiu.usedUntil', { pct: l.pct, time: at }) : word('aiu.used', { pct: l.pct });
 }
 
-/** The AI usage read's refusals in words (the old route's 403 and 429; a fixture's bad_request stands for 429). */
+/** The AI usage read's refusals in words (403 and 429; a fixture's bad_request stands for 429). */
 export function usageRefusal(kind: string | undefined): 'aiu.noAccess' | 'aiu.throttle' | 'aiu.loadErr' {
   return kind === 'forbidden' ? 'aiu.noAccess' : kind === 'bad_request' ? 'aiu.throttle' : 'aiu.loadErr';
 }

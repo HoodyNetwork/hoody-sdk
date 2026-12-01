@@ -24,7 +24,7 @@ function Folded({ log }: { log: (string | undefined)[] }) {
 }
 const step = async (fn: () => void): Promise<string> => { fn(); return t!.settle(); };
 /** The option line the keyboard is on: the one drawn with ▸. */
-const focusedRow = (f: string) => f.split('\n').find((l) => l.includes('▸'))?.trim() ?? '';
+const focusedRow = (f: string) => f.split('\n').find((l) => l.includes('▌'))?.trim() ?? '';
 
 // Catches the option lines' ↑/↓ (Opt: each line's place in its panel's list). A line that appended its focus handle
 // on every render would fail it: a focus move re-renders only the two lines it changes, so ↓ would go Any → Running →

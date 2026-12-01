@@ -8,6 +8,7 @@ import userEvent from "@testing-library/user-event";
 import { renderPage, screen, waitFor, within } from "@app/testing";
 import page from "./page";
 import strings from "./strings.en.json";
+import { pickInsp } from "./testInsp";
 import type * as Flow from "./parts/mint-flow";
 
 const hold: { on: boolean; bump?: () => void } = { on: false };
@@ -36,7 +37,7 @@ const openCopy = async (busy: boolean) => {
     },
     { timeout: 10000, interval: 300 },
   );
-  await userEvent.click(await screen.findByRole("button", { name: strings["act.copy"] }));
+  await pickInsp(strings["act.copy"]);
   return screen.findByRole("dialog");
 };
 

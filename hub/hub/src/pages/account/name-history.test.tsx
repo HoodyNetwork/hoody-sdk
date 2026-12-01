@@ -104,7 +104,7 @@ describe('security history', () => {
     const rows = within(table).getAllByRole('row');
     expect(rows.length).toBeGreaterThan(3);
     expect(within(table).getAllByText(strings['h.e.login']).length).toBeGreaterThan(0);
-    expect(within(table).getAllByText(/203\.0\.113\.24 · SG/).length).toBeGreaterThan(0);
+    expect(within(table).getAllByText(/203\.0\.113\.24 · 🇸🇬/).length).toBeGreaterThan(0);
     // Sign-ins only by default: no refused attempt is mixed in.
     expect(within(table).queryByText(strings['h.e.login_failed'])).not.toBeInTheDocument();
   });
@@ -113,10 +113,15 @@ describe('security history', () => {
     await renderPage(page, { path: '/account?history=all' });
     const table = await screen.findByRole('table', { name: strings['h.title'] }, { timeout: 8000 });
     expect((await within(table).findAllByText(strings['h.e.login_failed'])).length).toBeGreaterThan(0);
-    expect(within(table).getAllByText(strings['h.refused']).length).toBeGreaterThan(0);
+    // A refused row whose words already say refused carries the warning mark on those words: refused is said once.
+    for (const cell of within(table).getAllByText(strings['h.e.login_failed'])) {
+      expect(cell.className).toMatch(/pill/);
+      expect(cell.className).toMatch(/warn/);
+      expect(within(cell.closest('tr') as HTMLElement).queryByText(strings['h.refused'])).toBeNull();
+    }
     expect(within(table).getByText(strings['h.e.otp_enabled'])).toBeInTheDocument();
-    // An event name the page does not know shows as its cleaned text, never dropped.
-    expect(within(table).getByText('backup code used')).toBeInTheDocument();
+    // An event name the page does not know shows as its cleaned text, capitalised like the rest, never dropped.
+    expect(within(table).getByText('Backup code used')).toBeInTheDocument();
   });
 
   it('a country the server could not place shows as unknown, never as a place', async () => {

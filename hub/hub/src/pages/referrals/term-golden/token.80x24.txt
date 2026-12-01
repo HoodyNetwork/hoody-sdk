@@ -1,12 +1,12 @@
  ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  Referrals                                                      [Program rules]
  Your referral codes, Referral credit and history.
-     ┌─────────────────────────────────────────────────────────────────────┐
-     │ Referrals need your account                                         │
-     │                                                                     │
-     │ Your referral program opens when you sign in with your account. It  │
-     │ is not available with an access token.                              │
-     └─────────────────────────────────────────────────────────────────────┘
+ · Referrals need your account
+   Your referral program opens when you sign in with your account. It is
+   not available with an access token.
+   [Leave the Hub]
+
+
 
 
 

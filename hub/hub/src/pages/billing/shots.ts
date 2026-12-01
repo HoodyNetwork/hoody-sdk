@@ -2,6 +2,8 @@
 // Not typed against @app/shots.types; the runner reads its `act` steps (scripts/shots-lib ShotSpec).
 
 const BUY = '?checkout=buy&plan=fam-plus';
+// Extend rental of n12's rental (fixtures.ts EXT_N12).
+const EXTEND = '?view=wallet&extend=7e0000000000000000000012';
 const RESERVE = '?checkout=reserve&item=mkt_sin_m&days=30';
 // Ticks the consent box, then tabs to Confirm purchase and presses it.
 const SEND = [{ click: 'text=I understand' }, { press: 'Tab' }, { press: 'Tab' }, { press: 'Enter' }] as const;
@@ -35,6 +37,20 @@ export default [
   { name: 'funds', path: '?sheet=funds' },
   { name: 'funds-unknown', state: 'topup-unknown', path: '?sheet=funds', act: [{ click: 'Continue to payment' }] },
   { name: 'funds-balance-unread', state: 'widget-balance-error', path: '?sheet=funds' },
+  // One method on offer: the method is a fact row, with nothing to choose.
+  { name: 'funds-one-method', state: 'topup-card-only', path: '?sheet=funds' },
+  // The request is out: the form is read-only and the line under the title says what is happening.
+  { name: 'funds-sending', state: 'topup-sending', path: '?sheet=funds', act: [{ click: 'Continue to payment' }, { waitFor: 'text=Setting up your payment page' }] },
+  // The payment page is next: a receipt of what was sent, and the footer's link for a page that did not open.
+  { name: 'funds-leaving', path: '?sheet=funds', act: [{ click: 'Continue to payment' }, { waitFor: 'text=Awaiting payment' }] },
+  {
+    name: 'funds-leaving-crypto',
+    state: 'topup-crypto',
+    path: '?sheet=funds',
+    act: [{ click: 'text=Choose the coin on the provider' }, { click: 'Continue to payment' }, { waitFor: 'text=Awaiting payment' }],
+  },
+  // The amount was refused as outside the method's range: the amount field says so, with no banner.
+  { name: 'funds-range', state: 'topup-range', path: '?sheet=funds', act: [{ click: 'Continue to payment' }, { waitFor: "text=Outside this method's range" }] },
   // The drawer's own question (the page's FAQ behind it asks the same).
   { name: 'funds-why', path: '?sheet=funds', act: [{ click: 'role=dialog >> role=button[name="How does adding funds work?"]' }] },
   // The funds step of a checkout that is short: the wallet Ledger adds what the purchase still needs.
@@ -46,6 +62,16 @@ export default [
     path: '?sheet=funds',
     act: [{ click: 'Continue to payment' }, { waitFor: 'text=Payment page: not confirmed' }, { click: 'Cancel' }, { waitFor: 'text=top-up may have gone through' }],
   },
+  // The header balance: plain, low before a renewal the wallet does not cover, a top-up not confirmed yet, and zero.
+  { name: 'balance-plain', state: 'balance-plain' },
+  { name: 'balance-low-renewal', state: 'balance-low-renewal' },
+  {
+    name: 'balance-pending',
+    state: 'balance-pending',
+    path: '?sheet=funds',
+    act: [{ click: 'Continue to payment' }, { waitFor: 'text=Payment page: not confirmed' }, { click: 'Cancel' }, { waitFor: 'text=Top-up pending' }],
+  },
+  { name: 'balance-zero', state: 'balance-zero' },
   { name: 'plans-suggested', path: '?plan=fam-pro', waitForText: 'Bare metal', extra: ['1350-light', '1350-dark', '390-dark'] },
   // Under the cards and the Bare metal band: the Compare plans table, then the lower sections. Clicking a
   // section's heading scrolls it into the shot; a heading does nothing else.
@@ -104,6 +130,8 @@ export default [
   { name: 'servers-detail-term', path: '?view=servers&sel=l01&days=365', act: [{ hover: 'css=[role=radiogroup]' }] },
   { name: 'servers-detail-offer', path: '?view=servers&sel=o01' },
   { name: 'servers-detail-unbuyable', path: '?view=servers&sel=u01' },
+  // A long place: the line under the inspector title fits one terminal line and the total stays on the first screen.
+  { name: 'servers-detail-long-place', state: 'servers-long-place', path: '?view=servers&sel=o01' },
   { name: 'servers-detail-short', state: 'servers-balance-short', path: '?view=servers&sel=l03', extra: ['1350-light', '1350-dark', '390-dark'] },
   { name: 'servers-balance-failed', state: 'servers-balance-failed', noOutcome: 'a read-only page: the state is a failed read, shown by its own band or state, not a saved change', path: '?view=servers' },
   { name: 'servers-filter-country', path: '?view=servers&country=DE', act: [{ hover: 'css=[class*="tableArea"]' }] },
@@ -165,6 +193,32 @@ export default [
     path: '?view=wallet&termSwitch=a1b2c3d4e5f60718293a4b01',
     act: [{ waitFor: 'role=dialog >> text=This is your current billing term' }, { click: 'role=dialog >> text="Monthly"' }, { waitFor: 'role=dialog >> text=Next renewal' }, { click: 'role=dialog >> role=button[name="Schedule switch"]' }, { waitFor: 'role=dialog >> text=may have gone through' }],
   },
+  // Extend rental of n12 (its own price list: a month or a quarter; the wallet below it), over Wallet & usage. Done closes
+  // the dialog with a toast.
+  { name: 'extend', path: EXTEND, act: [{ waitFor: 'role=dialog >> text=Extend by' }], extra: ['390-dark'] },
+  { name: 'extend-quarter', path: EXTEND, act: [{ waitFor: 'role=dialog >> text=Extend by' }, { click: 'role=dialog >> text="90 days"' }, { waitFor: 'role=dialog >> text=Extension, 90 days' }] },
+  { name: 'extend-short', state: 'extend-short', path: EXTEND, act: [{ waitFor: 'role=dialog >> text=Short by' }] },
+  { name: 'extend-hold', state: 'extend-hold', path: EXTEND, act: [{ waitFor: 'role=dialog >> text=This server is on hold' }] },
+  { name: 'extend-noprice', state: 'extend-noprice', path: EXTEND, act: [{ waitFor: 'role=dialog >> text=Ask Support to extend it' }] },
+  {
+    name: 'extend-done',
+    path: EXTEND,
+    act: [{ waitFor: 'role=dialog >> text=Extend by' }, { click: 'role=dialog >> role=button[name="Extend rental"]' }, { waitFor: 'text=is now rented until' }],
+  },
+  {
+    name: 'extend-unknown',
+    state: 'extend-unknown',
+    path: EXTEND,
+    act: [{ waitFor: 'role=dialog >> text=Extend by' }, { click: 'role=dialog >> role=button[name="Extend rental"]' }, { waitFor: 'role=dialog >> text=may have gone through' }],
+  },
+  {
+    name: 'extend-refused',
+    state: 'extend-refused',
+    path: EXTEND,
+    act: [{ waitFor: 'role=dialog >> text=Extend by' }, { click: 'role=dialog >> role=button[name="Extend rental"]' }, { waitFor: 'role=dialog >> text=The price changed since you opened this' }],
+  },
+  { name: 'extend-de', path: EXTEND, lang: 'de', act: [{ waitFor: 'role=dialog >> role=radiogroup' }] },
+  { name: 'extend-ar', path: EXTEND, lang: 'ar', act: [{ waitFor: 'role=dialog >> role=radiogroup' }] },
   // Long and right-to-left languages: German plans, French checkout, Arabic wallet.
   { name: 'plans-terms-yearly-de', state: 'plans-terms', path: '?term=12', lang: 'de', waitForText: 'Bare metal' },
   { name: 'plans-terms-yearly-ar', state: 'plans-terms', path: '?term=12', lang: 'ar', waitForText: 'Bare metal' },

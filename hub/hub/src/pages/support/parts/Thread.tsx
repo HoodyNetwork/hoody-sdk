@@ -1,6 +1,7 @@
-// One ticket's thread. Oldest message at the top; Show older reads the page
-// before the oldest loaded seq. Each body is TEXT: a text node with white-space pre-wrap, http(s) addresses as kit
-// ExtLinks and nothing else (never Markdown or HTML). The ⋯ menu holds Close ticket… (one confirm) and Copy ticket
+// One ticket's thread. Oldest message at the top; it opens scrolled to the newest one (what was just answered), with
+// Show older and how many of the newest messages are shown at the top; once every page is read, the top says it is the
+// start of the ticket (the API sends no message total). Show older reads the page before the oldest loaded seq. Each
+// body is TEXT (parts/Message.tsx). The ⋯ menu holds Close ticket… (one confirm) and Copy ticket
 // reference. A close is held like a send (data.ts): while one may have gone through (a lost answer here, a reload,
 // another tab) the menu offers no Close and the thread shows the pending banner; Check again reads the ticket, and only
 // a closed status (or the warned Stop tracking) frees it. While this tab's own close waits for its answer its dialog
@@ -14,24 +15,23 @@ import {
   EmptyState,
   ErrorState,
   NoAccessState,
+  Notice,
   OutcomeBanner,
   Skeleton,
-  StatusPill,
-  autolink,
-  formatDateTime,
   maskId,
   useStrings,
   type MenuEntry,
   formatTime,
 } from '@kit';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { closeLanded, closeLock, closeTicket, replyLock, stopTracking, useCloseWait, useHeld, useStopping, useThread, type CloseResult, type SendResult } from '../data';
-import { categoryKey, closedForGood, noAccessOf, type Message, type Ticket } from '../logic';
+import { closedForGood, noAccessOf, type Ticket } from '../logic';
 import strings from '../strings.en.json';
 import { AttemptBanner, answerOwed } from './Attempt';
+import { MessageItem } from './Message';
 import { ReplyBox, type ReplyEnd } from './ReplyBox';
 import s from './parts.module.css';
-import { TicketStatus } from './Status';
+import { CategoryWord, TicketStatus } from './Status';
 import { busyUntil, refusalWords } from './words';
 
 // The kit's one clock format (the Hub language; "—" for a time that does not read).
@@ -39,9 +39,9 @@ const clock = (ms: number): string => formatTime(ms);
 /** A refused close as the send words take it: its verdict and its wait. */
 const sendOf = (r: Exclude<CloseResult, { outcome: 'done' }>): SendResult => ({ verdict: r.verdict ?? 'other', ...(r.retryAfterMs !== undefined ? { retryAfterMs: r.retryAfterMs } : {}) });
 
-export function Thread({ id, onBack, onNewTicket }: { id: string; onBack: () => void; onNewTicket: (followUp?: Ticket) => void }) {
+export function Thread({ id, onBack, onNewTicket, covered = false }: { id: string; onBack: () => void; onNewTicket: (followUp?: Ticket) => void; covered?: boolean }) {
   const t = useStrings(strings);
-  const th = useThread(id);
+  const th = useThread(id, { paused: covered });
   const [end, setEnd] = useState<{ id: string; end: ReplyEnd } | null>(null);
   const [confirm, setConfirm] = useState(false);
   const [closing, setClosing] = useState<CloseResult | null>(null);
@@ -66,7 +66,72 @@ export function Thread({ id, onBack, onNewTicket }: { id: string; onBack: () => 
   const closeWait = closeTill !== undefined && Date.now() < closeTill;
   const heldReplies = useHeld(replyLock(id));
   const ended = end?.id === id ? end.end : null;
+  // The reply box holds unsent words: a read the person did not ask for (the minute re-read) never takes the box away.
+  const [drafting, setDrafting] = useState(false);
   const ticket = th.ticket;
+
+  // Each message's element, by id: the thread brings one into view (the newest once it first loads, a possible match
+  // of a reply that may have gone through).
+  const items = useRef(new Map<string, HTMLLIElement>());
+  const itemRef = useCallback((mid: string) => (el: HTMLLIElement | null) => {
+    if (el) items.current.set(mid, el);
+    else items.current.delete(mid);
+  }, []);
+  const newest = th.messages[th.messages.length - 1]?.id;
+  const opened = useRef(false);
+  // Opening a ticket shows its newest message, not the oldest loaded one: once, when the first page has loaded and laid
+  // out (a second pass after the reply box and banners under it have their height). Show older never moves the view.
+  // A banner above the messages (a close or a reply that may have gone through, with its Check again) is what the
+  // ticket opens on instead: the jump would scroll it out of view.
+  const bannerAbove = !!heldClose || !!closing || (!!th.ticket && closedForGood(th.ticket) && heldReplies.some(answerOwed));
+  useEffect(() => {
+    if (opened.current || newest === undefined) return undefined;
+    if (bannerAbove) {
+      opened.current = true;
+      return undefined;
+    }
+    const go = () => items.current.get(newest)?.scrollIntoView?.({ block: 'start' });
+    const first = setTimeout(go, 0);
+    const again = setTimeout(() => {
+      go();
+      opened.current = true;
+    }, 120);
+    return () => {
+      clearTimeout(first);
+      clearTimeout(again);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, when the newest message is first known
+  }, [newest]);
+  // A message to bring into view (a possible match): shown once it is on screen; when it is not loaded yet the thread
+  // reads its latest page again first.
+  const [want, setWant] = useState<string | null>(null);
+  const asked = useRef<string | null>(null);
+  const { refetch } = th;
+  useEffect(() => {
+    if (want === null) return undefined;
+    const el = items.current.get(want);
+    if (!el) {
+      if (asked.current !== want) {
+        asked.current = want;
+        void refetch();
+      }
+      return undefined;
+    }
+    // As on open: once laid out, and again once a message that just arrived has its height.
+    const first = setTimeout(() => el.scrollIntoView?.({ block: 'start' }), 0);
+    const again = setTimeout(() => {
+      el.scrollIntoView?.({ block: 'start' });
+      setWant(null);
+    }, 120);
+    return () => {
+      clearTimeout(first);
+      clearTimeout(again);
+    };
+  }, [want, th.messages, refetch]);
+  const showMessage = useCallback((mid: string) => {
+    asked.current = null;
+    setWant(mid);
+  }, []);
 
   const err = th.error as { code?: string | null; status?: number | null } | null;
   const no = err ? noAccessOf(err.code, err.status) : null;
@@ -78,7 +143,8 @@ export function Thread({ id, onBack, onNewTicket }: { id: string; onBack: () => 
   if (gone || !ticket) return th.isPending && !gone ? <Skeleton variant="detail" rows={6} /> : <EmptyState icon="warn" title={t('thread.notFound')} action={<Button onPress={onBack}>{t('action.back')}</Button>} />;
   if (ended === 'notFound') return <EmptyState icon="warn" title={t('thread.notFound')} action={<Button onPress={onBack}>{t('action.back')}</Button>} />;
 
-  const forGood = closedForGood(ticket) || ended === 'closedForGood';
+  // Closed for good under an unsent reply (seen on a re-read): the box and its words stay until Send has its answer.
+  const forGood = (closedForGood(ticket) && !drafting) || ended === 'closedForGood';
   const cap = ended === 'messageCap';
   const menu: MenuEntry[] = [
     ...(ticket.status !== 'closed' && !heldClose ? [{ id: 'close', label: t('action.close'), icon: 'x' as const, opens: true, onAction: () => setConfirm(true) }] : []),
@@ -125,30 +191,31 @@ export function Thread({ id, onBack, onNewTicket }: { id: string; onBack: () => 
           meta: <TicketStatus ticket={ticket} />,
           subtitle: (
             <>
-              <StatusPill tone="neutral">{t(categoryKey(ticket.category))}</StatusPill>
+              <CategoryWord category={ticket.category} />
               <span className={s.ref}>{maskId(ticket.id)}</span>
             </>
           ),
         }}
         menu={menu}
-        // The footer's New ticket is secondary: the page header's New ticket stays the one primary in view.
+        // With no reply box the footer's button is the way on, so it is the filled one (the page header's New ticket is
+        // quiet while a ticket is open). At the message cap it starts a follow-up of this ticket, and says so.
         footer={
           forGood ? (
             <div className={s.endState}>
               <p>{t('thread.closedForGood')}</p>
-              <Button icon="plus" onPress={() => onNewTicket()}>
+              <Button variant="primary" icon="plus" onPress={() => onNewTicket()}>
                 {t('action.new')}
               </Button>
             </div>
           ) : cap ? (
             <div className={s.endState}>
               <p>{t('thread.messageCap')}</p>
-              <Button icon="plus" onPress={() => onNewTicket(ticket)}>
-                {t('action.new')}
+              <Button variant="primary" icon="plus" onPress={() => onNewTicket(ticket)}>
+                {t('action.followUp')}
               </Button>
             </div>
           ) : (
-            <ReplyBox ticket={ticket} onEnd={(e) => setEnd({ id, end: e })} />
+            <ReplyBox ticket={ticket} onEnd={(e) => setEnd({ id, end: e })} onShowMessage={showMessage} onDraft={setDrafting} />
           )
         }
       >
@@ -157,6 +224,8 @@ export function Thread({ id, onBack, onNewTicket }: { id: string; onBack: () => 
         {heldClose && (answerOwed(heldClose) || !closingNow) && (
           <OutcomeBanner
             kind="pending"
+            // A close has its own title: the reply's "This may have gone through" would read as a message sent.
+            title={t('close.pendingTitle')}
             {...(closing?.outcome === 'pending' ? { error: closing.error } : {})}
             known={closeHint ? t(closeHint.open ? 'close.stillOpen' : 'close.readFailed', { time: clock(closeHint.at) }) : t('close.unknown')}
             checkLine={t('close.checkLine')}
@@ -173,21 +242,28 @@ export function Thread({ id, onBack, onNewTicket }: { id: string; onBack: () => 
           />
         )}
         {/* No reply box (closed for good, or the message cap): a reply still held shows here, never nowhere. */}
-        {(forGood || cap) && heldReplies.filter(answerOwed).map((h) => <AttemptBanner key={h.id} held={h} />)}
+        {(forGood || cap) && heldReplies.filter(answerOwed).map((h) => <AttemptBanner key={h.id} held={h} onShowMessage={showMessage} />)}
         {closing && closing.outcome !== 'pending' && closing.outcome !== 'done' && (
           <OutcomeBanner kind={closing.outcome === 'failed' ? 'failed' : closing.outcome} {...(closeWords ? { body: closeWords } : {})} error={closing.error} attempt={closing} onDismiss={() => setClosing(null)} />
         )}
         {th.olderError && <ErrorState size="compact" title={t('thread.olderFailed')} error={th.olderError} onRetry={th.showOlder} />}
-        {th.hasOlder && !th.olderError && (
-          <div className={s.older}>
-            <Button size="sm" onPress={th.showOlder} busy={th.loadingOlder}>
-              {t('action.showOlder')}
-            </Button>
-          </div>
+        {/* Above the first message shown: how many are shown and a way to older ones, or, once older ones were read, that
+            this is where the ticket starts. */}
+        {th.hasOlder ? (
+          !th.olderError && (
+            <div className={s.older}>
+              <Notice icon={null}>{t('thread.newest', { count: th.messages.length })}</Notice>
+              <Button size="sm" onPress={th.showOlder} busy={th.loadingOlder}>
+                {t('action.showOlder')}
+              </Button>
+            </div>
+          )
+        ) : (
+          th.olderLoaded && <Notice icon={null}>{t('thread.start')}</Notice>
         )}
         <ol className={s.messages}>
           {th.messages.map((m) => (
-            <MessageItem key={m.seq} m={m} />
+            <MessageItem key={m.seq} m={m} itemRef={itemRef(m.id)} />
           ))}
         </ol>
       </DetailPage>
@@ -208,19 +284,3 @@ export function Thread({ id, onBack, onNewTicket }: { id: string; onBack: () => 
   );
 }
 
-function MessageItem({ m }: { m: Message }) {
-  const t = useStrings(strings);
-  return (
-    <li className={m.from === 'support' ? `${s.message} ${s.staff}` : s.message}>
-      <div className={s.messageHead}>
-        <span className={s.author}>{t(m.from === 'you' ? 'from.you' : 'from.support')}</span>
-        <time className={s.time} dateTime={m.createdAt}>
-          {formatDateTime(m.createdAt)}
-        </time>
-      </div>
-      <div className={s.body} data-support-text="">
-        {autolink(m.body)}
-      </div>
-    </li>
-  );
-}

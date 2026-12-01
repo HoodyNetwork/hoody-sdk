@@ -1,24 +1,15 @@
-┃ ‹ Back                                                                  Esc ×
-┃ Connect OpenRouter
-┃ ─────────────────────────────────────────────────────────────────────────────
-┃
-┃ How to connect OpenRouter
-┃ ┌────────────────────────────────────┐ ┌────────────────────────────────────┐
-┃ │ (•) Sign in with OpenRouter        │ │ ( ) Use an API key                 │
-┃ │     Use your OpenRouter account    │ │     Pay as you go on your own key  │
-┃ └────────────────────────────────────┘ └────────────────────────────────────┘
-┃
-┃ ! Sign-in did not finish
-┃ This computer cannot sign in to OpenRouter yet. Go back and use an API key.
-┃ [Try again]  [Back]
-┃ ▸ Details
-┃
-┃
-┃
-┃
-┃
-┃
-┃
-┃
-┃
-┃
+ ‹ Back                                                               [× Close]
+ Connect OpenRouter
+ ──────────────────────────────────────────────────────────────────────────────
+
+ How to connect OpenRouter
+ ┌────────────────────────────────────┐ ┌────────────────────────────────────┐
+ │ (•) Sign in with OpenRouter        │ │ ( ) Use an API key                 │
+ │     Use your OpenRouter account    │ │     Pay as you go on your own key  │
+ └────────────────────────────────────┘ └────────────────────────────────────┘
+
+ ✗ Sign-in did not finish
+   This computer cannot sign in to OpenRouter yet. Go back and use an API
+   key.
+   [Try again]  [Back]
+   ▸ Details

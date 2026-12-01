@@ -1,12 +1,12 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Files                                        ▸ Use with your agent  ‹ One pane ›  Two panes
+ Home                  │  Files                                      [Use with your agent]  (•) One pane  ( ) Two panes
  Computers             │  The folders on your computers.
-▌Files                 │  ▸ Browse    Storage    Transfers    Use from your PC                                        █
- Bots                  │  ────────────────────────────────────────────────────────────────────────────────────────────█
+▌Files                 │   Browse   Storage   Transfers   Use from your PC                                            █
+ Bots                  │  ━━━━━━━━────────────────────────────────────────────────────────────────────────────────────█
  Board                 │                                                                                              █
  Demo                  │  [Up one folder] │ ● SG atlas            ▾ / › srv › media [Find] [+ New folder] [Upload] [⋯]█
  Vault                 │                                                                                              █
-                       │  / Search                   Kind ▾                         120 items  ↻ Refresh  View options█
+                       │  / Search                   Kind ▾                     120 items  [↻ Refresh]  View options ▾█
 On atlas ▾             │                                                                                              █
  Programs              │    [ ] Name                                  Size  Modified                 Kind ↑           █
  Schedules             │  ▌ [ ] photo-001.jpg                       176 KB  Oct 23, 2025, 6:13 AM    File           ⋯██
@@ -28,7 +28,7 @@ Account                │    [ ] photo-009.jpg                       238 KB  Oc
  + Rent servers        │    [ ] photo-017.jpg                       300 KB  Oct 22, 2025, 2:13 PM    File           ⋯░█
  Guide                 │    [ ] photo-018.jpg                       307 KB  Oct 22, 2025, 1:13 PM    File           ⋯░█
  Support               │    [ ] photo-019.jpg                       315 KB  Oct 22, 2025, 12:13 PM   File           ⋯░█
-                       │    [ ] photo-020.jpg                       323 KB  Oct 22, 2025, 11:13 AM   File           ⋯░█
+                       │    [ ] photo-020.jpg                       323 KB  Oct 22, 2025, 11:13 AM   File           ⋯░▀
                        │    [ ] photo-021.jpg                       330 KB  Oct 22, 2025, 10:13 AM   File           ⋯░
                        │    [ ] photo-022.jpg                       338 KB  Oct 22, 2025, 9:13 AM    File           ⋯░
                        │    [ ] photo-023.jpg                       346 KB  Oct 22, 2025, 8:13 AM    File           ⋯░

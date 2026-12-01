@@ -1,15 +1,15 @@
  ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
- Notes                                      ▸ Use with your agent   + New note
+ Notes                                      [Use with your agent]   + New note
  ‹ Notes  Esc
  Weekly plan                                       [⇗ Open outside the Hub] [⋯]
- atlas · Changed 12 minutes ago
+ atlas · Work · Changed 12 minutes ago
 
-     ┌─────────────────────────────────────────────────────────────────────┐
-     │ This note has no web address right now.                             │
-     │                                                                     │
-     │ Its computer has no web address yet, so its Notes cannot be opened  │
-     │ from here. Refresh in a moment, or check the computer in Computers. │
-     └─────────────────────────────────────────────────────────────────────┘
+ · This note has no web address right now.
+   Its computer has no web address yet, so its Notes cannot be opened from
+   here. Refresh in a moment, or check the computer in Computers.
+   [↻ Refresh]  Open Computers
+
+
 
 
 

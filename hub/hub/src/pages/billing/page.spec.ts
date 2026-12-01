@@ -157,10 +157,10 @@ const serverRows = (page: Page) => page.getByRole('table', { name: serverStrings
 
 test('servers: select a server, then Back returns to the list', async ({ page }) => {
   await gotoHub(page, '/billing?view=servers');
-  await serverRows(page).filter({ hasText: 'Frankfurt L' }).click();
+  await serverRows(page).filter({ hasText: 'AMD Ryzen 9 5950X' }).click(); // l01: rows are named by the processor
   await expect(page).toHaveURL(/sel=l01/);
-  // The inspector shows the server; its buy button needs the Billing page, which this one-page shell lacks.
-  await expect(page.getByRole('heading', { name: 'Frankfurt L' })).toBeVisible();
+  // The inspector shows the server, titled by its processor; its buy button needs the Billing page, which this one-page shell lacks.
+  await expect(page.getByRole('heading', { name: 'AMD Ryzen 9 5950X' })).toBeVisible();
   await page.goBack();
   await expect(page).not.toHaveURL(/sel=/);
 });
@@ -223,10 +223,10 @@ test('servers: sorting by a column header reorders and is kept in the URL @sort'
       const col = heads.findIndex((h) => h.includes(label));
       if (col < 0) return [] as number[];
       return [...table.querySelectorAll('tbody tr')]
-        .map((r) => Number.parseFloat((r.querySelectorAll('td')[col]?.textContent ?? '').replace(/[^\d.]/g, '')))
+        .map((r) => Number.parseFloat((r.querySelectorAll('td')[col]?.textContent ?? '').match(/\d+(?:\.\d+)?/)?.[0] ?? '')) // "16 / 32": the cores
         .filter((n) => Number.isFinite(n));
-    }, serverStrings['col.cores']);
-  const header = page.getByRole('columnheader', { name: serverStrings['col.cores'] });
+    }, serverStrings['col.coresThreads']);
+  const header = page.getByRole('columnheader', { name: serverStrings['col.coresThreads'] });
   await header.getByRole('button').click();
   await expect(page).toHaveURL(/sort=-?cores/);
   await expect.poll(async () => (await cores()).length).toBeGreaterThan(1); // the rows are redrawn after the click
@@ -247,7 +247,7 @@ test('servers: no match offers Clear filters @no-match', async ({ page }) => {
 test('servers: with a server open at 1440 px, the list keeps its RAM column @ram', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await gotoHub(page, '/billing?view=servers&sel=l01');
-  await expect(page.getByRole('heading', { name: 'Frankfurt L' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'AMD Ryzen 9 5950X' })).toBeVisible();
   const table = page.getByRole('table', { name: serverStrings['tab.listings'] });
   await expect(table.getByRole('columnheader', { name: serverStrings['col.ram'] })).toBeVisible();
   await expect(table.getByRole('columnheader', { name: serverStrings['col.from'] })).toBeVisible();

@@ -59,6 +59,7 @@
   "files.read": "Oku",
   "files.readName": "{{file}} dosyasını okuyun",
   "files.readTitle": "{{name}}: SKILL.md",
+  "files.readSub": "Becerinin talimatları, ajanın okuduğu haliyle. Salt okunur.",
   "files.readLabel": "SKILL.md",
   "files.readBad": "Ajan yanıtında bu dosyanın metnini göndermedi.",
   "files.readAgain": "Tekrar oku",

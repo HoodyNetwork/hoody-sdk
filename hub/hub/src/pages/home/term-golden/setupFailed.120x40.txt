@@ -2,39 +2,39 @@
 ▌Home                  │  Good morning, Ada                                                          [i What is Hoody?]
  Computers             │  ■ Personal
  Files                 │
- Bots                  │
- Board                 │
- Demo                  │             ! Could not check your account's setup
- Vault                 │
-                       │             Home could not read whether your first computer is being set up. Nothing
-On this computer       │             was changed.
- Programs              │
- Schedules             │             [Try again]
- Scripts               │
- Logs                  │
- Tunnels               │
- Notes                 │
- AI                    │
- VMs                   │
-                       │
-Account                │
- Plans & Billing       │
- Referrals             │
- Keys and tokens       │
- API                   │
- Notifications      26 │
- Account               │
-                       │
- + Rent servers        │
- Guide                 │
- Support               │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+ Bots                  │  │ ! Could not check your account's setup                               Check again  Details █
+ Board                 │                                                                                              █
+ Demo                  │                                                                                              █
+ Vault                 │                                                                                              █
+                       │  · Personal has no computers yet                                                             █
+On this computer       │    Each realm has its own computers. Get one for this realm, or show all                     █
+ Programs              │    your realms.                                                                              █
+ Schedules             │                                                                                              █
+ Scripts               │     Get a computer   [Show all realms]                                                       █
+ Logs                  │                                                                                              █
+ Tunnels               │                                                                                              █
+ Notes                 │  ── Bots ───────────────────────── View all › ─ ── Billing ───────────────────── View all › ─█
+ AI                    │    Chief · atlas     ◆ Waiting for you [Review] $42.50                                       █
+ VMs                   │    Support · atlas                    i Working Wallet balance                               █
+                       │    Digest · atlas          i 2 messages waiting                                              █
+Account                │    Ledger · cinder                     ! Paused SERVERS                                      █
+ Plans & Billing       │    Scout · cinder                        · Idle   fra-7   Unpaid since Oct 20, 2026 ✗ On hold█
+ Referrals             │                                                 ✓ n12                     Renews Nov 22, 2026█
+ Keys and tokens       │                                                 ✓ Singapore M                                █
+ API                   │                                                   Runs until Dec 5, 2026, then stops         █
+ Notifications      26 │                                                                                              █
+ Account               │  ── Notifications ──────────────── View all › ─ ── Your realms ──────────────────────────────█
+                       │  ✗ Computer atlas stopped           19 days ago Each realm is a separate space. Pick one to  █
+ + Rent servers        │  ✓ Payment received for borealis    19 days ago see only its computers.                      █
+ Guide                 │  ! Server cedar rental ends in 3 days            □ All realms                                █
+ Support               │    19 days ago                                   ■ Personal            Showing · 3 computers █
+                       │  ✓ Computer dune is running         19 days ago  ■ Acme client                   3 computers █
+                       │  Mark all read                                   ■ Lab                           2 computers █
+                       │                                                                                              █
+                       │  ── Shortcuts ─────────────────────────────────────────────────────────────── All shortcuts ─█
+                       │  Ctrl+K  Search or jump to anything                                                          █
+                       │  ?       Show this list                                                                      █
+                       │  [       Expand or collapse the sidebar                                                      █
+                       │  g c     Computers                                                                           █
+                       │  c       Customize this page
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

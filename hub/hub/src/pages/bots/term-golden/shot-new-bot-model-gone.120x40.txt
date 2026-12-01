@@ -1,40 +1,40 @@
- ▐━┓ HOODY HUB                          ┃ New Bot                                                                 Esc ×
- Home                  │  Bots          ┃ ─────────────────────────────────────────────────────────────────────────────
- Computers             │  Every Bot on y┃ ┌──────────────────────────────────────────────────────────────────────────┐█
- Files                 │                ┃ │ The Bot                                                                  │█
-▌Bots                  │  Bots          ┃ │ ┌──────────────────────────────────────────────────────────────────────┐ │█
- Board                 │  23            ┃ │ │                                                                      │ │█
- Demo                  │  on 2 computers┃ │ │ Computer                        │ ● SG atlas · Acme client ▾         │ │█
- Vault                 │                ┃ │ │ The Bot runs here and starts                                         │ │█
-                       │  / Search      ┃ │ │ its tasks here.                                                      │ │█
-On atlas ▾             │                ┃ │ │                                                                      │ │█
- Programs              │  › C Chief     ┃ │ │ Name                                                                 │ │█
- Schedules             │      Asked you ┃ │ │ │ calm-olive-panda                            [Suggest another name] │ │█
- Scripts               │       · Runs th┃ │ │                                                                      │ │█
- Logs                  │       · Model H┃ │ │ Model                                                                │ │█
- Tunnels               │      Telegram S┃ │ │ The model that answers you. You can change it later in the Bot's     │ │█
- Notes                 │    L Ledger    ┃ │ │ Settings, under Model.                                               │ │█
- AI                    │      Stopped at┃ │ │ Hoody Free  Not offered here                                [Change] │ │█
- VMs                   │       · cinder ┃ │ │ ! Hoody Free is no longer on atlas. Choose another model.            │ │█
-                       │      Only here ┃ │ │                                                                      │ │█
-Account                │    S Support   ┃ │ └──────────────────────────────────────────────────────────────────────┘ │█
- Plans & Billing       │      … Working ┃ └──────────────────────────────────────────────────────────────────────────┘█
- Referrals             │       · atlas ·┃                                                                             █
- Keys and tokens       │      Discord   ┃ ┌──────────────────────────────────────────────────────────────────────────┐█
- API                   │    D Digest    ┃ │ Permissions and access                                                   │█
- Notifications      26 │      2 messages┃ │ ┌──────────────────────────────────────────────────────────────────────┐ │█
- Account               │       · atlas ·┃ │ │                                                                      │ │█
-                       │      Only here ┃ │ │ Allow everything                [■ on ]                              │ │█
- + Rent servers        │    S Scout     ┃ │ │ On: it runs commands and edits                                       │ │█
- Guide                 │      Last activ┃ │ │ files without asking. Change                                         │ │█
- Support               │       · Model g┃ │ │ it on the Bot's page.                                                │ │█
-                       │      Telegram  ┃ │ │                                                                      │ │█
-                       │    N Notes     ┃ │ │ Public link                     [□ off]                              │ │█
-                       │      Last activ┃ │ │ Off: you talk to it in the                                           │ │█
-                       │       · Model H┃ │ │ Hub. Add one in Link and keys.                                       │ │█
-                       │      Only here ┃ │ │                                                                      │ │█
-                       │                ┃ │ └──────────────────────────────────────────────────────────────────────┘ │█
-                       │  1–20 of 23 ‹ ›┃ └──────────────────────────────────────────────────────────────────────────┘█
-                       │                ┃
-                       │  Questions     ┃ ─────────────────────────────────────────────────────────────────────────────
- Tab move · Enter open · Ctrl+K commands┃                                                         [Cancel]  Create Bot
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │ New Bot                                                                              [× Close]
+ Computers             │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Files                 │
+▌Bots                  │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Board                 │ ── The Bot ───────────────────────────────────────────────────────────────────────────────────
+ Demo                  │
+ Vault                 │ Computer                        │ ● SG atlas · Acme client ▾
+                       │ The Bot runs here and starts
+On atlas ▾             │ its tasks here.
+ Programs              │
+ Schedules             │ Name                            │ calm-olive-panda   [Suggest another name]
+ Scripts               │
+ Logs                  │ Model                           Hoody Free  Not offered here                          [Change]
+ Tunnels               │ The model that answers you.     ! Hoody Free is no longer on
+ Notes                 │ You can change it later in the    atlas. Choose another model.
+ AI                    │ Bot's Settings, under Model.
+ VMs                   │
+                       │
+Account                │
+ Plans & Billing       │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Referrals             │ ── Permissions and access ────────────────────────────────────────────────────────────────────
+ Keys and tokens       │
+ API                   │ Allow everything                [■ on ]
+ Notifications      26 │ On: it runs commands and edits
+ Account               │ files without asking. Change
+                       │ it on the Bot's page.
+ + Rent servers        │
+ Guide                 │ Public link                     [□ off]
+ Support               │ Off: you talk to it in the
+                       │ Hub. Add one in Link and keys.
+                       │
+                       │
+                       │
+                       │ ▸ More options  Instructions for how it works and talks.
+                       │
+                       │
+                       │ ──────────────────────────────────────────────────────────────────────────────────────────────
+                       │                                                                          [Cancel]  Create Bot
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -48,7 +48,7 @@ async function open(vm: string, tab: string, fx: string | null = null, cols = 12
 function row(table: string, starts: string): SemNode {
   const t = all('table', table)[0];
   expect(t).toBeDefined();
-  const r = flat(t!.children).find((n) => n.role === 'row' && n.name.replace(/^› /, '').startsWith(starts));
+  const r = flat(t!.children).find((n) => n.role === 'row' && n.name.replace(/^[›▌] /, '').startsWith(starts));
   expect(r).toBeDefined();
   return r!;
 }

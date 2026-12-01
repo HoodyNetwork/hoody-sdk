@@ -1,8 +1,8 @@
 // The writes' outcomes in the terminal: the same stack, brought into view in the page's scroll box when a new note or
 // a new hold shows (the press was further down the page); a hold that goes scrolls nothing (outcomesReveal).
 import { useEffect, useRef, type Ref } from 'react';
-import { Stack } from '@kit';
 import { Box, type BoxProps } from '@term/prim';
+import { BLOCK_GAP } from '../layout';
 import type * as Web from './Outcomes';
 import { NO_REVEAL, nextReveal } from './outcomesReveal';
 
@@ -40,9 +40,10 @@ export const Outcomes: typeof Web.Outcomes = ({ note, holds, children }) => {
     }, 0);
   }, [note, key]);
   useEffect(() => () => clearTimeout(timer.current), []);
+  // The banners are spaced as the page's blocks (PageStack): one blank row between them.
   return (
-    <Box dir="column" shrink={0} boxRef={ref}>
-      <Stack gap={6}>{children}</Stack>
+    <Box dir="column" gap={BLOCK_GAP} shrink={0} boxRef={ref}>
+      {children}
     </Box>
   );
 };

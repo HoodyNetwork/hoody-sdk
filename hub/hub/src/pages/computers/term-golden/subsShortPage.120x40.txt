@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  Computers                                              [Use with your agent]   Browse market
+▌Computers             │  Your servers and subscriptions, and how many computers run on each.
+ Files                 │   Computers   Servers   Projects
+ Bots                  │  ────────────━━━━━━━━━────────────────────────────────────────────────────────────────────────
+ Board                 │
+ Demo                  │  ── Subscriptions ───────────────────────────────────────────────────────────────────────────█
+ Vault                 │    Plan                            State              Renews                                 █
+                       │    Large                           ● Active           Renews Dec 10, 2026                   ██
+On atlas ▾             │    Large                           ● Active           Renews Dec 10, 2026                   ██
+ Programs              │    Large                           ● Active           Renews Dec 10, 2026                   ██
+ Schedules             │    Large                           ● Active           Renews Dec 10, 2026                   ██
+ Scripts               │    Large                           ● Active           Renews Dec 10, 2026                   ██
+ Logs                  │    Large                           ● Active           Renews Dec 10, 2026                   ██
+ Tunnels               │    Large                           ● Active           Renews Dec 10, 2026                   ██
+ Notes                 │    Large                           ● Active           Renews Dec 10, 2026                   ██
+ AI                    │    Large                           ● Active           Renews Dec 10, 2026                   ██
+ VMs                   │    Large                           ● Active           Renews Dec 10, 2026                   ██
+                       │    Large                           ● Active           Renews Dec 10, 2026                   ██
+Account                │    Large                           ● Active           Renews Dec 10, 2026                   ██
+ Plans & Billing       │    Large                           ● Active           Renews Dec 10, 2026                   ██
+ Referrals             │    Large                           ● Active           Renews Dec 10, 2026                   ██
+ Keys and tokens       │    Large                           ● Active           Renews Dec 10, 2026                   █▀
+ API                   │    Large                           ● Active           Renews Dec 10, 2026                   ░
+ Notifications      26 │    Large                           ● Active           Renews Dec 10, 2026                   ░
+ Account               │    Large                           ● Active           Renews Dec 10, 2026                   ░
+                       │    Large                           ● Active           Renews Dec 10, 2026                   ░
+ + Rent servers        │    Large                           ● Active           Renews Dec 10, 2026                   ░
+ Guide                 │    Large                           ● Active           Renews Dec 10, 2026                   ░
+ Support               │    Large                           ● Active           Renews Dec 10, 2026                   ░
+                       │    Large                           ● Active           Renews Dec 10, 2026                   ░
+                       │    Large                           ● Active           Renews Dec 10, 2026                   ░
+                       │    Large                           ● Active           Renews Dec 10, 2026                   ░
+                       │    Large                           ● Active           Renews Dec 10, 2026                   ░
+                       │    Large                           ● Active           Renews Dec 10, 2026                   ░
+                       │    Large                           ● Active           Renews Dec 10, 2026                   ░
+                       │    Large                           ● Active           Renews Dec 10, 2026                   ░
+                       │    Large                           ● Active           Renews Dec 10, 2026                   ░
+                       │   More subscriptions are not shown.
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

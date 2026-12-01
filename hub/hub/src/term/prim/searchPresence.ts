@@ -19,3 +19,19 @@ export function searchFieldMounted(): () => void {
 
 /** True while at least one search field is mounted. */
 export function useSearchFieldPresent(): boolean { return useSyncExternalStore(subscribe, present, present); }
+
+// The search `/` reaches: every mounted search field (the kit SearchField and a data table's own toolbar field) registers
+// a target; the shell's `/` focuses the newest one that can take the focus (shown, enabled). One path for every field,
+// whatever has the focus: before, a table's toolbar field answered `/` only from its own rows and a top-bar button got
+// "This page has no search field" with the field on screen.
+const targets: Array<{ focus(): boolean }> = [];
+/** A search field `/` can focus: `focus()` focuses it and says whether it now has the focus. Returns the undo. */
+export function registerSearchTarget(t: { focus(): boolean }): () => void {
+  targets.push(t);
+  return () => { const i = targets.indexOf(t); if (i >= 0) targets.splice(i, 1); };
+}
+/** `/`: focus the newest search field that takes it; false when none does. */
+export function focusSearch(): boolean {
+  for (let i = targets.length - 1; i >= 0; i--) if (targets[i]!.focus()) return true;
+  return false;
+}

@@ -1,40 +1,40 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Virtual machines                                            ▸ Use with your agent   + New VM
+ Home                  │  Virtual machines                                            [Use with your agent]   + New VM
  Computers             │  Full machines that run inside atlas.
  Files                 │
- Bots                  │  ▸ VMs    Images    KVM on computers
- Board                 │  ─────────────────────────────────────────────────────────────────────────────────────────────
+ Bots                  │   VMs   Images   KVM on computers
+ Board                 │  ━━━━━────────────────────────────────────────────────────────────────────────────────────────
  Demo                  │
- Vault                 │  ┌──────────────────────────────────────────────────────────────────────────────────────────┐█
-                       │  │ This computer                                                                            │█
-On atlas ▾             │  │ VMs need a bare-metal server, with KVM on for the computer.                              │█
- Programs              │  │                                                                                          │█
- Schedules             │  │ KVM                                                                                      │█
- Scripts               │  │ ┌──────────────────────────────────────────────────────────────────────────────────────┐ │█
- Logs                  │  │ │                                                                                      │ │█
- Tunnels               │  │ │ Run VMs on this computer        [□ off]                                              │ │█
- Notes                 │  │ │ KVM is off, so no VM can                                                             │ │█
- AI                    │  │ │ start. VMs can still be made                                                         │ │█
-▌VMs                   │  │ │ and changed.                                                                         │ │█
-                       │  │ │                                                                                      │ │█
-Account                │  │ └──────────────────────────────────────────────────────────────────────────────────────┘ │█
- Plans & Billing       │  │                                                                                          │█
- Referrals             │  │ Room for VMs                                                                             │█
- Keys and tokens       │  │ Server          Bare metal                    Free disk       410 GB                     │█
- API                   │  │ Memory for VMs  ░░░░░░ 0 B of 16 GB in use                                               │█
- Notifications      26 │  └──────────────────────────────────────────────────────────────────────────────────────────┘█
- Account               │  ┌──────────────────────────────────────────────────────────────────────────────────────────┐█
-                       │  │ VMs                                                                                      │█
- + Rent servers        │  │/ Search                  State ▾                           8 VMs  ↻ Refresh  View options│█
- Guide                 │  │                                                                                          │█
- Support               │  │  Name             State ↑                    Memory       CPUs           Disk            │█
-                       │  │› win11            ● Stopped                    4 GB          2          64 GB   [Start] ⋯│█
-                       │  │  files-1          ● Stopped                    2 GB          2          20 GB   [Start] ⋯│▀
-                       │  │  lab-01           ● Stopped                    1 GB          1          10 GB   [Start] ⋯│
-                       │  │  lab-02           ● Stopped                    1 GB          1          10 GB   [Start] ⋯│
-                       │  │  lab-03           ● Stopped                    1 GB          1          10 GB   [Start] ⋯│
-                       │  │  lab-04           ● Stopped                    1 GB          1          10 GB   [Start] ⋯│
-                       │  │  lab-05           ● Stopped                    1 GB          1          10 GB   [Start] ⋯│
-                       │  │  lab-06           ● Stopped                    1 GB          1          10 GB   [Start] ⋯│
-                       │  └──────────────────────────────────────────────────────────────────────────────────────────┘
+ Vault                 │  ── VMs ─────────────────────────────────────────────────────────────────────────────────────█
+                       │  / Search                   State ▾                        8 VMs  [↻ Refresh]  View options ▾█
+On atlas ▾             │                                                                                              █
+ Programs              │    Name               State ↑                    Memory       CPUs           Disk            █
+ Schedules             │    win11              ● Stopped                    4 GB          2          64 GB   [Start] ⋯█
+ Scripts               │    files-1            ● Stopped                    2 GB          2          20 GB   [Start] ⋯█
+ Logs                  │    lab-01             ● Stopped                    1 GB          1          10 GB   [Start] ⋯█
+ Tunnels               │    lab-02             ● Stopped                    1 GB          1          10 GB   [Start] ⋯█
+ Notes                 │    lab-03             ● Stopped                    1 GB          1          10 GB   [Start] ⋯█
+ AI                    │    lab-04             ● Stopped                    1 GB          1          10 GB   [Start] ⋯█
+▌VMs                   │    lab-05             ● Stopped                    1 GB          1          10 GB   [Start] ⋯█
+                       │    lab-06             ● Stopped                    1 GB          1          10 GB   [Start] ⋯█
+Account                │                                                                                              █
+ Plans & Billing       │  ── This computer ───────────────────────────────────────────────────────────────────────────█
+ Referrals             │  VMs need a bare-metal server, with KVM on for the computer.                                 █
+ Keys and tokens       │                                                                                              █
+ API                   │  KVM                                                                                         █
+ Notifications      26 │  ──────────────────────────────────────────────────────────────────────────────────────────  █
+ Account               │                                                                                              █
+                       │  Run VMs on this computer        [□ off]                                                     █
+ + Rent servers        │  KVM is off, so no VM can                                                                    █
+ Guide                 │  start. VMs can still be made                                                                █
+ Support               │  and changed.                                                                                █
+                       │                                                                                              █
+                       │                                                                                              █
+                       │  Room for VMs                                                                                █
+                       │  Server          Bare metal                      Free disk       410 GB
+                       │  Memory for VMs  ░░░░░░░░ 0 B of 16 GB in use
+                       │
+                       │
+                       │
+                       │  Questions
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

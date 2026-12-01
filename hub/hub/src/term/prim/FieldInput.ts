@@ -22,14 +22,14 @@ import { cutCells, wrapCells } from './TableCells';
 import { focusInk } from './FocusInk';
 import { Text } from './Text';
 import { useFocusable, type Key, type KeyHandler } from './focus';
-import { colour, type Colour } from './tokens';
+import { colour, fill, type Colour } from './tokens';
 import { mergeRefs, useSem, type Sem } from './semantics';
 import { History, actionOf, apply, cellWidth, clampEdit, edit, engineOffsetOf, graphemes, insert, MUTATES, printable, scrollStart, selection, shownOf, unitsOf, type LineEdit, type MeasureText } from './Caret';
 import { editorText, safeText, steersTerminal } from './safe';
 
 export interface FieldHandle {
-  /** Move the focus into the field. */
-  focus(): void;
+  /** Move the focus into the field. `quiet`: without scrolling to it (the web's `preventScroll`). */
+  focus(o?: { quiet?: boolean }): void;
   /** Put the caret at `at` (UTF-16 units into the value, as the web's setSelectionRange; clamped; any selection
    *  dropped). At or past the value's end it goes after the last character. A text field always has it; a handle that
    *  is not a text field (a Select's list) may not. */
@@ -221,7 +221,7 @@ function useField(p: FieldInputProps, editorKeys: (k: Key) => boolean, engine?: 
   const f = useFocusable({
     editor: true,
     disabled: p.disabled,
-    auto: p.autoFocus,
+    auto: p.autoFocus ? 'explicit' : undefined,
     onKey: (k) => {
       routed.current = k;
       if (p.onKey?.(k) === true) { k.preventDefault(); return true; }
@@ -257,7 +257,7 @@ function colours(p: FieldInputProps): Record<string, unknown> {
   // Selected text: `bg` words on the focus fill, as the drawn path below marks a selection (focusInk), seen on every
   // ground and tier. Not `selected` (the current row's ground): 1.1:1 on a card in truecolor, and on 16 colours the
   // ground itself (dark: the palette's black; light: the card's white).
-  return fg ? { textColor: fg, focusedTextColor: fg, placeholderColor: colour('faint'), cursorColor: colour('focus'), selectionBg: colour('focus'), selectionFg: colour('bg') } : {};
+  return fg ? { textColor: fg, focusedTextColor: fg, placeholderColor: colour('faint'), cursorColor: fill('focus'), selectionBg: fill('focus'), selectionFg: colour('bg') } : {};
 }
 
 function size(p: FieldInputProps, props: Record<string, unknown>): void {
@@ -314,14 +314,16 @@ function LineField(p: FieldInputProps): ReactElement {
   }, p.value, emitted);
   const props: Record<string, unknown> = {
     // The placeholder is never the engine's: its cursor would sit on (and invert) the first letter. It is drawn below.
-    ref: setRef, value: initial.current, focused: f.focused, placeholder: '', maxLength: p.maxLength ?? NO_LIMIT,
+    // A field that turned off under the focus keeps the scope's focus (it is drawn focused) but not the engine's: no
+    // caret, no typing, no paste, and the shell does not read it as typing.
+    ref: setRef, value: initial.current, focused: f.focused && !p.disabled, placeholder: '', maxLength: p.maxLength ?? NO_LIMIT,
     // The caret follows with the least margin the engine keeps (one cell after it), as a web field scrolls only when the
     // caret leaves the box. The engine's default (a fifth of the width, before every paint) scrolled a value that had
     // room: "steady-amber-badger" showed as "dy-amber-badger".
     scrollMargin: 0,
     onInput: (v: string) => { if (!syncing.current) { emitted.current = v; p.onChange(v); } },
     onSubmit: (v: string) => p.onSubmit?.(v),
-    onPaste: (e: PasteEvent) => enginePaste(node.current, e),
+    onPaste: (e: PasteEvent) => { if (!p.disabled) enginePaste(node.current, e); },
     onKeyDown: f.strayGuard,
     onMouseDown: () => { if (!p.disabled) f.focus(); },
     ...colours(p),
@@ -384,7 +386,7 @@ function AreaField(p: FieldInputProps): ReactElement {
     wiped(v);
   }, p.value, emitted);
   const props: Record<string, unknown> = {
-    ref: setRef, initialValue: p.value, focused: f.focused, placeholder: p.placeholder ?? null, height: p.lines, wrapMode: 'word',
+    ref: setRef, initialValue: p.value, focused: f.focused && !p.disabled, placeholder: p.placeholder ?? null, height: p.lines, wrapMode: 'word',
     onContentChange: () => {
       const n = node.current;
       if (!n || syncing.current) return;
@@ -405,7 +407,7 @@ function AreaField(p: FieldInputProps): ReactElement {
       before.current = v;
       if (v !== p.value) { emitted.current = v; latest.current(v); }
     },
-    onPaste: (e: PasteEvent) => enginePaste(node.current, e),
+    onPaste: (e: PasteEvent) => { if (!p.disabled) enginePaste(node.current, e); },
     onMouseDown: () => { if (!p.disabled) f.focus(); },
     onKeyDown: f.strayGuard,
     ...colours(p),
@@ -609,7 +611,7 @@ function DrawnField(p: FieldInputProps): ReactElement {
     const cw = cellWidth(g);
     if (w > 0 && used + cw > w) break;
     used += cw;
-    const marked = (f.focused && sel === null && o === caretOff) || (selShown !== null && o >= selFrom && o < selTo);
+    const marked = (f.focused && !p.disabled && sel === null && o === caretOff) || (selShown !== null && o >= selFrom && o < selTo);
     const style = marked ? 'mark' : 'plain';
     if (style !== runStyle) { flush(); runStyle = style; }
     run += g;
@@ -624,11 +626,11 @@ function DrawnField(p: FieldInputProps): ReactElement {
   if (empty && p.placeholder) {
     const ph = p.placeholder;
     // The caret cell comes BEFORE the dim placeholder: no letter of it is ever inverted (it would read as typed).
-    const room = w > 0 ? Math.max(0, w - used - (f.focused ? 1 : 0)) : 0;
+    const room = w > 0 ? Math.max(0, w - used - (f.focused && !p.disabled ? 1 : 0)) : 0;
     const cutPh = room > 0 ? cutCells(ph, room, 'end') : ph;
-    if (f.focused) spans.push(createElement(Text, { key: 'c', ...focusInk(true) }, ' '));
+    if (f.focused && !p.disabled) spans.push(createElement(Text, { key: 'c', ...focusInk(true) }, ' '));
     spans.push(createElement(Text, { key: 'p', colour: 'faint' }, cutPh));
-  } else if (f.focused && sel === null && caretOff >= shown.text.length && (w === 0 || used < w)) {
+  } else if (f.focused && !p.disabled && sel === null && caretOff >= shown.text.length && (w === 0 || used < w)) {
     spans.push(createElement(Text, { key: 'c', ...focusInk(true) }, ' '));
   }
   const boxProps: Record<string, unknown> = {

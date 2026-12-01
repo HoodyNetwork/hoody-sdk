@@ -8,5 +8,11 @@
   "domUnsupported": [],
   "consoleErrors": [],
   "tableFaults": [],
+  "sameAsDefault": [
+    "mixedRealms",
+    "noSsh",
+    "onePageOfMany",
+    "oneThenFail"
+  ],
   "untranslatable": 0
 }

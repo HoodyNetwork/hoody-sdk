@@ -12,7 +12,6 @@ import {
   ListDetailPage,
   NoAccessState,
   Stack,
-  StatusPill,
   TextButton,
   createColumnHelper,
   followPageLink,
@@ -29,10 +28,11 @@ import { useEffect, useMemo, useState } from 'react';
 import { useUnreadCount } from './count';
 import { pageFaq } from './faq';
 import { useTickets } from './data';
-import { categoryKey, noAccessOf, type Ticket, type TicketStatus } from './logic';
+import { noAccessOf, type Ticket, type TicketStatus } from './logic';
 import { NewTicket } from './parts/NewTicket';
+import { SignOutAction } from './parts/SignOut';
 import s from './parts/parts.module.css';
-import { TicketStatus as StatusOf } from './parts/Status';
+import { CategoryWord, TicketStatus as StatusOf } from './parts/Status';
 import { Thread } from './parts/Thread';
 import strings from './strings.en.json';
 
@@ -102,7 +102,7 @@ export default function SupportPage() {
       col.accessor('category', {
         header: t('col.category'),
         meta: { width: '140px', priority: 3 },
-        cell: (c) => <StatusPill tone="neutral">{t(categoryKey(c.getValue()))}</StatusPill>,
+        cell: (c) => <CategoryWord category={c.getValue()} />,
       }),
       col.accessor('status', { header: t('col.status'), meta: { width: '180px', priority: 1 }, cell: (c) => <StatusOf ticket={c.row.original} /> }),
       col.accessor('lastMessageAt', { header: t('col.last'), meta: { width: '140px', priority: 2 }, cell: (c) => formatRelative(c.getValue()) }),
@@ -154,13 +154,13 @@ export default function SupportPage() {
     openNew('1');
   };
 
-  if (!list.account) return <NoAccessState body={t('access.signIn')} />;
+  // A session that cannot use Support says why and offers the way out: Sign out, to sign in with your own account.
+  if (!list.account) return <NoAccessState body={t('access.signIn')} action={<SignOutAction />} />;
   const err = list.error as { code?: string | null; status?: number | null } | null;
   const no = err ? noAccessOf(err.code, err.status) : null;
-  if (no) return <NoAccessState body={t(`access.${no}`)} />;
+  if (no) return <NoAccessState body={t(`access.${no}`)} action={<SignOutAction />} />;
 
   const isEmpty = filter === 'all' && list.rows?.length === 0 && !list.nextCursor;
-  const loadedNote = list.rows ? t('loaded', { count: list.rows.length }) : null;
   return (
     <>
       <ListDetailPage
@@ -176,9 +176,22 @@ export default function SupportPage() {
         }}
         toolbar={
           // The list's own notes are its notices, above it (not loose lines over both panes).
+          // A ticket left out is a warning with its count and a way to read the list again.
           list.dropped > 0 || (unread === null && list.rows) ? (
             <Stack gap={2}>
-              {list.dropped > 0 && <Band tone="neutral">{t('list.dropped')}</Band>}
+              {list.dropped > 0 && (
+                <Band
+                  tone="warn"
+                  // noDetails: the list answered; a ticket it could not read comes without a rejection, so the count says how many.
+                  actions={
+                    <Button size="sm" icon="reload" onPress={() => void list.refetch()}>
+                      {t('action.refresh')}
+                    </Button>
+                  }
+                >
+                  {t('list.dropped', { count: list.dropped })}
+                </Band>
+              )}
               {unread === null && list.rows && <Band tone="neutral">{t('list.badgePartial')}</Band>}
             </Stack>
           ) : undefined
@@ -193,7 +206,9 @@ export default function SupportPage() {
               onRetry={list.refetch}
               onRefresh={list.refetch}
               noMatch={t('noMatch')}
-              countLabel={(n) => t('count', { count: n })}
+              // With a next cursor the API sends no total: what is loaded, and that more can be loaded (said once). A
+              // search counts its matches; the foot says which loaded tickets it searched.
+              countLabel={(n) => (list.nextCursor && !view.query.q ? t('countMore', { count: n }) : t('count', { count: n }))}
               onRowAction={(r) => view.open(r.id)}
               storageKey="support"
               search={t('search')}
@@ -221,12 +236,10 @@ export default function SupportPage() {
                 />
               }
             />
-            {list.rows && list.rows.length > 0 && (
+            {/* The count is the toolbar's; the foot says only what a search covers, and holds Load more. */}
+            {list.rows && list.rows.length > 0 && (view.query.q || list.nextCursor) && (
               <div className={s.listFoot}>
-                <span className={s.note}>
-                  {loadedNote}
-                  {view.query.q ? ` · ${t('search.note', { count: list.rows.length })}` : ''}
-                </span>
+                <span className={s.note}>{view.query.q ? t('search.note', { count: list.rows.length }) : ''}</span>
                 {list.nextCursor && (
                   <Button size="sm" onPress={list.loadMore} busy={list.loadingMore}>
                     {t('action.loadMore')}
@@ -236,7 +249,7 @@ export default function SupportPage() {
             )}
           </div>
         }
-        detail={view.activeId === undefined ? null : <Thread key={view.activeId} id={view.activeId} onBack={() => view.open(undefined)} onNewTicket={startNew} />}
+        detail={view.activeId === undefined ? null : <Thread key={view.activeId} id={view.activeId} onBack={() => view.open(undefined)} onNewTicket={startNew} covered={newOpen !== undefined} />}
       />
       {newOpen !== undefined && <NewTicket key={followUp?.id ?? 'new'} onClose={() => (closeNew(), setFollowUp(undefined))} onCreated={created} {...(followUp ? { followUp } : {})} />}
     </>

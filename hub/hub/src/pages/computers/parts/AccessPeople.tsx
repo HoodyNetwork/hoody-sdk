@@ -267,7 +267,7 @@ export function AccessPeople({ c, rules, mode, held, read, onBusy, onSecret, hel
       <Drawer
         overlayId="computers-access-people-add"
         resizeKey="computers-access-people-add"
-        size="sm"
+        size="sm" height="fit"
         isOpen={draft !== null || made !== null}
         onOpenChange={(o) => { if (!o) { setDraft(null); setMade(null); } }}
         title={made ? (made.kind === 'person' ? t('acc.p.madePerson', { name: personName(made.group) }) : t('acc.p.madeKey')) : t(draft?.kind === 'key' ? 'acc.p.formKey' : 'acc.p.formPerson')}

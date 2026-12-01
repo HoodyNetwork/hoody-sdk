@@ -1,16 +1,12 @@
  ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
- Tunnels                            ▸ Use with your agent   + Connect a laptop
- Put a laptop app online through atlas, or let atlas reach a service on your
- laptop.
- / Search by address…   Filters                                       ↻ Refresh
+ Tunnels                            [Use with your agent]   + Connect a laptop
+ Put a laptop app online through atlas, or let atlas reach a service on
+ your laptop.
+ / Search by address…   Filters ▾                                   [↻ Refresh]
  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
-
-
-
-
 
  Questions
  ▸ What is a tunnel for?
@@ -21,4 +17,8 @@
  ▸ Why did my tunnel fail to open?
  ▸ Why doesn't a web address load?
  ▸ What does "Reconnecting or closing" mean?
+
+
+
+
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

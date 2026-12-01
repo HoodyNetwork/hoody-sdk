@@ -17,3 +17,15 @@ export { wrapCells } from './TableCells';
 export { mergeRefs, useSem } from './semantics';
 // The engine's renderables, as types only (a ref's type: a kit file never calls the engine).
 export type { BoxRenderable, ScrollBoxRenderable } from './otui';
+// The one visual language (look.ts) and the prims that draw it: a folder strip's tab and rule row.
+export { TabRule, type TabRuleProps } from './TabRule';
+export { TabFace, tabFaceCells, type TabFaceProps } from './TabFace';
+export { ButtonFace as PressFace, PickerFace, buttonCells, type ButtonFaceProps, type ButtonKind, type PickerFaceProps } from './ButtonFace';
+export { Gutter, gutterColour, gutterText, rowGround, type GutterMark } from './Gutter';
+export { StateBlock, STATE_INSET, stateColour, stateMark, type StateBlockProps, type StateTone } from './StateBlock';
+export { StatusCell, statusCells, statusMark, type StatusCellProps } from './StatusCell';
+export { Measure, type MeasureProps } from './Measure';
+export { CardFrame, CardNest, FRAME_MIN_COLS, useCardFramed, useInCard, type CardFrameProps, type CardTone as CardFrameTone } from './CardFrame';
+// The shell's content pane on the screen (a side sheet stays inside it).
+export { usePaneRect, type PaneRect } from './paneRect';
+export { GLYPH, MEASURE, PAGE_STRIP_MIN, TAB_FRAME_CELLS, TAB_LEAD_CELLS, tabUnder, tabRuleText } from './look';

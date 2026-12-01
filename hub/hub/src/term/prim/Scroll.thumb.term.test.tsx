@@ -1,5 +1,6 @@
-// The scrollbar of a Scroll is drawn in the page's own line tones (thumb: lineStrong, track: line), never the engine's
-// default thumb, which was brighter than every border and word beside it.
+// The scrollbar of a Scroll is drawn in the page's own tones (thumb: lineStrong, track: the current row's ground), never
+// the engine's default thumb, which was brighter than every border and word beside it. The thumb reads on its track at
+// 4.5:1 (tokens.contrast.term.test.ts); the old line-on-line bar was 1.6:1.
 import { afterAll, beforeAll, expect, test } from 'bun:test';
 import { drawTest } from './testing';
 import { Box, FocusRoot, Scroll, Text } from './index';
@@ -12,7 +13,7 @@ afterAll(() => { setColourTier(was); });
 type Rgb = { toInts(): number[] } | undefined;
 const hex = (c: Rgb): string => '#' + (c?.toInts().slice(0, 3) ?? []).map((n) => n.toString(16).padStart(2, '0')).join('');
 
-test('truecolor: the thumb is lineStrong on a line track', async () => {
+test('truecolor: the thumb is lineStrong on a selected track', async () => {
   const t = await drawTest(
     <FocusRoot>
       <Box dir="column" height={10}>
@@ -28,6 +29,6 @@ test('truecolor: the thumb is lineStrong on a line track', async () => {
   expect(thumbs.length).toBeGreaterThan(0);
   for (const sp of thumbs) {
     expect(hex(sp.fg)).toBe(String(colour('lineStrong')));
-    expect(hex(sp.bg)).toBe(String(colour('line')));
+    expect(hex(sp.bg)).toBe(String(colour('selected')));
   }
 });

@@ -4,7 +4,6 @@
 // it lives.
 import {
   Button,
-  ComputerLink,
   ConfirmDialog,
   DetailHeader,
   EmptyState,
@@ -88,7 +87,8 @@ import { HeldDangerConfirm, STATUS_TONE, useComputerGoes } from './Bits';
 import { ChatAppsTab } from './ChatAppsTab';
 import { queuedLabel } from './queuedLabel';
 import { focusGate, GateCard } from './GateCard';
-import { detailsPanel, detailsToggle, focusLost, hiddenByPage, holdsFocus, keyboardHeld, moreTrigger, onDocumentFocus, openerNow, overlayOpen } from './paneFocus';
+import { notesInDock } from './paneLayout';
+import { detailsPanel, detailsToggle, focusLost, hiddenByPage, holdsFocus, keyboardHeld, moreTrigger, onDocumentFocus, openerNow, overlayOpen, takesKeyboard } from './paneFocus';
 import { gateViewOf } from '../model-adapters';
 import { useGateSent } from './gate-sent';
 import { ArchiveDrawer } from './ArchiveDrawer';
@@ -138,11 +138,18 @@ export function BotPane({ row, botKey, computers, realms, models, listLoaded }: 
   const detailsGo = useRef<'panel' | 'toggle' | null>(null);
   const paneRef = useRef<HTMLDivElement>(null);
   const revealDetails = useRef<((el: HTMLElement | null) => void) | null>(null);
+  // How often the panel was closed on this Bot (by the header's button or the panel's own Close): after a close the header's
+  // Details button asks for the keyboard back (paneFocus takesKeyboard: the terminal, where nothing else would take it). Its
+  // ask never turns off again (turning it off while it holds the keyboard drops it); each close draws the button anew, so
+  // the ask is made once per close.
+  const [closes, setCloses] = useState<{ bot: string; n: number }>({ bot: '', n: 0 });
+  const closedHere = closes.bot === botKey ? closes.n : 0;
   const setDetails = useCallback((open: boolean, why: 'panel' | 'toggle' | null) => {
     detailsGo.current = why;
+    if (!open) setCloses((c) => ({ bot: botKey, n: (c.bot === botKey ? c.n : 0) + 1 }));
     // keepScroll: the router's scroll reset would move the reader off their place in the thread.
     setDetailsParam(open ? '1' : undefined, { replace: true, keepScroll: true });
-  }, [setDetailsParam]);
+  }, [setDetailsParam, botKey]);
   // The keyboard follows the panel the person opened or closed: into the panel on open, back to the Details button on close,
   // or to the ⋯ when Details is in it (the panel's own Close details included: nothing else would take the keyboard).
   useEffect(() => {
@@ -506,24 +513,30 @@ export function BotPane({ row, botKey, computers, realms, models, listLoaded }: 
         details:
           tab === 'activity' ? (
             <IconButton
+              // A new button per close in the terminal (its ask for the keyboard is made as it is drawn); one button on the web.
+              key={takesKeyboard(true) ? `details-${closedHere}` : 'details'}
               data-details-toggle
               data-header-fold
               icon="panel-right"
               label={detailsOpen ? t('details.close') : t('details.open')}
               pressed={detailsOpen}
+              // eslint-disable-next-line jsx-a11y/no-autofocus -- terminal only (takesKeyboard): the keyboard comes back to the button that opened Details
+              autoFocus={takesKeyboard(closedHere > 0)}
               onPress={() => setDetails(!detailsOpen, detailsOpen ? 'toggle' : 'panel')}
             />
           ) : null,
         entries: [],
       };
+  // An agent too old for these says why on each item (the band above says it in full). Written on each entry, so the
+  // page anatomy reads it as the entry's text.
   const menu: MenuEntry[] = [
     ...settingsDetails.entries,
     ...(goes.length > 0 ? [...goes, '-' as const] : []),
-    { id: 'reset', label: t('conv.reset'), icon: 'reload', isDisabled: !canExpect, onAction: () => setConfirm('reset') },
-    { id: 'forget', label: t('conv.forget'), icon: 'x', isDisabled: !canExpect, onAction: () => setConfirm('forget') },
-    { id: 'purge', label: t('conv.purge'), icon: 'trash', isDisabled: !canExpect, onAction: () => setConfirm('purge') },
+    { id: 'reset', label: t('conv.reset'), icon: 'reload', isDisabled: !canExpect, disabledReason: canExpect ? undefined : t('menu.needsUpdate'), onAction: () => setConfirm('reset') },
+    { id: 'forget', label: t('conv.forget'), icon: 'x', isDisabled: !canExpect, disabledReason: canExpect ? undefined : t('menu.needsUpdate'), onAction: () => setConfirm('forget') },
+    { id: 'purge', label: t('conv.purge'), icon: 'trash', isDisabled: !canExpect, disabledReason: canExpect ? undefined : t('menu.needsUpdate'), onAction: () => setConfirm('purge') },
     '-',
-    { id: 'delete', label: t('danger.delete'), icon: 'trash', tone: 'danger', isDisabled: !canExpect, onAction: () => setConfirm('delete') },
+    { id: 'delete', label: t('danger.delete'), icon: 'trash', tone: 'danger', isDisabled: !canExpect, disabledReason: canExpect ? undefined : t('menu.needsUpdate'), onAction: () => setConfirm('delete') },
   ];
 
   // What the Fix button is for, on the header's first line: the first attention line of the place the button
@@ -591,7 +604,9 @@ export function BotPane({ row, botKey, computers, realms, models, listLoaded }: 
       )}
       {computer && (
         <>
-          <p className={s.help}>{tp('bot.hostingBody', { computer: <ComputerLink name={computer.name} handle={computerHandle(computer)} plain /> })}</p>
+          {/* One sentence with the name as text: a link inside it split it into columns in the terminal ("This Bot / runs on").
+              The computer chip in the header is the link. */}
+          <p className={s.help}>{tp('bot.hostingBody', { computer: computer.name })}</p>
           <p className={s.help}>{t('bot.defaultHelp')}</p>
         </>
       )}
@@ -628,6 +643,29 @@ export function BotPane({ row, botKey, computers, realms, models, listLoaded }: 
     </>
   );
 
+  // The pane's notices: pinned between the header and the tabs, or, on the Activity tab where the pane says so
+  // (paneLayout notesInDock: the terminal, whose thread opens at its end), in the tab's dock with the chat box.
+  const hasNotes = bot.pausedAtLimit || !canExpect || action.outcome === 'pending' || stopTurn.outcome === 'pending' || (stopTurn.outcome === 'done' && stopTurn.data?.matched === false) || autoSave.outcome === 'pending' || autoSave.outcome === 'failed';
+  const notesDocked = notesInDock(tab === 'activity');
+  const notes = (
+    <>
+      {bot.pausedAtLimit && (
+        <OutcomeBanner
+          kind="stale"
+          title={t('bot.pausedTitle')}
+          body={bot.autonomy ? t('bot.pausedBodyCount', { used: bot.autonomy.used, max: bot.autonomy.max }) : t('bot.pausedBody')}
+        />
+      )}
+      {!canExpect && (
+        <Band size="table">{t('bot.needsUpdate')}</Band>
+      )}
+      {action.outcome === 'pending' && <OutcomeBanner kind="pending" onCheck={() => action.readBack()} onDismiss={() => { const rows = action.held() ?? []; stopAction.ask(() => action.dismissShown(rows)); }} dismissWarned />}
+      {stopTurn.outcome === 'pending' && <OutcomeBanner kind="pending" title={t('bot.stopUnknown')} onCheck={() => stopTurn.readBack()} onDismiss={() => { const rows = stopTurn.held() ?? []; stopStop.ask(() => stopTurn.dismissShown(rows)); }} dismissWarned />}
+      {stopTurn.outcome === 'done' && stopTurn.data?.matched === false && <Band size="table">{t('bot.stopEnded')}</Band>}
+      <AutoApproveNote save={autoSave} />
+    </>
+  );
+
   return (
     <div ref={paneRef} className={s.pane}>
       <DetailHeader
@@ -635,13 +673,16 @@ export function BotPane({ row, botKey, computers, realms, models, listLoaded }: 
         title={bot.name}
         status={
           <>
-            <StatusPill tone={STATUS_TONE[status]} dot>
+            {/* A live state has a dot; a paused Bot's state is a warning, with its mark (the tone alone reads as neutral in mono). */}
+            <StatusPill tone={STATUS_TONE[status]} {...(STATUS_TONE[status] === 'warn' ? { icon: 'warn' as const } : { dot: true })}>
               {status === 'queued' ? queuedLabel(t, bot.queued) : t(`status.${status}`)}
             </StatusPill>
             {/* Why the header offers Fix: on the name's line, the line the Fix button ends. */}
             {why && (
               <>
                 {' '}
+                {/* The warn mark: the tone alone does not say it in mono or in a light 16-colour terminal. */}
+                <Icon name="warn" size="sm" tone="warn" />
                 <Tag tone="warn">{why}</Tag>
               </>
             )}
@@ -664,23 +705,10 @@ export function BotPane({ row, botKey, computers, realms, models, listLoaded }: 
         menu={menu}
       />
 
-      {((hasGate && tab !== 'activity') || bot.pausedAtLimit || !canExpect || action.outcome === 'pending' || stopTurn.outcome === 'pending' || (stopTurn.outcome === 'done' && stopTurn.data?.matched === false) || autoSave.outcome === 'pending' || autoSave.outcome === 'failed') && (
+      {((hasGate && tab !== 'activity') || (hasNotes && !notesDocked)) && (
         <div className={s.pinned}>
           {tab !== 'activity' && card}
-          {bot.pausedAtLimit && (
-            <OutcomeBanner
-              kind="stale"
-              title={t('bot.pausedTitle')}
-              body={bot.autonomy ? t('bot.pausedBodyCount', { used: bot.autonomy.used, max: bot.autonomy.max }) : t('bot.pausedBody')}
-            />
-          )}
-          {!canExpect && (
-            <Band size="table">{t('bot.needsUpdate')}</Band>
-          )}
-          {action.outcome === 'pending' && <OutcomeBanner kind="pending" onCheck={() => action.readBack()} onDismiss={() => { const rows = action.held() ?? []; stopAction.ask(() => action.dismissShown(rows)); }} dismissWarned />}
-          {stopTurn.outcome === 'pending' && <OutcomeBanner kind="pending" title={t('bot.stopUnknown')} onCheck={() => stopTurn.readBack()} onDismiss={() => { const rows = stopTurn.held() ?? []; stopStop.ask(() => stopTurn.dismissShown(rows)); }} dismissWarned />}
-          {stopTurn.outcome === 'done' && stopTurn.data?.matched === false && <Band size="table">{t('bot.stopEnded')}</Band>}
-          <AutoApproveNote save={autoSave} />
+          {!notesDocked && notes}
         </div>
       )}
 
@@ -731,6 +759,7 @@ export function BotPane({ row, botKey, computers, realms, models, listLoaded }: 
             tasks={delegatesQ.data ? delegatesQ.delegates : undefined}
             onMessageTask={(d) => openMsg(d.sessionId)}
             card={card ?? undefined}
+            notes={notesDocked && hasNotes ? notes : undefined}
             waiting={waiting}
             working={bot.turnRunning}
             details={detailsOpen}
@@ -817,7 +846,7 @@ export function BotPane({ row, botKey, computers, realms, models, listLoaded }: 
         overlayId="bots-pane-stop"
         isOpen={confirm === 'stop'}
         onOpenChange={(o) => !o && setConfirm(null)}
-        title={t('bot.stopTitle')}
+        title={t('bot.stopTitle', { name: bot.name })}
         body={stopBody}
         confirmLabel={t('bot.stopGo')}
         confirmDisabled={stopTurnId === null}
@@ -834,7 +863,7 @@ export function BotPane({ row, botKey, computers, realms, models, listLoaded }: 
           key={k}
           isOpen={confirm === k}
           onOpenChange={(o) => !o && leaveAction()}
-          title={t(`conv.${k}.title`)}
+          title={t(`conv.${k}.title`, { name: bot.name })}
           body={[t(`conv.${k}.what`), t('conv.tasksKeep')].join(' ')}
           confirmLabel={t(`conv.${k}`)}
           confirmDisabled={held === k}

@@ -214,5 +214,14 @@
   "faq.withdraw.q": "¿Puedo retirar mi crédito?",
   "faq.withdraw.a": "Solo las cuentas de nivel Creator pueden solicitar que su crédito por referidos se retire como dinero. Si tienes ese nivel, consulta al soporte de Hoody sobre el retiro.",
   "faq.creator.q": "¿Cómo se calcula el nivel Creator?",
-  "faq.creator.a": "Un cliente cuenta si lo referiste, generó crédito por referidos que se activó antes de que empezara el mes y ese crédito no se ha revertido por completo por reembolsos o revisiones de cuenta. El total abarca todo el historial. Tu nivel de cada mes se fija con ese total cuando se procesa la primera compra del mes que cumple los requisitos. Hasta entonces, el nivel es provisional y aún puede cambiar. Si alcanzas o superas el mínimo de Creator, tienes ese nivel durante ese mes."
+  "faq.creator.a": "Un cliente cuenta si lo referiste, generó crédito por referidos que se activó antes de que empezara el mes y ese crédito no se ha revertido por completo por reembolsos o revisiones de cuenta. El total abarca todo el historial. Tu nivel de cada mes se fija con ese total cuando se procesa la primera compra del mes que cumple los requisitos. Hasta entonces, el nivel es provisional y aún puede cambiar. Si alcanzas o superas el mínimo de Creator, tienes ese nivel durante ese mes.",
+  "support.open": "Abrir Soporte",
+  "token.signOut": "Cerrar sesión",
+  "link.notEarning": "Tus códigos no refieren a nadie mientras esta cuenta no esté ganando.",
+  "first.paused.mark": "En pausa",
+  "first.paused.next": "Vuelve a consultarlo más tarde.",
+  "create.placeholder": "por ejemplo, my-shop",
+  "create.empty": "Escribe primero un código.",
+  "create.held": "Comprueba primero el código que enviaste: puede que ya esté creado.",
+  "create.refused": "Cambia el código para volver a intentarlo."
 }

@@ -1,40 +1,40 @@
- ▐━┓ HOODY HUB                          ┃ Edit Nightly backup                                                     Esc ×
- Home                  │  Schedules     ┃ Runs a command on a timer.
- Computers             │  15 schedules o┃ ─────────────────────────────────────────────────────────────────────────────
- Files                 │  9 programs run┃ Name
- Bots                  │                ┃ ┃ Nightly backup
- Board                 │  / Search sched┃
- Demo                  │  ‹ Any ›  Comma┃ Command
- Vault                 │  15 schedules  ┃ │ Unchanged
-                       │                ┃ Leave empty to keep the current command.
-On atlas ▾             │    Name        ┃
- Programs              │  ›   ping-api  ┃ Runs
-▌Schedules             │    ! queue-drai┃ │ Every day ▾
- Scripts               │      Watch the ┃
- Logs                  │    ! sync-photo┃ Time
- Tunnels               │      Nightly ba┃ │ 02:00
- Notes                 │      nightly-di┃
- AI                    │      morning-ch┃ ┌───────────────────────────────────────────────────────────────────────────┐
- VMs                   │    ! POST hooks┃ │ NEXT RUNS                                                                 │
-                       │      rotate-log┃ │ It runs at these times.                                                   │
-Account                │      cleanup-tm┃ │ Times are on the computer's clock.                                        │
- Plans & Billing       │    ! Unnamed lo┃ │ in 9 hours · 02:00 · your 18:00                                           │
- Referrals             │      archive   ┃ │ tomorrow · Oct 25, 02:00 · your Oct 24, 18:00                             │
- Keys and tokens       │      old-report┃ │ in 2 days · Oct 26, 02:00 · your Oct 25, 18:00                            │
- API                   │      poll.sh   ┃ │ in 3 days · Oct 27, 02:00 · your Oct 26, 18:00                            │
- Notifications      26 │      warm-cache┃ │ in 4 days · Oct 28, 02:00 · your Oct 27, 18:00                            │
- Account               │                ┃ └───────────────────────────────────────────────────────────────────────────┘
-                       │                ┃
- + Rent servers        │                ┃
- Guide                 │                ┃
- Support               │                ┃
-                       │                ┃
-                       │                ┃
-                       │                ┃
-                       │                ┃
-                       │                ┃
-                       │                ┃
-                       │                ┃
-                       │                ┃
-                       │                ┃ ─────────────────────────────────────────────────────────────────────────────
- Typing · Esc leaves the field · Ctrl+K ┃ [Cancel]  Save
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │ Edit Nightly backup                                                                  [× Close]
+ Computers             │ Runs a command on a timer.
+ Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Bots                  │
+ Board                 │ Name
+ Demo                  │ ┃ Nightly backup
+ Vault                 │
+                       │ Command
+On atlas ▾             │ │ Unchanged
+ Programs              │ Leave empty to keep the current command.
+▌Schedules             │
+ Scripts               │ Runs
+ Logs                  │ │ Every day ▾
+ Tunnels               │
+ Notes                 │ Time
+ AI                    │ │ 02:00
+ VMs                   │
+                       │ ┌────────────────────────────────────────────────────────────────────────────────────────┐
+Account                │ │ NEXT RUNS                                                                              │
+ Plans & Billing       │ │ Every day at 02:00                                                                     │
+ Referrals             │ │ Times are in the computer's time zone.                                                 │
+ Keys and tokens       │ │ in 9 hours · 02:00 · your 18:00                                                        │
+ API                   │ │ in 2 days · Oct 25, 02:00 · your Oct 24, 18:00                                         │
+ Notifications      26 │ │ in 3 days · Oct 26, 02:00 · your Oct 25, 18:00                                         │
+ Account               │ │ in 4 days · Oct 27, 02:00 · your Oct 26, 18:00                                         │
+                       │ │ in 5 days · Oct 28, 02:00 · your Oct 27, 18:00                                         │
+ + Rent servers        │ └────────────────────────────────────────────────────────────────────────────────────────┘
+ Guide                 │
+ Support               │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │ ──────────────────────────────────────────────────────────────────────────────────────────────
+                       │                                                                                [Cancel]  Save
+ Typing · Esc leaves the field · Ctrl+K commands

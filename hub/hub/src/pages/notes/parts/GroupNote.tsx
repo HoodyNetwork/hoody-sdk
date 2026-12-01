@@ -7,9 +7,14 @@ import { listNote } from '../logic';
 import strings from '../strings.en.json';
 import type { Computer, Loaded, NotesState } from '../types';
 import { notesUrl } from './NewNote';
+import { GROUP_ACTIONS_APART, GROUP_WARN_MARK, OPEN_MARKED } from './notesPlan';
 import s from './parts.module.css';
 
 /** The states where Notes did not answer, or answered nothing the Hub can use: the warning notice. */
+/** Between a group row's actions, and after Open Notes, where nothing else draws them (notesPlan: the terminal). The kit's
+ *  text mark for a new tab is ⇗, never the emoji-capable ↗. */
+const DOT = '·';
+const NEW_TAB = '⇗';
 const FAILED: ReadonlySet<NotesState> = new Set<NotesState>(['unreachable', 'cantTell', 'unexpected', 'busy']);
 
 export interface GroupNoteProps {
@@ -28,12 +33,17 @@ export function GroupNote({ computer, load, onRetry, onNew, count, part = 'both'
   const url = notesUrl(computer);
   const go = useGo();
   const computersLink = usePageLink('computers');
-  // Open Notes (a link, its icon after the words) leads the actions; what the person can do sits at their end.
+  // Open Notes (a link, its icon after the words) leads the actions; what the person can do sits at their end. Where the
+  // link draws no icon (the terminal) the new-tab mark follows it, outside the link: decoration is not part of its name.
   const open = url ? (
-    <Link href={url} variant="inline" iconEnd="external">
-      {t('action.openNotes')}
-    </Link>
+    <>
+      <Link href={url} variant="inline" iconEnd="external">
+        {t('action.openNotes')}
+      </Link>
+      {OPEN_MARKED ? <span>{NEW_TAB}</span> : null}
+    </>
   ) : null;
+  const sep = GROUP_ACTIONS_APART ? <span>{DOT}</span> : null;
   const pick = (text: ReactNode, lead: ReactNode, trail: ReactNode) => {
     if (part === 'text') return text;
     if (part === 'both')
@@ -50,13 +60,15 @@ export function GroupNote({ computer, load, onRetry, onNew, count, part = 'both'
     return (
       <span className={s.actions}>
         {lead}
+        {lead && trail ? sep : null}
         {trail ? <span className={s.trail}>{trail}</span> : null}
       </span>
     );
   };
 
   if (computer.state !== 'running') {
-    const key = computer.state === 'starting' ? 'state.starting' : computer.state === 'attention' ? 'state.attention' : 'state.stopped';
+    // Stopped, with Computers beside it: the button is the way to start it, so the sentence does not name it again.
+    const key = computer.state === 'starting' ? 'state.starting' : computer.state === 'attention' ? 'state.attention' : computersLink ? 'state.stoppedHere' : 'state.stopped';
     return pick(
       <span className={s.note}>{t(key)}</span>,
       null,
@@ -70,7 +82,7 @@ export function GroupNote({ computer, load, onRetry, onNew, count, part = 'both'
       // A notes app that did not answer (or answered nothing the Hub can use) is the warning notice; a state that is
       // just so (stopped, protected, not the owner) stays a plain note.
       FAILED.has(state) ? (
-        <Notice level="warn" inline icon={null}>
+        <Notice level="warn" inline {...(GROUP_WARN_MARK ? {} : { icon: null })}>
           {t(`state.${state}`)}
         </Notice>
       ) : (
@@ -82,7 +94,14 @@ export function GroupNote({ computer, load, onRetry, onNew, count, part = 'both'
   }
   const note = listNote(count, load.recent.partial);
   return pick(
-    note ? <span className={s.note}>{t(`state.${note}`)}</span> : null,
+    // Some notes may be missing is a warning where the plan draws group warnings with their mark (the terminal).
+    note === 'partial' && GROUP_WARN_MARK ? (
+      <Notice level="warn" inline>
+        {t('state.partial')}
+      </Notice>
+    ) : note ? (
+      <span className={s.note}>{t(`state.${note}`)}</span>
+    ) : null,
     open,
     onNew ? (
       <TextButton icon="plus" onPress={onNew}>

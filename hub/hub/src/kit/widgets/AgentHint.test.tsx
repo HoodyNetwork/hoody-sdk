@@ -96,15 +96,19 @@ function clipboard(): string[] {
 }
 
 describe('AgentHint: the surface', () => {
-  it('opens a side drawer named "Use with your agent", with the page\'s own lead and four tabs, Prompts first', async () => {
+  it('opens a side drawer named "Use with your agent", one header line for every page, four tabs, Prompts first; the page\'s own lead leads Can do', async () => {
     await mount(<AgentHint page="scripts" facts={F} />);
     const dialog = await open();
     expect(dialog).toHaveAttribute('data-hub-overlay', 'agent-hint');
-    expect(dialog).toHaveTextContent(strings['hint.scripts.what']);
+    const head = dialog.querySelector('header') as HTMLElement;
+    expect(head).toHaveTextContent(strings['hint.subShort']);
+    expect(head).not.toHaveTextContent(strings['hint.scripts.what']);
     const tabs = within(dialog).getAllByRole('tab');
     expect(tabs.map((t) => t.textContent)).toEqual([strings['hint.tab.prompts'], strings['hint.tab.setup'], strings['hint.tab.access'], strings['hint.tab.can']]);
     expect(tabs[0]).toHaveAttribute('aria-selected', 'true');
     expect(dialog).not.toHaveTextContent('{{');
+    const can = await tab(dialog, 'can');
+    expect(can.querySelector('p')).toHaveTextContent(strings['hint.scripts.what']);
   });
 
   it('the tabs follow the kit keyboard model: arrows move between them', async () => {
@@ -132,10 +136,14 @@ describe('AgentHint: the surface', () => {
     await vi.waitFor(() => expect(document.activeElement).toBe(button));
   });
 
-  it('keeps the Guide link in its footer, and one way to close (the drawer\'s own)', async () => {
+  it('keeps the Guide link in its footer, Hide on this page in its header, and one way to close (the drawer\'s own)', async () => {
     await mount(<AgentHint page="notes" facts={F} />);
     const dialog = await open();
-    expect(within(dialog).getByRole('link', { name: strings['hint.guide'] })).toHaveAttribute('href', '/guide#skills');
+    const foot = dialog.querySelector('footer') as HTMLElement;
+    expect(within(foot).getByRole('link', { name: strings['hint.guide'] })).toHaveAttribute('href', '/guide#skills');
+    const hide = within(dialog).getByRole('button', { name: strings['hint.hide'] });
+    expect(hide.closest('header')).not.toBeNull();
+    expect(within(foot).queryByRole('button', { name: strings['hint.hide'] })).toBeNull();
     // The kit Drawer has one Close (× wide, back arrow on a phone); no footer Close beside it.
     const closes = within(dialog).getAllByRole('button', { name: overlay.close });
     expect(closes).toHaveLength(1);
@@ -145,7 +153,7 @@ describe('AgentHint: the surface', () => {
 });
 
 describe('AgentHint: Prompts', () => {
-  it('leads with the two ways in, then the main prompt as the hero: its title, the whole hand-off, Ask Hoody Agent primary and Copy', async () => {
+  it('leads with the two ways in, then the main prompt as the hero (its title, the whole hand-off); its Ask Hoody Agent (the one primary) and Copy are the footer\'s', async () => {
     const written = clipboard();
     await mount(<AgentHint page="scripts" facts={F} />);
     const dialog = await open();
@@ -156,15 +164,33 @@ describe('AgentHint: Prompts', () => {
     expect(shown(hero, want)).toBeInTheDocument();
     expect(want).toContain('1. Ask me what the script should do');
     expect(want).not.toContain('Tokyo');
-    const ask = within(hero).getByRole('button', { name: tt('hint.askNamed', { title: strings['hint.scripts.title.main'] }) });
+    const foot = dialog.querySelector('footer') as HTMLElement;
+    const ask = within(foot).getByRole('button', { name: tt('hint.askNamed', { title: strings['hint.scripts.title.main'] }) });
     expect(ask).toHaveTextContent(strings['hint.ask']);
     expect(ask).toHaveAttribute('data-variant', 'primary');
+    // The drawer's own footer slots: Copy and Ask are the footer's own buttons (so they share its row and stack with
+    // the primary on top), Ask the last of them; the Guide link is in the footer's first child (the start slot).
+    const copy = within(foot).getByRole('button', { name: strings['hint.copyShort'] });
+    expect(copy.parentElement).toBe(foot);
+    expect(ask.parentElement).toBe(foot);
+    expect(within(foot).getAllByRole('button').at(-1)).toBe(ask);
+    expect(foot.firstElementChild?.contains(within(foot).getByRole('link', { name: strings['hint.guide'] }))).toBe(true);
+    expect(foot.firstElementChild).not.toBe(within(foot).getByRole('link', { name: strings['hint.guide'] }));
+    expect(within(hero).queryByRole('button')).toBeNull();
     await act(async () => {
-      fireEvent.click(within(hero).getByRole('button', { name: strings['hint.copyMain'] }));
+      fireEvent.click(within(foot).getByRole('button', { name: strings['hint.copyShort'] }));
     });
     expect(written).toEqual([want]);
-    // One accent in the tab: the hero's Ask; the starters' are quiet.
+    // One accent in the drawer: the footer's Ask; the starters' are quiet.
     expect(within(dialog).getAllByRole('button').filter((b) => b.getAttribute('data-variant') === 'primary')).toEqual([ask]);
+    // The other tabs have nothing to ask: the footer keeps only the Guide link.
+    for (const other of ['setup', 'access', 'can'] as const) {
+      await tab(dialog, other);
+      expect(within(foot).queryAllByRole('button')).toHaveLength(0);
+      expect(within(foot).getByRole('link', { name: strings['hint.guide'] })).toBeInTheDocument();
+    }
+    await tab(dialog, 'prompts');
+    expect(within(foot).getByRole('button', { name: tt('hint.askNamed', { title: strings['hint.scripts.title.main'] }) })).toHaveAttribute('data-variant', 'primary');
   });
 
   it('starters: each shown whole, Copy gives exactly what is shown, each with its own Ask Hoody Agent', async () => {
@@ -246,12 +272,16 @@ describe('AgentHint: Prompts', () => {
     sw.askOff = true;
     const first = await mount(<AgentHint page="scripts" facts={F} />);
     let dialog = await open();
+    // The header never invites Ask while Ask cannot take a prompt: it offers Copy only.
+    const header = () => dialog.querySelector('header') as HTMLElement;
+    expect(header()).toHaveTextContent(strings['hint.subCopy']);
+    expect(header()).not.toHaveTextContent(strings['hint.subShort']);
     for (const b of within(dialog).getAllByRole('button', { name: /^Ask Hoody Agent: / })) {
       expect(b).toHaveAttribute('aria-disabled', 'true');
       expect(b).toHaveAccessibleDescription(strings['hint.ask.off']);
     }
     // Copy still works.
-    expect(within(dialog).getByRole('button', { name: strings['hint.copyMain'] })).toBeEnabled();
+    expect(within(dialog).getByRole('button', { name: strings['hint.copyShort'] })).toBeEnabled();
     first.unmount();
     sw.askOff = false;
     sw.framed = true;
@@ -260,6 +290,8 @@ describe('AgentHint: Prompts', () => {
     const b = within(dialog).getByRole('button', { name: tt('hint.askNamed', { title: strings['hint.scripts.title.main'] }) });
     expect(b).toHaveAttribute('aria-disabled', 'true');
     expect(b).toHaveAccessibleDescription(strings['hint.ask.framed']);
+    expect(header()).toHaveTextContent(strings['hint.subCopy']);
+    expect(header()).not.toHaveTextContent(strings['hint.subShort']);
   });
 
   it('says what the prompts act on: the computer and realm by name, their ids masked, and why', async () => {
@@ -382,11 +414,11 @@ describe('AgentHint: the API page', () => {
     const facts: AgentHintFacts = { realm: PERSONAL, computer: null };
     await mount(<AgentHint page="api" facts={facts} />);
     const dialog = await open();
-    expect(dialog).toHaveTextContent(strings['hint.api.what']);
     expect(dialog).toHaveTextContent(strings['hint.api.title.main']);
     expect(shown(dialog, promptsOf('api', facts).main)).toHaveTextContent('- Computers: every computer in this realm');
     expect(dialog).not.toHaveTextContent('{{');
     const panel = await tab(dialog, 'can');
+    expect(panel).toHaveTextContent(strings['hint.api.what']);
     const rows = within(within(panel).getByRole('list', { name: strings['hint.can.list'] })).getAllByRole('listitem');
     expect(rows.map((r) => r.textContent)).toEqual([1, 2, 3].map((n) => S[`can.api.${n}`]));
   });
@@ -443,7 +475,7 @@ describe('AgentHint: Can do, everywhere', () => {
     await mount(<AgentHint page="computers" facts={F} />);
     const dialog = await open();
     const lead = strings['hint.computers.what'];
-    expect(dialog).toHaveTextContent(lead);
+    expect(await tab(dialog, 'can')).toHaveTextContent(lead);
     expect(lead).toMatch(/Hoody API and the Hoody Kit inside each computer/);
     expect(lead).toMatch(/run commands, edit files, drive a browser and the desktop/);
     for (const page of AGENT_HINT_PAGES) expect(S[`hint.${page}.what`], page).not.toMatch(/same HTTP API|same way this page/i);
@@ -457,7 +489,7 @@ describe('AgentHint: hide on this page', () => {
     expect(screen.queryByRole('button', { name: strings['hint.label'] })).not.toBeInTheDocument();
     await rerender(<AgentHint page="bots" facts={F} />);
     const dialog = await open();
-    expect(dialog).toHaveTextContent(strings['hint.bots.what']);
+    expect(await tab(dialog, 'can')).toHaveTextContent(strings['hint.bots.what']);
     await rerender(<AgentHint page="notes" facts={F} />);
     await vi.waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     expect(screen.getByRole('button', { name: strings['hint.label'] })).toBeInTheDocument();

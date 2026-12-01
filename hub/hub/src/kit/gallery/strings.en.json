@@ -172,6 +172,12 @@
   "f.nameDesc": "Lowercase letters, digits and dashes.",
   "f.size": "Disk size",
   "f.unit": "GB",
+  "f.amount": "Amount",
+  "f.amountCode": "USD",
+  "f.amountDesc": "From $5.00 to $2,000.00.",
+  "f.amountError": "Enter an amount from $5.00 to $2,000.00.",
+  "f.amountPicks": "Quick amounts",
+  "f.amountNeeded": "Needed · {{amount}}",
   "f.region": "Region",
   "f.image": "Image",
   "f.imagePh": "Search images",
@@ -239,5 +245,11 @@
   "outcome.notSentBody": "You're offline. Nothing left this browser.",
   "outcome.signedOutTitle": "Your sign-in to OpenRouter ended",
   "outcome.signedOutBody": "Nothing was changed. Sign in again to finish.",
-  "outcome.signIn": "Sign in again"
+  "outcome.signIn": "Sign in again",
+  "readout.label": "Balance",
+  "readout.name": "Wallet balance",
+  "readout.low": "Low · Next renewal $12.00 on Dec 9",
+  "readout.pending": "Top-up pending",
+  "readout.reading": "Reading balance…",
+  "readout.failed": "Balance unavailable"
 }

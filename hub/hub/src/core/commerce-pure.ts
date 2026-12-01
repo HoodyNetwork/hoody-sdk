@@ -295,6 +295,17 @@ function numOrNull(v: unknown): number | null { return (typeof v === 'number' &&
 
 function strOrNull(v: unknown): string | null { return (typeof v === 'string' && v) ? v : null; }
 
+/** Words a row puts where it has no model name: not a name, so the next candidate (or "Not listed") is used. */
+const MODEL_PLACEHOLDERS = new Set(['n/a', 'na', 'none', 'null', 'unknown', '-', '--', '?']);
+
+/** A processor model name, trimmed; null when blank or a placeholder ("N/A"), so the next candidate is used. One rule
+ *  for both rails: a stock row's specs.cpu.model and top-level model, an offer row's cpu_model. */
+export function modelOrNull(v: unknown): string | null {
+  if (typeof v !== 'string') return null;
+  const m = v.trim();
+  return m && !MODEL_PLACEHOLDERS.has(m.toLowerCase()) ? m : null;
+}
+
 function searchTextOf(parts: unknown[]): string {
   const out: string[] = [];
   for (const p of parts) {
@@ -346,7 +357,7 @@ export function normalizeStockRow(rawIn: unknown, seq: number): MarketRow {
     region: strOrNull(raw.region),
     city: strOrNull(raw.city),
     datacenter: strOrNull(raw.datacenter),
-    model: strOrNull(raw.model) || strOrNull(cpu.model),
+    model: modelOrNull(cpu.model) || modelOrNull(raw.model),
     featured: raw.featured === true,
     stockLeft: null,               // in-stock rows are singular machines, no counter
     deliveryHours: 0,              // the API's own distinguishing constant
@@ -356,8 +367,10 @@ export function normalizeStockRow(rawIn: unknown, seq: number): MarketRow {
     diskGb: numOrNull(disks.total_gb),
     // Additive spec surface: every field the public schema
     // already emits, normalized to value-or-null — the sheet renders only
-    // what exists, never a dash. Stock CPU model precedence: the top-level
-    // marketing `model` wins; specs.cpu.model is the fallback.
+    // what exists, never a dash. Stock CPU model precedence: the hardware's
+    // specs.cpu.model wins (it is the processor the cores and threads belong
+    // to); the top-level `model` is the fallback (a blank or "N/A" one is skipped), and
+    // search reads both (searchText here; the Bare metal page's own words).
     threads: numOrNull(cpu.threads),
     cpuScore: numOrNull(cpu.score),
     cpuScoreType: strOrNull(cpu.score_type),
@@ -382,7 +395,7 @@ export function normalizeStockRow(rawIn: unknown, seq: number): MarketRow {
   row.fromCents = min.cents;
   row.fromDays = min.days;
   row.buyable = row.days.length > 0;
-  row.searchText = searchTextOf([row.name, row.country, row.region, row.city, row.datacenter, row.model]);
+  row.searchText = searchTextOf([row.name, row.country, row.region, row.city, row.datacenter, row.model, modelOrNull(raw.model)]);
   return row;
 }
 
@@ -411,7 +424,7 @@ export function normalizeOfferRow(rawIn: unknown, seq: number): MarketRow {
     region: strOrNull(raw.region),
     city: strOrNull(raw.city),
     datacenter: strOrNull(raw.datacenter),
-    model: strOrNull(raw.cpu_model),
+    model: modelOrNull(raw.cpu_model),
     featured: false,               // stock-only concept; offers sort after
     // stock: null = unlimited (no scarcity chip); a number is the finite counter.
     stockLeft: numOrNull(raw.stock),

@@ -42,6 +42,7 @@ function Host({ start }: { start: string[] }) {
       notFound={strings['dlg.notFound']}
       valid={(n) => /^[a-z0-9][a-z0-9_-]*$/.test(n)}
       invalidText={strings['problem.agent_name']}
+      onRefusedChange={() => {}}
     />
   );
 }

@@ -1,15 +1,15 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Vault                                                                   ▸ Use with your agent
- Computers             │  Tokens, passwords and settings your tools and agents read by name. The list shows only names.
- Files                 │
- Bots                  │                ┌────────────────────────────────────────────────────────────────┐
- Board                 │                │ Sign in with your account to open the vault                    │
- Demo                  │                │                                                                │
-▌Vault                 │                │ The vault opens when you sign in with your account. It is not  │
-                       │                │ available with an access key.                                  │
-On atlas ▾             │                │                                                                │
- Programs              │                │ [Leave the Hub]                                                │
- Schedules             │                └────────────────────────────────────────────────────────────────┘
+ Home                  │  Vault                                                                   [Use with your agent]
+ Computers             │  Tokens, passwords and settings your tools and agents read by name. The
+ Files                 │  list shows only names.
+ Bots                  │
+ Board                 │
+ Demo                  │  · Sign in with your account to open the vault
+▌Vault                 │    The vault opens when you sign in with your account. It is not available
+                       │    with an access key.
+On atlas ▾             │
+ Programs              │    [Leave the Hub]
+ Schedules             │
  Scripts               │
  Logs                  │
  Tunnels               │

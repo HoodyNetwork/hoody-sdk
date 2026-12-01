@@ -28,8 +28,10 @@ export default [
   { name: 'partial', state: 'partial', path: '?src=everything' },
   { name: 'stopped', state: 'stopped', path: '?src=everything' },
   { name: 'no-computer', state: 'noComputer', path: '?src=everything' },
-  { name: 'explain', path: '?src=everything', act: [{ click: 'More actions' }, { click: 'Explain' }] },
-  { name: 'explain-lost', state: 'explainLost', path: '?src=everything', act: [{ click: 'More actions' }, { click: 'Explain' }, { click: 'Ask your AI helper' }] },
-  { name: 'explain-model', path: '?src=everything', act: [{ click: 'More actions' }, { click: 'Explain' }, { click: 'role=dialog >> role=button[name="Change"]' }, { waitFor: 'Set up a provider' }] },
+  // Explain is asked from an open row: its button is on the screen at every size (the problem strip, whose chips also
+  // offer it, folds to one line on a short terminal).
+  { name: 'explain', path: '?src=everything&sel=k300', act: [{ waitFor: 'Explain' }, { click: 'Explain' }] },
+  { name: 'explain-lost', state: 'explainLost', path: '?src=everything&sel=k300', act: [{ waitFor: 'Explain' }, { click: 'Explain' }, { click: 'Ask your AI helper' }] },
+  { name: 'explain-model', path: '?src=everything&sel=k300', act: [{ waitFor: 'Explain' }, { click: 'Explain' }, { click: 'role=dialog >> role=button[name="Change"]' }, { waitFor: 'Set up a provider' }] },
   { name: 'export', path: '?src=everything', act: [{ click: 'role=button[name="More for this view"]' }, { click: 'role=menuitem[name=/^Export/]' }] },
 ] satisfies Shots;

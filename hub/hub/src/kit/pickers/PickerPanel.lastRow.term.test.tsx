@@ -29,8 +29,8 @@ function Form({ picks, typed }: { picks: string[][]; typed: string[] }) {
     </FocusRoot>
   );
 }
-/** The row the keyboard is on: the one drawn with ›. */
-const focusedRow = (f: string) => f.split('\n').find((l) => l.includes('›'))?.trim() ?? '';
+/** The row the keyboard is on: the one drawn with ▌. */
+const focusedRow = (f: string) => f.split('\n').find((l) => l.includes('▌'))?.trim() ?? '';
 
 test('↓ on the last row with no create slot stays on that row; Space then ticks it, nothing is typed above', async () => {
   const picks: string[][] = [];

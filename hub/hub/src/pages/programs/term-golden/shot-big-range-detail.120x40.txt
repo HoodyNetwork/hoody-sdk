@@ -1,40 +1,40 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Programs                            ▸ Use with your agent  [+ New program]   + Launch an app
+ Home                  │  Programs                            [Use with your agent]  [+ New program]  [+ Launch an app]
  Computers             │  21 programs on atlas · 11 running · 4 need a look
  Files                 │  ‹ Programs  Esc
  Bots                  │  shards-wide  ● Stopped                                                                    [⋯]
  Board                 │
- Demo                  │  ┌──────────────────────────────────────────────────────────────────────────────────────────┐█
- Vault                 │  │ At a glance                                                                              │█
-                       │  │ Kind      Your program                                                                   │█
-On atlas ▾             │  │ State     Stopped                                                                        │█
-▌Programs              │  │ Restarts  Stays stopped when it ends                                                     │█
- Schedules             │  │ Startup   [□ off] Start with the computer                                                │█
- Scripts               │  └──────────────────────────────────────────────────────────────────────────────────────────┘█
- Logs                  │                                                                                              █
- Tunnels               │  ┌──────────────────────────────────────────────────────────────────────────────────────────┐█
- Notes                 │  │ Ports                                                                      Start a port  │█
- AI                    │  │ 0 of 40 ports running                                                                    │█
- VMs                   │  │    Port              State          Address                       Alias                  │█
-                       │  │› ▸ 9100              · Not started  Open port 9100 (not running…                [Start] ⋯│█
-Account                │  │  ▸ 9101              · Not started  Open port 9101 (not running…                [Start] ⋯│█
- Plans & Billing       │  │  ▸ 9102              · Not started  Open port 9102 (not running…                [Start] ⋯│█
- Referrals             │  │  ▸ 9103              · Not started  Open port 9103 (not running…                [Start] ⋯│█
- Keys and tokens       │  │  ▸ 9104              · Not started  Open port 9104 (not running…                [Start] ⋯│█
- API                   │  │  ▸ 9105              · Not started  Open port 9105 (not running…                [Start] ⋯│█
- Notifications      26 │  │  ▸ 9106              · Not started  Open port 9106 (not running…                [Start] ⋯│█
- Account               │  │  ▸ 9107              · Not started  Open port 9107 (not running…                [Start] ⋯│█
-                       │  │  ▸ 9108              · Not started  Open port 9108 (not running…                [Start] ⋯│█
- + Rent servers        │  │  ▸ 9109              · Not started  Open port 9109 (not running…                [Start] ⋯│█
- Guide                 │  │  ▸ 9110              · Not started  Open port 9110 (not running…                [Start] ⋯│█
- Support               │  │  ▸ 9111              · Not started  Open port 9111 (not running…                [Start] ⋯│█
-                       │  │  ▸ 9112              · Not started  Open port 9112 (not running…                [Start] ⋯│█
-                       │  │  ▸ 9113              · Not started  Open port 9113 (not running…                [Start] ⋯│█
-                       │  │  ▸ 9114              · Not started  Open port 9114 (not running…                [Start] ⋯│▀
-                       │  │  ▸ 9115              · Not started  Open port 9115 (not running…                [Start] ⋯│
-                       │  │Ports 9100–9115 of 40 [Previous ports] [Next ports]                                       │
-                       │  └──────────────────────────────────────────────────────────────────────────────────────────┘
-                       │
-                       │  ┌──────────────────────────────────────────────────────────────────────────────────────────┐
-                       │  │ Sandbox                                                                    [Add sandbox] │
+ Demo                  │  ── At a glance ─────────────────────────────────────────────────────────────────────────────█
+ Vault                 │  Kind      Your program                                                                      █
+                       │  State     Stopped                                                                           █
+On atlas ▾             │  Restarts  Stays stopped when it ends                                                        █
+▌Programs              │  Startup   [□ off] Start with the computer                                                   █
+ Schedules             │                                                                                              █
+ Scripts               │                                                                                              █
+ Logs                  │  ── Ports ──────────────────────────────────────────────────────────────────  Start a port  ─█
+ Tunnels               │  0 of 40 ports running                                                                       █
+ Notes                 │      Port              State                    Address                                      █
+ AI                    │    ▸ 9100              · Not started            Open port 9100 (not running yet)    [Start] ⋯█
+ VMs                   │    ▸ 9101              · Not started            Open port 9101 (not running yet)    [Start] ⋯█
+                       │    ▸ 9102              · Not started            Open port 9102 (not running yet)    [Start] ⋯█
+Account                │    ▸ 9103              · Not started            Open port 9103 (not running yet)    [Start] ⋯█
+ Plans & Billing       │    ▸ 9104              · Not started            Open port 9104 (not running yet)    [Start] ⋯█
+ Referrals             │    ▸ 9105              · Not started            Open port 9105 (not running yet)    [Start] ⋯█
+ Keys and tokens       │    ▸ 9106              · Not started            Open port 9106 (not running yet)    [Start] ⋯█
+ API                   │    ▸ 9107              · Not started            Open port 9107 (not running yet)    [Start] ⋯█
+ Notifications      26 │    ▸ 9108              · Not started            Open port 9108 (not running yet)    [Start] ⋯█
+ Account               │    ▸ 9109              · Not started            Open port 9109 (not running yet)    [Start] ⋯█
+                       │    ▸ 9110              · Not started            Open port 9110 (not running yet)    [Start] ⋯█
+ + Rent servers        │    ▸ 9111              · Not started            Open port 9111 (not running yet)    [Start] ⋯█
+ Guide                 │    ▸ 9112              · Not started            Open port 9112 (not running yet)    [Start] ⋯█
+ Support               │    ▸ 9113              · Not started            Open port 9113 (not running yet)    [Start] ⋯█
+                       │    ▸ 9114              · Not started            Open port 9114 (not running yet)    [Start] ⋯█
+                       │    ▸ 9115              · Not started            Open port 9115 (not running yet)    [Start] ⋯█
+                       │  Ports 9100–9115 of 40 [Previous ports] [Next ports]                                         █
+                       │                                                                                              █
+                       │                                                                                              █
+                       │  ── Sandbox ───────────────────────────────────────────────────────────────── [Add sandbox] ─
+                       │  Limits what this program can reach: files, network and resources.
+                       │  Saved policy          None
+                       │  Used at next start    Nothing
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

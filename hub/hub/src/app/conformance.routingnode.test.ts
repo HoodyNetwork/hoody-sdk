@@ -26,6 +26,7 @@ const DISPLAY: Readonly<Record<string, number>> = {
   'pages/computers/data.ts': 1,
   'pages/computers/parts/ServerDetail.logic.ts': 1,
   'pages/billing/logic.ts': 2,
+  'pages/billing/extend-logic.ts': 1,
   // The plan chip names the free server a computer is on (a label).
   'core/commerce.ts': 1,
   // the AI allowance table labels each AI server's row with its name (a label, never a route).

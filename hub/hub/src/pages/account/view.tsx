@@ -2,7 +2,7 @@
 // security summary rail; every change is a kit Drawer, every confirmation a centred dialog, and the open one
 // is kept in the URL (?sheet=…, ?end=…) so Back closes it. A suspended account sees only its sessions.
 import { capture, lockSupport, lockView, useCan, useCore, useLockVersion, type HeldRow } from '@core';
-import { Button, ConfirmDialog, Dialog, NoAccessState, useShellData, FormFooter, OutcomeBanner, SettingsPage, TextButton, useSearchParam, useStrings } from '@kit';
+import { Button, ConfirmDialog, Dialog, NoAccessState, useShellData, FormFooter, OutcomeBanner, SettingsPage, TextButton, followPageLink, useGo, usePageLink, useSearchParam, useStrings } from '@kit';
 import { useEffect, useRef, useState } from 'react';
 import type { Session } from './data';
 import { pageFaq } from './faq';
@@ -23,7 +23,7 @@ import {
 import { deviceLabel, endTargetOf, errorWords, refusal, openableLockSheet, openableSheet, parseDays, twoStepRead, type LockSheetMode } from './logic';
 import { AgentSection } from './parts/AgentSection';
 import { CodeSheet } from './parts/CodeSheet';
-import { HistorySection } from './parts/HistorySection';
+import { HistorySection, useHistoryEverything } from './parts/HistorySection';
 import { KeysSection } from './parts/KeysSection';
 import { LanguageRow } from './parts/LanguageRow';
 import { LockSection } from './parts/LockSection';
@@ -133,6 +133,10 @@ function AccountSettings() {
   const [changedPassword, setChangedPassword] = useState<'changed' | 'unsure' | false>(false);
 
   const sessions = useSessions('active');
+  const historyAll = useHistoryEverything();
+  // Where a suspended account reads why and what to do next: its notifications (the one other place it can open).
+  const inbox = usePageLink('notifications');
+  const go = useGo();
   const emailsOffered = useEmailsOffered();
   const turnOff = useTurnOff();
   const newCodes = useNewCodes();
@@ -214,7 +218,9 @@ function AccountSettings() {
     ),
   };
 
-  const historyBlock = { id: 'history', wide: true, title: t('h.title'), description: t('h.lead'), content: <HistorySection /> };
+  // The description says what the list holds: sign-ins, or (Everything) the other security events too. The filter that
+  // picks it can be folded away, so the words under the title are what tells.
+  const historyBlock = { id: 'history', wide: true, title: t('h.title'), description: t(historyAll ? 'h.leadAll' : 'h.lead'), content: <HistorySection /> };
 
   // A suspended account keeps what it can still read: its sessions and its security history (the API serves both to it).
   const sections = suspended
@@ -337,12 +343,26 @@ function AccountSettings() {
   return (
     <>
       <SettingsPage
-        header={{ title: t('title'), subtitle: suspended ? t('suspended.lead') : t('subtitle') }}
+        // The notice below says the account is suspended; the subtitle says what the page still shows.
+        header={{ title: t('title'), subtitle: suspended ? t('suspended.subtitle') : t('subtitle') }}
         // A suspended account sees only its sessions, so its page lists no questions about the rest.
         faq={suspended ? undefined : { items: pageFaq(t).items }}
         notice={
           <>
-            {suspended && <OutcomeBanner kind="failed" title={t('suspended.title')} body={t('suspended.body')} />}
+            {suspended && (
+              <OutcomeBanner
+                kind="failed"
+                title={t('suspended.title')}
+                body={t('suspended.body')}
+                actions={
+                  inbox ? (
+                    <Button size="sm" literal onPress={() => followPageLink(inbox, go)}>
+                      {t('rel.openNamed', { name: t('rel.notifications') })}
+                    </Button>
+                  ) : undefined
+                }
+              />
+            )}
             {(revokeUnsure || revokeHeld) && (
               <OutcomeBanner
                 kind="pending"

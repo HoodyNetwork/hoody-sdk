@@ -14,7 +14,9 @@ async function heldByAccount(page: Page, width: number) {
   const name = page.getByRole('row').filter({ hasText: 'ci-deploy' }).getByText('ci-deploy', { exact: true });
   await name.waitFor({ timeout: 30_000 });
   await name.click();
-  await page.getByRole('button', { name: strings['act.delete'], exact: true }).click();
+  // Delete key… is an item of the inspector header's ⋯ ("More for ci-deploy").
+  await page.getByRole('button', { name: strings['insp.more'].replace('{{name}}', 'ci-deploy'), exact: true }).click();
+  await page.getByRole('menuitem', { name: strings['act.deleteKey'], exact: true }).click();
   await page.getByRole('alertdialog').getByRole('button', { name: strings['del.go'] }).click();
   const confirm = page.getByRole('alertdialog').filter({ has: page.getByRole('button', { name: strings['del.go'] }) });
   await page.waitForTimeout(1500); // reason: the pending answer lands within the fixture's instant latency
@@ -40,7 +42,8 @@ async function heldByAccount(page: Page, width: number) {
 for (const width of [1350, 390]) {
   test(`${width}: the held note's banner spans the note and its title uses that width`, async ({ page }) => {
     await heldByAccount(page, width);
-    const insp = page.getByRole('region', { name: 'Details' });
+    // The pane is the region "Details" (the facts inside it are "About this key", so the name is the pane's alone).
+    const insp = page.getByRole('region', { name: 'Details', exact: true });
     const note = insp.locator('[class*="elsewhere"]').first();
     await expect(note).toBeVisible({ timeout: 30_000 });
     await expect(note).toContainText(strings['op.heldElsewhere']);

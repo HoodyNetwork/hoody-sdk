@@ -14,8 +14,8 @@ let s: PageSession | null = null;
 let t: TestTerm | null = null;
 afterEach(() => { s?.close(); s = null; t?.renderer.destroy(); t = null; });
 
-/** The row the cursor is on: the words after its ▸. */
-const cursor = (f: string): string => (/│ ▸ (?:[✓○●] )*([A-Za-z+][^│\n]*?)(?:  |│|$)/m.exec(f)?.[1] ?? '').trim();
+/** The row the cursor is on: the words after its ▌. */
+const cursor = (f: string): string => (/│ ?▌ (?:[✓○●] )*([A-Za-z+][^│\n]*?)(?:  |│|$)/m.exec(f)?.[1] ?? '').trim();
 const rowOf = (f: string, re: RegExp): { x: number; y: number } => {
   const lines = f.split('\n');
   const y = lines.findIndex((l) => re.test(l));
@@ -79,16 +79,16 @@ test('the palette: a move takes the cursor', async () => {
   const open = await s.settle();
   expect(open).toContain('Command palette');
   const lines = open.split('\n');
-  const first = lines.findIndex((l) => l.includes('│ ▸ '));
+  const first = lines.findIndex((l) => /│ ?▌ /.test(l));
   expect(first, open).toBeGreaterThan(0);
-  const x = lines[first]!.indexOf('▸ ');
+  const x = lines[first]!.indexOf('▌ ');
   // The next row below the cursor's that is a row (two blanks where the mark goes, then words that are not a heading).
   const isRow = (l: string): boolean => l.slice(x, x + 2) === '  ' && /[a-z]/.test(l.slice(x + 2, x + 30));
   const y = lines.findIndex((l, n) => n > first && isRow(l));
   expect(y, open).toBeGreaterThan(first);
   await s.move(x + 4, y);
   const f = s.frame.split('\n');
-  expect(f[y]!.slice(x, x + 2), s.frame).toBe('▸ ');
+  expect(f[y]!.slice(x, x + 2), s.frame).toBe('▌ ');
   expect(f[first]!.slice(x, x + 2), s.frame).toBe('  ');
   // A pointer at rest does not take it back from the keys.
   await s.keys.press('up');
@@ -113,16 +113,16 @@ test('PickList: a row that cannot be picked and a heading never take the cursor;
   picked.length = 0;
   t = await drawTest(<Harness />, { width: 30, height: 12 });
   let f = await t.settle();
-  expect(f).toContain('▸ alpha');
+  expect(f).toContain('▌ alpha');
   await t.mockMouse.moveTo(4, lineOf(f, 'beta'));
   f = await t.settle();
-  expect(f).toContain('▸ alpha');
+  expect(f).toContain('▌ alpha');
   await t.mockMouse.moveTo(4, lineOf(f, 'MORE'));
   f = await t.settle();
-  expect(f).toContain('▸ alpha');
+  expect(f).toContain('▌ alpha');
   await t.mockMouse.moveTo(4, lineOf(f, 'gamma'));
   f = await t.settle();
-  expect(f).toContain('▸ gamma');
+  expect(f).toContain('▌ gamma');
   await t.mockMouse.click(4, lineOf(f, 'gamma'));
   await t.settle();
   expect(picked).toEqual([2]);
@@ -137,31 +137,31 @@ test('PickList: hover never scrolls the list; the keys scroll it only when their
   const word = lines[last]!.trim();
   await t.mockMouse.moveTo(4, last);
   const f = await t.settle();
-  expect(f.split('\n')[last]!).toContain(`▸ ${word}`);
-  expect(f.replace('▸ ' + word, '  ' + word).replace('  alpha', '▸ alpha')).toBe(rest);
+  expect(f.split('\n')[last]!).toContain(`▌ ${word}`);
+  expect(f.replace('▌ ' + word, '  ' + word).replace('  alpha', '▌ alpha')).toBe(rest);
   // The keys move on inside the window: nothing scrolls (only the mark moves).
   keyTo(3);
   const k = await t.settle();
-  expect(k.replace('▸ item-0', '  item-0').replace('  alpha', '▸ alpha')).toBe(rest);
+  expect(k.replace('▌ item-0', '  item-0').replace('  alpha', '▌ alpha')).toBe(rest);
   // The keys take the row out of the window: the list centres on it, another row slides under the pointer at rest and
   // does not take the cursor (the engine tells that row the pointer is over it; only a move counts).
   keyTo(12);
   const g = await t.settle();
-  expect(g).toContain('▸ item-9');
+  expect(g).toContain('▌ item-9');
   expect(g).not.toContain('alpha');
-  expect(g.match(/▸/g)!.length).toBe(1);
+  expect(g.match(/▌/g)!.length).toBe(1);
   expect(await t.settle()).toBe(g);
   // A second hold, further down: the pointer takes the first row in view; the keys leave that window (the hold ends)
   // and come back to that row: the list is centred on it as with no pointer, not put back where the pointer held it.
   const top = g.split('\n').findIndex((l) => l.includes('↑ more')) + 1;
   const held = /item-\d+/.exec(g.split('\n')[top]!)![0];
   await t.mockMouse.moveTo(4, top);
-  expect((await t.settle()).split('\n')[top]!).toContain(`▸ ${held}`);
+  expect((await t.settle()).split('\n')[top]!).toContain(`▌ ${held}`);
   keyTo(0);
-  expect(await t.settle()).toContain('▸ alpha');
+  expect(await t.settle()).toContain('▌ alpha');
   keyTo(items.findIndex((i) => i.label === held));
   const back = await t.settle();
-  expect(back).toContain(`▸ ${held}`);
+  expect(back).toContain(`▌ ${held}`);
   expect(back.split('\n')[top]!).not.toContain(held);
 });
 

@@ -192,6 +192,7 @@ export const Dialog: typeof Web.Dialog = ({
   const want = guarded ? (initialFocus === 'field' ? 'field' : 'cancel') : (initialFocus ?? 'field');
   const cancelFirst = want === 'cancel' && !hideCancel;
   const primaryFirst = want === 'primary' || (want === 'cancel' && hideCancel && !guarded);
+  const held = guarded && want === 'cancel' && (hideCancel || busy || checkBusy);
   const width = DIALOG_COLS[size];
   const hint = escHint ? (checkBusy ? t('checkingHint') : busy ? t('busyHint') : maybe ? t('pendingHint') : '') : '';
 
@@ -205,7 +206,9 @@ export const Dialog: typeof Web.Dialog = ({
         frameColour={tone === 'danger' ? 'danger' : 'lineStrong'}
         sem={{ role, name: title }}
         padX={1}
-        initialFocus={want === 'field' ? 'first' : 'none'}
+        // A guarded dialog whose Cancel cannot take the focus (none drawn, or off while it is busy or a check reads):
+        // it opens with nothing focused rather than on its action, and Cancel takes the focus once it is on.
+        initialFocus={want === 'field' ? 'first' : held ? 'held' : 'none'}
         onEscape={onEscape}
         onOutside={() => { if (dismissable) requestOpen(false); }}
         onKeyFirst={(k, inField) => {

@@ -1,6 +1,6 @@
 // Vitest: in a ListDetail pane DetailPage draws a
 // DetailHeader, not a PageHeader. The page's `primary` is still its one main action, so the pane draws it as the last
-// action button (after `actions`, before the ⋯ menu); `primaryQuiet` styles it there as on the full page. The leading
+// action button (after `actions`, before the ⋯ menu and the pane control); `primaryQuiet` styles it there as on the full page. The leading
 // element sits before the name in both. Breadcrumbs and
 // `size` are full-page only: the pane draws none of them.
 import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from '@tanstack/react-router';
@@ -41,14 +41,15 @@ describe('DetailPage in a pane: the header', () => {
     expect(h.title).toBe('atlas');
   });
 
-  it('menuLabel names the ⋯ menu, in the pane and on the full page; in the pane it ends the header', async () => {
+  it('menuLabel names the ⋯ menu, in the pane and on the full page; in the pane it sits just before the pane control', async () => {
     await mount(() => <Detail pane header={{ title: 'atlas' }} menuLabel="Actions for atlas" />);
     const buttons = within(header()).getAllByRole('button').map(named);
-    expect(buttons.at(-1)).toMatch(/^Actions for atlas/);
+    expect(buttons.at(-2)).toMatch(/^Actions for atlas/);
+    expect(buttons.at(-1)).toBe('Hide list');
     expect(buttons.some((b) => b.startsWith(overlayStrings.more))).toBe(false);
   });
 
-  it('menuLabel names the full page\'s ⋯ menu too; it is the PageHeader menu (kept on the title row), a ghost like the pane\'s', async () => {
+  it('menuLabel names the full page\'s ⋯ menu too; it is the PageHeader menu (kept on the title row), a ghost there (the pane\'s is bordered)', async () => {
     await mount(() => <Detail pane={false} header={{ title: 'atlas', actions: <Button>Open</Button> }} menuLabel="Actions for atlas" />);
     const more = within(header()).getByRole('button', { name: /^Actions for atlas/ });
     expect(more.closest('[data-head-menu]')).not.toBeNull();
@@ -63,9 +64,10 @@ describe('DetailPage in a pane: the header', () => {
     const up = buttons.indexOf('Upgrade');
     expect(up).toBeGreaterThan(buttons.indexOf('Export'));
     expect(buttons.indexOf('Export')).toBeGreaterThanOrEqual(0);
-    // The ⋯ menu ends the header (DetailHeader: actions, the pane control, then the menu last), so the focus order is
-    // actions, primary, pane control, menu.
-    expect(buttons.at(-1)).toBe(overlayStrings.more);
+    // DetailHeader: actions, then the ⋯ menu, then the pane control last (as a Drawer's x), so the focus order is
+    // actions, primary, menu, pane control.
+    expect(buttons.at(-2)).toBe(overlayStrings.more);
+    expect(buttons.at(-1)).toBe('Hide list');
     expect(buttons.indexOf(overlayStrings.more)).toBeGreaterThan(up);
     const btn = within(header()).getByRole('button', { name: 'Upgrade' });
     expect(btn.className).toMatch(/primary/);

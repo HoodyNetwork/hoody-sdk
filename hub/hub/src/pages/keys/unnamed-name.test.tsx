@@ -9,6 +9,7 @@ import { ATTEMPT_PREFIX, readChanges, writeChanges } from '@core/change-store';
 import { deleteUnknownMade, sent } from './fixtures';
 import page from './page';
 import strings from './strings.en.json';
+import { inspPane, pickInsp } from './testInsp';
 
 function freshStart(): void {
   const kept = readChanges();
@@ -21,7 +22,7 @@ async function openUnnamed(): Promise<HTMLElement> {
   await renderPage(page, { state: 'unnamedKey' });
   const row = await screen.findByRole('row', { name: new RegExp(strings.unnamed) }, { timeout: 8000 });
   await userEvent.click(within(row).getByText(strings.unnamed));
-  return screen.getByRole('region', { name: 'Details' });
+  return inspPane();
 }
 
 describe('keys: an unnamed key', () => {
@@ -37,14 +38,14 @@ describe('keys: an unnamed key', () => {
 
   it('has "Edit Unnamed key" as its Edit drawer title', async () => {
     const insp = await openUnnamed();
-    await userEvent.click(within(insp).getByRole('button', { name: strings['act.edit'] }));
+    await userEvent.click(within(insp).getByRole('button', { name: strings['act.editKey'] }));
     const drawer = await screen.findByRole('dialog');
     expect(within(drawer).getByRole('heading', { name: strings['ed.title'].replace('{{name}}', strings.unnamed) })).toBeInTheDocument();
   }, 40000);
 
   it('has "Copy Unnamed key" as its Copy drawer title', async () => {
-    const insp = await openUnnamed();
-    await userEvent.click(within(insp).getByRole('button', { name: strings['act.copy'] }));
+    await openUnnamed();
+    await pickInsp(strings['act.copy'], strings.unnamed);
     const drawer = await screen.findByRole('dialog');
     expect(within(drawer).getByRole('heading', { name: strings['cp.title'].replace('{{name}}', strings.unnamed) })).toBeInTheDocument();
   }, 40000);
@@ -55,7 +56,7 @@ describe('keys: an unnamed key', () => {
     await renderPage(page, { state: 'deleteUnknownListed' });
     const row = await screen.findByRole('row', { name: /ci-deploy/ }, { timeout: 8000 });
     await userEvent.click(within(row).getByText('ci-deploy'));
-    await userEvent.click(within(screen.getByRole('region', { name: 'Details' })).getByRole('button', { name: strings['act.copy'] }));
+    await pickInsp(strings['act.copy'], 'ci-deploy');
     const drawer = await screen.findByRole('dialog');
     // The name is left empty.
     await userEvent.click(within(drawer).getByRole('button', { name: strings['cp.go'] }));

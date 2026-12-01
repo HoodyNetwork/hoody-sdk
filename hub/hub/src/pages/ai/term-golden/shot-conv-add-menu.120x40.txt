@@ -21,7 +21,7 @@ Account                │
  Plans & Billing       │  │ You 09:00 AM
  Referrals             │  │ Run it once now
  Keys and tokens       │  ┌──────────────────────────────────────────────┐
- API                   │  │›    Attach a file                            │
+ API                   │  │▌    Attach a file                            │
  Notifications      26 │  │       Add images (up to 4, 4 MB each) or text│
  Account               │  │       files (up to 24 KB)                    │
                        │  │     From a computer…                         │Start a new one, or pick a model that can

@@ -1,6 +1,8 @@
 {
   "hint.label": "搭配智能体使用",
   "hint.title": "搭配智能体使用",
+  "hint.subShort": "让 Hoody Agent 来做，或复制一个提示词给你自己的智能体。",
+  "hint.subCopy": "复制一个提示词给你自己的智能体。",
   "hint.tabs": "搭配智能体使用",
   "hint.tab.prompts": "提示词",
   "hint.tab.setup": "设置",
@@ -22,6 +24,7 @@
   "hint.ask.off": "此 Hub 中的 Hoody Agent 已关闭。可以复制提示词给你自己的智能体。",
   "hint.ask.framed": "只有在单独的标签页中打开 Hub，Hoody Agent 才能使用。复制提示词，或在单独的标签页中打开 Hub。",
   "hint.copyMain": "复制给智能体",
+  "hint.copyShort": "复制提示词",
   "hint.copyPrompt": "复制提示词：{{title}}",
   "hint.actsOn": "操作对象",
   "hint.fact.computer": "电脑",

@@ -403,6 +403,27 @@ describe('Check again and the confirmed resend', () => {
     expect(leave).not.toHaveBeenCalled();
   });
 
+  it('a send again keeps the warning while it is out: the first answer is already lost', async () => {
+    await lostSend();
+    const answer = deferred<{ status: number; body: unknown }>();
+    onFetch((c) => (c.method === 'GET' ? availability : answer.p));
+    render(<Band />, { wrapper: wrap });
+    await restored();
+    await resendFrom(within(band() as HTMLElement));
+    await waitFor(() => expect(posts()).toHaveLength(2));
+    await act(flush);
+    const out = band() as HTMLElement;
+    expect(within(out).getByText('A $1,234.50 top-up may have gone through.')).toBeInTheDocument();
+    expect(within(out).getByText(strings['band.sendingBody'])).toBeInTheDocument();
+    expect(within(out).queryByText('Setting up your $1,234.50 top-up.')).toBeNull();
+    expect(within(out).getByRole('alert')).toBeInTheDocument();
+    await act(async () => {
+      answer.res({ status: 500, body: {} });
+      await flush();
+    });
+    expect(within(band() as HTMLElement).getByRole('alert')).toBeInTheDocument();
+  });
+
   it('a confirmed resend answered: goes to the provider page with the same key, and says nothing more about a vanished hold', async () => {
     const key = await lostSend();
     onFetch((c) =>
@@ -692,6 +713,33 @@ describe('a send out elsewhere, by core\'s own rule', () => {
       expect(within(band() as HTMLElement).queryByText(strings['band.sendingBody'])).toBeNull();
       view.unmount();
       expect(vi.getTimerCount()).toBe(0);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  // The calm "Setting up your top-up" is for this tab's own first request only (funds-depart.test.tsx draws it). A
+  // request another tab has out is not known to be going well here: that tab may be gone and its answer lost.
+  it('a request another tab has out keeps the warning, while it is out and after its stamp aged out', async () => {
+    await lostSend();
+    const rec = stored()[0] as Record<string, unknown>;
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'Date'] });
+    try {
+      writeStored([{ ...rec, ...stamp(Date.now()) }]);
+      render(<Band />, { wrapper: wrap });
+      const out = band() as HTMLElement;
+      expect(within(out).getByText('A $1,234.50 top-up may have gone through.')).toBeInTheDocument();
+      expect(within(out).getByText(strings['band.sendingBody'])).toBeInTheDocument();
+      expect(within(out).queryByText('Setting up your $1,234.50 top-up.')).toBeNull();
+      expect(within(out).getByRole('alert')).toBeInTheDocument();
+      await act(flush);
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(125_000);
+      });
+      const lost = band() as HTMLElement;
+      expect(within(lost).getByText('A $1,234.50 top-up may have gone through.')).toBeInTheDocument();
+      expect(within(lost).queryByText(strings['band.sendingBody'])).toBeNull();
+      expect(within(lost).getByRole('alert')).toBeInTheDocument();
     } finally {
       vi.useRealTimers();
     }

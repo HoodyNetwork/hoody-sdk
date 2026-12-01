@@ -1,40 +1,40 @@
- ▐━┓ HOODY HUB                          ┃ New key                                                                 Esc ×
- Home                  │  Keys and token┃ Made in Personal
- Computers             │  A key lets you┃ ─────────────────────────────────────────────────────────────────────────────
- Files                 │  date.         ┃                                                                             █
- Bots                  │  ▸ API keys 5 k┃ Basics                                                                      █
- Board                 │  ──────────────┃ Name                                                                        █
- Demo                  │  i Keys that wo┃ │ __________________________________________________________________________█
- Vault                 │                ┃ Name it after the agent or app that uses it.                                █
-                       │  / Search      ┃                                                                             █
-On atlas ▾             │  3 keys · 1 exp┃                                                                             █
- Programs              │                ┃ Realms                                                                      █
- Schedules             │    Name ↑      ┃                                                                             █
- Scripts               │  › ci-deploy   ┃ Works in                        Only Personal                               █
- Logs                  │    hoody-agent ┃ It cannot see or change                                                     █
- Tunnels               │    sdk-readonly┃ anything in other realms.                                                   █
- Notes                 │                ┃ ▸ Which realms can a key work in?                                           █
- AI                    │                ┃                                                                             █
- VMs                   │                ┃                                                                             █
-                       │                ┃ Limits                                                                      █
-Account                │                ┃ Ends                                                                        █
- Plans & Billing       │                ┃ ‹ Never ›  90 days    1 year    On a date                                   █
- Referrals             │                ┃ Allowed IPv4 addresses                                                      █
-▌Keys and tokens       │                ┃ │ 203.0.113.7, 198.51.100.0/24                                              █
- API                   │                ┃ Comma separated. Empty works anywhere.
- Notifications      26 │                ┃ [Add my IP]
- Account               │                ┃ [ ] This key can make other keys
-                       │                ┃     Its keys never get more than it has.
- + Rent servers        │                ┃
- Guide                 │                ┃
- Support               │                ┃ Access
-                       │  Questions     ┃ ┌───────────────────────────────────┐ ┌───────────────────────────────────┐
-                       │  ▸ Can I see a ┃ │ ( ) Full                          │ │ (•) Choose rights                 │
-                       │  ▸ What is an A┃ │     Everything you can do in the  │ │     Only what you tick.           │
-                       │  ▸ Which realms┃ │     realms this key works in,     │ │                                   │
-                       │  ▸ What can a k┃ │     billing and payments          │ │                                   │
-                       │  ▸ When does a ┃ │     included.                     │ │                                   │
-                       │  ▸ How does the┃ └───────────────────────────────────┘ └───────────────────────────────────┘
-                       │  ▸ What does sh┃ Start from
-                       │  ▸ What do I se┃ ─────────────────────────────────────────────────────────────────────────────
- Tab move · Enter open · Ctrl+K commands┃                                                          [Cancel]   Make key
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │ New key                                                                              [× Close]
+ Computers             │ Made in Personal
+ Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Bots                  │                                                                                              ▄
+ Board                 │ Basics                                                                                       █
+ Demo                  │ Name                                                                                         █
+ Vault                 │ │ ________________________________________________________________________________________   █
+                       │ Name it after the agent or app that uses it.                                                 █
+On atlas ▾             │                                                                                              █
+ Programs              │                                                                                              █
+ Schedules             │ Realms                                                                                       █
+ Scripts               │                                                                                              █
+ Logs                  │ Works in                        Only Personal                                                █
+ Tunnels               │ It cannot see or change                                                                      █
+ Notes                 │ anything in other realms.                                                                    █
+ AI                    │ ▸ Which realms can a key work in?                                                            █
+ VMs                   │                                                                                              █
+                       │                                                                                              █
+Account                │ Limits                                                                                       █
+ Plans & Billing       │ Ends                                                                                         ▀
+ Referrals             │ (•) Never  ( ) 90 days  ( ) 1 year  ( ) On a date
+▌Keys and tokens       │ Allowed IPv4 addresses
+ API                   │ │ 203.0.113.7, 198.51.100.0/24
+ Notifications      26 │ Comma separated. Empty works anywhere.
+ Account               │ [Add my IP]
+                       │ [ ] This key can make other keys
+ + Rent servers        │     Its keys never get more than it has.
+ Guide                 │
+ Support               │
+                       │ Access
+                       │ ┌──────────────────────────────────────────┐ ┌──────────────────────────────────────────┐
+                       │ │ ( ) Full                                 │ │ (•) Choose rights                        │
+                       │ │     Everything you can do in the realms  │ │     Only what you tick.                  │
+                       │ │     this key works in, billing and       │ │                                          │
+                       │ │     payments included.                   │ │                                          │
+                       │ └──────────────────────────────────────────┘ └──────────────────────────────────────────┘
+                       │ ──────────────────────────────────────────────────────────────────────────────────────────────
+                       │ Give the key a name.                                                      [Cancel]   Make key
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

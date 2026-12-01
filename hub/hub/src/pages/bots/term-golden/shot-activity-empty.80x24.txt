@@ -1,15 +1,15 @@
  ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
- Bots                                                     ▸ Use with your agent
+ Bots                                                     [Use with your agent]
  ‹ Bots  Esc
  Chief  ● Idle                                     [Bot settings] [Details] [⋯]
    SG atlas    Hoody Free  · Allow everything is off +2
 
- ▸ Activity    Link and keys    Chat apps 2 waiting    Work 2 open
- ──────────────────────────────────────────────────────────────────────────────
+  Activity   Link and keys   Chat apps 2 waiting   Work 2 open
+ ━━━━━━━━━━────────────────────────────────────────────────────────────────────
 
   Activity ● Up to date Archive
-  Nothing said yet
-  Messages to and from the Bot show here.
+  · Nothing said yet
+    Messages to and from the Bot show here.
 
    ┌────────────────────────────────────────────────────────────────────────┐
    │ Message the Bot                                                        │

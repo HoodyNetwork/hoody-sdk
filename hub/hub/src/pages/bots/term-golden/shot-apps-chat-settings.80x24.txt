@@ -1,24 +1,23 @@
-┃ Support chat                                                            Esc ×
-┃ Telegram
-┃ ─────────────────────────────────────────────────────────────────────────────
-┃ │ Setup                 ! In groups the Bot sees only commands   [How to fix]
-┃ │ P┌────────────────────────────────────────────────────────────────────┐
-┃ │▌C│ Settings for Support chat                                    Esc × │
-┃ │ S│ ────────────────────────────────────────────────────────────────── │
-┃    │ These apply to this chat only. The rest follow the chat app.     █ │
-┃    │                                                                  █ │
-┃    │ ┌───────────────────────────────────────────────────────────────┐█ │
-┃    │ │                                                               │█ │───┐
-┃    │ │ In groups, read only messages   [■ on ]                       │█ │   │
-┃    │ │ for the Bot                                                   │█ │o  │
-┃    │ │ Default                                                       │  │   │
-┃    │ │                                                               │  │] ⋯│
-┃    │ │ How answers attach to the message                             │  │   │
-┃    │ │ Set for this chat                                             │  │] ⋯│
-┃    │ │ │ As a plain message ▾                      [Use the default] │  │   │
-┃    │ │                                                               │  │───┘
-┃    │ │ Message formatting              │ Rich text ▾                 │  │
-┃    │                                                                    │
-┃    │                                          [Cancel]   Save settings  │
-┃    └────────────────────────────────────────────────────────────────────┘
-┃
+ Support chat                                                         [× Close]
+ Telegram
+ ──────────────────────────────────────────────────────────────────────────────
+ │ Setup                 ! In groups the Bot sees only commands    [How to fix]
+ │ Pe┌────────────────────────────────────────────────────────────────────┐
+ │▌Ch│ Settings for Support chat                                    Esc × │
+ │ Se│ ────────────────────────────────────────────────────────────────── │
+     │ These apply to this chat only. The rest follow the chat app.     █ │
+     │                                                                  █ │
+     │ ─────────────────────────────────────────────────────────────────█ │
+     │                                                                  █ │────
+     │ In groups, read only messages   [■ on ]                          █ │he
+     │ for the Bot                                                      █ │
+     │ Default                                                            │s] ⋯
+     │                                                                    │
+     │ How answers attach to the message                                  │s] ⋯
+     │ Set for this chat                                                  │
+     │ │ As a plain message ▾                          [Use the default]  │
+     │                                                                    │
+     │ Message formatting              │ Rich text ▾                      │
+     │                                                                    │
+     │                                          [Cancel]   Save settings  │
+     └────────────────────────────────────────────────────────────────────┘

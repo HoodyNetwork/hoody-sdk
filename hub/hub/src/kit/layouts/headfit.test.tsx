@@ -197,6 +197,8 @@ describe('DetailBody and DetailFooter', () => {
     expect(add.parentElement).toHaveClass('footerActions');
     const css = readFileSync(join(__dirname, 'ListDetailPage.module.css'), 'utf8');
     expect(css).toMatch(/\.footerNotice\s*\{[^}]*flex:\s*1 1 100%/);
-    expect(css).toMatch(/@container detailfoot \(width < 400px\)\s*\{\s*\.footerActions\s*\{[^}]*flex-direction:\s*column/);
+    // Narrow: the buttons grow and share the row while they fit, wrapping to a row each when they do not.
+    expect(css).toMatch(/@container detailfoot \(width < 400px\)\s*\{\s*\.footerActions > \*\s*\{[^}]*flex:\s*1 1 auto/);
+    expect(css).toMatch(/\.footerActions\s*\{[^}]*flex-wrap:\s*wrap/);
   });
 });

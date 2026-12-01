@@ -13,6 +13,7 @@ import { DeleteNote } from './parts/DeleteNote';
 import { GroupNote } from './parts/GroupNote';
 import { NoteDetail, NoteMissing } from './parts/NoteDetail';
 import { NewNote, notesUrl } from './parts/NewNote';
+import { DOWNLOAD_ELSEWHERE, EMPTY_CARD_OWNS_NEW, OPEN_HERE_LABEL, STATE_FIRST_FOCUS } from './parts/notesPlan';
 import { removeAttempts, type OnRemoveEnd, type RemoveTarget } from './remove';
 import strings from './strings.en.json';
 import type { Computer, Me, Row } from './types';
@@ -131,8 +132,9 @@ function NotesBody() {
       col.accessor((r) => r.at ?? 0, {
         id: 'at',
         header: t('col.changed'),
-        meta: { width: '160px', size: 'fit', fitText: (r: Row) => (r.at === null ? '' : formatRelative(r.at)), priority: 1, label: t('col.changed') },
-        cell: (c) => (c.row.original.at === null ? '' : formatRelative(c.row.original.at)),
+        meta: { width: '160px', size: 'fit', fitText: (r: Row) => (r.at === null ? '—' : formatRelative(r.at)), priority: 1, label: t('col.changed') },
+        // A note Notes gave no time for says so, as an empty title does: a blank cell read as a column not drawn.
+        cell: (c) => (c.row.original.at === null ? '—' : formatRelative(c.row.original.at)),
       }),
     ],
     [t],
@@ -258,11 +260,14 @@ function NotesBody() {
   const retry = () => {
     for (const c of kinds.failed) notes.reload(c);
   };
+  // The first way takes the first focus where the plan says so (the terminal: Enter then does what the key line says).
+  // Open Notes names the computer it opens, as the sentence above it names each computer.
   const way = (w: EmptyWay | undefined, primary: boolean) => {
-    if (w === 'new' && onNew) return primary ? <Button variant="primary" icon="plus" onPress={onNew}>{t('action.new')}</Button> : <TextButton icon="plus" onPress={onNew}>{t('action.new')}</TextButton>;
-    if (w === 'retry') return primary ? <Button variant="primary" icon="reload" onPress={retry}>{t('action.tryAgain')}</Button> : <TextButton icon="reload" onPress={retry}>{t('action.tryAgain')}</TextButton>;
-    if (w === 'computers' && toComputers) return primary ? <Button variant="primary" onPress={toComputers}>{t('action.computers')}</Button> : <TextButton onPress={toComputers}>{t('action.computers')}</TextButton>;
-    if (w === 'open' && openUrl) return <LinkButton variant={primary ? 'primary' : 'secondary'} href={openUrl} iconEnd="external">{t('action.openNotes')}</LinkButton>;
+    const first = primary && STATE_FIRST_FOCUS ? ({ autoFocus: true } as const) : {};
+    if (w === 'new' && onNew) return primary ? <Button variant="primary" icon="plus" onPress={onNew} {...first}>{t('action.new')}</Button> : <TextButton icon="plus" onPress={onNew}>{t('action.new')}</TextButton>;
+    if (w === 'retry') return primary ? <Button variant="primary" icon="reload" onPress={retry} {...first}>{t('action.tryAgain')}</Button> : <TextButton icon="reload" onPress={retry}>{t('action.tryAgain')}</TextButton>;
+    if (w === 'computers' && toComputers) return primary ? <Button variant="primary" onPress={toComputers} {...first}>{t('action.computers')}</Button> : <TextButton onPress={toComputers}>{t('action.computers')}</TextButton>;
+    if (w === 'open' && openUrl && openable) return <LinkButton literal variant={primary ? 'primary' : 'secondary'} href={openUrl} iconEnd="external" {...first}>{t('action.openNotesOn', { computer: openable.name })}</LinkButton>;
     return null;
   };
 
@@ -286,13 +291,16 @@ function NotesBody() {
           return {
             id: c.id,
             label: c.name,
-            showEmpty: true,
+            // While a search is typed, a running computer whose notes were read and hold no match stands back: the groups
+            // left are where it matched. One whose notes are unknown (stopped, busy, failed, still reading) stays, with its
+            // reason, since it was not searched.
+            showEmpty: view.q.trim() === '' || !(c.state === 'running' && l?.state === 'ok'),
             text: <GroupNote part="text" computer={c} load={l} count={count} onRetry={() => notes.reload(c)} onNew={null} />,
             extra: <GroupNote part="actions" computer={c} load={l} count={count} onRetry={() => notes.reload(c)} onNew={placeOf(c) && !isFramed() ? () => startNew(c) : null} />,
           };
         }),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- placeOf reads notes.loads
-    [shown, notes.loads, one],
+    [shown, notes.loads, one, view.q],
   );
 
   // Clicking a row opens its note beside the table; the row menu's Open here is that same action.
@@ -346,7 +354,8 @@ function NotesBody() {
     isFramed() || (notes.loads[r.computerId]?.state !== 'ok' && !removeAttempts.get(r.id)) ? [] : ['-', { id: 'delete', label: t('action.delete'), icon: 'trash', tone: 'danger', opens: true, onAction: () => startRemove(r) }];
   const actions = (r: Row): readonly RowActionEntry[] => {
     return [
-    { id: 'here', label: t('action.openHere'), icon: 'arrow-right', onAction: () => openHere(r) },
+    // Off with no Notes address, like Open note: the note's place beside the list would only say it has none.
+    { id: 'here', label: t(OPEN_HERE_LABEL), icon: 'arrow-right', ...(baseOf(r) ? {} : noAddress()), onAction: () => openHere(r) },
     // Open note opens the note's address, else the computer's Notes: with no Notes address there is nothing to open.
     { id: 'open', label: t('action.openNote'), icon: 'external', ...(baseOf(r) ? {} : noAddress()), onAction: () => openNote(r) },
     ...linkItems(r),
@@ -354,7 +363,9 @@ function NotesBody() {
     // Put on Board puts this note, not the whole Notes app: a notes tile on its page.
     ...boardAdd(boardComputer(byId.get(r.computerId)), { program: 'notes', open: { view: 'node', userId: r.userId, nodeId: r.note.id } }),
     // Download saves a file to the device, which only a web page can (core save): a terminal has no such item.
+    // Where there is no page to save from (the terminal: notesPlan DOWNLOAD_ELSEWHERE), the item is off and says where to download.
     ...(r.note.hasBody && hostEnv().browserPage === true ? [{ id: 'download', label: t('action.download'), icon: 'download' as const, onAction: () => void download(r) }] : []),
+    ...(r.note.hasBody && hostEnv().browserPage !== true && DOWNLOAD_ELSEWHERE ? [{ id: 'download', label: t('action.download'), icon: 'download' as const, isDisabled: true, disabledReason: t('action.downloadElsewhere'), onAction: () => undefined }] : []),
     ...(computersLink && byId.get(r.computerId)
       ? [{
           id: 'computer',
@@ -436,7 +447,7 @@ function NotesBody() {
   const selComputer = selRow ? byId.get(selRow.computerId) : undefined;
   const detail =
     selRow && selComputer ? (
-      <NoteDetail key={selRow.id} row={selRow} base={notesUrl(selComputer)} projectId={selComputer.projectId} onOpenTab={() => openNote(selRow)} menu={actions(selRow).filter((a) => a === '-' || (a.id !== 'open' && a.id !== 'here'))} unlisted={!rows.some((r) => r.id === selRow.id)} focusFrame={fresh?.id === selRow.id} />
+      <NoteDetail key={selRow.id} row={selRow} base={notesUrl(selComputer)} projectId={selComputer.projectId} onOpenTab={() => openNote(selRow)} menu={actions(selRow).filter((a) => a === '-' || (a.id !== 'open' && a.id !== 'here'))} unlisted={!rows.some((r) => r.id === selRow.id)} focusFrame={fresh?.id === selRow.id} onRefresh={() => void computers.refetch()} onComputers={toComputers} />
     ) : sel !== undefined ? (
       <NoteMissing
         list={{ pending: (!computers.data && !computers.isError) || linked.pending, failed: (!computers.data && computers.isError) || linked.failed, error: !computers.data && computers.isError ? computers.error : linked.error }}
@@ -444,6 +455,7 @@ function NotesBody() {
         load={notes.loads[sel.split('~')[0] ?? '']}
         onRetryList={() => (!computers.data ? void computers.refetch() : linked.retry())}
         onRetry={() => { const c = byId.get(sel.split('~')[0] ?? ''); if (c) notes.reload(c); }}
+        onComputers={toComputers}
       />
     ) : null;
 
@@ -469,7 +481,7 @@ function NotesBody() {
       // Refresh reads the computer list again first: a computer started elsewhere since is read too, not skipped as stopped.
       // A linked computer past the first page is read again by its own page: once that answers, a change of its state
       // is a new set of computers, read then.
-      onRefresh={() => { linked.retry(); void notes.refresh(computers.refetch().then((r) => (r.data ? readOf(r.data) : undefined), () => undefined)); }}
+      onRefresh={() => { linked.retry(); void notes.refresh(computers.refetch().then((r) => (r.data ? readOf(r.data.list) : undefined), () => undefined)); }}
       onRetry={() => (view.error ? void computers.refetch() : oneFailed && !failedAll ? notes.reload(oneFailed) : retry())}
       errorBody={view.error ? undefined : oneFailed && !failedAll ? oneLine(oneFailed) : emptyBody}
       {...(noMatch ? { noMatch } : {})}
@@ -509,11 +521,27 @@ function NotesBody() {
           title: t('title'),
           subtitle: t('subtitle'),
           actions: <AgentHint page="notes" facts={agentFacts} />,
-          primary: none || isFramed() ? undefined : { label: t('action.new'), icon: 'plus', onPress: () => startNew(target), isDisabled: !can, ...(can ? {} : { disabledReason: offReason() }) },
+          // The empty card's own New note is the one way on: the header's stands back where the plan says so (the terminal).
+          primary: none || isFramed() || (EMPTY_CARD_OWNS_NEW && listEmpty && !failedAll && !view.isFiltered && (ways[0] === 'new' || ways[1] === 'new')) ? undefined : { label: t('action.new'), icon: 'plus', onPress: () => startNew(target), isDisabled: !can, ...(can ? {} : { disabledReason: offReason() }) },
           primaryQuiet: listEmpty,
           primaryAsFab: !listEmpty,
         }}
-        {...(unread > 0 ? { toolbar: <Notice>{t('moreComputers', { shown: shown.length })}</Notice> } : {})}
+        {...(unread > 0
+          ? {
+              toolbar: (
+                <Notice>
+                  {/* How many there are only when the list read is the whole list (its own pagination says so). */}
+                  {computers.whole ? t('moreComputersOf', { shown: shown.length, total: computers.data?.length ?? 0 }) : t('moreComputers', { shown: shown.length })}
+                  {toComputers ? (
+                    <>
+                      {' '}
+                      <TextButton onPress={toComputers}>{t('action.openComputers')}</TextButton>
+                    </>
+                  ) : null}
+                </Notice>
+              ),
+            }
+          : {})}
         list={list}
         detail={detail}
       />
@@ -532,6 +560,9 @@ function NotesBody() {
           // Open here opens one.
           onCreated={(note, userId) => {
             const id = `${adding.c.id}~${note.id}`;
+            // Said once, so the note that opens is known to be the one just made (or the one Check again found).
+            const named = clean(note.name, 80);
+            showToast({ title: named ? t('toast.created', { title: named, computer: adding.c.name }) : t('toast.createdUnnamed', { computer: adding.c.name }), tone: 'ok' });
             setFresh({ id, userId, name: note.name });
             notes.reload(adding.c);
             setAdding(null);

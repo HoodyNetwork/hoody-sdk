@@ -105,6 +105,11 @@ describe('lackOf answers as the server checks', () => {
   it("'never': no token is served", () => {
     expect(lackOf('GET', '/servers/:id/available-commands', '/servers/s1/available-commands', held('computers.read'), false)).toBe('never');
   });
+  it('the free-server claim check (start, poll, no phone) is never sent with a token, whatever it holds', () => {
+    for (const p of ['/challenges/claim', '/challenges/claim/poll', '/challenges/claim/no-phone']) {
+      expect(lackOf('POST', p, p, held('computers.read', 'projects.read', 'resources.read_account'), false)).toBe('never');
+    }
+  });
   it('realm-bound refused outright; an unrestricted token needs its leaf', () => {
     expect(lackOf('GET', '/wallet/balances', '/wallet/balances', held('financial.wallet.read'), true)).toBe('never');
     expect(lackOf('GET', '/wallet/balances', '/wallet/balances', held(), false)).toBe('financial.wallet.read');

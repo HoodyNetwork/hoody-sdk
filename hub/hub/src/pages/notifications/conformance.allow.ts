@@ -20,7 +20,6 @@ export const allow: PageAllow = {
     'view.tsx': 1,
   },
   'layout.legacy': {
-    'parts/Inbox.tsx': 1,
     'parts/PageTabs.tsx': 1,
   },
   'layout.looseFaqLink': {
@@ -36,7 +35,7 @@ export const allow: PageAllow = {
     'view.tsx': 1,
   },
   'layout.slot': {
-    'parts/Inbox.tsx': 8,
+    'parts/Inbox.tsx': 7,
     'widget.tsx': 1,
   },
   'layout.state': {
@@ -46,23 +45,19 @@ export const allow: PageAllow = {
   'layout.text': {
     'parts/BrowserCard.tsx': 9,
     'parts/ForgetReadAll.tsx': 1,
-    'parts/Inbox.tsx': 2,
+    'parts/Inbox.tsx': 1,
     'parts/Learn.tsx': 3,
   },
   // layout:end
   // ui:begin (UI-standard allowances, one row per file and scope. Lower or delete rows as sites are fixed.)
-  'ui.actionTwice': {
-    'parts/Inbox.tsx': 1,
-  },
   'ui.badgeUnit': {
     'parts/PageTabs.tsx': 1,
   },
   'ui.kitClass': {
-    'parts/Inbox.tsx': 1,
     'widget.tsx': 2,
   },
   'ui.pageLook': {
-    'parts/Inbox.module.css': 8,
+    'parts/Inbox.module.css': 6,
     'parts/Learn.module.css': 12,
     'widget.module.css': 2,
   },

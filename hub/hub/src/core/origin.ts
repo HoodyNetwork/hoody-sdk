@@ -13,7 +13,9 @@
 //     is refused and the default used), never with a fragment, a message event or a cookie. One per page load; never
 //     changed while a session is stored (shared.js rules).
 //   - readHubConfig asks a candidate Hoody for its two domains before it is chosen: one GET without credentials. The
-//     same answer carries `hub_file_min`, the oldest one-file Hub build that Hoody works with (standalone/build.ts).
+//     same answer carries `hub_file_min`, the oldest one-file Hub build that Hoody works with (standalone/build.ts),
+//     and `hub_file_version`, the version of the one-file Hub it offers for download (a hint only: never a reason to
+//     refuse the answer). The standalone Hub keeps a newer offer for the shell's notice (offerHubFile, hubFileOffer).
 //   - Payments are not sent by the standalone Hub (shared.js refuses them unsent, code STANDALONE_HANDOFF):
 //     servedHubUrl() is the link to finish them in the served Hub.
 //   - The served Hub offers the one-file Hub as a download only where the page says its Hoody has it (hubFileUrl).
@@ -153,17 +155,44 @@ export type HubConfigRead =
       proxyDomain: string;
       /** The oldest one-file Hub build this Hoody works with; null when the answer has no such field (an older Hoody). */
       fileMin: number | null;
+      /** The version of the one-file Hub this Hoody offers (X.Y.Z); null (or absent) when it offers none, names none
+       *  (an older Hoody) or names one that is not X.Y.Z. */
+      fileVersion?: string | null;
     }
   | { ok: false; why: 'invalid' | 'network' | 'refused' | 'shape' };
 
 const domainOf = (v: unknown): string => (typeof v === 'string' && v.length <= 253 && HOST_RE.test(v) ? v : '');
 const isFloor = (v: unknown): v is number => typeof v === 'number' && Number.isSafeInteger(v) && v >= 1;
+/** A one-file Hub version: X.Y.Z, each part a whole number without a leading zero (the file's own label, the API's
+ *  `hub_file_version`). */
+const HUB_VERSION_RE = /^(0|[1-9]\d{0,8})\.(0|[1-9]\d{0,8})\.(0|[1-9]\d{0,8})$/;
+/** `v` when it is a one-file Hub version (X.Y.Z), else null. */
+export function hubVersionOf(v: unknown): string | null {
+  return typeof v === 'string' && HUB_VERSION_RE.test(v) ? v : null;
+}
+
+/** A newer one-file Hub than this file, offered by its Hoody: the version and where to download it. */
+export interface HubFileOffer {
+  version: string;
+  url: string;
+}
+let fileOffer: HubFileOffer | null = null;
+/** Keeps (or, with null, drops) the newer file the standalone Hub's Hoody offers, for this page load only. Served mode
+ *  keeps nothing: the served Hub is that Hoody's current Hub. */
+export function offerHubFile(offer: HubFileOffer | null): void {
+  fileOffer = offer && isStandalone() ? { version: offer.version, url: offer.url } : null;
+}
+/** The newer file kept by offerHubFile, or null (none, dropped, or not the standalone Hub). */
+export function hubFileOffer(): HubFileOffer | null {
+  return isStandalone() ? fileOffer : null;
+}
 
 /**
  * What a Hoody at `origin` names as its realm API domain and its computers' domain (GET /api/v1/hub/config, public).
  * Sent without credentials or a bearer, to an origin checkApiOrigin accepts and nothing else. A domain that is null
  * or malformed reads as none, and so does a missing file floor. A file floor that is there but is not a whole number
- * from 1 is 'shape': it is never read as no floor (sign-in would be offered to a file that Hoody may refuse).
+ * from 1 is 'shape': it is never read as no floor (sign-in would be offered to a file that Hoody may refuse). The
+ * offered file's version is a hint only: missing, null or not X.Y.Z reads as none and never makes the answer 'shape'.
  * 'network': no answer in time (the body's own read included); 'refused': answered, not 2xx; 'shape': not this answer.
  */
 export async function readHubConfig(origin: string, timeoutMs = CONFIG_TIMEOUT_MS): Promise<HubConfigRead> {
@@ -181,12 +210,12 @@ export async function readHubConfig(origin: string, timeoutMs = CONFIG_TIMEOUT_M
     try { body = JSON.parse(raw); } catch { /* not JSON: 'shape' below */ }
     const data = body && typeof body === 'object' ? (body as { data?: unknown }).data : null;
     if (!data || typeof data !== 'object' || Array.isArray(data)) return { ok: false, why: 'shape' };
-    const d = data as { realm_api_domain?: unknown; proxy_domain?: unknown; hub_file_min?: unknown };
+    const d = data as { realm_api_domain?: unknown; proxy_domain?: unknown; hub_file_min?: unknown; hub_file_version?: unknown };
     // Both fields are always present in the real answer (null when that Hoody names none).
     if (!Object.hasOwn(d, 'realm_api_domain') || !Object.hasOwn(d, 'proxy_domain')) return { ok: false, why: 'shape' };
     const named = Object.hasOwn(d, 'hub_file_min');
     if (named && !isFloor(d.hub_file_min)) return { ok: false, why: 'shape' };
-    return { ok: true, realmApiDomain: domainOf(d.realm_api_domain), proxyDomain: domainOf(d.proxy_domain), fileMin: named ? (d.hub_file_min as number) : null };
+    return { ok: true, realmApiDomain: domainOf(d.realm_api_domain), proxyDomain: domainOf(d.proxy_domain), fileMin: named ? (d.hub_file_min as number) : null, fileVersion: hubVersionOf(d.hub_file_version) };
   } catch {
     return { ok: false, why: 'network' };
   } finally {

@@ -127,7 +127,7 @@ describe('notes page', () => {
     await userEvent.type(await screen.findByLabelText(strings['new.field']), 'Q4 plan');
     await userEvent.click(await screen.findByRole('button', { name: strings['new.create'] }));
     await screen.findByRole('button', { name: 'Check again' }, { timeout: 8000 });
-    await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    await userEvent.click(screen.getByRole('button', { name: (n, el) => n === strings['new.close'] && !el.hasAttribute('data-dialog-close') }));
     await waitFor(() => expect(screen.queryByRole('dialog', { name: strings['new.title'] })).toBeNull());
     await open();
     expect(await screen.findByRole('button', { name: 'Check again' })).toBeInTheDocument();

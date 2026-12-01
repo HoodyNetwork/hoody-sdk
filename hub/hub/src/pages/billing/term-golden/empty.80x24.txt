@@ -1,9 +1,9 @@
  ≡  ▐━┓ HOODY                     ◆ Personal ▾  No computers yet ▾  [A]  ^K · ?
- Plans & Billing                                                   + Add funds
+ Plans & Billing                                  Balance $42.50   + Add funds
  Upgrade a server, rent a whole machine, and see what you pay.
- ▸ Plans    Bare metal    Wallet & usage
- ──────────────────────────────────────────────────────────────────────────────
- ▸ Buy a new server    Upgrade a server                                       █
+  Plans   Bare metal   Wallet & usage
+ ━━━━━━━───────────────────────────────────────────────────────────────────────
+ (•) Buy a new server  ( ) Upgrade a server                                   █
                                                                               ▀
  ┌────────────────────────────────────┐  ┌───────────────────────────────────┐
  │ Free                               │  │ Small                             │
@@ -11,7 +11,7 @@
  │ Included with your account         │  │ Paid monthly from your wallet     │
  │ Free server details                │  │ [Choose Small]                    │
  │ Hardware           Shared hardware │  │ Computers                       3 │
- │ Free AI                 Free 1×    │  │ CPU cores                       2 │
+ │ Free AI                 Free 1×    │  │ vCPU cores                      2 │
  │                         █░░░░░░░░░ │  │ Memory                       4 GB │
  │ Locations                          │  │ Disk                        60 GB │
  │ No choice of location              │  │ Hardware          Shared hardware │

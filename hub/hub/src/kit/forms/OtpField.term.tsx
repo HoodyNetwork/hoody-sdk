@@ -59,7 +59,7 @@ export const OtpField: typeof Web.OtpField = ({ label, value, onChange, onComple
   const put = (raw: string): void => { const n = otpDigits(raw, length); live.current = n; onChange(n); };
   const f = useFocusable({
     disabled,
-    auto: autoFocus,
+    auto: autoFocus ? 'explicit' : undefined,
     onKey: (k) => {
       if (k.ctrl || k.meta || k.super) return false;
       // An empty input has nothing to delete: the browser fires no input event.
@@ -102,7 +102,7 @@ export const OtpField: typeof Web.OtpField = ({ label, value, onChange, onComple
         <ControlRow focused={f.focused} invalid={!!errorMessage} disabled={disabled}>
           <Box dir="row" boxRef={ref} onPress={disabled ? undefined : () => f.focus()} shrink={0}>
             {Array.from({ length }, (_, i) => {
-              const on = f.focused && i === active && digits.length < length;
+              const on = f.focused && !disabled && i === active && digits.length < length;
               return (
                 <Text key={i} colour={disabled ? 'faint' : i < digits.length ? 'ink' : 'muted'}>
                   [<Text bold={i < digits.length} {...focusInk(on)}>{digits[i] ?? tt('otp.slot')}</Text>]

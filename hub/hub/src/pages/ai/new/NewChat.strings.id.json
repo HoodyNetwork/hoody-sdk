@@ -133,5 +133,8 @@
   "pick.g.yours": "Milik Anda",
   "pick.g.folder": "Folder ini",
   "pick.g.other": "Lainnya",
-  "pick.manage": "Kelola agen"
+  "pick.manage": "Kelola agen",
+  "pick.useAgent": "Pakai agen",
+  "pick.picked": "Dipilih: {{name}}.",
+  "pick.already": "Sudah dipakai di chat ini."
 }

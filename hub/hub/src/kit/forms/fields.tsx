@@ -144,14 +144,17 @@ export interface FieldRule {
   met: boolean;
 }
 
-/** A live rule checklist under a field (password rules): ○ until met, then ✓; read out politely. */
+/** A live rule checklist under a field (password rules): an open square until met, then ✓; read out politely, each
+ *  rule with its state in words ("Done", "Not yet"), so the mark is never the only signal. */
 export function RuleChecklist({ rules, label, className }: { rules: readonly FieldRule[]; label?: string; className?: string }) {
+  const t = useStrings(kitStrings);
   return (
     <ul className={cx(s.rules, className)} aria-label={label} aria-live="polite">
       {rules.map((r) => (
         <li key={r.id} className={cx(s.rule, r.met && s.ruleMet)} data-met={r.met || undefined}>
           {r.met ? <Icon name="check" size="sm" className={s.ruleIcon} /> : <span className={s.ruleDot} aria-hidden="true" />}
           <span>{r.label}</span>
+          <span className={SR_ONLY}>{r.met ? t('rule.met') : t('rule.unmet')}</span>
         </li>
       ))}
     </ul>

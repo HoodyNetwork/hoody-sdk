@@ -23,6 +23,7 @@ export const TERMINAL_ONLY_MODULES: Readonly<Record<string, string>> = Object.fr
   'kit/agent/sessionWindow.ts': 'the terminal SessionView\'s row window (cell widths), imported only by SessionView.term.tsx and its test',
   'kit/agent/tableWidths.ts': 'the terminal Reply\'s table column widths (cell widths), imported only by Reply.term.tsx and its test',
   'kit/agent/termKeyLine.tsx': 'the terminal composer\'s key-hint line (Box/Text), imported only by Composer.term.tsx and its test',
+  'kit/controls/termSegmented.ts': 'the terminal SegmentedControl\'s widths (its radios, words and gaps), imported only by SegmentedControl.term.tsx, FilterChips.term.tsx and their tests',
   'kit/data/DataTableTermLayout.ts': 'the terminal DataTable\'s column layout, imported only by DataTable.term.tsx and its test',
   'kit/data/termFlow.tsx': 'a sentence holding controls that wraps at any word (Box/Text), imported only by .term files and their tests',
   'kit/data/termIcons.ts': 'icon glyphs for terminal text, imported only by .term files',

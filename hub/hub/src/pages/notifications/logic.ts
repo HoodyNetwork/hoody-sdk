@@ -1,7 +1,7 @@
 // Pure functions of the notifications page (no React, no I/O).
 // What the platform really sends is the only claim the page may make. The browser-alert rules
 // live in core (core/alerts.ts), shared with the shell's alert runner.
-import type { Notice, NoticePage, NoticeType, Severity } from './data';
+import type { NoticePage, NoticeType, Severity } from './data';
 
 // ── groups: the API's notification `type`, in plain words ──────────────────
 
@@ -61,16 +61,6 @@ export const GROUPS: readonly Group[] = [
   },
 ];
 
-/** The group a row files under, by its API `type`; anything unknown is 'other'. */
-export function groupOf(n: Pick<Notice, 'type'>): GroupId | 'other' {
-  return GROUPS.find((g) => g.type === n.type)?.id ?? 'other';
-}
-
-/** The platform marked it a warning or an error. */
-export function needsLook(n: Pick<Notice, 'severity'>): boolean {
-  return n.severity === 'WARNING' || n.severity === 'ERROR';
-}
-
 export const SEVERITIES: readonly Severity[] = ['INFO', 'SUCCESS', 'WARNING', 'ERROR'];
 
 // ── message text: the notice rule (https links and **bold**) ─────────────
@@ -124,8 +114,15 @@ function safeHttpsHref(u: string): string | null {
 interface Link {
   start: number;
   end: number;
-  href: string;
+  /** The address as written. */
+  url: string;
 }
+
+/** Whether an address written in a notice may be opened, and as what: its href, or null to leave it as plain text.
+ *  The page hands in the rule a notice's own link goes by (core noticeTextLink); nothing here knows hosts. */
+export type LinkRule = (url: string) => string | null;
+/** For a reading that only wants the words. */
+const NO_LINKS: LinkRule = () => null;
 
 function findLinks(text: string): Link[] {
   const out: Link[] = [];
@@ -148,8 +145,7 @@ function findLinks(text: string): Link[] {
     const before = text.charAt(m.index - 1);
     if (before === '/' || before === ':') continue;
     const url = trimUrlTail(m[0]);
-    const href = url ? safeHttpsHref(url) : null;
-    if (href) out.push({ start: m.index, end: m.index + url.length, href });
+    if (url && safeHttpsHref(url)) out.push({ start: m.index, end: m.index + url.length, url });
   }
   return out;
 }
@@ -201,7 +197,10 @@ function findBold(text: string, links: Link[]): Array<[number, number]> {
   return pairs;
 }
 
-export function noticeSegments(text: string): Segment[] {
+/** A notice's text as stretches: plain, bold, or a link. An https address is found wherever one is written (so a `**`
+ *  inside it is never a bold marker), and is a link only when `mayOpen` gives it an href: any other address stays in the
+ *  text as written, not a link. */
+export function noticeSegments(text: string, mayOpen: LinkRule): Segment[] {
   // One line ending everywhere: a blank line written with \r\n is still a blank line (the email normalises the same way).
   const s = String(text ?? '').replace(/\r\n?/g, '\n');
   const links = findLinks(s);
@@ -214,7 +213,10 @@ export function noticeSegments(text: string): Segment[] {
   const markerAt = new Set<number>();
   for (const [o, c] of bold) markerAt.add(o).add(c);
   const hrefAt = new Map<number, string>();
-  for (const l of links) hrefAt.set(l.start, l.href);
+  for (const l of links) {
+    const href = mayOpen(l.url);
+    if (href) hrefAt.set(l.start, href);
+  }
   const out: Segment[] = [];
   let pair = 0;
   for (const [k, from] of points.entries()) {
@@ -235,9 +237,61 @@ export function noticeSegments(text: string): Segment[] {
 
 /** The message as plain text: markers removed, links as their URL. */
 export function noticePlainText(text: string): string {
-  return noticeSegments(text)
+  return noticeSegments(text, NO_LINKS)
     .map((x) => x.text)
     .join('');
+}
+
+// ── message blocks: paragraphs and list lines ──────────────────────────────
+// Where a message is read in full (the inspector), a blank line parts paragraphs and a run of lines that each start
+// with "- " is a list. Nothing else is structure: no headings, no tables, no code panels. Bold and links are read
+// inside each block (noticeSegments), so a `**` pair never reaches across two blocks. The text itself is untouched:
+// a place that draws no lists (the terminal, an email) shows the same lines as written.
+
+export type NoticeBlock = { kind: 'text'; segments: Segment[] } | { kind: 'list'; items: Segment[][] };
+
+const LIST_LINE = /^- (?=\S)/;
+
+export function noticeBlocks(text: string, mayOpen: LinkRule): NoticeBlock[] {
+  const out: NoticeBlock[] = [];
+  let para: string[] = [];
+  let items: string[] = [];
+  const flushPara = () => {
+    if (para.length > 0) out.push({ kind: 'text', segments: noticeSegments(para.join('\n'), mayOpen) });
+    para = [];
+  };
+  const flushList = () => {
+    if (items.length > 0) out.push({ kind: 'list', items: items.map((x) => noticeSegments(x, mayOpen)) });
+    items = [];
+  };
+  for (const line of String(text ?? '').replace(/\r\n?/g, '\n').split('\n')) {
+    if (line.trim() === '') {
+      flushPara();
+      flushList();
+    } else if (LIST_LINE.test(line)) {
+      flushPara();
+      items.push(line.slice(2));
+    } else {
+      flushList();
+      para.push(line);
+    }
+  }
+  flushPara();
+  flushList();
+  return out;
+}
+
+/** A message's first paragraph as plain text, on one line: what a feed row says. A message of one paragraph is all of
+ *  it; a longer one (news with a list) keeps its opening sentence in the row and the rest for the inspector. */
+export function noticeLead(text: string): string {
+  const first = noticeBlocks(text, NO_LINKS)[0];
+  if (!first) return '';
+  const segs = first.kind === 'text' ? first.segments : (first.items[0] ?? []);
+  return segs
+    .map((x) => x.text)
+    .join('')
+    .replace(/\s*\n\s*/g, ' ')
+    .trim();
 }
 
 // ── read-back: what a fresh list proves about a mark-read ──────────────────

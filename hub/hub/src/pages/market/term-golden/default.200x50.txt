@@ -13,25 +13,25 @@ On atlas ▾             │
  Scripts               │  / Search servers                Filters                                                                                                                 12 servers  ↻ Refresh
  Logs                  │  Whole machines for you alone, from $30/month.
  Tunnels               │
- Notes                 │    Server                     Location          Processor                   Cores  RAM                Disk                             Delivery                        From
- AI                    │  ▌ Frankfurt L                DE Falkenstein    AMD Ryzen 9 5950X              16  128 GB DDR4 ECC    2 × 512 GB NVMe                  Instant delivery*    $69 for 30 days
+ Notes                 │    Processor                            Location            Cores / threads  RAM              Disk                                Bandwidth  Delivery                  From
+ AI                    │  ▌ AMD Ryzen 9 5950X                    DE Falkenstein              16 / 32  128 GB DDR4 ECC  2 × 512 GB NVMe                      1 Gbit/s  Instant*       $69 for 30 days
  VMs                   │    ✓ Featured ! 2 left
-                       │    Frankfurt M                DE Falkenstein    AMD Ryzen 7 3700X               8  64 GB DDR4 ECC     512 GB NVMe                      Instant delivery*    $39 for 30 days
-Account                │    Tokyo L                    JP Tokyo          AMD EPYC 7502P                 32  256 GB DDR4 ECC    2 × 1.92 TB NVMe + 2 × 8 TB HDD  Instant delivery*   $228 for 30 days
+                       │    AMD Ryzen 7 3700X                    DE Falkenstein               8 / 16  64 GB DDR4 ECC   512 GB NVMe                          1 Gbit/s  Instant*       $39 for 30 days
+Account                │    AMD EPYC 7502P                       JP Tokyo                    32 / 64  256 GB DDR4 ECC  2 × 1.92 TB NVMe + 2 × 8 TB HDD      1 Gbit/s  Instant*      $228 for 30 days
 ▌Plans & Billing       │    ! 1 left
- Referrals             │    Singapore M                SG Singapore      Intel Xeon E-2288G              8  64 GB DDR4 ECC     2 × 480 GB SSD                   2 h                  $89 for 30 days
- Keys and tokens       │    Ashburn M                  US Ashburn        Intel Xeon Gold 6226R          12  96 GB DDR4 ECC     1,000 GB NVMe                    Instant delivery*    $79 for 30 days
- API                   │    Singapore S                SG Singapore      Intel Core i5-13500             4  32 GB DDR4 ECC     500 GB NVMe                      Instant delivery*    $30 for 30 days
- Notifications      26 │    Tokyo M                    JP Tokyo          AMD Ryzen 9 7950X              16  128 GB DDR5        2 × 1 TB NVMe                    Instant delivery*   $119 for 30 days
+ Referrals             │    Intel Xeon E-2288G                   SG Singapore                 8 / 16  64 GB DDR4 ECC   2 × 480 GB SSD                     500 Mbit/s  2 h            $89 for 30 days
+ Keys and tokens       │    Intel Xeon Gold 6226R                US Ashburn                  12 / 24  96 GB DDR4 ECC   1,000 GB NVMe                        1 Gbit/s  Instant*       $79 for 30 days
+ API                   │    Intel Core i5-13500                  SG Singapore                  4 / 8  32 GB DDR4 ECC   500 GB NVMe                          1 Gbit/s  Instant*       $30 for 30 days
+ Notifications      26 │    AMD Ryzen 9 7950X                    JP Tokyo                    16 / 32  128 GB DDR5      2 × 1 TB NVMe                        1 Gbit/s  Instant*      $119 for 30 days
  Account               │    ! 3 left
-                       │    Frankfurt S                DE Falkenstein    AMD Ryzen 7 5700X               8  64 GB DDR4 ECC     2 × 500 GB NVMe                  Instant delivery*    $34 for 30 days
- + Rent servers        │    Frankfurt XL               DE Frankfurt      AMD EPYC 7443P                 24  256 GB             2 × 1.92 TB NVMe                 3 days              $178 for 30 days
+                       │    AMD Ryzen 7 5700X                    DE Falkenstein               8 / 16  64 GB DDR4 ECC   2 × 500 GB NVMe                      1 Gbit/s  Instant*       $34 for 30 days
+ + Rent servers        │    AMD EPYC 7443P                       DE Frankfurt                24 / 48  256 GB           2 × 1.92 TB NVMe                     1 Gbit/s  3 days        $178 for 30 days
  Guide                 │    · Pre-order
- Support               │    Ashburn XL                 US Ashburn        AMD EPYC 9354P                 32  512 GB             4 × 1.92 TB NVMe                 5 days              $358 for 30 days
+ Support               │    AMD EPYC 9354P                       US Ashburn                  32 / 64  512 GB           4 × 1.92 TB NVMe                     1 Gbit/s  5 days        $358 for 30 days
                        │    · Pre-order
-                       │    Singapore XL               SG Singapore      Intel Xeon E-2386G              6  64 GB              1 TB NVMe                        2 days               $83 for 30 days
-                       │    · Pre-order
-                       │    Ashburn S                  US Ashburn        Intel Xeon E-2124               2  4 GB DDR4 ECC      80 GB SSD                        Not listed              Not for sale
+                       │    Intel Xeon E-2386G                   SG Singapore                 6 / 12  64 GB            1 TB NVMe                            1 Gbit/s  2 days         $83 for 30 days
+                       │    · Pre-order ! 2 left
+                       │    Intel Xeon E-2124                    US Ashburn                    2 / 4  4 GB DDR4 ECC    80 GB SSD                            1 Gbit/s  Not listed        Not for sale
                        │
                        │
                        │

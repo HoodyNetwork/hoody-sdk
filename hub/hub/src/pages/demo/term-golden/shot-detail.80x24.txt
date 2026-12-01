@@ -4,8 +4,8 @@
  boreal-1  ● Active                                                    [✎ Edit]
  Ben Okafor
 
- ▸Overview  Activity
- ──────────────────────────────────────────────────────────────────────────────
+  Overview   Activity
+ ━━━━━━━━━━────────────────────────────────────────────────────────────────────
  Details
  Owner    Ben Okafor                      Size     1.4 GB
  Updated  Oct 22, 2026, 5:00 AM

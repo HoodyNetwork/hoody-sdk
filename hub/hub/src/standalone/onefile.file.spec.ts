@@ -1,7 +1,8 @@
 // Playwright: the built one-file Hub (hub:build-single), opened from file://. Every request leaving the file is caught:
 // only its Hoody's API origin is answered, by the mocks below; anything else is aborted, so no real API is reached and
 // nothing real signs in. Checks: the sign-in card; a failed hub/config read offering only "Try again"; payments handed
-// off to the online Hub with no payment request sent; inside a frame, no way to sign in.
+// off to the online Hub with no payment request sent; inside a frame, no way to sign in; a newer file offered: its band
+// in the shell's first row, never laid over the top bar.
 // The file is not built by the spec run and is named explicitly: HUB_SINGLE_FILE=<a fresh hub:build-single output>.
 // Without it every case is skipped and says why (a dist/ copy left from an older build is never picked up: it would
 // judge that build, not the change under test).
@@ -24,7 +25,7 @@ const CONFIG = '/api/v1/hub/config';
 const json = (r: Route, body: unknown, status = 200) => r.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) });
 
 /** Catches every request that leaves the file; `sent` keeps method + URL of each. */
-async function fence(ctx: BrowserContext, o: { config: 'ok' | 'down' | 'old' }) {
+async function fence(ctx: BrowserContext, o: { config: 'ok' | 'down' | 'old'; offer?: string }) {
   const sent: string[] = [];
   let api: string | null = null;
   await ctx.route('**/*', async (r) => {
@@ -34,7 +35,7 @@ async function fence(ctx: BrowserContext, o: { config: 'ok' | 'down' | 'old' }) 
     const at = new URL(u);
     if (at.pathname === CONFIG && api === null) api = at.origin;
     if (at.origin !== api) return r.abort();
-    if (at.pathname === CONFIG) return o.config === 'down' ? r.fulfill({ status: 503, body: '' }) : json(r, { data: { realm_api_domain: null, proxy_domain: null, hub_file_min: o.config === 'old' ? 2_000_000_000 : 1 } });
+    if (at.pathname === CONFIG) return o.config === 'down' ? r.fulfill({ status: 503, body: '' }) : json(r, { data: { realm_api_domain: null, proxy_domain: null, hub_file_min: o.config === 'old' ? 2_000_000_000 : 1, ...(o.offer ? { hub_file_version: o.offer } : {}) } });
     if (at.pathname === '/api/v1/auth/tokens/me') {
       return json(r, { data: { token: { id: 't1', alias: 'fixture key', realm_ids: [], allow_no_realm: true, expires_at: null, permissions: { computers: { read: true }, projects: { read: true }, wallet: { read: true, write: true } } } } });
     }
@@ -285,4 +286,55 @@ for (const theme of ['light', 'dark'] as const)
     if (theme === 'light') expect(litFill).toBe('rgb(39, 39, 39)');
     await page.screenshot({ path: info.outputPath(`onefile-maintenance-1350-${theme}.png`) });
     await ctx.close();
+  });
+
+// A newer file offered (hub/config names a version far above this build's): the band is in the notice row, so the shell
+// moves down under it. No box from the band up to the page is fixed or sticky; the top bar starts below the band and its
+// first control is what a click there reaches; Dismiss takes the band away and the top bar moves back up.
+for (const width of [1440, 390])
+  test(`a newer file: its band pushes the shell down, the top bar stays reachable, Dismiss removes it (${width} px)`, async ({ browser }) => {
+    const ctx = await browser.newContext({ viewport: { width, height: 844 }, reducedMotion: 'reduce' });
+    try {
+      await fence(ctx, { config: 'ok', offer: '999.0.0' });
+      const page = await ctx.newPage();
+      await page.goto(URL_OF);
+      await page.getByText(/Other ways to sign in/).click({ timeout: 20_000 });
+      await page.getByText(strings['key.way']).click();
+      await page.getByLabel(strings['key.label']).fill(KEY);
+      await page.getByRole('button', { name: strings['key.check'] }).click();
+      await page.getByRole('button', { name: /Choose/ }).click();
+      await page.getByRole('option', { name: strings['key.dest.all'] }).click();
+      await page.getByRole('button', { name: strings['key.continue'] }).click();
+      await page.getByRole('button', { name: strings['key.open'] }).click();
+      const text = page.getByText('A newer Hub file is available: 999.0.0.');
+      await expect(text).toBeVisible({ timeout: 20_000 });
+      const bar = page.locator('header').first();
+      await expect(bar).toBeVisible();
+      const look = await text.evaluate((t) => {
+        const row = t.closest('[data-hub-notice-row]');
+        const placed: string[] = [];
+        for (let el: Element | null = t; el && el !== document.body; el = el.parentElement) {
+          const p = getComputedStyle(el).position;
+          if (p === 'fixed' || p === 'sticky') placed.push(`${el.tagName.toLowerCase()}.${el.className}: ${p}`);
+        }
+        const band = t.closest('[role="status"]')!.getBoundingClientRect();
+        const header = document.querySelector('header')!;
+        const top = header.getBoundingClientRect();
+        // The first control drawn at this width (a phone hides the wide screen's switchers).
+        const first = [...header.querySelectorAll('button, a[href], [role="button"]')].find((c) => c.getBoundingClientRect().width > 0)!;
+        const r = first.getBoundingClientRect();
+        const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+        return { inRow: row !== null, placed, bandBottom: band.bottom, barTop: top.top, reached: hit !== null && (hit === first || first.contains(hit)) };
+      });
+      expect(look.inRow).toBe(true);
+      expect(look.placed).toEqual([]);
+      expect(look.barTop).toBeGreaterThanOrEqual(look.bandBottom - 1);
+      expect(look.reached).toBe(true);
+      expect(await page.getByRole('link', { name: 'Download' }).getAttribute('href')).toMatch(/\/auth\/hoody-hub\.html$/);
+      await page.getByRole('button', { name: 'Dismiss' }).click();
+      await expect(text).toHaveCount(0);
+      await expect.poll(async () => (await bar.boundingBox())!.y).toBeLessThan(look.barTop);
+    } finally {
+      await ctx.close();
+    }
   });

@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │ Add funds                                                                            [× Close]
+ Computers             │ Continue on the provider's page.
+ Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Bots                  │
+ Board                 │ ── Adding $20.00 by crypto ───────────────────────────────────────────────────────────────────
+ Demo                  │ Opening the provider's page…
+ Vault                 │ ● Awaiting payment
+                       │
+On atlas ▾             │ Amount                                                                                  $20.00
+ Programs              │ Payment method                                                                          Crypto
+ Schedules             │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Scripts               │ Balance after (estimated)                                                               $62.50
+ Logs                  │ Your wallet updates after the network confirms the payment. If the payment page doesn't open
+ Tunnels               │ automatically, continue using the button below.
+ Notes                 │
+ AI                    │
+ VMs                   │ ▸ How does adding funds work?
+                       │
+Account                │
+▌Plans & Billing       │
+ Referrals             │
+ Keys and tokens       │
+ API                   │
+ Notifications      26 │
+ Account               │
+                       │
+ + Rent servers        │
+ Guide                 │
+ Support               │
+                       │
+                       │
+                       │                                                  ┌────────────────────────────────────── F6 ─┐
+                       │                                                  │ i Open this address in your     × Dismiss │
+                       │                                                  │   browser                                 │
+                       │                                                  │ https://nowpayments.io/payment/?          │
+                       │                                                  │ iid=4829153670                            │
+                       │ ─────────────────────────────────────────────────└───────────────────────────────────────────┘
+                       │                                                               [Close]   Open the payment page
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

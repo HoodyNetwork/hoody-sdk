@@ -6,7 +6,7 @@ import { afterEach, expect, test } from 'bun:test';
 import { type ReactNode } from 'react';
 import { drawTest, type TestTerm } from './testing';
 import { Box, DefaultInk, FocusRoot, Text } from './index';
-import { colour, setColourTier, setThemeMode, textColour, type ThemeMode } from './tokens';
+import { colourHex, setColourTier, setThemeMode, type ThemeMode } from './tokens';
 
 let term: TestTerm | null = null;
 afterEach(() => { term?.renderer.destroy(); term = null; setColourTier('truecolor'); setThemeMode('dark'); });
@@ -32,22 +32,22 @@ for (const theme of ['light', 'dark'] as ThemeMode[]) {
     setThemeMode(theme);
     const d = await draw(<Box dir="row" width={20}>Not set</Box>);
     expect(d.first.startsWith('Not set')).toBe(true);
-    expect(fgOf(d.spans, 'Not set')).toBe(colour('ink')!);
+    expect(fgOf(d.spans, 'Not set')).toBe(colourHex('ink'));
   }, 60_000);
 
   test(`truecolor ${theme}: a fragment's words and a number are ink too`, async () => {
     setThemeMode(theme);
     const d = await draw(<Box dir="row" width={30}><>{'Next: '}{'Small.'}</>{3}</Box>);
     expect(d.first.startsWith('Next: Small.3')).toBe(true);
-    expect(fgOf(d.spans, 'Next')).toBe(colour('ink')!);
-    expect(fgOf(d.spans, '3')).toBe(colour('ink')!);
+    expect(fgOf(d.spans, 'Next')).toBe(colourHex('ink'));
+    expect(fgOf(d.spans, '3')).toBe(colourHex('ink'));
   }, 60_000);
 }
 
 test('inside a DefaultInk a bare string takes that colour, as a Text naming none does', async () => {
   setThemeMode('light');
   const d = await draw(<DefaultInk colour="muted"><Box dir="row" width={20}>meta line</Box></DefaultInk>);
-  expect(fgOf(d.spans, 'meta line')).toBe(textColour('muted')!);
+  expect(fgOf(d.spans, 'meta line')).toBe(colourHex('muted'));
 }, 60_000);
 
 test('an empty string draws nothing and elements keep their place', async () => {

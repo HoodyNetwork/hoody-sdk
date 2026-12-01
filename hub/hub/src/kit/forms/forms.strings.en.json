@@ -16,6 +16,7 @@
   "outcome.toastTitleOf": "Your change to {{subject}} may have gone through",
   "outcome.toastBody": "The window closed before the server confirmed it. Check before you try again.",
   "form.unsaved": "Unsaved changes",
+  "form.noChanges": "No changes yet.",
   "form.saved": "Saved",
   "form.save": "Save",
   "form.saving": "Saving…",

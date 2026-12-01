@@ -54,6 +54,22 @@
   width: min(var(--drawer-w), calc(100vw - var(--sidebar-w-collapsed)));
 }
 
+/* height="fit" (Drawer.tsx): a short form's panel is as tall as its content, docked to the top corner; past the viewport's
+   height its body scrolls as in a full panel. Its open bottom edge takes the line the dark theme draws on the inline
+   start. Desktop only: below 600 px Drawer.tsx never sets it, and the phone block below would win anyway. */
+@media (width >= 600px) {
+  .fit {
+    inset-block-end: auto;
+    height: auto;
+    max-block-size: var(--drawer-vv-h, 100dvh);
+    border-block-end: var(--bw) solid var(--hx-line-2);
+  }
+
+  .fit .body {
+    flex: 0 1 auto;
+  }
+}
+
 /* The resize separator on the inline-start edge: a hit strip whose last 4 px lie inside the drawer, and a 2 px ink
    line on the edge itself on hover, drag and focus. Not drawn on phones, where the drawer is the full screen. */
 .resizer {
@@ -210,6 +226,17 @@
   overflow: auto;
   padding: var(--surface-inset);
   overscroll-behavior: contain;
+}
+
+/* A docked FormSection summary (data-form-docked, FormSection.tsx) sits on the footer also under a short form: from
+   600 px wide the body's column is one grid row at least the body's height, and the summary takes the space left
+   above it (its own margin, FormSection.module.css). */
+@media (width >= 600px) {
+  .body:has([data-form-docked]) {
+    display: grid;
+    grid-template-rows: minmax(100%, auto);
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 /* A focus ring's gap takes the grey it sits on: --focus-ring is declared again where the gap changes (kit/tokens.css

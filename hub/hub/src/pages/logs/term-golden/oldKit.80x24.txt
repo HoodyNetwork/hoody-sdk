@@ -1,11 +1,12 @@
  ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
- Logs                                                     ▸ Use with your agent
+ Logs                                                     [Use with your agent]
  Only part of these logs could be read.
- ▸ Everything    Visits    Bots    Changes    Scripts    Programs   [More ▾]
+ │ Everything ▾                                                        [More ▾]
  │ ● SG atlas · █ Personal ▾ Result ▾  When: 1 hour │ / Search
                                                      [□ off] Live [Refresh] [⋯]
- ! This computer needs an update before the Hub can show all of its [Try again]
-   logs. The Guide shows how to update it.
+ ! This computer needs an update before the Hub   [Open the Guide]  [Try again]
+   can show all of its logs. The Guide shows how
+   to update it.
    Time     Result              From    What happened                     Took
  ▌ 08:59:49 ● OK                Visits  GET 200 …/session/resize        295 ms█
    08:59:38 ● OK                Visits  GET 200 …/session               258 ms░
@@ -18,7 +19,6 @@
    08:58:22 ● Not found         Visits  DELETE 404 …/health             479 ms░
    08:58:11 ● OK                Visits  PUT 200 Browser: changed …/1    442 ms░
  [Show older]
-
 
 
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

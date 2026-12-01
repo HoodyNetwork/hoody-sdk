@@ -7,7 +7,8 @@ A terminal has no DOM event path and no browser focus. The prims in `src/term/pr
 - A **focus scope** is a `FocusRoot`. The app has one for the page. Each trapping layer has its own.
 - A **focusable** registers with the nearest scope: every `Pressable`, `TextInput`, `FieldInput`, `SecretInput`
   and `Compose`, and anything built with `useFocusable`.
-- At most one focusable in a scope has the focus. It may be none.
+- At most one focusable in a scope has the focus. It is none only until a person has moved it: see "The focus is
+  kept and shown" below.
 - **Tab order is by region, then drawn position.** A scope can hold regions (`<FocusRegion order={n}>`). Tab goes
   through the regions in their `order`, lowest first, and inside a region by drawn position: top to bottom, then
   left to right. Shift+Tab is the exact reverse. Anything outside every region comes after all regions. A scope with
@@ -31,13 +32,103 @@ In this order. The first to take the key ends it.
    and Shift+F6, and the key passes on to the handlers below. F6 is the terminal's form of the web's "Skip to
    content" link.
 4. The focused thing's own handler (`onKey` of a `Pressable` or a field). A text field takes every printable key.
-5. Shortcut handlers registered with `useKeys`, newest first.
-6. The shell keymap, bubble phase: the `g` jumps, `/`, `?`, `[`, `q`, then the page's single keys.
+5. The page scope's typing guard (below): while it is up, a printable key stops here.
+6. Shortcut handlers registered with `useKeys`, newest first.
+7. The shell keymap, bubble phase: the `g` jumps, `/`, `?`, `[`, `q`, then the page's single keys.
 
 A handler takes a key by returning `true`. Returning `false` or nothing passes it on.
 
 Because a focused text field takes printable keys at step 4, single-key shortcuts do not fire while typing. `q` in
 a search field types a q.
+
+## The focus is kept and shown
+
+A terminal has no visible "focus nowhere": with nothing focused, every key a person types runs a shortcut. So once
+a person has moved the focus in a scope (a key or a click), the scope keeps it somewhere they can see. Before any
+input, only an explicit ask fills an empty focus. The rules are the store's (`src/term/prim/focus.ts`): a page
+writes no code for them.
+
+- **A removed control hands the focus on.** The focused control unmounts (a row deleted by its own button, Confirm
+  swapped for Done): the stop drawn at its place in its region takes the focus, the next one, else the one before
+  it. Only once the person has pressed a key or clicked on the page: a focus the page asked for itself on arrival
+  and then removed (a view shown while the data loads) is dropped, so nothing is marked that nobody chose. Test:
+  `src/term/test/focus-successor.term.test.tsx`.
+- **A control that turns disabled keeps the focus.** It is drawn focused and takes no key and no press while it is
+  off (a switch whose change is being saved). Tab goes on from it. It works again when it turns on. Test:
+  `src/term/test/focus-disabled.term.test.tsx`.
+- **An explicit `autoFocus` that mounts after input takes the focus**, as React's does on the web (Show swapped
+  for Hide). It never takes it from an enabled text field. A kit-implied auto focus (a table, a log list) only fills
+  an empty focus.
+- **A `focus()` asked of a disabled control is kept** and given when the control turns on, unless the person moved
+  the focus meanwhile. Test: `src/term/test/focus-offask.term.test.tsx`.
+- **A wizard step change** moves the focus to the new step's first stop (`WizardPage`).
+- **A tab strip that is drawn again by another layout** after a pick made on it by key takes the focus again, so
+  Left and Right go on (`src/kit/controls/Tabs.term.tsx`).
+- **A route change forgets a lost focus** (`FocusControl.forget()`): a removal with the old page never focuses the
+  new one.
+- **A guarded action never takes the keyboard by itself.** A `Pressable` marked `guarded` (the Deny and Allow of a
+  card that waits for the person's answer) is never the successor of a removed control, and while one is on screen
+  in the region no focus is handed on there at all: the focus goes to nothing and the person moves to what they
+  want. Tab and a click reach it as usual. Tests: `src/term/test/focus-successor.term.test.tsx` case 10 and the
+  Bots page's `botPage.t6.term.test.tsx`.
+- **A hand-off scrolls and opens nothing nobody asked for.** A successor already on screen scrolls nothing. The
+  control handed the focus reports it (`FocusControl.handed()`) until the person does anything: a control that shows
+  a note when focused (a held button's reason) keeps it closed for that arrival.
+- **A control that turns off under the focus moves nothing.** It keeps an inert focus, its watchers are told again
+  with the kind `'off'`, and no scroll follows it. A field that is off draws no caret and takes no paste.
+- **A quiet focus** (`focus({ quiet: true })`, the web's `focus({ preventScroll: true })`): the control has the focus
+  and the page stays where it is; the first key the control takes brings it into view.
+- **A new page starts clean.** `forget()` also drops what the person did on the old page: an `autoFocus` on the new
+  page is an opening (it fills an empty focus, takes none and scrolls nothing).
+- **The focus is on screen.** A focus a person asked for, or one handed on, is scrolled into view after layout
+  (in the active scope: a page under an open layer does not move). A
+  focusable with a cursor inside it (a table, a list) reports the cursor's rows (`useFocusable({ rect })`), and the
+  scrolls follow those rows, not the box's top. Test: `src/term/test/focus-rect.term.test.tsx`.
+
+`src/term/app/focus-conformance.term.test.tsx` walks recorded key paths on the fixture pages and judges both
+rules after every step.
+
+## The arrival guard
+
+When the Hub itself puts the focus on a control, the press already on its way must not act on it. Enter held
+down, or pressed twice, would press a control the person never chose: the next row's Remove after a removal, the
+first row of a menu the same Enter opened.
+
+- For 300 ms (`ARRIVAL.ms`, `src/term/prim/arrival.ts`) after such a placement, Enter and Space on that control
+  are ignored. In a text field only Enter is: a space there is text.
+- A key held down stays ignored past that time, until it is let go.
+- Any other key, Tab or a click ends the guard.
+- The Hub's placements are: the successor of a removed control, an `autoFocus` or a kept `focus()` given after the
+  person acted, a wizard's new step, and a trapping layer's opening. Code that places a focus for the person calls
+  `FocusControl.arrived()`.
+- A focus the person moved is never guarded.
+
+The guard tells a held key from a new one only by time. A replay of recorded steps at machine speed (the page
+session of `scripts/term/render.ts`, every `*.term.test.*` through the test preload) holds it off
+(`holdArrivalOff`); `src/term/test/focus-arrival.term.test.tsx` turns it on with a clock of its own.
+
+## The typing guard
+
+Keys typed while no field has the focus never quit and never move to another page.
+
+- **Leaving keys settle.** `q` and a completed `g` jump wait 300 ms (`LEAVE_SETTLE_MS`). A printable key that
+  reaches nothing in that time cancels the leave: it was a word.
+- **Stray keys raise the guard.** A printable key that reaches nothing, a cancelled leave, or a `/` that found no
+  field raises the guard for 1 second (`STRAY_MS`). While it is up, every printable key is held back from every
+  shortcut, and the status line says "Nothing here takes typing. Tab moves to a field." Tab, F6, Esc, any other
+  key that is not printable, or a field taking a key lowers it.
+- Space never raises the guard: it is a press key. Ctrl and Alt chords are never held.
+
+The guard is `keymap.guard` (`src/term/shell/keymap.ts`), given to the page's `FocusRoot`. Test:
+`src/term/shell/typed-into-nothing.term.test.tsx`.
+
+## One search for `/`
+
+Every search field registers while it is drawn (`registerSearchTarget` in `src/term/prim/searchPresence.ts`): the
+kit `SearchField` and a data table's toolbar search. `/` from any focus that is not a field goes to the newest one
+that takes the focus. Only when none does, the shell says "This page has no search field" and raises the typing
+guard. In a table's search, Esc with text clears it and stays; Esc again, or Down, goes to the rows when there are
+rows.
 
 ## Making something pressable
 
@@ -53,10 +144,11 @@ a search field types a q.
   is bold and underlined instead.
 - `children` may be a function `({ focused }) => node`. Then the `Pressable` paints nothing and you draw the focus.
   `focusPaint={false}` also turns the default paint off.
-- `disabled` makes it inert: no focus, no press. A press on it is still consumed, so a clickable row around it does
-  not fire. Becoming disabled while focused gives the focus up.
+- `disabled` makes it inert: no focus by Tab or click, no press. A press on it is still consumed, so a clickable
+  row around it does not fire. Becoming disabled while focused keeps the focus, inert, until it turns on again.
 - `tabStop={false}` is the web's `tabIndex={-1}`: reachable by a click or `focus()`, skipped by Tab.
-- `autoFocus` takes the focus when nothing has it. An auto focus never scrolls a `Scroll`.
+- `autoFocus` takes the focus when nothing has it, and never scrolls a `Scroll` then. Mounted after the person
+  acted, it takes the focus from anything but an enabled text field and is scrolled into view.
 - `onKey` handles keys beyond Enter and Space while it is focused.
 
 A control that is disabled but must say why stays focusable and shows its reason while focused. Kit buttons do this
@@ -103,6 +195,11 @@ useKeys((k) => {
 | `containsFocus(box)` | True when the focused thing is drawn inside the box. |
 | `blur()` | Nothing has the focus afterwards. |
 | `inField()` | True when the focused thing is a text editor. |
+| `focusFirstShown(within?)` | As `focusFirst`, but only when that first stop is on screen. |
+| `forget()` | A focus lost to an unmount is not handed on (a route change), and the page counts as not acted on yet. |
+| `onceUnshown(cb)` | Once the focused thing is laid out: runs `cb` when it was focused without being asked for and is not on screen. |
+| `lastMove()` | How the focus last moved: 1 Tab or F6, -1 Shift+Tab, 0 anything else. |
+| `arrived()` | The Hub put the focus where it is now: the arrival guard holds Enter and Space back for a moment. |
 
 Pattern for a pane that opens and closes inside the page:
 
@@ -121,7 +218,8 @@ calls back when a flag flips.
 
 ## Focus and scrolling
 
-- `<Scroll followFocus>` scrolls the focused thing into view when the focus moves by Tab, a click or `focus()`.
+- `<Scroll followFocus>` scrolls the focused thing into view when the focus moves by Tab, a click or `focus()`, or
+  is handed on by the store. A focusable that reports a `rect` is followed by those rows.
 - A sticky header or footer inside the page's scroll never covers the focused thing: after it comes into view, the
   page scroll (`src/kit/layouts/termScroll.tsx`) moves it clear of the sticky boxes, as little as possible. A thing
   taller than the room left shows its top. This is the web's `scroll-padding`. Code: `stickyPadding` and
@@ -151,15 +249,15 @@ The bubble phase is a `useKeys` handler of that root.
 | `/` | Search |
 | `?` | Key sheet |
 | `[` | Sidebar |
-| Alt+J | Ask dock. The web's Ctrl+J is a line feed in a terminal, so the terminal binds Alt+J (`TERM_CHORDS`). |
+| Alt+J | Ask dock: opens it, enters a pane that was left, closes it from inside. The web's Ctrl+J is a line feed in a terminal, so the terminal binds Alt+J (`TERM_CHORDS`). |
 | Alt+R | Realm switcher |
 | Alt+C | Computer switcher |
 | `g` then `h` `c` `b` `a` `p` `s` `l` `n` `t` | Go to Home, Computers, Bots, Apps, Programs, Schedules, Logs, Notifications, Scripts. The second key must follow within 1 second. |
 | Tab, Shift+Tab | Move the focus |
-| F6, Shift+F6 | Jump to the next or previous area (sidebar, top bar, page). Listed on the `?` sheet (`TERMINAL_ROWS`, `keys.region`). |
+| F6, Shift+F6 | Jump to the next or previous area (sidebar, top bar, page, and the Ask pane while it is open). Listed on the `?` sheet (`TERMINAL_ROWS`, `keys.region`). |
 | Enter, Space | Press |
 | Esc | Close the top layer, or leave a text field |
-| `q` | Quit, unless a text field has the focus. Never bind `q` in a component: its hint would invite a press that quits when the focus is elsewhere. |
+| `q` | Quit, unless a text field has the focus. It runs 300 ms after the key, and not at all when it was the first letter of a typed word (the typing guard). Never bind `q` in a component: its hint would invite a press that quits when the focus is elsewhere. |
 | Ctrl+C | Asks first when something is at stake. A second press leaves. |
 | Ctrl+Z | Suspend |
 

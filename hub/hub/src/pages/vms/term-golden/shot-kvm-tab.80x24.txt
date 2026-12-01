@@ -1,0 +1,24 @@
+ ≡  ▐━┓ HOODY                            ◆ All realms ▾  ● atlas ▾  [A]  ^K · ?
+ Virtual machines                                         [Use with your agent]
+ Full machines that run inside atlas.
+  VMs   Images   KVM on computers
+ ───────────────━━━━━━━━━━━━━━━━━━─────────────────────────────────────────────
+ ── KVM on each computer ─────────────────────────────────────────────────────█
+ / Search                             8 computers  [↻ Refresh]  View options ▾█
+   Computer ↑       Server             KVM                                    █
+   atlas            Bare metal         ● On                       [Open VMs] ⋯█
+   borealis         Shared             ● No: shared server                    █
+   cedar            Bare metal         ● Off                     [Turn on KVM]█
+   dune             Shared             ● No: shared server                    █
+   ember            Shared             ● No: shared server                    █
+   fjord            Shared             ● No: shared server                    █
+   granite          Bare metal         ● On                       [Open VMs] ⋯█
+   harbor           Shared             ● No: shared server                    █
+                                                                              █
+ Questions                                                                    █
+ ▸ What is a VM?                                                              █
+ ▸ Why can't my computer run VMs?                                             █
+ ▸ How do I see a VM's screen?                                                █
+ ▸ How do I install Windows?
+ ▸ How do I reach a website that runs in a VM?
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

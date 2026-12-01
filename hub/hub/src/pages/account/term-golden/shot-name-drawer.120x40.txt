@@ -1,40 +1,40 @@
- ▐━┓ HOODY HUB                                              ┃ Display name                                        Esc ×
- Home                  │  Account                           ┃ The name the Hub shows for you. Your username and
- Computers             │  Your profile, how you sign in, and┃ email stay the same.
- Files                 │                                    ┃ ─────────────────────────────────────────────────────────
- Bots                  │  ▌Profile  Password  Two-step sign-┃ Display name
- Board                 │  ──────────────────────────────────┃ ┃ Ada
- Demo                  │  ┌─────────────────────────────────┃
- Vault                 │  │ Security                        ┃
-                       │  │ ✓ Your email address is verified┃
-On atlas ▾             │  │ ✓ Two-step sign-in is on.       ┃
- Programs              │  │ i 11 other browsers or devices a┃
- Schedules             │  └─────────────────────────────────┃
- Scripts               │                                    ┃
- Logs                  │  ┌─────────────────────────────────┃
- Tunnels               │  │ Profile                         ┃
- Notes                 │  │                                 ┃
- AI                    │  │ Display name                    ┃
- VMs                   │  │                                 ┃
-                       │  │ Username                        ┃
-Account                │  │                                 ┃
- Plans & Billing       │  │ Email                           ┃
- Referrals             │  │                                 ┃
- Keys and tokens       │  │ Member since                    ┃
- API                   │  │                                 ┃
- Notifications      26 │  │ Account ID                      ┃
-▌Account               │  │ Account deletion goes through su┃
-                       │  └─────────────────────────────────┃
- + Rent servers        │                                    ┃
- Guide                 │  ┌─────────────────────────────────┃
- Support               │  │ Password                        ┃
-                       │  │                                 ┃
-                       │  │ Password                        ┃
-                       │  │ Changing it signs you out       ┃
-                       │  │ everywhere.                     ┃
-                       │  └─────────────────────────────────┃
-                       │                                    ┃
-                       │  ┌─────────────────────────────────┃
-                       │  │ Two-step sign-in                ┃
-                       │  │                                 ┃ ─────────────────────────────────────────────────────────
- Typing · Esc leaves the field · Ctrl+K commands            ┃ [Cancel]   Save name
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │ Display name                                                                         [× Close]
+ Computers             │ The name the Hub shows for you. Your username and email stay the same.
+ Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Bots                  │
+ Board                 │ Display name
+ Demo                  │ ┃ Ada
+ Vault                 │
+                       │
+On atlas ▾             │
+ Programs              │
+ Schedules             │
+ Scripts               │
+ Logs                  │
+ Tunnels               │
+ Notes                 │
+ AI                    │
+ VMs                   │
+                       │
+Account                │
+ Plans & Billing       │
+ Referrals             │
+ Keys and tokens       │
+ API                   │
+ Notifications      26 │
+▌Account               │
+                       │
+ + Rent servers        │
+ Guide                 │
+ Support               │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │ ──────────────────────────────────────────────────────────────────────────────────────────────
+                       │                                                                          [Cancel]   Save name
+ Typing · Esc leaves the field · Ctrl+K commands

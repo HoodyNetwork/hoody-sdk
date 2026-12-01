@@ -1,24 +1,24 @@
-┃ Get a computer                                                          Esc ×
-┃ ─────────────────────────────────────────────────────────────────────────────
-┃ ! A computer named noble-sage-raven may        [Check again]  [Stop tracking]
-┃   already have been made. Check the list
-┃   before trying again.
-┃
-┃
-┃
-┃
-┃
-┃
-┃
-┃
-┃
-┃
-┃
-┃
-┃
-┃
-┃
-┃
-┃
-┃ ─────────────────────────────────────────────────────────────────────────────
-┃ [Cancel]  Get computer
+ Get a computer                                                       [× Close]
+ ──────────────────────────────────────────────────────────────────────────────
+ ! A computer named noble-sage-raven may already [Check again]  [Stop tracking]
+   have been made. Check the list before trying
+   again.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+ ──────────────────────────────────────────────────────────────────────────────
+                                                        [Cancel] [Get computer]

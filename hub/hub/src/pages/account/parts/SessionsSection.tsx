@@ -1,12 +1,13 @@
 // Sign-in sessions: one row per browser or device signed in to the account. End one you do not recognise, or
 // all but this one. This browser's own session is never ended from here (signing out does that). The block opens
 // with this browser's address as the Hoody API sees it, the address IP allow lists take.
-import { Button, DataTable, EmptyState, ErrorState, IpInfo, SettingRow, Spinner, Tag, When, createColumnHelper, formatRelative, useDataView, useSearchParam, useStrings } from '@kit';
+import { Button, DataTable, EmptyState, ErrorState, Icon, IpInfo, SettingRow, Spinner, Tag, When, countryFlag, createColumnHelper, formatRelative, useDataView, useSearchParam, useStrings } from '@kit';
 import { useEffect, useMemo } from 'react';
 import { type Session, useMyAddress, useSessionPages } from '../data';
 import { type SessionRow, cleanLabel, knownEndReason, knownMethod, otherActiveCount, sessionRows } from '../logic';
 import strings from '../strings.en.json';
 import m from './Mono.module.css';
+import { REASON_FIT, REASON_WHOLE, SESSION_PRIORITY, WHERE_WHOLE } from './tableShape';
 
 const col = createColumnHelper<SessionRow>();
 const MAX_PAGES = 20;
@@ -25,7 +26,8 @@ export interface SessionsSectionProps {
 
 /** This browser's address: kit IpInfo (flag, address, place, its own Copy of the exact address, details). While it
  *  loads, a labelled Spinner; a failed read (also one over an earlier answer: the address shown must be the current
- *  one), or an answer naming no address, says so with Try again, never a blank row. No Skeleton or ErrorState here:
+ *  one), or an answer naming no address, says so as the row's value with a warning mark and Try again, never a blank
+ *  row and never as help text under the label. No Skeleton or ErrorState here:
  *  data states belong to a Section's state renderer (anatomy layout.state), and this is one row of the sessions block. */
 function MyAddress() {
   const t = useStrings(strings);
@@ -49,14 +51,19 @@ function MyAddress() {
     <SettingRow
       label={t('s.ip.label')}
       info={t('s.ip.info')}
-      help={t('s.ip.failed')}
       wide
       actions={
         <Button size="sm" busy={q.isFetching} onPress={() => void q.refetch()}>
           {t('sum.tryAgain')}
         </Button>
       }
-    />
+    >
+      {/* The mark, then the sentence as plain text: it may wrap in a narrow value column, where a one-line status word would be cut. */}
+      <span className={m.line}>
+        <Icon name="warn" size="sm" tone="warn" />
+        <bdi>{t('s.ip.failed')}</bdi>
+      </span>
+    </SettingRow>
   );
 }
 
@@ -81,7 +88,12 @@ export function SessionsSection({ onEnd, onEndOthers }: SessionsSectionProps) {
       const known = knownMethod(r.session.method);
       return known ? t(`s.m.${known}`) : cleanLabel(r.session.method, 24);
     };
-    const whereText = (r: SessionRow) => [cleanLabel(r.session.lastIp, 45), cleanLabel(r.session.lastCountry, 8)].filter(Boolean).join(' · ');
+    const reasonText = (r: SessionRow) => {
+      const known = knownEndReason(r.session.endReason ?? null);
+      return known ? t(`s.r.${known}`) : '';
+    };
+    // The country as its flag (the code in the terminal, countryFlag.term.ts); a value that is not a code keeps its cleaned text.
+    const whereText = (r: SessionRow) => [cleanLabel(r.session.lastIp, 45), countryFlag(r.session.lastCountry) || cleanLabel(r.session.lastCountry, 8)].filter(Boolean).join(' · ');
     return [
       col.accessor('device', {
         header: t('s.col.device'),
@@ -97,7 +109,7 @@ export function SessionsSection({ onEnd, onEndOthers }: SessionsSectionProps) {
       col.accessor((r) => r.session.method, {
         id: 'method',
         header: t('s.col.method'),
-        meta: { size: 'fit', fitText: (r: SessionRow) => methodText(r), priority: 2 },
+        meta: { size: 'fit', fitText: (r: SessionRow) => methodText(r), priority: kind === 'ended' ? SESSION_PRIORITY.endedMethod : 2 },
         cell: (c) => {
           const known = knownMethod(c.getValue());
           return known ? t(`s.m.${known}`) : cleanLabel(c.getValue(), 24);
@@ -115,26 +127,25 @@ export function SessionsSection({ onEnd, onEndOthers }: SessionsSectionProps) {
       col.accessor((r) => r.session.lastIp ?? '', {
         id: 'where',
         header: t('s.col.where'),
-        meta: { size: 'fit', fitText: (r: SessionRow) => whereText(r), maxWidth: WHERE_MAX_W, mono: true, priority: 4 },
+        meta: { size: 'fit', fitText: (r: SessionRow) => whereText(r), maxWidth: WHERE_MAX_W, mono: true, priority: SESSION_PRIORITY.where, ...(WHERE_WHOLE && kind === 'ended' ? { cut: 'never' as const } : {}) },
         cell: (c) => whereText(c.row.original),
       }),
-      // Keys made outranks IP / country: the planner sheds the address first, so Keys made, once drawn,
-      // stays drawn at every wider frame (no gap at the sidebar breakpoint).
+      // On the web Keys made outranks IP / country: the planner sheds the address first, so Keys made, once drawn,
+      // stays drawn at every wider frame (no gap at the sidebar breakpoint). A terminal has no such breakpoint and
+      // far fewer cells: there the address and the end reason, which tell one session from another, outlast Keys
+      // made (tableShape.term.ts).
       col.accessor((r) => r.session.keysMade, {
         id: 'keys',
         header: t('s.col.keys'),
-        meta: { size: 'fit', fitText: (r: SessionRow) => String(r.session.keysMade), align: 'end', mono: true, priority: 3 },
+        meta: { size: 'fit', fitText: (r: SessionRow) => String(r.session.keysMade), align: 'end', mono: true, priority: SESSION_PRIORITY.keys },
       }),
       ...(kind === 'ended'
         ? [
             col.accessor((r) => r.session.endReason ?? '', {
               id: 'reason',
               header: t('s.col.ended'),
-              meta: { width: '220px', priority: 4 },
-              cell: (c) => {
-                const known = knownEndReason(c.getValue() || null);
-                return known ? t(`s.r.${known}`) : '';
-              },
+              meta: REASON_FIT ? { size: 'fit' as const, fitText: (r: SessionRow) => reasonText(r), priority: SESSION_PRIORITY.reason, ...(REASON_WHOLE ? { cut: 'never' as const } : {}) } : { width: '220px', priority: SESSION_PRIORITY.reason },
+              cell: (c) => reasonText(c.row.original),
             }),
           ]
         : []),

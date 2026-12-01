@@ -1,19 +1,21 @@
-// The colour roles (prim/tokens.ts), both themes.
+// The colour roles (prim/tokens.ts), both themes, every tier.
 //
 // | # | Behaviour | Test |
 // |---|---|---|
 // | 1 | Every text role reads on every ground the Hub paints, 4.5:1 or better, dark and light | 'truecolor <theme>: every text role on every ground' |
 // | 2 | What is written on a fill reads on it, 4.5:1 or better | 'truecolor <theme>: words on fills' |
-// | 3 | A role moved to a failing pair fails the check (the check is not vacuous) | 'a failing pair is caught' |
-// | 4 | The exact roles are the values of kit/tokens.css, each theme from its own block | 'held to tokens.css <theme>' |
-// | 5 | 16 colours (xterm's default palette): words reach 3:1 on the terminal ground, the bar and the current row | 'ansi16 <theme>' |
-// | 6 | The accent named as a text colour is drawn in its text shade; fills keep the accent | 'accent as words' |
-// | 7 | Grounds are painted only in truecolor, and only there do words that name no colour become ink; mono names no colour at all | 'ground', 'mono' |
-// | 8 | The theme a terminal's environment names | 'themeFromEnv' |
+// | 3 | Every border and rule reads on every ground, 3:1 or better; a strong line 4.5:1; the scrollbar thumb 4.5:1 on its track | 'truecolor <theme>: lines' |
+// | 4 | A role moved to a failing pair fails the check (the check is not vacuous) | 'a failing pair is caught' |
+// | 5 | The exact roles are the values of kit/tokens.css, each theme from its own block | 'held to tokens.css <theme>' |
+// | 6 | 256 colours: only the fixed entries 16-255, and every pair of 1-3 holds there too | 'ansi256 <theme>' |
+// | 7 | The accent named as a text colour is drawn in its text shade; fills keep the accent | 'accent as words' |
+// | 8 | Grounds are painted in truecolor and 256 only; words that name no colour are ink on every colour tier; mono names no colour at all | 'ground', 'mono' |
+// | 9 | The theme and tier a terminal's environment names | 'themeFromEnv', 'tierFromEnv' |
+// The 16-colour tier (slots, the adaptive pick) is tokens.ansi16.term.test.ts.
 import { afterEach, expect, test } from 'bun:test';
 import fs from 'node:fs';
 import path from 'node:path';
-import { ANSI16, TOKEN_OF, TRUECOLOR, colour, ground, plainInk, setColourTier, setThemeMode, textColour, themeFromEnv, type Colour, type ThemeMode } from './tokens';
+import { ANSI256, TOKEN_OF, TRUECOLOR, colour, colourHex, contrast, ground, hex256, plainInk, setColourTier, setThemeMode, textColour, themeFromEnv, tierFromEnv, type Colour, type ThemeMode } from './tokens';
 
 afterEach(() => { setColourTier('truecolor'); setThemeMode('dark'); });
 
@@ -25,24 +27,21 @@ export const GROUNDS: readonly Colour[] = ['bg', 'side', 'card', 'raised', 'sele
  *  text), a solid danger button, inverse words, the mark. */
 export const ON_FILL: ReadonlyArray<readonly [Colour, Colour]> = [['accInk', 'acc'], ['blueInk', 'blue'], ['bg', 'focus'], ['dangerInk', 'danger'], ['bg', 'ink'], ['markCut', 'markPlate']];
 const THEMES: readonly ThemeMode[] = ['dark', 'light'];
+type Tab = Readonly<Record<Colour, string>>;
 
-const lin = (v: number): number => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
-function luminance(hex: string): number {
-  const m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/.exec(hex);
-  if (!m) throw new Error(`not a #rrggbb colour: ${hex}`);
-  const [r, g, b] = [m[1]!, m[2]!, m[3]!].map((x) => lin(parseInt(x, 16) / 255)) as [number, number, number];
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-}
-/** WCAG 2 contrast ratio. */
-export function contrast(a: string, b: string): number {
-  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x) as [number, number];
-  return (hi + 0.05) / (lo + 0.05);
-}
 /** Pairs of `table` under `min`, as "words on ground = ratio". */
-function failing(table: Readonly<Record<Colour, string>>, pairs: ReadonlyArray<readonly [Colour, Colour]>, min: number): string[] {
+function failing(table: Tab, pairs: ReadonlyArray<readonly [Colour, Colour]>, min: number): string[] {
   return pairs.filter(([a, g]) => contrast(table[a], table[g]) < min).map(([a, g]) => `${a} on ${g} = ${contrast(table[a], table[g]).toFixed(2)}`);
 }
 const TEXT_ON_GROUND = TEXT.flatMap((a) => GROUNDS.map((g) => [a, g] as const));
+const LINES_ON_GROUND = GROUNDS.map((g) => ['line', g] as const);
+const STRONG_ON_GROUND = GROUNDS.map((g) => ['lineStrong', g] as const);
+/** The scrollbar (prim/Scroll.ts): the thumb on its track. */
+const THUMB: ReadonlyArray<readonly [Colour, Colour]> = [['lineStrong', 'selected']];
+function allPairs(t: Tab): string[] {
+  return [...failing(t, TEXT_ON_GROUND, 4.5), ...failing(t, ON_FILL, 4.5), ...failing(t, LINES_ON_GROUND, 3), ...failing(t, STRONG_ON_GROUND, 4.5), ...failing(t, THUMB, 4.5)];
+}
+const table256 = (theme: ThemeMode): Tab => Object.fromEntries(Object.entries(ANSI256[theme]).map(([k, n]) => [k, hex256(n)])) as Tab;
 
 for (const theme of THEMES) {
   test(`truecolor ${theme}: every text role on every ground`, () => {
@@ -51,11 +50,15 @@ for (const theme of THEMES) {
   test(`truecolor ${theme}: words on fills`, () => {
     expect(failing(TRUECOLOR[theme], ON_FILL, 4.5)).toEqual([]);
   });
-  test(`ansi16 ${theme}`, () => {
-    const pairs = TEXT.flatMap((a) => (['bg', 'card', 'selected'] as const).map((g) => [a, g] as const));
-    expect(failing(ANSI16[theme], [...pairs, ...ON_FILL], 3)).toEqual([]);
-    // The current row's ground is never one of the palette's colours (a theme's blue under dim words): black on dark.
-    if (theme === 'dark') expect(ANSI16.dark.selected).toBe(ANSI16.dark.bg);
+  test(`truecolor ${theme}: lines`, () => {
+    expect(failing(TRUECOLOR[theme], LINES_ON_GROUND, 3)).toEqual([]);
+    expect(failing(TRUECOLOR[theme], STRONG_ON_GROUND, 4.5)).toEqual([]);
+    expect(failing(TRUECOLOR[theme], THUMB, 4.5)).toEqual([]);
+  });
+  test(`ansi256 ${theme}`, () => {
+    // Never 0-15: those are the user's theme, not fixed values.
+    expect(Object.entries(ANSI256[theme]).filter(([, n]) => n < 16 || n > 255)).toEqual([]);
+    expect(allPairs(table256(theme))).toEqual([]);
   });
   test(`held to tokens.css ${theme}`, () => {
     const css = fs.readFileSync(path.join(import.meta.dir, '../../kit/tokens.css'), 'utf8');
@@ -71,8 +74,8 @@ for (const theme of THEMES) {
       const short = /^#([0-9a-f])([0-9a-f])([0-9a-f])$/i.exec(v ?? '');
       return short ? `#${short[1]}${short[1]}${short[2]}${short[2]}${short[3]}${short[3]}`.toLowerCase() : v?.toLowerCase();
     };
-    // TOKEN_OF (what class styles name), and the grounds and the accent, which tokens.css states exactly too.
-    const held: Partial<Record<Colour, string>> = { ...TOKEN_OF, side: '--hx-sidebar', card: '--hx-card', raised: '--hx-raised', acc: '--hx-acc', accInk: '--hx-acc-ink' };
+    // TOKEN_OF (what class styles name), the grounds and the accent, and the line: the web's plate and field line.
+    const held: Partial<Record<Colour, string>> = { ...TOKEN_OF, side: '--hx-sidebar', card: '--hx-card', raised: '--hx-raised', acc: '--hx-acc', accInk: '--hx-acc-ink', line: '--hx-btn-line' };
     const off = Object.entries(held).filter(([role, token]) => read(token!) !== TRUECOLOR[theme][role as Colour])
       .map(([role, token]) => `${role}: tokens.ts ${TRUECOLOR[theme][role as Colour]}, ${token} is ${read(token!)} (set tokens.ts TRUECOLOR.${theme}.${role} to it; the pair tests then judge it)`);
     expect(off).toEqual([]);
@@ -87,6 +90,12 @@ test('a failing pair is caught', () => {
   expect(failing({ ...TRUECOLOR.light, accText: TRUECOLOR.light.acc }, TEXT_ON_GROUND, 4.5).length).toBe(GROUNDS.length);
   // White on the dark theme's danger fill (what a solid danger button drew before `dangerInk`).
   expect(failing({ ...TRUECOLOR.dark, dangerInk: '#ffffff' }, ON_FILL, 4.5)).toEqual(['dangerInk on danger = 2.74']);
+  // The web's translucent card line flattened (what the terminal drew before): 1.32:1 on the dark page.
+  expect(failing({ ...TRUECOLOR.dark, line: '#2a2a2b' }, LINES_ON_GROUND, 3)).toContain('line on bg = 1.32');
+  // The old scrollbar: the strong line on a `line` track.
+  expect(failing({ ...TRUECOLOR.dark, lineStrong: '#4a4a4b', selected: '#2a2a2b' }, THUMB, 4.5)).toEqual(['lineStrong on selected = 1.62']);
+  // The nearest 256 entry to the light blue (27) misses the floor on the page: why the table says 26.
+  expect(contrast(hex256(27), hex256(ANSI256.light.bg))).toBeLessThan(4.5);
 });
 
 test('accent as words', () => {
@@ -102,14 +111,17 @@ test('accent as words', () => {
 test('ground', () => {
   expect(ground('bg')).toBe('bg');
   expect(plainInk()).toBe(TRUECOLOR.dark.ink);
+  setColourTier('ansi256');
+  expect(ground('bg')).toBe('bg');
+  expect(colourHex('ink')).toBe(hex256(ANSI256.dark.ink));
+  expect(plainInk()).toBeDefined();
   setColourTier('ansi16');
   expect(ground('bg')).toBeUndefined();
-  expect(plainInk()).toBeUndefined();
-  expect(colour('bg')).toBe(ANSI16.dark.bg);
-  setThemeMode('light');
-  expect(colour('ink')).toBe(ANSI16.light.ink);
+  // Words that name no colour are the terminal's own text colour here, never the engine's fixed white (SGR 97).
+  expect(plainInk()).toBeDefined();
   setColourTier('mono');
   expect(ground('side')).toBeUndefined();
+  expect(plainInk()).toBeUndefined();
 });
 
 test('mono', () => {
@@ -131,4 +143,16 @@ test('themeFromEnv', () => {
   for (const slot of [8, 9, 11, 14]) expect(themeFromEnv({ COLORFGBG: `0;${slot}` })).toBe('dark');
   expect(themeFromEnv({ COLORFGBG: 'nonsense' })).toBeNull();
   expect(themeFromEnv({ COLORFGBG: '0;' })).toBeNull();
+});
+
+test('tierFromEnv', () => {
+  expect(tierFromEnv({ COLORTERM: 'truecolor', TERM: 'xterm-256color' })).toBe('truecolor');
+  // A 256-colour terminal (and every ssh session, which does not pass COLORTERM on) gets the 256 tier.
+  expect(tierFromEnv({ TERM: 'xterm-256color' })).toBe('ansi256');
+  expect(tierFromEnv({ TERM: 'tmux-256color' })).toBe('ansi256');
+  expect(tierFromEnv({ TERM: 'xterm' })).toBe('ansi16');
+  expect(tierFromEnv({ TERM: 'linux' })).toBe('ansi16');
+  expect(tierFromEnv({ TERM: 'xterm-256color', HUB_TERM_COLOUR: 'ansi16' })).toBe('ansi16');
+  expect(tierFromEnv({ TERM: 'xterm', HUB_TERM_COLOUR: 'ansi256' })).toBe('ansi256');
+  expect(tierFromEnv({ TERM: 'xterm-256color', NO_COLOR: '1' })).toBe('mono');
 });

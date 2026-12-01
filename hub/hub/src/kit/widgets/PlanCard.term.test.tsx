@@ -72,17 +72,17 @@ test('each tone draws its own frame: accent heavy and blue, current on the selec
     seen[tone] = { ...corner(t), ground: inside(t), edgeGround: rgb(t.captureSpans().lines[0]!.spans[0]!.bg) };
     t.renderer.destroy();
   }
-  expect(seen.default!.fg).toEqual(hex(colour('line')!));
-  expect(seen.accent!.fg).toEqual(hex(colour('blue')!));
-  expect(seen.current!.fg).toEqual(hex(colour('lineStrong')!));
+  expect(seen.default!.fg).toEqual(hex(colour('line') as string));
+  expect(seen.accent!.fg).toEqual(hex(colour('blue') as string));
+  expect(seen.current!.fg).toEqual(hex(colour('lineStrong') as string));
   // In mono the accent card still differs: a heavy corner, the others a light one.
   expect(seen.accent!.ch).toBe('┏');
   expect(seen.default!.ch).toBe('┌');
   expect(seen.current!.ch).toBe('┌');
-  expect(seen.current!.ground).toEqual(hex(colour('selected')!));
-  expect(seen.default!.ground).not.toEqual(hex(colour('selected')!));
+  expect(seen.current!.ground).toEqual(hex(colour('selected') as string));
+  expect(seen.default!.ground).not.toEqual(hex(colour('selected') as string));
   // The ground stays inside the line: the border's own cells keep the page ground (a half cell outside the line otherwise).
-  expect(seen.current!.edgeGround).not.toEqual(hex(colour('selected')!));
+  expect(seen.current!.edgeGround).not.toEqual(hex(colour('selected') as string));
 });
 
 test('the line under the name, a price row in the price place, and the regions: flag letters, a full one in words', async () => {

@@ -1,25 +1,25 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Tunnels                                           ▸ Use with your agent   + Connect a laptop
- Computers             │  Put a laptop app online through atlas, or let atlas reach a service on your laptop. 2
- Files                 │  sessions connected to atlas · tunnel program running since 06:00 AM
- Bots                  │
- Board                 │  ‹ Tunnels  Esc
- Demo                  │  Inside this computer :6379  ● Connected                                                   [⋯]
- Vault                 │
-                       │  ┌───────────────────────────────────────────────────────────────────────────────────────────┐
-On atlas ▾             │  │ Session                                                                                   │
- Programs              │  │ Session             9b1d7e…  ⧉ copy                                                       │
- Schedules             │  │ Connection address  192.0.2.x Show  ⧉ copy                                                │
- Scripts               │  │ Streams             0 streams of 1024                                                     │
- Logs                  │  │ Protocol            v2                                                                    │
-▌Tunnels               │  └───────────────────────────────────────────────────────────────────────────────────────────┘
+ Home                  │  Tunnels                                           [Use with your agent]   + Connect a laptop
+ Computers             │  Put a laptop app online through atlas, or let atlas reach a service on
+ Files                 │  your laptop. 2 sessions connected to atlas · tunnel program running
+ Bots                  │  since 06:00 AM
+ Board                 │
+ Demo                  │  ‹ Tunnels  Esc
+ Vault                 │  Inside this computer :6379  ● Connected                                                   [⋯]
+                       │
+On atlas ▾             │  ── Session ──────────────────────────────────────────────────────────────────────────────────
+ Programs              │  Session             9b1d7e…  ⧉ copy
+ Schedules             │  Connection address  192.0.2.x Show  ⧉ copy
+ Scripts               │  Streams             0 streams of 1024
+ Logs                  │  Protocol            v2
+▌Tunnels               │
  Notes                 │
- AI                    │  ┌───────────────────────────────────────────────────────────────────────────────────────────┐
- VMs                   │  │ Inside this computer                                                                      │
-                       │  │ Programs on this computer connect here to reach the laptop's service; it gets no public   │
-Account                │  │ address.                                                                                  │
- Plans & Billing       │  │ Inside this computer  127.0.0.1:6379  ⧉ copy                                              │
- Referrals             │  └───────────────────────────────────────────────────────────────────────────────────────────┘
+ AI                    │  ── Inside this computer ─────────────────────────────────────────────────────────────────────
+ VMs                   │  Programs on this computer connect here to reach the laptop's service; it
+                       │  gets no public address.
+Account                │  Inside this computer  127.0.0.1:6379  ⧉ copy
+ Plans & Billing       │
+ Referrals             │
  Keys and tokens       │
  API                   │
  Notifications      26 │

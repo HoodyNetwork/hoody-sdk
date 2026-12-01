@@ -99,7 +99,7 @@ test('@no-match a search with no result shows the no-match state; Clear filters 
 test('each computer says what its Notes answered', async ({ page }) => {
   await gotoHub(page, '/notes');
   await expect(page.getByText(strings['state.older'])).toBeVisible();
-  await expect(page.getByText(strings['state.stopped']).first()).toBeVisible(); // several computers show this; one is enough
+  await expect(page.getByText(strings['state.stoppedHere']).first()).toBeVisible(); // several computers show this; one is enough
   await expect(page.getByText(strings['state.empty'])).toBeVisible();
 });
 
@@ -229,7 +229,7 @@ test('closing an unknown New note does not free the next create: it offers Check
   await dialog.getByLabel(strings['new.field']).fill('Q4 plan');
   await dialog.getByRole('button', { name: strings['new.create'] }).click();
   await expect(dialog.locator('[data-outcome="pending"]')).toBeVisible();
-  await dialog.getByRole('button', { name: 'Cancel' }).click();
+  await dialog.locator('[data-dialog-cancel]').click();
   await expect(dialog).toHaveCount(0);
   await newNote(page).click()
   await expect(dialog.locator('[data-outcome="pending"]')).toBeVisible();
@@ -245,7 +245,7 @@ test('an unknown New note is still held after leaving the page and coming back',
   await dialog.getByLabel(strings['new.field']).fill('Q4 plan');
   await dialog.getByRole('button', { name: strings['new.create'] }).click();
   await expect(dialog.locator('[data-outcome="pending"]')).toBeVisible();
-  await dialog.getByRole('button', { name: 'Cancel' }).click();
+  await dialog.locator('[data-dialog-cancel]').click();
   await expect(dialog).toHaveCount(0);
   // Away and back: the held create lives in the account's preferences, not in the page.
   await gotoHub(page, '/', { state: 'createPending' });
@@ -264,8 +264,10 @@ test('a refused New note says nothing was added', async ({ page }) => {
   const dialog = page.getByRole('dialog', { name: strings['new.title'] });
   await dialog.getByLabel(strings['new.field']).fill('Q4 plan');
   await dialog.getByRole('button', { name: strings['new.create'] }).click();
-  await expect(dialog.locator('[data-outcome="failed"]')).toBeVisible();
-  await expect(dialog.getByText(strings['new.cantAdd'])).toBeVisible();
+  const outcome = dialog.locator('[data-outcome="failed"]');
+  await expect(outcome).toBeVisible();
+  // The outcome says it (Create, now off, gives the same reason as its description).
+  await expect(outcome.getByText(strings['new.cantAdd'])).toBeVisible();
 });
 
 test('the computer chosen last time comes back when the URL names none, and the URL still wins', async ({ page }) => {

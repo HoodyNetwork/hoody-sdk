@@ -6,7 +6,7 @@ import { afterEach, expect, test } from 'bun:test';
 import { drawTest } from './testing';
 import { Box, FocusRoot, Text } from './index';
 import { ClipRow } from './TableClip';
-import { colour, setThemeMode, type ThemeMode } from './tokens';
+import { colourHex, setThemeMode, type ThemeMode } from './tokens';
 
 afterEach(() => { setThemeMode('dark'); });
 
@@ -27,7 +27,7 @@ for (const theme of ['light', 'dark'] as ThemeMode[]) {
     const spans = (t.captureSpans().lines as unknown as { spans: Span[] }[]).flatMap((l) => l.spans);
     const mark = spans.find((s) => s.text.includes('…'));
     expect(mark).toBeDefined();
-    expect(hexOf(mark!.fg)).toBe(colour('ink')!);
+    expect(hexOf(mark!.fg)).toBe(colourHex('ink'));
     t.renderer.destroy();
   }, 60_000);
 }

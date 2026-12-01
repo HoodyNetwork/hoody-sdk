@@ -1,30 +1,30 @@
  ▐━┓ HOODY HUB                                          ◆ Personal ▾  No computers yet ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Keys and tokens                                                         ▸ Use with your agent
- Computers             │  A key lets your agent, the CLI or the SDK act for you. Give each one its own key, with an end
- Files                 │  date.
- Bots                  │    API keys 5 keys  ▸ SSH keys    Shared access 0 shares
- Board                 │  ─────────────────────────────────────────────────────────────────────────────────────────────
+ Home                  │  Keys and tokens                                                         [Use with your agent]
+ Computers             │  A key lets your agent, the CLI or the SDK act for you. Give each one its
+ Files                 │  own key, with an end date.
+ Bots                  │   API keys 5 keys   SSH keys   Shared access 0 shares
+ Board                 │  ──────────────────━━━━━━━━━━─────────────────────────────────────────────────────────────────
  Demo                  │
- Vault                 │              ┌───────────────────────────────────────────────────────────────────┐
-                       │              │ No computers in this realm                                        │
-On this computer       │              │                                                                   │
- Programs              │              │ Show all realms to see every computer on this account, or to get  │
- Schedules             │              │ one.                                                              │
- Scripts               │              │                                                                   │
- Logs                  │              │  Show all realms                                                  │
- Tunnels               │              └───────────────────────────────────────────────────────────────────┘
- Notes                 │
- AI                    │
- VMs                   │
-                       │  Questions
-Account                │  ▸ Can I see a key's secret again?
- Plans & Billing       │  ▸ What is an API key for?
- Referrals             │  ▸ Which realms does a key work in?
-▌Keys and tokens       │  ▸ What can a key do, and what does Full mean?
- API                   │  ▸ When does a key stop working, and can I limit where it works from?
- Notifications      26 │  ▸ How does the SSH key work?
- Account               │  ▸ What does sharing a realm give someone?
-                       │  ▸ What do I send to the person I share with?
+ Vault                 │
+                       │  · No computers in this realm
+On this computer       │    Show all realms to see every computer on this account, or to get one.
+ Programs              │
+ Schedules             │     Show all realms
+ Scripts               │
+ Logs                  │
+ Tunnels               │
+ Notes                 │  Questions
+ AI                    │  ▸ Can I see a key's secret again?
+ VMs                   │  ▸ What is an API key for?
+                       │  ▸ Which realms does a key work in?
+Account                │  ▸ What can a key do, and what does Full mean?
+ Plans & Billing       │  ▸ When does a key stop working, and can I limit where it works from?
+ Referrals             │  ▸ How does the SSH key work?
+▌Keys and tokens       │  ▸ What does sharing a realm give someone?
+ API                   │  ▸ What do I send to the person I share with?
+ Notifications      26 │
+ Account               │
+                       │
  + Rent servers        │
  Guide                 │
  Support               │

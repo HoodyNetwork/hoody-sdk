@@ -9,6 +9,7 @@
 import { afterEach, expect, test } from 'bun:test';
 import { renderPage, type PageSession } from '../../../scripts/term/render';
 import { semanticsOf, type SemNode } from '../../term/prim/semantics';
+import handoff from '../../kit/states/Handoff.term.strings.en.json';
 import strings from './strings.en.json';
 
 let s: PageSession | null = null;
@@ -41,6 +42,10 @@ test('invited, ahead of stock, the phone step: the line, the terminal line, no p
     await open(fx, strings[`setup.${kind}.title`]);
     expect(says(strings[`setup.${kind}.body`])).toBe(true);
     expect(says(strings['setup.check.terminal'])).toBe(true);
+    // The line is a hand-off: the web Hub's own address is on the screen, with the key that copies it.
+    expect(s!.frame).toContain('https://hub.example.test/');
+    expect(s!.frame).toContain('#/home');
+    expect(pressable(handoff['handoff.copy'])).toBe(true);
     expect(says(strings['setup.check.whyAsk'])).toBe(kind === 'checkPhone');
     noCheckPress();
     s!.close(); s = null;

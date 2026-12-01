@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  Computers                                              [Use with your agent]   Browse market
+▌Computers             │  Your servers and subscriptions, and how many computers run on each.
+ Files                 │   Computers   Servers   Projects
+ Bots                  │  ────────────━━━━━━━━━────────────────────────────────────────────────────────────────────────
+ Board                 │
+ Demo                  │  ── Subscriptions ───────────────────────────────────────────────────────────────────────────█
+ Vault                 │    Plan                                  State           Renews                              █
+                       │    Large                                 ● Active        Renews Dec 10, 2026                 █
+On atlas ▾             │    Medium                                ● Ended         Ends Oct 20, 2026                   █
+ Programs              │                                                                                              █
+ Schedules             │                                                                                              █
+ Scripts               │  / Search servers                                      2 servers  [↻ Refresh]  More actions ▾█
+ Logs                  │                                                                                              █
+ Tunnels               │  ▾ Free · 1                                                                                  █
+ Notes                 │  ▌   ash-3                                                                                   █
+ AI                    │      US Ashburn · i Free · Capacity —                                                        █
+ VMs                   │      AI USE                                                                                  █
+                       │      Chat            ████░░░░░░ 40%                                                          █
+Account                │      Quick decisions ░░░░░░░░░░ 0%                                                           █
+ Plans & Billing       │      Web search      █████████░ ! 90%                                                        █
+ Referrals             │      Speech          Not on this server                                                      █
+ Keys and tokens       │      Transcription   No reading                                                              █
+ API                   │      Get more room                                                                           █
+ Notifications      26 │                                                                                              █
+ Account               │  ▾ Bare metal · 1                                                                            █
+                       │      n12                                                                                     █
+ + Rent servers        │      SG Singapore · 18 days left · Capacity —                                                █
+ Guide                 │      AI USE                                                                                  █
+ Support               │      AI use can't be read for this server right now.                                         █
+                       │                                                                                              █
+                       │                                                                                              █
+                       │                                                                                              █
+                       │  Questions                                                                                   █
+                       │  ▸ What does a new computer come with?                                                       █
+                       │  ▸ What are realms and projects?                                                             █
+                       │  ▸ Who can open my computer's programs?
+                       │  ▸ How does the firewall work, and what does No internet block?
+                       │  ▸ How do I use a computer as a proxy, and what is an exit?
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

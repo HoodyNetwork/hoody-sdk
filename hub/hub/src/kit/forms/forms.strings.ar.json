@@ -16,6 +16,7 @@
   "outcome.toastTitleOf": "ربما طبق تغييرك على {{subject}}",
   "outcome.toastBody": "أغلقت النافذة قبل تأكيد الخادم. تحقق قبل إعادة المحاولة.",
   "form.unsaved": "تغييرات غير محفوظة",
+  "form.noChanges": "لا توجد تغييرات بعد.",
   "form.saved": "تم الحفظ",
   "form.save": "احفظ",
   "form.saving": "جار الحفظ…",

@@ -3,14 +3,14 @@
  Computers             │  win11  ● Stopped                                                                  Start   [⋯]
  Files                 │  A VM inside atlas.
  Bots                  │
- Board                 │   Overview  Screen  Ports  Storage ▸Snapshots  Settings  Logs
- Demo                  │  ─────────────────────────────────────────────────────────────────────────────────────────────
- Vault                 │  ┌───────────────────────────────────────────────────────────────────────────────────────────┐
-                       │  │ Snapshots                                                             [+ Take a snapshot] │
-On atlas ▾             │  │ A snapshot keeps the VM's disk as it is now, so you can go back to it.                    │
- Programs              │  │◷ No snapshots yet                                                                         │
- Schedules             │  │Take one before a risky change.                                                            │
- Scripts               │  └───────────────────────────────────────────────────────────────────────────────────────────┘
+ Board                 │   Overview   Screen   Ports   Storage   Snapshots   Settings   Logs
+ Demo                  │  ──────────────────────────────────────━━━━━━━━━━━────────────────────────────────────────────
+ Vault                 │  ── Snapshots ────────────────────────────────────────────────────────── [+ Take a snapshot] ─
+                       │  A snapshot keeps the VM's disk as it is now, so you can go back to it.
+On atlas ▾             │  · No snapshots yet
+ Programs              │    Take one before a risky change.
+ Schedules             │
+ Scripts               │
  Logs                  │
  Tunnels               │
  Notes                 │

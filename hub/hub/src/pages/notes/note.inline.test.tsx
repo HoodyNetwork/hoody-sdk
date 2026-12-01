@@ -92,7 +92,7 @@ describe('a note opened inside the Notes page', () => {
   it('a selection on a stopped computer says the computer is stopped, not that the note is absent', async () => {
     await renderPage(page, { path: `/notes?sel=${idOf('cedar')}~0a1b2c3d4e5f6a7b8c9d0e1fff` });
     // Once in the table's group row for the computer, once in the detail.
-    await waitFor(() => expect(screen.getAllByText(strings['state.stopped']).length).toBeGreaterThan(1), { timeout: 8000 });
+    await waitFor(() => expect(screen.getAllByText(strings['state.stoppedHere']).length).toBeGreaterThan(1), { timeout: 8000 });
     expect(screen.queryByText(NOT_RECENT)).toBeNull();
   });
 

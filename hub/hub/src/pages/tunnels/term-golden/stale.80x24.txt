@@ -1,8 +1,8 @@
  ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
- Tunnels                            ▸ Use with your agent   + Connect a laptop
- Put a laptop app online through atlas, or let atlas reach a service on your
- laptop. 2 sessions connected to atlas
- / Search by address…   Filters                           6 entries  ↻ Refresh█
+ Tunnels                            [Use with your agent]   + Connect a laptop
+ Put a laptop app online through atlas, or let atlas reach a service on
+ your laptop. 2 sessions connected to atlas
+ / Search by address…   Filters ▾                       6 entries  [↻ Refresh]█
      Shared as                      Address                                   █
  ▾ Session 4f2a9c… · from 203.0.113.x · 3 streams of 1024 · 3                 █
  ▌   Web address                    https://6a00…0001-c0a7…00a1-http-300…    ⋯█

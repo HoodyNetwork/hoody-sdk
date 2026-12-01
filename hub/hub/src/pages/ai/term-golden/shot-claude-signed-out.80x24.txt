@@ -4,21 +4,21 @@
  atlas › Models & keys
  Models & keys                                            + Connect an account
  atlas uses Hoody Free for everything.
- ‹ 2  ▌Claude Code  Hoody AI allowance  Spending  Advanced  Questions
- ──────────────────────────────────────────────────────────────────────────────
- ┌───────────────────────────────────────────────────────────────────────────┐
- │ Claude Code                                                               │
- │ Use your own Claude plan through Claude Code on this computer.            │
- │ ┌───────────────────────────────────────────────────────────────────────┐ │█
- │ │                                                                       │ │▀
- │ │ Claude Code on this computer                                          │ │
- │ │ Not signed in to Claude Code                                          │ │
- │ │ [Open a terminal to sign in] Do it myself                             │ │
- │ │                                                                       │ │
- │ └───────────────────────────────────────────────────────────────────────┘ │
- │ ┌───────────────────────────────────────────────────────────────────────┐ │
- │ │                                                                       │ │
- │ │ Sign-in on other computers      [Copy sign-in…]                       │ │
- │ │ Copy Claude Code's sign-in                                            │ │
- │ │ from a computer where it works                                        │ │
+ ‹ 2   Claude Code   Hoody AI allowance   Spending   Advanced   Questions
+ ─────━━━━━━━━━━━━━────────────────────────────────────────────────────────────
+ ── Claude Code ──────────────────────────────────────────────────────────────
+ Use your own Claude plan through Claude Code on this computer.
+ ─────────────────────────────────────────────────────────────────────────────
+                                                                              █
+ Claude Code on this computer    [Open a terminal to sign in] Do it myself    █
+ Not signed in to Claude Code
+
+ ─────────────────────────────────────────────────────────────────────────────
+
+ Sign-in on other computers      [Copy sign-in…]
+ Copy Claude Code's sign-in
+ from a computer where it works
+ to another computer of this
+ realm.
+
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

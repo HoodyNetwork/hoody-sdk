@@ -1,0 +1,24 @@
+ ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ New script
+ ✓1 What it does  ✓2 Where it answers  ✓3 Write it  ✓4 Check it
+ ▌5 Make it live
+ ──────────────────────────────────────────────────────────────────────────────
+ ── It's live ────────────────────────────────────────────────────────────────█
+ ┌───────────────────────────────────────────────────────────────────────────┐█
+ │ WHAT IS LIVE                                                              │█
+ │ Answering at /notes on atlas.                                             │█
+ └───────────────────────────────────────────────────────────────────────────┘█
+ People and programs call your script at this address.                        █
+ https://6a00…0001-c0a7…00a1-exec-1.n12.fixture.invalid/notes ⧉ copy Open     █
+ The exec-1 part is this computer's script program, where the script runs.    █
+ [Try it] [Open the script] [Make another]                                    █
+                                                                              █
+ Questions                                                                    █
+ ▸ What is a script?                                                          █
+ ▸ Do I need to know how to code?
+ ▸ What can a script do?
+ ▸ How does the assistant write a script?
+ ▸ How do I make a script run on a schedule?
+ ──────────────────────────────────────────────────────────────────────────────
+                                                                          Done
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

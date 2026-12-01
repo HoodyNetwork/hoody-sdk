@@ -17,7 +17,9 @@ test('Overview: the GitHub pages show their address, the raw addresses are drawn
   const rows = frame.split('\n');
   const at = (text: string): number => rows.findIndex((r) => r.includes(text));
   expect(at(strings['spec.title'])).toBeGreaterThan(-1);
-  expect(frame).toContain('is in the hoody-sdk repository on GitHub and on npm');
+  // The description stands at a reading width, so its sentence wraps even on a wide screen: read the pane's rows
+  // (right of the sidebar's rule, without the card's sides) as one line.
+  expect(rows.map((r) => r.slice(r.indexOf('│') + 1).replace(/│/g, ' ')).join(' ').replace(/\s+/g, ' ')).toContain('is in the hoody-sdk repository on GitHub and on npm');
   expect(at(strings['spec.github.json'])).toBeGreaterThan(at(strings['spec.title']));
   expect(at(strings['spec.github.yaml'])).toBeGreaterThan(at(strings['spec.github.json']));
   for (const u of GITHUB) expect(at(u)).toBeGreaterThan(at(strings['spec.title']));

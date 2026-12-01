@@ -236,9 +236,10 @@ describe('files page', () => {
     expect(await screen.findByText(fill(strings['st.stopped'], { name: 'cedar' }))).toBeInTheDocument();
   });
 
-  it('asks to start a paused computer', async () => {
+  it('says a paused computer is paused and asks to resume it, never to start it', async () => {
     await renderPage(page, { path: '/files?a=fjord.00f6' });
-    expect(await screen.findByText(fill(strings['st.stopped'], { name: 'fjord' }))).toBeInTheDocument();
+    expect(await screen.findByText(fill(strings['st.paused'], { name: 'fjord' }))).toBeInTheDocument();
+    expect(screen.queryByText(fill(strings['st.stopped'], { name: 'fjord' }))).toBeNull();
   });
 
   it('says a computer is starting, and one that did not start, without reading either', async () => {

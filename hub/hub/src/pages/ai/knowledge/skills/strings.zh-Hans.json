@@ -58,6 +58,7 @@
   "files.read": "读取",
   "files.readName": "读取 {{file}}",
   "files.readTitle": "{{name}}：SKILL.md",
+  "files.readSub": "智能体读取的技能说明。只读。",
   "files.readLabel": "SKILL.md",
   "files.readBad": "智能体的回复未包含此文件的文本。",
   "files.readAgain": "重新读取",

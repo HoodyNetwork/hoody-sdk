@@ -217,7 +217,7 @@ export function EmailSheet({ open, onClose, onSent }: EmailSheetProps) {
       resizeKey="account-email"
       title={t('e.title')}
       subtitle={noPassword ? undefined : t('e.leadShort')}
-      size="sm"
+      size="sm" height="fit"
       dirty={!held && !noPassword && (email !== '' || password !== '')}
       busy={start.running}
       footer={

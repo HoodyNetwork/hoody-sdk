@@ -341,7 +341,7 @@ function LoginDrawer({ at, copies, isOpen, onClose, t }: { at: CopyAt; copies: C
   );
   return (
     <Drawer resizeKey="ai-claude-login-copy" overlayId="claude-copy-login" isOpen={isOpen} onOpenChange={(o) => { if (!o) onClose(); }} title={t('login.title')} subtitle={t('login.subtitle')}
-      size="sm" busy={busy !== null} primary={primary}
+      size="sm" height="fit" busy={busy !== null} primary={primary}
       outcome={<FooterOutcome note={c.note} />}>
       <UnknownCopies list={unknown} nameOf={e.nameOf} t={t} />
       <EndPickers e={e} onChange={drop} t={t} isDisabled={busy !== null} />

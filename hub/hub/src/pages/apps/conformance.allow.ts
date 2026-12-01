@@ -89,7 +89,7 @@ export const allow: PageAllow = {
   'layout.slot': {
     'launch/AgentsPane.tsx': 1,
     'launch/AppsSection.tsx': 2, // a page-local wrapper in a slot is judged by what it renders
-    'launch/FindPane.tsx': 6,
+    'launch/FindPane.tsx': 4,
     'launch/RecentSection.tsx': 2, // a page-local wrapper in a slot is judged by what it renders
   },
   'layout.state': {
@@ -101,7 +101,7 @@ export const allow: PageAllow = {
     'github/GitHubPane.tsx': 3,
     'launch/AgentsPane.tsx': 2,
     'launch/AppLauncher.tsx': 5,
-    'launch/FindPane.tsx': 7,
+    'launch/FindPane.tsx': 4,
     'launch/LaunchHold.tsx': 2,
     'launch/openWith/OpenWith.tsx': 2,
   },

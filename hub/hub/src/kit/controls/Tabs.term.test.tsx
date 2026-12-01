@@ -1,5 +1,5 @@
 // Tabs.term: the web component's observable behaviours, each held here.
-// - the open tab reads in mono: "▸ Label"; the others "  Label"; a badge follows its label, with its unit ("3 tasks")
+// - the open tab reads in mono: its label stands over the heavy run (━) of the strip's rule; a badge follows its label, with its unit ("3 tasks")
 // - no value / a disabled value = the first enabled tab
 // - one Tab stop: Right/Left move and select (wrapping, skipping disabled), Home/End the ends; onChange(id) per change
 // - only the open tab's panel is rendered (item content), or `children` as the open tab's body (bar-only tabs)
@@ -10,7 +10,7 @@
 // - dropIndex (pure): the same drop-position rule as the web's Tabs
 import { expect, test } from 'bun:test';
 import { useState } from 'react';
-import { drawTest } from '../../term/prim/testing';
+import { drawTest, openTab } from '../../term/prim/testing';
 import { FocusRoot, Text } from '../../term/prim';
 import { Tabs, type TabItem } from './Tabs';
 import { TAB_MORE_CELLS, dropIndex, tabWindow } from './Tabs.pure';
@@ -34,8 +34,8 @@ function P({ got, initial, list = items, end }: { got: string[]; initial?: strin
 test('marks, badge with unit, only the open panel', async () => {
   const t = await drawTest(<P got={[]} />, { width: 80, height: 6 });
   const f = t.captureCharFrame();
-  expect(f).toContain('▸ Overview');
-  expect(f).toContain('  Tasks 3 tasks');
+  expect(openTab(f)).toBe('Overview');
+  expect(f).toContain(' Tasks 3 tasks ');
   expect(f).toContain('overview body');
   expect(f).not.toContain('tasks body');
   expect(f).not.toContain('logs body');
@@ -44,7 +44,7 @@ test('marks, badge with unit, only the open panel', async () => {
 
 test('a disabled value opens the first enabled tab', async () => {
   const t = await drawTest(<P got={[]} initial="off" />, { width: 80, height: 6 });
-  expect(t.captureCharFrame()).toContain('▸ Overview');
+  expect(openTab(t.captureCharFrame())).toBe('Overview');
   t.renderer.destroy();
 });
 
@@ -55,7 +55,7 @@ test('keys: Right skips disabled and wraps, Left back, Home/End; panel follows',
   t.mockInput.pressArrow('right');
   let f = await t.settle();
   expect(got).toEqual(['logs']);
-  expect(f).toContain('▸ Logs');
+  expect(openTab(f)).toBe('Logs');
   expect(f).toContain('logs body');
   expect(f).not.toContain('tasks body');
   t.mockInput.pressArrow('right');
@@ -79,7 +79,8 @@ test('bar-only tabs: children are the open tab body; end on the strip row', asyn
   const t = await drawTest(<B />, { width: 60, height: 6 });
   let f = t.captureCharFrame();
   expect(f).toContain('body of a');
-  expect(f.split('\n')[0]).toMatch(/▸ Alpha.*3 open/);
+  expect(openTab(f)).toBe('Alpha');
+  expect(f.split('\n')[0]).toMatch(/ Alpha .*3 open/);
   t.mockInput.pressTab();
   t.mockInput.pressArrow('right');
   f = await t.settle();
@@ -93,7 +94,7 @@ test('80 cols: overflow shows the run around the open tab with hidden counts; ke
   const t = await drawTest(<P got={got} list={many} />, { width: 80, height: 4 });
   let f = t.captureCharFrame();
   let strip = f.split('\n')[0]!;
-  expect(strip).toContain('▸ Section 0');
+  expect(openTab(f)).toBe('Section 0');
   expect(strip).toMatch(/\d+ ›/);
   expect(strip).not.toContain('Section 13');
   t.mockInput.pressTab();
@@ -101,7 +102,7 @@ test('80 cols: overflow shows the run around the open tab with hidden counts; ke
   f = await t.settle();
   strip = f.split('\n')[0]!;
   expect(got).toEqual(['t13']);
-  expect(strip).toContain('▸ Section 13');
+  expect(openTab(f)).toBe('Section 13');
   expect(strip).toMatch(/‹ \d+/);
   expect(strip).not.toContain('Section 0 ');
   t.renderer.destroy();

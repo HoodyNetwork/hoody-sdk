@@ -17,7 +17,10 @@ import s from './parts.module.css';
 // chat bubble but stays a button in a list, and the row wraps onto more rows instead of scrolling sideways.
 const CHIPS = ['agents', 'online', 'running', 'backup', 'bot'] as const;
 
-export function AskStrip({ name, bare }: { name: string; bare?: boolean }) {
+/** `state`: the named computer's state when Home knows it. A computer that is not running cannot answer yet: the card
+ *  says so in one line, leaves out the starter that asks what is running, and its submit is not the page's primary
+ *  (the Your computer card's Start or Resume is, when it shows). */
+export function AskStrip({ name, bare, state }: { name: string; bare?: boolean; state?: 'running' | 'starting' | 'stopped' | 'down' }) {
   const t = useStrings(strings);
   const open = useAskPrefill();
   const dock = useAskDock();
@@ -29,7 +32,8 @@ export function AskStrip({ name, bare }: { name: string; bare?: boolean }) {
   // The box's words and the 'running' chip name the computer only while that name is known (never a raw {{name}}
   // or "Ask  to…").
   const named = String(name ?? '').trim() !== '';
-  const chips = CHIPS.filter((id) => id !== 'running' || named);
+  const up = state === undefined || state === 'running';
+  const chips = CHIPS.filter((id) => id !== 'running' || (named && up));
   // A chip's words into the box, then focus there with the cursor at the end, so the person can finish or edit them.
   const toEnd = useCallback((v: string) => {
     const el = inputRef.current;
@@ -86,8 +90,8 @@ export function AskStrip({ name, bare }: { name: string; bare?: boolean }) {
       }}
     >
       <div className={s.askRow}>
-        <TextField className={s.askField} aria-label={named ? t('ask.label', { name }) : t('ask.labelNoName')} placeholder={named ? t('ask.placeholder', { name }) : t('ask.placeholderNoName')} value={text} onChange={setText} inputRef={inputRef} />
-        <Button type="submit" variant="primary" size="toolbar" className={s.askBtn}>
+        <TextField className={s.askField} description={!up && named ? t(state === 'starting' ? 'ask.state.starting' : state === 'stopped' ? 'ask.state.stopped' : 'ask.state.down', { name }) : undefined} aria-label={named ? t('ask.label', { name }) : t('ask.labelNoName')} placeholder={named ? t('ask.placeholder', { name }) : t('ask.placeholderNoName')} value={text} onChange={setText} inputRef={inputRef} />
+        <Button type="submit" variant={up ? 'primary' : 'secondary'} size="toolbar" className={s.askBtn}>
           {t('ask.submit')}
         </Button>
       </div>

@@ -570,7 +570,7 @@ describe('account page', () => {
     act(() => {
       locks.sent('gate');
     });
-    const sw = screen.getByRole('switch', { name: strings['2fa.gateSwitch'] });
+    const sw = screen.getByRole('switch', { name: strings['2fa.gate'] });
     expect(sw).toBeDisabled();
   });
 });

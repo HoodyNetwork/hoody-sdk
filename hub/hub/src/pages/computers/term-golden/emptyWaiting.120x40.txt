@@ -1,40 +1,40 @@
  ▐━┓ HOODY HUB                                          ◆ Personal ▾  No computers yet ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Computers                                                               ▸ Use with your agent
+ Home                  │  Computers                                                               [Use with your agent]
 ▌Computers             │  Your computers: start them, open a terminal, and manage access.
- Files                 │  ▸ Computers    Servers    Projects
- Bots                  │  ─────────────────────────────────────────────────────────────────────────────────────────────
+ Files                 │   Computers   Servers   Projects
+ Bots                  │  ━━━━━━━━━━━──────────────────────────────────────────────────────────────────────────────────
  Board                 │
  Demo                  │
- Vault                 │
-                       │              ┌────────────────────────────────────────────────────────────────────┐
-On this computer       │              │ You're on the list for a free server                               │
- Programs              │              │                                                                    │
- Schedules             │              │ We'll add a free server to your account automatically when one     │
- Scripts               │              │ becomes available. You don't need to do anything.                  │
- Logs                  │              │ We'll email you when your server is ready.                         │
- Tunnels               │              │                                                                    │
- Notes                 │              │  Explore the guide   [View paid plans]                             │
- AI                    │              └────────────────────────────────────────────────────────────────────┘
- VMs                   │
-                       │
-Account                │
- Plans & Billing       │
- Referrals             │
- Keys and tokens       │
- API                   │
+ Vault                 │  · You're on the list for a free server
+                       │    We'll add a free server to your account automatically when one becomes
+On this computer       │    available. You don't need to do anything.
+ Programs              │    We'll email you when your server is ready.
+ Schedules             │
+ Scripts               │     Explore the guide   [View paid plans]  [↻ Check again]
+ Logs                  │
+ Tunnels               │
+ Notes                 │  Questions
+ AI                    │  ▸ What does a new computer come with?
+ VMs                   │  ▸ What are realms and projects?
+                       │  ▸ Who can open my computer's programs?
+Account                │  ▸ How does the firewall work, and what does No internet block?
+ Plans & Billing       │  ▸ How do I use a computer as a proxy, and what is an exit?
+ Referrals             │  ▸ How do I use my own domain for a web address?
+ Keys and tokens       │  ▸ How do I get a shell on my computer?
+ API                   │  ▸ What is the difference between a snapshot and a zip backup?
  Notifications      26 │
  Account               │
                        │
  + Rent servers        │
  Guide                 │
  Support               │
-                       │  Questions
-                       │  ▸ What does a new computer come with?
-                       │  ▸ What are realms and projects?
-                       │  ▸ Who can open my computer's programs?
-                       │  ▸ How does the firewall work, and what does No internet block?
-                       │  ▸ How do I use a computer as a proxy, and what is an exit?
-                       │  ▸ How do I use my own domain for a web address?
-                       │  ▸ How do I get a shell on my computer?
-                       │  ▸ What is the difference between a snapshot and a zip backup?
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

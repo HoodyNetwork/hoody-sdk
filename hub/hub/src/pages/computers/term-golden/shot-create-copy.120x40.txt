@@ -1,40 +1,40 @@
- ▐━┓ HOODY┃ Get a computer                                                                                        Esc ×
- Home     ┃ Pick one of your computers. The copy starts with the same files.
-▌Computers┃ ───────────────────────────────────────────────────────────────────────────────────────────────────────────
- Files    ┃ ┌───────────────────────────────────────────────────┐ ┌───────────────────────────────────────────────────┐
- Bots     ┃ │ ( ) A new computer                                │ │ (•) A copy of one of yours                        │
- Board    ┃ │     Debian 13, set up below.                      │ │     Same files as the computer you pick.          │
- Demo     ┃ └───────────────────────────────────────────────────┘ └───────────────────────────────────────────────────┘
- Vault    ┃
-          ┃ ┌─────────────────────────────────────────────────────────────────────────────────────────────────────────┐
-On atlas ▾┃ │ YOU GET                                                                                                 │
- Programs ┃ │ A copy of cedar on n12, Singapore.                                                                      │
- Schedules┃ │ Size     16 cores, 64 GB RAM, shared                 Project  Home base                                 │
- Scripts  ┃ │ Files    Same as cedar has now                       Realm    Personal                                  │
- Logs     ┃ └─────────────────────────────────────────────────────────────────────────────────────────────────────────┘
- Tunnels  ┃
- Notes    ┃ ┌─────────────────────────────────────────────────────────────────────────────────────────────────────────┐
- AI       ┃ │ Computer                                                                                                │
- VMs      ┃ │ ┌─────────────────────────────────────────────────────────────────────────────────────────────────────┐ │
-          ┃ │ │                                                                                                     │ │
-Account   ┃ │ │ Copy from                       ┃ ○ █ SG cedar ▾                                                    │ │
- Plans & B┃ │ │                                                                                                     │ │
- Referrals┃ │ │ Name                            │ cedar-copy                                                        │ │
- Keys and ┃ │ │ Letters, numbers, dashes and                                                                        │ │
- API      ┃ │ │ underscores, 3 to 100                                                                               │ │
- Notificat┃ │ │ characters.                                                                                         │ │
- Account  ┃ │ │                                                                                                     │ │
-          ┃ │ │ Server                          │ SG n12 · Singapore ▾                                              │ │
- + Rent se┃ │ │                                                                                                     │ │
- Guide    ┃ │ │ Project                         │ █ Home base ▾                                                     │ │
- Support  ┃ │ │                                 [+ New project in this realm]                                       │ │
-          ┃ │ │                                                                                                     │ │
-          ┃ │ └─────────────────────────────────────────────────────────────────────────────────────────────────────┘ │
-          ┃ └─────────────────────────────────────────────────────────────────────────────────────────────────────────┘
-          ┃
-          ┃
-          ┃
-          ┃
-          ┃
-          ┃ ───────────────────────────────────────────────────────────────────────────────────────────────────────────
- Tab move ┃ ● Unsaved changes                                                                      [Cancel]  Make copy
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │ Get a computer                                                                       [× Close]
+▌Computers             │ Pick one of your computers. The copy starts with the same files.
+ Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Bots                  │
+ Board                 │ ┌────────────────────────────────────────────┐ ┌────────────────────────────────────────────┐
+ Demo                  │ │ ( ) A new computer                         │ │ (•) A copy of one of yours                 │
+ Vault                 │ │     Debian 13, set up below.               │ │     Same files as the computer you pick.   │
+                       │ └────────────────────────────────────────────┘ └────────────────────────────────────────────┘
+On atlas ▾             │
+ Programs              │ ── Computer ──────────────────────────────────────────────────────────────────────────────────
+ Schedules             │
+ Scripts               │ Copy from                       ┃ ○ █ SG cedar ▾
+ Logs                  │
+ Tunnels               │ Name                            │ cedar-copy
+ Notes                 │ Letters, numbers, dashes and
+ AI                    │ underscores, 3 to 100
+ VMs                   │ characters.
+                       │
+Account                │ Server                          │ SG n12 · Singapore ▾
+ Plans & Billing       │                                 Same server as cedar: a copy stays on its machine.
+ Referrals             │
+ Keys and tokens       │ Project                         │ █ Home base ▾
+ API                   │                                 [+ New project in this realm]
+ Notifications      26 │
+ Account               │
+                       │
+ + Rent servers        │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Guide                 │ YOU GET
+ Support               │ A copy of cedar on n12, Singapore.
+                       │ Size     16 dedicated cores, 64 GB RAM, shared by your computers
+                       │ Files    Same as cedar has now
+                       │ Project  Home base
+                       │ Realm    Personal
+                       │
+                       │
+                       │
+                       │ ──────────────────────────────────────────────────────────────────────────────────────────────
+                       │ ● Unsaved changes                                                         [Cancel]  Make copy
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

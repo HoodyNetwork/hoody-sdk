@@ -4,7 +4,8 @@
 // The trigger (the "⋯" button, a kit Button, or none with `isOpen`) opens a framed list against it (flips above, clamped,
 // re-placed on resize). Keys stay in the menu: ↑ / ↓ move (no wrap), Home / End, a letter types ahead over the labels,
 // Enter / Space choose, Esc or Tab close, a press outside closes; the focus is back on the trigger. The row under the
-// focus is drawn on the focus colour (focusInk) with a "›" mark (reads without colour). Disabled items stay in the arrow order, faint, with
+// focus carries the list cursor "▌" in the focus colour (prim Gutter; reads without colour) and stands whole on the
+// `selected` plate. Disabled items stay in the arrow order, faint, with
 // their reason on the line under them (or once in a note at the section's top), and choosing one does nothing. A
 // shortcut shows at the row's end; the one-of current shows "✓" there; a many group draws "[x]" / "[ ]". A copy item
 // copies (OSC 52), says "Copied" in its row, then the menu closes after COPIED_MS. Danger items sit after a rule at the
@@ -17,17 +18,16 @@
 // Narrow terminals (the rule for every overlay; no phone sheet or tray): a Drawer goes full screen when it does not fit;
 // a Popover, Menu, InfoTip or Tooltip stays anchored and is clamped inside the screen; a Dialog is clamped to the width.
 import { useMenuTriggerState } from 'react-stately/useMenuTriggerState';
-import { focusInk } from '../../term/prim/FocusInk';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type * as Web from './Menu';
 import { useBoundCopyText } from '../data/termCopyText';
 import { Icon, type IconName } from '../icons';
-import { ICON_GLYPHS, iconText } from '../icons.glyphs';
 import { useStrings } from '../strings';
 import strings from './strings.en.json';
 import { COPIED_MS, footerSection, menuInitialKey, menuLabel, menuSections, type MenuAction, type MenuSectionModel } from './Menu.model';
 import { useCloseOnContextEnd, useCloseOnLeave } from './shared';
 import { sideOf, withPress } from './trigger';
+import { Gutter, PressFace, rowGround } from '@term/kit';
 import { Box, Pressable, Scroll, Text, isPressKey, useFocusable, useFocusChange, type Focusable, type Key } from '../../term/prim';
 import { mergeRefs, useSem } from '../../term/prim/semantics';
 import { Layer, useAnchor, useLayer } from '../../term/prim/Overlay';
@@ -60,7 +60,7 @@ const TRIGGER_MARKS: Partial<Record<IconName, string>> = { dots: '⋯', 'dots-ve
 function DefaultTrigger({ label, icon, open, onPress }: { label: string; icon: IconName; open: boolean; onPress?: () => void }) {
   return (
     <Pressable dir="row" shrink={0} onPress={onPress} sem={{ name: label, expanded: open, popup: 'menu' }}>
-      {({ focused }) => <Text colour="muted" {...focusInk(focused)}>{`[${TRIGGER_MARKS[icon] ?? label}]`}</Text>}
+      {({ focused }) => <PressFace label={TRIGGER_MARKS[icon] ?? label} focused={focused} />}
     </Pressable>
   );
 }
@@ -78,11 +78,6 @@ interface MenuRowProps {
 
 /** Cells a row's line (its reason or description) sits further in than its label. */
 const LINE_INSET = 2;
-/** The focus mark drawn before the focused row. */
-const FOCUS_MARK = '›';
-/** An icon that draws as the focus mark (chevron-right: Open): beside the mark it read "› ›" (Bots row menu), so the
- *  focused row leaves its cell blank. */
-const echoesMark = (name: MenuAction['icon']): boolean => { const c = name ? ICON_GLYPHS[name] : undefined; return c !== undefined && iconText(c) === FOCUS_MARK; };
 
 /** One item: a focusable of the menu layer (never a Tab stop), a menuitem in the semantics tree. */
 function MenuRow({ row: { action: i, section: x, line }, lead, copied, words, bind, onFocused, onChoose }: MenuRowProps) {
@@ -104,15 +99,17 @@ function MenuRow({ row: { action: i, section: x, line }, lead, copied, words, bi
   const ink = i.isDisabled ? 'faint' : i.tone === 'danger' ? 'danger' : 'ink';
   const box = checkbox ? (i.checked ? '[x]' : '[ ]') : null;
   return (
-    <Box boxRef={ref} onPress={() => { f.focus(); onChoose(); }}>
+    // The cursor row: the list's mark in the focus colour and the WHOLE row on the `selected` plate (the row's line too),
+    // never the label alone, so rows with and without an icon read as one column.
+    <Box boxRef={ref} onPress={() => { f.focus(); onChoose(); }} {...rowGround({ cursor: f.focused, focused: true })}>
       <Box dir="row" gap={1}>
-        <Text colour={f.focused ? 'focus' : 'faint'}>{f.focused ? FOCUS_MARK : ' '}</Text>
+        <Gutter mark={f.focused ? 'cursor' : 'none'} />
         {lead ? (
           <Box width={box ? 3 : 2} shrink={0}>
-            {isCopied ? <Text colour={copied ? 'ok' : 'warn'}>{copied ? '✓' : '!'}</Text> : box ? <Text colour={ink}>{box}</Text> : i.icon && !(f.focused && echoesMark(i.icon)) ? <Icon name={i.icon} /> : null}
+            {isCopied ? <Text colour={copied ? 'ok' : 'warn'}>{copied ? '✓' : '!'}</Text> : box ? <Text colour={ink}>{box}</Text> : i.icon ? <Icon name={i.icon} /> : null}
           </Box>
         ) : null}
-        <Text colour={ink} bold={i.tone === 'danger' && !i.isDisabled} grow={1} truncate {...focusInk(f.focused)}>
+        <Text colour={ink} bold={i.tone === 'danger' && !i.isDisabled} grow={1} truncate>
           {isCopied ? (copied ? words.copied : words.failed) : menuLabel(i)}
         </Text>
         {current && !isCopied ? <Text colour="ok">✓</Text> : i.shortcut && !isCopied ? <Text colour="muted">{i.shortcut}</Text> : null}

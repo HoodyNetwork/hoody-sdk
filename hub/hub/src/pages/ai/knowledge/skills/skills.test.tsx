@@ -308,6 +308,17 @@ describe('files in this skill', () => {
     }
   });
 
+  it('the SKILL.md reader is a read panel: a reading width (md), one line saying what it is, and no footer', async () => {
+    await openWith('sql-review');
+    await fileList();
+    await userEvent.click(screen.getByRole('button', { name: fill(strings['files.readName'], { file: 'SKILL.md' }) }));
+    const d = await screen.findByRole('dialog', { name: fill(strings['files.readTitle'], { name: 'sql-review' }) });
+    expect((await within(d).findAllByText(/Review SQL migrations\./)).length).toBeGreaterThan(0);
+    expect(d.parentElement!.className.split(/\s+/)).toContain('md');
+    expect(d).toHaveAccessibleDescription(strings['files.readSub']);
+    expect(d.querySelector('footer')).toBeNull();
+  });
+
   it('Read SKILL.md opens the file the agent has (root_dir, rel_dir, this realm) in a reader; its images are not fetched', async () => {
     await openWith('sql-review');
     await fileList();

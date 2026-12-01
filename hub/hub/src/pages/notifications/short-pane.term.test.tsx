@@ -13,7 +13,7 @@ for (const [cols, rows] of [[80, 24], [100, 24]] as const) {
     s = await renderPage({ page: 'notifications', cols, rows });
     const frame = await s.settle();
     expect(frame).toContain('Computer atlas stopped');
-    expect(frame).toContain('Payment received for borealis');
+    expect(frame).toContain('Server cedar rental ends in 3 days');
     expect(s.failures).toEqual([]);
   }, 180_000);
 }

@@ -2,7 +2,7 @@
  Home                  │  Logs
  Computers             │  What happened on this computer, newest first.
  Files                 │
- Bots                  │  Loading…
+ Bots                  │  ◷ Loading…
  Board                 │  ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁             ▁▁▁▁▁▁▁▁        ▁▁▁▁▁▁          ▁▁▁▁▁▁▁         ▁▁▁▁▁▁
  Demo                  │  ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁               ▁▁▁▁▁▁▁▁▁       ▁▁▁▁▁▁▁▁        ▁▁▁▁▁▁          ▁▁▁▁▁▁▁
  Vault                 │  ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁               ▁▁▁▁▁▁▁▁        ▁▁▁▁▁▁▁▁▁       ▁▁▁▁▁▁▁▁        ▁▁▁▁▁▁

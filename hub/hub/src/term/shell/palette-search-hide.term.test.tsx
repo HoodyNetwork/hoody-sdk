@@ -31,7 +31,7 @@ function inside(frame: string): string[] {
 }
 
 /** A row's label: the active mark and any keys at its end left off. */
-const labelOf = (row: string): string => row.replace(/^▸\s*/, '').split(/\s{2,}/)[0] ?? '';
+const labelOf = (row: string): string => row.replace(/^▌\s*/, '').split(/\s{2,}/)[0] ?? '';
 const listed = (rows: readonly string[], label: string): boolean => rows.some((r) => labelOf(r) === label);
 
 /** Every row of the empty list: Ctrl+K, then PageDown until the list stops moving (16 rows show at a time). */

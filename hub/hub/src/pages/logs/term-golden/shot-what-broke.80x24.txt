@@ -1,7 +1,7 @@
  ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
- Logs                                 ▸ Use with your agent  [Show all results]
+ Logs                                 [Use with your agent]   Show all results
  55 events failed in the last hour.
- ▸ Everything    Visits    Bots    Changes    Scripts    Programs   [More ▾]
+ │ Everything ▾                                                        [More ▾]
  │ ● SG atlas · █ Personal ▾ Result: Failed only ×  When: 1 hour
  │ / Search                                          [□ off] Live [Refresh] [⋯]
  [Clear all]
@@ -9,16 +9,16 @@
    span).
  i Changes are not shown while a filter or search is on.
    Time     Result   From   What happened                                 Took
- ▌ 08:57:06 ● Failed Visits PUT 500 Browser: tried to change /tab/1     220 ms█
-   08:52:55 ● Failed Visits DELETE 500 Agent: tried to remove /health   329 ms█
-   08:48:45 ● Failed Visits GET 500 Terminal: tried to open /session    438 ms░
-   08:46:46 ● Failed Visits GET 500 Files: tried to open …/report.pdf 1,173 ms░
-   08:46:45 ● Failed Visits GET 500 Files: tried to open …/report.pdf 1,166 ms░
-   08:46:44 ● Failed Visits GET 500 Files: tried to open …/report.pdf 1,159 ms░
-   08:46:43 ● Failed Visits GET 500 Files: tried to open …/report.pdf 1,152 ms░
-   08:46:42 ● Failed Visits GET 500 Files: tried to open …/report.pdf 1,145 ms░
-   08:46:40 ● Failed Visits GET 500 Files: tried to open …/report.pdf 1,138 ms░
-   08:46:39 ● Failed Visits GET 500 Files: tried to open …/report.pdf 1,131 ms░
+ ▌ 08:57:06 ✗ Failed Visits PUT 500 Browser: tried to change /tab/1     220 ms█
+   08:52:55 ✗ Failed Visits DELETE 500 Agent: tried to remove /health   329 ms█
+   08:48:45 ✗ Failed Visits GET 500 Terminal: tried to open /session    438 ms░
+   08:46:46 ✗ Failed Visits GET 500 Files: tried to open …/report.pdf 1,173 ms░
+   08:46:45 ✗ Failed Visits GET 500 Files: tried to open …/report.pdf 1,166 ms░
+   08:46:44 ✗ Failed Visits GET 500 Files: tried to open …/report.pdf 1,159 ms░
+   08:46:43 ✗ Failed Visits GET 500 Files: tried to open …/report.pdf 1,152 ms░
+   08:46:42 ✗ Failed Visits GET 500 Files: tried to open …/report.pdf 1,145 ms░
+   08:46:40 ✗ Failed Visits GET 500 Files: tried to open …/report.pdf 1,138 ms░
+   08:46:39 ✗ Failed Visits GET 500 Files: tried to open …/report.pdf 1,131 ms░
 
 
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

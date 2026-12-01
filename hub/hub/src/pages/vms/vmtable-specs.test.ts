@@ -8,7 +8,7 @@ import { FX } from './fixtures';
 import { failPowerDetail, replacePowerVm, resetPowerFixtures, restartPowerVm } from './fixtures.power';
 import { parseVm, parseVmList, type Vm, type VmRow } from './logic';
 import page from './page';
-import { specFor, specsOf } from './parts/VmTable';
+import { isStalled, specFor, specsOf, stalledOf } from './parts/VmTable';
 import strings from './strings.en.json';
 
 const win11 = FX.VMS.details.find((d) => d.name === 'win11')!;
@@ -75,16 +75,60 @@ describe('the rendered table', () => {
       return { state: c[stateAt]?.textContent ?? '', memory: c[memAt]?.textContent ?? '' };
     };
     // win11's own read answered: its memory is drawn.
-    await waitFor(() => { expect(cells().state).toContain(strings['state.running']); expect(cells().memory).not.toBe(''); }, { timeout: 10000 });
+    await waitFor(() => { expect(cells().state).toContain(strings['state.running']); expect(cells().memory).not.toBe('—'); }, { timeout: 10000 });
     // Someone deletes it and makes another (stopped) under the name; the new VM's own read fails, so it has no settings.
     failPowerDetail('win11', 'down');
     replacePowerVm('win11');
-    // Every commit that draws the row Stopped (the replacement) is checked as drawn: its memory cell is already empty.
+    // Every commit that draws the row Stopped (the replacement) is checked as drawn: its memory cell is already a dash
+    // (a fact not read), never the last VM's memory.
     const seen: string[] = [];
     probe.on = () => { const c = cells(); if (c.state.includes(strings['state.stopped'])) seen.push(c.memory); };
     await act(async () => { await r.queryClient.refetchQueries(); });
     await waitFor(() => expect(cells().state).toContain(strings['state.stopped']), { timeout: 10000 });
     expect(seen.length).toBeGreaterThan(0);
-    expect(seen.filter((m) => m !== '')).toEqual([]);
+    expect(seen.filter((m) => m !== '—')).toEqual([]);
+  }, 30000);
+});
+
+describe('"Not answering"', () => {
+  afterEach(() => { resetPowerFixtures(); probe.on = null; });
+  const stuckRow = (vmId: string, state: string): VmRow => parseVmList([{ name: 'win11', vm_id: vmId, phase: 'committed', state }])![0]!;
+  const stalledRead = (state: string) => read(vm({ state, monitor_stalled: true }));
+
+  it('is about the VM the row is now (its id) and only while the list says it runs; never while the list read failed', () => {
+    const ID = String(win11.vm_id);
+    const verdict = stalledOf([stuckRow(ID, 'Running')], new Map([['win11', stalledRead('Running')]]));
+    expect([...verdict]).toEqual([['win11', ID]]);
+    expect(isStalled(verdict, stuckRow(ID, 'Running'), false)).toBe(true);
+    // A VM replaced under the name, and the same VM the list now says stopped: their own state from the first render.
+    expect(isStalled(verdict, stuckRow(OTHER, 'Running'), false)).toBe(false);
+    expect(isStalled(verdict, stuckRow(ID, 'Stopped'), false)).toBe(false);
+    expect(isStalled(verdict, stuckRow(ID, 'Running'), true)).toBe(false);
+  });
+
+  it('is not kept for a row whose own read gives it another state than the list', () => {
+    expect(stalledOf([stuckRow(String(win11.vm_id), 'Running')], new Map([['win11', stalledRead('Paused')]])).size).toBe(0);
+  });
+
+  it('a stalled VM replaced under its name: no commit draws the replacement "Not answering"', async () => {
+    const r = await renderPage(page, { state: 'power-ok', path: '/vms?q=stuck' });
+    const header = (await screen.findAllByRole('columnheader', undefined, { timeout: 10000 })).map((h) => h.textContent ?? '');
+    const at = (name: string) => header.findIndex((h) => h.includes(name));
+    const [stateAt, memAt] = [at(strings['list.col.state']), at(strings['list.col.memory'])];
+    const cells = () => {
+      const row = screen.queryAllByRole('row').find((x) => within(x).queryByText('stuck'));
+      const c = row ? within(row).queryAllByRole('cell') : [];
+      return { state: c[stateAt]?.textContent ?? '', memory: c[memAt]?.textContent ?? '' };
+    };
+    await waitFor(() => { expect(cells().state).toContain(strings['state.stalled']); expect(cells().memory).not.toBe('—'); }, { timeout: 10000 });
+    replacePowerVm('stuck');
+    const seen: { state: string; memory: string }[] = [];
+    probe.on = () => { seen.push(cells()); };
+    await act(async () => { await r.queryClient.refetchQueries(); });
+    await waitFor(() => expect(cells().state).toContain(strings['state.stopped']), { timeout: 10000 });
+    probe.on = null;
+    expect(seen.length).toBeGreaterThan(0);
+    // The replacement (no settings read for its id yet: memory "—") is never drawn as the old VM's "Not answering".
+    expect(seen.filter((c) => c.state.includes(strings['state.stalled']) && c.memory === '—')).toEqual([]);
   }, 30000);
 });

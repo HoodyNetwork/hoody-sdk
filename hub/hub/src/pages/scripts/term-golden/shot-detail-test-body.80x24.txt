@@ -1,24 +1,24 @@
  ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
- Scripts                                  ▸ Use with your agent   + New script
+ Scripts                                  [Use with your agent]   + New script
  ‹ Scripts  Esc
- Order status  ● Failing              [▷ Try it] [✦ Fix with the assistant] [⋯]
+ Order status  ✗ Failing              [▷ Try it] [✦ Fix with the assistant] [⋯]
  /orders/:id ·  atlas
 
-  Overview  Code ▸Test  Settings
- ──────────────────────────────────────────────────────────────────────────────
- │  ▷ Send                                                                   │
- │                                                                           │
- │ Test name                                                                 │
- │ │ ________________________________________________________ [Save as test] │█
- └───────────────────────────────────────────────────────────────────────────┘█
+  Overview   Code   Test   Settings
+ ──────────────────━━━━━━──────────────────────────────────────────────────────
+ Method  Address
+ │ GET ▾ │ /orders/hub-probe                                                  █
                                                                               █
- ┌───────────────────────────────────────────────────────────────────────────┐█
- │ Answer                                                                    │█
- │ ● Passed · 200 41 ms                                                      │█
- │ Content type  application/json                                            │█
- │ Size          30 B                                                        │
- │ Headers                                                                   │
- │ content-type    application/json                                          │
- │ x-execution-id  ex_42                                                     │
- │ [Hide body]                                                               │
+  ▷ Send                                                                      █
+                                                                              █
+ Test name                                                                    █
+ │ ____________________________________________________________ [Save as test]█
+                                                                              █
+ ── Answer ───────────────────────────────────────────────────────────────────█
+ ● Passed · 200 41 ms                                                         █
+ Content type  application/json          Size          30 B
+ Headers
+ content-type    application/json
+ x-execution-id  ex_42
+ [Hide body]
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

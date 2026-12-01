@@ -5,3 +5,8 @@ export const SECTIONS = ['levels', 'people', 'monthly'] as const;
 
 export type RowACard = (typeof ROW_A)[number];
 export type Section = (typeof SECTIONS)[number];
+
+/** Row A side by side from this much content width (px), as `.walletCols` (parts.module.css); under it the cards stack. */
+export const WALLET_ROW_PX = 1060;
+/** Blank rows between the page's blocks in a terminal (cards, banners, sections). */
+export const BLOCK_GAP = 1;

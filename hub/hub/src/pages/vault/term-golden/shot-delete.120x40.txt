@@ -1,39 +1,39 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Vault                                               ▸ Use with your agent   + New entry   [⋯]
+ Home                  │  Vault                                               [Use with your agent]   + New entry   [⋯]
  Computers             │
  Files                 │  ‹ Vault  Esc
  Bots                  │  deploy.notes                                                     ⧉ copy [✎ Replace value] [⋯]
  Board                 │
- Demo                  │  ┌───────────────────────────────────────────────────────────────────────────────────────────┐
-▌Vault                 │  │ About this entry                                                                          │
-                       │  │ Be┌──────────────────────────────────────────────────────────┐ct 23, 2026, 4:40 PM        │
-On atlas ▾             │  │ En│ ! Delete deploy.notes?                             Esc × │ct 20, 2026, 9:15 AM        │
- Programs              │  │ Si│ ──────────────────────────────────────────────────────── │ detail                     │
- Schedules             │  │   │ The entry deploy.notes is removed from Personal. Tools   │                            │
- Scripts               │  │ ┌─│ that read it stop finding it. This cannot be undone.     │──────────────────────────┐ │
- Logs                  │  │ │ │                                                          │                          │ │
- Tunnels               │  │ │ │                                       [Cancel]  [Delete] │                          │ │
- Notes                 │  │ │ └──────────────────────────────────────────────────────────┘                          │ │
- AI                    │  │ │ this entry. To protect this                                                           │ │
- VMs                   │  │ │ value with a password, press                                                          │ │
-                       │  │ │ Encrypt.                                                                              │ │
-Account                │  │ │                                                                                       │ │
- Plans & Billing       │  │ └───────────────────────────────────────────────────────────────────────────────────────┘ │
- Referrals             │  └───────────────────────────────────────────────────────────────────────────────────────────┘
- Keys and tokens       │
- API                   │  ┌───────────────────────────────────────────────────────────────────────────────────────────┐
- Notifications      26 │  │ Metadata                                                                                  │
- Account               │  │ owner  ops                                                                                │
-                       │  └───────────────────────────────────────────────────────────────────────────────────────────┘
- + Rent servers        │
- Guide                 │  ┌───────────────────────────────────────────────────────────────────────────────────────────┐
- Support               │  │ Value                                                                                     │
-                       │  │ Value                                                                                     │
-                       │  │ │ •••••••••••• (Not read yet) [Show value] [Copy value]                                   │
-                       │  │ ⚿ Read only on Show value or Copy; hiding it removes it from this page.                   │
-                       │  │                                                                                           │
-                       │  │ ▸ How is the value read, and what about encrypted values?                                 │
-                       │  └───────────────────────────────────────────────────────────────────────────────────────────┘
+ Demo                  │  ── About this entry ─────────────────────────────────────────────────────────────────────────
+▌Vault                 │  Belongs to     Personal                         Updated        Oct 23, 2026, 4:40 PM
+                       │  Encr┌──────────────────────────────────────────────────────────┐ct 20, 2026, 9:15 AM
+On atlas ▾             │  Size│ ! Delete deploy.notes?                             Esc × │ detail
+ Programs              │      │ ──────────────────────────────────────────────────────── │
+ Schedules             │  ────│ The entry deploy.notes is removed from Personal. Tools   │─────────────────────────────
+ Scripts               │      │ that read it stop finding it. This cannot be undone.     │
+ Logs                  │  Prot│                                                          │
+ Tunnels               │  No e│                                       [Cancel]  [Delete] │
+ Notes                 │  this└──────────────────────────────────────────────────────────┘
+ AI                    │  value with a password, press
+ VMs                   │  Encrypt.
+                       │
+Account                │
+ Plans & Billing       │
+ Referrals             │  ── Metadata ─────────────────────────────────────────────────────────────────────────────────
+ Keys and tokens       │  owner  ops
+ API                   │
+ Notifications      26 │
+ Account               │  ── Value ────────────────────────────────────────────────────────────────────────────────────
+                       │  Value
+ + Rent servers        │  │ •••••••••••• (Not read yet) [Show value] [Copy value]
+ Guide                 │  ⚿ Read only on Show value or Copy; hiding it removes it from this page.
+ Support               │
+                       │  ▸ How is the value read, and what about encrypted values?
+                       │
+                       │
+                       │
+                       │
+                       │
                        │
                        │
                        │

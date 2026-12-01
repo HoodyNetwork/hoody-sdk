@@ -1,6 +1,6 @@
 // Referrals' first screen at 80x24 shows the person's main link and Copy link well inside the screen:
-// the card's rule paragraph ("A new account can become your referral …", seven rows at 80 columns) sat between
-// the card title and the codes, and the link was the screen's last row. The paragraph is the card's foot now.
+// the card's rule paragraph ("A new account can become your referral …", seven rows at 80 columns) is the card's
+// foot, after the codes, so it never pushes the link to the screen's last row.
 import { afterEach, expect, test } from 'bun:test';
 import { renderPage, type PageSession } from '../../../scripts/term/render';
 import strings from './strings.en.json';
@@ -15,7 +15,8 @@ test('at 80x24 the main link and Copy link come before the rule paragraph', asyn
   const copy = rows.findIndex((r) => r.includes(strings['link.copyMain']));
   expect(link).toBeGreaterThan(-1);
   expect(link).toBeLessThanOrEqual(15);
-  expect(copy).toBeGreaterThan(link);
+  // Copy link sits on the link's line, or under it when the line is full.
+  expect(copy).toBeGreaterThanOrEqual(link);
   expect(rows.slice(0, link).join('\n')).not.toContain('A new account can become your referral');
   expect(rows.slice(0, link).join('\n')).toContain(strings['link.share']);
   expect(s.trapsAt).toEqual([]);

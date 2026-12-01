@@ -223,7 +223,7 @@ describe('Checkout: Referral credit counts toward the charge', () => {
   it('partial_shortfall_uses_sum: Add funds starts at the shortfall, raised to the provider minimum ($3.00 short, card minimum $5)', async () => {
     const { dialog } = await openBuy('checkout-referral-partial');
     await userEvent.click(await within(dialog).findByRole('button', { name: strings.addFunds }));
-    const amount = await within(dialog).findByRole('textbox', { name: strings['top.otherLabel'] });
+    const amount = await within(dialog).findByRole('textbox', { name: strings['top.amount'] });
     await waitFor(() => expect(amount).toHaveValue('5.00'));
     // The person's own amount wins over the prefill.
     await userEvent.clear(amount);
@@ -235,7 +235,7 @@ describe('Checkout: Referral credit counts toward the charge', () => {
     fx.cardMin = 5.004;
     const { dialog } = await openBuy('checkout-referral-partial');
     await userEvent.click(await within(dialog).findByRole('button', { name: strings.addFunds }));
-    const amount = await within(dialog).findByRole('textbox', { name: strings['top.otherLabel'] });
+    const amount = await within(dialog).findByRole('textbox', { name: strings['top.amount'] });
     await waitFor(() => expect(amount).toHaveValue('5.01'));
     expect(within(dialog).getByRole('button', { name: strings['top.go'] })).toBeEnabled();
   });
@@ -269,8 +269,14 @@ describe('Checkout: Referral credit counts toward the charge', () => {
     expect(line(dialog, /referral credit/i)![1]).toContain('$40.00');
     expect(await inBody(dialog, /\$10\.00 short for this purchase/i)).toBeInTheDocument();
     await userEvent.click(within(dialog).getByRole('button', { name: strings.addFunds }));
-    const amount = await within(dialog).findByRole('textbox', { name: strings['top.otherLabel'] });
+    const amount = await within(dialog).findByRole('textbox', { name: strings['top.amount'] });
     await waitFor(() => expect(amount).toHaveValue('10.00'));
+    // The summary's verdict follows the amount: covered as prefilled, short by the difference once less is typed.
+    expect(within(dialog).getByText(/^Covers what /)).toBeInTheDocument();
+    await userEvent.clear(amount);
+    await userEvent.type(amount, '7');
+    expect(within(dialog).getByText(/\$3\.00 still short for /)).toBeInTheDocument();
+    expect(within(dialog).queryByText(/^Covers what /)).toBeNull();
   });
 
   it('split_change_rerenders_lines: general 10/credit 5 -> general 5/credit 10 (same total) updates both lines', async () => {

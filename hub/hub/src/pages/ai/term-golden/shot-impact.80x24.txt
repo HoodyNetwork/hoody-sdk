@@ -4,21 +4,21 @@
  atlas › Models & keys
  Mode┌────────────────────────────────────────────────────────────────────┐unt
  atla│ Use GPT-5 as the default?                                    Esc × │
- ▌Def│ ────────────────────────────────────────────────────────────────── │
- ────│ • Your AI helper and tasks switch to this model.                   │────
- ┌───│ • Bots with their own model keep it: release-notes.                │──┐█
- │ De│ • Agents with their own model keep it: reviewer.                   │  │▀
- │ Th│ • Use of this model is billed to your OpenAI account.              │  │
- │ ┌─│                                                                    │┐ │
- │ │ │                                         [Cancel]   Use this model  ││ │
- │ │ └────────────────────────────────────────────────────────────────────┘│ │
- │ │ The model for chat and                                                │ │
- │ │ everyday work on this                                                 │ │
- │ │ computer.                                                             │ │
- │ │                                                                       │ │
- │ │ Bots                            Hoody Free  Included         [Change] │ │
- │ │ Bots follow the default.                                              │ │
- │ │                                                                       │ │
- │ └───────────────────────────────────────────────────────────────────────┘ │
- └───────────────────────────────────────────────────────────────────────────┘
+  Def│ ────────────────────────────────────────────────────────────────── │ 2 ›
+ ━━━━│ • Your AI helper and tasks switch to this model.                   │────
+ ── D│ • Bots with their own model keep it: release-notes.                │───█
+ The │ • Agents with their own model keep it: reviewer.                   │   █
+ ────│ • Use of this model is billed to your OpenAI account.              │───
+     │                                                                    │
+ AI h│                                         [Cancel]   Use this model  │ge]
+ The └────────────────────────────────────────────────────────────────────┘
+ everyday work on this
+ computer.
+
+ Bots                            Hoody Free  Included                 [Change]
+ Bots follow the default.
+
+ ── Accounts ─────────────────────────────────────────────────────────────────
+ The AI providers this computer can use, and how each one connects.
+ / Search                                              2 accounts  [↻ Refresh]
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

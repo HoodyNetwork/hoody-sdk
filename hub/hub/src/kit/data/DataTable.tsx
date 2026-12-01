@@ -44,7 +44,7 @@ import kitStrings from '../strings.en.json';
 import tableStrings from './DataTable.strings.en.json';
 import { clearClipTitle, clipTitle, hoverPointer } from './clipTitle';
 import { useFontsReady } from './fontsReady';
-import { CELL_PAD as FIT_CELL_PAD, CHIP_FACETS_MAX, type ColumnSpec, EDGE_PAD, type Edges, FIT_MAX, type ListRole, NARROW_TOOLBAR_BELOW, type TextMetrics, fitWidth, formatSort, headerWidth, pageSlice, parseSort, planCards, planColumns, planList, tableFits, textWidth, toolbarSteps } from './DataTableLayout';
+import { CELL_PAD as FIT_CELL_PAD, CHIP_FACETS_MAX, type ColumnSpec, EDGE_PAD, type Edges, FIT_MAX, type ListRole, NARROW_TOOLBAR_BELOW, type TextMetrics, fitWidth, formatSort, headerLines, headerWidth, headerWrapWidth, pageSlice, parseSort, planCards, planColumns, planList, tableFits, textWidth, toolbarSteps } from './DataTableLayout';
 
 export { CHIP_FACETS_MAX } from './DataTableLayout';
 import { type DataView } from './DataTableView';
@@ -97,6 +97,11 @@ declare module '@tanstack/react-table' {
     mono?: boolean;
     /** Name in the view menu (and for header-width checks) when the header is not a plain string. */
     label?: string;
+    /** A plain-string header that may break onto two lines at its last space ("Cores /" over "threads") rather than
+     * drop its column: the column's floor is the wider of the two lines, and it still grows to the whole label when the
+     * room allows, so the label breaks only in a narrow table. Tables only: the terminal's header is one line. Not with
+     * stickyGroups: its group rows stick under a one-line header. */
+    headerWraps?: boolean;
     /** Off until the user turns it on in the view menu. */
     defaultHidden?: boolean;
     /** Never hidden, by the view menu or by width (the name column). Implies priority 1. */
@@ -223,6 +228,9 @@ export interface DataTableProps<T> {
    * `'pickOne'`: as `'pick'` with one row at most: a radio leads each row (one shared name), and a click, Space or
    * Enter picks the row. */
   selectable?: boolean | 'pick' | 'pickOne';
+  /** `selectable="pickOne"` only: the panel's confirm (its footer primary) as one step. Enter or a double click on a
+   *  row picks it and confirms it; a click, Space or x still only picks. Inside a locked Form nothing picks or confirms. */
+  onPickConfirm?: (row: T) => void;
   selectedIds?: ReadonlySet<string>;
   onSelectionChange?: (ids: Set<string>) => void;
   bulkActions?: (rows: T[]) => ReactNode;
@@ -411,6 +419,21 @@ function menuOf(entries: readonly RowActionEntry[]): MenuEntry[] {
 
 function headerLabel<T>(c: ColumnDef<T, unknown>): string {
   return c.meta?.label ?? (typeof c.header === 'string' ? c.header : '');
+}
+
+/** A header's words. A plain-string header with meta.headerWraps keeps the words before its last space on one line, so
+ * when its column is narrow it breaks there and only there: "Cores /" over "threads" (plain spaces, so its accessible
+ * name is the label as written). Any other header: undefined (the caller renders it as TanStack does). */
+function headerWords<T>(c: ColumnDef<T, unknown>, asList: boolean): ReactNode {
+  const header = c.header;
+  if (typeof header !== 'string' || !c.meta?.headerWraps || asList) return undefined;
+  const lines = headerLines(header);
+  if (lines.length === 1) return header;
+  return (
+    <>
+      <span className={s.thKeep}>{lines[0]}</span> {lines[1]}
+    </>
+  );
 }
 
 /** The one component type every function cell renders as. TanStack's flexRender makes a cell function the component
@@ -846,6 +869,12 @@ export function DataTable<T>(props: DataTableProps<T>) {
         continue;
       }
       const lbl = headerLabel(c.columnDef as ColumnDef<T, unknown>);
+      const tipW = meta?.tip ? (coarse ? TIP_W_COARSE : TIP_W) : 0;
+      // A header that may break (meta.headerWraps) floors the column at its wider line and asks for the whole label as
+      // content, so it is on one line whenever the room allows.
+      const wraps = Boolean(lbl && meta?.headerWraps && typeof c.columnDef.header === 'string');
+      const wholeHeader = lbl ? headerWidth(lbl, c.getCanSort()) + tipW : undefined;
+      const content = contentWidths[c.id];
       specs.push({
         id: c.id,
         priority: meta?.pinned ? 1 : (meta?.priority ?? 2),
@@ -854,8 +883,8 @@ export function DataTable<T>(props: DataTableProps<T>) {
         minWidth: meta?.minWidth,
         grow: meta?.grow,
         size: meta?.size,
-        content: contentWidths[c.id],
-        headerMin: lbl ? headerWidth(lbl, c.getCanSort()) + (meta?.tip ? (coarse ? TIP_W_COARSE : TIP_W) : 0) : undefined,
+        content: wraps && content !== undefined && wholeHeader !== undefined ? Math.max(content, wholeHeader) : content,
+        headerMin: wraps ? headerWrapWidth(lbl, c.getCanSort()) + tipW : wholeHeader,
       });
     }
     const reserved = (selectable ? (coarsePointer ? CHECK_W_COARSE : CHECK_W) : 0) + endWidth;
@@ -1217,8 +1246,10 @@ export function DataTable<T>(props: DataTableProps<T>) {
         focusRow(i - page());
         break;
       case 'Enter':
-        if (pick) toggle(row.id);
-        else openRow(row);
+        if (pick) {
+          toggle(row.id);
+          if (pickOne && !locked) props.onPickConfirm?.(row.original);
+        } else openRow(row);
         break;
       case 'o':
         if (!pick) openRow(row);
@@ -1923,9 +1954,10 @@ export function DataTable<T>(props: DataTableProps<T>) {
                   const meta = h.column.columnDef.meta;
                   const canSort = h.column.getCanSort() && !asList;
                   const dir = h.column.getIsSorted();
+                  const words = headerWords(h.column.columnDef, asList) ?? flexRender(h.column.columnDef.header, h.getContext());
                   const label = h.isPlaceholder ? null : canSort ? (
                     <button type="button" className={s.sortBtn} onClick={h.column.getToggleSortingHandler()}>
-                      <span className={s.thLabel}>{flexRender(h.column.columnDef.header, h.getContext())}</span>
+                      <span className={s.thLabel}>{words}</span>
                       <Icon
                         name={dir === 'asc' ? 'arrow-up' : dir === 'desc' ? 'arrow-down' : 'chevrons-up-down'}
                         size="sm"
@@ -1933,7 +1965,7 @@ export function DataTable<T>(props: DataTableProps<T>) {
                       />
                     </button>
                   ) : (
-                    <span className={s.thLabel}>{flexRender(h.column.columnDef.header, h.getContext())}</span>
+                    <span className={s.thLabel}>{words}</span>
                   );
                   // The tip sits after the label, outside the sort button: one control never holds another.
                   // The list and cards header is visually hidden: a tip there would be a control no one sees.
@@ -1951,7 +1983,7 @@ export function DataTable<T>(props: DataTableProps<T>) {
                       key={h.id}
                       {...role('columnheader')}
                       scope="col"
-                      className={cx(s.th, meta?.align === 'end' && s.end, meta?.align === 'center' && s.center)}
+                      className={cx(s.th, meta?.align === 'end' && s.end, meta?.align === 'center' && s.center, meta?.headerWraps && !asList && s.thWraps)}
                       aria-sort={dir === 'asc' ? 'ascending' : dir === 'desc' ? 'descending' : canSort ? 'none' : undefined}
                     >
                       {/* Rows keep a chevron slot before their first cell when rows can expand: the header keeps it too,
@@ -2096,6 +2128,15 @@ export function DataTable<T>(props: DataTableProps<T>) {
                   tabIndex: index === focusIndex ? 0 : -1,
                   className: cx(s.tr, (opens(row) || listChecks || pick) && s.clickable, isActive && s.active, isSelected && s.selected),
                   onClick: (e: MouseEvent<HTMLTableRowElement>) => onRowClick(e, row, index),
+                  ...(pickOne && props.onPickConfirm
+                    ? {
+                        onDoubleClick: (e: MouseEvent<HTMLTableRowElement>) => {
+                          if (locked || (e.target as HTMLElement).closest('button, a, [data-row-actions]')) return;
+                          toggle(row.id);
+                          props.onPickConfirm?.(row.original);
+                        },
+                      }
+                    : {}),
                   onKeyDown: (e: KeyboardEvent<HTMLTableRowElement>) => onRowKey(e, row, index),
                   onFocus: () => setFocusIndex(index),
                   // Drag and drop (drag.tsx): every presentation but cards.
@@ -2116,6 +2157,10 @@ export function DataTable<T>(props: DataTableProps<T>) {
                       onDoubleClick={(e: MouseEvent<HTMLTableRowElement>) => {
                         if ((e.target as HTMLElement).closest('button, a, input, label, [role="checkbox"], [data-row-actions]')) return;
                         if (!pick) openRow(row);
+                        else if (pickOne && props.onPickConfirm && !locked) {
+                          toggle(row.id);
+                          props.onPickConfirm(row.original);
+                        }
                       }}
                       onContextMenu={(e: MouseEvent<HTMLTableRowElement>) => {
                         if (!hasMenu) return;

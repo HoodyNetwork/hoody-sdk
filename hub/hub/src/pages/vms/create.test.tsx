@@ -102,10 +102,10 @@ describe('New VM: the create', () => {
     const held = heldChanges(CREATE_LOCK);
     expect(held).toHaveLength(1);
     expect(held[0]!.identity).toMatchObject({ name: 'lost-1', before: [] });
-    // While it is held the footer's Create is there and off: pressing it again sends nothing.
-    const again = screen.getByRole('button', { name: strings['create.go'] });
-    expect(again.getAttribute('aria-disabled') === 'true' || (again as HTMLButtonElement).disabled).toBe(true);
-    await userEvent.click(again);
+    // While it is held the footer is Close only: no Create VM to press again, no Unsaved changes.
+    expect(screen.queryByRole('button', { name: strings['create.go'] })).toBeNull();
+    expect(within(d).queryByText(/unsaved changes/i)).toBeNull();
+    expect(within(d).getAllByRole('button', { name: strings['power.close'] }).length).toBeGreaterThan(0);
     await new Promise((r) => setTimeout(r, 300));
     expect(createLog).toHaveLength(1);
     // A read shows the VM under the name with a new id: created. Its screen opens.

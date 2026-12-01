@@ -43,7 +43,7 @@ export const allow: PageAllow = {
   },
   'layout.explain': {
     'parts/HeldTopUp.tsx overlay:billing-held-topup-forget': 1,
-    'parts/HoldDismiss.tsx overlay:billing-hold-dismiss': 4, // its confirm is rendered from the term switch dialog too (one region per render site); the text is unchanged
+    'parts/HoldDismiss.tsx overlay:billing-hold-dismiss': 5, // its confirm is rendered from the term switch and extend rental dialogs too (one region per render site); the text is unchanged
     'parts/SubscriptionsSection.tsx overlay:billing-subscription-off': 1,
     'view.tsx': 4,
   },
@@ -52,6 +52,7 @@ export const allow: PageAllow = {
     'parts/CheckoutDrawer.tsx': 37, // kept until the anatomy rule reads Ledger regions; the Buy a plan plate (the note call, keepsFree) and the two Ledgers' total and attach props are kit props the rule does not read yet
     'parts/CheckoutDrawer.tsx overlay:billing-checkout-drawer': 3,
     'parts/CheckoutDrawer.tsx overlay:billing-checkout-rent-again': 2,
+    'parts/ExtendDialog.tsx overlay:billing-extend-rental': 1, // the Ledger's attach (the shortfall sentence, as on the checkout) is passed through a spread, which the rule cannot read; read as a literal it would add the sentence to the on-hold note's region (over the budget)
     'parts/UsageSection.tsx': 3,
     'view.tsx': 4,
     'view.tsx overlay:billing-topup-drawer': 2,
@@ -99,13 +100,14 @@ export const allow: PageAllow = {
   },
   'layout.state': {
     'parts/CheckoutDrawer.tsx': 13,
+    'parts/ExtendDialog.tsx': 4, // the dialog's own Skeleton, ErrorState and EmptyState for the rentals read and a rental with nothing to extend: a dialog holds no Section state (as the term switch dialog)
     'parts/Funds.tsx': 3,
     'parts/PlansSection.tsx': 3,
     'parts/SubscriptionsSection.tsx': 1,
     'parts/TermSwitchDialog.tsx': 5, // the dialog's own Skeleton, ErrorState and EmptyState for the subscriptions read and the switch quote: a dialog holds no Section state
     'parts/UsageSection.tsx': 3,
     'parts/WalletRail.tsx': 2,
-    'servers/View.tsx': 8,
+    'servers/View.tsx': 6,
     'widget.tsx': 8,
   },
   'layout.text': {
@@ -122,7 +124,6 @@ export const allow: PageAllow = {
     'parts/SubscriptionsSection.tsx overlay:billing-subscription-off': 2,
     'parts/UsageSection.tsx': 8,
     'parts/WalletRail.tsx': 3,
-    'servers/View.tsx': 1,
     'servers/parts/Detail.tsx': 1,
     'widget.tsx': 2,
   },
@@ -142,7 +143,7 @@ export const allow: PageAllow = {
   },
   'ui.pageLook': {
     'parts/parts.module.css': 73,
-    'servers/View.module.css': 5,
+    'servers/View.module.css': 3,
     'widget.module.css': 7,
   },
   // ui:end

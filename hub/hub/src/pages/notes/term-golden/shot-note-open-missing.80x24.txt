@@ -1,14 +1,14 @@
  ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
- Notes                                      ▸ Use with your agent   + New note
+ Notes                                      [Use with your agent]   + New note
  ‹ Notes  Esc
  Note
 
-    ┌──────────────────────────────────────────────────────────────────────┐
-    │ This note's computer is not in this list.                            │
-    │                                                                      │
-    │ It may be in another realm, or no longer on this account. Choose its │
-    │ realm, or look for it in Computers.                                  │
-    └──────────────────────────────────────────────────────────────────────┘
+ · This note's computer is not in this list.
+   It may be in another realm, or no longer on this account. Choose its
+   realm, or look for it in Computers.
+   [↻ Refresh]  Open Computers
+
+
 
 
 

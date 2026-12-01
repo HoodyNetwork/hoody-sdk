@@ -7,6 +7,7 @@ import type * as ToastModule from '@kit/states/Toast';
 import page from './page';
 import overlayStrings from '@kit/overlays/strings.en.json';
 import strings from './strings.en.json';
+import { pickInsp } from './testInsp';
 import { slowGate } from './fixtures';
 
 // The sticky toast a closed dialog leaves, caught with its Check again (the pattern of pages/ai/keystep.leave.test.tsx).
@@ -32,8 +33,7 @@ async function unconfirmedDelete() {
   const row = () => screen.getByRole('row', { name: /ci-deploy/ });
   await screen.findByRole('row', { name: /ci-deploy/ }, { timeout: 8000 });
   await userEvent.click(row());
-  const insp = screen.getByRole('region', { name: 'Details' });
-  await userEvent.click(within(insp).getByRole('button', { name: strings['act.delete'] }));
+  await pickInsp(strings['act.deleteKey'], 'ci-deploy');
   const dialog = await screen.findByRole('alertdialog');
   await userEvent.click(within(dialog).getByRole('button', { name: strings['del.go'] }));
   const dialogCheck = await within(dialog).findByRole('button', { name: strings['state.checkAgain'] }, { timeout: 8000 });

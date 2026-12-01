@@ -10,6 +10,9 @@ export interface SummaryLineProps {
   lead: string;
   /** `text`: the words the node draws, for the terminal's line packing (the web does not read it). */
   after: readonly { key: string; node: ReactNode; text: string }[];
+  /** The part of `lead` that reports failures ("4 failed today"), when there is one: the terminal draws it in the danger
+   *  tone (the web keeps the sentence in one ink). */
+  danger?: string;
 }
 
 export function SummaryLine({ lead, after }: SummaryLineProps) {

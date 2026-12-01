@@ -4,21 +4,21 @@
  atlas › Models & keys
  Models & keys                                            + Connect an account
  atlas uses Hoody Free for everything.
- ‹ 2  ▌Claude Code  Hoody AI allowance  Spending  Advanced  Questions
- ──────────────────────────────────────────────────────────────────────────────
- ┌───────────────────────────────────────────────────────────────────────────┐
- │ Claude Code                                                               │
- │ Use your own Claude plan through Claude Code on this computer.            │
- │ ┌───────────────────────────────────────────────────────────────────────┐ │█
- │ │                                                                       │ │▀
- │ │ Claude Code on this computer                                          │ │
- │ │ Not signed in to Claude Code                                          │ │
- │ │                                                                       │ │
- │ └───────────────────────────────────────────────────────────────────────┘ │
- │                                                                           │
- │ Setting up Claude Code                                                    │
- │ The sign-in command is running in a terminal on the computer. Open the    │
- │ sign-in page, sign in, then paste the code Claude gives you; Open outside │
- │ the Hub shows the terminal. This page sees when you are signed in.        │
- │ i The sign-in link has not shown up yet. Open outside the Hub  Look again │
+ ‹ 2   Claude Code   Hoody AI allowance   Spending   Advanced   Questions
+ ─────━━━━━━━━━━━━━────────────────────────────────────────────────────────────
+ ── Claude Code ──────────────────────────────────────────────────────────────
+ Use your own Claude plan through Claude Code on this computer.
+ ─────────────────────────────────────────────────────────────────────────────▄
+                                                                              █
+ Claude Code on this computer                                                 ▀
+ Not signed in to Claude Code
+
+
+ Setting up Claude Code
+ The sign-in command is running in a terminal on the computer. Open the sign-
+ in page, sign in, then paste the code Claude gives you; Open outside the Hub
+ shows the terminal. This page sees when you are signed in.
+ i The sign-in link has not shown up yet. Open outside the Hub      Look again
+   shows the terminal, where you can follow it; or look again in a
+   moment.
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

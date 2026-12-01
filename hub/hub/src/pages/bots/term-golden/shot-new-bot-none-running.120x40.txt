@@ -1,40 +1,40 @@
- ▐━┓ HOODY HUB                          ┃ New Bot                                                                 Esc ×
- Home                  │  Bots          ┃ ─────────────────────────────────────────────────────────────────────────────
- Computers             │  None of your c┃ ┌───────────────────────────────────────────────────────────────────────────┐
- Files                 │                ┃ │ The Bot                                                                   │
-▌Bots                  │                ┃ │ ┌───────────────────────────────────────────────────────────────────────┐ │
- Board                 │             ┌──┃ │ │                                                                       │ │
- Demo                  │             │ ▷┃ │ │ Computer                        ┃ Choose a computer ▾                 │ │
- Vault                 │             │  ┃ │ │ The Bot runs here and starts    No computer is running in this realm. │ │
-                       │             │ A┃ │ │ its tasks here.                 Start one, then come back.            │ │
-On atlas ▾             │             │ n┃ │ │                                                                       │ │
- Programs              │             │  ┃ │ │ Name                                                                  │ │
- Schedules             │             │  ┃ │ │ │ calm-olive-panda                             [Suggest another name] │ │
- Scripts               │             │ ›┃ │ │                                                                       │ │
- Logs                  │             │  ┃ │ │ Model                           Hoody Free                   [Change] │ │
- Tunnels               │             │  ┃ │ │ The model that answers you.                                           │ │
- Notes                 │             └──┃ │ │ You can change it later in the                                        │ │
- AI                    │                ┃ │ │ Bot's Settings, under Model.                                          │ │
- VMs                   │                ┃ │ │                                                                       │ │
-                       │                ┃ │ └───────────────────────────────────────────────────────────────────────┘ │
-Account                │                ┃ └───────────────────────────────────────────────────────────────────────────┘
- Plans & Billing       │                ┃
- Referrals             │                ┃ ┌───────────────────────────────────────────────────────────────────────────┐
- Keys and tokens       │                ┃ │ Permissions and access                                                    │
- API                   │                ┃ │ ┌───────────────────────────────────────────────────────────────────────┐ │
- Notifications      26 │                ┃ │ │                                                                       │ │
- Account               │                ┃ │ │ Allow everything                [■ on ]                               │ │
-                       │                ┃ │ │ On: it runs commands and edits                                        │ │
- + Rent servers        │                ┃ │ │ files without asking. Change                                          │ │
- Guide                 │  Questions     ┃ │ │ it on the Bot's page.                                                 │ │
- Support               │  ▸ What is a Bo┃ │ │                                                                       │ │
-                       │  ▸ What is the ┃ │ │ Public link                     [□ off]                               │ │
-                       │  ▸ What is a li┃ │ │ Off: you talk to it in the                                            │ │
-                       │  ▸ What do Othe┃ │ │ Hub. Add one in Link and keys.                                        │ │
-                       │  ▸ What does Al┃ │ │                                                                       │ │
-                       │  ▸ Who becomes ┃ │ └───────────────────────────────────────────────────────────────────────┘ │
-                       │  ▸ What does th┃ └───────────────────────────────────────────────────────────────────────────┘
-                       │  ▸ What does th┃
-                       │  ▸ Which model ┃ ▸ More options  Instructions for how it works and talks.
-                       │  ▸ What is the ┃ ─────────────────────────────────────────────────────────────────────────────
- Tab move · Enter open · Ctrl+K commands┃                                                         [Cancel]  Create Bot
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │ New Bot                                                                              [× Close]
+ Computers             │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Files                 │
+▌Bots                  │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Board                 │ ── The Bot ───────────────────────────────────────────────────────────────────────────────────
+ Demo                  │
+ Vault                 │ Computer                        ┃ Choose a computer ▾
+                       │ The Bot runs here and starts    No computer is running in this realm. Start one, then come
+On atlas ▾             │ its tasks here.                 back.
+ Programs              │
+ Schedules             │ Name                            │ calm-olive-panda   [Suggest another name]
+ Scripts               │
+ Logs                  │ Model                           Hoody Free                                            [Change]
+ Tunnels               │ The model that answers you.
+ Notes                 │ You can change it later in the
+ AI                    │ Bot's Settings, under Model.
+ VMs                   │
+                       │
+Account                │
+ Plans & Billing       │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Referrals             │ ── Permissions and access ────────────────────────────────────────────────────────────────────
+ Keys and tokens       │
+ API                   │ Allow everything                [■ on ]
+ Notifications      26 │ On: it runs commands and edits
+ Account               │ files without asking. Change
+                       │ it on the Bot's page.
+ + Rent servers        │
+ Guide                 │ Public link                     [□ off]
+ Support               │ Off: you talk to it in the
+                       │ Hub. Add one in Link and keys.
+                       │
+                       │
+                       │
+                       │ ▸ More options  Instructions for how it works and talks.
+                       │
+                       │
+                       │ ──────────────────────────────────────────────────────────────────────────────────────────────
+                       │                                                                          [Cancel]  Create Bot
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

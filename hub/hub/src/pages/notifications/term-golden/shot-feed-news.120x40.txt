@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  Notifications
+ Computers             │  Messages about your account: computers, rentals, sign-in and keys.
+ Files                 │  ‹ Notifications  Esc
+ Bots                  │  Hoody SDK and CLI 1.0.2
+ Board                 │  From Hoody Nov 11, 2026, 8:38 AM Read
+ Demo                  │
+ Vault                 │  Hoody SDK and CLI 1.0.2 is out: the TypeScript SDK, the hoody command and the Hub in one
+                       │  package.
+On atlas ▾             │
+ Programs              │  - The SDK for TypeScript and JavaScript.
+ Schedules             │  - The hoody command for your terminal.
+ Scripts               │  - The Hub, opened from your terminal.
+ Logs                  │
+ Tunnels               │  Update with your package manager, then read what changed.
+ Notes                 │
+ AI                    │
+ VMs                   │
+                       │
+Account                │
+ Plans & Billing       │
+ Referrals             │
+ Keys and tokens       │
+ API                   │
+▌Notifications      11 │
+ Account               │
+                       │
+ + Rent servers        │
+ Guide                 │
+ Support               │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │  ─────────────────────────────────────────────────────────────────────────────────────────────
+                       │                                                                                 Release notes
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

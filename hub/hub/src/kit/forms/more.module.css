@@ -466,6 +466,13 @@
   color: var(--hx-muted);
 }
 
+/* With nothing to say the state slot is not drawn: under 440 px it would be an empty row of its own above the buttons
+   (in a 480 px drawer as on a phone); wider, the buttons keep their place at the end without it. A send keeps the
+   row it had (data-keep), so a fit drawer does not shrink while it saves. */
+.footerState:empty:not([data-keep]) {
+  display: none;
+}
+
 .footerActions {
   display: flex;
   flex: none;

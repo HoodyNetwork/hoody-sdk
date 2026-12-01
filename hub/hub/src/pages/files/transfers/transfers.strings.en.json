@@ -3,6 +3,7 @@
   "tab.transfers": "Transfers",
   "tab.storage": "Storage",
   "storage.pick.title": "Choose a computer in Browse",
+  "storage.sharesElsewhere": "Shared folders are managed in the Hub on the web.",
   "storage.pick.body": "Storage here is for the computer on the From side of Browse.",
   "storage.for": "Storage connected to {{name}}, the computer on the From side of Browse.",
   "tabs.label": "Files sections",

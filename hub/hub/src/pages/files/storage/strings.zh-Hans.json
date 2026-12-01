@@ -203,6 +203,8 @@
   "pu.files.empty": "没有保留的文件。",
   "start": "启动",
   "notRunning.title": "电脑已停止",
+  "paused.title": "电脑已暂停",
+  "paused.body": "恢复电脑后即可查看或更改存储空间。",
   "noAddress.title": "暂无地址",
   "why.unread": "等待列表全部读取完毕。",
   "why.busy": "还有一项更改正在处理。",

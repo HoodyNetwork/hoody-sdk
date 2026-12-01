@@ -55,12 +55,14 @@ import {
   canEdit,
   copyableIn,
   catalogue,
+  editNeedsCheck,
   editProven,
   enabledProven,
   endsBucket,
   findByHandle,
   handleOf,
   inRealmCount,
+  keyMovedSince,
   normToken,
   RID,
   searchText,
@@ -75,7 +77,7 @@ import { CopyKeyDrawer } from "./CopyKeyDrawer";
 import { DismissButton } from "./Dismiss";
 import { EditKeyDrawer } from "./EditKeyDrawer";
 import { Frame } from "./Frame";
-import { KeyInspector, type Lineage, STATE_TONE } from "./KeyInspector";
+import { KeyFooter, KeyInspector, keyFooterShown, type Lineage, STATE_TONE } from "./KeyInspector";
 import { NewKeyDrawer } from "./NewKeyDrawer";
 import {
   accessChoice,
@@ -446,9 +448,25 @@ export function KeysTab({ sharedCount }: { sharedCount?: number }) {
 
   /** Sends an edit once. Done: saved; may have gone through: the drawer closes into the row's held state (Check
    *  again, a warned Dismiss); not sent or refused: the drawer stays open with the reason (the answer is returned). */
-  const saveEdit = async (k: Key, body: Body): Promise<Change> => {
+  const saveEdit = async (k: Key, body: Body): Promise<Change & { fresh?: Key }> => {
+    // The body replaces whole groups (rights with making keys, realms, addresses, end) built on the key as the drawer
+    // opened it. Read the key again first: when a group it replaces changed elsewhere meanwhile (a right or making keys
+    // taken away, say), nothing is sent, and the drawer shows the key as it is now with the person's changes on top.
+    if (editNeedsCheck(body)) {
+      // Its own read: one already out from before the press may answer with the key as it was.
+      const r = await freshList({ own: true });
+      if (r.error || !r.data) return { outcome: "not_sent", code: "EDIT_NO_CHECK" };
+      const row = r.data.rows.find((x) => x.id === k.id);
+      // A cut list does not show a missing key as gone.
+      if (!row) return { outcome: "not_sent", code: r.data.truncated ? "EDIT_NO_CHECK" : "NO_KEY" };
+      const fresh = normToken(row, cat, Date.now());
+      if (keyMovedSince(k, fresh, body)) {
+        setDrawer((d) => (d?.kind === "edit" && d.key.id === k.id ? { ...d, key: fresh } : d));
+        return { outcome: "not_sent", code: "EDIT_CHANGED", fresh };
+      }
+    }
     // A pause, resume or delete on its way (any key, any tab) or held for this key (any tab, an already-open drawer
-    // included): nothing is sent. No await before the send: the checks and the send share one tick, so nothing can go
+    // included): nothing is sent. No await between these checks and the send: they share one tick, so nothing can go
     // live or become held between them.
     if (sendsNow.current.other) return { outcome: "not_sent", code: "KEY_SENDING" };
     if (sendsNow.current.heldNow(k.id).other) return { outcome: "not_sent", code: "KEY_BUSY" };
@@ -1144,9 +1162,14 @@ export function KeysTab({ sharedCount }: { sharedCount?: number }) {
       tab="keys"
       primary={{ label: t("action.new"), icon: "plus", onPress: () => setDrawer({ kind: "new", realm: sel }) }}
       // A key open in the detail gives way to its Edit, and so does a stale one (the detail says "Key not found");
-      // an open key that cannot be edited here leaves New key the page's primary. An empty list's own empty state
-      // holds the primary New key: the header's stays secondary and never floats.
-      primaryQuiet={!!emptyAll || (handle !== undefined && (!current || !!currentRow?.editable))}
+      // an open key that cannot be edited here leaves New key the page's primary, unless its footer shows Check again
+      // (a change of this page's not confirmed yet: it only reads, so it is offered read-only too), which is then the
+      // one primary. An empty list's own empty state holds the primary New key: the header's stays secondary and never floats.
+      primaryQuiet={
+        !!emptyAll ||
+        (handle !== undefined &&
+          (!current || !!currentRow?.editable || (!!currentRow && ops[current.id]?.kind === "unknown" && !ops[current.id]?.away)))
+      }
       counts={{ keys: keys ? total : undefined, shared: sharedCount }}
       notice={notice}
       fill
@@ -1155,6 +1178,32 @@ export function KeysTab({ sharedCount }: { sharedCount?: number }) {
         mode="side"
         storageKey="keys"
         inspectorWidth={440}
+        detailFooter={
+          handle !== undefined &&
+          current &&
+          currentRow &&
+          keyFooterShown({
+            unconfirmed: ops[current.id]?.kind === "unknown",
+            elsewhere: ops[current.id]?.away,
+            onCheck: () => checkOp(current, ops[current.id]),
+            ...(!unmanaged(current) ? { onToggle: () => undefined } : {}),
+            ...(canEdit(current) ? { onEdit: () => undefined } : {}),
+          }) ? (
+            <KeyFooter
+              // One footer per open key: a Check again pressed for an earlier key (its focus handoff, its answer) ends with it.
+              key={current.id}
+              k={current}
+              editable={currentRow.editable}
+              busy={!!ops[current.id]}
+              unconfirmed={ops[current.id]?.kind === "unknown"}
+              checking={checkingIds.has(current.id)}
+              {...(ops[current.id]?.away ? { elsewhere: ops[current.id]?.away } : {})}
+              onCheck={() => checkOp(current, ops[current.id])}
+              {...(!unmanaged(current) ? { onToggle: () => void toggle(current) } : {})}
+              {...(canEdit(current) ? { onEdit: () => setDrawer({ kind: "edit", key: current }) } : {})}
+            />
+          ) : undefined
+        }
         faq={{ items: pageFaq(t).items }}
         list={
           <DataTable
@@ -1205,13 +1254,7 @@ export function KeysTab({ sharedCount }: { sharedCount?: number }) {
                 ? { dismissBody: t("dismiss.bodyEdit") }
                 : {})}
               {...(!unmanaged(current)
-                ? {
-                    onToggle: () => void toggle(current),
-                    onCopy: () => setDrawer({ kind: "copy", key: current }),
-                  }
-                : {})}
-              {...(canEdit(current)
-                ? { onEdit: () => setDrawer({ kind: "edit", key: current }) }
+                ? { onCopy: () => setDrawer({ kind: "copy", key: current }) }
                 : {})}
               onDelete={() => void openDelete(current)}
               lineage={lineageOf(current)}

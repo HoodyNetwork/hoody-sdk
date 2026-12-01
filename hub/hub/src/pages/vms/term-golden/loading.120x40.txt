@@ -1,40 +1,40 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Virtual machines                                                        ▸ Use with your agent
+ Home                  │  Virtual machines                                                        [Use with your agent]
  Computers             │  Full machines that run inside atlas.
  Files                 │
- Bots                  │  ▸ VMs    Images    KVM on computers
- Board                 │  ─────────────────────────────────────────────────────────────────────────────────────────────
+ Bots                  │   VMs   Images   KVM on computers
+ Board                 │  ━━━━━────────────────────────────────────────────────────────────────────────────────────────
  Demo                  │
- Vault                 │  ┌───────────────────────────────────────────────────────────────────────────────────────────┐
-                       │  │ This computer                                                                             │
-On atlas ▾             │  │ VMs need a bare-metal server, with KVM on for the computer.                               │
- Programs              │  │                                                                                           │
- Schedules             │  │ KVM                                                                                       │
- Scripts               │  │ ┌───────────────────────────────────────────────────────────────────────────────────────┐ │
- Logs                  │  │ │                                                                                       │ │
- Tunnels               │  │ │ Run VMs on this computer        [■ on ]                                               │ │
- Notes                 │  │ │ KVM is on for this computer.                                                          │ │
- AI                    │  │ │                                                                                       │ │
-▌VMs                   │  │ └───────────────────────────────────────────────────────────────────────────────────────┘ │
-                       │  │ Server  Bare metal                                                                        │
-Account                │  └───────────────────────────────────────────────────────────────────────────────────────────┘
- Plans & Billing       │  ┌───────────────────────────────────────────────────────────────────────────────────────────┐
- Referrals             │  │ VMs                                                                                       │
- Keys and tokens       │  │Loading…                                                                                   │
- API                   │  │▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁               ▁▁▁▁▁▁▁▁▁▁         ▁▁▁▁▁▁▁            ▁▁▁▁▁▁▁▁         │
- Notifications       2 │  │▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                 ▁▁▁▁▁▁▁▁▁▁▁        ▁▁▁▁▁▁▁▁▁▁         ▁▁▁▁▁▁▁          │
- Account               │  │▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                  ▁▁▁▁▁▁▁▁▁          ▁▁▁▁▁▁▁▁▁▁▁        ▁▁▁▁▁▁▁▁▁▁       │
-                       │  │▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁             ▁▁▁▁▁▁▁▁▁          ▁▁▁▁▁▁▁▁▁          ▁▁▁▁▁▁▁▁▁▁▁      │
- + Rent servers        │  │▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁            ▁▁▁▁▁▁▁▁▁▁▁▁       ▁▁▁▁▁▁▁▁▁          ▁▁▁▁▁▁▁▁▁        │
- Guide                 │  └───────────────────────────────────────────────────────────────────────────────────────────┘
- Support               │
+ Vault                 │  ── VMs ──────────────────────────────────────────────────────────────────────────────────────
+                       │  ◷ Loading…
+On atlas ▾             │  ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁               ▁▁▁▁▁▁▁▁▁▁         ▁▁▁▁▁▁▁            ▁▁▁▁▁▁▁▁
+ Programs              │  ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                 ▁▁▁▁▁▁▁▁▁▁▁        ▁▁▁▁▁▁▁▁▁▁         ▁▁▁▁▁▁▁
+ Schedules             │  ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                  ▁▁▁▁▁▁▁▁▁          ▁▁▁▁▁▁▁▁▁▁▁        ▁▁▁▁▁▁▁▁▁▁
+ Scripts               │  ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁             ▁▁▁▁▁▁▁▁▁          ▁▁▁▁▁▁▁▁▁          ▁▁▁▁▁▁▁▁▁▁▁
+ Logs                  │  ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁            ▁▁▁▁▁▁▁▁▁▁▁▁       ▁▁▁▁▁▁▁▁▁          ▁▁▁▁▁▁▁▁▁
+ Tunnels               │
+ Notes                 │  ── This computer ────────────────────────────────────────────────────────────────────────────
+ AI                    │  VMs need a bare-metal server, with KVM on for the computer.
+▌VMs                   │
+                       │  KVM
+Account                │  ──────────────────────────────────────────────────────────────────────────────────────────
+ Plans & Billing       │
+ Referrals             │  Run VMs on this computer        [■ on ]
+ Keys and tokens       │  KVM is on for this computer.
+ API                   │
+ Notifications       2 │  Server  Bare metal
+ Account               │
                        │
-                       │  Questions
-                       │  ▸ What is a VM?
+ + Rent servers        │
+ Guide                 │  Questions
+ Support               │  ▸ What is a VM?
                        │  ▸ Why can't my computer run VMs?
                        │  ▸ How do I see a VM's screen?
                        │  ▸ How do I install Windows?
                        │  ▸ How do I reach a website that runs in a VM?
                        │  ▸ Why did my VM stop or not start?
                        │  ▸ Is the console line a terminal?
+                       │
+                       │
+                       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -1,40 +1,40 @@
- ▐━┓ HOODY┃ Settings for Chief                                                                                    Esc ×
- Home     ┃ Model, behaviour, guardrails and voice.
- Computers┃ ───────────────────────────────────────────────────────────────────────────────────────────────────────────
- Files    ┃ │ The Bot itself        ┌─────────────────────────────────────────────────────────────────────────────────┐
-▌Bots     ┃ │ Model                 │ Voice                                                                           │
- Board    ┃ │ Behaviour             │ Speaking to this Bot and hearing it answer.                                     │
- Demo     ┃ │▌Voice                 │ ┌─────────────────────────────────────────────────────────────────────────────┐ │
- Vault    ┃ │ The helpers it        │ │ VOICE CHECK                                                                 │ │
-          ┃ │ starts                │ │ Voice has not been checked yet.                                             │ │
-On atlas ▾┃ │ Helpers               │ └─────────────────────────────────────────────────────────────────────────────┘ │
- Programs ┃ │ Guardrails and        │ ┌─────────────────────────────────────────────────────────────────────────────┐ │
- Schedules┃ │ limits                │ │                                                                             │ │
- Scripts  ┃ │ Advanced              │ │ Run a check                     [Check it works]                            │ │
- Logs     ┃                         │ │                                                                             │ │
- Tunnels  ┃                         │ │ Choose the models and voice     [□ off]                                     │ │
- Notes    ┃                         │ │ myself                                                                      │ │
- AI       ┃                         │ │ The Bot uses the default                                                    │ │
- VMs      ┃                         │ │ voices. Press Check it works                                                │ │
-          ┃                         │ │ to see if they are ready.                                                   │ │
-Account   ┃                         │ │                                                                             │ │
- Plans & B┃                         │ └─────────────────────────────────────────────────────────────────────────────┘ │
- Referrals┃                         └─────────────────────────────────────────────────────────────────────────────────┘
- Keys and ┃
- API      ┃
- Notificat┃
- Account  ┃
-          ┃
- + Rent se┃
- Guide    ┃
- Support  ┃
-          ┃
-          ┃
-          ┃
-          ┃
-          ┃
-          ┃
-          ┃
-          ┃
-          ┃ ───────────────────────────────────────────────────────────────────────────────────────────────────────────
- Tab move ┃ [Discard] [Cancel]  Save
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │ Settings for Chief                                                                   [× Close]
+ Computers             │ Model, behaviour, guardrails and voice.
+ Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
+▌Bots                  │
+ Board                 │ │ The Bot itself        ── Voice ─────────────────────────────────────────────────────────────
+ Demo                  │ │ Model                 Speaking to this Bot and hearing it answer.
+ Vault                 │ │ Behaviour             ┌────────────────────────────────────────────────────────────────────┐
+                       │ │▌Voice                 │ VOICE CHECK                                                        │
+On atlas ▾             │ │ The helpers it        │ Voice has not been checked yet.                                    │
+ Programs              │ │ starts                └────────────────────────────────────────────────────────────────────┘
+ Schedules             │ │ Helpers               ──────────────────────────────────────────────────────────────────────
+ Scripts               │ │ Guardrails and
+ Logs                  │ │ limits                Run a check                     [Check it works]
+ Tunnels               │ │ Advanced
+ Notes                 │                         Choose the models and voice     [□ off]
+ AI                    │                         myself
+ VMs                   │                         The Bot uses the default
+                       │                         voices. Press Check it works
+Account                │                         to see if they are ready.
+ Plans & Billing       │
+ Referrals             │
+ Keys and tokens       │
+ API                   │
+ Notifications      26 │
+ Account               │
+                       │
+ + Rent servers        │
+ Guide                 │
+ Support               │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │ ──────────────────────────────────────────────────────────────────────────────────────────────
+                       │                                                                      [Discard] [Cancel]  Save
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

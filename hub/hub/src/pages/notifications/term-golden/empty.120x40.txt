@@ -1,16 +1,16 @@
  ▐━┓ HOODY HUB                                          ◆ Personal ▾  No computers yet ▾  [A]  Ctrl+K commands · ? keys
  Home                  │  Notifications
  Computers             │  Messages about your account: computers, rentals, sign-in and keys.
- Files                 │  ▸ Inbox    Notices    Get notified
- Bots                  │  ─────────────────────────────────────────────────────────────────────────────────────────────
+ Files                 │   Inbox   Notices   Get notified
+ Bots                  │  ━━━━━━━──────────────────────────────────────────────────────────────────────────────────────
  Board                 │
- Demo                  │                ┌───────────────────────────────────────────────────────────────┐
- Vault                 │                │ No notices yet                                                │
-                       │                │                                                               │
-On this computer       │                │ Hoody writes a notice when something happens to your account. │
- Programs              │                │                                                               │
- Schedules             │                │ [Get notified]  What is not sent, and what you cannot pick    │
- Scripts               │                └───────────────────────────────────────────────────────────────┘
+ Demo                  │
+ Vault                 │  · No notifications yet
+                       │    Hoody writes a notice when something happens to your account.
+On this computer       │
+ Programs              │    [Get notified]  What Hoody sends
+ Schedules             │
+ Scripts               │
  Logs                  │
  Tunnels               │
  Notes                 │

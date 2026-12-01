@@ -31,6 +31,13 @@ export function listingOf(kind: 'stock' | 'offer', raw: unknown, i: number): Lis
   return toListing(kind === 'stock' ? commerceRules.normalizeStockRow(raw, i) : commerceRules.normalizeOfferRow(raw, i), raw);
 }
 
+/** A stock row's top-level model when it differs from the model shown (core shows the hardware's specs.cpu.model
+ *  first): search finds the listing by either name. */
+function otherModel(raw: unknown, shown: string): string | undefined {
+  const alt = commerceRules.modelOrNull(rec(raw).model);
+  return alt && alt.toLowerCase() !== shown.toLowerCase() ? alt : undefined;
+}
+
 /** A normalised core row as the page's listing. Terms come from the row's own quotes. */
 function toListing(r: commerceRules.MarketRow, raw: unknown = null): Listing {
   const terms: Term[] = [];
@@ -38,6 +45,7 @@ function toListing(r: commerceRules.MarketRow, raw: unknown = null): Listing {
     const q = commerceRules.quoteFor(r, day);
     if (q && q.totalCents !== null) terms.push({ days: Number(day), priceCents: q.priceCents, feeCents: q.feeCents, totalCents: q.totalCents, holdDays: q.holdDays });
   }
+  const alt = r.kind === 'stock' ? otherModel(raw, r.model ?? '') : undefined;
   return {
     id: r.id ?? `${r.kind}-${r.seq}`,
     kind: r.kind,
@@ -46,6 +54,7 @@ function toListing(r: commerceRules.MarketRow, raw: unknown = null): Listing {
     city: r.city ?? '',
     datacenter: r.datacenter ?? '',
     cpu: r.model ?? '',
+    ...(alt ? { cpuAlt: alt } : {}),
     featured: r.featured,
     stockLeft: r.stockLeft,
     deliveryHours: r.deliveryHours,

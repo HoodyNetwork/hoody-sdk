@@ -1,17 +1,18 @@
  ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
- Plans & Billing                                                   + Add funds
+ Plans & Billing
+ ! Balance $42.50  Low · 1 server on hold unpaid   + Add funds
  Upgrade a server, rent a whole machine, and see what you pay.
- ▸ Plans    Bare metal    Wallet & usage
- ──────────────────────────────────────────────────────────────────────────────
+  Plans   Bare metal   Wallet & usage
+ ━━━━━━━───────────────────────────────────────────────────────────────────────
  │ ✗ fra-7: On hold — will be deleted Nov 17, 2026 UTC               [Pay now]
- ▸ Buy a new server    Upgrade a server 2                                     █
-                                                                              ▀
+ (•) Buy a new server  ( ) Upgrade a server 2                                 █
+
  ┌────────────────────────────────────┐  ┌───────────────────────────────────┐
  │ Free                   ✓ Your plan │  │ Small         ✓ 2 of your servers │
  │ $0 / month                         │  │ $12 / month                       │
  │ Your free server: ash-3            │  │ Paid monthly from your wallet     │
  │ Free server details                │  │ Computers                       3 │
- │ ✓ You keep it when you buy more.   │  │ CPU cores                       2 │
+ │ ✓ You keep it when you buy more.   │  │ vCPU cores                      2 │
  │ Computers                        3 │  │ Memory                       4 GB │
  │ Hardware           Shared hardware │  │ Disk                        60 GB │
  │ Free AI                 Free 1×    │  │ Hardware          Shared hardware │
@@ -20,5 +21,4 @@
  │ No choice of location              │  │ Locations                         │
  │ Next: Small. When you need more    │  │ Not readable right now. The       │
  │ than 3 computers.                  │  │ checkout lists them.              │
- │                                    │  │ Next: Medium. When 4 GB of memory │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

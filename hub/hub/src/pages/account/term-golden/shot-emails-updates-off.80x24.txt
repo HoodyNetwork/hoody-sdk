@@ -1,24 +1,24 @@
  ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  Account
  Your profile, how you sign in, and where you are signed in.
- ‹ 6   Security history  SSH keys ▌Emails  Elsewhere  This device  Questions
- ──────────────────────────────────────────────────────────────────────────────
- ┌───────────────────────────────────────────────────────────────────────────┐
- │ Emails                                                                    │
- │ What Hoody also sends to your email address.                              │
- │ ┌───────────────────────────────────────────────────────────────────────┐ │
- │ │                                                                       │ │
- │ │ Support replies                 [■ on ]                               │ │
- │ │ Email me when support replies                                         │ │
- │ │ to one of my tickets. The                                             │ │
- │ │ email names no ticket and                                             │ │
- │ │ shows none of its text.                                               │ │
- │ │                                                                       │ │
- │ │ Product updates                 [□ off]                               │ │█
- │ │ Email me about new features                                           │ │▀
- │ │ and announcements from Hoody.                                         │ │
- │ │ Sign-in, security and service                                         │ │
- │ │ emails always arrive, whatever                                        │ │
- │ │ you choose here.                                                      │ │
- │ │                                                                       │ │
+ ‹ 7   SSH keys   Emails   Elsewhere   This device   Questions
+ ────────────────━━━━━━━━──────────────────────────────────────────────────────
+ ── Emails ───────────────────────────────────────────────────────────────────
+ What Hoody also sends to your email address.
+ ─────────────────────────────────────────────────────────────────────────────
+
+ Support replies                 [■ on ]
+ Email me when support replies
+ to one of my tickets. The
+ email names no ticket and
+ shows none of its text.
+
+ Product updates                 [□ off]
+ Email me about new features                                                  █
+ and announcements from Hoody.                                                ▀
+ Sign-in, security and service
+ emails always arrive, whatever
+ you choose here.
+
+ ── Elsewhere ────────────────────────────────────────────────────────────────
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

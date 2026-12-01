@@ -208,5 +208,14 @@
   "faq.withdraw.q": "Dapatkah saya menarik kredit?",
   "faq.withdraw.a": "Hanya akun di tingkat Kreator yang dapat mengajukan pencairan kredit referral dalam bentuk uang. Kreator mengajukan penarikan kredit ke dukungan Hoody.",
   "faq.creator.q": "Bagaimana tingkat Kreator dihitung?",
-  "faq.creator.a": "Pelanggan dihitung jika Anda yang mengundangnya, kredit referral yang mereka hasilkan untuk Anda sudah aktif sebelum bulan dimulai, dan kredit itu belum ditarik kembali seluruhnya akibat pengembalian dana atau tinjauan akun. Pelanggan yang memenuhi syarat dihitung dari seluruh riwayat. Tingkat bulanan ditetapkan saat pembelian pertama yang memenuhi syarat pada bulan itu diproses. Sebelum itu, tingkat yang ditampilkan masih sementara dan dapat berubah. Jika jumlahnya mencapai atau melampaui ambang Kreator, Anda berstatus Kreator pada bulan itu."
+  "faq.creator.a": "Pelanggan dihitung jika Anda yang mengundangnya, kredit referral yang mereka hasilkan untuk Anda sudah aktif sebelum bulan dimulai, dan kredit itu belum ditarik kembali seluruhnya akibat pengembalian dana atau tinjauan akun. Pelanggan yang memenuhi syarat dihitung dari seluruh riwayat. Tingkat bulanan ditetapkan saat pembelian pertama yang memenuhi syarat pada bulan itu diproses. Sebelum itu, tingkat yang ditampilkan masih sementara dan dapat berubah. Jika jumlahnya mencapai atau melampaui ambang Kreator, Anda berstatus Kreator pada bulan itu.",
+  "support.open": "Buka Dukungan",
+  "token.signOut": "Keluar",
+  "link.notEarning": "Kode Anda tidak mereferensikan siapa pun selama akun ini tidak menghasilkan.",
+  "first.paused.mark": "Dijeda",
+  "first.paused.next": "Periksa lagi nanti.",
+  "create.placeholder": "misalnya, my-shop",
+  "create.empty": "Ketik kode terlebih dahulu.",
+  "create.held": "Periksa dulu kode yang Anda kirim: mungkin sudah dibuat.",
+  "create.refused": "Ubah kode untuk mencoba lagi."
 }
