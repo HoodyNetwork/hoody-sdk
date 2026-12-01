@@ -380,17 +380,17 @@ export abstract class IsosDownloadsServiceBase {
   /**
    * Download an installer image from a URL
    *
-   * Start fetching an installer image from a URL into the image store. Answers 202 with a download job and transfers in the background; poll `GET /isos/downloads/{id}`. The image is published only after the transfer completes and every byte has been hashed.
+   * Start fetching an installer image from a URL into the image store. Answers 202 with a download job and transfers in the background; poll `GET /api/v1/vm/isos/downloads/{id}`. The image is published only after the transfer completes and every byte has been hashed.
 
-With `sha256`: the bytes must hash to it, and a mismatch publishes nothing. If that digest is already in the store, the call answers 409 `AlreadyExists` without fetching; check `GET /isos` first if you want to treat that as success.
+With `sha256`: the bytes must hash to it, and a mismatch publishes nothing. If that digest is already in the store, the call answers 409 `AlreadyExists` without fetching; check `GET /api/v1/vm/isos` first if you want to treat that as success.
 
-Without `sha256`: the bytes are published under the digest they hash to, and the job reports `verification: "tofu"` (trust on first use) because nothing checked that they are the vendor's bytes. This is visible only on the job: `GET /isos` keeps no record of how an entry was verified, so a `ready` image means content-addressed, not vendor-authenticated.
+Without `sha256`: the bytes are published under the digest they hash to, and the job reports `verification: "tofu"` (trust on first use) because nothing checked that they are the vendor's bytes. This is visible only on the job: `GET /api/v1/vm/isos` keeps no record of how an entry was verified, so a `ready` image means content-addressed, not vendor-authenticated.
 
 Joining: if you supply a `sha256` that another download is already fetching, the call returns that job instead of starting a second one. Its `url` is the URL the first caller supplied, which may not be yours, and a delete from either caller cancels it for both. Without `sha256`, two requests for the same URL are two independent downloads.
 
 Allowed targets: public internet hosts over `http` or `https`. At submission, a URL is refused with 400 if its host is a private, loopback, link-local, carrier-grade-NAT, reserved or multicast IPv4 address, an IPv6 literal, a bracketed or percent-encoded host, a numeric host in anything but canonical dotted-quad form, or if it carries credentials (`user@host`). A host name is resolved when the job runs; if any address it resolves to is not public, or it has only IPv6 addresses, the job ends `failed` (IPv6 addresses are ignored). Up to five redirects (301, 302, 303, 307, 308) are followed, and each hop is checked on the same terms before it is contacted. Any other non-2xx final status fails the job.
 
-`osinfo-db` publishes no checksums, so a URL from `GET /osinfo` is normally a trust-on-first-use download; supply the vendor's published SHA256 if you need verification.
+`osinfo-db` publishes no checksums, so a URL from `GET /api/v1/vm/osinfo` is normally a trust-on-first-use download; supply the vendor's published SHA256 if you need verification.
    */
   async start(data: VmIsosDownloadsStartRequest, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }, requestOptions?: { signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }): Promise<VmIsosDownloadsStartResponse> {
    this._refuseTemplateVarsIn(requestOptions, 'requestOptions', 'vm.isos.downloads.start');
@@ -556,7 +556,7 @@ Allowed targets: public internet hosts over `http` or `https`. At submission, a 
    *
    * Cancel a running download, or remove the record of a finished one. Cancellation is asynchronous: 204 means the request was accepted, not that the transfer has stopped. The transfer is then stopped and its partial bytes removed, and only then does the job read `cancelled`, so an immediate GET can still report `running`. Poll until the state is terminal if you need to know it is done.
 
-The image published by a `ready` job is not removed; use `DELETE /isos/{sha256}` for that.
+The image published by a `ready` job is not removed; use `DELETE /api/v1/vm/isos/{sha256}` for that.
 
 A job in `verifying` cannot be cancelled and answers 409 `BadState`: its bytes have arrived and are being hashed, and it will publish. Poll until it is `ready` or `failed`, then delete. A finished job whose files could not be removed also answers 409 `BadState` and stays listed.
    */

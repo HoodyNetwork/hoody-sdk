@@ -316,7 +316,7 @@ export abstract class TemplatesServiceBase {
   /**
    * List VM templates
    *
-   * Lists the templates this host can create VMs from. Each `id` is a valid value for a `template` disk source: `{"source":{"type":"template","id":...}}`. Every listed id is accepted by create. A host with no template catalog answers 200 with an empty list (`provisioning.templates` in `GET /capabilities` is then false).
+   * Lists the templates this host can create VMs from. Each `id` is a valid value for a `template` disk source: `{"source":{"type":"template","id":...}}`. Every listed id is accepted by create. A host with no template catalog answers 200 with an empty list (`provisioning.templates` in `GET /api/v1/vm/capabilities` is then false).
    */
   async list(_templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }, requestOptions?: { signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }): Promise<VmTemplatesListResponse> {
    this._refuseTemplateVarsIn(requestOptions, 'requestOptions', 'vm.templates.list');

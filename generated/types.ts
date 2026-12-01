@@ -232,6 +232,8 @@ export interface ApiVaultListResponse {
   statusCode: 200;
   message: string;
   data: ({ key: string; realm_id: string; metadata?: Record<string, unknown> | null; size_bytes: number; created_at: string; updated_at: string })[];
+  /** Pass as `cursor` for the next page; null on the last page. */
+  next_cursor?: string | null;
 }
 
 export interface ApiVaultGetResponse {
@@ -449,8 +451,8 @@ export interface ApiUsersUpdateRequest {
    */
   alias?: string;
   /**
-   * ED25519 public key (exactly 64 hexadecimal characters). Used for cryptographic identity and verification.
-   * @pattern ^[0-9a-fA-F]{64}$
+   * ED25519 public key (exactly 64 hexadecimal characters). Used for cryptographic identity and verification. Send an empty string to clear it.
+   * @pattern ^(?:[0-9a-fA-F]{64})?$
    */
   public_key?: string;
   /**
@@ -814,7 +816,7 @@ export interface ApiComputersUpdateRequest {
   ramdisk_scope?: "computer" | "project";
   /** Whether to mount a ramdisk at /ramdisk. If omitted, the current value is preserved. Backed by a shared per-server memory pool (512 MiB by default, never more than 50% of the server memory) shared with your other computers on that server. Data survives computer restarts but is LOST on a host reboot, which is why it suits secrets and scratch data that must not persist to disk. It is RAM, so it counts against memory rather than disk. Turning it on is paced per computer: after a few changes in a short time it answers 429 RAMDISK_CHANGE_COOLDOWN with Retry-After; turning it off is never held. */
   ramdisk?: boolean;
-  /** The computer's whole set of environment variables. When sent, it replaces the stored set: a variable you leave out is removed, and {} removes them all. If omitted, the current variables are preserved. A computer response always shows {} here, so do not send back the value you read. To add or change variables and keep the rest use PUT /computers/{id}/env; to remove one use DELETE /computers/{id}/env/{key}. Keys must match `^[a-zA-Z_][a-zA-Z0-9_]*$` and be at most 128 characters long. */
+  /** The computer's whole set of environment variables. When sent, it replaces the stored set: a variable you leave out is removed, and {} removes them all. If omitted, the current variables are preserved. A computer response always shows {} here, so do not send back the value you read. To add or change variables and keep the rest use PUT /api/v1/computers/{id}/env; to remove one use DELETE /api/v1/computers/{id}/env/{key}. Keys must match `^[a-zA-Z_][a-zA-Z0-9_]*$` and be at most 128 characters long. */
   environment_vars?: Record<string, string>;
   /** SSH public key for direct SSH access to this computer. Keys are globally unique - one computer per key; re-sending the same key for the same computer is a no-op (and completes an earlier change that did not finish). Set to null to REMOVE the key: direct SSH stops accepting it within about a minute, an already-open session is closed shortly after, and the key becomes installable again afterwards. An empty or whitespace-only string is rejected with 400 (send null to remove). Requires a token with the ssh-keys resource permission to set or replace; removal needs only computer update permission. Key changes are paced per computer: the first three changes (removals included) are immediate, then installing or replacing a key waits 30 seconds, doubling up to 10 minutes, and the wait shrinks again after about 10 quiet minutes per change; installs and replacements across all computers of an account are also limited per hour. A held change answers 429 SSH_KEY_CHANGE_COOLDOWN with Retry-After. Removing the key and re-sending the installed key are never held. */
   ssh_public_key?: string | null;
@@ -1371,7 +1373,7 @@ export interface ApiInboxGetSummaryResponse {
 export interface ApiInboxListResponse {
   statusCode: number;
   message: string;
-  data: ({ id: string; title?: string; message?: string; type?: "MAINTENANCE" | "ANNOUNCEMENT" | "STATUS_UPDATE" | "BILLING"; severity?: "INFO" | "WARNING" | "ERROR" | "SUCCESS"; is_public?: boolean; is_global?: boolean; expires_at?: string | null; created_at?: string; updated_at?: string; is_read?: boolean; read_at?: string | null; display?: "inbox" | "both"; bar_kind?: "incident" | "maintenance" | "good_news" | "notice" | null; starts_at?: string | null })[];
+  data: ({ id: string; title?: string; message?: string; type?: "MAINTENANCE" | "ANNOUNCEMENT" | "STATUS_UPDATE" | "BILLING"; severity?: "INFO" | "WARNING" | "ERROR" | "SUCCESS"; is_public?: boolean; is_global?: boolean; expires_at?: string | null; created_at?: string; updated_at?: string; is_read?: boolean; read_at?: string | null; display?: "inbox" | "both"; bar_kind?: "incident" | "maintenance" | "good_news" | "notice" | null; starts_at?: string | null; link_url?: string | null; link_label?: string | null })[];
   pagination?: { total?: number; page?: number; limit?: number; totalPages?: number; next_cursor?: string | null };
 }
 
@@ -3106,7 +3108,7 @@ export interface ApiServersExtendRequest {
    */
   additional_days: number /* min: 1, max: 3650 */;
   /**
-   * The total you confirmed, in whole cents. The extension is refused if it would cost more. For a positive charge this is REQUIRED when the rental has no frozen renewal price (409 CHARGE_CONFIRMATION_REQUIRED): without a quoted ceiling nothing bounds what the current server tiers can charge. It is also REQUIRED for a positive charge when the rental's first payment was cut by a listing discount: renewals cost the list price, never the sale price. A zero charge needs no ceiling. Otherwise optional while the rental still carries frozen tiers, which are themselves a ceiling the customer accepted at purchase.
+   * The total you confirmed, in whole cents. The extension is refused if it would cost more. For a positive charge this is REQUIRED when the rental has no frozen renewal price (409 CHARGE_CONFIRMATION_REQUIRED): without a quoted ceiling nothing bounds what the current server tiers can charge. It is also REQUIRED for a positive charge when the rental's first payment was cut by a listing discount: renewals cost the list price, never the sale price, and when the rental was a free assignment by Hoody staff: no price was accepted for it. A zero charge needs no ceiling. Otherwise optional while the rental still carries frozen tiers, which are themselves a ceiling the customer accepted at purchase.
    * @minimum 0
    */
   max_charge_cents?: number /* min: 0 */;
@@ -3621,7 +3623,7 @@ export interface ApiServersReserveOfferRequest {
   /** Ceiling on the TOTAL debit (rent + any one-time setup fee). REQUIRED for every paid reservation, not only ones carrying a setup fee. Compute it as pricing_rules[days] plus setup_fee_rules[days] when that key is present, else setup_fee_cents. A present override wins even when it is 0. If the charge is refused with 409 CHARGE_CONFIRMATION_REQUIRED, SETUP_FEE_CONFIRMATION_REQUIRED or CHARGE_EXCEEDS_MAX, that error's data carries the authoritative total_cents for the duration you asked for. */
   max_charge_cents?: number;
   /**
-   * Caller-generated. Replaying it with the same request charges nothing again and returns the original reservation (left out, with `replayed: true`, when this account or realm cannot read it); the same key with a different request is refused with 409 `IDEMPOTENCY_INTENT_MISMATCH`.
+   * Caller-generated, at most 128 characters (a longer new key is refused with 400 `IDEMPOTENCY_KEY_INVALID`). Replaying it with the same request charges nothing again and returns the original reservation (left out, with `replayed: true`, when this account or realm cannot read it); the same key with a different request is refused with 409 `IDEMPOTENCY_INTENT_MISMATCH`.
    * @minLength 1
    */
   idempotency_key: string;
@@ -7429,7 +7431,8 @@ a non root folder as its starting point. */
   root_folder_id?: string;
   /** Comma separated list of scopes that Hoody should use when requesting access from drive. */
   scope?: string;
-  /** Deprecated: use --server-side-across-configs instead.
+  /** Deprecated, and without effect here: it applies only to a server-side
+copy between two backends, which is never made here.
 
 Allow server-side operations (e.g. copy) to work across different drive configs.
 
@@ -7552,8 +7555,7 @@ place of the last modified date.
 
 When uploading to your drive all files will be overwritten unless they
 haven't been modified since their creation. And the inverse will occur
-while downloading.  This side effect can be avoided by using the
-"--checksum" flag.
+while downloading.
 
 This feature was implemented to retain photos capture date as recorded
 by google photos. You will first need to check the "Create a Google
@@ -7617,15 +7619,14 @@ By default this is 0 which means Hoody will calculate the batch size
 depending on the setting of batch_mode.
 
 - batch_mode: async - default batch_size is 100
-- batch_mode: sync - default batch_size is the same as --transfers
+- batch_mode: sync - default batch_size is 4, the number of transfers run at once
 - batch_mode: off - not in use
 
 Hoody will close any outstanding batches when it exits which may make
 a delay on quit.
 
 Setting this is a great idea if you are uploading lots of small files
-as it will make them a lot quicker. You can use --transfers 32 to
-maximise throughput. */
+as it will make them a lot quicker. */
   batch_size?: number;
   /** Max time to allow an idle upload batch before uploading.
 
@@ -8168,15 +8169,14 @@ By default this is 0 which means Hoody will calculate the batch size
 depending on the setting of batch_mode.
 
 - batch_mode: async - default batch_size is 50
-- batch_mode: sync - default batch_size is the same as --transfers
+- batch_mode: sync - default batch_size is 4, the number of transfers run at once
 - batch_mode: off - not in use
 
 Hoody will close any outstanding batches when it exits which may make
 a delay on quit.
 
 Setting this is a great idea if you are uploading lots of small files
-as it will make them a lot quicker. You can use --transfers 32 to
-maximise throughput. */
+as it will make them a lot quicker. */
   batch_size?: number;
   /** Max time to allow an idle upload batch before uploading.
 
@@ -8245,7 +8245,7 @@ and run
 
  gphotosdl
 
-Then supply the parameter `--gphotos-proxy "http://localhost:8282"` to make
+Then set `proxy` to `http://localhost:8282` to make
 Hoody use the proxy. */
   proxy?: string;
   /** Set to make the Google Photos backend read only.
@@ -8412,8 +8412,7 @@ The headers are only sent to the host in the configured URL. If the
 server redirects to another host (including a subdomain or a different
 port) the headers are not sent to it, or to any further hop in that
 redirect chain. When headers are set, a redirect from https to http is
-refused as it would send them in cleartext, even with
---allow-https-downgrade. */
+refused as it would send them in cleartext. */
   headers?: string;
   /** Do not escape URL metacharacters in path names. */
   no_escape?: boolean;
@@ -8432,7 +8431,7 @@ If you set this option, Hoody will not do the HEAD request. This will mean
 that directory listings are much quicker, but Hoody won't have the times or
 sizes of any files, and some files that don't exist may be in the listing. */
   no_head?: boolean;
-  /** Set the reported file size for --http-no-head.
+  /** Set the reported file size for `no_head`.
 
 When HEAD requests are disabled, Hoody normally reports an unknown file size.
 Set this option to a non-negative value to report that size for every file,
@@ -8440,11 +8439,10 @@ including 0. Leave it unset (the default, shown as "off") to keep reporting
 an unknown size.
 
 The configured size is authoritative. If it does not match the actual file
-size, transfers may fail their size check and retry unless --ignore-size is
-used. It can also make multi-thread transfers request incorrect ranges and
+size, transfers may fail their size check and retry. It can also make multi-thread transfers request incorrect ranges and
 make mounted files unreadable past the reported size. */
   no_head_size?: string;
-  /** Set a default modification time for --http-no-head.
+  /** Set a default modification time for `no_head`.
 
 When HEAD requests are disabled, Hoody normally reports an unset modification
 time. Set this option to report the specified time for every file instead.
@@ -8752,7 +8750,7 @@ Leave blank to use the provider defaults. */
   user: string;
   /** HTTP user agent used internally by client.
 
-Defaults to "Hoody/VERSION" or "--user-agent" provided on command line. */
+Defaults to "Hoody/VERSION". */
   user_agent?: string;
 }
 
@@ -8856,13 +8854,11 @@ The onedrive/sharepoint server may check files uploaded with an Anti
 Virus checker. If it detects any potential viruses or malware it will
 block download of the file.
 
-In this case you will see a message like this
+In this case the download fails with 403 Forbidden and a message that
+the file is infected.
 
-    server reports this file is infected with a virus - use --onedrive-av-override to download anyway: Infected (name of virus): 403 Forbidden: 
-
-If you are 100% sure you want to download this file anyway then use
-the --onedrive-av-override flag, or av_override = true in the config
-file.
+If you are 100% sure you want to download this file anyway, set
+`av_override` to true.
 
 When set, malware-flagged files are downloaded via Microsoft Graph
 beta APIs with Prefer: forceInfectedDownload (contentStream, then
@@ -8964,7 +8960,7 @@ At the time of writing this works with OneDrive for Business and
 OneDrive personal paid accounts.
 
 OneDrive personal free accounts can't set a password or an expiry time
-(with --expire) on links. */
+on links. */
   link_password?: string;
   /** Set the scope of the links created by the link command. */
   link_scope?: string;
@@ -8995,7 +8991,8 @@ This isn't normally needed, but in special circumstances you might
 know the folder ID that you wish to access but not be able to get
 there through a path traversal. */
   root_folder_id?: string;
-  /** Deprecated: use --server-side-across-configs instead.
+  /** Deprecated, and without effect here: it applies only to a server-side
+copy between two backends, which is never made here.
 
 Allow server-side operations (e.g. copy) to work across different onedrive configs.
 
@@ -9952,34 +9949,36 @@ very small even with this flag. */
   /** Object Lock legal hold status to apply when uploading or copying objects.
 
 Set this to apply Object Lock legal hold to objects.
-If not set, no legal hold is applied (even with --metadata).
+If not set, no legal hold is applied.
 
 Note: Legal hold is independent of retention and can be set separately.
 
 - ON: Enable legal hold
 - OFF: Disable legal hold
-- copy: Copy the legal hold status from the source object (requires --metadata)
+- copy: Copy the legal hold status from the source object. No source metadata
+is passed here, so `copy` applies no legal hold status.
 
 See: https://docs.aws.amazon.com/AmazonS3/latest/userguide/object-lock.html */
   object_lock_legal_hold_status?: string;
   /** Object Lock mode to apply when uploading or copying objects.
 
 Set this to apply Object Lock retention mode to objects.
-If not set, no Object Lock mode is applied (even with --metadata).
+If not set, no Object Lock mode is applied.
 
 Note: To enable Object Lock retention, you must set BOTH object_lock_mode
 AND object_lock_retain_until_date. Setting only one has no effect.
 
 - GOVERNANCE: Set Object Lock mode to GOVERNANCE
 - COMPLIANCE: Set Object Lock mode to COMPLIANCE
-- copy: Copy the mode from the source object (requires --metadata)
+- copy: Copy the mode from the source object. No source metadata is passed
+here, so `copy` applies no mode.
 
 See: https://docs.aws.amazon.com/AmazonS3/latest/userguide/object-lock.html */
   object_lock_mode?: string;
   /** Object Lock retention until date to apply when uploading or copying objects.
 
 Set this to apply Object Lock retention date to objects.
-If not set, no retention date is applied (even with --metadata).
+If not set, no retention date is applied.
 
 Note: To enable Object Lock retention, you must set BOTH object_lock_mode
 AND object_lock_retain_until_date. Setting only one has no effect.
@@ -9987,7 +9986,8 @@ AND object_lock_retain_until_date. Setting only one has no effect.
 Accepts:
 - RFC 3339 format: 2030-01-02T15:04:05Z
 - Duration from now: 365d, 1y, 6M (days, years, months)
-- copy: Copy the date from the source object (requires --metadata)
+- copy: Copy the date from the source object. No source metadata is passed
+here, so `copy` applies no date.
 
 See: https://docs.aws.amazon.com/AmazonS3/latest/userguide/object-lock.html */
   object_lock_retain_until_date?: string;
@@ -10317,9 +10317,7 @@ destination.
 Not all sftp servers support this.
 
 Note that hardlinking two files together will use no additional space
-as the source and the destination will be the same file.
-
-This feature may be useful backups made with --copy-dest. */
+as the source and the destination will be the same file. */
   copy_is_hardlink?: boolean;
   /** Description of the remote. */
   description?: string;
@@ -10444,7 +10442,7 @@ fail large uploads with "truncate failed" or "invalid offset" style
 errors.
 
 This is ignored (uploads stay single-threaded) when
---sftp-disable-concurrent-writes or --sftp-connections is in use. */
+`disable_concurrent_writes` or `connections` is in use. */
   multithread_upload?: boolean;
   /** SSH password. An SSH agent cannot be used. */
   pass?: string;
@@ -10822,8 +10820,8 @@ It should be set to true for resuming uploads across different sessions. */
   leave_parts_on_error?: boolean;
   /** Don't chunk files during streaming upload.
 
-When doing streaming uploads (e.g. using `rcat` or `mount` with
-`--vfs-cache-mode off`) setting this flag will cause the swift backend
+When doing streaming uploads (e.g. through a mount whose `vfs_config`
+has `cache_mode: off`) setting this option will cause the swift backend
 to not upload chunked files.
 
 This will limit the maximum streamed upload size to 5 GiB. This is
@@ -10845,8 +10843,7 @@ for example when reading checksums.
 
 When `no_large_objects` is set, Hoody will assume that there are no
 static or dynamic large objects stored. This means it can stop doing
-the extra HEAD calls which in turn increases performance greatly
-especially when doing a swift to swift transfer with `--checksum` set.
+the extra HEAD calls which in turn increases performance greatly.
 
 Setting this option implies `no_chunk` and also that no files will be
 uploaded in chunks, so files bigger than 5 GiB will just fail on
@@ -11194,7 +11191,7 @@ Zoho WorkDrive rate limits its API and returns HTTP 429 (error F7008,
 "Request rate limit exceeded") when called too quickly, so the data API
 calls (list, upload, download, copy, move, delete) are paced to this rate.
 
-Set to 0 to disable the cap, matching the global --tpslimit; pacing still
+Set to 0 to disable the cap; pacing still
 can't be turned off entirely because backoff and Retry-After always apply.
 
 The default of 6 is a safe sustainable rate. Higher values can trigger long
@@ -11549,7 +11546,7 @@ export interface NotificationsDismissRequest {
   /** Display to scope the dismissal to: `"1"`, `":1"` or `1` (0-99999; surrounding whitespace and extra leading colons are ignored). Omit or send `null` to dismiss globally. Any other value or type is rejected with 400; it never widens the dismissal to every display. */
   displayId?: string | null | number /* min: 0, max: 99999 */;
   /**
-   * Notification IDs to dismiss. Must be a non-empty array of at most 1000 entries with at least one integer; non-integer entries are ignored. A scope (global or one display) holds at most 10000 dismissed IDs: a request that would add IDs past that is rejected with 400 and changes nothing; clear the scope with `DELETE /dismiss` first.
+   * Notification IDs to dismiss. Must be a non-empty array of at most 1000 entries with at least one integer; non-integer entries are ignored. A scope (global or one display) holds at most 10000 dismissed IDs: a request that would add IDs past that is rejected with 400 and changes nothing; clear the scope with `DELETE /api/v1/notifications/dismiss` first.
    * @minItems 1
    * @maxItems 1000
    */
@@ -12376,7 +12373,7 @@ export interface CronCrontabsListResponse {
 
 /**
  * The managed entries and hand-written job lines of every user
-(`GET /entries`). Comment and environment lines, and job lines whose
+(`GET /api/v1/cron/entries`). Comment and environment lines, and job lines whose
 schedule or command cannot be read, are only counted.
  */
 export interface CronEntriesListForAllUsersResponse {
@@ -15052,7 +15049,7 @@ export interface AgentHooksSetRulesRequest {
   session_id: string;
   /** The single-use write nonce from POST /api/v1/agent/hooks/begin-write minted for op:rules_set + this scope; the RPC fails closed without it. */
   nonce: string;
-  /** Scope of the settings file to write: user, project or local. It must match the nonce's scope. A shipped-hook toggle (shipped_id) does not need it: it always writes the first settings layer. */
+  /** Scope of the settings file to write: user, project or local. It must match the nonce's scope. */
   scope: "user" | "project" | "local";
   /** The complete rule list for the scope (at most 32 checked and 32 guidance/playbook rules; ids unique). An empty array removes the scope's rules. */
   rules?: ({ id: string; text: string; kind: "limit" | "check_in" | "guidance" | "playbook"; tools?: string[]; agents?: string[]; when?: string[] })[];
@@ -18759,7 +18756,7 @@ Usually a full Chrome version string (e.g. `136.0.7103.113`). */
   locale?: string | null;
   geolocation?: Geolocation;
   viewport?: InstanceViewport;
-  /** Where the current viewport policy came from: "creation" until the first successful POST /viewport, then "runtime". */
+  /** Where the current viewport policy came from: "creation" until the first successful POST /api/v1/browser/viewport, then "runtime". */
   viewportSource?: "creation" | "runtime";
   /** User agent string. One the fingerprint profile supplied (`optionSources.userAgent` is `profile`) reads `***` when it holds a credential or a local path, as in `/launch-preview`. */
   userAgentString?: string;
@@ -18836,7 +18833,7 @@ export interface Tab {
   url?: string;
   /** Whether the tab is currently active */
   isActive?: boolean;
-  /** `true` when the tab's renderer crashed, else `false` (always present). A crashed tab answers `502 PAGE_CRASHED` on every tab route and is skipped by `POST /viewport`; close it with `/tab/close`. */
+  /** `true` when the tab's renderer crashed, else `false` (always present). A crashed tab answers `502 PAGE_CRASHED` on every tab route and is skipped by `POST /api/v1/browser/viewport`; close it with `/tab/close`. */
   crashed?: boolean;
 }
 
@@ -18906,7 +18903,7 @@ export interface WaitCondition {
 export interface ViewportStatus {
   /** The runtime policy: {width,height} or null (responsive: the page follows the real window). */
   viewport: { width: number /* min: 1, max: 8192 */; height: number /* min: 1, max: 8192 */ } | null;
-  /** "creation" until the first successful POST /viewport, then "runtime". */
+  /** "creation" until the first successful POST /api/v1/browser/viewport, then "runtime". */
   source: "creation" | "runtime";
   /**
    * Number of live tabs at the time of the read (crashed tabs are not counted).
@@ -19293,7 +19290,7 @@ export interface ProgramListResponse {
 export interface ProgramsOverview {
   programs: OverviewProgram[];
   temporary: OverviewTemporary[];
-  /** The actions this daemon offers: `restart` (`POST /programs/{id}/restart`) and `boot_switch` (`POST /programs/{id}/boot`). Ignore names you do not know. */
+  /** The actions this daemon offers: `restart` (`POST /api/v1/daemon/programs/{id}/restart`) and `boot_switch` (`POST /api/v1/daemon/programs/{id}/boot`). Ignore names you do not know. */
   features: string[];
 }
 
@@ -19742,7 +19739,7 @@ export interface Base64ScreenshotResponse {
   /** Describes the stored capture. For a cropped screenshot it still describes the full image. */
   info: ScreenshotInfo;
   image: Base64ImageData;
-  /** Pointer position in screen coordinates. Only present on `GET /screenshot` with
+  /** Pointer position in screen coordinates. Only present on `GET /api/v1/display/screenshot` with
 `?cursor` and `?base64`. */
   cursor?: { x: number; y: number };
 }
@@ -20086,7 +20083,7 @@ after `window/minimize`, even once the display's window manager
 reports it iconic. What it does filter is unmapped
 windows.
 
-Note that `GET /windows` has a parameter of the same name with a
+Note that `GET /api/v1/display/windows` has a parameter of the same name with a
 different test: there it drops windows carrying
 `_NET_WM_STATE_HIDDEN`, which a minimized window does carry, so
 that one does exclude minimized windows. */
@@ -21160,7 +21157,7 @@ export interface HistoryStats {
 export interface KVListResponse {
   /** True when the candidate-key scan stopped at its internal cap, so keys may be missing from items without appearing in gap_keys; narrow the request with prefix to get a complete listing. at_timestamp mode only, where it is always present. */
   candidate_truncated?: boolean;
-  /** Change-feed cursor read in the same snapshot as items: pass it as since to GET /changes or /changes/stream to receive every write made after this page was read. Regular mode only, where it is always present; null when the page was read without versions (the database was busy). */
+  /** Change-feed cursor read in the same snapshot as items: pass it as since to GET /api/v1/sqlite/changes or GET /api/v1/sqlite/changes/stream to receive every write made after this page was read. Regular mode only, where it is always present; null when the page was read without versions (the database was busy). */
   change_cursor?: string | null;
   /** Number of entries in items. */
   count: number;
@@ -21664,7 +21661,7 @@ export interface RawCrontabListResponse {
 
 /**
  * The managed entries and hand-written job lines of every user
-(`GET /entries`). Comment and environment lines, and job lines whose
+(`GET /api/v1/cron/entries`). Comment and environment lines, and job lines whose
 schedule or command cannot be read, are only counted.
  */
 export interface AllEntriesResponse {
@@ -21702,13 +21699,13 @@ export interface CronInfoResponse {
   booted_at?: string | null;
   cron_daemon: CronDaemonState;
   cron_impl: CronImpl;
-  /** What this service offers: `entries_all` (`GET /entries`), `next_runs`
+  /** What this service offers: `entries_all` (`GET /api/v1/cron/entries`), `next_runs`
 (the timing fields of entries), `runs` (`GET /api/v1/cron/runs`),
 `history_persisted` (runs kept on disk now), `describe`
-(`POST /schedule/describe`), `run_now` (`POST .../run`, receipts at
+(`POST /api/v1/cron/schedule/describe`), `run_now` (`POST .../run`, receipts at
 `GET /api/v1/cron/runs?key=`), `entry_revision` (`revision` and
 `expected_revision`), `raw_parse` (hand-written job lines listed by
-`GET /entries`). */
+`GET /api/v1/cron/entries`). */
   features: string[];
   /** Whether runs are kept on disk, so `GET /api/v1/cron/runs` keeps them across restarts. */
   history_persisted: boolean;
@@ -21764,7 +21761,7 @@ export interface RawCrontabRequest {
 export interface RawCrontabUpdateResponse {
   crontab: string;
   /** Strong ETag of the user's crontab as written (quoted). Send it as `If-Match` on
-`PUT /users/{user}/crontab` to replace the crontab only if it has not changed since. */
+`PUT /api/v1/cron/users/{user}/crontab` to replace the crontab only if it has not changed since. */
   etag: string;
   /** @minimum 0 */
   removed_expired: number /* min: 0 */;
@@ -21774,7 +21771,7 @@ export interface RawCrontabUpdateResponse {
 export interface EntryListResponse {
   entries: CrontabEntryView[];
   /** Strong ETag of the user's whole crontab as stored, whatever the page (quoted). Send
-it as `If-Match` on `PUT /users/{user}/crontab` to replace the crontab only if it
+it as `If-Match` on `PUT /api/v1/cron/users/{user}/crontab` to replace the crontab only if it
 has not changed since. */
   etag: string;
   /** @minimum 0 */
@@ -22171,7 +22168,7 @@ export interface CreateVmRequest {
    */
   memory_mib: number /* min: 1, max: 1048576 */;
   /**
-   * Number of virtual CPUs. Required on every create, including from a `snapshot-artifact` source. Not the same as `cpu`, which picks the CPU model. The ceiling is the most QEMU's q35 machine type accepts; a larger value is refused by this call with 400 `SpecInvalid` rather than failing at start. `PATCH /vms/{name}` uses the same ceiling.
+   * Number of virtual CPUs. Required on every create, including from a `snapshot-artifact` source. Not the same as `cpu`, which picks the CPU model. The ceiling is the most QEMU's q35 machine type accepts; a larger value is refused by this call with 400 `SpecInvalid` rather than failing at start. `PATCH /api/v1/vm/vms/{name}` uses the same ceiling.
    * @minimum 1
    * @maximum 4096
    */
@@ -22186,11 +22183,11 @@ export interface CreateVmRequest {
   display_id?: number /* min: 0, max: 65535 */ | string;
   /** The guest's CPU model. `portable` (the default) is a fixed model (Westmere) with the same CPUID on every host, so the guest sees the same CPU if the computer moves between machines; it meets Windows 11 24H2's requirements (POPCNT and SSE4.2) and includes AES-NI for BitLocker. `host` passes the physical CPU through: fastest, but the guest's CPU changes with the machine it runs on, so use it only for a VM that will not move between hosts with different CPUs. Fixed at create. Refused with a `snapshot-artifact` source, which carries its own model; an artifact whose model is `host` imports with a warning. */
   cpu?: "portable" | "host";
-  /** Give the VM a guest-agent channel: a virtio-serial port named `org.qemu.guest_agent.0` that the guest's qemu-ga can open. On by default: it costs one PCI slot and needs nothing running, and because it is fixed at create, a VM made without it can never report its own IP addresses. Having the channel does not mean an agent is running in the guest; `GET /vms/{name}/agent` tells you that. */
+  /** Give the VM a guest-agent channel: a virtio-serial port named `org.qemu.guest_agent.0` that the guest's qemu-ga can open. On by default: it costs one PCI slot and needs nothing running, and because it is fixed at create, a VM made without it can never report its own IP addresses. Having the channel does not mean an agent is running in the guest; `GET /api/v1/vm/vms/{name}/agent` tells you that. */
   agent?: boolean;
-  /** Give the VM a serial console (an `isa-serial` device, guest `ttyS0`) that `GET /vms/{name}/console` reads. On by default, since the console is often the only place a failed boot or install is visible. Fixed at create: a VM created with `console: false` can never gain one. Published as `spec.console`. With a `snapshot-artifact` source, setting this field at all is refused; the artifact decides. */
+  /** Give the VM a serial console (an `isa-serial` device, guest `ttyS0`) that `GET /api/v1/vm/vms/{name}/console` reads. On by default, since the console is often the only place a failed boot or install is visible. Fixed at create: a VM created with `console: false` can never gain one. Published as `spec.console`. With a `snapshot-artifact` source, setting this field at all is refused; the artifact decides. */
   console?: boolean;
-  /** Allow `POST /vms/{name}/console` to write to the console. Defaults to whether the VM has a console. `true` is refused unless `console` is also on. Fixed at create and published as `spec.console_input`. This is not a security boundary (the same caller can already rewrite or delete the VM); it records whether the console accepts input. Both console routes are disabled as agent tools, and console output is sanitised line by line. */
+  /** Allow `POST /api/v1/vm/vms/{name}/console` to write to the console. Defaults to whether the VM has a console. `true` is refused unless `console` is also on. Fixed at create and published as `spec.console_input`. This is not a security boundary (the same caller can already rewrite or delete the VM); it records whether the console accepts input. Both console routes are disabled as agent tools, and console output is sanitised line by line. */
   console_input?: boolean;
   /** Give the guest a sound card whose output plays in the browser. Off by default, because a VM with audio fails to start if the display session's sound server cannot be reached. Requires `capabilities.provisioning.audio`; asking for it on a host without it is refused with a message saying which requirement is missing. Also requires a `display`: `"audio": "output"` without a display is refused, and so is a later `PATCH` of `"display": null`. Speaker output only, no microphone. Fixed at create. With a `snapshot-artifact` source the artifact's sound card is used: `none` is treated as omitted, and `output` against an artifact with no sound card is refused. An imported VM with a sound card still needs a `display` in this request. */
   audio?: "none" | "output";
@@ -22205,7 +22202,7 @@ These are defaults only: any field set explicitly in this request wins, and omit
   /** Boot with Secure Boot active (enforcing, Microsoft keys enrolled). Off by default, because it can stop an unsigned guest from booting. Requires `"firmware": "uefi"` (`bios` with `secure_boot` is refused) and a host with `capabilities.provisioning.secure_boot`; on a host without it the request is refused rather than creating a VM with Secure Boot silently disabled. Windows 11 needs this and `tpm`. Fixed at create. */
   secure_boot?: boolean;
   /**
-   * Limit the VM's disk throughput in bytes per second, reads and writes together. Omitted means unlimited. One budget is shared by every attached disk and CD-ROM. `0` is refused by this call (QEMU would read it as unlimited), and so is any value below the minimum, under which a guest appears to hang. `PATCH /vms/{name}` uses the same minimum. This limits the block device only: shared-folder traffic (`"share": true`, virtiofs) is not limited. There is no network bandwidth limit.
+   * Limit the VM's disk throughput in bytes per second, reads and writes together. Omitted means unlimited. One budget is shared by every attached disk and CD-ROM. `0` is refused by this call (QEMU would read it as unlimited), and so is any value below the minimum, under which a guest appears to hang. `PATCH /api/v1/vm/vms/{name}` uses the same minimum. This limits the block device only: shared-folder traffic (`"share": true`, virtiofs) is not limited. There is no network bandwidth limit.
    * @minimum 65536
    * @maximum 1000000000000000
    */
@@ -22261,7 +22258,7 @@ export interface UpdateVmRequest {
    */
   memory_mib?: number /* min: 1, max: 1048576 */;
   /**
-   * Number of virtual CPUs from the next start. The ceiling is the most QEMU's q35 machine type accepts; a larger value is refused by this call. `POST /vms` uses the same ceiling.
+   * Number of virtual CPUs from the next start. The ceiling is the most QEMU's q35 machine type accepts; a larger value is refused by this call. `POST /api/v1/vm/vms` uses the same ceiling.
    * @minimum 1
    * @maximum 4096
    */
@@ -22277,14 +22274,14 @@ export interface UpdateVmRequest {
   /** Another name for `display`, with the same values and the same meaning, including `null`, `"auto"` and the rule that a VM runs only on a display of its own. Send either one. If you send both, they must have the same value; otherwise the request is refused with 400 `SpecInvalid`. */
   display_id?: number /* min: 0, max: 65535 */ | string | null;
   /**
-   * Replaces the attached media slots, in boot order: slot 0 boots first, so put an installer there. `[]` removes every slot. `null` keeps a slot empty in its position; a running VM can receive a disc in a slot (`PUT /vms/{name}/cdroms/{slot}`) only if the slot held one when the VM started. Each path must be absolute and must exist. At most six slots, or five when the system disk uses `sata`; an empty slot counts.
+   * Replaces the attached media slots, in boot order: slot 0 boots first, so put an installer there. `[]` removes every slot. `null` keeps a slot empty in its position; a running VM can receive a disc in a slot (`PUT /api/v1/vm/vms/{name}/cdroms/{slot}`) only if the slot held one when the VM started. Each path must be absolute and must exist. At most six slots, or five when the system disk uses `sata`; an empty slot counts.
    * @maxItems 6
    */
   cdroms?: (string | null)[];
   autostart?: boolean;
-  /** Disk throughput limit in bytes per second, reads and writes together, shared by every attached disk and CD-ROM. `null` removes the limit; omitted leaves it unchanged. `0` is refused by this call (QEMU would read it as unlimited), and so is any value below the minimum, which is the same one `POST /vms` uses. Does not limit shared-folder (virtiofs) traffic. */
+  /** Disk throughput limit in bytes per second, reads and writes together, shared by every attached disk and CD-ROM. `null` removes the limit; omitted leaves it unchanged. `0` is refused by this call (QEMU would read it as unlimited), and so is any value below the minimum, which is the same one `POST /api/v1/vm/vms` uses. Does not limit shared-folder (virtiofs) traffic. */
   disk_bps?: number | null;
-  /** Disk operations per second limit, reads and writes together. Same rules as `disk_bps`: one budget shared by every attached medium, `null` removes it, `0` and values below the minimum are refused (same minimum as `POST /vms`), and shared-folder traffic is not limited. */
+  /** Disk operations per second limit, reads and writes together. Same rules as `disk_bps`: one budget shared by every attached medium, `null` removes it, `0` and values below the minimum are refused (same minimum as `POST /api/v1/vm/vms`), and shared-folder traffic is not limited. */
   disk_iops?: number | null;
   /** Size limit in bytes for this VM's `share/` folder (the quota). `null` removes the limit; omitted leaves it unchanged; `0` is refused. Enforced at start only: it does not stop a running guest writing. Since it can be changed while the VM is stopped, a VM refused for exceeding it can always be fixed. `over_quota` is the state left by the last crossing, not a comparison with the latest measurement. It turns `true` when a measurement exceeds the quota; a partial measurement counts, because its size is a lower bound. It turns `false` only when a complete measurement is at or below the return level, `quota - quota / 16` (integer division, rounded down), or when the quota is removed; a partial measurement never clears it, so it can stay `true` while the measured size is below the quota but above the return level. Changing the quota re-checks the last measurement against the new value, when one is available, and changes the state only if that check does; with no measurement available, only removing the quota changes it. Each change of `over_quota` publishes one `share-quota` event, and nothing else publishes one. `over_quota` is always `false` when there is no quota. Removing the quota from a VM that is over it therefore always publishes `over: false` and clears `over_quota`. Unrelated to `disk_bps` and `disk_iops`, which limit the block device and not the shared folder. */
   share_quota_bytes?: number | null;
@@ -22323,7 +22320,7 @@ export interface VmDisplay {
 }
 
 /**
- * Optional body of the stop request (`POST /vms/{name}/stop`). Omit the body, or send `{}`, to use the VM's own grace period.
+ * Optional body of the stop request (`POST /api/v1/vm/vms/{name}/stop`). Omit the body, or send `{}`, to use the VM's own grace period.
  */
 export interface StopVmRequest {
   /**
@@ -22350,10 +22347,10 @@ export interface SendKeysRequest {
 }
 
 /**
- * Body of the CD-ROM change request (`PUT /vms/{name}/cdroms/{slot}`).
+ * Body of the CD-ROM change request (`PUT /api/v1/vm/vms/{name}/cdroms/{slot}`).
  */
 export interface ChangeCdromRequest {
-  /** Absolute path of the disc image to put in the slot, as one entry of `cdroms` in `PATCH /vms/{name}`: it must exist, be a regular file, and not be part of another VM's storage. A file in this VM's shared folder (`share/`) is allowed. Opened as a raw image, never probed for a format. */
+  /** Absolute path of the disc image to put in the slot, as one entry of `cdroms` in `PATCH /api/v1/vm/vms/{name}`: it must exist, be a regular file, and not be part of another VM's storage. A file in this VM's shared folder (`share/`) is allowed. Opened as a raw image, never probed for a format. */
   source: string;
 }
 
@@ -22421,7 +22418,7 @@ export interface SnapshotExport {
   name: string;
   /** The snapshot's label. */
   label: string;
-  /** Total size of the artifact in bytes, including its framing and header. Empty disk regions are not included, so this is usually well below the sum of the components' sizes. Pass it as `bytes` to `POST /imports/{sha256}`. */
+  /** Total size of the artifact in bytes, including its framing and header. Empty disk regions are not included, so this is usually well below the sum of the components' sizes. Pass it as `bytes` to `POST /api/v1/vm/imports/{sha256}`. */
   bytes: number;
   /** Size of every part except the last, in bytes. Fixed for the lifetime of this export. */
   part_size: number;
@@ -22478,11 +22475,11 @@ export interface DownloadJob {
   /** The size the origin declared for the image (its `Content-Length`): what the origin declared, not verified; absent when the origin sent none or used chunked encoding. Never used to verify or publish the image. */
   expected_bytes?: number;
   /**
-   * The digest the image was published under. Present once `state` is `ready`; pass it as the `sha256` of an `iso` source when you create a VM (`POST /vms`).
+   * The digest the image was published under. Present once `state` is `ready`; pass it as the `sha256` of an `iso` source when you create a VM (`POST /api/v1/vm/vms`).
    * @pattern ^[0-9a-f]{64}$
    */
   sha256?: string;
-  /** `asserted`: you supplied a sha256 and the bytes matched it. `tofu`: no checksum was supplied, so nothing checked that these are the vendor's bytes. Only the job records this; `GET /isos` does not. */
+  /** `asserted`: you supplied a sha256 and the bytes matched it. `tofu`: no checksum was supplied, so nothing checked that these are the vendor's bytes. Only the job records this; `GET /api/v1/vm/isos` does not. */
   verification?: "asserted" | "tofu";
   /** Why the download failed, as a sentence written by this service (never raw output from the remote server or fetch program). */
   error?: string;
@@ -22505,7 +22502,7 @@ export interface Catalogue {
 
 export interface BeginSnapshotImportRequest {
   /**
-   * The artifact's total size in bytes, as `POST /vms/{name}/snapshots/{label}/export` reported it. It reserves no space; it lets the call fail at once with 507 if the artifact can never fit. On a resume, a different total replaces the declared one if it is at least the bytes already stored, and the resume point is recomputed from it, so a mis-declared upload is corrected by sending this request again with the right total. A total below the bytes already stored is SpecInvalid.
+   * The artifact's total size in bytes, as `POST /api/v1/vm/vms/{name}/snapshots/{label}/export` reported it. It reserves no space; it lets the call fail at once with 507 if the artifact can never fit. On a resume, a different total replaces the declared one if it is at least the bytes already stored, and the resume point is recomputed from it, so a mis-declared upload is corrected by sending this request again with the right total. A total below the bytes already stored is SpecInvalid.
    * @minimum 1
    */
   bytes: number /* min: 1 */;
@@ -22578,15 +22575,15 @@ export interface VmDetail {
   sidecars?: SidecarHealth[];
   /** The VM's committed configuration. Absent while the VM is being created, when the configuration cannot be read, and when it changed during each of four consecutive reads because the VM is being reconfigured; read again in that case. */
   spec?: VmSpecView;
-  /** The address of this VM's screen in the browser: the computer's `display-N` URL for the number in `spec.display`. Only in the answer to `GET /vms/{name}`, and only when the VM has a display numbered above 0 and the request came through the computer's `vm` URL; omitted otherwise. `GET /vms/{name}/display` redirects to the same address. */
+  /** The address of this VM's screen in the browser: the computer's `display-N` URL for the number in `spec.display`. Only in the answer to `GET /api/v1/vm/vms/{name}`, and only when the VM has a display numbered above 0 and the request came through the computer's `vm` URL; omitted otherwise. `GET /api/v1/vm/vms/{name}/display` redirects to the same address. */
   display_url?: string;
-  /** The QMP monitor is connected and has stopped answering: QEMU accepts commands and replies to none. Omitted when false, so absence means healthy. `state` still reads `Running` and the guest itself is unaffected, but the VM can no longer be managed normally: `pause` and `resume` are refused with `BadState`, and `stop` skips the graceful shutdown steps and terminates QEMU directly. The field clears if the monitor answers again, but do not wait for that: a common cause, a stopped shared-folder helper (virtiofsd), does not recover by itself. Confirm with `GET /vms/{name}`, then stop the VM; stop completes without the monitor. */
+  /** The QMP monitor is connected and has stopped answering: QEMU accepts commands and replies to none. Omitted when false, so absence means healthy. `state` still reads `Running` and the guest itself is unaffected, but the VM can no longer be managed normally: `pause` and `resume` are refused with `BadState`, and `stop` skips the graceful shutdown steps and terminates QEMU directly. The field clears if the monitor answers again, but do not wait for that: a common cause, a stopped shared-folder helper (virtiofsd), does not recover by itself. Confirm with `GET /api/v1/vm/vms/{name}`, then stop the VM; stop completes without the monitor. */
   monitor_stalled?: boolean;
   /** The VM's event counter as of this response. To combine a stream with a read of this resource, open the stream first, then read. A `state` event whose non-zero `seq` is not above this value describes a change this response already reflects and can be skipped. Process every other event whatever its `seq`: events with `seq: 0` are not counted here, and a `resync` always reports a gap. The per-VM stream already applies this rule to its own opening snapshot. Absent when no events have been published for this VM. */
   seq?: number;
-  /** The typed reason the current run failed to start, as a nested error envelope: the code is at `error.error.code`, one level deeper than it looks. `POST /vms/{name}/start` answers 200 before the launch is decided, so a start failure is reported here rather than as that call's status.
+  /** The typed reason the current run failed to start, as a nested error envelope: the code is at `error.error.code`, one level deeper than it looks. `POST /api/v1/vm/vms/{name}/start` answers 200 before the launch is decided, so a start failure is reported here rather than as that call's status.
 
-A refusal found while planning the launch can already be in the start call's 200 body, where `state` may still read `Starting`; treat a populated `error` as the refusal. A failure found later in the launch (QEMU handshake, QEMU exiting early, KVM reported disabled, a helper process or internal storage failure) appears here beside `state` `Failed`, in the start body or on a later `GET`. Poll `GET /vms/{name}` until `Running` or `Failed`.
+A refusal found while planning the launch can already be in the start call's 200 body, where `state` may still read `Starting`; treat a populated `error` as the refusal. A failure found later in the launch (QEMU handshake, QEMU exiting early, KVM reported disabled, a helper process or internal storage failure) appears here beside `state` `Failed`, in the start body or on a later `GET`. Poll `GET /api/v1/vm/vms/{name}` until `Running` or `Failed`.
 
 Cleared when a new start begins. A `Failed` VM with no `error` has only the prose `reason`: this happens for a refusal with no typed code (for example `NotFound`) and for `RunAbnormalExit`, a guest that reached `Running` and later died. Same `{code, message, retryable, ...}` envelope as a synchronous refusal. */
   error?: Error7;
@@ -22596,7 +22593,7 @@ Cleared when a new start begins. A `Failed` VM with no `error` has only the pros
 
 export interface UnidentifiedRun {
   /**
-   * The run ID: 16 lowercase hexadecimal digits, never all zeros. Pass it when marking this run as dead (`POST /unidentified-runs/{run}/force-mark-dead`), which releases the memory it holds
+   * The run ID: 16 lowercase hexadecimal digits, never all zeros. Pass it when marking this run as dead (`POST /api/v1/vm/unidentified-runs/{run}/force-mark-dead`), which releases the memory it holds
    * @minLength 16
    * @maxLength 16
    * @pattern ^0*[1-9a-f][0-9a-f]*$
@@ -23278,8 +23275,8 @@ export type DisplayLatency = {
 
 /**
  * A window as the display's viewer server knows it. `id` is a viewer window id, not an X
-window id: it cannot be passed to the window and input routes. Use `GET /windows`, or
-`POST /window/search`, to get the ids those routes take.
+window id: it cannot be passed to the window and input routes. Use `GET /api/v1/display/windows`, or
+`POST /api/v1/display/window/search`, to get the ids those routes take.
  */
 export interface DisplayInfoWindow {
   /** Viewer window id. */
@@ -23640,7 +23637,7 @@ export interface KVChangeEvent {
   value?: unknown | null;
   /** include_values only: the value as base64 when it is not JSON content. */
   value_base64?: string;
-  /** include_values only: why no value is attached. superseded: the row changed again (or is gone) since this event; expired: the row has expired; too_large: the value is over 256 KiB. Read GET /kv/{key}/entry for the current value. */
+  /** include_values only: why no value is attached. superseded: the row changed again (or is gone) since this event; expired: the row has expired; too_large: the value is over 256 KiB. Read GET /api/v1/sqlite/kv/{key}/entry for the current value. */
   value_omitted?: "superseded" | "expired" | "too_large";
 }
 
@@ -23738,7 +23735,7 @@ export interface KVListItem {
   content_type: string;
   /** Creation time, Unix seconds. Regular and directory mode only; in directory mode it is the file modification time. */
   created_at?: number;
-  /** The entry's current ETag, the same value GET /kv/{key} sends; usable in If-Match. Regular mode only; absent when the page was read without versions (change_cursor is null then). An opaque strong entity tag, double quotes included. */
+  /** The entry's current ETag, the same value GET /api/v1/sqlite/kv/{key} sends; usable in If-Match. Regular mode only; absent when the page was read without versions (change_cursor is null then). An opaque strong entity tag, double quotes included. */
   etag?: string;
   /** Always true: only keys that existed at the timestamp are listed. at_timestamp mode only. */
   existed_at_timestamp?: boolean;
@@ -23775,7 +23772,7 @@ export interface KVBatchGetResult {
   content_type?: string;
   /** Why this key could not be read; the other fields are absent. The other keys are still answered. */
   error?: string;
-  /** The key's ETag, as GET /kv/{key} sends it. Absent when error is set, and when the server could not verify the table's versions (database busy). An opaque strong entity tag, double quotes included. */
+  /** The key's ETag, as GET /api/v1/sqlite/kv/{key} sends it. Absent when error is set, and when the server could not verify the table's versions (database busy). An opaque strong entity tag, double quotes included. */
   etag?: string;
   /** The value, parsed, when its content type is JSON and it parses; null for a stored JSON null. Absent otherwise. */
   value?: unknown | null;
@@ -23918,13 +23915,13 @@ export interface FileEvent {
 export interface RawCrontabResponse {
   crontab: string;
   /** Strong ETag of the user's crontab as stored (quoted). Send it as `If-Match` on
-`PUT /users/{user}/crontab` to replace the crontab only if it has not changed since. */
+`PUT /api/v1/cron/users/{user}/crontab` to replace the crontab only if it has not changed since. */
   etag: string;
   user: string;
 }
 
 /**
- * One item of `GET /entries`.
+ * One item of `GET /api/v1/cron/entries`.
  */
 export type AllEntriesItem = ManagedEntryResponse & { type: "managed" } | HandWrittenJob & { type: "job" };
 
@@ -24317,7 +24314,7 @@ export interface IsoMedia {
   publisher_id?: string;
   /** The ISO-9660 application identifier. */
   application_id?: string;
-  /** Every OS the database matches these identifiers to. Usually one; more than one when several entries match equally. Empty when the host has no `osinfo-db` (`GET /osinfo` reports `available: false`) or the database does not know this image, most often because the image is newer than the installed database. */
+  /** Every OS the database matches these identifiers to. Usually one; more than one when several entries match equally. Empty when the host has no `osinfo-db` (`GET /api/v1/vm/osinfo` reports `available: false`) or the database does not know this image, most often because the image is newer than the installed database. */
   os: IdentifiedOs[];
 }
 
@@ -24362,7 +24359,7 @@ export interface SidecarHealth {
 }
 
 /**
- * The VM's committed configuration. Fields marked mutable can be changed with `PATCH /vms/{name}` while the VM is stopped; the rest are fixed for the life of the VM. The guest's UUID, MAC address and disk serial are not exposed.
+ * The VM's committed configuration. Fields marked mutable can be changed with `PATCH /api/v1/vm/vms/{name}` while the VM is stopped; the rest are fixed for the life of the VM. The guest's UUID, MAC address and disk serial are not exposed.
  */
 export interface VmSpecView {
   /** Guest RAM in MiB. Mutable while stopped. */
@@ -24385,9 +24382,9 @@ export interface VmSpecView {
   file_sharing: boolean;
   /** Whether this VM has the guest-agent channel (the device, not whether an agent is running in the guest). Fixed at create. */
   agent: boolean;
-  /** Whether this VM has a serial console (`isa-serial`, guest `ttyS0`). Fixed at create. When `false`, `GET /vms/{name}/console` is refused permanently; retrying will not help. */
+  /** Whether this VM has a serial console (`isa-serial`, guest `ttyS0`). Fixed at create. When `false`, `GET /api/v1/vm/vms/{name}/console` is refused permanently; retrying will not help. */
   console: boolean;
-  /** Whether `POST /vms/{name}/console` may write to the console. Fixed at create; always `false` when `console` is `false`. */
+  /** Whether `POST /api/v1/vm/vms/{name}/console` may write to the console. Fixed at create; always `false` when `console` is `false`. */
   console_input: boolean;
   /** Whether this VM has a sound device. Fixed at create. `output` is speaker output only and requires a display, because sound reaches the browser through the display session. */
   audio: "none" | "output";
@@ -24395,7 +24392,7 @@ export interface VmSpecView {
   machine_type: string;
   /** X display number; absent when the VM is headless. Mutable while stopped. */
   display?: number;
-  /** Attached read-only media by slot, in boot order: slot 0 boots first. `null` is an empty slot, which keeps its position. Replaced whole while stopped (`PATCH /vms/{name}`); one slot at a time while running or paused (`PUT /vms/{name}/cdroms/{slot}`, `DELETE /vms/{name}/cdroms/{slot}`). Omitted when the VM has no CD-ROM slots. */
+  /** Attached read-only media by slot, in boot order: slot 0 boots first. `null` is an empty slot, which keeps its position. Replaced whole while stopped (`PATCH /api/v1/vm/vms/{name}`); one slot at a time while running or paused (`PUT /api/v1/vm/vms/{name}/cdroms/{slot}`, `DELETE /api/v1/vm/vms/{name}/cdroms/{slot}`). Omitted when the VM has no CD-ROM slots. */
   cdroms?: (string | null)[];
   /** Whether the VM starts automatically when the service starts. Mutable while stopped. */
   autostart: boolean;
@@ -24428,7 +24425,7 @@ export interface Provisioning {
   uefi: boolean;
   /** A virtio-win driver ISO is attached automatically as a second CD-ROM beside any installer ISO. Windows has no built-in virtio drivers, so without it Windows setup finds no disk to install to. */
   virtio_win_iso: boolean;
-  /** This host has a template catalog, so `template` disk sources can be used. See `GET /templates`. */
+  /** This host has a template catalog, so `template` disk sources can be used. See `GET /api/v1/vm/templates`. */
   templates: boolean;
   /** The machine type (`pc-q35-<version>`) given to newly created VMs. Existing VMs keep the machine type they were created with, which may differ. */
   machine_type: string;
@@ -24565,7 +24562,7 @@ export interface SandboxConfig {
 export interface ProgramStatus {
   /** Program identifier */
   id: number;
-  /** Current runtime status of the program. Lowercased process state name; `stopped` is returned when the daemon cannot query program states at all; `unknown` when the query gets no answer or an unreadable one. `exited` is also the status of a run that has ended while the daemon is still finishing up after it; `supervisor_state` then carries the underlying process state. `partial` is only ever the status `GET /status` lists for a port-range program: some of its instances are starting or running and some are not. */
+  /** Current runtime status of the program. Lowercased process state name; `stopped` is returned when the daemon cannot query program states at all; `unknown` when the query gets no answer or an unreadable one. `exited` is also the status of a run that has ended while the daemon is still finishing up after it; `supervisor_state` then carries the underlying process state. `partial` is only ever the status `GET /api/v1/daemon/status` lists for a port-range program: some of its instances are starting or running and some are not. */
   status: "running" | "stopped" | "starting" | "stopping" | "backoff" | "exited" | "fatal" | "partial" | "unknown";
   /** Process ID when running; omitted otherwise */
   pid?: number;
@@ -24583,7 +24580,7 @@ export interface ProgramStatus {
 export interface ProgramPortRangeStatus {
   /** Discriminator. Present only on port-range status objects; standard programs carry `id`/`status` instead. */
   type: "port-range";
-  /** One status for the range, by the same rule as `summary` on `GET /status/{id}`: the state every listed instance shares, `running`, `partial` (some instances up and some not), `stopped`, or `unknown` when the instances could not be read. */
+  /** One status for the range, by the same rule as `summary` on `GET /api/v1/daemon/status/{id}`: the state every listed instance shares, `running`, `partial` (some instances up and some not), `stopped`, or `unknown` when the instances could not be read. */
   status: "running" | "starting" | "stopping" | "backoff" | "exited" | "fatal" | "stopped" | "partial" | "unknown";
   /** `false` when the instances could not be read: `status` is then `unknown`, and `running_instances` and `instances` say nothing. Never read that as stopped. */
   states_known: boolean;
@@ -25154,7 +25151,7 @@ export interface IdentifiedOs {
  * One advertised image.
  */
 export interface CatalogueMedia {
-  /** Where the image can be fetched. Pass it to `POST /isos/downloads` to have this service fetch it and publish it under the sha256 of the downloaded bytes, or fetch it yourself and upload it under its sha256. `osinfo-db` ships no checksums, so a URL fetched without an expected digest is trust on first use. */
+  /** Where the image can be fetched. Pass it to `POST /api/v1/vm/isos/downloads` to have this service fetch it and publish it under the sha256 of the downloaded bytes, or fetch it yourself and upload it under its sha256. `osinfo-db` ships no checksums, so a URL fetched without an expected digest is trust on first use. */
   url: string;
   /** Image architecture. `x86_64` is the only architecture this service can boot. */
   arch?: string;
@@ -25164,7 +25161,7 @@ export interface CatalogueMedia {
   live: boolean;
   /** True when the database states this image is an installer. False means the database does not say, not that the image is not an installer; most entries leave it unset. */
   installer: boolean;
-  /** Whether this image can be recognised from its own labels once uploaded. False means `GET /isos` will not resolve a name for it. */
+  /** Whether this image can be recognised from its own labels once uploaded. False means `GET /api/v1/vm/isos` will not resolve a name for it. */
   identifiable: boolean;
 }
 
@@ -26081,9 +26078,9 @@ export interface NotesSocketsConnectEvents {
  * (the message name when it has none), from the operation's x-async-api messages.
  */
 export interface VmEventsStreamEvents {
-  /** The VM's current state in the VmDetail shape. Sent first when the stream opens, whatever `events` says, then on every lifecycle change and after a committed PATCH. Frames for lifecycle changes may omit `spec`: keep the configuration you already have, or read `GET /vms/{name}` when you need the current one. A populated `error` is a refused start, whatever `state` reads; a `Failed` state with no `error` is explained by `reason`. */
+  /** The VM's current state in the VmDetail shape. Sent first when the stream opens, whatever `events` says, then on every lifecycle change and after a committed PATCH. Frames for lifecycle changes may omit `spec`: keep the configuration you already have, or read `GET /api/v1/vm/vms/{name}` when you need the current one. A populated `error` is a refused start, whatever `state` reads; a `Failed` state with no `error` is explained by `reason`. */
   "VM state": { kind: string; seq: number /* min: 0 */; name: string; vm_id?: string; data: VmDetail };
-  /** Progress of a VM being created: the same CreateProgress GET /vms/{name} reports while the create runs. The last one has phase `committed` or `failed`; a failed create carries its error in `error`. */
+  /** Progress of a VM being created: the same CreateProgress GET /api/v1/vm/vms/{name} reports while the create runs. The last one has phase `committed` or `failed`; a failed create carries its error in `error`. */
   "Create progress": { kind: string; seq: number /* min: 0 */; name: string; vm_id?: string; data: CreateProgress };
   /** A helper process of the running VM changed state: passt (network), virtiofsd (shared folder) or swtpm (TPM). `degraded` means it is lost for the rest of this run; the VM keeps running without it. */
   "Helper process": { kind: string; seq: number /* min: 0 */; name: string; vm_id?: string; data: { run: string; kind: "passt" | "virtiofsd" | "swtpm"; state: "absent" | "starting" | "ready" | "degraded" | "stopped" } };
@@ -26093,11 +26090,11 @@ export interface VmEventsStreamEvents {
   "Snapshot": { kind: string; seq: number /* min: 0 */; name: string; vm_id?: string; data: { name: string; label: string; action: "created" | "deleted" | "restored"; generation?: number /* min: 0 */ } };
   /** The VM's `share.over_quota` state changed; the quota is `share_quota_bytes`. `over_quota` is the state left by the last crossing, not a comparison with the latest measurement. It turns `true` when a measurement exceeds the quota; a partial measurement counts, because its size is a lower bound. It turns `false` only when a complete measurement is at or below the return level, `quota - quota / 16` (integer division, rounded down), or when the quota is removed; a partial measurement never clears it, so it can stay `true` while the measured size is below the quota but above the return level. Changing the quota re-checks the last measurement against the new value, when one is available, and changes the state only if that check does; with no measurement available, only removing the quota changes it. Each change of `over_quota` publishes one `share-quota` event, and nothing else publishes one. `over_quota` is always `false` when there is no quota. */
   "Shared folder quota": { kind: string; seq: number /* min: 0 */; name: string; vm_id?: string; data: { over: boolean; bytes: number /* min: 0 */; quota_bytes: number | null; partial: boolean } };
-  /** QEMU's control connection stopped answering (`stalled: true`) or answers again (`stalled: false`). The VM stays `Running` on both edges, so no `state` frame is sent. While stalled, pause and resume are refused. GET /vms/{name} reports the same fact as `monitor_stalled`. */
+  /** QEMU's control connection stopped answering (`stalled: true`) or answers again (`stalled: false`). The VM stays `Running` on both edges, so no `state` frame is sent. While stalled, pause and resume are refused. GET /api/v1/vm/vms/{name} reports the same fact as `monitor_stalled`. */
   "Monitor stalled": { kind: string; seq: number /* min: 0 */; name: string; vm_id?: string; data: { run: string; stalled: boolean } };
   /** The VM was deleted. Sent whatever `events` asked for, and also when the server finds the VM gone after this reader fell behind (then with `lost`). The last frame: the server then closes the stream. `lost` is present when the deletion was found after this reader fell behind. */
   "VM deleted": { kind: string; seq: number /* min: 0 */; name: string; vm_id?: string; data: { name: string; lost?: number /* min: 0 */ } };
-  /** This reader fell behind and `lost` events were dropped. Sent whatever `events` asked for. `detail` is the VM's current VmDetail: apply it as the new state. Changes that happened inside the gap are not replayed. If the current state could not be read, `error` and `hint` come instead of `detail`, the stream stays open, and the client should re-read GET /vms/{name}. */
+  /** This reader fell behind and `lost` events were dropped. Sent whatever `events` asked for. `detail` is the VM's current VmDetail: apply it as the new state. Changes that happened inside the gap are not replayed. If the current state could not be read, `error` and `hint` come instead of `detail`, the stream stays open, and the client should re-read GET /api/v1/vm/vms/{name}. */
   "Resync": { kind: string; seq: number /* min: 0 */; name: string; vm_id?: string; data: { lost: number /* min: 0 */; detail?: VmDetail; error?: { code: string; message: string; retryable: boolean }; hint?: string } };
 }
 
@@ -26106,9 +26103,9 @@ export interface VmEventsStreamEvents {
  * (the message name when it has none), from the operation's x-async-api messages.
  */
 export interface VmEventsStreamAllEvents {
-  /** A VM's current state in the VmDetail shape, sent on every lifecycle change, when a create finishes, and after a committed PATCH. Frames for lifecycle changes may omit `spec`: read `GET /vms/{name}` when you need the current configuration. A populated `error` is a refused start, whatever `state` reads; a `Failed` state with no `error` is explained by `reason`. */
+  /** A VM's current state in the VmDetail shape, sent on every lifecycle change, when a create finishes, and after a committed PATCH. Frames for lifecycle changes may omit `spec`: read `GET /api/v1/vm/vms/{name}` when you need the current configuration. A populated `error` is a refused start, whatever `state` reads; a `Failed` state with no `error` is explained by `reason`. */
   "VM state": { kind: string; seq: number /* min: 0 */; name: string; vm_id?: string; data: VmDetail };
-  /** Progress of a VM being created: the same CreateProgress GET /vms/{name} reports while the create runs. The last one has phase `committed` or `failed`; a failed create carries its error in `error`. */
+  /** Progress of a VM being created: the same CreateProgress GET /api/v1/vm/vms/{name} reports while the create runs. The last one has phase `committed` or `failed`; a failed create carries its error in `error`. */
   "Create progress": { kind: string; seq: number /* min: 0 */; name: string; vm_id?: string; data: CreateProgress };
   /** A helper process of the running VM changed state: passt (network), virtiofsd (shared folder) or swtpm (TPM). `degraded` means it is lost for the rest of this run; the VM keeps running without it. */
   "Helper process": { kind: string; seq: number /* min: 0 */; name: string; vm_id?: string; data: { run: string; kind: "passt" | "virtiofsd" | "swtpm"; state: "absent" | "starting" | "ready" | "degraded" | "stopped" } };
@@ -26118,11 +26115,11 @@ export interface VmEventsStreamAllEvents {
   "Snapshot": { kind: string; seq: number /* min: 0 */; name: string; vm_id?: string; data: { name: string; label: string; action: "created" | "deleted" | "restored"; generation?: number /* min: 0 */ } };
   /** The VM's `share.over_quota` state changed; the quota is `share_quota_bytes`. `over_quota` is the state left by the last crossing, not a comparison with the latest measurement. It turns `true` when a measurement exceeds the quota; a partial measurement counts, because its size is a lower bound. It turns `false` only when a complete measurement is at or below the return level, `quota - quota / 16` (integer division, rounded down), or when the quota is removed; a partial measurement never clears it, so it can stay `true` while the measured size is below the quota but above the return level. Changing the quota re-checks the last measurement against the new value, when one is available, and changes the state only if that check does; with no measurement available, only removing the quota changes it. Each change of `over_quota` publishes one `share-quota` event, and nothing else publishes one. `over_quota` is always `false` when there is no quota. */
   "Shared folder quota": { kind: string; seq: number /* min: 0 */; name: string; vm_id?: string; data: { over: boolean; bytes: number /* min: 0 */; quota_bytes: number | null; partial: boolean } };
-  /** QEMU's control connection stopped answering (`stalled: true`) or answers again (`stalled: false`). The VM stays `Running` on both edges, so no `state` frame is sent. While stalled, pause and resume are refused. GET /vms/{name} reports the same fact as `monitor_stalled`. */
+  /** QEMU's control connection stopped answering (`stalled: true`) or answers again (`stalled: false`). The VM stays `Running` on both edges, so no `state` frame is sent. While stalled, pause and resume are refused. GET /api/v1/vm/vms/{name} reports the same fact as `monitor_stalled`. */
   "Monitor stalled": { kind: string; seq: number /* min: 0 */; name: string; vm_id?: string; data: { run: string; stalled: boolean } };
-  /** A VM was deleted. Sent whatever `events` asked for, but like any event it can be among those dropped when this connection falls behind; the `resync` that follows gives only a count, so re-read `GET /vms`. The stream stays open. */
+  /** A VM was deleted. Sent whatever `events` asked for, but like any event it can be among those dropped when this connection falls behind; the `resync` that follows gives only a count, so re-read `GET /api/v1/vm/vms`. The stream stays open. */
   "VM deleted": { kind: string; seq: number /* min: 0 */; name: string; vm_id?: string; data: { name: string; lost?: number /* min: 0 */ } };
-  /** This connection fell behind and `lost` events were dropped. Sent whatever `events` asked for. The frame is about the connection, not a VM: it has no `name` and carries `scope: "stream"` instead. Test for `scope`, never for a VM name. It does not say which events or VMs were dropped, so a deletion may be among them: re-read GET /vms after every one. */
+  /** This connection fell behind and `lost` events were dropped. Sent whatever `events` asked for. The frame is about the connection, not a VM: it has no `name` and carries `scope: "stream"` instead. Test for `scope`, never for a VM name. It does not say which events or VMs were dropped, so a deletion may be among them: re-read GET /api/v1/vm/vms after every one. */
   "Resync": { kind: string; seq: number; scope: string; data: { lost: number /* min: 0 */; hint: string } };
 }
 
@@ -26705,9 +26702,9 @@ export interface CronEventsStreamFrames {
 
 /** The frames vm_streamVmEvents's event stream types, by SSE event name: each frame's `data`; see ITypedStreamEvent. */
 export interface VmEventsStreamFrames {
-  /** The VM's current state in the VmDetail shape. Sent first when the stream opens, whatever `events` says, then on every lifecycle change and after a committed PATCH. Frames for lifecycle changes may omit `spec`: keep the configuration you already have, or read `GET /vms/{name}` when you need the current one. A populated `error` is a refused start, whatever `state` reads; a `Failed` state with no `error` is explained by `reason`. */
+  /** The VM's current state in the VmDetail shape. Sent first when the stream opens, whatever `events` says, then on every lifecycle change and after a committed PATCH. Frames for lifecycle changes may omit `spec`: keep the configuration you already have, or read `GET /api/v1/vm/vms/{name}` when you need the current one. A populated `error` is a refused start, whatever `state` reads; a `Failed` state with no `error` is explained by `reason`. */
   "state": { kind: string; seq: number /* min: 0 */; name: string; vm_id?: string; data: VmDetail };
-  /** Progress of a VM being created: the same CreateProgress GET /vms/{name} reports while the create runs. The last one has phase `committed` or `failed`; a failed create carries its error in `error`. */
+  /** Progress of a VM being created: the same CreateProgress GET /api/v1/vm/vms/{name} reports while the create runs. The last one has phase `committed` or `failed`; a failed create carries its error in `error`. */
   "progress": { kind: string; seq: number /* min: 0 */; name: string; vm_id?: string; data: CreateProgress };
   /** A helper process of the running VM changed state: passt (network), virtiofsd (shared folder) or swtpm (TPM). `degraded` means it is lost for the rest of this run; the VM keeps running without it. */
   "sidecar": { kind: string; seq: number /* min: 0 */; name: string; vm_id?: string; data: { run: string; kind: "passt" | "virtiofsd" | "swtpm"; state: "absent" | "starting" | "ready" | "degraded" | "stopped" } };
@@ -26717,19 +26714,19 @@ export interface VmEventsStreamFrames {
   "snapshot": { kind: string; seq: number /* min: 0 */; name: string; vm_id?: string; data: { name: string; label: string; action: "created" | "deleted" | "restored"; generation?: number /* min: 0 */ } };
   /** The VM's `share.over_quota` state changed; the quota is `share_quota_bytes`. `over_quota` is the state left by the last crossing, not a comparison with the latest measurement. It turns `true` when a measurement exceeds the quota; a partial measurement counts, because its size is a lower bound. It turns `false` only when a complete measurement is at or below the return level, `quota - quota / 16` (integer division, rounded down), or when the quota is removed; a partial measurement never clears it, so it can stay `true` while the measured size is below the quota but above the return level. Changing the quota re-checks the last measurement against the new value, when one is available, and changes the state only if that check does; with no measurement available, only removing the quota changes it. Each change of `over_quota` publishes one `share-quota` event, and nothing else publishes one. `over_quota` is always `false` when there is no quota. */
   "share-quota": { kind: string; seq: number /* min: 0 */; name: string; vm_id?: string; data: { over: boolean; bytes: number /* min: 0 */; quota_bytes: number | null; partial: boolean } };
-  /** QEMU's control connection stopped answering (`stalled: true`) or answers again (`stalled: false`). The VM stays `Running` on both edges, so no `state` frame is sent. While stalled, pause and resume are refused. GET /vms/{name} reports the same fact as `monitor_stalled`. */
+  /** QEMU's control connection stopped answering (`stalled: true`) or answers again (`stalled: false`). The VM stays `Running` on both edges, so no `state` frame is sent. While stalled, pause and resume are refused. GET /api/v1/vm/vms/{name} reports the same fact as `monitor_stalled`. */
   "monitor-stalled": { kind: string; seq: number /* min: 0 */; name: string; vm_id?: string; data: { run: string; stalled: boolean } };
   /** The VM was deleted. Sent whatever `events` asked for, and also when the server finds the VM gone after this reader fell behind (then with `lost`). The last frame: the server then closes the stream. `lost` is present when the deletion was found after this reader fell behind. */
   "deleted": { kind: string; seq: number /* min: 0 */; name: string; vm_id?: string; data: { name: string; lost?: number /* min: 0 */ } };
-  /** This reader fell behind and `lost` events were dropped. Sent whatever `events` asked for. `detail` is the VM's current VmDetail: apply it as the new state. Changes that happened inside the gap are not replayed. If the current state could not be read, `error` and `hint` come instead of `detail`, the stream stays open, and the client should re-read GET /vms/{name}. */
+  /** This reader fell behind and `lost` events were dropped. Sent whatever `events` asked for. `detail` is the VM's current VmDetail: apply it as the new state. Changes that happened inside the gap are not replayed. If the current state could not be read, `error` and `hint` come instead of `detail`, the stream stays open, and the client should re-read GET /api/v1/vm/vms/{name}. */
   "resync": { kind: string; seq: number /* min: 0 */; name: string; vm_id?: string; data: { lost: number /* min: 0 */; detail?: VmDetail; error?: { code: string; message: string; retryable: boolean }; hint?: string } };
 }
 
 /** The frames vm_streamAllEvents's event stream types, by SSE event name: each frame's `data`; see ITypedStreamEvent. */
 export interface VmEventsStreamAllFrames {
-  /** A VM's current state in the VmDetail shape, sent on every lifecycle change, when a create finishes, and after a committed PATCH. Frames for lifecycle changes may omit `spec`: read `GET /vms/{name}` when you need the current configuration. A populated `error` is a refused start, whatever `state` reads; a `Failed` state with no `error` is explained by `reason`. */
+  /** A VM's current state in the VmDetail shape, sent on every lifecycle change, when a create finishes, and after a committed PATCH. Frames for lifecycle changes may omit `spec`: read `GET /api/v1/vm/vms/{name}` when you need the current configuration. A populated `error` is a refused start, whatever `state` reads; a `Failed` state with no `error` is explained by `reason`. */
   "state": { kind: string; seq: number /* min: 0 */; name: string; vm_id?: string; data: VmDetail };
-  /** Progress of a VM being created: the same CreateProgress GET /vms/{name} reports while the create runs. The last one has phase `committed` or `failed`; a failed create carries its error in `error`. */
+  /** Progress of a VM being created: the same CreateProgress GET /api/v1/vm/vms/{name} reports while the create runs. The last one has phase `committed` or `failed`; a failed create carries its error in `error`. */
   "progress": { kind: string; seq: number /* min: 0 */; name: string; vm_id?: string; data: CreateProgress };
   /** A helper process of the running VM changed state: passt (network), virtiofsd (shared folder) or swtpm (TPM). `degraded` means it is lost for the rest of this run; the VM keeps running without it. */
   "sidecar": { kind: string; seq: number /* min: 0 */; name: string; vm_id?: string; data: { run: string; kind: "passt" | "virtiofsd" | "swtpm"; state: "absent" | "starting" | "ready" | "degraded" | "stopped" } };
@@ -26739,11 +26736,11 @@ export interface VmEventsStreamAllFrames {
   "snapshot": { kind: string; seq: number /* min: 0 */; name: string; vm_id?: string; data: { name: string; label: string; action: "created" | "deleted" | "restored"; generation?: number /* min: 0 */ } };
   /** The VM's `share.over_quota` state changed; the quota is `share_quota_bytes`. `over_quota` is the state left by the last crossing, not a comparison with the latest measurement. It turns `true` when a measurement exceeds the quota; a partial measurement counts, because its size is a lower bound. It turns `false` only when a complete measurement is at or below the return level, `quota - quota / 16` (integer division, rounded down), or when the quota is removed; a partial measurement never clears it, so it can stay `true` while the measured size is below the quota but above the return level. Changing the quota re-checks the last measurement against the new value, when one is available, and changes the state only if that check does; with no measurement available, only removing the quota changes it. Each change of `over_quota` publishes one `share-quota` event, and nothing else publishes one. `over_quota` is always `false` when there is no quota. */
   "share-quota": { kind: string; seq: number /* min: 0 */; name: string; vm_id?: string; data: { over: boolean; bytes: number /* min: 0 */; quota_bytes: number | null; partial: boolean } };
-  /** QEMU's control connection stopped answering (`stalled: true`) or answers again (`stalled: false`). The VM stays `Running` on both edges, so no `state` frame is sent. While stalled, pause and resume are refused. GET /vms/{name} reports the same fact as `monitor_stalled`. */
+  /** QEMU's control connection stopped answering (`stalled: true`) or answers again (`stalled: false`). The VM stays `Running` on both edges, so no `state` frame is sent. While stalled, pause and resume are refused. GET /api/v1/vm/vms/{name} reports the same fact as `monitor_stalled`. */
   "monitor-stalled": { kind: string; seq: number /* min: 0 */; name: string; vm_id?: string; data: { run: string; stalled: boolean } };
-  /** A VM was deleted. Sent whatever `events` asked for, but like any event it can be among those dropped when this connection falls behind; the `resync` that follows gives only a count, so re-read `GET /vms`. The stream stays open. */
+  /** A VM was deleted. Sent whatever `events` asked for, but like any event it can be among those dropped when this connection falls behind; the `resync` that follows gives only a count, so re-read `GET /api/v1/vm/vms`. The stream stays open. */
   "deleted": { kind: string; seq: number /* min: 0 */; name: string; vm_id?: string; data: { name: string; lost?: number /* min: 0 */ } };
-  /** This connection fell behind and `lost` events were dropped. Sent whatever `events` asked for. The frame is about the connection, not a VM: it has no `name` and carries `scope: "stream"` instead. Test for `scope`, never for a VM name. It does not say which events or VMs were dropped, so a deletion may be among them: re-read GET /vms after every one. */
+  /** This connection fell behind and `lost` events were dropped. Sent whatever `events` asked for. The frame is about the connection, not a VM: it has no `name` and carries `scope: "stream"` instead. Test for `scope`, never for a VM name. It does not say which events or VMs were dropped, so a deletion may be among them: re-read GET /api/v1/vm/vms after every one. */
   "resync": { kind: string; seq: number; scope: string; data: { lost: number /* min: 0 */; hint: string } };
 }
 
@@ -27188,13 +27185,13 @@ export type ApiAuthTokensAddRealmErrorCode = "OTP_REQUIRED" | "MISSING_TOKEN" | 
 export type ApiAuthTokensRemoveRealmErrorCode = "OTP_REQUIRED" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "TOKEN_CEILING_EXCEEDED" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "LAST_REALM_REMOVAL" | "TWOFACTOR_RATE_LIMIT" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN";
 
 /** The error codes api_getVaultStatistics documents (x-error-codes); see isApiErrorCode. */
-export type ApiVaultGetStatsErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED";
+export type ApiVaultGetStatsErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "RATE_LIMIT_EXCEEDED";
 
 /** The error codes api_listVaultKeys documents (x-error-codes); see isApiErrorCode. */
-export type ApiVaultListErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED";
+export type ApiVaultListErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "RATE_LIMIT_EXCEEDED";
 
 /** The error codes api_getVaultKey documents (x-error-codes); see isApiErrorCode. */
-export type ApiVaultGetErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "VAULT_KEY_NOT_FOUND";
+export type ApiVaultGetErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "VAULT_KEY_NOT_FOUND" | "RATE_LIMIT_EXCEEDED";
 
 /** The error codes api_setVaultKeyPatch documents (x-error-codes); see isApiErrorCode. */
 export type ApiVaultSetErrorCode = "VALIDATION_ERROR" | "VAULT_LIMIT_EXCEEDED" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "PRECONDITION_FAILED" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN";
@@ -27293,7 +27290,7 @@ export type ApiProjectsDeleteErrorCode = "UPGRADE_REQUIRED" | "MISSING_TOKEN" | 
 export type ApiProjectsPermissionsListErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED";
 
 /** The error codes api_addProjectPermission documents (x-error-codes); see isApiErrorCode. */
-export type ApiProjectsPermissionsAddErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "PROJECT_NOT_FOUND" | "RESOURCE_NOT_FOUND" | "PERMISSION_ALREADY_EXISTS" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN";
+export type ApiProjectsPermissionsAddErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "PROJECT_NOT_FOUND" | "RESOURCE_NOT_FOUND" | "PERMISSION_ALREADY_EXISTS" | "PROJECT_DELETION_IN_PROGRESS" | "ACCOUNT_DELETION_IN_PROGRESS" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN";
 
 /** The error codes api_updateProjectPermissionPatch documents (x-error-codes); see isApiErrorCode. */
 export type ApiProjectsPermissionsUpdateErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "PROJECT_NOT_FOUND" | "PERMISSION_NOT_FOUND" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN";
@@ -27314,7 +27311,7 @@ export type ApiComputersListErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOK
 export type ApiComputersGetErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "COMPUTER_NOT_FOUND" | "RATE_LIMIT_EXCEEDED";
 
 /** The error codes api_updateComputerPatch documents (x-error-codes); see isApiErrorCode. */
-export type ApiComputersUpdateErrorCode = "VALIDATION_ERROR" | "INVALID_COMPUTER_NAME" | "REALM_LIMIT_REACHED" | "UPGRADE_REQUIRED" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "COMPUTER_NOT_FOUND" | "RESOURCE_NOT_FOUND" | "COMPUTER_NAME_IN_USE" | "SSH_PUBLIC_KEY_IN_USE" | "COMPUTER_QUARANTINED" | "COMPUTER_CHANGED_DURING_REQUEST" | "ENV_REVISION_EXHAUSTED" | "COMPUTER_NETWORK_POLICY_MISSING" | "COMPUTER_ACCESS_SUSPENDED" | "COMPUTER_EXPIRED" | "COMPUTER_OPERATION_IN_PROGRESS" | "REALM_IDS_UNREADABLE" | "PRECONDITION_FAILED" | "REALM_IDS_CHANGED" | "SSH_KEY_CHANGE_COOLDOWN" | "RAMDISK_CHANGE_COOLDOWN" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN";
+export type ApiComputersUpdateErrorCode = "VALIDATION_ERROR" | "INVALID_COMPUTER_NAME" | "REALM_LIMIT_REACHED" | "UPGRADE_REQUIRED" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "COMPUTER_NOT_FOUND" | "RESOURCE_NOT_FOUND" | "COMPUTER_NAME_IN_USE" | "SSH_PUBLIC_KEY_IN_USE" | "COMPUTER_QUARANTINED" | "COMPUTER_CHANGED_DURING_REQUEST" | "ENV_REVISION_EXHAUSTED" | "COMPUTER_NETWORK_POLICY_MISSING" | "COMPUTER_ACCESS_SUSPENDED" | "COMPUTER_EXPIRED" | "COMPUTER_OPERATION_IN_PROGRESS" | "OPERATION_STATE_CONFLICT" | "REALM_IDS_UNREADABLE" | "PRECONDITION_FAILED" | "REALM_IDS_CHANGED" | "SSH_KEY_CHANGE_COOLDOWN" | "RAMDISK_CHANGE_COOLDOWN" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN" | "COMPUTER_AUTOSTART_NOT_APPLIED" | "COMPUTER_AUTOSTART_UNCONFIRMED";
 
 /** The error codes api_deleteComputer documents (x-error-codes); see isApiErrorCode. */
 export type ApiComputersDeleteErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "COMPUTER_NOT_FOUND" | "OPERATION_STATE_CONFLICT" | "COMPUTER_OPERATION_IN_PROGRESS" | "COMPUTER_CHANGED_DURING_REQUEST" | "COMPUTER_SERVER_MISSING" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN" | "INTERNAL_SERVER_ERROR";
@@ -27347,16 +27344,16 @@ export type ApiImagesRateErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_
 export type ApiNetworkGetErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "RATE_LIMIT_EXCEEDED";
 
 /** The error codes api_updateComputerNetworkConfigPatch documents (x-error-codes); see isApiErrorCode. */
-export type ApiNetworkUpdateErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "computer_quarantined" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "NETWORK_OPERATION_SUPERSEDED" | "NETWORK_RESOURCE_TORN_DOWN" | "NETWORK_IDENTITY_CONFLICT" | "NETWORK_REQUEST_MISMATCH" | "NETWORK_OPERATION_CONFLICT" | "NETWORK_REMOVAL_PENDING" | "SUBSERVER_DORMANT" | "COMPUTER_EXPIRED" | "computer_finalizing" | "OPERATION_STATE_CONFLICT" | "NETWORK_NOT_RUNNING" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN";
+export type ApiNetworkUpdateErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "computer_quarantined" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "NETWORK_OPERATION_SUPERSEDED" | "NETWORK_RESOURCE_TORN_DOWN" | "NETWORK_IDENTITY_CONFLICT" | "NETWORK_REQUEST_MISMATCH" | "NETWORK_OPERATION_CONFLICT" | "NETWORK_REMOVAL_PENDING" | "SUBSERVER_DORMANT" | "COMPUTER_EXPIRED" | "computer_finalizing" | "OPERATION_STATE_CONFLICT" | "COMPUTER_CHANGED_DURING_REQUEST" | "NETWORK_NOT_RUNNING" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN";
 
 /** The error codes api_removeComputerNetworkConfig documents (x-error-codes); see isApiErrorCode. */
-export type ApiNetworkDeleteErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "computer_quarantined" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "NETWORK_OPERATION_SUPERSEDED" | "NETWORK_RESOURCE_TORN_DOWN" | "NETWORK_IDENTITY_CONFLICT" | "NETWORK_REQUEST_MISMATCH" | "NETWORK_OPERATION_CONFLICT" | "SUBSERVER_DORMANT" | "COMPUTER_EXPIRED" | "computer_finalizing" | "OPERATION_STATE_CONFLICT" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN";
+export type ApiNetworkDeleteErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "computer_quarantined" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "NETWORK_OPERATION_SUPERSEDED" | "NETWORK_RESOURCE_TORN_DOWN" | "NETWORK_IDENTITY_CONFLICT" | "NETWORK_REQUEST_MISMATCH" | "NETWORK_OPERATION_CONFLICT" | "SUBSERVER_DORMANT" | "COMPUTER_EXPIRED" | "computer_finalizing" | "OPERATION_STATE_CONFLICT" | "COMPUTER_CHANGED_DURING_REQUEST" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN";
 
 /** The error codes api_startComputerNetwork documents (x-error-codes); see isApiErrorCode. */
-export type ApiNetworkStartErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "computer_quarantined" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "NETWORK_OPERATION_SUPERSEDED" | "NETWORK_RESOURCE_TORN_DOWN" | "NETWORK_IDENTITY_CONFLICT" | "NETWORK_REQUEST_MISMATCH" | "NETWORK_OPERATION_CONFLICT" | "NETWORK_REMOVAL_PENDING" | "SUBSERVER_DORMANT" | "computer_finalizing" | "COMPUTER_EXPIRED" | "OPERATION_STATE_CONFLICT" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN";
+export type ApiNetworkStartErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "computer_quarantined" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "NETWORK_OPERATION_SUPERSEDED" | "NETWORK_RESOURCE_TORN_DOWN" | "NETWORK_IDENTITY_CONFLICT" | "NETWORK_REQUEST_MISMATCH" | "NETWORK_OPERATION_CONFLICT" | "NETWORK_REMOVAL_PENDING" | "SUBSERVER_DORMANT" | "computer_finalizing" | "COMPUTER_EXPIRED" | "OPERATION_STATE_CONFLICT" | "COMPUTER_CHANGED_DURING_REQUEST" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN";
 
 /** The error codes api_stopComputerNetwork documents (x-error-codes); see isApiErrorCode. */
-export type ApiNetworkStopErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "computer_quarantined" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "NETWORK_OPERATION_SUPERSEDED" | "NETWORK_RESOURCE_TORN_DOWN" | "NETWORK_IDENTITY_CONFLICT" | "NETWORK_REQUEST_MISMATCH" | "NETWORK_OPERATION_CONFLICT" | "NETWORK_REMOVAL_PENDING" | "SUBSERVER_DORMANT" | "computer_finalizing" | "COMPUTER_EXPIRED" | "OPERATION_STATE_CONFLICT" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN";
+export type ApiNetworkStopErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "computer_quarantined" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "NETWORK_OPERATION_SUPERSEDED" | "NETWORK_RESOURCE_TORN_DOWN" | "NETWORK_IDENTITY_CONFLICT" | "NETWORK_REQUEST_MISMATCH" | "NETWORK_OPERATION_CONFLICT" | "NETWORK_REMOVAL_PENDING" | "SUBSERVER_DORMANT" | "computer_finalizing" | "COMPUTER_EXPIRED" | "OPERATION_STATE_CONFLICT" | "COMPUTER_CHANGED_DURING_REQUEST" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN";
 
 /** The error codes api_listComputerSnapshots documents (x-error-codes); see isApiErrorCode. */
 export type ApiSnapshotsListErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "RATE_LIMIT_EXCEEDED";
@@ -27926,7 +27923,7 @@ export type ApiAuthOauthAuthorizeErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" |
 export type ApiAuthOauthExchangeErrorCode = "ACCOUNT_BANNED" | "OAUTH_LAUNCH_DISABLED" | "SESSION_CREATE_RATE_LIMITED" | "RATE_LIMIT_EXCEEDED";
 
 /** The error codes api_getGithubBonus documents (x-error-codes); see isApiErrorCode. */
-export type ApiWalletGetGithubBonusStatusErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED";
+export type ApiWalletGetGithubBonusStatusErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "RATE_LIMIT_EXCEEDED";
 
 /** The error codes api_claimGithubBonus documents (x-error-codes); see isApiErrorCode. */
 export type ApiWalletClaimGithubBonusErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN";
@@ -27935,7 +27932,7 @@ export type ApiWalletClaimGithubBonusErrorCode = "MISSING_TOKEN" | "INVALID_TOKE
 export type ApiServersListOffersErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED";
 
 /** The error codes api_reserveServerOffer documents (x-error-codes); see isApiErrorCode. */
-export type ApiServersReserveOfferErrorCode = "IDEMPOTENCY_KEY_REQUIRED" | "INVALID_DURATION" | "INSUFFICIENT_BALANCE" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "POOL_NOT_OWNED" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "OFFER_NOT_FOUND" | "OFFER_UNAVAILABLE" | "OUT_OF_STOCK" | "IDEMPOTENCY_INTENT_MISMATCH" | "SETUP_FEE_CONFIRMATION_REQUIRED" | "CHARGE_CONFIRMATION_REQUIRED" | "CHARGE_EXCEEDS_MAX" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN" | "PRICING_INVALID";
+export type ApiServersReserveOfferErrorCode = "IDEMPOTENCY_KEY_REQUIRED" | "IDEMPOTENCY_KEY_INVALID" | "INVALID_DURATION" | "INSUFFICIENT_BALANCE" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "POOL_NOT_OWNED" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "OFFER_NOT_FOUND" | "OFFER_UNAVAILABLE" | "OUT_OF_STOCK" | "IDEMPOTENCY_INTENT_MISMATCH" | "SETUP_FEE_CONFIRMATION_REQUIRED" | "CHARGE_CONFIRMATION_REQUIRED" | "CHARGE_EXCEEDS_MAX" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN" | "PRICING_INVALID";
 
 /** The error codes api_listMyReservations documents (x-error-codes); see isApiErrorCode. */
 export type ApiServersListReservationsErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED";

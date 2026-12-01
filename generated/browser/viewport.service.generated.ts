@@ -324,7 +324,7 @@ export abstract class ViewportServiceBase {
    *
    * Read-only: returns the instance's current viewport policy without mutating anything.
 `viewport: null` means fixed-viewport emulation is disabled (responsive: the page follows the real window size).
-`source` is `creation` until the first successful `POST /viewport`, then `runtime`.
+`source` is `creation` until the first successful `POST /api/v1/browser/viewport`, then `runtime`.
 `converged` reports whether every live page currently reflects the policy.
 
 **Never auto-creates an instance.** `browser_host`/`browser_port` may be omitted when exactly one instance is running (it is selected); with zero instances the response is 404, with more than one it is 400 `AMBIGUOUS_INSTANCE`.
@@ -429,7 +429,7 @@ Applies to every currently-open tab except crashed ones (listed with `crashed: t
 - Firefox: fixed sizes work; responsive responds `501 NOT_SUPPORTED`.
 - Partial application failures respond `502 VIEWPORT_APPLY_INCOMPLETE` with `details.failedTabs`. Tabs apply the size at the same time, each within 5 seconds; a tab that does not answer in time (for example a page stuck in its own script) counts as failed.
 
-**Never auto-creates an instance.** Instance selection rules are identical to `GET /viewport`.
+**Never auto-creates an instance.** Instance selection rules are identical to `GET /api/v1/browser/viewport`.
    */
   async set(data: BrowserViewportSetRequest, options?: { browser_host?: string; browser_port?: number; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<BrowserViewportSetResponse> {
    const { browser_host, browser_port, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};

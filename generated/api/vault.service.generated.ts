@@ -338,15 +338,43 @@ export abstract class VaultServiceBase {
   /**
    * List vault keys
    *
-   * List all keys in your encrypted vault with metadata (key names, sizes, timestamps). Values are not included in this response - use GET /api/v1/vault/keys/{key} to retrieve individual values. Auth tokens need both vault_access: true and the resources.vault permission.
+   * List the keys in your encrypted vault with metadata (key names, sizes, timestamps), in key order, one page at a time: up to `limit` keys (1000 at most) and about 4 MiB of key names and metadata per page. When `next_cursor` is not null, pass it as `cursor` to get the next page. Values are not included in this response - use GET /api/v1/vault/keys/{key} to retrieve individual values. Auth tokens need both vault_access: true and the resources.vault permission.
    * @param options._realm - Realm host-scope override (subdomain routing only)
    */
-  async list(options?: { realm_id?: string; _realm?: string | null; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, ): Promise<ApiVaultListResponse> {
-   const { realm_id, _realm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+  async list(options?: { realm_id?: string; limit?: number; cursor?: string; _realm?: string | null; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, ): Promise<ApiVaultListResponse> {
+   const { realm_id, limit, cursor, _realm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
    // Runtime constraint validation for realm_id
    if (realm_id !== undefined && realm_id !== null) {
      if (typeof realm_id === 'string' && !new RegExp('^[0-9a-fA-F]{24}$').test(realm_id)) {
        throw new ValidationError('realm_id must match pattern: ^[0-9a-fA-F]{24}$', 'realm_id');
+     }
+   }
+   // Runtime constraint validation for limit
+   if (limit !== undefined && limit !== null) {
+     // An integer written as a string ('42', an id read back from a response or a CLI argument)
+     // is the same value on the wire: it is checked as the integer it names.
+     const __named: unknown = typeof limit === 'string' && /^-?\d+$/.test(limit) ? Number(limit) : limit;
+     // Checked under the parameter's own name, shadowed by the number for this block.
+     {
+     const limit: unknown = __named;
+     if (typeof limit !== 'number' || !Number.isFinite(limit) || !Number.isInteger(limit)) {
+       throw new ValidationError('limit must be an integer', 'limit');
+     }
+     if (limit < 1) {
+       throw new ValidationError('limit must be >= 1', 'limit');
+     }
+     if (limit > 1000) {
+       throw new ValidationError('limit must be <= 1000', 'limit');
+     }
+     }
+   }
+   // Runtime constraint validation for cursor
+   if (cursor !== undefined && cursor !== null) {
+     if (typeof cursor === 'string' && cursor.length > 255) {
+       throw new ValidationError('cursor must be at most 255 characters', 'cursor');
+     }
+     if (typeof cursor === 'string' && !new RegExp('^[a-zA-Z0-9._-]+$').test(cursor)) {
+       throw new ValidationError('cursor must match pattern: ^[a-zA-Z0-9._-]+$', 'cursor');
      }
    }
 
@@ -362,6 +390,12 @@ export abstract class VaultServiceBase {
     requestData.query = {};
     if (realm_id !== undefined) {
       requestData.query['realm_id'] = realm_id;
+    }
+    if (limit !== undefined) {
+      requestData.query['limit'] = limit;
+    }
+    if (cursor !== undefined) {
+      requestData.query['cursor'] = cursor;
     }
     // Per-call headers: a declared parameter passed above wins; Content-Type replaces the default.
     this._mergeCallHeaders(requestData, __callHeaders);
@@ -415,21 +449,21 @@ export abstract class VaultServiceBase {
 
   /**
    * Async iterator helper for paginated operation list.
-   * The operation takes no page, offset or cursor parameter: this is ONE request for the whole collection.
+   * Advances option `cursor` (cursor); starts where the caller's arguments say.
    */
   async *listIterator(
     ...args: Parameters<VaultServiceBase['list']>
   ): AsyncGenerator<(NonNullable<ApiVaultListResponse> extends { data?: infer T0 } ? (NonNullable<T0> extends readonly (infer TItem)[] ? TItem : unknown) : unknown), void, unknown> {
-    const paginationType = 'simple-array';
-    const advanceMode = 'single' as 'page' | 'offset' | 'cursor' | 'single';
+    const paginationType = 'cursor';
+    const advanceMode = 'cursor' as 'page' | 'offset' | 'cursor' | 'single';
     const itemsPath = 'data';
     const itemsFallbackPath: string | null = null;
-    const totalPath: string | null = 'data.length';
-    const nextCursorPath: string | null = null;
+    const totalPath: string | null = null;
+    const nextCursorPath: string | null = 'next_cursor';
     const hasMorePath: string | null = null;
-    const advanceSlot = null as { kind: 'options' | 'body'; index: number; key: string } | null;
-    const limitSlot = null as { kind: 'options' | 'body'; index: number; key: string } | null;
-    const defaultLimit = null as number | null;
+    const advanceSlot = { kind: 'options', index: 0, key: 'cursor' } as { kind: 'options' | 'body'; index: number; key: string } | null;
+    const limitSlot = { kind: 'options', index: 0, key: 'limit' } as { kind: 'options' | 'body'; index: number; key: string } | null;
+    const defaultLimit = 1000 as number | null;
     const maxPages = 1000;
 
     const requestArgs = [...args] as unknown[];

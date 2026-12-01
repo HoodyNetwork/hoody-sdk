@@ -637,7 +637,7 @@ export abstract class SnapshotsServiceBase {
    *
    * Roll a stopped VM back to this snapshot. The disk, UEFI varstore and vTPM state are replaced together in one atomic step: after a crash the VM is either fully restored or untouched. The VM's configuration, its `share/` directory and its other snapshots are not changed. The VM's current disk, varstore and vTPM state are discarded with no undo.
 
-Refused if the machine profile has changed since the snapshot was taken, if the VM has UEFI firmware and the snapshot has no varstore, or if the VM has a vTPM and the snapshot has no TPM state. Check `restorable` in `GET /vms/{name}/snapshots` first.
+Refused if the machine profile has changed since the snapshot was taken, if the VM has UEFI firmware and the snapshot has no varstore, or if the VM has a vTPM and the snapshot has no TPM state. Check `restorable` in `GET /api/v1/vm/vms/{name}/snapshots` first.
    *
    * By default this call waits for the answer without a deadline, not the client's general request timeout; pass `timeoutMs` to set one.
    *

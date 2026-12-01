@@ -316,13 +316,13 @@ export abstract class OsinfoServiceBase {
   /**
    * List installable operating systems
    *
-   * List operating systems and the installer images published for them, with the URL each image can be fetched from. Use it to choose an image before downloading or uploading one; `GET /isos` lists the images already in the store. 
+   * List operating systems and the installer images published for them, with the URL each image can be fetched from. Use it to choose an image before downloading or uploading one; `GET /api/v1/vm/isos` lists the images already in the store. 
 
 Rows come from the host's `osinfo-db` package. By default only `x86_64` media is listed, because it is the only architecture this service can boot. Pass `arch=all` for every architecture, or name one to filter by it. 
 
-To use a `url`, either pass it to `POST /isos/downloads` (the service fetches it, hashes it and publishes it under the computed sha256) or fetch it yourself and upload it with `POST /isos/{sha256}`. `osinfo-db` publishes no checksums, so a download started from this catalogue without an expected digest reports `verification: "tofu"` (trust on first use). 
+To use a `url`, either pass it to `POST /api/v1/vm/isos/downloads` (the service fetches it, hashes it and publishes it under the computed sha256) or fetch it yourself and upload it with `POST /api/v1/vm/isos/{sha256}`. `osinfo-db` publishes no checksums, so a download started from this catalogue without an expected digest reports `verification: "tofu"` (trust on first use). 
 
-`available: false` means the host has no usable database and `entries` is empty; `status` says whether to install (`absent`) or repair (`damaged`) `osinfo-db`. The database is a package and lags new releases: an image newer than the installed `osinfo-db` is missing here, and once uploaded `GET /isos` lists it by its own volume label without a resolved name. 
+`available: false` means the host has no usable database and `entries` is empty; `status` says whether to install (`absent`) or repair (`damaged`) `osinfo-db`. The database is a package and lags new releases: an image newer than the installed `osinfo-db` is missing here, and once uploaded `GET /api/v1/vm/isos` lists it by its own volume label without a resolved name. 
 
 URLs are the vendors' own and are not re-checked, so some may be dead. This happens mostly for end-of-life releases the vendor has removed from its mirror, and for URLs pinned to a point release that has since moved to an archive path (Debian, for example). Treat a failed fetch as a normal outcome: a dead URL fails the transfer and publishes nothing.
    */

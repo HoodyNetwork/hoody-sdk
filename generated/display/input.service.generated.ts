@@ -317,7 +317,7 @@ export abstract class InputServiceBase {
    * Move cursor and click
    *
    * `x` and `y` are screen coordinates, the ones
-`GET /input/display-geometry` describes. A screenshot spans the whole
+`GET /api/v1/display/input/display-geometry` describes. A screenshot spans the whole
 screen, so pixel (x, y) of a fresh screenshot is the point this
 clicks. A point outside the display's current size is refused with a
 400 (`VALIDATION_ERROR`) instead of being clicked at the screen edge.
@@ -436,7 +436,7 @@ that request starts it and then answers 400.
    * Move, click, and type in one operation
    *
    * Moves the pointer to `x`,`y` (screen coordinates, as in
-`POST /input/click-at`), clicks button 1 and types `text`. A point
+`POST /api/v1/display/input/click-at`), clicks button 1 and types `text`. A point
 outside the display is a 400 `VALIDATION_ERROR` and a point with no
 viewable window a 409 (`WINDOW_NOT_VIEWABLE`); in both cases nothing
 is clicked or typed. A point outside the display is only found out
@@ -760,7 +760,7 @@ screenshot instead. A caller that disconnects before the screenshot gets none ta
 `action` and `params` are the same as for one entry of `/input/batch`; the answer carries
 what the action read back in `action.result` (see the batch result). A bad action or bad
 `params` is a 400 `VALIDATION_ERROR`, answered before anything runs, and so is an invalid
-`screenshotRegion`. The screenshot is the base64 form of `GET /screenshot`, and
+`screenshotRegion`. The screenshot is the base64 form of `GET /api/v1/display/screenshot`, and
 `screenshot.timestamp` is its Unix timestamp in seconds.
 
 Starts a display that is waiting for its first use (the first start can take up to about 10

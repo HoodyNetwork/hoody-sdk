@@ -686,7 +686,7 @@ export abstract class HistoryServiceBase {
   /**
    * Clear query history
    *
-   * Delete all query history entries for a database: the request log that GET /history lists. The KV key history that key history, snapshots, diffs and rollbacks read is not touched.
+   * Delete all query history entries for a database: the request log that GET /api/v1/sqlite/history lists. The KV key history that key history, snapshots, diffs and rollbacks read is not touched.
    */
   async clear(options: { db: string; timeout?: number; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<SqliteHistoryClearResponse> {
    const { db, timeout, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};

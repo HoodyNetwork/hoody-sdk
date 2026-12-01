@@ -380,7 +380,7 @@ export abstract class PushServiceBase {
   /**
    * Send a test push
    *
-   * Sends a fixed test alert to one subscription (`subscriptionId`) or to all, ignoring delivery cooldowns, and reports what the push services answered within 20 seconds. `accepted` means the push service took the message, not that the device showed it. A subscription the push service reports gone is deleted and counted in `removed`. Rate-limited per client IP (default 10 per window), counted apart from POST /notify.
+   * Sends a fixed test alert to one subscription (`subscriptionId`) or to all, ignoring delivery cooldowns, and reports what the push services answered within 20 seconds. `accepted` means the push service took the message, not that the device showed it. A subscription the push service reports gone is deleted and counted in `removed`. Rate-limited per client IP (default 10 per window), counted apart from POST /api/v1/notifications/notify.
    */
   async test(data?: NotificationsPushTestRequest, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }, requestOptions?: { signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }): Promise<NotificationsPushTestResponse> {
    this._refuseTemplateVarsIn(requestOptions, 'requestOptions', 'notifications.push.test');

@@ -391,7 +391,7 @@ export abstract class PackagesServiceBase {
   /**
    * Compare Packages
    *
-   * GET /api/v1/exec/package/compare
+   * POST /api/v1/exec/package/compare
    */
   async compare(data?: ExecPackagesCompareRequest, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }, requestOptions?: { signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }): Promise<ExecPackagesCompareResponse> {
    this._refuseTemplateVarsIn(requestOptions, 'requestOptions', 'exec.packages.compare');
