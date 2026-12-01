@@ -1,4 +1,4 @@
-> _**SDK skill · `api` namespace** · ~64,607 tokens · hoody-sdk v1.0.2_
+> _**SDK skill · `api` namespace** · ~64,380 tokens · hoody-sdk v1.0.3_
 
 # `api` — Platform control plane: identity, projects, computers, billing, vault
 
@@ -180,7 +180,7 @@ Leave `region` out for Automatic: Hoody picks a region that has room. With `regi
 - `computers.proxy.listServices` lists only the services named in the computer's proxy permission rules or hooks, so a computer with no custom rules returns `services: []`; it is not a list of running kits. `proxy.aliases.create` takes the kit or protocol as `program` (e.g. `'exec'`, `'terminal'`, or `'http'` with `port`).
 - `wallet.invoices.list` returns HTTP 200 for never-billed accounts, with an empty `data.invoices` array and pagination metadata in `data.pagination`. `ip.get` returns IP, user-agent, headers, referer, timestamp, auth flag, protocol, and `ip_info` — not just IP.
 - `servers.reserveOffer` charges at once, and every reservation whose total is above zero needs `max_charge_cents`, although the body schema marks it optional. Without it the call is refused with 409 `CHARGE_CONFIRMATION_REQUIRED` (409 `SETUP_FEE_CONFIRMATION_REQUIRED` when the offer has a one-time setup fee), and a total above it is refused with 409 `CHARGE_EXCEEDS_MAX`; the error data carries `total_cents`, and nothing is charged. It also needs a caller-generated `idempotency_key`: a retry with the same key and request does not charge again and returns the original reservation (left out, with `replayed: true`, when the caller cannot read it), and a different request under that key is refused with 409 `IDEMPOTENCY_INTENT_MISMATCH`.
-- `servers.extend` needs `expected_rental_end`: the rental's current `rental_end`, as `servers.get` returns it. The extension is applied only while that still matches, so a retry that repeats the ORIGINAL `expected_rental_end` after a lost response is refused with 409 `EXTENSION_ALREADY_APPLIED` instead of charging twice. That date is the only guard (there is no idempotency key): never resend with the new `rental_end`, because that matches the rental's current end and charges again. After a lost response, read the rental again (`servers.get`) and reconcile: if `rental_end` has moved, the extension was applied; only if it has not, retry with the original date. `max_charge_cents` may be omitted for a positive extension charge only when the rental's frozen renewal tiers (`renewal_pricing_frozen`) price `additional_days` and the rental was not bought at a discount; otherwise omitting it is refused with 409 `CHARGE_CONFIRMATION_REQUIRED`, and the error data carries `total_cents`. A zero charge needs no ceiling. Sending a sufficient ceiling is always safe.
+- `servers.extend` needs `expected_rental_end`: the rental's current `rental_end`, as `servers.get` returns it. The extension is applied only while that still matches, so a retry that repeats the ORIGINAL `expected_rental_end` after a lost response is refused with 409 `EXTENSION_ALREADY_APPLIED` instead of charging twice. That date is the only guard (there is no idempotency key): never resend with the new `rental_end`, because that matches the rental's current end and charges again. After a lost response, read the rental again (`servers.get`) and reconcile: if `rental_end` has moved, the extension was applied; only if it has not, retry with the original date. `max_charge_cents` may be omitted for a positive extension charge only when the rental's frozen renewal tiers (`renewal_pricing_frozen`) price `additional_days`, the rental was not bought at a discount, and it was not a free assignment by Hoody staff; otherwise omitting it is refused with 409 `CHARGE_CONFIRMATION_REQUIRED`, and the error data carries `total_cents`. A zero charge needs no ceiling. Sending a sufficient ceiling is always safe.
 - `storage.incoming.listByComputer(id)` is computer-scoped: its `id` is the receiving computer's id. For every incoming share across the account use `storage.incoming.list`.
 - `auth.email.verify` body has `token` + optional `response_mode`, `code_challenge` (required when `response_mode: 'intent'`) and `client` (analytics source channel) — there is no `email` field. With `response_mode: 'intent'` + PKCE, returns `auth_intent_token`; if 2FA is on, returns `requires_2fa: true` + `temp_token` for `auth.twoFactor.verify`.
 - KVM (`PUT /api/v1/computers/{id}/kvm`, field `kvm` on create/responses) works on dedicated (bare-metal) servers only: a computer on a free-tier server or on a paid subserver is refused with 403, and the computer must be STOPPED to toggle (409 `OPERATION_STATE_CONFLICT` otherwise). Canonical field is `kvm`; `dev_kvm` is an input-only alias (`kvm` wins; both present and disagreeing → 400). Default off.
@@ -484,10 +484,9 @@ client.api.computers.listByProject(id: string, options?: { page?: number; limit?
 |-----------|------|------|----------|-------------|
 | `page` | `number` | query | No |  |
 | `sort_by` | `"id" \| "name" \| "status" \| "created_at" \| "updated_at"` | query | No |  |
-| `include_proxy_domains` | `boolean` | query | No | Include proxy domains (aliases) for each computer. When true, adds a proxy_domains array to each computer object. |
-| `include_expired` | `boolean` | query | No | Include computers that have expired due to server termination. By default, expired computers are excluded from results. |
-| `include_deleting` | `boolean` | query | No | Include computers currently being deleted. By default, deleting computers are excluded from results. |
 | `id` | `string` | path | Yes |  |
+
+**Parameters described under `list`:** `include_proxy_domains`, `include_expired`, `include_deleting`.
 
 **HTTP:** `GET /api/v1/projects/{id}/computers`
 
@@ -1364,7 +1363,7 @@ client.api.servers.extend(id: string, data: ApiServersExtendRequest)
 
 - `expected_rental_end` — The rental's CURRENT rental_end, exactly as the API returned it. The extension is applied only if it still matches, so a retried request (a lost response, a double click) is refused with 409 EXTENSION_ALREADY_APPLIED instead of charging and extending a second time. …
 - `additional_days` — Additional days, 1 to 3650; the duration must be priced by the rental's frozen renewal tiers or the server's current pricing.
-- `max_charge_cents` — … The extension is refused if it would cost more. For a positive charge this is REQUIRED when the rental has no frozen renewal price (409 CHARGE_CONFIRMATION_REQUIRED): without a quoted ceiling nothing bounds what the current server tiers can charge. It is also REQUIRED for a positive charge when the rental's first payment was cut by a listing discount: renewals cost the list price, never the sale price. …
+- `max_charge_cents` — … The extension is refused if it would cost more. For a positive charge this is REQUIRED when the rental has no frozen renewal price (409 CHARGE_CONFIRMATION_REQUIRED): without a quoted ceiling nothing bounds what the current server tiers can charge. It is also REQUIRED for a positive charge when the rental's first payment was cut by a listing discount: renewals cost the list price, never the sale price, and when the rental was a free assignment by Hoody staff: no price was accepted for it. …
 
 **HTTP:** `POST /api/v1/rentals/{id}/extend`
 **CLI:** `hoody servers extend <id> --additional-days <additional-days> --expected-rental-end <expected-rental-end>`
@@ -1547,10 +1546,7 @@ client.api.servers.listMarketplaceIterator(/* the arguments of listMarketplace *
 client.api.servers.listOffers(options?: { discounted_only?: boolean; locale?: string })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `discounted_only` | `boolean` | query | No | Only listings with a sale running now. |
-| `locale` | `string` | query | No | Language for the sale label (e.g. de, pt-BR). Wins over Accept-Language; unknown or invalid values fall back to English. |
+**Parameters described under `listMarketplace`:** `discounted_only`, `locale`.
 
 **HTTP:** `GET /api/v1/offers`
 **CLI:** `hoody servers offers list`
@@ -1635,7 +1631,7 @@ client.api.servers.reserveOffer(id: string, data: ApiServersReserveOfferRequest)
 
 - `days` — Must be one of the offer's pricing_rules keys.
 - `max_charge_cents` — … REQUIRED for every paid reservation, not only ones carrying a setup fee. … If the charge is refused with 409 CHARGE_CONFIRMATION_REQUIRED, SETUP_FEE_CONFIRMATION_REQUIRED or CHARGE_EXCEEDS_MAX, that error's data carries the authoritative total_cents for the duration you asked for.
-- `idempotency_key` — Caller-generated. Replaying it with the same request charges nothing again and returns the original reservation (left out, with `replayed: true`, when this account or realm cannot read it); the same key with a different request is refused with 409 `IDEMPOTENCY_INTENT_MISMATCH`.
+- `idempotency_key` — Caller-generated, at most 128 characters (a longer new key is refused with 400 `IDEMPOTENCY_KEY_INVALID`). Replaying it with the same request charges nothing again and returns the original reservation (left out, with `replayed: true`, when this account or realm cannot read it); the same key with a different request is refused with 409 `IDEMPOTENCY_INTENT_MISMATCH`.
 - `pool_id` — Must be a pool you own. Defaults to your default pool.
 
 **HTTP:** `POST /api/v1/offers/{id}/reserve`
@@ -2093,7 +2089,7 @@ client.api.computers.env.delete(id: string, key: string)
 
 | Parameter | Type | In | Required | Description |
 |-----------|------|------|----------|-------------|
-| `key` | `string` | path | Yes | Environment variable key |
+| `key` | `string` | path | Yes | Environment variable key. This path accepts names of at most 100 characters (a new variable never has a longer one). A name stored before that rule (101 to 128 characters) stays valid; update or remove it with a whole-computer `PUT /api/v1/computers/{id}`. |
 
 **HTTP:** `DELETE /api/v1/computers/{id}/env/{key}`
 **CLI:** `hoody --computer <computer> computers env delete <key>`
@@ -2117,9 +2113,7 @@ client.api.computers.env.list(id: string)
 client.api.computers.env.set(id: string, key: string, data: ApiComputersEnvSetRequest)
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `key` | `string` | path | Yes | Environment variable key |
+**Parameters described under `delete`:** `key`.
 
 **Body:** `{ value*: string }`
 
@@ -2324,7 +2318,8 @@ client.api.snapshots.restore(id: string, name: string, options?: { expected_crea
 | `expected_created_at` | `string` | query | No | Act only on the snapshot you chose: its `created_at` as the snapshot list returned it (URL-encode it). A name can be reused after a delete; when the snapshot now holding this name was created at another time, the answer is 412 SNAPSHOT_REPLACED and nothing is done. Without it the snapshot is taken by name alone. |
 | `request_id` | `string` | query | No | Your own id for this restore (8 to 64 letters, digits, `_` or `-`; a UUID works). It is stored with the restore receipt when the server confirms the restore, so after a lost answer a computer read tells you whether the last restore recorded is this one (`last_restore_request_id`). Not checked for uniqueness. Without it the receipt carries none. |
 | `id` | `string` | path | Yes | Unique identifier of the computer to restore |
-| `name` | `string` | path | Yes | The snapshot's canonical name as returned by the list endpoint. For a snapshot created with an alias this is the sanitized alias (letters, digits, underscore, hyphen; leading and trailing hyphens and underscores stripped; at most 64 characters); without an alias (or when sanitization leaves nothing), a timestamped snap-YYYYMMDD-HHMMSS. At most 64 characters: letters, digits, "_" and "-", not starting with "-". |
+
+**Parameters described under `delete`:** `name`.
 
 **HTTP:** `PUT /api/v1/computers/{id}/snapshots/{name}`
 **CLI:** `hoody --computer <computer> snapshots restore <name>`
@@ -2339,9 +2334,10 @@ client.api.snapshots.setAlias(id: string, name: string, data: ApiSnapshotsSetAli
 
 | Parameter | Type | In | Required | Description |
 |-----------|------|------|----------|-------------|
-| `expected_created_at` | `string` | query | No | Act only on the snapshot you chose: its `created_at` as the snapshot list returned it (URL-encode it). A name can be reused after a delete; when the snapshot now holding this name was created at another time, the answer is 412 SNAPSHOT_REPLACED and nothing is done. Without it the snapshot is taken by name alone. |
 | `id` | `string` | path | Yes | Unique identifier of the computer |
 | `name` | `string` | path | Yes | The snapshot's canonical name as returned by the list endpoint. For a snapshot created with an alias this is the sanitized alias (letters, digits, underscore, hyphen; leading and trailing hyphens and underscores stripped; at most 64 characters); without an alias (or when sanitization leaves nothing), a timestamped snap-YYYYMMDD-HHMMSS. At most 64 characters: letters, digits, "_", "-" and ".". |
+
+**Parameters described under `restore`:** `expected_created_at`.
 
 **Body:** `{ alias*: string|null }`
 
@@ -5067,9 +5063,7 @@ client.api.support.tickets.getByKey(options: { client_key: string })
 client.api.support.tickets.getMessageByKey(id: string, options: { client_key: string })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `client_key` | `string` | query | Yes | The `client_key` your create or reply sent, exactly as sent. In a raw HTTP query string, URL-encode it (encode `+`, `&`, `#`, `%` and any non-ASCII character); the SDK and CLI encode it for you, so pass the plain key. |
+**Parameters described under `getByKey`:** `client_key`.
 
 **HTTP:** `GET /api/v1/support/tickets/{id}/messages/by-key`
 **CLI:** `hoody support messages keys get <id> <client-key>`
@@ -5335,8 +5329,13 @@ client.api.vault.getStats(options?: { realm_id?: string })
 #### `list` — List vault keys
 
 ```typescript
-client.api.vault.list(options?: { realm_id?: string })
+client.api.vault.list(options?: { realm_id?: string; limit?: number; cursor?: string })
 ```
+
+| Parameter | Type | In | Required | Description |
+|-----------|------|------|----------|-------------|
+| `limit` | `number` | query | No | Keys per page (at most 1000). A page also ends early once it holds about 4 MiB of key names and metadata. |
+| `cursor` | `string` | query | No | `next_cursor` of the previous page: the listing continues with the keys after it. |
 
 **HTTP:** `GET /api/v1/vault/keys`
 **CLI:** `hoody vault list`
@@ -5349,7 +5348,7 @@ client.api.vault.list(options?: { realm_id?: string })
 client.api.vault.listAll(/* the arguments of list */)
 ```
 
-**Returns:** `Promise<Item<ApiVaultListResponse>[]>` — every item of `data` of the one response (the operation takes no page, offset or cursor, so `list()` makes the same single request). Each item is `{ key*: string, realm_id*: string, metadata: object|null, size_bytes*: int, created_at*: string, updated_at*: string }`. `listIterator()` streams the same items instead of collecting them.  |  **HTTP:** `GET /api/v1/vault/keys`
+**Returns:** `Promise<Item<ApiVaultListResponse>[]>` — every item of `data`, pages collected from the cursor you pass, or from where `list()` starts without one (`list()` fetches one page). Each item is `{ key*: string, realm_id*: string, metadata: object|null, size_bytes*: int, created_at*: string, updated_at*: string }`. `listIterator()` streams the same items instead of collecting them.  |  **HTTP:** `GET /api/v1/vault/keys`
 **CLI:** `hoody vault list`
 
 ---
@@ -5360,7 +5359,7 @@ client.api.vault.listAll(/* the arguments of list */)
 client.api.vault.listIterator(/* the arguments of list */)
 ```
 
-**Returns:** `AsyncGenerator<Item<ApiVaultListResponse>, void, unknown>` — one item of `data` per step from the one response (the operation takes no page, offset or cursor, so `list()` makes the same single request). Each item is `{ key*: string, realm_id*: string, metadata: object|null, size_bytes*: int, created_at*: string, updated_at*: string }`.  |  **HTTP:** `GET /api/v1/vault/keys`
+**Returns:** `AsyncGenerator<Item<ApiVaultListResponse>, void, unknown>` — one item of `data` per step, the next page fetched on demand from the cursor you pass, or from where `list()` starts without one (`list()` fetches one page). Each item is `{ key*: string, realm_id*: string, metadata: object|null, size_bytes*: int, created_at*: string, updated_at*: string }`.  |  **HTTP:** `GET /api/v1/vault/keys`
 **CLI:** `hoody vault list`
 
 ---

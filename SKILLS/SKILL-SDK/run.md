@@ -1,4 +1,4 @@
-> _**SDK skill · `run` namespace** · ~13,251 tokens · hoody-sdk v1.0.2_
+> _**SDK skill · `run` namespace** · ~13,251 tokens · hoody-sdk v1.0.3_
 
 # `run` — resolve apps to shell commands
 
@@ -351,7 +351,7 @@ Every `…Response` type here, and `ApiResponse<T>`, is the envelope `{ statusCo
 
 **Shared parameters.** A parameter row that repeats is printed once. When a signature shows a parameter that the method's own table does not list, its row is in the "Shared parameters" table of the method's service section: same type, wire location, required mark and description. A row in a method's own table always describes that method. An SDK helper (marked as one) has no table and takes nothing from these lists.
 
-### `client.run` (6) — APIs for searching and running applications across multiple package sources with automatic candidate ranking and selection
+### `client.run` (12) — APIs for searching and running applications across multiple package sources with automatic candidate ranking and selection
 
 #### `resolve` — Resolve an application via JSON body
 

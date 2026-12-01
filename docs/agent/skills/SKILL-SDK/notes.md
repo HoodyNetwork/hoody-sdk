@@ -1,4 +1,4 @@
-> _**SDK skill · `notes` namespace** · ~24,915 tokens · hoody-sdk v1.0.2_
+> _**SDK skill · `notes` namespace** · ~24,915 tokens · hoody-sdk v1.0.3_
 
 # `notes` — Collaborative notebooks, hierarchical nodes, documents, databases
 
@@ -878,7 +878,7 @@ client.notes.nodes.update(notebookId: string, nodeId: string, data: NotesNodesUp
 
 ---
 
-### `client.notes.notebooks` (6) — Notebooks
+### `client.notes.notebooks` (7) — Notebooks
 
 #### `create` — Create a notebook
 
@@ -1210,7 +1210,7 @@ client.notes.comments.update(notebookId: string, nodeId: string, commentId: stri
 
 ---
 
-### `client.notes.files` (4) — File attachments
+### `client.notes.files` (7) — File attachments
 
 #### `download` — Download a file
 

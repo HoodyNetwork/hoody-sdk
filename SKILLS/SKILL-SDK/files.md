@@ -1,4 +1,4 @@
-> _**SDK skill · `files` namespace** · ~44,493 tokens · hoody-sdk v1.0.2_
+> _**SDK skill · `files` namespace** · ~44,050 tokens · hoody-sdk v1.0.3_
 
 # `files` — computer filesystem over HTTP, with automatic Git-like change history
 
@@ -316,7 +316,7 @@ await client.files.move('/home/user/staging/app.toml', { move_to: '/home/user/ar
 
 **Goal:** attach a remote backend (here `sftp`, with a placeholder host, user and password; `s3`, `drive` and the other types take the same steps with their own config) and surface it as a regular FS path via FUSE. Requires remote backends enabled by the deployment.
 
-**Step 1 — connect.** Each backend has its own `POST /api/v1/backends/<type>` with type-specific config. Returns `201` with `{success, message, data: {id, type, vfs_backend_type, config, mount_paths}}`; the backend id is `data.id` (`config` has credentials stripped).
+**Step 1 — connect.** Each backend type has its own route (for example `POST /api/v1/backends/s3` or `POST /api/v1/backends/dropbox`) with type-specific config. Returns `201` with `{success, message, data: {id, type, vfs_backend_type, config, mount_paths}}`; the backend id is `data.id` (`config` has credentials stripped).
 
 ```typescript
 const conn = await client.files.backends.createSftp({
@@ -430,7 +430,7 @@ Every `…Response` type here, and `ApiResponse<T>`, is the envelope `{ statusCo
 |-----------|------|------|----------|-------------|
 | `path` | `string` | path | Yes |  |
 
-### `client.files` (21) — File operations - upload, download, delete, list files
+### `client.files` (28) — File operations - upload, download, delete, list files
 
 #### `append` — Append data to file
 
@@ -598,11 +598,9 @@ client.files.grep(path: string, options: { pattern: string; ignore_case?: boolea
 | `context` | `number` | query | No | Number of context lines before and after each match |
 | `max_count` | `number` | query | No | Maximum matches per file |
 | `max_matches` | `number` | query | No | Total maximum matches across all files |
-| `max_depth` | `number` | query | No | Maximum directory recursion depth |
 | `max_filesize` | `number` | query | No | Skip files larger than this (bytes) |
-| `timeout` | `number` | query | No | Search timeout in seconds |
-| `no_ignore` | `boolean` | query | No | Also search files excluded by .gitignore (inside a git repository), .ignore, .git/info/exclude and the global git excludes |
-| `hidden` | `boolean` | query | No | Also search names starting with '.', which are otherwise skipped unless an ignore file whitelists them. '.git' folders found inside the searched folder are still skipped, and the server's configured hidden paths still apply. Refused with 403 for an account that may only list this path. |
+
+**Parameters described under `glob`:** `max_depth`, `timeout`, `no_ignore`, `hidden`.
 
 **HTTP:** `GET /api/v1/files/grep/{path}`
 **CLI:** `hoody files grep <path> --pattern <pattern>`
@@ -760,10 +758,11 @@ client.files.upload(path: string, data: Blob | ArrayBuffer | Uint8Array | Readab
 | `append` | `""` | query | No | Append body to end of existing file (create if missing) instead of overwriting |
 | `chmod` | `string` | query | No | Permission bits the local file ends with, in octal (`644`, `0600`, `0o755`, `000`), whatever the server's umask; the response gives them in `mode`, read back from the file. Where the filesystem keeps no permission bits of its own (a mount of a remote storage without them), the upload is answered 409 PERMISSIONS_NOT_APPLIED instead: nothing is changed when the bits asked for are narrower than the file's, and otherwise the body is written whole under the file's bits. Requires both upload and chmod to be enabled (403 otherwise). setuid, setgid and sticky bits are refused, as are values above 777. Refused with 400 together with `backend` or `append`, and when the path names something other than a regular file (a directory, a pipe, a device, a socket). Each of these refusals comes before the body is read: nothing is created or changed. |
 | `owner` | `string` | query | No | Create-time owner (user[:group]/uid[:gid]) for a newly-created file. Requires the deployment to have enabled chown and to permit the owner you name; refuses root. Overwrites/appends to an existing file preserve its owner. Absent → server default. |
-| `expectedLength` | `string` | header `X-Expected-Length` | No | The length of the whole body in bytes, for a body streamed without Content-Length. A body that ends before this many bytes, or runs past them, is refused with 400 and nothing is written or appended: the file stays as it was. Send it whenever the length is known: some HTTP/2 clients end a request's body normally when they are aborted, so without it a cut-off body can look complete. Over the upload size limit it is refused with 413 before the body is read. |
 | `ifMatch` | `string` | header `If-Match` | No | Local files only; with backend it is refused with 400. Write only if the file has this ETag (the one a download of it answers with; a weak ETag never matches), or with '*' only if a file exists at the path. Otherwise 412 and nothing is written or created. |
 | `ifNoneMatch` | `string` | header `If-None-Match` | No | Local files only; with backend it is refused with 400. '*' writes only if nothing exists at the path (create only); a tag writes only if the file does not have that ETag. Otherwise 412 and nothing is written. |
 | `ifUnmodifiedSince` | `string` | header `If-Unmodified-Since` | No | Local files only; with backend it is refused with 400. Without If-Match, write only if the file has not changed since this HTTP date. Otherwise 412 and nothing is written. |
+
+**Parameters described under `append`:** `expectedLength`.
 
 **HTTP:** `PUT /api/v1/files/{path}`
 **CLI:** `hoody files upload <path>`
@@ -959,7 +958,8 @@ client.files.archives.extractMember(archive: string, options: { extract: string;
 |-----------|------|------|----------|-------------|
 | `archive` | `string` | path | Yes | Path to archive file |
 | `extract` | `string` | query | Yes | Path of the file or directory inside the archive to extract (e.g. "src/" or "lib/") |
-| `dest` | `string` | query | No | Destination folder, relative to the folder holding the archive. By default, the archive's name is used with its last extension removed, and then a `.tar` left at its end removed too: `release` for `release.zip`, `release.tar.gz` or `release.tar.zip`. Absolute paths and `..` components are refused with 400. |
+
+**Parameters described under `extract`:** `dest`.
 
 **HTTP:** `GET /{archive}?extract_file`
 **CLI:** `hoody files archives members extract <archive> <member>`
@@ -1368,8 +1368,8 @@ client.files.backends.createHttp(data: FilesBackendsCreateHttpRequest)
 **Body:** `{ description: string="", headers: string="", no_escape: bool=false, no_head: bool=false, no_head_size: string="-1", no_head_time: string="0001-01-01T00:00:00Z", no_slash: bool=false, url*: string="" }`
 
 - http backend configuration. A field not listed here is not refused for being unknown: it goes through the same admission rules (for example, an option that uses ambient credentials, a local file or a command is refused with 400).
-- `headers` — Set HTTP headers for all transactions. … When headers are set, a redirect from https to http is refused as it would send them in cleartext, even with --allow-https-downgrade.
-- `no_head_size` — Set the reported file size for --http-no-head. … Set this option to a non-negative value to report that size for every file, including 0. …
+- `headers` — Set HTTP headers for all transactions. … When headers are set, a redirect from https to http is refused as it would send them in cleartext.
+- `no_head_size` — Set the reported file size for `no_head`. … Set this option to a non-negative value to report that size for every file, including 0. …
 
 **HTTP:** `POST /api/v1/backends/http`
 **CLI:** `hoody files backends http create --url <url>`
@@ -2128,7 +2128,7 @@ client.files.ftp.get(path: string, options: { type: "ftp"; server: string; user?
 
 ---
 
-### `client.files.images` (1) — Image processing and conversion
+### `client.files.images` (2) — Image processing and conversion
 
 #### `convert` — Process and convert images
 
@@ -2241,13 +2241,7 @@ client.files.ssh.get(path: string, options: { type: "ssh"; server: string; user:
 client.files.ssh.upload(path: string, data: Blob | ArrayBuffer | Uint8Array | ReadableStream<Uint8Array> | string, options: { server: string; user: string; pass?: string; key?: string; passphrase?: string; contentType?: 'application/octet-stream' })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `server` | `string` | query | Yes | Server hostname:port |
-| `user` | `string` | query | Yes | SSH username |
-| `pass` | `string` | query | No | Password (base64 encoded). Give `pass` or `key`; a request with neither is refused with 400. |
-| `key` | `string` | query | No | Private key in PEM form (base64 encoded). Give `pass` or `key`; a request with neither is refused with 400. |
-| `passphrase` | `string` | query | No | Key passphrase (base64 encoded) |
+**Parameters described under `get`:** `server`, `user`, `pass`, `key`, `passphrase`.
 
 **Returns:** `Promise<ApiResponse<unknown>>`  |  **HTTP:** `PUT /{path}?type=ssh`
 **CLI:** `hoody files ssh upload <path> --server <server> --user <user>`

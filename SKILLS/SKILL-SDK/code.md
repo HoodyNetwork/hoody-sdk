@@ -1,4 +1,4 @@
-> _**SDK skill · `code` namespace** · ~7,497 tokens · hoody-sdk v1.0.2_
+> _**SDK skill · `code` namespace** · ~7,314 tokens · hoody-sdk v1.0.3_
 
 # `code` — VS Code in the browser, per computer
 
@@ -290,9 +290,7 @@ client.code.extensions.install(data: CodeExtensionsInstallRequest, options?: { i
 client.code.extensions.list(options?: { id?: number })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `id` | `number` | query | No | Which instance this request is about. Required: a request without an `id` has named no instance and is rejected rather than defaulted to a first one. The value is an unsigned decimal integer, under the literal name `id` only, never given more than once, and at most `65535 - basePort`. Where it comes from: On a `code-N` service URL it is set from the hostname, so a caller using that URL neither sends it nor can override it, and the generated clients leave it out of the query for exactly that reason. It is required because there is no discovery branch here to fall back to: a request without an `id` has named no instance and is answered `400`. |
+**Parameters described under `install`:** `id`.
 
 **HTTP:** `GET /api/v1/code/extensions/list`
 **CLI:** `hoody code extensions list --id <id>`
@@ -344,7 +342,7 @@ client.code.stop(options?: { id?: number })
 
 | Parameter | Type | In | Required | Description |
 |-----------|------|------|----------|-------------|
-| `id` | `number` | query | No | Which instance to stop. On a `code-{N}` service URL it is set from the hostname, overriding any value sent, so a caller there neither needs to send it nor can change it. It is required: there is no default instance to stop, so a request without it is answered `400`. Read exactly as strictly as the selector on `GET /api/v1/code`: an unsigned decimal integer, under the literal name `id` only, never given more than once, and at most `65535 - basePort`. |
+| `id` | `number` | query | No | Which instance to stop. On a `code-{N}` service URL it is set from the hostname, overriding any value sent, so a caller there neither needs to send it nor can change it. It is required: there is no default instance to stop, so a request without it is answered `400`. Read exactly as strictly as the selector used when opening the editor: an unsigned decimal integer, under the literal name `id` only, never given more than once, and at most `65535 - basePort`. |
 
 **HTTP:** `DELETE /api/v1/code`
 **CLI:** `hoody code stop <id>`

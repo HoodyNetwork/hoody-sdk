@@ -1,4 +1,4 @@
-> _**SDK skill (FULL: basic + all 21 namespaces)** · ~522,031 tokens · hoody-sdk v1.0.2_
+> _**SDK skill (FULL: basic + all 21 namespaces)** · ~516,055 tokens · hoody-sdk v1.0.3_
 
 # SDK mode — drive Hoody from TypeScript/JavaScript
 
@@ -1756,7 +1756,7 @@ Every `…Response` type here, and `ApiResponse<T>`, is the envelope `{ statusCo
 **Services** (the ones the notes and examples above call most come first):
 
 - `client.agent.bots`: answerGate, cancelTurn, clearArchive, clearConversation, connectRealtime, connectTwilio, connectVoice, create, delete, get, getArchive, getArchiveAll, getArchiveIterator, getLogs, getLogsAll, getLogsIterator, getVoiceCheck, list, listAll, listDelegates, listDelegatesAll, listDelegatesIterator, listIterator, reset, resumeAll, setGuardrails, stopDelegate, streamLogs, update, ask, followLogs
-- `client.agent.sessions`: close, connect, create, delete, disableHoodyEnv, disableYolo, enableHoodyEnv, enableYolo, get, getCreateKey, getImage, getSnapshot, getTranscript, getUsage, getUsageAll, getUsageIterator, list, listAll, listApplicableRules, listDirectories, listIterator, listLoops, listLoopsAll, listLoopsIterator, listShells, listSlashCommands, listSlashCommandsAll, listSlashCommandsIterator, rename, replay, retireCreateKey, setAfterCompaction, setAgent, setEffort, setModel, setVerbosity, startWorkflow, stopShell, streamMany, trim
+- `client.agent.sessions`: close, connect, create, delete, disableHoodyEnv, disableYolo, enableHoodyEnv, enableYolo, get, getCreateKey, getImage, getSnapshot, getTranscript, getUsage, getUsageAll, getUsageIterator, list, listAll, listApplicableRules, listDirectories, listIterator, listLoops, listLoopsAll, listLoopsIterator, listShells, listSlashCommands, listSlashCommandsAll, listSlashCommandsIterator, rename, replay, retireCreateKey, setAfterCompaction, setAgent, setEffort, setModel, setVerbosity, startWorkflow, stopShell, streamMany, trim, stream
 - `client.agent.providers`: create, delete, deleteApiKey, get, list, listAll, listIterator, setApiKey, update
 - `client.agent.mcp`: createWriteIntent, delete, disable, enable, import, list, previewImport, reconnect, test, upsert
 - `client.agent.sessions.turns`: cancel, create, get, getByKey, list, retireKey, run, start
@@ -1827,7 +1827,7 @@ Every `…Response` type here, and `ApiResponse<T>`, is the envelope `{ statusCo
 | `name` | `string` | path | Yes | The name. |
 | `approverLease` | `string` | header `X-Hoody-Approver-Lease` | No | The approver-lease capability returned by POST /api/v1/agent/sessions/{id}/approver-lease. Required on every decision (/api/v1/agent/sessions/{id}/confirm, or the confirmed re-issue of a gated tool run) on an "always" session whose lease was minted; the daemon verifies it at decision consumption. On renew/release it names the lease to act on. |
 
-### `client.agent.bots` (29) — Bots operations
+### `client.agent.bots` (31) — Bots operations
 
 **Shared parameters of `client.agent.bots`:**
 
@@ -2023,12 +2023,7 @@ client.agent.bots.getArchiveIterator(/* the arguments of getArchive */)
 client.agent.bots.getLogs(id: string, options?: { since?: number; limit?: number; before?: number; tail?: boolean; agentRealm?: "global" | (string & {}) })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `since` | `number` | query | No | Return only rows whose seq is greater than this: the next_since of the previous page. Default 0. |
-| `limit` | `number` | query | No | At most this many rows: 100 when omitted or 0, at most 500 (a larger value reads 500). Negative or non-integer = 400. These routes page by since, not by page number: ?page is 400. |
-| `before` | `number` | query | No | Read back from the end: the newest rows whose seq is less than this, oldest first. Pass the answer's before back to read the page older than it. Not with since or tail. |
-| `tail` | `boolean` | query | No | true: the newest rows of the log, oldest first, as before would give them for the next seq the log writes. The log only (on the archive, 400). Not with since or before. |
+**Parameters described under `getArchive`:** `since`, `limit`, `before`, `tail`.
 
 **HTTP:** `GET /api/v1/agent/bots/{id}/log`
 **CLI:** `hoody agent bots logs get --id <id>`
@@ -2235,9 +2230,7 @@ client.agent.bots.streamLogs(id: string, options?: { since?: number; agentRealm?
 client.agent.bots.update(id: string, data?: AgentBotsUpdateRequest, options?: { expect_uid?: string; expect_revision?: number; agentRealm?: "global" | (string & {}) })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `expect_revision` | `number` | query | No | The revision of the Bot you read. When the Bot's settings or guardrails were written since, the request is refused 412 revision_mismatch and nothing changes. Omitted: no check. |
+**Parameters described under `setGuardrails`:** `expect_revision`.
 
 **Body:** `{ name: string, role: string, instructions: string, model: string, allowed_computers: string[], allowed_agents: string[], yolo: bool, guardrail_check: "strict" | "lenient" | "off", async: bool, wait_seconds: int, mcp_hints: bool, routing: { mode*: "off" | "suggest" | "auto", light: object, heavy: object }|null, worker_backend: "llm" | "acp"|null, worker_delegated_agent: string|null, allowed_worker_backends: string[]|null, worker_delegated_model: string|null, worker_delegated_effort: "" | "low" | "medium" | "high" | "xhigh" | "max"|null, worker_model: string|null, worker_thinking: "" | "off" | "on" | "low" | "medium" | "high" | "xhigh" | "max"|null, realtime_max_items: int, speech: { tts_model: string, stt_model: string, voice: string, language: string, speed: number, stt_prompt: string, speak_wakes: bool, speak_gates: bool, limits: object }|null }`
 
@@ -3007,7 +3000,7 @@ client.agent.mcp.import(data: AgentMcpImportRequest, options?: { cwd?: string; c
 - `servers` — Explicit server entries, in hoody's own shape (the PUT /api/v1/agent/mcp/servers server entry). Mutually exclusive with document. The CLI takes them from a file: --servers @servers.json.
 
 **HTTP:** `POST /api/v1/agent/mcp/import`
-**CLI:** `hoody agent mcp import --nonce <nonce> --expect-hash <expect-hash>`
+**CLI:** `hoody agent mcp import --nonce <nonce> --expect-hash <expect-hash> --session-id <session-id>`
 
 ---
 
@@ -3037,7 +3030,7 @@ client.agent.mcp.previewImport(data: AgentMcpPreviewImportRequest, options?: { c
 - `session_id` — Live session id. Required here: the method has no `session_id` query option.
 
 **HTTP:** `POST /api/v1/agent/mcp/parse`
-**CLI:** `hoody agent mcp import --preview --document <document>`
+**CLI:** `hoody agent mcp import --preview --document <document> --session-id <session-id>`
 
 ---
 
@@ -3219,9 +3212,10 @@ client.agent.sessions.turns.start(id: string, data: AgentSessionsTurnsStartReque
 
 | Parameter | Type | In | Required | Description |
 |-----------|------|------|----------|-------------|
-| `idempotencyKey` | `string` | header `Idempotency-Key` | No | Opaque retry key (1–255 printable ASCII, no whitespace). A retry with the same key returns the same receipt and never re-runs the turn; the same key with a different request body is 422. |
 | `data` | `AgentSessionsTurnsStartRequest` | body | Yes |  |
 | `stream` | `boolean` | option | No | Stream the turn as server-sent events instead of answering its handle. |
+
+**Parameters described under `create`:** `idempotencyKey`.
 
 **Body:** `{ text*: string, tool_mode: "standard" | "orchestrator", dir_scope: "home" | "full", attachments: { type*: "image", media_type*: string, data*: string, name: string }[] }`
 
@@ -3761,12 +3755,7 @@ client.agent.tools.run(name: string, data?: AgentToolsRunRequest, options?: { co
 client.agent.tools.start(name: string, data?: AgentToolsStartRequest, options?: { confirm?: boolean; confirm_token?: string; toolMode?: string; dirScope?: string; cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}) })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `confirm` | `boolean` | query | No | Query alias of the body `confirm` field: re-issue a previously-parked confirmation (pair with confirm_token). |
-| `confirm_token` | `string` | query | No | Query alias of the body `confirm_token` field: the single-use token of the parked run (see the body field). |
-| `toolMode` | `string` | header `X-Hoody-Tool-Mode` | No | Sessionless tool-mode for the ephemeral session: `standard` (the default) or `orchestrator`. Any other value is refused 400 invalid_tool_mode. Ignored on the in-session run (it inherits the session's frozen tool-mode). |
-| `dirScope` | `string` | header `X-Hoody-Dir-Scope` | No | Sessionless directory-access scope for the ephemeral session: home (the default) or full. Any other value is refused 400 invalid_dir_scope. Ignored on the in-session run (it inherits the session's frozen dir-scope). |
+**Parameters described under `run`:** `confirm`, `confirm_token`, `toolMode`, `dirScope`.
 
 **Body:** `{ params: object, confirm: bool, confirm_token: string, allow_mutations: bool }`
 
@@ -3779,7 +3768,7 @@ client.agent.tools.start(name: string, data?: AgentToolsStartRequest, options?: 
 
 ---
 
-### `client.agent` (6) — AI agent — sessions, prompting, models, skills, memory, todos, workflows
+### `client.agent` (9) — AI agent — sessions, prompting, models, skills, memory, todos, workflows
 
 #### `getPauseState` — Get the pause state.
 
@@ -3844,7 +3833,7 @@ client.agent.stopAllWork(data?: AgentStopAllWorkRequest, options?: { agentRealm?
 - `after` — A next_cursor from an earlier call, unchanged (the cursor is opaque): act only on the items after it. Any other value is 400 bad_request.
 
 **HTTP:** `POST /api/v1/agent/stop`
-**CLI:** `hoody agent work stop`
+**CLI:** `hoody agent work stop --all`
 
 ---
 
@@ -4452,7 +4441,7 @@ client.agent.hooks.disable(data: Omit<AgentHooksDisableRequest, "disabled" | "sh
 - Otherwise: the method sets `disabled: true`; `event`, `command` are required; do not pass `disabled`, `shipped_id`, `enabled`.
 
 **HTTP:** `POST /api/v1/agent/hooks/toggle`
-**CLI:** `hoody agent hooks disable --nonce <nonce>`
+**CLI:** `hoody agent hooks disable --nonce <nonce> --session-id <session-id>`
 
 ---
 
@@ -4465,12 +4454,12 @@ client.agent.hooks.disableAll(data: Omit<AgentHooksDisableAllRequest, "value">, 
 **Body:** `{ session_id*: string, nonce*: string, scope*: "user" | "project" | "local" }`
 
 - `session_id` — Live session id (hooks are session-scoped). Required here: the method has no `session_id` query option.
-- `scope` — Scope of the settings file to write: user, project or local. It must match the nonce's scope. A shipped-hook toggle (shipped_id) does not need it: it always writes the first settings layer.
+- `scope` — Scope of the settings file to write: user, project or local. It must match the nonce's scope.
 
 **Fixed by the method:** the method sets `value: true`; do not pass `value`.
 
 **HTTP:** `POST /api/v1/agent/hooks/disable-all`
-**CLI:** `hoody agent hooks disable --all --nonce <nonce> --scope <scope>`
+**CLI:** `hoody agent hooks disable --all --nonce <nonce> --scope <scope> --session-id <session-id>`
 
 ---
 
@@ -4498,7 +4487,7 @@ client.agent.hooks.enable(data: Omit<AgentHooksEnableRequest, "disabled" | "ship
 - Otherwise: the method sets `disabled: false`; `event`, `command` are required; do not pass `disabled`, `shipped_id`, `enabled`.
 
 **HTTP:** `POST /api/v1/agent/hooks/toggle`
-**CLI:** `hoody agent hooks enable --nonce <nonce>`
+**CLI:** `hoody agent hooks enable --nonce <nonce> --session-id <session-id>`
 
 ---
 
@@ -4511,12 +4500,12 @@ client.agent.hooks.enableAll(data: Omit<AgentHooksEnableAllRequest, "value">, op
 **Body:** `{ session_id*: string, nonce*: string, scope*: "user" | "project" | "local" }`
 
 - `session_id` — Live session id (hooks are session-scoped). Required here: the method has no `session_id` query option.
-- `scope` — Scope of the settings file to write: user, project or local. It must match the nonce's scope. A shipped-hook toggle (shipped_id) does not need it: it always writes the first settings layer.
+- `scope` — Scope of the settings file to write: user, project or local. It must match the nonce's scope.
 
 **Fixed by the method:** the method sets `value: false`; do not pass `value`.
 
 **HTTP:** `POST /api/v1/agent/hooks/disable-all`
-**CLI:** `hoody agent hooks enable --all --nonce <nonce> --scope <scope>`
+**CLI:** `hoody agent hooks enable --all --nonce <nonce> --scope <scope> --session-id <session-id>`
 
 ---
 
@@ -4589,7 +4578,7 @@ client.agent.hooks.setRules(data: AgentHooksSetRulesRequest, options?: { cwd?: s
 **Body:** `{ session_id*: string, nonce*: string, scope*: "user" | "project" | "local", rules: { id*: string, text*: string, kind*: "limit" | "check_in" | "guidance" | "playbook", tools: string[], agents: string[], when: string[] }[], timeout_ms: int, exec_trust: { computer_id*: string, realm*: string, name: string, granted_at: string, source: "card" | "rules_panel" }[], expected_revision: string }`
 
 - `session_id` — Live session id (hooks are session-scoped). Required here: the method has no `session_id` query option.
-- `scope` — Scope of the settings file to write: user, project or local. It must match the nonce's scope. A shipped-hook toggle (shipped_id) does not need it: it always writes the first settings layer.
+- `scope` — Scope of the settings file to write: user, project or local. It must match the nonce's scope.
 - `rules` — The complete rule list for the scope (at most 32 checked and 32 guidance/playbook rules; ids unique). An empty array removes the scope's rules.
 - `exec_trust` — Optional: the COMPLETE list of per-computer exec trust grants, replacing the scope's (at most 64 rows, each (computer_id, realm) once, validated all-or-nothing); [] revokes every grant. Accepted only for the user scope (the realm's profile, or the X-Hoody-Config-Dir override); any other scope is 400. …
 - `expected_revision` — … When it no longer matches the scope file (another tab, a hand edit, a timeout change), the write is refused with 409 revision_conflict, nothing is written, and details.current_revision carries the current value: re-read, re-apply the change, begin a new write (the refused call used up its nonce) and retry. … The revision is bound to the realm of the session it is read and written through, so a revision read through another realm's session is refused 409 revision_conflict, on a gateway with or without a realm pin.
@@ -6751,9 +6740,8 @@ client.agent.logs.getStats(options?: { source?: string; level?: string; run_id?:
 | `source` | `string` | query | No | Count one local source (daemon\|tool\|session\|llm); omitted, every local source. A platform source is rejected 400. |
 | `run_id` | `string` | query | No | Only entries correlated with this workflow/task run id. |
 | `bucket` | `string` | query | No | Histogram step: minute (the default) or hour. |
-| `session_id` | `string` | query | No | Session id filter. |
-| `since` | `string` | query | No | Lower time bound (RFC3339 or relative like 1h/7d). |
-| `until` | `string` | query | No | Upper time bound (RFC3339 or relative). |
+
+**Parameters described under `export`:** `session_id`, `since`, `until`.
 
 **HTTP:** `GET /api/v1/agent/logs/stats`
 **CLI:** `hoody agent logs stats`
@@ -6776,15 +6764,8 @@ client.agent.logs.list(options?: { source?: string; level?: string; session_id?:
 | `since_seq` | `number` | query | No | Forward cursor: return only entries NEWER than this gateway seq. A page holds the NEWEST matches up to limit: when more than limit rows matched since the cursor, the older ones are not returned and latest_seq moves past them. To follow the log use GET /api/v1/agent/logs/stream (it resumes from since_seq, oldest first, and sends a `lagged` event with `replay_gap` when entries were evicted before it could read them: reconcile from the `min_seq` it carries); to read history, page backwards with before_seq. A non-numeric value is rejected 400. |
 | `before_seq` | `number` | query | No | Backward cursor: return only entries OLDER than this seq. Take it from the SEQ OF THE OLDEST ENTRY THIS PAGE RETURNED, not from oldest_seq, which is the oldest sequence still retained in the ring and is usually far older than the page you just read. Paging back from oldest_seq jumps past every entry in between and returns an empty page, which reads as "history exhausted" when it is not. A non-numeric value is rejected 400. |
 | `limit` | `number` | query | No | Caps this page. Local sources: omitted it is 200; ANY explicit value is clamped to the ring maximum of 500, and limit=0 means 500 rather than 200: a caller that needs more than 500 rows pages backwards with before_seq. activity takes at most 100 (default 50) and events at most 500 (default 100). A non-numeric value is rejected 400. |
-| `method` | `string` | query | No | HTTP method filter (activity source). |
-| `min_status` | `number` | query | No | Minimum HTTP status (activity source). |
-| `max_status` | `number` | query | No | Maximum HTTP status (activity source). |
-| `errors_only` | `boolean` | query | No | Only error rows (activity source; true/false). |
-| `event_type` | `string` | query | No | Event type filter (events source). |
-| `resource_type` | `string` | query | No | Resource type filter (events source). |
-| `computer` | `string` | query | No | Computer filter (proxy source; empty = all running realm computers). Maps to the daemon's computer_id filter. |
-| `kind` | `string` | query | No | Proxy row kind: request\|response\|event (proxy source). |
-| `host` | `string` | query | No | Proxy URL host filter (exact or dot-aligned suffix). |
+
+**Parameters described under `export`:** `method`, `min_status`, `max_status`, `errors_only`, `event_type`, `resource_type`, `computer`, `kind`, `host`.
 
 **HTTP:** `GET /api/v1/agent/logs`
 **CLI:** `hoody agent logs list`
@@ -7999,7 +7980,7 @@ Leave `region` out for Automatic: Hoody picks a region that has room. With `regi
 - `computers.proxy.listServices` lists only the services named in the computer's proxy permission rules or hooks, so a computer with no custom rules returns `services: []`; it is not a list of running kits. `proxy.aliases.create` takes the kit or protocol as `program` (e.g. `'exec'`, `'terminal'`, or `'http'` with `port`).
 - `wallet.invoices.list` returns HTTP 200 for never-billed accounts, with an empty `data.invoices` array and pagination metadata in `data.pagination`. `ip.get` returns IP, user-agent, headers, referer, timestamp, auth flag, protocol, and `ip_info` — not just IP.
 - `servers.reserveOffer` charges at once, and every reservation whose total is above zero needs `max_charge_cents`, although the body schema marks it optional. Without it the call is refused with 409 `CHARGE_CONFIRMATION_REQUIRED` (409 `SETUP_FEE_CONFIRMATION_REQUIRED` when the offer has a one-time setup fee), and a total above it is refused with 409 `CHARGE_EXCEEDS_MAX`; the error data carries `total_cents`, and nothing is charged. It also needs a caller-generated `idempotency_key`: a retry with the same key and request does not charge again and returns the original reservation (left out, with `replayed: true`, when the caller cannot read it), and a different request under that key is refused with 409 `IDEMPOTENCY_INTENT_MISMATCH`.
-- `servers.extend` needs `expected_rental_end`: the rental's current `rental_end`, as `servers.get` returns it. The extension is applied only while that still matches, so a retry that repeats the ORIGINAL `expected_rental_end` after a lost response is refused with 409 `EXTENSION_ALREADY_APPLIED` instead of charging twice. That date is the only guard (there is no idempotency key): never resend with the new `rental_end`, because that matches the rental's current end and charges again. After a lost response, read the rental again (`servers.get`) and reconcile: if `rental_end` has moved, the extension was applied; only if it has not, retry with the original date. `max_charge_cents` may be omitted for a positive extension charge only when the rental's frozen renewal tiers (`renewal_pricing_frozen`) price `additional_days` and the rental was not bought at a discount; otherwise omitting it is refused with 409 `CHARGE_CONFIRMATION_REQUIRED`, and the error data carries `total_cents`. A zero charge needs no ceiling. Sending a sufficient ceiling is always safe.
+- `servers.extend` needs `expected_rental_end`: the rental's current `rental_end`, as `servers.get` returns it. The extension is applied only while that still matches, so a retry that repeats the ORIGINAL `expected_rental_end` after a lost response is refused with 409 `EXTENSION_ALREADY_APPLIED` instead of charging twice. That date is the only guard (there is no idempotency key): never resend with the new `rental_end`, because that matches the rental's current end and charges again. After a lost response, read the rental again (`servers.get`) and reconcile: if `rental_end` has moved, the extension was applied; only if it has not, retry with the original date. `max_charge_cents` may be omitted for a positive extension charge only when the rental's frozen renewal tiers (`renewal_pricing_frozen`) price `additional_days`, the rental was not bought at a discount, and it was not a free assignment by Hoody staff; otherwise omitting it is refused with 409 `CHARGE_CONFIRMATION_REQUIRED`, and the error data carries `total_cents`. A zero charge needs no ceiling. Sending a sufficient ceiling is always safe.
 - `storage.incoming.listByComputer(id)` is computer-scoped: its `id` is the receiving computer's id. For every incoming share across the account use `storage.incoming.list`.
 - `auth.email.verify` body has `token` + optional `response_mode`, `code_challenge` (required when `response_mode: 'intent'`) and `client` (analytics source channel) — there is no `email` field. With `response_mode: 'intent'` + PKCE, returns `auth_intent_token`; if 2FA is on, returns `requires_2fa: true` + `temp_token` for `auth.twoFactor.verify`.
 - KVM (`PUT /api/v1/computers/{id}/kvm`, field `kvm` on create/responses) works on dedicated (bare-metal) servers only: a computer on a free-tier server or on a paid subserver is refused with 403, and the computer must be STOPPED to toggle (409 `OPERATION_STATE_CONFLICT` otherwise). Canonical field is `kvm`; `dev_kvm` is an input-only alias (`kvm` wins; both present and disagreeing → 400). Default off.
@@ -8303,10 +8284,9 @@ client.api.computers.listByProject(id: string, options?: { page?: number; limit?
 |-----------|------|------|----------|-------------|
 | `page` | `number` | query | No |  |
 | `sort_by` | `"id" \| "name" \| "status" \| "created_at" \| "updated_at"` | query | No |  |
-| `include_proxy_domains` | `boolean` | query | No | Include proxy domains (aliases) for each computer. When true, adds a proxy_domains array to each computer object. |
-| `include_expired` | `boolean` | query | No | Include computers that have expired due to server termination. By default, expired computers are excluded from results. |
-| `include_deleting` | `boolean` | query | No | Include computers currently being deleted. By default, deleting computers are excluded from results. |
 | `id` | `string` | path | Yes |  |
+
+**Parameters described under `list`:** `include_proxy_domains`, `include_expired`, `include_deleting`.
 
 **HTTP:** `GET /api/v1/projects/{id}/computers`
 
@@ -9183,7 +9163,7 @@ client.api.servers.extend(id: string, data: ApiServersExtendRequest)
 
 - `expected_rental_end` — The rental's CURRENT rental_end, exactly as the API returned it. The extension is applied only if it still matches, so a retried request (a lost response, a double click) is refused with 409 EXTENSION_ALREADY_APPLIED instead of charging and extending a second time. …
 - `additional_days` — Additional days, 1 to 3650; the duration must be priced by the rental's frozen renewal tiers or the server's current pricing.
-- `max_charge_cents` — … The extension is refused if it would cost more. For a positive charge this is REQUIRED when the rental has no frozen renewal price (409 CHARGE_CONFIRMATION_REQUIRED): without a quoted ceiling nothing bounds what the current server tiers can charge. It is also REQUIRED for a positive charge when the rental's first payment was cut by a listing discount: renewals cost the list price, never the sale price. …
+- `max_charge_cents` — … The extension is refused if it would cost more. For a positive charge this is REQUIRED when the rental has no frozen renewal price (409 CHARGE_CONFIRMATION_REQUIRED): without a quoted ceiling nothing bounds what the current server tiers can charge. It is also REQUIRED for a positive charge when the rental's first payment was cut by a listing discount: renewals cost the list price, never the sale price, and when the rental was a free assignment by Hoody staff: no price was accepted for it. …
 
 **HTTP:** `POST /api/v1/rentals/{id}/extend`
 **CLI:** `hoody servers extend <id> --additional-days <additional-days> --expected-rental-end <expected-rental-end>`
@@ -9366,10 +9346,7 @@ client.api.servers.listMarketplaceIterator(/* the arguments of listMarketplace *
 client.api.servers.listOffers(options?: { discounted_only?: boolean; locale?: string })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `discounted_only` | `boolean` | query | No | Only listings with a sale running now. |
-| `locale` | `string` | query | No | Language for the sale label (e.g. de, pt-BR). Wins over Accept-Language; unknown or invalid values fall back to English. |
+**Parameters described under `listMarketplace`:** `discounted_only`, `locale`.
 
 **HTTP:** `GET /api/v1/offers`
 **CLI:** `hoody servers offers list`
@@ -9454,7 +9431,7 @@ client.api.servers.reserveOffer(id: string, data: ApiServersReserveOfferRequest)
 
 - `days` — Must be one of the offer's pricing_rules keys.
 - `max_charge_cents` — … REQUIRED for every paid reservation, not only ones carrying a setup fee. … If the charge is refused with 409 CHARGE_CONFIRMATION_REQUIRED, SETUP_FEE_CONFIRMATION_REQUIRED or CHARGE_EXCEEDS_MAX, that error's data carries the authoritative total_cents for the duration you asked for.
-- `idempotency_key` — Caller-generated. Replaying it with the same request charges nothing again and returns the original reservation (left out, with `replayed: true`, when this account or realm cannot read it); the same key with a different request is refused with 409 `IDEMPOTENCY_INTENT_MISMATCH`.
+- `idempotency_key` — Caller-generated, at most 128 characters (a longer new key is refused with 400 `IDEMPOTENCY_KEY_INVALID`). Replaying it with the same request charges nothing again and returns the original reservation (left out, with `replayed: true`, when this account or realm cannot read it); the same key with a different request is refused with 409 `IDEMPOTENCY_INTENT_MISMATCH`.
 - `pool_id` — Must be a pool you own. Defaults to your default pool.
 
 **HTTP:** `POST /api/v1/offers/{id}/reserve`
@@ -9912,7 +9889,7 @@ client.api.computers.env.delete(id: string, key: string)
 
 | Parameter | Type | In | Required | Description |
 |-----------|------|------|----------|-------------|
-| `key` | `string` | path | Yes | Environment variable key |
+| `key` | `string` | path | Yes | Environment variable key. This path accepts names of at most 100 characters (a new variable never has a longer one). A name stored before that rule (101 to 128 characters) stays valid; update or remove it with a whole-computer `PUT /api/v1/computers/{id}`. |
 
 **HTTP:** `DELETE /api/v1/computers/{id}/env/{key}`
 **CLI:** `hoody --computer <computer> computers env delete <key>`
@@ -9936,9 +9913,7 @@ client.api.computers.env.list(id: string)
 client.api.computers.env.set(id: string, key: string, data: ApiComputersEnvSetRequest)
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `key` | `string` | path | Yes | Environment variable key |
+**Parameters described under `delete`:** `key`.
 
 **Body:** `{ value*: string }`
 
@@ -10143,7 +10118,8 @@ client.api.snapshots.restore(id: string, name: string, options?: { expected_crea
 | `expected_created_at` | `string` | query | No | Act only on the snapshot you chose: its `created_at` as the snapshot list returned it (URL-encode it). A name can be reused after a delete; when the snapshot now holding this name was created at another time, the answer is 412 SNAPSHOT_REPLACED and nothing is done. Without it the snapshot is taken by name alone. |
 | `request_id` | `string` | query | No | Your own id for this restore (8 to 64 letters, digits, `_` or `-`; a UUID works). It is stored with the restore receipt when the server confirms the restore, so after a lost answer a computer read tells you whether the last restore recorded is this one (`last_restore_request_id`). Not checked for uniqueness. Without it the receipt carries none. |
 | `id` | `string` | path | Yes | Unique identifier of the computer to restore |
-| `name` | `string` | path | Yes | The snapshot's canonical name as returned by the list endpoint. For a snapshot created with an alias this is the sanitized alias (letters, digits, underscore, hyphen; leading and trailing hyphens and underscores stripped; at most 64 characters); without an alias (or when sanitization leaves nothing), a timestamped snap-YYYYMMDD-HHMMSS. At most 64 characters: letters, digits, "_" and "-", not starting with "-". |
+
+**Parameters described under `delete`:** `name`.
 
 **HTTP:** `PUT /api/v1/computers/{id}/snapshots/{name}`
 **CLI:** `hoody --computer <computer> snapshots restore <name>`
@@ -10158,9 +10134,10 @@ client.api.snapshots.setAlias(id: string, name: string, data: ApiSnapshotsSetAli
 
 | Parameter | Type | In | Required | Description |
 |-----------|------|------|----------|-------------|
-| `expected_created_at` | `string` | query | No | Act only on the snapshot you chose: its `created_at` as the snapshot list returned it (URL-encode it). A name can be reused after a delete; when the snapshot now holding this name was created at another time, the answer is 412 SNAPSHOT_REPLACED and nothing is done. Without it the snapshot is taken by name alone. |
 | `id` | `string` | path | Yes | Unique identifier of the computer |
 | `name` | `string` | path | Yes | The snapshot's canonical name as returned by the list endpoint. For a snapshot created with an alias this is the sanitized alias (letters, digits, underscore, hyphen; leading and trailing hyphens and underscores stripped; at most 64 characters); without an alias (or when sanitization leaves nothing), a timestamped snap-YYYYMMDD-HHMMSS. At most 64 characters: letters, digits, "_", "-" and ".". |
+
+**Parameters described under `restore`:** `expected_created_at`.
 
 **Body:** `{ alias*: string|null }`
 
@@ -12886,9 +12863,7 @@ client.api.support.tickets.getByKey(options: { client_key: string })
 client.api.support.tickets.getMessageByKey(id: string, options: { client_key: string })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `client_key` | `string` | query | Yes | The `client_key` your create or reply sent, exactly as sent. In a raw HTTP query string, URL-encode it (encode `+`, `&`, `#`, `%` and any non-ASCII character); the SDK and CLI encode it for you, so pass the plain key. |
+**Parameters described under `getByKey`:** `client_key`.
 
 **HTTP:** `GET /api/v1/support/tickets/{id}/messages/by-key`
 **CLI:** `hoody support messages keys get <id> <client-key>`
@@ -13154,8 +13129,13 @@ client.api.vault.getStats(options?: { realm_id?: string })
 #### `list` — List vault keys
 
 ```typescript
-client.api.vault.list(options?: { realm_id?: string })
+client.api.vault.list(options?: { realm_id?: string; limit?: number; cursor?: string })
 ```
+
+| Parameter | Type | In | Required | Description |
+|-----------|------|------|----------|-------------|
+| `limit` | `number` | query | No | Keys per page (at most 1000). A page also ends early once it holds about 4 MiB of key names and metadata. |
+| `cursor` | `string` | query | No | `next_cursor` of the previous page: the listing continues with the keys after it. |
 
 **HTTP:** `GET /api/v1/vault/keys`
 **CLI:** `hoody vault list`
@@ -13168,7 +13148,7 @@ client.api.vault.list(options?: { realm_id?: string })
 client.api.vault.listAll(/* the arguments of list */)
 ```
 
-**Returns:** `Promise<Item<ApiVaultListResponse>[]>` — every item of `data` of the one response (the operation takes no page, offset or cursor, so `list()` makes the same single request). Each item is `{ key*: string, realm_id*: string, metadata: object|null, size_bytes*: int, created_at*: string, updated_at*: string }`. `listIterator()` streams the same items instead of collecting them.  |  **HTTP:** `GET /api/v1/vault/keys`
+**Returns:** `Promise<Item<ApiVaultListResponse>[]>` — every item of `data`, pages collected from the cursor you pass, or from where `list()` starts without one (`list()` fetches one page). Each item is `{ key*: string, realm_id*: string, metadata: object|null, size_bytes*: int, created_at*: string, updated_at*: string }`. `listIterator()` streams the same items instead of collecting them.  |  **HTTP:** `GET /api/v1/vault/keys`
 **CLI:** `hoody vault list`
 
 ---
@@ -13179,7 +13159,7 @@ client.api.vault.listAll(/* the arguments of list */)
 client.api.vault.listIterator(/* the arguments of list */)
 ```
 
-**Returns:** `AsyncGenerator<Item<ApiVaultListResponse>, void, unknown>` — one item of `data` per step from the one response (the operation takes no page, offset or cursor, so `list()` makes the same single request). Each item is `{ key*: string, realm_id*: string, metadata: object|null, size_bytes*: int, created_at*: string, updated_at*: string }`.  |  **HTTP:** `GET /api/v1/vault/keys`
+**Returns:** `AsyncGenerator<Item<ApiVaultListResponse>, void, unknown>` — one item of `data` per step, the next page fetched on demand from the cursor you pass, or from where `list()` starts without one (`list()` fetches one page). Each item is `{ key*: string, realm_id*: string, metadata: object|null, size_bytes*: int, created_at*: string, updated_at*: string }`.  |  **HTTP:** `GET /api/v1/vault/keys`
 **CLI:** `hoody vault list`
 
 ---
@@ -13585,7 +13565,7 @@ Every `…Response` type here, and `ApiResponse<T>`, is the envelope `{ statusCo
 | `browser_id` | `string` | query | No | Selects the instance: SDK and CLI clients send the request to the `browser-<N>` service host. A value that conflicts with the host's instance is refused with 400 INSTANCE_SELECTOR_CONFLICT. On `/history` it also filters. Against a bare server it selects nothing; address instances there with `browser_host` + `browser_port`. |
 | `start` | `boolean` | query | No | Controls instance creation behavior. Default mode: instances are created automatically. Set to `false` to prevent creation. When auto-start is disabled globally: set to `true` to create an instance. Three states, all distinct: omitted means "create one if this deployment creates instances automatically", `false` means "never create one", and `true` means "create one even where automatic creation is turned off". Because omitting it is NOT equivalent to sending `true`, this parameter deliberately declares no schema default: do not add one, and do not let a client materialise schema defaults into the request, or every call silently becomes an explicit `true`. `GET /api/v1/browser/devtools-url` is the exception: it answers 404 when no instance is running and never consults this value. |
 
-### `client.browser.page` (10) — Operations for interacting with browser tabs and content
+### `client.browser.page` (11) — Operations for interacting with browser tabs and content
 
 **Shared parameters of `client.browser.page`:**
 
@@ -13883,47 +13863,22 @@ client.browser.instances.start(options?: { browser_id?: string; chromiumVersion?
 
 | Parameter | Type | In | Required | Description |
 |-----------|------|------|----------|-------------|
-| `chromiumVersion` | `string` | query | No | Chromium/Chrome version selection for the instance. This option applies only when `browser=chromium`. Supported formats: Full version: `136.0.7103.113`; Major version: `136` (mapped to a known stable patch for the current OS); Channel tag: `stable`, `beta`, `dev`, `canary` Any other value is a `400 VALIDATION_ERROR` naming `chromiumVersion`. A full version that no download source has is a `400 VALIDATION_ERROR` too, answered once the download is refused. A major version with no known build is treated as if omitted. Omitted, the server uses the Chrome major of a `userAgent` you pass, and otherwise the Chrome build supplied with the computer: the stable build from its last successful update, so it starts without a download. It may lag the newest stable, and `browserFullVersion` in the metadata reports the version that started. If the computer has no supplied build, the server resolves the current `stable` build. Pass `stable` (or a version) to resolve it when the instance starts; a build the computer does not have is downloaded on first use. The request **blocks** until the requested browser build is available on the server. |
-| `fingerprintId` | `string` | query | No | Base fingerprint profile id. The server uses the `context` and `launch` defaults of the configured fingerprint profile with this id, then applies any request overrides over them (top-level options and `userProfile` values both win over the profile). An unknown id starts with an empty profile. The id is 1-64 letters, digits, `-` or `_`; any other value is `400 VALIDATION_ERROR`. |
 | `useRemoteDebuggingPort` | `boolean` | query | No | If `true`, the instance will launch Chromium with `--remote-debugging-port` and will populate `webSocketDebuggerUrl` in metadata responses. |
-| `remoteDebuggingPort` | `number` | query | No | Ignored. The kit always assigns the DevTools port itself (a caller-supplied value is never honoured, for isolation); read the assigned URLs from `/devtools-url` or the instance metadata. Kept only so older clients do not fail validation. |
-| `remoteDebuggingAddress` | `string` | query | No | Interface address the DevTools port binds to: a host name or IPv4 address (`400 VALIDATION_ERROR` naming `remoteDebuggingAddress` otherwise). Empty means not set. Connect through the URLs `/devtools-url` returns. |
-| `extensions` | `string` | query | No | Comma-separated list (or JSON array string) of absolute extension directory paths to load. A path that contains a comma is `400 VALIDATION_ERROR`. Extensions are Chromium only (`browser=chromium`, the default; with Firefox `extensions`, `extensionsDir` and `extensionsStoreIds` are `400 VALIDATION_ERROR`) and require `showBrowser=true` (headful mode); they launch a persistent profile. |
-| `extensionsDir` | `string` | query | No | Directory containing extension subfolders to load (each subfolder is treated as an extension). A subfolder whose name contains a comma is `400 VALIDATION_ERROR`. Extensions are Chromium only (`browser=chromium`, the default; with Firefox `extensions`, `extensionsDir` and `extensionsStoreIds` are `400 VALIDATION_ERROR`) and require `showBrowser=true` (headful mode); they launch a persistent profile. |
 | `extensionsStoreIds` | `string` | query | No | Comma-separated list (or JSON array string) of Chrome Web Store extension IDs to download and load. Requires `showBrowser=true` and works only with `browser=chromium`. Each ID is 32 letters from `a` to `p`; anything else, or an ID the store does not offer, is a `400 VALIDATION_ERROR`. Downloads of the same extension are serialized across instances; an instance that waits more than 5 minutes for another instance's download fails with a "try again later" error. |
 | `proxyServer` | `string` | query | No | Proxy server for browser traffic: an `http://`, `https://`, `socks4://`, `socks5://` or `socks5h://` URL with a host, or `socks://` on Chromium only; anything else is `400 VALIDATION_ERROR`. On Firefox a SOCKS URL needs its port (Firefox has no default SOCKS port). `socks5h://` is passed to the browser as `socks5://`, which resolves hostnames through the proxy too. Credentials in the URL itself (`user:pass@`) are `400 VALIDATION_ERROR`: send them as `proxyUsername` and `proxyPassword`. It replaces a proxy set in the fingerprint profile. Example: `socks5://127.0.0.1:9050` |
-| `proxyUsername` | `string` | query | No | Proxy username (if required). Only with an `http://` or `https://` `proxyServer`: the browser cannot authenticate to a SOCKS proxy, so `proxyUsername` or `proxyPassword` with a `socks://`, `socks4://`, `socks5://` or `socks5h://` proxy is a `400 VALIDATION_ERROR`. |
-| `proxyPassword` | `string` | query | No | Proxy password (if required) |
-| `proxyBypass` | `string` | query | No | Comma-separated list of hosts that should bypass the proxy. A NUL character is `400 VALIDATION_ERROR`. |
 | `enableQuic` | `boolean` | query | No | Enable QUIC/HTTP3 transport. Defaults to `false` (QUIC blocked). Use `enableQuic=true` to re-enable QUIC. |
 | `enableDnsOverHttps` | `boolean` | query | No | Enable DNS-over-HTTPS for browser DNS resolution. Defaults to `true`. |
 | `dnsOverHttpsUrl` | `string` | query | No | DoH resolver URL (HTTPS only, without a user name or password: `400 VALIDATION_ERROR`). On Chromium it is a browser command-line switch: do not put a secret in it. Defaults to Cloudflare: `https://cloudflare-dns.com/dns-query`. |
-| `display` | `number \| string` | query | No | X display number or identifier for headful mode. Required when `showBrowser=true` and no `DISPLAY` environment variable is set on the server. The number must be from 1 to 65535 (`400 VALIDATION_ERROR` otherwise). |
 | `showBrowser` | `boolean` | query | No | Whether to run the browser headful (visible). Defaults to `true`. |
-| `sessionName` | `string` | query | No | Custom session name for identifying this browser instance |
-| `timezoneId` | `string` | query | No | IANA timezone identifier for browser geolocation. Matched in any letter case and passed to the browser in its canonical spelling (`europe/paris` becomes `Europe/Paris`). |
-| `locale` | `string` | query | No | BCP 47 language tag for browser locale |
-| `userAgent` | `string` | query | No | User agent string to apply to the browser context. |
-| `viewport` | `string` | query | No | Viewport configuration as JSON string. Example: {"width":1920,"height":1080,"deviceScaleFactor":1} Pass `null` to disable fixed-viewport emulation entirely: the page then follows the real browser window size (responsive; most useful in headful mode). |
 | `noViewport` | `boolean` | query | No | Set to `true` to disable fixed-viewport emulation (alias for `viewport=null`). The page then resizes with the browser window instead of being pinned to an emulated resolution. Cannot be combined with a fixed `viewport` object. |
-| `geolocation` | `string` | query | No | Geolocation configuration as JSON string. Example: {"latitude":40.7128,"longitude":-74.0060,"accuracy":100} Anything other than a JSON object (`null`, an array, a number) is a `400 VALIDATION_ERROR`, and so is an object without both `latitude` and `longitude` or with a negative `accuracy` (meters). |
-| `launchArguments` | `string[]` | query | No | Additional Chromium/Firefox command-line arguments. Pass the query key repeatedly (`launchArguments=--a&launchArguments=--b`) or a single JSON array string (`launchArguments=["--a","--b"]`); every value is kept. Entries must be strings without a NUL character (400 otherwise). On Chromium, every entry must be a switch (`--name` or `--name=value`) that does not open a page: a positional URL or path and `--app` are refused, because a startup page loads before the browser's local-file block is in place. A kit started with local-file access enabled accepts `--app`. On every engine an entry that is not a switch is refused, and so are `--user-data-dir` and `--remote-debugging-pipe` on Chromium and `-profile` and `-juggler` on Firefox, which the kit manages itself (`400 VALIDATION_ERROR`). Chromium switches that name a program, library or file for the browser to run, load or write are refused whatever the kit's settings (`400 VALIDATION_ERROR`): every `--*-cmd-prefix` and `--*-launcher`, `--browser-subprocess-path`, `--load-extension` and `--disable-extensions-except` (use `extensions`), `--register-pepper-plugins`, `--ppapi-flash-path`, `--log-file`, `--log-net-log`, `--trace-startup-file`, `--crash-dumps-dir`, `--trace-to-file`, `--trace-to-file-name`, `--disk-cache-dir`, `--ssl-key-log-file`, `--trace-config-file`, `--screenshot`, `--print-to-pdf`, `--custom-devtools-frontend`, `--export-uma-logs-to-file`, `--export-ukm-logs-to-file`, `--dump-browser-histograms`, `--enable-tracing-output`, `--local-sync-backend-dir`, and a `--js-flags` that passes V8 a flag that writes files (`--logfile`, `--log` and `--log-*`, `--prof*`, `--perf-*`, `--trace-turbo*`, `--redirect-code-traces*`, `--ll-prof`, `--gc-fake-mmap`, any `--*-file`, `--*-file-name`, `--*-filename`, `--*-path` or `--*-dir`); other V8 flags such as `--expose-gc` are accepted. On Firefox, flags that open a remote-control listener are refused the same way: `-marionette`, `--remote-debugging-port`, `--remote-allow-*`, `--start-debugger-server`, `--jsdebugger`, `--wait-for-jsdebugger` (one or two dashes, any case). |
 | `browser` | `"chromium" \| "firefox"` | query | No | Browser engine to use (`chromium` or `firefox`). The raw HTTP query also accepts `chrome` as an alias of `chromium`; the SDK and the CLI accept only `chromium` and `firefox`. Fixed for the life of the instance. |
-| `firefoxVersion` | `string` | query | No | Firefox version label (informational only). Playwright-managed Firefox builds are used by default. If omitted, a Playwright Firefox build is downloaded on demand. A value that is not a label (letters, digits, `.`, `-` or `_`, at most 64 characters) is ignored. |
-| `firefoxExecutablePath` | `string` | query | No | Absolute path to a Firefox executable already on the computer (overrides download). It must be a file the browser's user may execute, and its real path (links resolved) must be a Firefox executable in a location this browser service accepts, such as its own Firefox folder. Anything else is `400 VALIDATION_ERROR`. |
 | `showDevtools` | `boolean` | query | No | Whether to open DevTools for every tab on launch (headful Chromium only) |
-| `userProfile` | `Record<string, unknown>` | query | No | Optional user profile object (JSON string): `locale`, `timezoneId`, `userAgentString`, `geolocation`, `colorScheme`, `reducedMotion`, `forcedColors`, `deviceProfile.viewport`, `deviceProfile.isMobile` and `deviceProfile.hasTouch`. Precedence for each field: the top-level request option (`locale`, `timezoneId`, `userAgent`, `geolocation`, `colorScheme`, `reducedMotion`, `forcedColors`, `viewport`, `isMobile`, `hasTouch`) > `userProfile` > the fingerprint profile (`fingerprintId`, `default` when omitted) > the engine default. A value set here always replaces the fingerprint profile's value. `geolocation` and `deviceProfile.viewport` must be objects and get the same checks as the top-level `geolocation` and `viewport`; `deviceProfile.isMobile` and `deviceProfile.hasTouch` must be booleans, and the three media features take the top-level values; a bad value is a `400 VALIDATION_ERROR` naming the field. `deviceProfile.isMobile: true` with Firefox is refused as `isMobile=true` is. An empty value (`null`, `false`, `0`, `""`) is treated as not set; any other value that is not an object is `400 VALIDATION_ERROR`. |
-| `isMobile` | `boolean` | query | No | Emulate a mobile device: the page's `<meta name="viewport">` is honoured and touch events are enabled, as on a phone. `true` or `false` (also `1`/`0`, `yes`/`no`, `on`/`off`; a bare `?isMobile` is `true`); any other value is `400 VALIDATION_ERROR`. Chromium only: `isMobile=true` with `browser=firefox` is `400 VALIDATION_ERROR`, answered before anything starts. Needs a fixed viewport: `isMobile=true` (or `userProfile.deviceProfile.isMobile`) with `noViewport=true` or `viewport=null`, or with no viewport of the caller's own on a fingerprint profile whose `context.viewport` is null, is `400 VALIDATION_ERROR`. Combine it with `viewport` (and its `deviceScaleFactor`), `userAgent` and `hasTouch` for a consistent phone profile. Overrides `userProfile.deviceProfile.isMobile` and a fingerprint profile's `context.isMobile`. |
-| `hasTouch` | `boolean` | query | No | Emulate a touch screen: touch events on both engines, and `navigator.maxTouchPoints` above 0 on Chromium (Firefox leaves it at 0). Same value forms as `isMobile`; any other value is `400 VALIDATION_ERROR`. Overrides `userProfile.deviceProfile.hasTouch` and a fingerprint profile's `context.hasTouch`. |
-| `colorScheme` | `"light" \| "dark" \| "no-preference"` | query | No | The `prefers-color-scheme` media feature pages see: `light`, `dark` or `no-preference`. Any other value is `400 VALIDATION_ERROR`. Overrides `userProfile.colorScheme` and a fingerprint profile's `context.colorScheme`; omitted everywhere, the engine's default (`light`). |
-| `reducedMotion` | `"reduce" \| "no-preference"` | query | No | The `prefers-reduced-motion` media feature pages see: `reduce` or `no-preference`. Any other value is `400 VALIDATION_ERROR`. Overrides `userProfile.reducedMotion` and a fingerprint profile's `context.reducedMotion`. |
-| `forcedColors` | `"active" \| "none"` | query | No | The `forced-colors` media feature pages see: `active` or `none`. Any other value is `400 VALIDATION_ERROR`. Overrides `userProfile.forcedColors` and a fingerprint profile's `context.forcedColors`. |
-| `permissions` | `string[]` | query | No | Browser permissions granted to every site from the start, so pages never show the prompt: a comma-separated list, a JSON array string, or the query key repeated. Chromium: `geolocation`, `midi`, `midi-sysex`, `notifications`, `camera`, `microphone`, `background-sync`, `ambient-light-sensor`, `accelerometer`, `gyroscope`, `magnetometer`, `clipboard-read`, `clipboard-write`, `payment-handler`, `storage-access`, `local-fonts`, `local-network-access`, `screen-wake-lock`. Firefox: `geolocation`, `persistent-storage`, `push`, `notifications`, `screen-wake-lock`, `local-network-access`. Any other name, or a name the engine does not grant, is `400 VALIDATION_ERROR` (at most 32 names). The list replaces a fingerprint profile's `context.permissions`; an empty list grants none. A `geolocation` in effect always adds the `geolocation` permission. |
-| `webrtcPolicy` | `"default" \| "default_public_interface_only" \| "default_public_and_private_interfaces" \| "disable_non_proxied_udp"` | query | No | Which network addresses WebRTC may use, so a page cannot read the computer's local or real address through it: `default` (the browser's own behaviour), `default_public_and_private_interfaces` (only the default route's interfaces), `default_public_interface_only` (only the default route's public address; no local addresses), `disable_non_proxied_udp` (no UDP that does not go through the proxy; WebRTC then needs a proxy to connect). Any other value is `400 VALIDATION_ERROR`. Chromium gets the `--force-webrtc-ip-handling-policy` switch, added to your `launchArguments` (a `--force-webrtc-ip-handling-policy` entry of your own next to `webrtcPolicy` is `400 VALIDATION_ERROR`; one from a fingerprint profile is replaced). Firefox gets the closest `media.peerconnection.ice.*` preferences (`default_address_only`, `no_host`, `proxy_only_if_behind_proxy`, `proxy_only`). Omitted, nothing is changed. |
 | `stealth` | `boolean` | query | No | Launch Chromium in stealth mode using Patchright (anti-detection patches). Only applies to `browser=chromium`. Ignored for Firefox. Defaults to `true`. Bare `?stealth` is treated as `true`. |
 | `iframe` | `boolean` | query | No | The bare `/` URL serves the instance status page. Open `/?view=display` for the full-page display; if no display address can be resolved, the status page is returned. |
 | `iframe_url` | `string` | query | No | Explicit URL for the display iframe. If not provided, the URL is auto-detected from the Host header subdomain pattern. |
 | `maximize_new_windows` | `boolean` | query | No | Control the `maximize_new_windows` flag stamped onto generated display URLs (iframe pages, status pages, `iframe_url` metadata). The flag is always explicit (`true` or `false`); when true the hoody-display client opens new top-level app windows maximized. Enabled by default; set to `false` to keep the display client's centered default-size placement (the explicit `false` also overrides a display-side `default-settings.txt` enable). Explicit `iframe_url` values are never modified. |
+
+**Parameters described under `restart`:** `chromiumVersion`, `fingerprintId`, `remoteDebuggingPort`, `remoteDebuggingAddress`, `extensions`, `extensionsDir`, `proxyUsername`, `proxyPassword`, `proxyBypass`, `display`, `sessionName`, `timezoneId`, `locale`, `userAgent`, `viewport`, `geolocation`, `launchArguments`, `firefoxVersion`, `firefoxExecutablePath`, `userProfile`, `isMobile`, `hasTouch`, `colorScheme`, `reducedMotion`, `forcedColors`, `permissions`, `webrtcPolicy`.
 
 **HTTP:** `GET /api/v1/browser/start`
 **CLI:** `hoody browser start`
@@ -14104,12 +14059,7 @@ client.browser.logs.listConsole(options?: { browser_id?: string; tabId?: number;
 client.browser.logs.listNetwork(options?: { browser_id?: string; tabId?: number; start?: boolean; instanceGeneration?: string; since?: string; clear?: boolean })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `tabId` | `number` | query | No | The ID of an open tab, from `/tabs`; tab ids start at 1. Omitted: all tabs for `/console` and `/network`; a new tab for `/browse`, unless `onlyIfNotExists=true` finds a tab already showing the URL; the active tab for other tab operations. Supplied: exactly that tab. An unknown id returns `404 TAB_NOT_FOUND` (with `details.openTabs`) and a malformed id `400 VALIDATION_ERROR` (in a JSON body `null`, `""` and an array are malformed too; an empty query value counts as omitted); the request never falls back to another tab. Repeating this key in the query string is a `400 VALIDATION_ERROR` (`tabId must not be repeated`); a body property of the same name is governed by the body schema. |
-| `instanceGeneration` | `string` | query | No | Optional guard: the instance generation from /metadata. A mismatch is `409 INSTANCE_CHANGED` and nothing is read or cleared (also when no instance exists: `details.expected` is null), so a `clear=true` meant for an instance that was since replaced does not empty its replacement's buffer. An empty value is a `400 VALIDATION_ERROR` (`details.field`: `instanceGeneration`). A JSON `null` is no guard, as if omitted (SDKs send unset fields as null). Repeating this key in the query string is a `400 VALIDATION_ERROR` (`instanceGeneration must not be repeated`). |
-| `since` | `string` | query | No | Only return entries at or after this time: an ISO 8601 date or date-time, like `2026-10-05T12:00:00Z`. Omitted or empty means no time filter. Any other value (an epoch number, a word like `yesterday`) is a `400 VALIDATION_ERROR` naming `since`, never an unfiltered list. Repeating this key in the query string is a `400 VALIDATION_ERROR` (`since must not be repeated`). |
-| `clear` | `boolean` | query | No | Clear the buffer after reading. `true` clears it; `false`, an empty value or omitting it leaves it. Any other value is a `400 VALIDATION_ERROR` naming `clear`. Repeating this key in the query string is a `400 VALIDATION_ERROR` (`clear must not be repeated`). |
+**Parameters described under `listConsole`:** `tabId`, `instanceGeneration`, `since`, `clear`.
 
 **HTTP:** `GET /api/v1/browser/network`
 **CLI:** `hoody browser logs network list`
@@ -14140,17 +14090,14 @@ client.browser.viewport.get(options?: { browser_host?: string; browser_port?: nu
 client.browser.viewport.set(data: BrowserViewportSetRequest, options?: { browser_host?: string; browser_port?: number })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `browser_host` | `string` | query | No | Instance host. Optional. Must be paired with browser_port; when both are omitted the single running instance is selected (400 AMBIGUOUS_INSTANCE with more than one). |
-| `browser_port` | `number` | query | No | Instance port. Optional. Must be paired with browser_host. |
+**Parameters described under `get`:** `browser_host`, `browser_port`.
 
 **Body:** `{ viewport*: { width*: int, height*: int }|null, instanceGeneration: string }`
 
 - `instanceGeneration` — … A mismatch is `409 INSTANCE_CHANGED` and the viewport is not changed (also when no instance runs at the given address: `details.expected` is null). An empty or non-string value is `400 VALIDATION_ERROR` (`details.field`: `instanceGeneration`). …
 
 **HTTP:** `POST /api/v1/browser/viewport`
-**CLI:** `hoody browser viewport set --viewport <viewport>`
+**CLI:** `hoody browser viewport set --viewport-width <viewport-width> --viewport-height <viewport-height>`
 
 
 ### Body schemas
@@ -14463,9 +14410,7 @@ client.code.extensions.install(data: CodeExtensionsInstallRequest, options?: { i
 client.code.extensions.list(options?: { id?: number })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `id` | `number` | query | No | Which instance this request is about. Required: a request without an `id` has named no instance and is rejected rather than defaulted to a first one. The value is an unsigned decimal integer, under the literal name `id` only, never given more than once, and at most `65535 - basePort`. Where it comes from: On a `code-N` service URL it is set from the hostname, so a caller using that URL neither sends it nor can override it, and the generated clients leave it out of the query for exactly that reason. It is required because there is no discovery branch here to fall back to: a request without an `id` has named no instance and is answered `400`. |
+**Parameters described under `install`:** `id`.
 
 **HTTP:** `GET /api/v1/code/extensions/list`
 **CLI:** `hoody code extensions list --id <id>`
@@ -14517,7 +14462,7 @@ client.code.stop(options?: { id?: number })
 
 | Parameter | Type | In | Required | Description |
 |-----------|------|------|----------|-------------|
-| `id` | `number` | query | No | Which instance to stop. On a `code-{N}` service URL it is set from the hostname, overriding any value sent, so a caller there neither needs to send it nor can change it. It is required: there is no default instance to stop, so a request without it is answered `400`. Read exactly as strictly as the selector on `GET /api/v1/code`: an unsigned decimal integer, under the literal name `id` only, never given more than once, and at most `65535 - basePort`. |
+| `id` | `number` | query | No | Which instance to stop. On a `code-{N}` service URL it is set from the hostname, overriding any value sent, so a caller there neither needs to send it nor can change it. It is required: there is no default instance to stop, so a request without it is answered `400`. Read exactly as strictly as the selector used when opening the editor: an unsigned decimal integer, under the literal name `id` only, never given more than once, and at most `65535 - basePort`. |
 
 **HTTP:** `DELETE /api/v1/code`
 **CLI:** `hoody code stop <id>`
@@ -14627,7 +14572,7 @@ For a normal bulk replace, read with `crontabs.get` (sweep), edit the returned t
 
 - `user`: matches `^[A-Za-z0-9_.-]{1,32}$` for the character class, but the validator additionally rejects a **leading** `-` (trailing `-` is allowed).
 - Vixie 5-field plus standard `@`-macros; Quartz rejected.
-- `command`/`name`/`comment` reject CR, LF, null, VT, FF, NEL, LS and PS; caps are 4096/120/500 bytes (after trimming), and an empty or whitespace-only value is refused too.
+- `command`/`name`/`comment` reject CR, LF, null, VT, FF, NEL, LS and PS; an empty or whitespace-only value is refused too. `command` is capped at 4096 bytes after trimming; `name` (120 bytes) and `comment` (500 bytes) are stored as sent, so blanks around them count toward the cap.
 - Send a managed entry's command exactly as a shell would run it, and do not escape `%`: the kit writes it into the crontab as `\%` so cron runs the command unchanged and reads it back the same way. A `\%` you send is escaped again and runs as `\%`, backslash included. Raw lines in a `crontabs.set` body are written as given, so a `%` there follows crontab rules: a bare `%` ends the command, and `\%` is a literal `%`.
 - A managed entry's command is read back from the spool exactly as written, runs of whitespace included, so a later write for that user stores it unchanged: `echo "a  b"` stays `echo "a  b"`.
 - `expires_at` RFC 3339, strictly future.
@@ -14930,7 +14875,16 @@ Every `…Response` type here, and `ApiResponse<T>`, is the envelope `{ statusCo
 
 **Reading a method.** A method that shows no **Returns:** returns the response type named after it, the words after `client.` joined in PascalCase plus `Response`: `client.cron.crontabs.get()` returns `Promise<CronCrontabsGetResponse>`. `Item<R>` in a pagination helper's Returns is shorthand on this page, not an exported type: the element type of the item array the helper reads from response `R`, at the path the same line names. A pagination helper written `xAll(/* the arguments of x */)` takes exactly the arguments of `x`, described under `x`.
 
+**Shared parameters.** A parameter row that repeats is printed once. When a signature shows a parameter that the method's own table does not list, its row is in the "Shared parameters" table of the method's service section: same type, wire location, required mark and description. A row in a method's own table always describes that method. An SDK helper (marked as one) has no table and takes nothing from these lists.
+
 ### `client.cron.entries` (12) — Managed entry CRUD
+
+**Shared parameters of `client.cron.entries`:**
+
+| Parameter | Type | In | Required | Description |
+|-----------|------|------|----------|-------------|
+| `user` | `string` | path | Yes | System username |
+| `id` | `string` | path | Yes | Managed entry id (UUID) |
 
 #### `create` — Create Entry
 
@@ -14940,7 +14894,6 @@ client.cron.entries.create(user: string, data: CronEntriesCreateRequest)
 
 | Parameter | Type | In | Required | Description |
 |-----------|------|------|----------|-------------|
-| `user` | `string` | path | Yes | System username |
 | `data` | `CronEntriesCreateRequest` | body | Yes | Shape: `CreateEntryRequest` under Body schemas. |
 
 **HTTP:** `POST /api/v1/cron/users/{user}/entries`
@@ -14956,8 +14909,6 @@ client.cron.entries.delete(user: string, id: string, options?: { expected_revisi
 
 | Parameter | Type | In | Required | Description |
 |-----------|------|------|----------|-------------|
-| `user` | `string` | path | Yes | System username |
-| `id` | `string` | path | Yes | Managed entry id (UUID) |
 | `expected_revision` | `string` | query | No | The entry's revision as last read: the entry is deleted only if it is still at it (412 otherwise) |
 
 **HTTP:** `DELETE /api/v1/cron/users/{user}/entries/{id}`
@@ -14985,11 +14936,6 @@ client.cron.entries.describeSchedule(data: CronEntriesDescribeScheduleRequest)
 client.cron.entries.get(user: string, id: string)
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `user` | `string` | path | Yes | System username |
-| `id` | `string` | path | Yes | Managed entry id (UUID) |
-
 **HTTP:** `GET /api/v1/cron/users/{user}/entries/{id}`
 **CLI:** `hoody cron entries get <user> <id>`
 
@@ -15003,7 +14949,6 @@ client.cron.entries.list(user: string, options?: { page?: number; limit?: number
 
 | Parameter | Type | In | Required | Description |
 |-----------|------|------|----------|-------------|
-| `user` | `string` | path | Yes | System username |
 | `page` | `number` | query | No | Page number (1-based, default 1) |
 | `limit` | `number` | query | No | Items per page (default 50, max 200) |
 
@@ -15078,8 +15023,6 @@ client.cron.entries.run(user: string, id: string, data: CronEntriesRunRequest, o
 
 | Parameter | Type | In | Required | Description |
 |-----------|------|------|----------|-------------|
-| `user` | `string` | path | Yes | System username |
-| `id` | `string` | path | Yes | Managed entry id (UUID) |
 | `idempotencyKey` | `string` | header `Idempotency-Key` | No | A key new for this operation (1 to 255 visible ASCII characters). It is saved before the command starts: the same key and body answer the receipt of that request (200, or the same 500 when the command could not start; `state` follows the run) and never run the command again for 24 hours, and the receipt is read at GET /api/v1/cron/runs?key=. Without it, every accepted request runs the command again, so a retry cannot be told from a new request |
 | `data` | `CronEntriesRunRequest` | body | Yes | Shape: `RunEntryRequest` under Body schemas. |
 
@@ -15095,8 +15038,6 @@ client.cron.entries.update(user: string, id: string, data: CronEntriesUpdateRequ
 
 | Parameter | Type | In | Required | Description |
 |-----------|------|------|----------|-------------|
-| `user` | `string` | path | Yes | System username |
-| `id` | `string` | path | Yes | Managed entry id (UUID) |
 | `data` | `CronEntriesUpdateRequest` | body | Yes | Shape: `UpdateEntryRequest` under Body schemas. |
 
 **HTTP:** `PATCH /api/v1/cron/users/{user}/entries/{id}`
@@ -15226,9 +15167,8 @@ client.cron.events.stream(options?: { since_id?: number; user?: string; entry_id
 | Parameter | Type | In | Required | Description |
 |-----------|------|------|----------|-------------|
 | `since_id` | `number` | query | No | Replay the retained events after this event id, then go live. Without it the stream starts with the next event. A browser EventSource reconnecting with its Last-Event-ID header resumes the same way |
-| `user` | `string` | query | No | Only events about this user's crontab and jobs |
-| `entry_id` | `string` | query | No | Only events about this managed entry (crontab_changed when it lists the entry) |
-| `types` | `string` | query | No | Only these event types, comma-separated: entry_created, entry_updated, entry_deleted, crontab_changed, job_started, job_finished. lag and end always arrive |
+
+**Parameters described under `connect`:** `user`, `entry_id`, `types`.
 
 **Returns:** `Promise<IEventStream<Record<never, string>, ITypedStreamEvent<CronEventsStreamFrames>>>`  |  **HTTP:** `GET /api/v1/cron/events/sse`
 **CLI:** `hoody cron events stream`
@@ -16464,7 +16404,7 @@ Every `…Response` type here, and `ApiResponse<T>`, is the envelope `{ statusCo
 
 **Shared parameters.** A parameter row that repeats is printed once. When a signature shows a parameter that the method's own table does not list, its row is in the "Shared parameters" table of the method's service section: same type, wire location, required mark and description. A row in a method's own table always describes that method. An SDK helper (marked as one) has no table and takes nothing from these lists.
 
-### `client.daemon.programs` (20) — Long-running daemon programs (CRUD + lifecycle)
+### `client.daemon.programs` (22) — Long-running daemon programs (CRUD + lifecycle)
 
 **Shared parameters of `client.daemon.programs`:**
 
@@ -16726,11 +16666,10 @@ client.daemon.programs.streamLogs(id: number, options?: { type?: "stdout" | "std
 
 | Parameter | Type | In | Required | Description |
 |-----------|------|------|----------|-------------|
-| `id` | `number` | path | Yes | Program ID |
-| `type` | `"stdout" \| "stderr"` | query | No | Log stream: stdout or stderr |
 | `lines` | `number` | query | No | Number of complete lines replayed from the end of the file before following (default 100). `0` replays nothing and only follows; values above 10000 are clamped to 10000. The replay is found in the last 10 MiB of the file. Ignored when resuming with `offset` or `Last-Event-ID`. |
-| `port` | `number` | query | No | Port number (required for port-range programs) |
 | `offset` | `number` | query | No | Resume cursor: the `id` of the last `line` event received (a byte offset just past that line). Streaming restarts at the next line and no backlog is replayed. An offset beyond the end of the current file means it was truncated or replaced since: the stream sends a `reset` event and starts from the top of the file. The cursor is a byte position, not a file identity, so a file replaced by one at least as long is not detected across a reconnect. Takes precedence over `Last-Event-ID`. |
+
+**Parameters described under `getLogs`:** `id`, `type`, `port`.
 
 **Returns:** `Promise<IEventStream<{ CacheControl?: string; }>>`  |  **HTTP:** `GET /api/v1/daemon/programs/{id}/logs/stream`
 **CLI:** `hoody daemon programs logs stream <id>`
@@ -17524,7 +17463,7 @@ client.display.input.wait(data: DisplayInputWaitRequest, options?: { displayId?:
 
 ---
 
-### `client.display.screenshots` (4) — Screenshot capture and retrieval operations
+### `client.display.screenshots` (5) — Screenshot capture and retrieval operations
 
 **Shared parameters of `client.display.screenshots`:**
 
@@ -17542,7 +17481,7 @@ client.display.screenshots.capture(options?: { base64?: boolean; displayId?: num
 
 | Parameter | Type | In | Required | Description |
 |-----------|------|------|----------|-------------|
-| `region` | `string` | query | No | Crop the returned image to `x1,y1,x2,y2`. Minimum 10x10 px, maximum 65535 on each axis, `x2 > x1` and `y2 > y1`; anything else, an empty `region` or one given twice included, is a 400. A capture spans the whole screen, so these are screen coordinates: the same ones `POST /input/click-at` takes and `GET /input/display-geometry` describes. The cropped image starts at `x1,y1`: its pixel (x, y) is screen point (x1 + x, y1 + y). The region must lie inside the captured screen (`x2` at most its width, `y2` at most its height): one that does not is a 400 `VALIDATION_ERROR` naming the screen size. That check needs the capture, so it comes after the display was started. |
+| `region` | `string` | query | No | Crop the returned image to `x1,y1,x2,y2`. Minimum 10x10 px, maximum 65535 on each axis, `x2 > x1` and `y2 > y1`; anything else, an empty `region` or one given twice included, is a 400. A capture spans the whole screen, so these are screen coordinates: the same ones `POST /api/v1/display/input/click-at` takes and `GET /api/v1/display/input/display-geometry` describes. The cropped image starts at `x1,y1`: its pixel (x, y) is screen point (x1 + x, y1 + y). The region must lie inside the captured screen (`x2` at most its width, `y2` at most its height): one that does not is a 400 `VALIDATION_ERROR` naming the screen size. That check needs the capture, so it comes after the display was started. |
 | `cursor` | `boolean` | query | No | Include the pointer position in the response. Only has an effect on the base64 JSON form, which gains a `cursor` object; a binary PNG response has nowhere to put it. Accepted values: `true`, `1`, `` (empty). Anything else is off. |
 | `metadata` | `boolean` | option | No | Answer the screenshot metadata instead of the image. |
 
@@ -17972,7 +17911,7 @@ The endpoint is `https://{projectId}-{computerId}-egress-{serviceIndex}.{server}
 - **Direct destinations are filtered, unconditionally, and IPv4 only.** With no upstream in force, the kit resolves the destination, refuses every address that is not a public IPv4 address with `403 destination not permitted`, and dials the address it checked, so a short-TTL record cannot pass the check and then point elsewhere. An IPv6 literal destination is refused on every path, upstream or not, mapped (`::ffff:a.b.c.d`), compatible and NAT64 spellings included; a name the kit resolves itself that has no IPv4 address is refused too. There is no flag, environment variable, file or API field that admits one. The same address rule applies to the upstream itself, with one exception for chaining: a `socks5`/`socks5h` upstream on IPv4 loopback is accepted on any port, credentials optional, because that is the shape a local exit installs. Past an upstream, the destination is that exit's business for all four schemes: `socks5` resolves the name here and sends the first IPv4 address without the destination check, and `socks5h`, `http` and `https` hand the name to the exit, which also decides its address family.
 - **A configured upstream that cannot be used refuses traffic; it does not fall back to direct.** With no upstream in force, a configured one that is refused, unresolvable or unparsable reads as `enabled: true, state: "unavailable"`, and proxied requests get `502 configured upstream proxy is unavailable`. That is deliberate: a request must not leave from the computer's own address after someone asked for an exit. The kit keeps retrying, so a transient DNS failure recovers on its own. For an upstream set without a lease, direct egress returns only on an explicit disable (`DELETE`, an empty or `disabled` body, or emptying a config file that has governed); an upstream set with a `lease` (in seconds) is also disabled automatically when the lease runs out without a renewal. A replacement refused by the management API (the `400` answers below) changes nothing at all. A replacement written into the config file behaves differently: an unparsable line is ignored while an upstream is working, but a line that parses and is refused only for now becomes the pending setting. The working upstream keeps carrying traffic meanwhile, the kit keeps re-checking the new line, and it takes over as soon as a later check approves it.
 - **The body is small and strictly framed.** A missing `Content-Length` is 411, and a *declared* `Content-Length` over 4096 is 413 — the check is on the header, before the body is read. This is not a channel for anything but a URL.
-- **Health answers almost any method.** The health route matches on path alone, so every method except `OPTIONS` reaches it; `OPTIONS` is answered 204 with CORS headers before routing, which is what makes browser preflight work against the management API.
+- **Health answers `GET` and `HEAD` only.** `GET /api/v1/egress/health` returns 200 with the JSON health body, and `HEAD` returns the same status and headers with no body. Any other method gets `405 Method Not Allowed` with `Allow: GET, HEAD`. `OPTIONS` never reaches that check: it is answered 204 with CORS headers before routing, on every path, which is what makes browser preflight work against the management API.
 - **A local exit makes your machine the exit** (`startLocalExit`, imported from the package root: `import { startLocalExit } from 'hoody-sdk'`, not from `hoody-sdk/egress`). It binds a loopback port inside the computer over hoody-tunnel, points the upstream at it, and terminates SOCKS5 in your process, so requests leave from the machine the SDK process runs on and the exit lives only as long as that process. Nothing listens on that machine; every socket it opens is outbound. Destinations are gated to public IPv4 by default, every resolved A record is authorised, and the pinned address is what gets dialled, so DNS rebinding cannot redirect a connection after approval. **Only destination ports 80 and 443 are allowed by default**, so SSH, database or `:8080` traffic through the exit is refused; widen it with `policy: { allowPorts: [22, 443, 5432] }` (or `allowPorts: '*'`) in the `startLocalExit` options. The same `policy` object takes `blockPrivate` and `denyCidrs`.
 - **A local exit refuses to clobber an existing upstream.** If the computer already has one configured, which includes one currently reported as `state: "unavailable"`, `startLocalExit` throws `local exit: this computer already has an upstream (<scheme>://<host>:<port>)` instead of replacing it (when the kit reports no address for the upstream, the message says so in place of the address), because teardown clears the upstream and the kit never returns credentials, so an authenticated upstream it replaced could not be put back automatically. Clear a stale one first, or pass `replaceExistingUpstream: true` to take the computer over knowingly; when that exit stops, the computer goes back to its own IP, not to the proxy it displaced.
 - **A dead loopback port breaks every request.** If a local exit dies without clearing the upstream, the computer keeps pointing at a port that no longer answers and every request through its egress fails until the upstream is cleared. `stop()` clears it on shutdown, and when the tunnel drops on its own the handle clears it and reports the outcome through `onSessionLost`; after a hard crash, recover with `await client.egress.upstream.disable()`.
@@ -17980,14 +17919,14 @@ The endpoint is `https://{projectId}-{computerId}-egress-{serviceIndex}.{server}
 
 ## Common errors
 
-Errors come from two surfaces that answer differently. A management handler (`/api/v1/egress/upstream`, `/api/v1/egress/upstream/renew`, the route catch-all) always sends a body when it refuses a request: `text/plain` for every error except the 404, which is JSON, and every body ends with a trailing newline, so match on prefix or substring rather than equality. The answers produced before the request is routed (400 on an unreadable request, 408, and 503 at the connection cap) have no body, on a management path too. Most framing and forwarding errors send no response body and no `Content-Type`; the exceptions are a destination-policy refusal (403) and an unavailable configured upstream (502), which both carry a `text/plain` body. The status line still arrives with headers, always including `Vary: Origin` and `Connection: close`.
+Errors come from two surfaces that answer differently. A management handler (`/api/v1/egress/health`, `/api/v1/egress/upstream`, `/api/v1/egress/upstream/renew`, the route catch-all) always sends a body when it refuses a request: `text/plain` for every error except the 404, which is JSON, and every body ends with a trailing newline, so match on prefix or substring rather than equality. The answers produced before the request is routed (400 on an unreadable request, 408, and 503 at the connection cap) have no body, on a management path too. Most framing and forwarding errors send no response body and no `Content-Type`; the exceptions are a destination-policy refusal (403) and an unavailable configured upstream (502), which both carry a `text/plain` body. The status line still arrives with headers, always including `Vary: Origin` and `Connection: close`.
 
-**Management surface** (path-form requests: `/api/v1/egress/upstream`, `/api/v1/egress/upstream/renew` and the route catch-all):
+**Management surface** (path-form requests: `/api/v1/egress/health`, `/api/v1/egress/upstream`, `/api/v1/egress/upstream/renew` and the route catch-all):
 
 - 400 — the following causes, each with its own `text/plain` body: `Invalid upstream URL` when the value does not parse or its scheme is not one of the four, `Upstream destination not permitted` when it parses but every address it resolves to is refused by the destination guard, `Upstream unresolvable` when the host did not resolve inside the connect timeout (transient, worth a retry, and distinct from the previous one), `Failed to read body` when the read fails or times out, and `Body must be UTF-8`. A set request can also return `Invalid lease: give whole seconds from 5 to 3600`, or `A lease needs an upstream URL` when a lease accompanies an empty or `disabled` body. The OpenAPI 400 description names the same bodies; it is documentation, not additional wire text. A refused or unresolvable replacement leaves a working upstream in force, so a 400 here does not mean the computer lost its exit.
 - 404 — a path-form target that is not a management route, and the one JSON error: `{"error":"not found"}` with `Content-Type: application/json`. It is never forwarded, so it means the request was addressed to the proxy rather than through it.
 - 400 — `Missing or invalid lease_id` on a renewal whose `lease_id` is absent or is not 1 to 64 ASCII letters and digits.
-- 405 — `Method Not Allowed` for any verb on the upstream route other than `GET`, `PUT`, `POST`, or `DELETE`, and for any verb but `POST` on the renew route. `OPTIONS` never reaches it; it is answered 204 before routing.
+- 405 — `Method Not Allowed` for any verb on the upstream route other than `GET`, `PUT`, `POST`, or `DELETE`, for any verb but `POST` on the renew route, and for any verb but `GET` or `HEAD` on the health route (that one also sends `Allow: GET, HEAD`). `OPTIONS` never reaches it; it is answered 204 before routing.
 - 411 — `Missing Content-Length` on a set request.
 - 413 — `Body too large` when the declared `Content-Length` exceeds 4096 bytes.
 - 409 — `No upstream lease with this id is in force` on a renewal: the lease already expired, the upstream was replaced or disabled, or the config file no longer holds that lease. Nothing is rewritten, so the old upstream is not revived. Set the upstream again, with a new lease, if it is still wanted.
@@ -18678,7 +18617,7 @@ Every `…Response` type here, and `ApiResponse<T>`, is the envelope `{ statusCo
 | `execId` | `string` | query | No | Optional execution scope. When provided, relative paths resolve under default/{execId}/ unless subdomain is also set. Query value takes precedence over body. Lowercase alphanumeric, no hyphens: the `-exec-` part of a hostname cannot carry one, so a hyphenated execId names a tree no request could route to and is rejected with 400. |
 | `subdomain` | `string` | query | No | Optional subdomain namespace used with execId for path resolution. |
 
-### `client.exec.scripts` (19) — Script CRUD (read/write/move/delete), metadata and live traffic counters
+### `client.exec.scripts` (25) — Script CRUD (read/write/move/delete), metadata and live traffic counters
 
 #### `delete` — Delete Script
 
@@ -18846,9 +18785,7 @@ client.exec.scripts.move(data: ExecScriptsMoveRequest, options?: { execId?: stri
 client.exec.scripts.read(options: { path: string; execId?: string; subdomain?: string })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `path` | `string` | query | Yes | Script path relative to the scripts directory, for example `api/users.js`. Under the call's scope (`execId` / `exec_id` / `subdomain`, else the Host's `[<subdomain>.]…-exec-<execId>`) it is read as `<subdomain\|default>/<execId>/<path>` unless it already starts with that prefix. Leading slashes are dropped (a path inside the scripts directory is made relative to it), so an absolute computer path such as `/home/user/file.txt` names a file under the scripts directory, not on the computer. |
+**Parameters described under `delete`:** `path`.
 
 **HTTP:** `GET /api/v1/exec/scripts/read`
 **CLI:** `hoody exec scripts read <path>`
@@ -19211,8 +19148,8 @@ client.exec.openapi.listScripts(options?: { directory?: string; dir?: string; su
 |-----------|------|------|----------|-------------|
 | `directory` | `string` | query | No | Directory relative to the selected execution namespace, or already prefixed with that namespace. Default `scripts` selects the namespace root, or the scripts root when no namespace applies. Leading slashes are dropped, so an absolute filesystem path is not supported. |
 | `dir` | `string` | query | No | Alias of `directory`. Ignored when `directory` is provided. |
-| `subdomain` | `string` | query | No | Limit scan to scripts under this subdomain. Falls back to the Host header when omitted. |
-| `execId` | `string` | query | No | Limit scan to scripts under this execId. Falls back to the Host header when omitted. |
+
+**Parameters described under `get`:** `subdomain`, `execId`.
 
 **HTTP:** `GET /api/v1/exec/user-openapi/list`
 **CLI:** `hoody exec openapi scripts list`
@@ -19659,7 +19596,7 @@ client.exec.env.updateKeys(data: ExecEnvUpdateKeysRequest, options?: { execId?: 
 
 ---
 
-### `client.exec` (1) — Script execution and templates
+### `client.exec` (4) — Script execution and templates
 
 #### `run` — Run a user script with any method, a query, a body and headers, through the SDK transport (kitAuth, retries, middleware, ApiError).
 
@@ -20374,7 +20311,7 @@ await client.files.move('/home/user/staging/app.toml', { move_to: '/home/user/ar
 
 **Goal:** attach a remote backend (here `sftp`, with a placeholder host, user and password; `s3`, `drive` and the other types take the same steps with their own config) and surface it as a regular FS path via FUSE. Requires remote backends enabled by the deployment.
 
-**Step 1 — connect.** Each backend has its own `POST /api/v1/backends/<type>` with type-specific config. Returns `201` with `{success, message, data: {id, type, vfs_backend_type, config, mount_paths}}`; the backend id is `data.id` (`config` has credentials stripped).
+**Step 1 — connect.** Each backend type has its own route (for example `POST /api/v1/backends/s3` or `POST /api/v1/backends/dropbox`) with type-specific config. Returns `201` with `{success, message, data: {id, type, vfs_backend_type, config, mount_paths}}`; the backend id is `data.id` (`config` has credentials stripped).
 
 ```typescript
 const conn = await client.files.backends.createSftp({
@@ -20488,7 +20425,7 @@ Every `…Response` type here, and `ApiResponse<T>`, is the envelope `{ statusCo
 |-----------|------|------|----------|-------------|
 | `path` | `string` | path | Yes |  |
 
-### `client.files` (21) — File operations - upload, download, delete, list files
+### `client.files` (28) — File operations - upload, download, delete, list files
 
 #### `append` — Append data to file
 
@@ -20656,11 +20593,9 @@ client.files.grep(path: string, options: { pattern: string; ignore_case?: boolea
 | `context` | `number` | query | No | Number of context lines before and after each match |
 | `max_count` | `number` | query | No | Maximum matches per file |
 | `max_matches` | `number` | query | No | Total maximum matches across all files |
-| `max_depth` | `number` | query | No | Maximum directory recursion depth |
 | `max_filesize` | `number` | query | No | Skip files larger than this (bytes) |
-| `timeout` | `number` | query | No | Search timeout in seconds |
-| `no_ignore` | `boolean` | query | No | Also search files excluded by .gitignore (inside a git repository), .ignore, .git/info/exclude and the global git excludes |
-| `hidden` | `boolean` | query | No | Also search names starting with '.', which are otherwise skipped unless an ignore file whitelists them. '.git' folders found inside the searched folder are still skipped, and the server's configured hidden paths still apply. Refused with 403 for an account that may only list this path. |
+
+**Parameters described under `glob`:** `max_depth`, `timeout`, `no_ignore`, `hidden`.
 
 **HTTP:** `GET /api/v1/files/grep/{path}`
 **CLI:** `hoody files grep <path> --pattern <pattern>`
@@ -20818,10 +20753,11 @@ client.files.upload(path: string, data: Blob | ArrayBuffer | Uint8Array | Readab
 | `append` | `""` | query | No | Append body to end of existing file (create if missing) instead of overwriting |
 | `chmod` | `string` | query | No | Permission bits the local file ends with, in octal (`644`, `0600`, `0o755`, `000`), whatever the server's umask; the response gives them in `mode`, read back from the file. Where the filesystem keeps no permission bits of its own (a mount of a remote storage without them), the upload is answered 409 PERMISSIONS_NOT_APPLIED instead: nothing is changed when the bits asked for are narrower than the file's, and otherwise the body is written whole under the file's bits. Requires both upload and chmod to be enabled (403 otherwise). setuid, setgid and sticky bits are refused, as are values above 777. Refused with 400 together with `backend` or `append`, and when the path names something other than a regular file (a directory, a pipe, a device, a socket). Each of these refusals comes before the body is read: nothing is created or changed. |
 | `owner` | `string` | query | No | Create-time owner (user[:group]/uid[:gid]) for a newly-created file. Requires the deployment to have enabled chown and to permit the owner you name; refuses root. Overwrites/appends to an existing file preserve its owner. Absent → server default. |
-| `expectedLength` | `string` | header `X-Expected-Length` | No | The length of the whole body in bytes, for a body streamed without Content-Length. A body that ends before this many bytes, or runs past them, is refused with 400 and nothing is written or appended: the file stays as it was. Send it whenever the length is known: some HTTP/2 clients end a request's body normally when they are aborted, so without it a cut-off body can look complete. Over the upload size limit it is refused with 413 before the body is read. |
 | `ifMatch` | `string` | header `If-Match` | No | Local files only; with backend it is refused with 400. Write only if the file has this ETag (the one a download of it answers with; a weak ETag never matches), or with '*' only if a file exists at the path. Otherwise 412 and nothing is written or created. |
 | `ifNoneMatch` | `string` | header `If-None-Match` | No | Local files only; with backend it is refused with 400. '*' writes only if nothing exists at the path (create only); a tag writes only if the file does not have that ETag. Otherwise 412 and nothing is written. |
 | `ifUnmodifiedSince` | `string` | header `If-Unmodified-Since` | No | Local files only; with backend it is refused with 400. Without If-Match, write only if the file has not changed since this HTTP date. Otherwise 412 and nothing is written. |
+
+**Parameters described under `append`:** `expectedLength`.
 
 **HTTP:** `PUT /api/v1/files/{path}`
 **CLI:** `hoody files upload <path>`
@@ -21017,7 +20953,8 @@ client.files.archives.extractMember(archive: string, options: { extract: string;
 |-----------|------|------|----------|-------------|
 | `archive` | `string` | path | Yes | Path to archive file |
 | `extract` | `string` | query | Yes | Path of the file or directory inside the archive to extract (e.g. "src/" or "lib/") |
-| `dest` | `string` | query | No | Destination folder, relative to the folder holding the archive. By default, the archive's name is used with its last extension removed, and then a `.tar` left at its end removed too: `release` for `release.zip`, `release.tar.gz` or `release.tar.zip`. Absolute paths and `..` components are refused with 400. |
+
+**Parameters described under `extract`:** `dest`.
 
 **HTTP:** `GET /{archive}?extract_file`
 **CLI:** `hoody files archives members extract <archive> <member>`
@@ -21426,8 +21363,8 @@ client.files.backends.createHttp(data: FilesBackendsCreateHttpRequest)
 **Body:** `{ description: string="", headers: string="", no_escape: bool=false, no_head: bool=false, no_head_size: string="-1", no_head_time: string="0001-01-01T00:00:00Z", no_slash: bool=false, url*: string="" }`
 
 - http backend configuration. A field not listed here is not refused for being unknown: it goes through the same admission rules (for example, an option that uses ambient credentials, a local file or a command is refused with 400).
-- `headers` — Set HTTP headers for all transactions. … When headers are set, a redirect from https to http is refused as it would send them in cleartext, even with --allow-https-downgrade.
-- `no_head_size` — Set the reported file size for --http-no-head. … Set this option to a non-negative value to report that size for every file, including 0. …
+- `headers` — Set HTTP headers for all transactions. … When headers are set, a redirect from https to http is refused as it would send them in cleartext.
+- `no_head_size` — Set the reported file size for `no_head`. … Set this option to a non-negative value to report that size for every file, including 0. …
 
 **HTTP:** `POST /api/v1/backends/http`
 **CLI:** `hoody files backends http create --url <url>`
@@ -22186,7 +22123,7 @@ client.files.ftp.get(path: string, options: { type: "ftp"; server: string; user?
 
 ---
 
-### `client.files.images` (1) — Image processing and conversion
+### `client.files.images` (2) — Image processing and conversion
 
 #### `convert` — Process and convert images
 
@@ -22299,13 +22236,7 @@ client.files.ssh.get(path: string, options: { type: "ssh"; server: string; user:
 client.files.ssh.upload(path: string, data: Blob | ArrayBuffer | Uint8Array | ReadableStream<Uint8Array> | string, options: { server: string; user: string; pass?: string; key?: string; passphrase?: string; contentType?: 'application/octet-stream' })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `server` | `string` | query | Yes | Server hostname:port |
-| `user` | `string` | query | Yes | SSH username |
-| `pass` | `string` | query | No | Password (base64 encoded). Give `pass` or `key`; a request with neither is refused with 400. |
-| `key` | `string` | query | No | Private key in PEM form (base64 encoded). Give `pass` or `key`; a request with neither is refused with 400. |
-| `passphrase` | `string` | query | No | Key passphrase (base64 encoded) |
+**Parameters described under `get`:** `server`, `user`, `pass`, `key`, `passphrase`.
 
 **Returns:** `Promise<ApiResponse<unknown>>`  |  **HTTP:** `PUT /{path}?type=ssh`
 **CLI:** `hoody files ssh upload <path> --server <server> --user <user>`
@@ -23491,7 +23422,7 @@ client.notes.nodes.update(notebookId: string, nodeId: string, data: NotesNodesUp
 
 ---
 
-### `client.notes.notebooks` (6) — Notebooks
+### `client.notes.notebooks` (7) — Notebooks
 
 #### `create` — Create a notebook
 
@@ -23823,7 +23754,7 @@ client.notes.comments.update(notebookId: string, nodeId: string, commentId: stri
 
 ---
 
-### `client.notes.files` (4) — File attachments
+### `client.notes.files` (7) — File attachments
 
 #### `download` — Download a file
 
@@ -24273,7 +24204,7 @@ Check the enrolled devices with `push.subscriptions.list`: each row has the devi
 - WS only with `Upgrade`; else SSE+15 s JSON heartbeat. WS: per-IP caps, origin allow-list, every 30 s by default a protocol Ping plus the same JSON `heartbeat` message, closes at a heartbeat tick when two heartbeats have gone by with no inbound frame of any kind (a Pong, Ping, text or binary frame resets the count).
 - `notifications.restore`=DELETE, `notifications.dismiss`=POST, same path.
 - The live stream is best-effort, not a delivery log: on each history-file change the kit compares the file with its previous snapshot and broadcasts every new or changed row (oldest first), but a subscriber that lags behind the broadcast skips the missed entries without replay. The kit says when that happens: both SSE and WebSocket send `{"type":"resync","skipped":<n>,"timestamp":<ms>}` in place of the skipped entries (the SDK wrapper's `onResync(cb)`). To catch up, page `notifications.list` forward from your last position and keep going while `has_more` is `true` (Example 8): with `cursor`, `since` or `after_id` each page holds the OLDEST matching rows past that point, so nothing is skipped between pages. Paging forward recovers only rows that sort after your position: a row that changed in place, or a new row stamped earlier than your position (clock skew), stays behind it, so after a `resync` re-read the history from the start (`since` 0) when those must not be missed. Web Push goes out only for new rows: a changed row is broadcast on the stream again but is not pushed to devices a second time.
-- **There are two distinct `notifications` surfaces; this namespace is the kit one.** This file documents the per-computer kit (`hoody-notifications`, kit slug `n`) — `/api/v1/notifications/{display}`, `notify-send`, icons, WS/SSE stream. The control-plane *account inbox* lives at `client.api.inbox.*` (`GET /api/v1/notifications/`, `PUT /:id/read`, `read-all`) and is unrelated — and its credential rules are NOT the kit's: reading requires the auth token to hold `resources.read_account` and not be restricted to realms (403 otherwise), and BOTH acknowledge routes refuse every auth token outright, needing a first-party account login.
+- **There are two distinct `notifications` surfaces; this namespace is the kit one.** This file documents the per-computer kit (`hoody-notifications`, kit slug `n`) — `/api/v1/notifications/{display}`, `notify-send`, icons, WS/SSE stream. The control-plane *account inbox* lives at `client.api.inbox.*` (`GET /api/v1/notifications/`, `PUT /api/v1/notifications/{id}/read`, `read-all`) and is unrelated — and its credential rules are NOT the kit's: reading requires the auth token to hold `resources.read_account` and not be restricted to realms (403 otherwise), and BOTH acknowledge routes refuse every auth token outright, needing a first-party account login.
 - For live feeds use `connect` (see the next bullet).
 - `connect` returns a `Promise<NotificationsConnectWebSocket>` wrapper, NOT `void`, and nothing is connected when it resolves. Wire callbacks first (`wrapper.onNotification(cb)` / `onDisconnect(cb)` / `onError(cb)`), then `await wrapper.connect()`. The wrapper also has `onHeartbeat(cb)`: it fires on the kit's JSON `heartbeat` message, which the kit sends over WebSocket too, next to a protocol Ping, once per heartbeat interval (30 s by default, not SSE's 15 s). Close with `wrapper.close()`. There is NO `onMessage`/`onClose` — those names are wrong. `displays` is optional here (only the SSE route requires it): `connect({ displays: 'all' })` subscribes on connect, while `connect()` without it opens a socket that receives no notification messages (heartbeats still arrive) until you call `wrapper.subscribe(['2'])` after `await wrapper.connect()` (`unsubscribe([...])` removes the displays you listed; it does not narrow a subscription to `all`, which only `unsubscribe(['all'])` or `unsubscribe(['*'])` clears). Register `onResync(cb)` too: it fires with `{type:"resync",skipped,timestamp}` when the socket fell behind and skipped entries, which you then read back with `notifications.list` from `since=0`, reconciling against what you hold, because paging forward from your last position misses changed or late-stamped rows.
 - The kit serves a **browser client at `/`** (and at the `/api/v1/notifications` alias). While it is open it subscribes to every display over SSE (EventSource, which reconnects on its own) and raises a native alert the first time it receives a live entry for a display and id (a repeated delivery of the same one raises none, and the page remembers about 500 such entries); recent history is reloaded on every stream open (reconnects included) and on a `resync` event, but history rows only update the activity list and never raise an alert. A device enrolled for Web Push (the page's **Enable** button) also gets its alerts through the browser's push service, while the page is closed or its stream is down; the page and the push show their alerts independently, but both use a shared tag, so while one alert is showing the other replaces it instead of stacking; a duplicate that arrives after the first was closed can show again. A device that is not enrolled shows no alert for an entry that arrives while the stream is down. Keep the `?displays=all` suffix in the handed-out URL: the live feed shows every display either way, but a new enrollment takes the page's current target, which is every display only with that suffix (or the page's All displays mode), while a device already enrolled keeps its stored display filter until the person changes it on the page; without it the target is the display the hostname names (`n-1` is display 1). This is the supported path for delivering an agent's notifications to a human's device; under the default allow policy no token goes in the URL (the hostname is the capability).
@@ -24352,7 +24283,7 @@ stream.close();
 
 ### 4. Dismiss a list of notifications, scoped to one display
 
-**Goal:** after handling a batch of toasts in your UI, hide them on display `:2` without affecting display `:3`. Warning: Send `notificationIds` as **integers** — non-integer elements are dropped. An empty array returns `400 "notificationIds must be a non-empty array of integers"`; a non-empty array with no valid integer returns `400 "notificationIds must contain valid integer IDs"`. Warning: Scoped dismiss (with `displayId`) hides those ids on display `:2` only: the rows disappear from `GET /2`, `GET /2,3` and `GET /all` alike, while entries on `:3` that share an id stay visible. To hide an id on every display, omit `displayId` (Example 5 shows how to undo it: `notifications.restore` without `displayId` clears every scope).
+**Goal:** after handling a batch of toasts in your UI, hide them on display `:2` without affecting display `:3`. Warning: Send `notificationIds` as **integers** — non-integer elements are dropped. An empty array returns `400 "notificationIds must be a non-empty array of integers"`; a non-empty array with no valid integer returns `400 "notificationIds must contain valid integer IDs"`. Warning: Scoped dismiss (with `displayId`) hides those ids on display `:2` only: the rows disappear from `GET /api/v1/notifications/2`, `GET /api/v1/notifications/2,3` and `GET /api/v1/notifications/all` alike, while entries on `:3` that share an id stay visible. To hide an id on every display, omit `displayId` (Example 5 shows how to undo it: `notifications.restore` without `displayId` clears every scope).
 
 ```typescript
 const r = await client.notifications.list('2', { limit: 50 });
@@ -24364,7 +24295,7 @@ if (ids.length > 0) {
 
 ### 5. Restore everything you just dismissed
 
-**Goal:** undo Example 4, bring dismissed items back into the listing. `notifications.restore` is `DELETE /dismiss` (same path as POST `notifications.dismiss`). With `displayId: "2"` it clears every dismissal scoped to display 2, including dismissals made before Example 4; global dismissals and other displays' scoped dismissals remain. Omitting `displayId` clears every dismissal, global and on every display.
+**Goal:** undo Example 4, bring dismissed items back into the listing. `notifications.restore` is `DELETE /api/v1/notifications/dismiss` (same path as POST `notifications.dismiss`). With `displayId: "2"` it clears every dismissal scoped to display 2, including dismissals made before Example 4; global dismissals and other displays' scoped dismissals remain. Omitting `displayId` clears every dismissal, global and on every display.
 
 ```typescript
 // SDK signature is restore(options?: { displayId?: string; ... })
@@ -24439,7 +24370,7 @@ const r = await client.notifications.list('2', {
 
 ### 10. Survive a 429 rate-limit burst on `notifications.send`
 
-**Goal:** you're shipping a flood of toasts (CI, monitoring, …) and the kit pushes back with `429 Too Many Requests`. Every route is per-IP rate-limited (60 requests per 60-second window by default), and `notifications.send` has a tighter limit of its own: by default it accepts 10 requests per client IP per 60-second window (`RATE_LIMIT_NOTIFY_MAX`, `RATE_LIMIT_WINDOW_MS`), and the window resets only when it ends, so the 11th send of a fast burst is refused until then. A `429` carries `Retry-After`, the whole seconds until the window resets: wait that long, not a short doubling backoff. Strategy: pace sends client-side (at most 10 a minute with the defaults), wait out `Retry-After` on `429`, and never retry on `400` (validation — fix the body instead). A `503` with `code: "DISPLAY_NOT_READY"` means the display's notification session is not up yet: wait for its `Retry-After` and resend a few times; where the computer cannot look the session up at all (the lookup is switched off or its helper is not installed, and no session address is inherited) it never clears, so give up after a few tries. A `503` with `code: "DISPLAY_NOT_AVAILABLE"` means the target display is not running and the computer has no display server to start it: use a computer image with display support, because retrying the same call does not help. A `500` (`code: "DISPATCH_FAILED"`) is a failed or timed-out send; its `details` says which.
+**Goal:** you're shipping a flood of toasts (CI, monitoring, …) and the kit pushes back with `429 Too Many Requests`. Every route is per-IP rate-limited (60 requests per 60-second window by default), and `notifications.send` has a tighter limit of its own: by default it accepts 10 requests per client IP per 60-second window (the server sets both numbers), and the window resets only when it ends, so the 11th send of a fast burst is refused until then. A `429` carries `Retry-After`, the whole seconds until the window resets: wait that long, not a short doubling backoff. Strategy: pace sends client-side (at most 10 a minute with the defaults), wait out `Retry-After` on `429`, and never retry on `400` (validation — fix the body instead). A `503` with `code: "DISPLAY_NOT_READY"` means the display's notification session is not up yet: wait for its `Retry-After` and resend a few times; where the computer cannot look the session up at all (the lookup is switched off or its helper is not installed, and no session address is inherited) it never clears, so give up after a few tries. A `503` with `code: "DISPLAY_NOT_AVAILABLE"` means the target display is not running and the computer has no display server to start it: use a computer image with display support, because retrying the same call does not help. A `500` (`code: "DISPATCH_FAILED"`) is a failed or timed-out send; its `details` says which.
 
 ```typescript
 async function triggerWithBackoff(req: any, max = 5) {
@@ -24513,7 +24444,7 @@ client.notifications.dismiss(data: NotificationsDismissRequest)
 **Body:** `{ displayId: string|null | int, notificationIds*: int[] }`
 
 - `displayId` — Display to scope the dismissal to: `"1"`, `":1"` or `1` (0-99999; surrounding whitespace and extra leading colons are ignored). Omit or send `null` to dismiss globally. Any other value or type is rejected with 400; it never widens the dismissal to every display.
-- `notificationIds` — … Must be a non-empty array of at most 1000 entries with at least one integer; non-integer entries are ignored. A scope (global or one display) holds at most 10000 dismissed IDs: a request that would add IDs past that is rejected with 400 and changes nothing; clear the scope with `DELETE /dismiss` first.
+- `notificationIds` — … Must be a non-empty array of at most 1000 entries with at least one integer; non-integer entries are ignored. A scope (global or one display) holds at most 10000 dismissed IDs: a request that would add IDs past that is rejected with 400 and changes nothing; clear the scope with `DELETE /api/v1/notifications/dismiss` first.
 
 **HTTP:** `POST /api/v1/notifications/dismiss`
 **CLI:** `hoody notifications dismiss --notification-ids <notification-ids>`
@@ -24547,7 +24478,7 @@ client.notifications.list(display: string, options?: { limit?: number; since?: n
 client.notifications.listAll(/* the arguments of list */)
 ```
 
-**Returns:** `Promise<Item<NotificationsListResponse>[]>` — every item of `data.data.notifications`, pages collected from the cursor you pass, or from where `list()` starts without one (`list()` fetches one page). Each item is `Notification`. `listIterator()` streams the same items instead of collecting them.  |  **HTTP:** `GET /api/v1/notifications/{display}`
+**Returns:** `Promise<Item<NotificationsListResponse>[]>` — every item of `data.data.notifications`, pages collected from the cursor (or `since` or `after_id`) you pass, or from `since: 0`, the start of the collection, when you pass none (`list()` fetches one page). Each item is `Notification`. `listIterator()` streams the same items instead of collecting them.  |  **HTTP:** `GET /api/v1/notifications/{display}`
 **CLI:** `hoody notifications list <display>`
 
 ---
@@ -24558,7 +24489,7 @@ client.notifications.listAll(/* the arguments of list */)
 client.notifications.listIterator(/* the arguments of list */)
 ```
 
-**Returns:** `AsyncGenerator<Item<NotificationsListResponse>, void, unknown>` — one item of `data.data.notifications` per step, the next page fetched on demand from the cursor you pass, or from where `list()` starts without one (`list()` fetches one page). Each item is `Notification`.  |  **HTTP:** `GET /api/v1/notifications/{display}`
+**Returns:** `AsyncGenerator<Item<NotificationsListResponse>, void, unknown>` — one item of `data.data.notifications` per step, the next page fetched on demand from the cursor (or `since` or `after_id`) you pass, or from `since: 0`, the start of the collection, when you pass none (`list()` fetches one page). Each item is `Notification`.  |  **HTTP:** `GET /api/v1/notifications/{display}`
 **CLI:** `hoody notifications list <display>`
 
 ---
@@ -25156,7 +25087,7 @@ client.pipe.getStatus(path: string, options?: { transfer?: string; headersOnly?:
 | `headersOnly` | `boolean` | option | No | Answer only the response headers (HEAD ?status): a liveness probe with no snapshot. |
 
 **Returns:** see each form above  |  **HTTP:** `GET /api/v1/pipe/{path}?status` (with `headersOnly: true`: `HEAD /api/v1/pipe/{path}?status`)
-**CLI:** `hoody pipe status`
+**CLI:** `hoody pipe status <path>`
 
 ---
 
@@ -25168,7 +25099,6 @@ client.pipe.receive(path: string, options?: { n?: number; download?: "true" | "f
 
 | Parameter | Type | In | Required | Description |
 |-----------|------|------|----------|-------------|
-| `path` | `string` | path | Yes | Pipe path name to receive from. It must match the path used by the sender. Reserved paths (`/help`, `/noscript`, etc.) return their own content on GET instead of acting as pipe receivers. |
 | `n` | `number` | query | No | Expected number of receivers. Must match the sender's `n` value exactly: a mismatch returns 400. When `n > 1`, the pipe waits for all `n` receivers and the sender before streaming. With `video`, `share` or `receive` (browser pages), `n` is the receiver or viewer count the page uses; there an invalid value becomes 1 and a value above 256 becomes 256. |
 | `download` | `"true" \| "false" \| "yes" \| "no" \| "1" \| "0"` | query | No | Control whether the response triggers a browser download. `?download` (bare), `?download=true`, `?download=yes`, `?download=1`: force `Content-Disposition: attachment` (triggers download). Uses sender's filename if available, otherwise pipe path basename. A `live` viewer never gets the pipe path as a filename: without a sender or `filename` value its disposition is a bare `attachment`. `?download=false`, `?download=no`, `?download=0`: suppress `Content-Disposition` entirely, even if sender set one (forces inline display). Absent: the sender's Content-Disposition is passed through after sanitising. Multipart `form-data` dispositions are auto-converted to `attachment`, and an `inline` disposition is converted to `attachment` unless the content type is an image (not SVG), audio, video, `text/plain` or `application/pdf`. Works per-receiver: with `n=2`, one receiver can have `?download` and the other can display inline. |
 | `filename` | `string` | query | No | Set a custom download filename. Implies `?download`: the response will have `Content-Disposition: attachment; filename="<value>"`, unless `?download` is also given as `false`, `no` or `0`, which sends no `Content-Disposition` at all. **Priority:** `?filename` overrides any filename from the sender's Content-Disposition header. **Sanitization:** Null bytes, CRLF, path separators (`/`, `\`), control characters and `: < > " ? * \|` are stripped, then leading dots. Truncated to 255 characters. Non-ASCII filenames use RFC 5987 `filename*=UTF-8''...` encoding. A `?filename` that sanitizes to empty falls back to the sender's filename (from its Content-Disposition), then to the pipe path's last segment (sanitized); only when neither gives a usable name is the header a bare `attachment`. A live viewer gets neither fallback: the live stream carries no sender filename and no path, so it gets a bare `attachment`. With `receive` (browser page), the sanitized value pre-fills the page's "Save as" field and names the download. |
@@ -25183,14 +25113,15 @@ client.pipe.receive(path: string, options?: { n?: number; download?: "true" | "f
 | `quality` | `"low" \| "medium" \| "high"` | query | No | Share page (`share`) only. Capture size and bit rate. `low` (about 480p), `medium` (about 720p, default) or `high` (about 1080p). Invalid → `medium`. |
 | `fps` | `number` | query | No | Share page (`share`) only. Frames per second for screen and camera, 1-60. Invalid → 30. |
 | `status` | `"" \| "true" \| "false" \| "yes" \| "no" \| "1" \| "0"` | query | No | Return one JSON snapshot of the name (`PipeStatus`) instead of receiving. It takes no receiver slot, is answered at once and is never held open; poll it from scripts and agents that cannot hold a `?progress` stream. Checked before every other parameter (`progress`, `share`, `receive`, `n`, `wait`, and the modes `live`, `ws` and `live` with `ws`), for browsers too. With `video` on it is not answered: a link that shows only a `video` URL passes other keys through, and the snapshot carries the sender's own transfer id. Without `video`, `HEAD` with `?status` returns the headers only. A POST/PUT with `?status` ignores it and is a sender as usual (a live sender with `live`). `state`: `idle` (nobody on the name; an unused name is idle, not 404), `waiting`, `streaming`, `complete`, `failed`; `kind`: `null` when idle, `"pipe"` for a transfer, `"ws"` for a WebSocket pair (`ws`), `"live"` for a live stream (`live`); `peers`: with `"ws"`, the peers connected now (0-2); `null` for a transfer; `transferId`: set from when the transfer starts streaming, or from the sender's arrival when it chose its own (`transfer` on the sender); the same value receivers get in `X-Hoody-Pipe-Transfer-Id`; `hasSender`, `activeReceivers`, `totalReceivers`, `bytesTransferred`, `totalBytes`, `speed` (bytes/s), `eta` (s), `elapsed` (s): the `?progress` fields; `speed` is the average since streaming started, and in `complete`/`failed` `elapsed` and `speed` are frozen at the end; `reason`: why it failed (`Timed out`, `Idle timeout`, `Sender disconnected`, ...), else `null`; `sha256`: the digest in `complete` when `?sha256` was on, else `null` A finished transfer stays visible for 30 s (at most the 1000 most recent ones), then the name reads `idle`; a new sender or receiver on the name starts a fresh `waiting`. Responses carry `Cache-Control: no-store`. **Values:** `?status` (bare), `true`, `yes`, `1` → snapshot; `false`, `no`, `0` → normal receiver. |
-| `transfer` | `string` | query | No | With `status`: answer for one transfer, by the id a receiver got in `X-Hoody-Pipe-Transfer-Id` or the id a sender chose with its own `transfer`, even after the name was reused or its 30 s linger ended. A `?sha256` transfer, and every transfer with a sender-chosen id, leaves a receipt (state, reason, digest, bytes) kept 10 minutes (at most 1000; the oldest go first), so a receiver verifies its bytes after it has read them all: `complete` with the same `sha256` means the bytes match. A sender-chosen id answers from the sender's arrival on (`waiting`). An id that is neither the name's current transfer nor a kept receipt for this name is 404. A `transfer` on a `ws` upgrade is 400 (with `status`, the snapshot is answered before `ws` is looked at). |
 | `wait` | `number` | query | No | How long this receiver waits for the sender (and the other receivers of an `n` transfer), in seconds, counted from its own arrival: an integer from 1 to 3600 (default 300). When it passes it gets 408 `Timed out waiting for sender.` (no sender connected) or `Timed out waiting for receivers.` (the sender is there, fewer than `n` receivers are), and a waiting sender sees `[INFO] A receiver disconnected.` and keeps waiting. Anything else (`abc`, `1.5`, `0`, `3601`, or a bare `?wait`) is a 400 and nothing is registered. |
 | `ws` | `"" \| "true" \| "false" \| "yes" \| "no" \| "1" \| "0"` | query | No | WebSocket relay: open a duplex message connection on the name instead of receiving. Send `GET /{path}?ws` with a WebSocket upgrade (`Upgrade: websocket`; a plain GET is 426). Two peers on the same name are paired 1:1: every message one sends reaches the other with its type (text or binary) and boundaries kept. The first peer is accepted at once (101) and its messages are held until the second arrives (at most 4096 messages / 2 MiB); it waits `wait` seconds (default 300), then is closed with 4408 `Timed out waiting for peer.` (the pair reads `failed`). If it leaves before a second peer comes, the name reads `idle` again. A third peer is 409. Behind HTTP/2 a browser opens the socket over HTTP/1.1 (no extended CONNECT is needed). A name holds one kind of session: a name with an HTTP transfer (sender or receivers) refuses `?ws` with 409, and a name with a WebSocket pair refuses senders and receivers with 409. `?status` reports a pair as `kind: "ws"` with `peers` 0-2; `?progress` sees its state and byte counts. **Subprotocol:** the first peer's `Sec-WebSocket-Protocol` choice (its first offered token, echoed back) is latched for the pair; the second peer must offer that token, or offer none when the first offered none (else 409). **Limits:** messages up to 1 MiB (a bigger one closes its sender's connection with 1009, and the other peer is closed with 1009 `Message too big.`). Each direction buffers at most 2 MiB for a slow reader; past that the pair is closed with 1013. Idle peers are pinged; one that does not answer within about 120 s is dropped. **Close codes:** a peer's close is forwarded to the other: 1000-1003, 1007-1014 and 3000-4999 as sent; 1005 (no code) as 1000; anything else (1006, a dropped connection) as 1001 `Peer disconnected.`. The relay's own: 1013 `Relay buffer full: no peer yet.` / `Relay buffer full: the reader is too slow.` / `Relay dropped a message.`, 4408 `Timed out waiting for peer.`, 1011 `Internal error.`, 1001 `Server shutting down.`. Not with `n` (400). `live` with `ws` is 400 before any other check except `status` without `video`, with or without an upgrade. `wait` applies as for receivers. **Values:** `?ws` (bare), `true`, `yes`, `1` → WebSocket relay; `false`, `no`, `0` → normal receiver. **Upgrade response:** an accepted peer gets `101 Switching Protocols`; the first peer gets it at once, before the second arrives. |
 | `live` | `"" \| "true" \| "false" \| "yes" \| "no" \| "1" \| "0"` | query | No | Watch a live stream (a sender with `?live`): join at any time, leave and rejoin at will. With no live sender yet, the viewer waits like a receiver (`wait`, default 300 s, then 408 `Timed out waiting for sender.`). The body is a **suffix** of the stream: no `Content-Length`, `X-Hoody-Pipe-Live: 1`, `Cache-Control: no-store`, no `X-Hoody-Pipe-Transfer-Id`. A WebM stream starts with its header, sent as soon as it is known so the response begins without waiting for a keyframe, then a Cluster that begins with a video keyframe (any Cluster for audio-only); other bodies start at the next chunk. A live viewer gets none of the sender's own metadata: no `X-Piping` or `X-Hoody-Pipe`, and of its `Content-Disposition` only the type, and only `inline`, `attachment` or `form-data` (as `attachment`), never a filename. **Slow viewers:** a viewer that falls 2 MiB behind skips whole Clusters (WebM) until it has caught up to 512 KiB, resuming at a keyframe Cluster. One more than 8 MiB or 4096 pieces behind, one that takes nothing for 60 s, or the most-behind one when the server's live memory budget is full, is cut: its body ends without the chunked terminator. The others are never slowed. **Ending:** after the sender's clean end a viewer takes what it was already sent (up to 60 s), then its body ends normally; if the sender fails, every viewer is cut. A viewer's response counts against the limits until it disconnects, or until 35 s after its body ended cleanly (6 s after it was cut). **Plain GET:** a GET without `live` on a name whose live stream is running joins it the same way (a suffix, marked `X-Hoody-Pipe-Live: 1`). On a name held by `X-Hoody-Pipe-Sender-Key`, a plain GET between streams is a live viewer too: it waits for the next stream (so `n` other than 1 and `sha256` are 400), and `live=0` is 409, unless the sender of the key owner's ordinary transfer waits on the name (both then pair with it). If that sender leaves first, the receivers it left still waiting get 409 as soon as a viewer arrives (`live` or a plain GET, which then waits for the next stream) or the owner starts the next live stream. On a name nobody holds, while `?live` viewers wait for a sender, a plain GET or `live=0` is 409. `?video&live` serves the player for a live stream; on `?share` (a browser), `live=1` pre-ticks the page's Live box. Not with `n` above 1, `sha256` or `ws` (400). At most 256 viewers per stream and 4096 live viewer responses in all (429). **Values:** `?live` (bare), `true`, `yes`, `1` → watch live; `false`, `no`, `0` → an ordinary receiver (409 on a live name, or on a name held by a sender key unless the sender of its owner's ordinary transfer waits there). |
 | `sha256` | `"" \| "true" \| "false" \| "yes" \| "no" \| "1" \| "0"` | query | No | Ask the server to hash the transfer (a receiver can switch it on alone). Read `X-Hoody-Pipe-Transfer-Id`, hash the bytes as you receive them, then compare with `?status&transfer=<id>` (see `transfer`). The digest cannot come in-band: response headers go out before the body, and HTTP trailers are not sent. **Values:** `?sha256` (bare), `true`, `yes`, `1` → on; `false`, `no`, `0` → off. |
 
+**Parameters described under `getStatus`:** `path`, `transfer`.
+
 **Returns:** `Promise<ApiResponse<ArrayBuffer> | PipeReceiveResponse>` — the response Content-Type picks the branch, always under `.data`: JSON gives the parsed value, a binary type (or a non-text body sent as an attachment) an `ArrayBuffer`, and any other type, such as an HTML or plain-text body, a string, which the declared type does not list (narrow it before use)  |  **HTTP:** `GET /api/v1/pipe/{path}`
-**CLI:** `hoody pipe receive`
+**CLI:** `hoody pipe receive <path>`
 
 ---
 
@@ -25211,7 +25142,7 @@ client.pipe.send(path: string, data?: string | FormData | Blob | ArrayBuffer | U
 | `pipeSenderKey` | `string` | header `X-Hoody-Pipe-Sender-Key` | No | With `live`: a secret that holds the name for this sender. The first live sender that sends one holds the name while it streams and for 1 hour after its stream ends; in that time every POST or PUT on the name, live or not, must send the same key (403 otherwise), and `?ws` on the name is 409. Viewers never need it. Send it on every restart of the stream; a name held by nobody takes a new key. The hold starts with that first keyed sender, so start the stream before sharing its viewer link. Only a hash of the key is kept, in memory. 16-128 characters `A-Z a-z 0-9 _ -` (400 otherwise); without `live` on a name nobody holds, 400. At most 1000 names are held at once (429 for a new key past that; nothing is released early). |
 
 **Returns:** `Promise<ApiResponse<string>>`  |  **HTTP:** `POST /api/v1/pipe/{path}`
-**CLI:** `hoody pipe send`
+**CLI:** `hoody pipe send <path>`
 
 ---
 
@@ -25552,7 +25483,16 @@ Every `…Response` type here, and `ApiResponse<T>`, is the envelope `{ statusCo
 
 **Reading a method.** `Item<R>` in a pagination helper's Returns is shorthand on this page, not an exported type: the element type of the item array the helper reads from response `R`, at the path the same line names. A pagination helper written `xAll(/* the arguments of x */)` takes exactly the arguments of `x`, described under `x`.
 
+**Shared parameters.** A parameter row that repeats is printed once. When a signature shows a parameter that the method's own table does not list, its row is in the "Shared parameters" table of the method's service section: same type, wire location, required mark and description. A row in a method's own table always describes that method. An SDK helper (marked as one) has no table and takes nothing from these lists.
+
 ### `client.proxyLogs` (5) — logs
+
+**Shared parameters of `client.proxyLogs`:**
+
+| Parameter | Type | In | Required | Description |
+|-----------|------|------|----------|-------------|
+| `kind` | `"request" \| "response" \| "event"` | query | No |  |
+| `source` | `"backend" \| "edge"` | query | No |  |
 
 #### `getStats` — Get log statistics
 
@@ -25571,9 +25511,7 @@ client.proxyLogs.getStats(options?: { serviceName?: string; excludeService?: str
 | `minStatus` | `number` | query | No | Only entries with an HTTP status of at least this. Entries without a status never match a status range. |
 | `maxStatus` | `number` | query | No | Only entries with an HTTP status of at most this. Must not be below `minStatus`. |
 | `botUrl` | `string` | query | No | Only the Bot calls of this Bot URL (`bu_` followed by 24 lowercase hex digits). Use with `serviceName=bots`. |
-| `kind` | `"request" \| "response" \| "event"` | query | No |  |
 | `method` | `string` | query | No |  |
-| `source` | `"backend" \| "edge"` | query | No |  |
 | `sinceMs` | `number` | query | No | Only entries whose `tsMs` is at least this (Unix milliseconds). Required with `bucketMs`, where it is also the start of the first bucket. |
 | `untilMs` | `number` | query | No | Only entries whose `tsMs` is at most this (Unix milliseconds). With `bucketMs` it defaults to the time of the request. |
 | `bucketMs` | `number` | query | No | Also count the entries per bucket of this many milliseconds (at least 60000). Bucket i starts at `sinceMs + i × bucketMs`; the last bucket holds `untilMs`, so a window gives floor((untilMs − sinceMs) / bucketMs) + 1 buckets, at most 240. Every bucket is returned, empty ones included. |
@@ -25597,23 +25535,15 @@ client.proxyLogs.list(options?: { limit?: number; offset?: number; projectId?: s
 | `computerId` | `string` | query | No | Not needed on a computer's logs URL: the URL fixes the project and computer, and this argument cannot select another computer's logs. |
 | `serviceName` | `string` | query | No | Only entries of this service (for example `exec` or `bots`). Applied before `limit`, `offset` and `last`, so `total` counts only matching entries. |
 | `traceId` | `string` | query | No | Only the entries with this request ID (`traceId`). Applied before `limit`, `offset` and `last`. |
-| `level` | `string` | query | No | Only entries at one of these levels: one or more of debug, info, warn and error, as ONE comma-separated value (for example `warn,error`). Applied before `limit`, `offset` and `last`. On the per-computer logs URL an unknown level, an empty item or a repeated `level` is refused with 400. |
-| `excludeService` | `string` | query | No | Leave out the entries of these services: up to 8 service names as ONE comma-separated value (for example `bots,exec`). Entries without a service name are kept. Applied before paging. |
-| `path` | `string` | query | No | Only entries whose address contains this text, matched literally (`%` and `_` are ordinary characters) and ignoring the case of A-Z. At most 200 characters, with no control characters. Applied before paging. |
-| `status` | `number` | query | No | Only entries with this HTTP status. Not allowed with `minStatus` or `maxStatus`. |
-| `minStatus` | `number` | query | No | Only entries with an HTTP status of at least this. Entries without a status never match a status range. |
-| `maxStatus` | `number` | query | No | Only entries with an HTTP status of at most this. Must not be below `minStatus`. |
-| `botUrl` | `string` | query | No | Only the Bot calls of this Bot URL (`bu_` followed by 24 lowercase hex digits). Use with `serviceName=bots`. |
 | `includeRequestBody` | `boolean` | query | No | Include each entry's stored request body (redacted as described above). |
 | `includeResponseBody` | `boolean` | query | No | Include each entry's stored response body (redacted as described above). |
 | `last` | `number` | query | No | Return only the newest N matching entries, oldest first, in one response: `total` is the number returned and `offset` does not apply. Takes precedence over `afterId`. To follow on, pass the `id` of the last entry as `afterId`. At most 1000: a larger value is treated as 1000. |
 | `afterId` | `number` | query | No | Return the entries whose row id (`id`) is greater than this, oldest first. `total` counts every such entry and `offset` pages through them. |
 | `beforeId` | `number` | query | No | Return the entries whose row id (`id`) is less than this, newest first: pass the `id` of the oldest entry a newest-first page showed to get the page before it. `total` counts every matching entry below the cursor. Not allowed with `afterId`, `last` or `offset`. |
-| `kind` | `"request" \| "response" \| "event"` | query | No |  |
-| `method` | `string` | query | No |  |
-| `source` | `"backend" \| "edge"` | query | No |  |
 | `sinceMs` | `number` | query | No | Only entries whose `tsMs` is at least this (Unix milliseconds). |
 | `untilMs` | `number` | query | No | Only entries whose `tsMs` is at most this (Unix milliseconds). |
+
+**Parameters described under `getStats`:** `excludeService`, `level`, `path`, `status`, `minStatus`, `maxStatus`, `botUrl`, `method`.
 
 **Returns:** `Promise<ProxyLogsListResponse>`  |  **HTTP:** `GET /_logs`
 **CLI:** `hoody proxy logs list`
@@ -25653,10 +25583,8 @@ client.proxyLogs.stream(options?: { projectId?: string; computerId?: string; ser
 | `projectId` | `string` | query | No | Not needed on a computer's logs URL: the URL fixes the stream's project, and a value you send is discarded. |
 | `computerId` | `string` | query | No | Not needed on a computer's logs URL: the URL fixes the stream's computer, and a value you send is discarded. |
 | `serviceName` | `string` | query | No | Only entries of this service (for example `tunnel` or `bots`). |
-| `kind` | `"request" \| "response" \| "event"` | query | No |  |
 | `level` | `string` | query | No | Only entries at one of these levels: one or more of debug, info, warn and error, as ONE comma-separated value (for example `warn,error`). Applies to the initial batch, live frames and a resume. An unknown level, an empty item or a repeated `level` is refused with 400. |
 | `excludeService` | `string` | query | No | Leave out the entries of these services: up to 8 service names as ONE comma-separated value (for example `bots`). Entries without a service name are kept. Applies to the initial batch, live frames and a resume. |
-| `source` | `"backend" \| "edge"` | query | No |  |
 | `afterId` | `number` | query | No | Limits the initial batch of a fresh connection to entries whose row id (`id`) is greater than this: the same `id` that GET /_logs returns and takes as `afterId`. Live frames are unaffected. |
 | `lastEventId` | `string` | header `Last-Event-ID` | No | The numeric `id` of the last event received. On reconnect the server skips buffered entries whose `id` is at most this value. |
 
@@ -26019,7 +25947,7 @@ Every `…Response` type here, and `ApiResponse<T>`, is the envelope `{ statusCo
 
 **Shared parameters.** A parameter row that repeats is printed once. When a signature shows a parameter that the method's own table does not list, its row is in the "Shared parameters" table of the method's service section: same type, wire location, required mark and description. A row in a method's own table always describes that method. An SDK helper (marked as one) has no table and takes nothing from these lists.
 
-### `client.run` (6) — APIs for searching and running applications across multiple package sources with automatic candidate ranking and selection
+### `client.run` (12) — APIs for searching and running applications across multiple package sources with automatic candidate ranking and selection
 
 #### `resolve` — Resolve an application via JSON body
 
@@ -26897,7 +26825,7 @@ await client.sqlite.kv.deleteMany({ keys: ['u:1','u:2','u:3'] } as any, { db });
 
 ### 9. Shareable read-only SQL via base64-encoded GET
 
-**Goal:** build a reusable GET URL that runs a SELECT. The `/query` route itself rejects writes, but the URL is not a restricted credential: it carries the kit URL, which also reaches every other route of this kit (including mutating `POST /db`) and has no expiry of its own. Share it only where you would share the kit URL itself. `sql` is **URL-safe base64** (`+`→`-`, `/`→`_`); padding is optional — both padded and unpadded forms are accepted.
+**Goal:** build a reusable GET URL that runs a SELECT. The `/query` route itself rejects writes, but the URL is not a restricted credential: it carries the kit URL, which also reaches every other route of this kit (including mutating `POST /api/v1/sqlite/db`) and has no expiry of its own. Share it only where you would share the kit URL itself. `sql` is **URL-safe base64** (`+`→`-`, `/`→`_`); padding is optional — both padded and unpadded forms are accepted.
 
 **Step 1 — encode** the query.
 
@@ -26979,7 +26907,7 @@ Every `…Response` type here, and `ApiResponse<T>`, is the envelope `{ statusCo
 | `create_db_if_missing` | `boolean` | query | No | Create database file if it is missing. The legacy alias `auto_create` is still accepted and means the same thing; the two must agree when both are sent. |
 | `timeout` | `number` | query | No | Deadline for this request, in whole seconds, clamped to [1, 300]. Once it passes, a long operation stops at its next checkpoint rather than being cut off mid-step; a step already running, such as a filesystem scan or a wait for another writer, finishes first. A request that has not finished by then answers 503 REQUEST_TIMEOUT, except that a write which has already committed still returns its success. A value that is not a whole number is ignored and the default applies. This is a server-side deadline, not a client transport timeout. Omitted, the server default applies (30 seconds unless the deployment overrides it). |
 
-### `client.sqlite.kv` (22) — Key-value store
+### `client.sqlite.kv` (24) — Key-value store
 
 **Shared parameters of `client.sqlite.kv`:**
 
@@ -27326,7 +27254,7 @@ client.sqlite.kv.streamChanges(options: { db: string; table?: string; since?: st
 | `table` | `string` | query | No | KV table name (default: kv_store) |
 | `since` | `string` | query | No | Cursor to continue after; Last-Event-ID wins when both are sent |
 | `prefix` | `string` | query | No | Only keys starting with this prefix |
-| `include_values` | `boolean` | query | No | Attach small current values to set/ttl events (see GET /changes) |
+| `include_values` | `boolean` | query | No | Attach small current values to set/ttl events (see GET /api/v1/sqlite/changes) |
 
 **Returns:** `Promise<IEventStream<Record<never, string>, ITypedStreamEvent<SqliteKvStreamChangesFrames>>>`  |  **HTTP:** `GET /api/v1/sqlite/changes/stream`
 **CLI:** `hoody kv changes stream --db <db>`
@@ -27353,7 +27281,7 @@ client.sqlite.kv.read<T = unknown>(args: KvReadArgs, templateVars?: GetTarget)
 
 ---
 
-### `client.sqlite.sql` (2) — Shareable read-only queries executed from a GET URL
+### `client.sqlite.sql` (4) — Shareable read-only queries executed from a GET URL
 
 #### `queryReadOnly` — Execute shareable SQL query
 
@@ -28110,11 +28038,12 @@ Every `…Response` type here, and `ApiResponse<T>`, is the envelope `{ statusCo
 - `client.terminal.keys`: list
 - `client.terminal.drops`: create, finalize, send, writeChunk
 - `client.terminal.kit`: getAutomationStats, getCapabilities, getHealth
+- `client.terminal`: run
 - `client.terminal.workloads`: list, signal
 
 **Shared parameters.** A parameter row that repeats is printed once. When a signature shows a parameter that the method's own table does not list, its row is in the "Shared parameters" table of the method's service section: same type, wire location, required mark and description. A row in a method's own table always describes that method. An SDK helper (marked as one) has no table and takes nothing from these lists.
 
-### `client.terminal.sessions` (15) — Terminal session I/O and lifecycle
+### `client.terminal.sessions` (19) — Terminal session I/O and lifecycle
 
 **Shared parameters of `client.terminal.sessions`:**
 
@@ -28244,10 +28173,11 @@ client.terminal.sessions.getSnapshot(options?: { terminal_id?: string; include_c
 
 | Parameter | Type | In | Required | Description |
 |-----------|------|------|----------|-------------|
-| `terminal_id` | `string` | query | No | Terminal session ID (numeric 1-65535). On a terminal-N service URL this is set from the hostname label and overwrites any value you send. Pick the terminal via the hostname; supply it yourself only when calling the terminal service directly, not through its URL. On a terminal-N service URL, N must be at most 9999 and outside the reserved numbers; an existing id above that range (up to 65535) is reached only by calling the terminal service directly, not through its URL. |
 | `include_colors` | `boolean` | query | No | Include ANSI SGR colored_lines array alongside plain text lines. Default: false |
 | `include_highlights` | `boolean` | query | No | Include reverse-video highlight spans. Default: true |
 | `scroll_offset` | `number` | query | No | Lines into scrollback (0 = live viewport). Default: 0 |
+
+**Parameters described under `captureScreenshot`:** `terminal_id`.
 
 **HTTP:** `GET /api/v1/terminal/snapshot`
 **CLI:** `hoody terminal sessions snapshot get <terminal-id>`
@@ -28437,7 +28367,7 @@ client.terminal.sessions.createDesktop(options: DesktopTerminalOptions)
 
 ---
 
-### `client.terminal.commands` (4) — Commands run in terminal sessions
+### `client.terminal.commands` (5) — Commands run in terminal sessions
 
 #### `cancel` — Abort a running command
 
@@ -28831,6 +28761,19 @@ client.terminal.kit.getHealth()
 
 ---
 
+### `client.terminal` (1)
+
+#### `run` — Run a command and wait for the result.
+
+```typescript
+client.terminal.run(command: string, options?: TerminalExecOptions)
+```
+
+**Returns:** `Promise<TerminalExecResult>`  |  **SDK helper:** added by the SDK library, not generated from an HTTP operation.
+**Needs a computer-scoped client:** call it on `await client.withComputer(computer)`; on a client that is not computer-scoped it throws.
+
+---
+
 ### `client.terminal.workloads` (2) — APIs for executing commands in terminal sessions and retrieving their results
 
 #### `list` — List tracked workloads
@@ -28858,7 +28801,8 @@ client.terminal.workloads.signal(command_id: string, data: TerminalWorkloadsSign
 | Parameter | Type | In | Required | Description |
 |-----------|------|------|----------|-------------|
 | `command_id` | `string` | path | Yes | The workload's command id (numeric 1-65535) |
-| `terminal_id` | `string` | query | No | Terminal session ID (numeric 1-65535). On a terminal-N service URL, N must be at most 9999 and outside the reserved numbers; an existing id above that range (up to 65535) is reached only by calling the terminal service directly, not through its URL. |
+
+**Parameters described under `list`:** `terminal_id`.
 
 **Body:** `{ incarnation*: string, signal*: "INT" | "TERM" | "KILL" }`
 
@@ -29089,7 +29033,7 @@ if (fdPermitsAvailable < 64 || orphanedSessions > 0) {
 }
 ```
 
-Only the process that owns a tunnel sees its `GOAWAY` and `RESET` frames: opening another connection to `/api/v1/tunnel/connect` starts a new session (or resumes an orphaned one) and does not observe a live session held by someone else. In the owning process, a `GOAWAY` closes the session and fires `TunnelSession.onClose`, and a `RESET` ends the one stream it names; the driver does not surface the takeover notice. As an operator, poll the admin endpoints as above.
+Only the process that owns a tunnel sees its `GOAWAY` and `RESET` frames: opening another connection to `/api/v1/tunnel/connect` starts a new session (or resumes an orphaned one) and does not observe a live session held by someone else. In the owning process, a `GOAWAY` closes the session and fires `TunnelSession.onClose`, a `RESET` ends the one stream it names, and a takeover notice (`0x40`) fires `TunnelSession.onBindRevoked` with `{ bindId, reason }`. As an operator, poll the admin endpoints as above.
 
 ## Reference
 
@@ -29099,7 +29043,7 @@ Every `…Response` type here, and `ApiResponse<T>`, is the envelope `{ statusCo
 
 **Reading a method.** A method that shows no **Returns:** returns the response type named after it, the words after `client.` joined in PascalCase plus `Response`: `client.tunnel.bindings.list()` returns `Promise<TunnelBindingsListResponse>`.
 
-### `client.tunnel` (1) — Tunnel control plane (WebSocket + health + management)
+### `client.tunnel` (4) — Tunnel control plane (WebSocket + health + management)
 
 #### `list` — List all active tunnels (combined sessions + bindings)
 
@@ -29155,7 +29099,7 @@ client.tunnel.sessions.close(session_id: string, options?: { grace_ms?: number }
 
 | Parameter | Type | In | Required | Description |
 |-----------|------|------|----------|-------------|
-| `session_id` | `string` | path | Yes | Session ID as returned by GET /sessions |
+| `session_id` | `string` | path | Yes | Session ID as returned by GET /api/v1/tunnel/sessions |
 | `grace_ms` | `number` | query | No | Time in ms the kit spends sending a best-effort GOAWAY before it closes the session (0-5000, default 50); streams are not drained. |
 
 **HTTP:** `DELETE /api/v1/tunnel/sessions/{session_id}`
@@ -30080,7 +30024,7 @@ client.vm.unidentifiedRuns.forceMarkDead(run: string, data: VmUnidentifiedRunsFo
 
 | Parameter | Type | In | Required | Description |
 |-----------|------|------|----------|-------------|
-| `run` | `string` | path | Yes | The run ID from `GET /unidentified-runs`: 16 lowercase hexadecimal digits, never all zeros. |
+| `run` | `string` | path | Yes | The run ID from `GET /api/v1/vm/unidentified-runs`: 16 lowercase hexadecimal digits, never all zeros. |
 | `data` | `VmUnidentifiedRunsForceMarkDeadRequest` | body | Yes | Shape: `ClearUnidentifiedRunRequest` under Body schemas. |
 
 **Returns:** `Promise<ApiResponse<unknown>>`  |  **HTTP:** `POST /api/v1/vm/unidentified-runs/{run}/force-mark-dead`
@@ -30106,7 +30050,7 @@ client.vm.unidentifiedRuns.list()
 - `StopVmRequest` — `{ grace_seconds: int }`
 - `SendKeysRequest` — `{ keys*: ("a" | "b" | "c" | "d" | "e" | "f" | "g" | "h" | "i" | "j" | "k" | "l" | "m" | "n" | "o" | "p" | "q" | "r" | "s" | "t" | "u" | "v" | "w" | "x" | "y" | "z" | "0" | "1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | "9" | "f1" | "f2" | "f3" | "f4" | "f5" | "f6" | "f7" | "f8" | "f9" | "f10" | "f11" | "f12" | "shift" | "shift_r" | "ctrl" | "ctrl_r" | "alt" | "alt_r" | "meta_l" | "meta_r" | "esc" | "tab" | "ret" | "spc" | "backspace" | "delete" | "insert" | "home" | "end" | "pgup" | "pgdn" | "up" | "down" | "left" | "right" | "caps_lock" | "num_lock" | "scroll_lock" | "sysrq" | "pause" | "menu" | "minus" | "equal" | "bracket_left" | "bracket_right" | "semicolon" | "apostrophe" | "grave_accent" | "backslash" | "comma" | "dot" | "slash" | "less" | "kp_0" | "kp_1" | "kp_2" | "kp_3" | "kp_4" | "kp_5" | "kp_6" | "kp_7" | "kp_8" | "kp_9" | "kp_add" | "kp_subtract" | "kp_multiply" | "kp_divide" | "kp_enter" | "kp_decimal")[], hold_ms: int }`
 - `ChangeCdromRequest` — `{ source*: string }`
-  - `source` — Absolute path of the disc image to put in the slot, as one entry of `cdroms` in `PATCH /vms/{name}`: it must exist, be a regular file, and not be part of another VM's storage. A file in this VM's shared folder (`share/`) is allowed. Opened as a raw image, never probed for a format.
+  - `source` — Absolute path of the disc image to put in the slot, as one entry of `cdroms` in `PATCH /api/v1/vm/vms/{name}`: it must exist, be a regular file, and not be part of another VM's storage. A file in this VM's shared folder (`share/`) is allowed. Opened as a raw image, never probed for a format.
 - `CreateSnapshotRequest` — `{ label*: string }`
 - `BeginIsoUploadRequest` — `{ bytes*: int }`
 - `StartDownloadRequest` — `{ url*: string, sha256: string }`

@@ -1,4 +1,4 @@
-> _**guided onboarding skill (agent-directed)** · ~10,322 tokens · hoody-sdk v1.0.2_
+> _**guided onboarding skill (agent-directed)** · ~10,322 tokens · hoody-sdk v1.0.3_
 
 # Hoody — Onboarding (a brief for the agent running this)
 

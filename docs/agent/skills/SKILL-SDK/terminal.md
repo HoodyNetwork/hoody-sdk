@@ -1,4 +1,4 @@
-> _**SDK skill · `terminal` namespace** · ~21,051 tokens · hoody-sdk v1.0.2_
+> _**SDK skill · `terminal` namespace** · ~20,994 tokens · hoody-sdk v1.0.3_
 
 # `terminal` — Persistent multiplayer PTY sessions over HTTP and WebSocket
 
@@ -392,11 +392,12 @@ Every `…Response` type here, and `ApiResponse<T>`, is the envelope `{ statusCo
 - `client.terminal.keys`: list
 - `client.terminal.drops`: create, finalize, send, writeChunk
 - `client.terminal.kit`: getAutomationStats, getCapabilities, getHealth
+- `client.terminal`: run
 - `client.terminal.workloads`: list, signal
 
 **Shared parameters.** A parameter row that repeats is printed once. When a signature shows a parameter that the method's own table does not list, its row is in the "Shared parameters" table of the method's service section: same type, wire location, required mark and description. A row in a method's own table always describes that method. An SDK helper (marked as one) has no table and takes nothing from these lists.
 
-### `client.terminal.sessions` (15) — Terminal session I/O and lifecycle
+### `client.terminal.sessions` (19) — Terminal session I/O and lifecycle
 
 **Shared parameters of `client.terminal.sessions`:**
 
@@ -526,10 +527,11 @@ client.terminal.sessions.getSnapshot(options?: { terminal_id?: string; include_c
 
 | Parameter | Type | In | Required | Description |
 |-----------|------|------|----------|-------------|
-| `terminal_id` | `string` | query | No | Terminal session ID (numeric 1-65535). On a terminal-N service URL this is set from the hostname label and overwrites any value you send. Pick the terminal via the hostname; supply it yourself only when calling the terminal service directly, not through its URL. On a terminal-N service URL, N must be at most 9999 and outside the reserved numbers; an existing id above that range (up to 65535) is reached only by calling the terminal service directly, not through its URL. |
 | `include_colors` | `boolean` | query | No | Include ANSI SGR colored_lines array alongside plain text lines. Default: false |
 | `include_highlights` | `boolean` | query | No | Include reverse-video highlight spans. Default: true |
 | `scroll_offset` | `number` | query | No | Lines into scrollback (0 = live viewport). Default: 0 |
+
+**Parameters described under `captureScreenshot`:** `terminal_id`.
 
 **HTTP:** `GET /api/v1/terminal/snapshot`
 **CLI:** `hoody terminal sessions snapshot get <terminal-id>`
@@ -719,7 +721,7 @@ client.terminal.sessions.createDesktop(options: DesktopTerminalOptions)
 
 ---
 
-### `client.terminal.commands` (4) — Commands run in terminal sessions
+### `client.terminal.commands` (5) — Commands run in terminal sessions
 
 #### `cancel` — Abort a running command
 
@@ -1113,6 +1115,19 @@ client.terminal.kit.getHealth()
 
 ---
 
+### `client.terminal` (1)
+
+#### `run` — Run a command and wait for the result.
+
+```typescript
+client.terminal.run(command: string, options?: TerminalExecOptions)
+```
+
+**Returns:** `Promise<TerminalExecResult>`  |  **SDK helper:** added by the SDK library, not generated from an HTTP operation.
+**Needs a computer-scoped client:** call it on `await client.withComputer(computer)`; on a client that is not computer-scoped it throws.
+
+---
+
 ### `client.terminal.workloads` (2) — APIs for executing commands in terminal sessions and retrieving their results
 
 #### `list` — List tracked workloads
@@ -1140,7 +1155,8 @@ client.terminal.workloads.signal(command_id: string, data: TerminalWorkloadsSign
 | Parameter | Type | In | Required | Description |
 |-----------|------|------|----------|-------------|
 | `command_id` | `string` | path | Yes | The workload's command id (numeric 1-65535) |
-| `terminal_id` | `string` | query | No | Terminal session ID (numeric 1-65535). On a terminal-N service URL, N must be at most 9999 and outside the reserved numbers; an existing id above that range (up to 65535) is reached only by calling the terminal service directly, not through its URL. |
+
+**Parameters described under `list`:** `terminal_id`.
 
 **Body:** `{ incarnation*: string, signal*: "INT" | "TERM" | "KILL" }`
 

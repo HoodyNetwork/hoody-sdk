@@ -1,4 +1,4 @@
-> _**SDK skill · `tunnel` namespace** · ~7,484 tokens · hoody-sdk v1.0.2_
+> _**SDK skill · `tunnel` namespace** · ~7,498 tokens · hoody-sdk v1.0.3_
 
 # `tunnel` — reverse tunnels for HTTP/WS/TCP via computer relay
 
@@ -215,7 +215,7 @@ if (fdPermitsAvailable < 64 || orphanedSessions > 0) {
 }
 ```
 
-Only the process that owns a tunnel sees its `GOAWAY` and `RESET` frames: opening another connection to `/api/v1/tunnel/connect` starts a new session (or resumes an orphaned one) and does not observe a live session held by someone else. In the owning process, a `GOAWAY` closes the session and fires `TunnelSession.onClose`, and a `RESET` ends the one stream it names; the driver does not surface the takeover notice. As an operator, poll the admin endpoints as above.
+Only the process that owns a tunnel sees its `GOAWAY` and `RESET` frames: opening another connection to `/api/v1/tunnel/connect` starts a new session (or resumes an orphaned one) and does not observe a live session held by someone else. In the owning process, a `GOAWAY` closes the session and fires `TunnelSession.onClose`, a `RESET` ends the one stream it names, and a takeover notice (`0x40`) fires `TunnelSession.onBindRevoked` with `{ bindId, reason }`. As an operator, poll the admin endpoints as above.
 
 ## Reference
 
@@ -225,7 +225,7 @@ Every `…Response` type here, and `ApiResponse<T>`, is the envelope `{ statusCo
 
 **Reading a method.** A method that shows no **Returns:** returns the response type named after it, the words after `client.` joined in PascalCase plus `Response`: `client.tunnel.bindings.list()` returns `Promise<TunnelBindingsListResponse>`.
 
-### `client.tunnel` (1) — Tunnel control plane (WebSocket + health + management)
+### `client.tunnel` (4) — Tunnel control plane (WebSocket + health + management)
 
 #### `list` — List all active tunnels (combined sessions + bindings)
 
@@ -281,7 +281,7 @@ client.tunnel.sessions.close(session_id: string, options?: { grace_ms?: number }
 
 | Parameter | Type | In | Required | Description |
 |-----------|------|------|----------|-------------|
-| `session_id` | `string` | path | Yes | Session ID as returned by GET /sessions |
+| `session_id` | `string` | path | Yes | Session ID as returned by GET /api/v1/tunnel/sessions |
 | `grace_ms` | `number` | query | No | Time in ms the kit spends sending a best-effort GOAWAY before it closes the session (0-5000, default 50); streams are not drained. |
 
 **HTTP:** `DELETE /api/v1/tunnel/sessions/{session_id}`

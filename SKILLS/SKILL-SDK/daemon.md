@@ -1,4 +1,4 @@
-> _**SDK skill · `daemon` namespace** · ~15,957 tokens · hoody-sdk v1.0.2_
+> _**SDK skill · `daemon` namespace** · ~15,921 tokens · hoody-sdk v1.0.3_
 
 # `daemon` — supervisord program lifecycle (start any program; logs kept)
 
@@ -329,7 +329,7 @@ Every `…Response` type here, and `ApiResponse<T>`, is the envelope `{ statusCo
 
 **Shared parameters.** A parameter row that repeats is printed once. When a signature shows a parameter that the method's own table does not list, its row is in the "Shared parameters" table of the method's service section: same type, wire location, required mark and description. A row in a method's own table always describes that method. An SDK helper (marked as one) has no table and takes nothing from these lists.
 
-### `client.daemon.programs` (20) — Long-running daemon programs (CRUD + lifecycle)
+### `client.daemon.programs` (22) — Long-running daemon programs (CRUD + lifecycle)
 
 **Shared parameters of `client.daemon.programs`:**
 
@@ -591,11 +591,10 @@ client.daemon.programs.streamLogs(id: number, options?: { type?: "stdout" | "std
 
 | Parameter | Type | In | Required | Description |
 |-----------|------|------|----------|-------------|
-| `id` | `number` | path | Yes | Program ID |
-| `type` | `"stdout" \| "stderr"` | query | No | Log stream: stdout or stderr |
 | `lines` | `number` | query | No | Number of complete lines replayed from the end of the file before following (default 100). `0` replays nothing and only follows; values above 10000 are clamped to 10000. The replay is found in the last 10 MiB of the file. Ignored when resuming with `offset` or `Last-Event-ID`. |
-| `port` | `number` | query | No | Port number (required for port-range programs) |
 | `offset` | `number` | query | No | Resume cursor: the `id` of the last `line` event received (a byte offset just past that line). Streaming restarts at the next line and no backlog is replayed. An offset beyond the end of the current file means it was truncated or replaced since: the stream sends a `reset` event and starts from the top of the file. The cursor is a byte position, not a file identity, so a file replaced by one at least as long is not detected across a reconnect. Takes precedence over `Last-Event-ID`. |
+
+**Parameters described under `getLogs`:** `id`, `type`, `port`.
 
 **Returns:** `Promise<IEventStream<{ CacheControl?: string; }>>`  |  **HTTP:** `GET /api/v1/daemon/programs/{id}/logs/stream`
 **CLI:** `hoody daemon programs logs stream <id>`

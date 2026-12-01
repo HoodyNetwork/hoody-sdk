@@ -1,4 +1,4 @@
-> _**HTTP skill · `files` namespace** · ~44,013 tokens · hoody-sdk v1.0.2_
+> _**HTTP skill · `files` namespace** · ~44,013 tokens · hoody-sdk v1.0.3_
 
 # `files` — computer filesystem over HTTP, with automatic Git-like change history
 
@@ -65,7 +65,7 @@ Edge is always `https://`. No alias, firewall edit, or proxy registration needed
 
 1. `GET /{dir}?download=<url>` answers when the download has finished; `GET /{dir}?downloads` from a second request shows its progress meanwhile.
 2. `GET /{archive}?preview` (empty value); `GET /{archive}?extract=src/&dest=work-src` (`extract` is an exact entry name, or a directory prefix ending in `/`; no globs. `dest` MUST be relative).
-3. `POST /api/v1/backends/s3` (49 backend types) -> `GET /api/v1/files/{path}?backend=<id>` for one-shot reads OR `POST /api/v1/mounts` -> `GET /hoody/mounts/permanent/...` for a regular FS view -> `DELETE /api/v1/mounts/{id}`, then `DELETE /api/v1/backends/{id}`. (The WebDAV root listing has no `backend` parameter; `GET`/`PUT`/`DELETE /api/v1/files/{path}` do.)
+3. `POST /api/v1/backends/s3` (49 backend types) -> `GET /api/v1/files/{path}?backend=<id>` for one-shot reads OR `POST /api/v1/mounts` -> the WebDAV `GET /{path}` with `path` = `hoody/mounts/permanent/...` for a regular FS view -> `DELETE /api/v1/mounts/{id}`, then `DELETE /api/v1/backends/{id}`. (The WebDAV root listing has no `backend` parameter; `GET`/`PUT`/`DELETE /api/v1/files/{path}` do.)
 
 ### 3. Journal time-travel + TUS-like upload
 
@@ -332,7 +332,7 @@ curl -sf -X POST "$KIT/api/v1/files/move$SRC?move_to=/home/user/archive/app.toml
 
 **Goal:** attach a remote backend (here `sftp`, with a placeholder host, user and password; `s3`, `drive` and the other types take the same steps with their own config) and surface it as a regular FS path via FUSE. Requires remote backends enabled by the deployment.
 
-**Step 1 — connect.** Each backend has its own `POST /api/v1/backends/<type>` with type-specific config. Returns `201` with `{success, message, data: {id, type, vfs_backend_type, config, mount_paths}}`; the backend id is `data.id` (`config` has credentials stripped).
+**Step 1 — connect.** Each backend type has its own route (for example `POST /api/v1/backends/s3` or `POST /api/v1/backends/dropbox`) with type-specific config. Returns `201` with `{success, message, data: {id, type, vfs_backend_type, config, mount_paths}}`; the backend id is `data.id` (`config` has credentials stripped).
 
 ```bash
 KIT="https://${P}-${C}-files-1.${N}.computers.hoody.com"
@@ -646,11 +646,11 @@ unzip -l project.zip | tail -1
   - `upload_concurrency` — Concurrency for chunked uploads. This is the upper limit for how many transfers for the same file are running concurrently. Setting this above to a value smaller than 1 will cause uploads to deadlock. …
   - `upload_cutoff` — Cutoff/Threshold for chunked uploads. … That is the maximum amount of bytes a single upload-operation will support. …
 - `POST /api/v1/backends/http` body — `{ description: string="", headers: string="", no_escape: bool=false, no_head: bool=false, no_head_size: string="-1", no_head_time: string="0001-01-01T00:00:00Z", no_slash: bool=false, url*: string="" }` — http backend configuration. A field not listed here is not refused for being unknown: it goes through the same admission rules (for example, an option that uses ambient credentials, a local file or a command is refused with 400).
-  - `headers` — Set HTTP headers for all transactions. … When headers are set, a redirect from https to http is refused as it would send them in cleartext, even with --allow-https-downgrade.
+  - `headers` — Set HTTP headers for all transactions. … When headers are set, a redirect from https to http is refused as it would send them in cleartext.
   - `no_escape` — Do not escape URL metacharacters in path names.
   - `no_head` — Don't use HEAD requests. HEAD requests are mainly used to find file sizes in dir listing. If your site is being very slow to load then you can try this option. …
-  - `no_head_size` — Set the reported file size for --http-no-head. … Set this option to a non-negative value to report that size for every file, including 0. …
-  - `no_head_time` — Set a default modification time for --http-no-head. When HEAD requests are disabled, Hoody normally reports an unset modification time. Set this option to report the specified time for every file instead. Changing the configured time later makes every file appear modified to a sync.
+  - `no_head_size` — Set the reported file size for `no_head`. … Set this option to a non-negative value to report that size for every file, including 0. …
+  - `no_head_time` — Set a default modification time for `no_head`. When HEAD requests are disabled, Hoody normally reports an unset modification time. Set this option to report the specified time for every file instead. Changing the configured time later makes every file appear modified to a sync.
   - `no_slash` — Set this if the site doesn't end directories with /. Use this if your target website does not use / on the end of directories. A / on the end of a path is how Hoody normally tells the difference between files and directories. …
   - `url` — URL of HTTP host to connect to. E.g. "https://example.com", or "https://example.com" to use a username and password.
 - `POST /api/v1/backends/iclouddrive` body — `{ apple_id*: string="", client_id: string="d39ba9916b7251055b22c7f910e2ea796ee65e98b2ddecea8f5dde8d9d1a815d", cookies: string="", description: string="", encoding: string="50438146", password*: string="", service: string="drive", trust_token: string="" }` — iclouddrive backend configuration. A field not listed here is not refused for being unknown: it goes through the same admission rules (for example, an option that uses ambient credentials, a local file or a command is refused with 400).
@@ -702,7 +702,7 @@ unzip -l project.zip | tail -1
   - `speedup_max_disk` — This option allows you to disable speedup (put by hash) for large files. Reason is that preliminary hashing can exhaust your RAM or disk space.
   - `speedup_max_memory` — Files larger than the size given below will always be hashed on disk.
   - `user` — User name (usually email).
-  - `user_agent` — HTTP user agent used internally by client. Defaults to "Hoody/VERSION" or "--user-agent" provided on command line.
+  - `user_agent` — HTTP user agent used internally by client. Defaults to "Hoody/VERSION".
 - `POST /api/v1/backends/mega` body — `{ 2fa: string="", debug: bool=false, description: string="", encoding: string="50331650", hard_delete: bool=false, master_key: string="", pass: string="", password: string, session_id: string="", use_https: bool=false, user*: string="" } (at least one of: pass | password required)` — mega backend configuration. A field not listed here is not refused for being unknown: it goes through the same admission rules (for example, an option that uses ambient credentials, a local file or a command is refused with 400).
   - `2fa` — The 2FA code of your MEGA account if the account is set up with one
   - `debug` — Output more debug from Mega. If this flag is set (along with -vv) it will print further debugging information from the mega backend.

@@ -24,12 +24,12 @@ curl -O https://hoody.com/SKILLS/HOODY_SKILLS.zip
 
 ## One surface, in depth
 
-- [`SKILL-HTTP.md`](SKILL-HTTP.md) — HTTP skill (basic) · ~27,433 tokens
-- [`SKILL-HTTP-FULL.md`](SKILL-HTTP-FULL.md) — HTTP skill (FULL: basic + all 21 namespaces) · ~415,728 tokens
+- [`SKILL-HTTP.md`](SKILL-HTTP.md) — HTTP skill (basic) · ~27,436 tokens
+- [`SKILL-HTTP-FULL.md`](SKILL-HTTP-FULL.md) — HTTP skill (FULL: basic + all 21 namespaces) · ~415,951 tokens
 - [`SKILL-SDK.md`](SKILL-SDK.md) — SDK skill (basic) · ~33,151 tokens
-- [`SKILL-SDK-FULL.md`](SKILL-SDK-FULL.md) — SDK skill (FULL: basic + all 21 namespaces) · ~522,031 tokens
-- [`SKILL-CLI.md`](SKILL-CLI.md) — CLI skill (basic) · ~28,625 tokens
-- [`SKILL-CLI-FULL.md`](SKILL-CLI-FULL.md) — CLI skill (FULL: basic + all 21 namespaces) · ~266,816 tokens
+- [`SKILL-SDK-FULL.md`](SKILL-SDK-FULL.md) — SDK skill (FULL: basic + all 21 namespaces) · ~516,055 tokens
+- [`SKILL-CLI.md`](SKILL-CLI.md) — CLI skill (basic) · ~28,667 tokens
+- [`SKILL-CLI-FULL.md`](SKILL-CLI-FULL.md) — CLI skill (FULL: basic + all 21 namespaces) · ~267,040 tokens
 
 ## Per-namespace reference
 

@@ -1,4 +1,4 @@
-> _**SDK skill · `exec` namespace** · ~31,058 tokens · hoody-sdk v1.0.2_
+> _**SDK skill · `exec` namespace** · ~30,864 tokens · hoody-sdk v1.0.3_
 
 # `exec` — micro-services: any script or API as an instant HTTP endpoint
 
@@ -514,7 +514,7 @@ Every `…Response` type here, and `ApiResponse<T>`, is the envelope `{ statusCo
 | `execId` | `string` | query | No | Optional execution scope. When provided, relative paths resolve under default/{execId}/ unless subdomain is also set. Query value takes precedence over body. Lowercase alphanumeric, no hyphens: the `-exec-` part of a hostname cannot carry one, so a hyphenated execId names a tree no request could route to and is rejected with 400. |
 | `subdomain` | `string` | query | No | Optional subdomain namespace used with execId for path resolution. |
 
-### `client.exec.scripts` (19) — Script CRUD (read/write/move/delete), metadata and live traffic counters
+### `client.exec.scripts` (25) — Script CRUD (read/write/move/delete), metadata and live traffic counters
 
 #### `delete` — Delete Script
 
@@ -682,9 +682,7 @@ client.exec.scripts.move(data: ExecScriptsMoveRequest, options?: { execId?: stri
 client.exec.scripts.read(options: { path: string; execId?: string; subdomain?: string })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `path` | `string` | query | Yes | Script path relative to the scripts directory, for example `api/users.js`. Under the call's scope (`execId` / `exec_id` / `subdomain`, else the Host's `[<subdomain>.]…-exec-<execId>`) it is read as `<subdomain\|default>/<execId>/<path>` unless it already starts with that prefix. Leading slashes are dropped (a path inside the scripts directory is made relative to it), so an absolute computer path such as `/home/user/file.txt` names a file under the scripts directory, not on the computer. |
+**Parameters described under `delete`:** `path`.
 
 **HTTP:** `GET /api/v1/exec/scripts/read`
 **CLI:** `hoody exec scripts read <path>`
@@ -1047,8 +1045,8 @@ client.exec.openapi.listScripts(options?: { directory?: string; dir?: string; su
 |-----------|------|------|----------|-------------|
 | `directory` | `string` | query | No | Directory relative to the selected execution namespace, or already prefixed with that namespace. Default `scripts` selects the namespace root, or the scripts root when no namespace applies. Leading slashes are dropped, so an absolute filesystem path is not supported. |
 | `dir` | `string` | query | No | Alias of `directory`. Ignored when `directory` is provided. |
-| `subdomain` | `string` | query | No | Limit scan to scripts under this subdomain. Falls back to the Host header when omitted. |
-| `execId` | `string` | query | No | Limit scan to scripts under this execId. Falls back to the Host header when omitted. |
+
+**Parameters described under `get`:** `subdomain`, `execId`.
 
 **HTTP:** `GET /api/v1/exec/user-openapi/list`
 **CLI:** `hoody exec openapi scripts list`
@@ -1495,7 +1493,7 @@ client.exec.env.updateKeys(data: ExecEnvUpdateKeysRequest, options?: { execId?: 
 
 ---
 
-### `client.exec` (1) — Script execution and templates
+### `client.exec` (4) — Script execution and templates
 
 #### `run` — Run a user script with any method, a query, a body and headers, through the SDK transport (kitAuth, retries, middleware, ApiError).
 

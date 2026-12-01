@@ -1,4 +1,4 @@
-> _**CLI skill · `sqlite` namespace** · ~8,934 tokens · hoody-sdk v1.0.2_
+> _**CLI skill · `sqlite` namespace** · ~8,937 tokens · hoody-sdk v1.0.3_
 
 # `sqlite` — SQLite HTTP API
 
@@ -312,7 +312,7 @@ hoody --computer "$C" kv batch delete --db "$DB" --keys u:1,u:2,u:3
 
 ### 9. Shareable read-only SQL via base64-encoded GET
 
-**Goal:** build a reusable GET URL that runs a SELECT. The `/query` route itself rejects writes, but the URL is not a restricted credential: it carries the kit URL, which also reaches every other route of this kit (including mutating `POST /db`) and has no expiry of its own. Share it only where you would share the kit URL itself. `sql` is **URL-safe base64** (`+`→`-`, `/`→`_`); padding is optional — both padded and unpadded forms are accepted.
+**Goal:** build a reusable GET URL that runs a SELECT. The `/query` route itself rejects writes, but the URL is not a restricted credential: it carries the kit URL, which also reaches every other route of this kit (including mutating `POST /api/v1/sqlite/db`) and has no expiry of its own. Share it only where you would share the kit URL itself. `sql` is **URL-safe base64** (`+`→`-`, `/`→`_`); padding is optional — both padded and unpadded forms are accepted.
 
 **Step 1 — encode** the query.
 

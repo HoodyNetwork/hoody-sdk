@@ -1,4 +1,4 @@
-> _**HTTP skill (basic)** · ~27,433 tokens · hoody-sdk v1.0.2_
+> _**HTTP skill (basic)** · ~27,436 tokens · hoody-sdk v1.0.3_
 
 # HTTP mode — drive Hoody with curl
 
@@ -879,7 +879,7 @@ SNAP=$(curl -X POST "$SS" -H "Authorization: Bearer $TOKEN" -H 'Content-Type: ap
 curl -X PUT "$SS/$SNAP" -H "Authorization: Bearer $TOKEN"
 ```
 
-### 19. Vault — stores `value` verbatim (the API does not encrypt it; encrypt secrets client-side first); `GET /vault/keys`=metadata; `DELETE /vault` wipes
+### 19. Vault — stores `value` verbatim (the API does not encrypt it; encrypt secrets client-side first); `GET /api/v1/vault/keys`=metadata; `DELETE /api/v1/vault` wipes
 ```bash
 V=$API/vault/keys/gh
 curl -X PUT "$V" -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d '{"value":"<ciphertext or plain value>"}'

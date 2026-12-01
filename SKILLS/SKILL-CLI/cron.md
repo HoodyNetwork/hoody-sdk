@@ -1,4 +1,4 @@
-> _**CLI skill · `cron` namespace** · ~7,736 tokens · hoody-sdk v1.0.2_
+> _**CLI skill · `cron` namespace** · ~7,764 tokens · hoody-sdk v1.0.3_
 
 # `cron` — managed crontab entries per system user
 
@@ -58,7 +58,7 @@ For a normal bulk replace, read with `hoody cron crontabs get` (sweep), edit the
 
 - `user`: matches `^[A-Za-z0-9_.-]{1,32}$` for the character class, but the validator additionally rejects a **leading** `-` (trailing `-` is allowed).
 - Vixie 5-field plus standard `@`-macros; Quartz rejected.
-- `command`/`name`/`comment` reject CR, LF, null, VT, FF, NEL, LS and PS; caps are 4096/120/500 bytes (after trimming), and an empty or whitespace-only value is refused too.
+- `command`/`name`/`comment` reject CR, LF, null, VT, FF, NEL, LS and PS; an empty or whitespace-only value is refused too. `command` is capped at 4096 bytes after trimming; `name` (120 bytes) and `comment` (500 bytes) are stored as sent, so blanks around them count toward the cap.
 - Send a managed entry's command exactly as a shell would run it, and do not escape `%`: the kit writes it into the crontab as `\%` so cron runs the command unchanged and reads it back the same way. A `\%` you send is escaped again and runs as `\%`, backslash included. Raw lines in a `hoody cron crontabs set` body are written as given, so a `%` there follows crontab rules: a bare `%` ends the command, and `\%` is a literal `%`.
 - A managed entry's command is read back from the spool exactly as written, runs of whitespace included, so a later write for that user stores it unchanged: `echo "a  b"` stays `echo "a  b"`.
 - `expires_at` RFC 3339, strictly future.

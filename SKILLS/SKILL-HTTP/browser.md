@@ -1,4 +1,4 @@
-> _**HTTP skill · `browser` namespace** · ~26,617 tokens · hoody-sdk v1.0.2_
+> _**HTTP skill · `browser` namespace** · ~26,621 tokens · hoody-sdk v1.0.3_
 
 # `browser` — Per-computer Chromium or Firefox instances, one per slot
 
@@ -313,7 +313,7 @@ A `404 Instance not found` from `GET /api/v1/browser/stop` means no instance is 
 
 - `POST /api/v1/browser/cookies` body — `{ cookies*: { name*: string, value*: string, url: string, domain: string, path: string, expires: number, httpOnly: bool, secure: bool, sameSite: "Strict" | "Lax" | "None", partitionKey: string, _crHasCrossSiteAncestor: bool }[] }`
 - `POST /api/v1/browser/storage-state` body — `{ cookies: { name*: string, value*: string, domain: string, path: string, expires: number, httpOnly: bool, secure: bool, sameSite: "Strict" | "Lax" | "None", partitionKey: string, _crHasCrossSiteAncestor: bool }[], origins: { origin*: string, localStorage*: object[] }[], timeoutMs: int=30000, instanceGeneration: string }` — At least one of `cookies` and `origins`. Other top-level keys are refused (`400 VALIDATION_ERROR`, `Unsupported body keys: …`), and so is any key of an `origins` entry other than `origin` and `localStorage` (an exported `indexedDB`, for example).
-  - `cookies` — Cookies to add, as on `POST /cookies` (`url`, or `domain` with `path`)
+  - `cookies` — Cookies to add, as on `POST /api/v1/browser/cookies` (`url`, or `domain` with `path`)
   - `origins` — localStorage entries to write, per origin
   - `timeoutMs` — Time limit for the whole import
   - `instanceGeneration` — A mismatch is `409 INSTANCE_CHANGED`; nothing is written.

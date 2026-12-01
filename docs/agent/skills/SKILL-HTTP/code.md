@@ -1,4 +1,4 @@
-> _**HTTP skill · `code` namespace** · ~6,383 tokens · hoody-sdk v1.0.2_
+> _**HTTP skill · `code` namespace** · ~6,385 tokens · hoody-sdk v1.0.3_
 
 # `code` — VS Code in the browser, per computer
 
@@ -265,7 +265,7 @@ Gate the alias with `* /api/v1/computers/{id}/proxy/permissions*` before sharing
 
 **Param notes:**
 
-- `id` — Which instance to stop. On a `code-{N}` service URL it is set from the hostname, overriding any value sent, so a caller there neither needs to send it nor can change it. It is required: there is no default instance to stop, so a request without it is answered `400`. Read exactly as strictly as the selector on `GET /api/v1/code`: an unsigned decimal integer, under the literal name `id` only, never given more than once, and at most `65535 - basePort`.
+- `id` — Which instance to stop. On a `code-{N}` service URL it is set from the hostname, overriding any value sent, so a caller there neither needs to send it nor can change it. It is required: there is no default instance to stop, so a request without it is answered `400`. Read exactly as strictly as the selector used when opening the editor: an unsigned decimal integer, under the literal name `id` only, never given more than once, and at most `65535 - basePort`.
 
 ### `extensions` (2) — Extension staging and inspection
 

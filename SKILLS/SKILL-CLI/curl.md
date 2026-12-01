@@ -1,4 +1,4 @@
-> _**CLI skill · `curl` namespace** · ~9,195 tokens · hoody-sdk v1.0.2_
+> _**CLI skill · `curl` namespace** · ~9,195 tokens · hoody-sdk v1.0.3_
 
 # `curl` — full HTTP client gateway + REST-as-GET-URL bridge
 

@@ -1,4 +1,4 @@
-> _**HTTP skill · `sqlite` namespace** · ~12,711 tokens · hoody-sdk v1.0.2_
+> _**HTTP skill · `sqlite` namespace** · ~12,718 tokens · hoody-sdk v1.0.3_
 
 # `sqlite` — SQLite HTTP API
 
@@ -320,7 +320,7 @@ curl -sf -X POST "$KIT/api/v1/sqlite/kv/batch/delete?db=$DBQ" \
 
 ### 9. Shareable read-only SQL via base64-encoded GET
 
-**Goal:** build a reusable GET URL that runs a SELECT. The `/query` route itself rejects writes, but the URL is not a restricted credential: it carries the kit URL, which also reaches every other route of this kit (including mutating `POST /db`) and has no expiry of its own. Share it only where you would share the kit URL itself. `sql` is **URL-safe base64** (`+`→`-`, `/`→`_`); padding is optional — both padded and unpadded forms are accepted.
+**Goal:** build a reusable GET URL that runs a SELECT. The `/query` route itself rejects writes, but the URL is not a restricted credential: it carries the kit URL, which also reaches every other route of this kit (including mutating `POST /api/v1/sqlite/db`) and has no expiry of its own. Share it only where you would share the kit URL itself. `sql` is **URL-safe base64** (`+`→`-`, `/`→`_`); padding is optional — both padded and unpadded forms are accepted.
 
 **Step 1 — encode** the query.
 
@@ -487,7 +487,7 @@ curl -sf -X DELETE "$KIT/api/v1/sqlite/db?db=$(jq -rn --arg s "$DB" '$s|@uri')"
 - `If-None-Match` — Set to * to write only if the key does not exist yet. _(on `PUT /api/v1/sqlite/kv/{key}`)_
 - `ttl` — Seconds from now until the key expires; at least 1 _(on `POST /api/v1/sqlite/kv/{key}/expire`)_
 - `since` — Cursor to continue after; Last-Event-ID wins when both are sent _(on `GET /api/v1/sqlite/changes/stream`)_
-- `include_values` — Attach small current values to set/ttl events (see GET /changes) _(on `GET /api/v1/sqlite/changes/stream`)_
+- `include_values` — Attach small current values to set/ttl events (see GET /api/v1/sqlite/changes) _(on `GET /api/v1/sqlite/changes/stream`)_
 - `Last-Event-ID` — Resumes the stream after this event id.
 
 **Body shapes:**

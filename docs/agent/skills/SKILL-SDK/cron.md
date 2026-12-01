@@ -1,4 +1,4 @@
-> _**SDK skill · `cron` namespace** · ~12,049 tokens · hoody-sdk v1.0.2_
+> _**SDK skill · `cron` namespace** · ~12,002 tokens · hoody-sdk v1.0.3_
 
 # `cron` — managed crontab entries per system user
 
@@ -58,7 +58,7 @@ For a normal bulk replace, read with `crontabs.get` (sweep), edit the returned t
 
 - `user`: matches `^[A-Za-z0-9_.-]{1,32}$` for the character class, but the validator additionally rejects a **leading** `-` (trailing `-` is allowed).
 - Vixie 5-field plus standard `@`-macros; Quartz rejected.
-- `command`/`name`/`comment` reject CR, LF, null, VT, FF, NEL, LS and PS; caps are 4096/120/500 bytes (after trimming), and an empty or whitespace-only value is refused too.
+- `command`/`name`/`comment` reject CR, LF, null, VT, FF, NEL, LS and PS; an empty or whitespace-only value is refused too. `command` is capped at 4096 bytes after trimming; `name` (120 bytes) and `comment` (500 bytes) are stored as sent, so blanks around them count toward the cap.
 - Send a managed entry's command exactly as a shell would run it, and do not escape `%`: the kit writes it into the crontab as `\%` so cron runs the command unchanged and reads it back the same way. A `\%` you send is escaped again and runs as `\%`, backslash included. Raw lines in a `crontabs.set` body are written as given, so a `%` there follows crontab rules: a bare `%` ends the command, and `\%` is a literal `%`.
 - A managed entry's command is read back from the spool exactly as written, runs of whitespace included, so a later write for that user stores it unchanged: `echo "a  b"` stays `echo "a  b"`.
 - `expires_at` RFC 3339, strictly future.
@@ -361,7 +361,16 @@ Every `…Response` type here, and `ApiResponse<T>`, is the envelope `{ statusCo
 
 **Reading a method.** A method that shows no **Returns:** returns the response type named after it, the words after `client.` joined in PascalCase plus `Response`: `client.cron.crontabs.get()` returns `Promise<CronCrontabsGetResponse>`. `Item<R>` in a pagination helper's Returns is shorthand on this page, not an exported type: the element type of the item array the helper reads from response `R`, at the path the same line names. A pagination helper written `xAll(/* the arguments of x */)` takes exactly the arguments of `x`, described under `x`.
 
+**Shared parameters.** A parameter row that repeats is printed once. When a signature shows a parameter that the method's own table does not list, its row is in the "Shared parameters" table of the method's service section: same type, wire location, required mark and description. A row in a method's own table always describes that method. An SDK helper (marked as one) has no table and takes nothing from these lists.
+
 ### `client.cron.entries` (12) — Managed entry CRUD
+
+**Shared parameters of `client.cron.entries`:**
+
+| Parameter | Type | In | Required | Description |
+|-----------|------|------|----------|-------------|
+| `user` | `string` | path | Yes | System username |
+| `id` | `string` | path | Yes | Managed entry id (UUID) |
 
 #### `create` — Create Entry
 
@@ -371,7 +380,6 @@ client.cron.entries.create(user: string, data: CronEntriesCreateRequest)
 
 | Parameter | Type | In | Required | Description |
 |-----------|------|------|----------|-------------|
-| `user` | `string` | path | Yes | System username |
 | `data` | `CronEntriesCreateRequest` | body | Yes | Shape: `CreateEntryRequest` under Body schemas. |
 
 **HTTP:** `POST /api/v1/cron/users/{user}/entries`
@@ -387,8 +395,6 @@ client.cron.entries.delete(user: string, id: string, options?: { expected_revisi
 
 | Parameter | Type | In | Required | Description |
 |-----------|------|------|----------|-------------|
-| `user` | `string` | path | Yes | System username |
-| `id` | `string` | path | Yes | Managed entry id (UUID) |
 | `expected_revision` | `string` | query | No | The entry's revision as last read: the entry is deleted only if it is still at it (412 otherwise) |
 
 **HTTP:** `DELETE /api/v1/cron/users/{user}/entries/{id}`
@@ -416,11 +422,6 @@ client.cron.entries.describeSchedule(data: CronEntriesDescribeScheduleRequest)
 client.cron.entries.get(user: string, id: string)
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `user` | `string` | path | Yes | System username |
-| `id` | `string` | path | Yes | Managed entry id (UUID) |
-
 **HTTP:** `GET /api/v1/cron/users/{user}/entries/{id}`
 **CLI:** `hoody cron entries get <user> <id>`
 
@@ -434,7 +435,6 @@ client.cron.entries.list(user: string, options?: { page?: number; limit?: number
 
 | Parameter | Type | In | Required | Description |
 |-----------|------|------|----------|-------------|
-| `user` | `string` | path | Yes | System username |
 | `page` | `number` | query | No | Page number (1-based, default 1) |
 | `limit` | `number` | query | No | Items per page (default 50, max 200) |
 
@@ -509,8 +509,6 @@ client.cron.entries.run(user: string, id: string, data: CronEntriesRunRequest, o
 
 | Parameter | Type | In | Required | Description |
 |-----------|------|------|----------|-------------|
-| `user` | `string` | path | Yes | System username |
-| `id` | `string` | path | Yes | Managed entry id (UUID) |
 | `idempotencyKey` | `string` | header `Idempotency-Key` | No | A key new for this operation (1 to 255 visible ASCII characters). It is saved before the command starts: the same key and body answer the receipt of that request (200, or the same 500 when the command could not start; `state` follows the run) and never run the command again for 24 hours, and the receipt is read at GET /api/v1/cron/runs?key=. Without it, every accepted request runs the command again, so a retry cannot be told from a new request |
 | `data` | `CronEntriesRunRequest` | body | Yes | Shape: `RunEntryRequest` under Body schemas. |
 
@@ -526,8 +524,6 @@ client.cron.entries.update(user: string, id: string, data: CronEntriesUpdateRequ
 
 | Parameter | Type | In | Required | Description |
 |-----------|------|------|----------|-------------|
-| `user` | `string` | path | Yes | System username |
-| `id` | `string` | path | Yes | Managed entry id (UUID) |
 | `data` | `CronEntriesUpdateRequest` | body | Yes | Shape: `UpdateEntryRequest` under Body schemas. |
 
 **HTTP:** `PATCH /api/v1/cron/users/{user}/entries/{id}`
@@ -657,9 +653,8 @@ client.cron.events.stream(options?: { since_id?: number; user?: string; entry_id
 | Parameter | Type | In | Required | Description |
 |-----------|------|------|----------|-------------|
 | `since_id` | `number` | query | No | Replay the retained events after this event id, then go live. Without it the stream starts with the next event. A browser EventSource reconnecting with its Last-Event-ID header resumes the same way |
-| `user` | `string` | query | No | Only events about this user's crontab and jobs |
-| `entry_id` | `string` | query | No | Only events about this managed entry (crontab_changed when it lists the entry) |
-| `types` | `string` | query | No | Only these event types, comma-separated: entry_created, entry_updated, entry_deleted, crontab_changed, job_started, job_finished. lag and end always arrive |
+
+**Parameters described under `connect`:** `user`, `entry_id`, `types`.
 
 **Returns:** `Promise<IEventStream<Record<never, string>, ITypedStreamEvent<CronEventsStreamFrames>>>`  |  **HTTP:** `GET /api/v1/cron/events/sse`
 **CLI:** `hoody cron events stream`

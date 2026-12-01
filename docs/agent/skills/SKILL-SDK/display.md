@@ -1,4 +1,4 @@
-> _**SDK skill · `display` namespace** · ~15,433 tokens · hoody-sdk v1.0.2_
+> _**SDK skill · `display` namespace** · ~15,440 tokens · hoody-sdk v1.0.3_
 
 # `display` — programmatic GUI desktops with screenshots, input, and windows
 
@@ -639,7 +639,7 @@ client.display.input.wait(data: DisplayInputWaitRequest, options?: { displayId?:
 
 ---
 
-### `client.display.screenshots` (4) — Screenshot capture and retrieval operations
+### `client.display.screenshots` (5) — Screenshot capture and retrieval operations
 
 **Shared parameters of `client.display.screenshots`:**
 
@@ -657,7 +657,7 @@ client.display.screenshots.capture(options?: { base64?: boolean; displayId?: num
 
 | Parameter | Type | In | Required | Description |
 |-----------|------|------|----------|-------------|
-| `region` | `string` | query | No | Crop the returned image to `x1,y1,x2,y2`. Minimum 10x10 px, maximum 65535 on each axis, `x2 > x1` and `y2 > y1`; anything else, an empty `region` or one given twice included, is a 400. A capture spans the whole screen, so these are screen coordinates: the same ones `POST /input/click-at` takes and `GET /input/display-geometry` describes. The cropped image starts at `x1,y1`: its pixel (x, y) is screen point (x1 + x, y1 + y). The region must lie inside the captured screen (`x2` at most its width, `y2` at most its height): one that does not is a 400 `VALIDATION_ERROR` naming the screen size. That check needs the capture, so it comes after the display was started. |
+| `region` | `string` | query | No | Crop the returned image to `x1,y1,x2,y2`. Minimum 10x10 px, maximum 65535 on each axis, `x2 > x1` and `y2 > y1`; anything else, an empty `region` or one given twice included, is a 400. A capture spans the whole screen, so these are screen coordinates: the same ones `POST /api/v1/display/input/click-at` takes and `GET /api/v1/display/input/display-geometry` describes. The cropped image starts at `x1,y1`: its pixel (x, y) is screen point (x1 + x, y1 + y). The region must lie inside the captured screen (`x2` at most its width, `y2` at most its height): one that does not is a 400 `VALIDATION_ERROR` naming the screen size. That check needs the capture, so it comes after the display was started. |
 | `cursor` | `boolean` | query | No | Include the pointer position in the response. Only has an effect on the base64 JSON form, which gains a `cursor` object; a binary PNG response has nowhere to put it. Accepted values: `true`, `1`, `` (empty). Anything else is off. |
 | `metadata` | `boolean` | option | No | Answer the screenshot metadata instead of the image. |
 

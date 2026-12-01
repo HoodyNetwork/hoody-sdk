@@ -1,4 +1,4 @@
-> _**CLI skill · `files` namespace** · ~16,857 tokens · hoody-sdk v1.0.2_
+> _**CLI skill · `files` namespace** · ~16,871 tokens · hoody-sdk v1.0.3_
 
 # `files` — computer filesystem over HTTP, with automatic Git-like change history
 
@@ -323,7 +323,7 @@ hoody --computer "$C" files move /home/user/staging/app.toml \
 
 **Goal:** attach a remote backend (here `sftp`, with a placeholder host, user and password; `s3`, `drive` and the other types take the same steps with their own config) and surface it as a regular FS path via FUSE. Requires remote backends enabled by the deployment.
 
-**Step 1 — connect.** Each backend has its own `POST /api/v1/backends/<type>` with type-specific config. Returns `201` with `{success, message, data: {id, type, vfs_backend_type, config, mount_paths}}`; the backend id is `data.id` (`config` has credentials stripped).
+**Step 1 — connect.** Each backend type has its own route (for example `POST /api/v1/backends/s3` or `POST /api/v1/backends/dropbox`) with type-specific config. Returns `201` with `{success, message, data: {id, type, vfs_backend_type, config, mount_paths}}`; the backend id is `data.id` (`config` has credentials stripped).
 
 ```bash
 BID=$(hoody --computer "$C" files backends sftp create \

@@ -1,4 +1,4 @@
-> _**SDK skill · `vm` namespace** · ~10,393 tokens · hoody-sdk v1.0.2_
+> _**SDK skill · `vm` namespace** · ~10,398 tokens · hoody-sdk v1.0.3_
 
 # `vm` — virtual machines inside a computer: lifecycle, media, snapshots
 
@@ -866,7 +866,7 @@ client.vm.unidentifiedRuns.forceMarkDead(run: string, data: VmUnidentifiedRunsFo
 
 | Parameter | Type | In | Required | Description |
 |-----------|------|------|----------|-------------|
-| `run` | `string` | path | Yes | The run ID from `GET /unidentified-runs`: 16 lowercase hexadecimal digits, never all zeros. |
+| `run` | `string` | path | Yes | The run ID from `GET /api/v1/vm/unidentified-runs`: 16 lowercase hexadecimal digits, never all zeros. |
 | `data` | `VmUnidentifiedRunsForceMarkDeadRequest` | body | Yes | Shape: `ClearUnidentifiedRunRequest` under Body schemas. |
 
 **Returns:** `Promise<ApiResponse<unknown>>`  |  **HTTP:** `POST /api/v1/vm/unidentified-runs/{run}/force-mark-dead`
@@ -892,7 +892,7 @@ client.vm.unidentifiedRuns.list()
 - `StopVmRequest` — `{ grace_seconds: int }`
 - `SendKeysRequest` — `{ keys*: ("a" | "b" | "c" | "d" | "e" | "f" | "g" | "h" | "i" | "j" | "k" | "l" | "m" | "n" | "o" | "p" | "q" | "r" | "s" | "t" | "u" | "v" | "w" | "x" | "y" | "z" | "0" | "1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | "9" | "f1" | "f2" | "f3" | "f4" | "f5" | "f6" | "f7" | "f8" | "f9" | "f10" | "f11" | "f12" | "shift" | "shift_r" | "ctrl" | "ctrl_r" | "alt" | "alt_r" | "meta_l" | "meta_r" | "esc" | "tab" | "ret" | "spc" | "backspace" | "delete" | "insert" | "home" | "end" | "pgup" | "pgdn" | "up" | "down" | "left" | "right" | "caps_lock" | "num_lock" | "scroll_lock" | "sysrq" | "pause" | "menu" | "minus" | "equal" | "bracket_left" | "bracket_right" | "semicolon" | "apostrophe" | "grave_accent" | "backslash" | "comma" | "dot" | "slash" | "less" | "kp_0" | "kp_1" | "kp_2" | "kp_3" | "kp_4" | "kp_5" | "kp_6" | "kp_7" | "kp_8" | "kp_9" | "kp_add" | "kp_subtract" | "kp_multiply" | "kp_divide" | "kp_enter" | "kp_decimal")[], hold_ms: int }`
 - `ChangeCdromRequest` — `{ source*: string }`
-  - `source` — Absolute path of the disc image to put in the slot, as one entry of `cdroms` in `PATCH /vms/{name}`: it must exist, be a regular file, and not be part of another VM's storage. A file in this VM's shared folder (`share/`) is allowed. Opened as a raw image, never probed for a format.
+  - `source` — Absolute path of the disc image to put in the slot, as one entry of `cdroms` in `PATCH /api/v1/vm/vms/{name}`: it must exist, be a regular file, and not be part of another VM's storage. A file in this VM's shared folder (`share/`) is allowed. Opened as a raw image, never probed for a format.
 - `CreateSnapshotRequest` — `{ label*: string }`
 - `BeginIsoUploadRequest` — `{ bytes*: int }`
 - `StartDownloadRequest` — `{ url*: string, sha256: string }`

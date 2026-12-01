@@ -1,4 +1,4 @@
-> _**HTTP skill · `api` namespace** · ~42,937 tokens · hoody-sdk v1.0.2_
+> _**HTTP skill · `api` namespace** · ~43,144 tokens · hoody-sdk v1.0.3_
 
 # `api` — Platform control plane: identity, projects, computers, billing, vault
 
@@ -180,7 +180,7 @@ Leave `region` out for Automatic: Hoody picks a region that has room. With `regi
 - `GET /api/v1/computers/{id}/proxy/services` lists only the services named in the computer's proxy permission rules or hooks, so a computer with no custom rules returns `services: []`; it is not a list of running kits. `POST /api/v1/proxy/aliases` takes the kit or protocol as `program` (e.g. `'exec'`, `'terminal'`, or `'http'` with `port`).
 - `GET /api/v1/wallet/invoices/` returns HTTP 200 for never-billed accounts, with an empty `data.invoices` array and pagination metadata in `data.pagination`. `GET /api/v1/ip` returns IP, user-agent, headers, referer, timestamp, auth flag, protocol, and `ip_info` — not just IP.
 - `POST /api/v1/offers/{id}/reserve` charges at once, and every reservation whose total is above zero needs `max_charge_cents`, although the body schema marks it optional. Without it the call is refused with 409 `CHARGE_CONFIRMATION_REQUIRED` (409 `SETUP_FEE_CONFIRMATION_REQUIRED` when the offer has a one-time setup fee), and a total above it is refused with 409 `CHARGE_EXCEEDS_MAX`; the error data carries `total_cents`, and nothing is charged. It also needs a caller-generated `idempotency_key`: a retry with the same key and request does not charge again and returns the original reservation (left out, with `replayed: true`, when the caller cannot read it), and a different request under that key is refused with 409 `IDEMPOTENCY_INTENT_MISMATCH`.
-- `POST /api/v1/rentals/{id}/extend` needs `expected_rental_end`: the rental's current `rental_end`, as `GET /api/v1/rentals/{id}` returns it. The extension is applied only while that still matches, so a retry that repeats the ORIGINAL `expected_rental_end` after a lost response is refused with 409 `EXTENSION_ALREADY_APPLIED` instead of charging twice. That date is the only guard (there is no idempotency key): never resend with the new `rental_end`, because that matches the rental's current end and charges again. After a lost response, read the rental again (`GET /api/v1/rentals/{id}`) and reconcile: if `rental_end` has moved, the extension was applied; only if it has not, retry with the original date. `max_charge_cents` may be omitted for a positive extension charge only when the rental's frozen renewal tiers (`renewal_pricing_frozen`) price `additional_days` and the rental was not bought at a discount; otherwise omitting it is refused with 409 `CHARGE_CONFIRMATION_REQUIRED`, and the error data carries `total_cents`. A zero charge needs no ceiling. Sending a sufficient ceiling is always safe.
+- `POST /api/v1/rentals/{id}/extend` needs `expected_rental_end`: the rental's current `rental_end`, as `GET /api/v1/rentals/{id}` returns it. The extension is applied only while that still matches, so a retry that repeats the ORIGINAL `expected_rental_end` after a lost response is refused with 409 `EXTENSION_ALREADY_APPLIED` instead of charging twice. That date is the only guard (there is no idempotency key): never resend with the new `rental_end`, because that matches the rental's current end and charges again. After a lost response, read the rental again (`GET /api/v1/rentals/{id}`) and reconcile: if `rental_end` has moved, the extension was applied; only if it has not, retry with the original date. `max_charge_cents` may be omitted for a positive extension charge only when the rental's frozen renewal tiers (`renewal_pricing_frozen`) price `additional_days`, the rental was not bought at a discount, and it was not a free assignment by Hoody staff; otherwise omitting it is refused with 409 `CHARGE_CONFIRMATION_REQUIRED`, and the error data carries `total_cents`. A zero charge needs no ceiling. Sending a sufficient ceiling is always safe.
 - `GET /api/v1/computers/{id}/storage/incoming` is computer-scoped: its `id` is the receiving computer's id. For every incoming share across the account use `GET /api/v1/storage/incoming`.
 - `POST /api/v1/auth/verify-email` body has `token` + optional `response_mode`, `code_challenge` (required when `response_mode: 'intent'`) and `client` (analytics source channel) — there is no `email` field. With `response_mode: 'intent'` + PKCE, returns `auth_intent_token`; if 2FA is on, returns `requires_2fa: true` + `temp_token` for `POST /api/v1/users/auth/2fa/verify`.
 - KVM (`PUT /api/v1/computers/{id}/kvm`, field `kvm` on create/responses) works on dedicated (bare-metal) servers only: a computer on a free-tier server or on a paid subserver is refused with 403, and the computer must be STOPPED to toggle (409 `OPERATION_STATE_CONFLICT` otherwise). Canonical field is `kvm`; `dev_kvm` is an input-only alias (`kvm` wins; both present and disagreeing → 400). Default off.
@@ -289,7 +289,7 @@ Leave `region` out for Automatic: Hoody picks a region that has room. With `regi
 
 - `client` — Optional client-declared source channel for analytics: web | ssh | webssh | cli | sdk | agent. Unrecognised values are recorded as "unknown".
 - `intent` — OAuth intent: login (default). "star_check" is still accepted and behaves like login.
-- `redirect_uri` — Frontend URL to redirect to after OAuth completes (must be on an allowed domain)
+- `redirect_uri` — Page to return to after OAuth completes: `https://<allowed API host>/auth/callback` or `/auth/handoff`, exact host and path, no port, an optional query (no fragment, no `error` parameter)
 - `code_challenge` — PKCE code_challenge (base64url SHA-256 of code_verifier). Required: all OAuth flows must use PKCE.
 - `invite_code` — Optional invite code ("coupon") captured from the signup link. Applied automatically if a NEW account is created; not validated here.
 - `ref` — Optional referral code from a referral link or typed at signup. Recorded only when this sign-in creates a new account. A sign-in that claims an unverified email signup for the same address records no code, whatever it carries, and voids that signup's referral (a referral that already has a purchase is kept). A sign-in to an existing verified account records nothing. An unknown or inactive code is ignored.
@@ -654,7 +654,7 @@ Leave `region` out for Automatic: Hoody picks a region that has room. With `regi
 
 **Param notes:**
 
-- `key` — Environment variable key
+- `key` — Environment variable key. This path accepts names of at most 100 characters (a new variable never has a longer one). A name stored before that rule (101 to 128 characters) stays valid; update or remove it with a whole-computer `PUT /api/v1/computers/{id}`.
 
 **Body shapes:**
 
@@ -1293,14 +1293,14 @@ Leave `region` out for Automatic: Hoody picks a region that has room. With `regi
 - `POST /api/v1/rentals/{id}/extend` body — `{ expected_rental_end*: string, additional_days*: int, max_charge_cents: int }`
   - `expected_rental_end` — The rental's CURRENT rental_end, exactly as the API returned it. The extension is applied only if it still matches, so a retried request (a lost response, a double click) is refused with 409 EXTENSION_ALREADY_APPLIED instead of charging and extending a second time. …
   - `additional_days` — Additional days, 1 to 3650; the duration must be priced by the rental's frozen renewal tiers or the server's current pricing.
-  - `max_charge_cents` — … The extension is refused if it would cost more. For a positive charge this is REQUIRED when the rental has no frozen renewal price (409 CHARGE_CONFIRMATION_REQUIRED): without a quoted ceiling nothing bounds what the current server tiers can charge. It is also REQUIRED for a positive charge when the rental's first payment was cut by a listing discount: renewals cost the list price, never the sale price. …
+  - `max_charge_cents` — … The extension is refused if it would cost more. For a positive charge this is REQUIRED when the rental has no frozen renewal price (409 CHARGE_CONFIRMATION_REQUIRED): without a quoted ceiling nothing bounds what the current server tiers can charge. It is also REQUIRED for a positive charge when the rental's first payment was cut by a listing discount: renewals cost the list price, never the sale price, and when the rental was a free assignment by Hoody staff: no price was accepted for it. …
 - `POST /api/v1/servers/{id}/rent` body — `{ pool_id: string, rental_days*: int, max_charge_cents: int }`
   - `rental_days` — Number of days to rent (must match server pricing durations, max 3650)
   - `max_charge_cents` — … REQUIRED for every paid rental. Omitting it returns 409 CHARGE_CONFIRMATION_REQUIRED, or 409 SETUP_FEE_CONFIRMATION_REQUIRED when the server also carries a one-time fee. … If the live total exceeds this ceiling the request is rejected with 409 CHARGE_EXCEEDS_MAX and nothing is charged; re-read the server and confirm the new total. …
 - `POST /api/v1/offers/{id}/reserve` body — `{ days*: number, max_charge_cents: number, idempotency_key*: string, pool_id: string }`
   - `days` — Must be one of the offer's pricing_rules keys.
   - `max_charge_cents` — … REQUIRED for every paid reservation, not only ones carrying a setup fee. … If the charge is refused with 409 CHARGE_CONFIRMATION_REQUIRED, SETUP_FEE_CONFIRMATION_REQUIRED or CHARGE_EXCEEDS_MAX, that error's data carries the authoritative total_cents for the duration you asked for.
-  - `idempotency_key` — Caller-generated. Replaying it with the same request charges nothing again and returns the original reservation (left out, with `replayed: true`, when this account or realm cannot read it); the same key with a different request is refused with 409 `IDEMPOTENCY_INTENT_MISMATCH`.
+  - `idempotency_key` — Caller-generated, at most 128 characters (a longer new key is refused with 400 `IDEMPOTENCY_KEY_INVALID`). Replaying it with the same request charges nothing again and returns the original reservation (left out, with `replayed: true`, when this account or realm cannot read it); the same key with a different request is refused with 409 `IDEMPOTENCY_INTENT_MISMATCH`.
   - `pool_id` — Must be a pool you own. Defaults to your default pool.
 - `POST /api/v1/servers/{serverId}/execute-command` body — `{ command_id: string, command_slug: string, parameters: object, wait: bool=true, timeout: number, confirmation_token: string } (exactly one of: command_id | command_slug required)`
   - `command_id` — Command ID to execute (one of command_id or command_slug required)
@@ -1517,7 +1517,7 @@ Leave `region` out for Automatic: Hoody picks a region that has room. With `regi
   - `region` — Optional preferred region override
 - `PUT /api/v1/users/{id}` body — `{ alias: string, public_key: string, password: string, current_password: string, support_reply_email: bool|null, updates_email: bool|null }`
   - `alias` — … Refused with 400 NAME_NOT_ALLOWED when it contains invisible or text-direction characters, mixes a look-alike script (Cyrillic, Greek, Armenian, ...) with Latin inside one word, or reads as Hoody or an official channel (admin, support, billing, ...) in any spelling.
-  - `public_key` — ED25519 public key (exactly 64 hexadecimal characters). Used for cryptographic identity and verification.
+  - `public_key` — ED25519 public key (exactly 64 hexadecimal characters). Used for cryptographic identity and verification. Send an empty string to clear it.
   - `password` — New password. Must be at least 12 characters, at most 72 UTF-8 bytes, 3 of 4 character classes. Requires current_password for verification.
   - `current_password` — Current password (REQUIRED when setting new password for verification)
   - `support_reply_email` — Your "Support reply" email preference: true or false to choose, null to return to the default (on). … Only for your own account, and only from a signed-in session (JWT): a request carrying this field with an auth token or HTTP Basic is refused whole.
@@ -1532,7 +1532,7 @@ Leave `region` out for Automatic: Hoody picks a region that has room. With `regi
 | `DELETE /api/v1/vault/keys/{key}` | Delete vault key | `?realm_id` |
 | `GET /api/v1/vault/keys/{key}` | Get vault key | `?realm_id` `?if_missing` |
 | `GET /api/v1/vault/stats` | Get vault statistics | `?realm_id` |
-| `GET /api/v1/vault/keys` | List vault keys | `?realm_id` |
+| `GET /api/v1/vault/keys` | List vault keys | `?realm_id` `?limit` `?cursor` |
 | `PUT /api/v1/vault/keys/{key}` | Set vault key | `?realm_id` `H:if-match` `H:if-none-match` `body*` |
 | `PATCH /api/v1/vault/keys/{key}` | Set vault key | `?realm_id` `H:if-match` `H:if-none-match` `body*` |
 
@@ -1541,6 +1541,8 @@ Leave `region` out for Automatic: Hoody picks a region that has room. With `regi
 - `realm_id` — Target a specific realm (24-char hex). When omitted and not on a realm subdomain, defaults to global scope (realm_id = ""). Case-insensitive: uppercase is normalized to lowercase.
 - `key` — Vault key name (alphanumeric, dots, underscores, hyphens)
 - `if_missing` — Send `empty` to get a 200 answer with `value: null` and no ETag header, instead of a 404, when the key does not exist.
+- `limit` — Keys per page (at most 1000). A page also ends early once it holds about 4 MiB of key names and metadata.
+- `cursor` — `next_cursor` of the previous page: the listing continues with the keys after it.
 - `if-match` — Save only over the version you read: the ETag from an earlier GET or PUT of this key. If the key as stored now no longer matches it (value, metadata or millisecond timestamps), or no longer exists, the answer is 412 PRECONDITION_FAILED and nothing is saved. `*` matches any existing version.
 - `if-none-match` — Send `*` to create the key only if it does not exist yet. If it exists, the answer is 412 PRECONDITION_FAILED and nothing is saved.
 

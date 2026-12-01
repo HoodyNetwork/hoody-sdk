@@ -1,4 +1,4 @@
-> _**HTTP skill · `exec` namespace** · ~27,273 tokens · hoody-sdk v1.0.2_
+> _**HTTP skill · `exec` namespace** · ~27,132 tokens · hoody-sdk v1.0.3_
 
 # `exec` — micro-services: any script or API as an instant HTTP endpoint
 
@@ -879,7 +879,6 @@ return { title: req.body.title, filename: doc.filename, type: doc.type, size: do
   - `value` — Arbitrary JSON value to validate against the declared return type
 - `POST /api/v1/exec/validate/syntax` body — `{ code*: string }`
 - `POST /api/v1/exec/validate/typescript` body — `{ code*: string, typecheck: bool=false }`
-  - `typecheck` — When true, also type-check the code with the TypeScript compiler against the hoody-sdk declarations in `<scripts>/node_modules` and the script globals (`hoody`, `req`, `res`, …). Imports TypeScript cannot resolve are not reported; types from relative helper files are not checked (`any`). …
 - `POST /api/v1/exec/scripts/write` body — `{ path*: string, content*: string, createDirs: bool=true, validate: bool=true, ifNotExists: bool=false, typecheck: bool=false, execId: string, exec_id: string, subdomain: string, ifRevision: string|null, opId: string, expectRoute: { route*: string, answeredBy*: string|null }, note: string }`
   - `content` — Content. … In a `.js` / `.ts` script or a `.sdk.json` marker, a placeholder with no stored value (a new file, or no matching line) is refused with 400 and `details.code` `REDACTED_SECRET_UNRESOLVED`; the placeholder is never stored as a secret.
   - `createDirs` — Create Dirs
@@ -935,7 +934,6 @@ return { title: req.body.title, filename: doc.filename, type: doc.type, size: do
   - `path` — Dot-separated path inside the stored state object, for example `settings` or `features.fastCheckout`. Removes that one key from the state stored exactly under the selector. Omit it to clear the whole state the selector names.
   - `clearAll` — Clear All
 - `POST /api/v1/exec/shared-state/get` body — `{ hostname*: string, execId: string, path: string }`
-  - `hostname` — The hostname the state is keyed under. For a computer service host, it is the subdomain (or `default` when there is none), not the full host. A script reached on any other host keys its state under the whole host name, without the port. …
   - `path` — Dot-separated path inside the stored state object, for example `settings` or `features.fastCheckout`. Omit it to read the whole state.
 - `POST /api/v1/exec/shared-state/set` body — `{ hostname*: string, execId: string, path: string, value*: any, merge: bool=false }`
   - `path` — Dot-separated path inside the stored state object, for example `settings` or `features.fastCheckout`. Missing parents are created. Omit it to replace (or with `merge`, merge into) the whole state.

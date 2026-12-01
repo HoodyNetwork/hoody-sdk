@@ -1,4 +1,4 @@
-> _**SDK skill · `sqlite` namespace** · ~18,546 tokens · hoody-sdk v1.0.2_
+> _**SDK skill · `sqlite` namespace** · ~18,553 tokens · hoody-sdk v1.0.3_
 
 # `sqlite` — SQLite HTTP API
 
@@ -311,7 +311,7 @@ await client.sqlite.kv.deleteMany({ keys: ['u:1','u:2','u:3'] } as any, { db });
 
 ### 9. Shareable read-only SQL via base64-encoded GET
 
-**Goal:** build a reusable GET URL that runs a SELECT. The `/query` route itself rejects writes, but the URL is not a restricted credential: it carries the kit URL, which also reaches every other route of this kit (including mutating `POST /db`) and has no expiry of its own. Share it only where you would share the kit URL itself. `sql` is **URL-safe base64** (`+`→`-`, `/`→`_`); padding is optional — both padded and unpadded forms are accepted.
+**Goal:** build a reusable GET URL that runs a SELECT. The `/query` route itself rejects writes, but the URL is not a restricted credential: it carries the kit URL, which also reaches every other route of this kit (including mutating `POST /api/v1/sqlite/db`) and has no expiry of its own. Share it only where you would share the kit URL itself. `sql` is **URL-safe base64** (`+`→`-`, `/`→`_`); padding is optional — both padded and unpadded forms are accepted.
 
 **Step 1 — encode** the query.
 
@@ -393,7 +393,7 @@ Every `…Response` type here, and `ApiResponse<T>`, is the envelope `{ statusCo
 | `create_db_if_missing` | `boolean` | query | No | Create database file if it is missing. The legacy alias `auto_create` is still accepted and means the same thing; the two must agree when both are sent. |
 | `timeout` | `number` | query | No | Deadline for this request, in whole seconds, clamped to [1, 300]. Once it passes, a long operation stops at its next checkpoint rather than being cut off mid-step; a step already running, such as a filesystem scan or a wait for another writer, finishes first. A request that has not finished by then answers 503 REQUEST_TIMEOUT, except that a write which has already committed still returns its success. A value that is not a whole number is ignored and the default applies. This is a server-side deadline, not a client transport timeout. Omitted, the server default applies (30 seconds unless the deployment overrides it). |
 
-### `client.sqlite.kv` (22) — Key-value store
+### `client.sqlite.kv` (24) — Key-value store
 
 **Shared parameters of `client.sqlite.kv`:**
 
@@ -740,7 +740,7 @@ client.sqlite.kv.streamChanges(options: { db: string; table?: string; since?: st
 | `table` | `string` | query | No | KV table name (default: kv_store) |
 | `since` | `string` | query | No | Cursor to continue after; Last-Event-ID wins when both are sent |
 | `prefix` | `string` | query | No | Only keys starting with this prefix |
-| `include_values` | `boolean` | query | No | Attach small current values to set/ttl events (see GET /changes) |
+| `include_values` | `boolean` | query | No | Attach small current values to set/ttl events (see GET /api/v1/sqlite/changes) |
 
 **Returns:** `Promise<IEventStream<Record<never, string>, ITypedStreamEvent<SqliteKvStreamChangesFrames>>>`  |  **HTTP:** `GET /api/v1/sqlite/changes/stream`
 **CLI:** `hoody kv changes stream --db <db>`
@@ -767,7 +767,7 @@ client.sqlite.kv.read<T = unknown>(args: KvReadArgs, templateVars?: GetTarget)
 
 ---
 
-### `client.sqlite.sql` (2) — Shareable read-only queries executed from a GET URL
+### `client.sqlite.sql` (4) — Shareable read-only queries executed from a GET URL
 
 #### `queryReadOnly` — Execute shareable SQL query
 

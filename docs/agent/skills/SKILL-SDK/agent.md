@@ -1,4 +1,4 @@
-> _**SDK skill · `agent` namespace** · ~99,752 tokens · hoody-sdk v1.0.2_
+> _**SDK skill · `agent` namespace** · ~98,984 tokens · hoody-sdk v1.0.3_
 
 # `agent` — In-computer AI coding agent over HTTP
 
@@ -329,7 +329,7 @@ Every `…Response` type here, and `ApiResponse<T>`, is the envelope `{ statusCo
 **Services** (the ones the notes and examples above call most come first):
 
 - `client.agent.bots`: answerGate, cancelTurn, clearArchive, clearConversation, connectRealtime, connectTwilio, connectVoice, create, delete, get, getArchive, getArchiveAll, getArchiveIterator, getLogs, getLogsAll, getLogsIterator, getVoiceCheck, list, listAll, listDelegates, listDelegatesAll, listDelegatesIterator, listIterator, reset, resumeAll, setGuardrails, stopDelegate, streamLogs, update, ask, followLogs
-- `client.agent.sessions`: close, connect, create, delete, disableHoodyEnv, disableYolo, enableHoodyEnv, enableYolo, get, getCreateKey, getImage, getSnapshot, getTranscript, getUsage, getUsageAll, getUsageIterator, list, listAll, listApplicableRules, listDirectories, listIterator, listLoops, listLoopsAll, listLoopsIterator, listShells, listSlashCommands, listSlashCommandsAll, listSlashCommandsIterator, rename, replay, retireCreateKey, setAfterCompaction, setAgent, setEffort, setModel, setVerbosity, startWorkflow, stopShell, streamMany, trim
+- `client.agent.sessions`: close, connect, create, delete, disableHoodyEnv, disableYolo, enableHoodyEnv, enableYolo, get, getCreateKey, getImage, getSnapshot, getTranscript, getUsage, getUsageAll, getUsageIterator, list, listAll, listApplicableRules, listDirectories, listIterator, listLoops, listLoopsAll, listLoopsIterator, listShells, listSlashCommands, listSlashCommandsAll, listSlashCommandsIterator, rename, replay, retireCreateKey, setAfterCompaction, setAgent, setEffort, setModel, setVerbosity, startWorkflow, stopShell, streamMany, trim, stream
 - `client.agent.providers`: create, delete, deleteApiKey, get, list, listAll, listIterator, setApiKey, update
 - `client.agent.mcp`: createWriteIntent, delete, disable, enable, import, list, previewImport, reconnect, test, upsert
 - `client.agent.sessions.turns`: cancel, create, get, getByKey, list, retireKey, run, start
@@ -400,7 +400,7 @@ Every `…Response` type here, and `ApiResponse<T>`, is the envelope `{ statusCo
 | `name` | `string` | path | Yes | The name. |
 | `approverLease` | `string` | header `X-Hoody-Approver-Lease` | No | The approver-lease capability returned by POST /api/v1/agent/sessions/{id}/approver-lease. Required on every decision (/api/v1/agent/sessions/{id}/confirm, or the confirmed re-issue of a gated tool run) on an "always" session whose lease was minted; the daemon verifies it at decision consumption. On renew/release it names the lease to act on. |
 
-### `client.agent.bots` (29) — Bots operations
+### `client.agent.bots` (31) — Bots operations
 
 **Shared parameters of `client.agent.bots`:**
 
@@ -596,12 +596,7 @@ client.agent.bots.getArchiveIterator(/* the arguments of getArchive */)
 client.agent.bots.getLogs(id: string, options?: { since?: number; limit?: number; before?: number; tail?: boolean; agentRealm?: "global" | (string & {}) })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `since` | `number` | query | No | Return only rows whose seq is greater than this: the next_since of the previous page. Default 0. |
-| `limit` | `number` | query | No | At most this many rows: 100 when omitted or 0, at most 500 (a larger value reads 500). Negative or non-integer = 400. These routes page by since, not by page number: ?page is 400. |
-| `before` | `number` | query | No | Read back from the end: the newest rows whose seq is less than this, oldest first. Pass the answer's before back to read the page older than it. Not with since or tail. |
-| `tail` | `boolean` | query | No | true: the newest rows of the log, oldest first, as before would give them for the next seq the log writes. The log only (on the archive, 400). Not with since or before. |
+**Parameters described under `getArchive`:** `since`, `limit`, `before`, `tail`.
 
 **HTTP:** `GET /api/v1/agent/bots/{id}/log`
 **CLI:** `hoody agent bots logs get --id <id>`
@@ -808,9 +803,7 @@ client.agent.bots.streamLogs(id: string, options?: { since?: number; agentRealm?
 client.agent.bots.update(id: string, data?: AgentBotsUpdateRequest, options?: { expect_uid?: string; expect_revision?: number; agentRealm?: "global" | (string & {}) })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `expect_revision` | `number` | query | No | The revision of the Bot you read. When the Bot's settings or guardrails were written since, the request is refused 412 revision_mismatch and nothing changes. Omitted: no check. |
+**Parameters described under `setGuardrails`:** `expect_revision`.
 
 **Body:** `{ name: string, role: string, instructions: string, model: string, allowed_computers: string[], allowed_agents: string[], yolo: bool, guardrail_check: "strict" | "lenient" | "off", async: bool, wait_seconds: int, mcp_hints: bool, routing: { mode*: "off" | "suggest" | "auto", light: object, heavy: object }|null, worker_backend: "llm" | "acp"|null, worker_delegated_agent: string|null, allowed_worker_backends: string[]|null, worker_delegated_model: string|null, worker_delegated_effort: "" | "low" | "medium" | "high" | "xhigh" | "max"|null, worker_model: string|null, worker_thinking: "" | "off" | "on" | "low" | "medium" | "high" | "xhigh" | "max"|null, realtime_max_items: int, speech: { tts_model: string, stt_model: string, voice: string, language: string, speed: number, stt_prompt: string, speak_wakes: bool, speak_gates: bool, limits: object }|null }`
 
@@ -1580,7 +1573,7 @@ client.agent.mcp.import(data: AgentMcpImportRequest, options?: { cwd?: string; c
 - `servers` — Explicit server entries, in hoody's own shape (the PUT /api/v1/agent/mcp/servers server entry). Mutually exclusive with document. The CLI takes them from a file: --servers @servers.json.
 
 **HTTP:** `POST /api/v1/agent/mcp/import`
-**CLI:** `hoody agent mcp import --nonce <nonce> --expect-hash <expect-hash>`
+**CLI:** `hoody agent mcp import --nonce <nonce> --expect-hash <expect-hash> --session-id <session-id>`
 
 ---
 
@@ -1610,7 +1603,7 @@ client.agent.mcp.previewImport(data: AgentMcpPreviewImportRequest, options?: { c
 - `session_id` — Live session id. Required here: the method has no `session_id` query option.
 
 **HTTP:** `POST /api/v1/agent/mcp/parse`
-**CLI:** `hoody agent mcp import --preview --document <document>`
+**CLI:** `hoody agent mcp import --preview --document <document> --session-id <session-id>`
 
 ---
 
@@ -1792,9 +1785,10 @@ client.agent.sessions.turns.start(id: string, data: AgentSessionsTurnsStartReque
 
 | Parameter | Type | In | Required | Description |
 |-----------|------|------|----------|-------------|
-| `idempotencyKey` | `string` | header `Idempotency-Key` | No | Opaque retry key (1–255 printable ASCII, no whitespace). A retry with the same key returns the same receipt and never re-runs the turn; the same key with a different request body is 422. |
 | `data` | `AgentSessionsTurnsStartRequest` | body | Yes |  |
 | `stream` | `boolean` | option | No | Stream the turn as server-sent events instead of answering its handle. |
+
+**Parameters described under `create`:** `idempotencyKey`.
 
 **Body:** `{ text*: string, tool_mode: "standard" | "orchestrator", dir_scope: "home" | "full", attachments: { type*: "image", media_type*: string, data*: string, name: string }[] }`
 
@@ -2334,12 +2328,7 @@ client.agent.tools.run(name: string, data?: AgentToolsRunRequest, options?: { co
 client.agent.tools.start(name: string, data?: AgentToolsStartRequest, options?: { confirm?: boolean; confirm_token?: string; toolMode?: string; dirScope?: string; cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}) })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `confirm` | `boolean` | query | No | Query alias of the body `confirm` field: re-issue a previously-parked confirmation (pair with confirm_token). |
-| `confirm_token` | `string` | query | No | Query alias of the body `confirm_token` field: the single-use token of the parked run (see the body field). |
-| `toolMode` | `string` | header `X-Hoody-Tool-Mode` | No | Sessionless tool-mode for the ephemeral session: `standard` (the default) or `orchestrator`. Any other value is refused 400 invalid_tool_mode. Ignored on the in-session run (it inherits the session's frozen tool-mode). |
-| `dirScope` | `string` | header `X-Hoody-Dir-Scope` | No | Sessionless directory-access scope for the ephemeral session: home (the default) or full. Any other value is refused 400 invalid_dir_scope. Ignored on the in-session run (it inherits the session's frozen dir-scope). |
+**Parameters described under `run`:** `confirm`, `confirm_token`, `toolMode`, `dirScope`.
 
 **Body:** `{ params: object, confirm: bool, confirm_token: string, allow_mutations: bool }`
 
@@ -2352,7 +2341,7 @@ client.agent.tools.start(name: string, data?: AgentToolsStartRequest, options?: 
 
 ---
 
-### `client.agent` (6) — AI agent — sessions, prompting, models, skills, memory, todos, workflows
+### `client.agent` (9) — AI agent — sessions, prompting, models, skills, memory, todos, workflows
 
 #### `getPauseState` — Get the pause state.
 
@@ -2417,7 +2406,7 @@ client.agent.stopAllWork(data?: AgentStopAllWorkRequest, options?: { agentRealm?
 - `after` — A next_cursor from an earlier call, unchanged (the cursor is opaque): act only on the items after it. Any other value is 400 bad_request.
 
 **HTTP:** `POST /api/v1/agent/stop`
-**CLI:** `hoody agent work stop`
+**CLI:** `hoody agent work stop --all`
 
 ---
 
@@ -3025,7 +3014,7 @@ client.agent.hooks.disable(data: Omit<AgentHooksDisableRequest, "disabled" | "sh
 - Otherwise: the method sets `disabled: true`; `event`, `command` are required; do not pass `disabled`, `shipped_id`, `enabled`.
 
 **HTTP:** `POST /api/v1/agent/hooks/toggle`
-**CLI:** `hoody agent hooks disable --nonce <nonce>`
+**CLI:** `hoody agent hooks disable --nonce <nonce> --session-id <session-id>`
 
 ---
 
@@ -3038,12 +3027,12 @@ client.agent.hooks.disableAll(data: Omit<AgentHooksDisableAllRequest, "value">, 
 **Body:** `{ session_id*: string, nonce*: string, scope*: "user" | "project" | "local" }`
 
 - `session_id` — Live session id (hooks are session-scoped). Required here: the method has no `session_id` query option.
-- `scope` — Scope of the settings file to write: user, project or local. It must match the nonce's scope. A shipped-hook toggle (shipped_id) does not need it: it always writes the first settings layer.
+- `scope` — Scope of the settings file to write: user, project or local. It must match the nonce's scope.
 
 **Fixed by the method:** the method sets `value: true`; do not pass `value`.
 
 **HTTP:** `POST /api/v1/agent/hooks/disable-all`
-**CLI:** `hoody agent hooks disable --all --nonce <nonce> --scope <scope>`
+**CLI:** `hoody agent hooks disable --all --nonce <nonce> --scope <scope> --session-id <session-id>`
 
 ---
 
@@ -3071,7 +3060,7 @@ client.agent.hooks.enable(data: Omit<AgentHooksEnableRequest, "disabled" | "ship
 - Otherwise: the method sets `disabled: false`; `event`, `command` are required; do not pass `disabled`, `shipped_id`, `enabled`.
 
 **HTTP:** `POST /api/v1/agent/hooks/toggle`
-**CLI:** `hoody agent hooks enable --nonce <nonce>`
+**CLI:** `hoody agent hooks enable --nonce <nonce> --session-id <session-id>`
 
 ---
 
@@ -3084,12 +3073,12 @@ client.agent.hooks.enableAll(data: Omit<AgentHooksEnableAllRequest, "value">, op
 **Body:** `{ session_id*: string, nonce*: string, scope*: "user" | "project" | "local" }`
 
 - `session_id` — Live session id (hooks are session-scoped). Required here: the method has no `session_id` query option.
-- `scope` — Scope of the settings file to write: user, project or local. It must match the nonce's scope. A shipped-hook toggle (shipped_id) does not need it: it always writes the first settings layer.
+- `scope` — Scope of the settings file to write: user, project or local. It must match the nonce's scope.
 
 **Fixed by the method:** the method sets `value: false`; do not pass `value`.
 
 **HTTP:** `POST /api/v1/agent/hooks/disable-all`
-**CLI:** `hoody agent hooks enable --all --nonce <nonce> --scope <scope>`
+**CLI:** `hoody agent hooks enable --all --nonce <nonce> --scope <scope> --session-id <session-id>`
 
 ---
 
@@ -3162,7 +3151,7 @@ client.agent.hooks.setRules(data: AgentHooksSetRulesRequest, options?: { cwd?: s
 **Body:** `{ session_id*: string, nonce*: string, scope*: "user" | "project" | "local", rules: { id*: string, text*: string, kind*: "limit" | "check_in" | "guidance" | "playbook", tools: string[], agents: string[], when: string[] }[], timeout_ms: int, exec_trust: { computer_id*: string, realm*: string, name: string, granted_at: string, source: "card" | "rules_panel" }[], expected_revision: string }`
 
 - `session_id` — Live session id (hooks are session-scoped). Required here: the method has no `session_id` query option.
-- `scope` — Scope of the settings file to write: user, project or local. It must match the nonce's scope. A shipped-hook toggle (shipped_id) does not need it: it always writes the first settings layer.
+- `scope` — Scope of the settings file to write: user, project or local. It must match the nonce's scope.
 - `rules` — The complete rule list for the scope (at most 32 checked and 32 guidance/playbook rules; ids unique). An empty array removes the scope's rules.
 - `exec_trust` — Optional: the COMPLETE list of per-computer exec trust grants, replacing the scope's (at most 64 rows, each (computer_id, realm) once, validated all-or-nothing); [] revokes every grant. Accepted only for the user scope (the realm's profile, or the X-Hoody-Config-Dir override); any other scope is 400. …
 - `expected_revision` — … When it no longer matches the scope file (another tab, a hand edit, a timeout change), the write is refused with 409 revision_conflict, nothing is written, and details.current_revision carries the current value: re-read, re-apply the change, begin a new write (the refused call used up its nonce) and retry. … The revision is bound to the realm of the session it is read and written through, so a revision read through another realm's session is refused 409 revision_conflict, on a gateway with or without a realm pin.
@@ -5324,9 +5313,8 @@ client.agent.logs.getStats(options?: { source?: string; level?: string; run_id?:
 | `source` | `string` | query | No | Count one local source (daemon\|tool\|session\|llm); omitted, every local source. A platform source is rejected 400. |
 | `run_id` | `string` | query | No | Only entries correlated with this workflow/task run id. |
 | `bucket` | `string` | query | No | Histogram step: minute (the default) or hour. |
-| `session_id` | `string` | query | No | Session id filter. |
-| `since` | `string` | query | No | Lower time bound (RFC3339 or relative like 1h/7d). |
-| `until` | `string` | query | No | Upper time bound (RFC3339 or relative). |
+
+**Parameters described under `export`:** `session_id`, `since`, `until`.
 
 **HTTP:** `GET /api/v1/agent/logs/stats`
 **CLI:** `hoody agent logs stats`
@@ -5349,15 +5337,8 @@ client.agent.logs.list(options?: { source?: string; level?: string; session_id?:
 | `since_seq` | `number` | query | No | Forward cursor: return only entries NEWER than this gateway seq. A page holds the NEWEST matches up to limit: when more than limit rows matched since the cursor, the older ones are not returned and latest_seq moves past them. To follow the log use GET /api/v1/agent/logs/stream (it resumes from since_seq, oldest first, and sends a `lagged` event with `replay_gap` when entries were evicted before it could read them: reconcile from the `min_seq` it carries); to read history, page backwards with before_seq. A non-numeric value is rejected 400. |
 | `before_seq` | `number` | query | No | Backward cursor: return only entries OLDER than this seq. Take it from the SEQ OF THE OLDEST ENTRY THIS PAGE RETURNED, not from oldest_seq, which is the oldest sequence still retained in the ring and is usually far older than the page you just read. Paging back from oldest_seq jumps past every entry in between and returns an empty page, which reads as "history exhausted" when it is not. A non-numeric value is rejected 400. |
 | `limit` | `number` | query | No | Caps this page. Local sources: omitted it is 200; ANY explicit value is clamped to the ring maximum of 500, and limit=0 means 500 rather than 200: a caller that needs more than 500 rows pages backwards with before_seq. activity takes at most 100 (default 50) and events at most 500 (default 100). A non-numeric value is rejected 400. |
-| `method` | `string` | query | No | HTTP method filter (activity source). |
-| `min_status` | `number` | query | No | Minimum HTTP status (activity source). |
-| `max_status` | `number` | query | No | Maximum HTTP status (activity source). |
-| `errors_only` | `boolean` | query | No | Only error rows (activity source; true/false). |
-| `event_type` | `string` | query | No | Event type filter (events source). |
-| `resource_type` | `string` | query | No | Resource type filter (events source). |
-| `computer` | `string` | query | No | Computer filter (proxy source; empty = all running realm computers). Maps to the daemon's computer_id filter. |
-| `kind` | `string` | query | No | Proxy row kind: request\|response\|event (proxy source). |
-| `host` | `string` | query | No | Proxy URL host filter (exact or dot-aligned suffix). |
+
+**Parameters described under `export`:** `method`, `min_status`, `max_status`, `errors_only`, `event_type`, `resource_type`, `computer`, `kind`, `host`.
 
 **HTTP:** `GET /api/v1/agent/logs`
 **CLI:** `hoody agent logs list`
