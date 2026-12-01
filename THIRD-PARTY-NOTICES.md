@@ -128,6 +128,13 @@ Fonts: Geist and Geist Mono (The Geist Project Authors) and Oxanium (The
 Oxanium Project Authors), SIL Open Font License 1.1. The license texts are in
 `hub/public/auth/fonts/LICENSES/`.
 
+Country flags: the font `TwemojiCountryFlags.woff2` from
+country-flag-emoji-polyfill 0.1.10 (MIT, (c) 2022 TalkJS,
+https://github.com/talkjs/country-flag-emoji-polyfill), used unchanged. Its
+flag art is Twemoji (Twitter, Inc and other contributors,
+https://github.com/twitter/twemoji), CC BY 4.0, built into a colour font and
+cut to the flags. Both texts are in `hub/hub/src/kit/assets/flags/LICENSE.md`.
+
 The terminal Hub runs a patched build of OpenTUI (MIT), vendored as npm
 tarballs in `hub/hub/vendor/opentui/`. Each tarball carries its own license
 files, including those of the native library's dependencies.
@@ -230,6 +237,8 @@ Each package above names its license:
   `LICENSE` file at the root of this package (and `hub/LICENSE`).
 - **SIL Open Font License 1.1**: one text per font family in
   `hub/public/auth/fonts/LICENSES/`.
+- **CC BY 4.0** (the flag art of the Hub's country flags):
+  https://creativecommons.org/licenses/by/4.0/.
 - **CC BY-SA 3.0** and **CC BY-SA 4.0**:
   https://creativecommons.org/licenses/by-sa/3.0/ and
   https://creativecommons.org/licenses/by-sa/4.0/.
