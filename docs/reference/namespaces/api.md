@@ -1,6 +1,6 @@
 # `api` — 351 methods
 
-**Version:** 1.0.1
+**Version:** 1.0.2
 **Accessor:** `client.api`
 
 ```typescript
@@ -2055,7 +2055,7 @@ client.api.computers.env.delete(id: string, key: string): Promise<ApiComputersEn
 | Parameter | Type | Required | Location | Description |
 |-----------|------|----------|----------|-------------|
 | `id` | `string` | Yes | path | Computer ID |
-| `key` | `string` | Yes | path | Environment variable key |
+| `key` | `string` | Yes | path | Environment variable key. This path accepts names of at most 100 characters (a new variable never has a longer one). A name stored before that rule (101 to 128 characters) stays valid; update or remove it with a whole-computer `PUT /api/v1/computers/{id}`. |
 
 **Returns:** `ApiComputersEnvDeleteResponse`
 
@@ -2096,7 +2096,7 @@ client.api.computers.env.set(id: string, key: string, data: ApiComputersEnvSetRe
 | Parameter | Type | Required | Location | Description |
 |-----------|------|----------|----------|-------------|
 | `id` | `string` | Yes | path | Computer ID |
-| `key` | `string` | Yes | path | Environment variable key |
+| `key` | `string` | Yes | path | Environment variable key. This path accepts names of at most 100 characters (a new variable never has a longer one). A name stored before that rule (101 to 128 characters) stays valid; update or remove it with a whole-computer `PUT /api/v1/computers/{id}`. |
 | `data` | `ApiComputersEnvSetRequest` | Yes | body |  |
 
 **Returns:** `ApiComputersEnvSetResponse`
@@ -6782,12 +6782,14 @@ client.api.vault.getStats(options?: { realm_id?: string }): Promise<ApiVaultGetS
 List vault keys
 
 ```typescript
-client.api.vault.list(options?: { realm_id?: string }): Promise<ApiVaultListResponse>
+client.api.vault.list(options?: { realm_id?: string; limit?: number; cursor?: string }): Promise<ApiVaultListResponse>
 ```
 
 | Parameter | Type | Required | Location | Description |
 |-----------|------|----------|----------|-------------|
 | `realm_id` | `string` | No | query | Target a specific realm (24-char hex). When omitted and not on a realm subdomain, defaults to global scope (realm_id = ""). Case-insensitive: uppercase is normalized to lowercase. |
+| `limit` | `number` | No | query | Keys per page (at most 1000). A page also ends early once it holds about 4 MiB of key names and metadata. |
+| `cursor` | `string` | No | query | `next_cursor` of the previous page: the listing continues with the keys after it. |
 
 **Returns:** `ApiVaultListResponse`
 
@@ -6802,12 +6804,14 @@ client.api.vault.list(options?: { realm_id?: string }): Promise<ApiVaultListResp
 List vault keys (collect all pages)
 
 ```typescript
-client.api.vault.listAll(options?: { realm_id?: string }): Promise<unknown[]>
+client.api.vault.listAll(options?: { realm_id?: string; limit?: number; cursor?: string }): Promise<unknown[]>
 ```
 
 | Parameter | Type | Required | Location | Description |
 |-----------|------|----------|----------|-------------|
 | `realm_id` | `string` | No | query | Target a specific realm (24-char hex). When omitted and not on a realm subdomain, defaults to global scope (realm_id = ""). Case-insensitive: uppercase is normalized to lowercase. |
+| `limit` | `number` | No | query | Keys per page (at most 1000). A page also ends early once it holds about 4 MiB of key names and metadata. |
+| `cursor` | `string` | No | query | `next_cursor` of the previous page: the listing continues with the keys after it. |
 
 **Returns:** `unknown[]`
 
@@ -6820,12 +6824,14 @@ client.api.vault.listAll(options?: { realm_id?: string }): Promise<unknown[]>
 List vault keys (async iterator)
 
 ```typescript
-client.api.vault.listIterator(options?: { realm_id?: string }): AsyncIterableIterator<unknown>
+client.api.vault.listIterator(options?: { realm_id?: string; limit?: number; cursor?: string }): AsyncIterableIterator<unknown>
 ```
 
 | Parameter | Type | Required | Location | Description |
 |-----------|------|----------|----------|-------------|
 | `realm_id` | `string` | No | query | Target a specific realm (24-char hex). When omitted and not on a realm subdomain, defaults to global scope (realm_id = ""). Case-insensitive: uppercase is normalized to lowercase. |
+| `limit` | `number` | No | query | Keys per page (at most 1000). A page also ends early once it holds about 4 MiB of key names and metadata. |
+| `cursor` | `string` | No | query | `next_cursor` of the previous page: the listing continues with the keys after it. |
 
 **Returns:** `AsyncIterableIterator<unknown>`
 

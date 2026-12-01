@@ -1,6 +1,6 @@
 # `code` — 10 methods
 
-**Version:** 1.0.1
+**Version:** 1.0.2
 **Accessor:** `client.code`
 
 ```typescript
@@ -23,7 +23,7 @@ client.code.stop(options?: { id: number }): Promise<CodeStopResponse>
 
 | Parameter | Type | Required | Location | Description |
 |-----------|------|----------|----------|-------------|
-| `id` | `number` | Yes | query | Which instance to stop. On a `code-{N}` service URL it is set from the hostname, overriding any value sent, so a caller there neither needs to send it nor can change it. It is required: there is no default instance to stop, so a request without it is answered `400`. Read exactly as strictly as the selector on `GET /api/v1/code`: an unsigned decimal integer, under the literal name `id` only, never given more than once, and at most `65535 - basePort`. |
+| `id` | `number` | Yes | query | Which instance to stop. On a `code-{N}` service URL it is set from the hostname, overriding any value sent, so a caller there neither needs to send it nor can change it. It is required: there is no default instance to stop, so a request without it is answered `400`. Read exactly as strictly as the selector used when opening the editor: an unsigned decimal integer, under the literal name `id` only, never given more than once, and at most `65535 - basePort`. |
 
 **Returns:** `CodeStopResponse`
 

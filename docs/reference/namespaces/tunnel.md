@@ -1,6 +1,6 @@
 # `tunnel` — 6 methods
 
-**Version:** 1.0.1
+**Version:** 1.0.2
 **Accessor:** `client.tunnel`
 
 ```typescript
@@ -75,7 +75,7 @@ client.tunnel.sessions.close(session_id: string, options?: { grace_ms?: number }
 
 | Parameter | Type | Required | Location | Description |
 |-----------|------|----------|----------|-------------|
-| `session_id` | `string` | Yes | path | Session ID as returned by GET /sessions |
+| `session_id` | `string` | Yes | path | Session ID as returned by GET /api/v1/tunnel/sessions |
 | `grace_ms` | `number` | No | query | Time in ms the kit spends sending a best-effort GOAWAY before it closes the session (0-5000, default 50); streams are not drained. |
 
 **Returns:** `TunnelSessionsCloseResponse`

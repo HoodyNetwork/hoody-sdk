@@ -1,6 +1,6 @@
 # `agent` — 403 methods
 
-**Version:** 1.0.1
+**Version:** 1.0.2
 **Accessor:** `client.agent`
 
 ```typescript

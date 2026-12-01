@@ -1,6 +1,6 @@
 # Hoody CLI — Complete Command Reference
 
-**Version:** 1.0.1
+**Version:** 1.0.2
 **Total commands:** 1184
 **Command groups:** 44
 **Top-level utility commands:** 23
@@ -244,7 +244,7 @@ AI agent — sessions, prompting, models, skills, memory, todos, workflows
 | `hoody agent providers apikey set` |  | write | Store a provider API key | `agent.providers.setApiKey` | `hoody agent providers apikey set --id abc-123 --api-key <api_key> --check` |
 | `hoody agent providers auth default set` |  | write | Set a provider's default credential method | `agent.providers.auth.setDefault` | `hoody agent providers auth default set --id abc-123 --default <default>` |
 | `hoody agent providers auth status` |  | read | Get a provider's auth status | `agent.providers.auth.getStatus` | `hoody agent providers auth status --id abc-123` |
-| `hoody agent providers create` |  | write | Add a custom AI provider | `agent.providers.create` | `hoody agent providers create --id abc-123 --wire-format chat_completions --endpoint 192.0.2.10 --auth-scheme bearer --models model=llama-3.3-70b` |
+| `hoody agent providers create` |  | write | Add a custom AI provider | `agent.providers.create` | `hoody agent providers create --id abc-123 --wire-format chat_completions --endpoint https://api.acme.example/v1 --auth-scheme bearer --models model=llama-3.3-70b` |
 | `hoody agent providers delete` |  | destructive | Remove a custom AI provider and its stored key | `agent.providers.delete` | `hoody agent providers delete --id abc-123 -y` |
 | `hoody agent providers get` |  | read | Get a provider | `agent.providers.get` | `hoody agent providers get --id abc-123` |
 | `hoody agent providers list` |  | read | List LLM providers | `agent.providers.list` | `hoody agent providers list --page 10 --limit 10` |
@@ -252,7 +252,7 @@ AI agent — sessions, prompting, models, skills, memory, todos, workflows
 | `hoody agent providers oauth logout` |  | write | Remove a provider's OAuth login | `agent.providers.oauth.logout` | `hoody agent providers oauth logout --id abc-123` |
 | `hoody agent providers oauth poll` |  | read | Poll a provider OAuth login | `agent.providers.oauth.poll` | `hoody agent providers oauth poll --id abc-123 --job-id <job>` |
 | `hoody agent providers oauth start` |  | write | Start a provider OAuth login | `agent.providers.oauth.start` | `hoody agent providers oauth start --id abc-123 --add-account` |
-| `hoody agent providers update` |  | write | Change a custom AI provider | `agent.providers.update` | `hoody agent providers update --id abc-123 --wire-format chat_completions --endpoint 192.0.2.10` |
+| `hoody agent providers update` |  | write | Change a custom AI provider | `agent.providers.update` | `hoody agent providers update --id abc-123 --wire-format chat_completions --endpoint https://api.acme.example/v1` |
 | `hoody agent realms list` |  | read | List realms (for binding) | `agent.realms.list` | `hoody agent realms list --page 10 --limit 10` |
 | `hoody agent realms use` |  | write | Switch the agent's active realm | `agent.realms.use` | `hoody agent realms use --id 64f1a2b3c4d5e6f7a8b9c0d1` |
 | `hoody agent resume` |  | write | Resume work at agent-controlled boundaries | `agent.resume` | `hoody agent resume` |
@@ -1409,7 +1409,7 @@ Secure key-value vault
 | `hoody vault clear` |  | destructive | Clear the vault of the current realm | `api.vault.clear` | `hoody vault clear -y` |
 | `hoody vault delete` |  | destructive | Delete vault key | `api.vault.delete` | `hoody vault delete <key> -y` |
 | `hoody vault get` |  | read | Get vault key | `api.vault.get` | `hoody vault get <key> --if-missing empty` |
-| `hoody vault list` |  | read | List vault keys | `api.vault.list` | `hoody vault list --watch 2s` |
+| `hoody vault list` |  | read | List vault keys | `api.vault.list` | `hoody vault list --limit 1000 --watch 2s` |
 | `hoody vault set` |  | write | Set vault key | `api.vault.set` | `hoody vault set <key> --value '{"api_key": "sk_test_123456", "encrypted": true}'` |
 | `hoody vault stats` |  | read | Get vault statistics | `api.vault.getStats` | `hoody vault stats` |
 

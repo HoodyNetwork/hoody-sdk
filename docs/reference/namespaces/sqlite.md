@@ -1,6 +1,6 @@
 # `sqlite` — 42 methods
 
-**Version:** 1.0.1
+**Version:** 1.0.2
 **Accessor:** `client.sqlite`
 
 ```typescript
@@ -841,7 +841,7 @@ client.sqlite.kv.streamChanges(options: { db: string; table?: string; since?: st
 | `table` | `string` | No | query | KV table name (default: kv_store) |
 | `since` | `string` | No | query | Cursor to continue after; Last-Event-ID wins when both are sent |
 | `prefix` | `string` | No | query | Only keys starting with this prefix |
-| `include_values` | `boolean` | No | query | Attach small current values to set/ttl events (see GET /changes) |
+| `include_values` | `boolean` | No | query | Attach small current values to set/ttl events (see GET /api/v1/sqlite/changes) |
 
 **Returns:** `IEventStream<Record<never, string>, ITypedStreamEvent<SqliteKvStreamChangesFrames>>`
 

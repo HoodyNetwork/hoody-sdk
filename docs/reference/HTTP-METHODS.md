@@ -1,6 +1,6 @@
 # Hoody API — HTTP Endpoint Reference
 
-**Version:** 1.0.1
+**Version:** 1.0.2
 **Total endpoints:** 1231
 **Namespaces:** 21
 

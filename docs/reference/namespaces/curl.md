@@ -1,6 +1,6 @@
 # `curl` — 31 methods
 
-**Version:** 1.0.1
+**Version:** 1.0.2
 **Accessor:** `client.curl`
 
 ```typescript

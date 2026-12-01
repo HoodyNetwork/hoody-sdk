@@ -1,6 +1,6 @@
 # `vm` — 54 methods
 
-**Version:** 1.0.1
+**Version:** 1.0.2
 **Accessor:** `client.vm`
 
 ```typescript
@@ -713,7 +713,7 @@ client.vm.unidentifiedRuns.forceMarkDead(run: string, data: VmUnidentifiedRunsFo
 
 | Parameter | Type | Required | Location | Description |
 |-----------|------|----------|----------|-------------|
-| `run` | `string` | Yes | path | The run ID from `GET /unidentified-runs`: 16 lowercase hexadecimal digits, never all zeros. |
+| `run` | `string` | Yes | path | The run ID from `GET /api/v1/vm/unidentified-runs`: 16 lowercase hexadecimal digits, never all zeros. |
 | `data` | `VmUnidentifiedRunsForceMarkDeadRequest` | Yes | body |  |
 
 **Returns:** `ApiResponse<unknown>`

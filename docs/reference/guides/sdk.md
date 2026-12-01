@@ -18,9 +18,9 @@ The package is ESM only.
 - **Browser.** The IIFE build exposes `window.HoodySDK`; the ESM build is imported directly:
 
   ```html
-  <script src="https://cdn.jsdelivr.net/npm/hoody-sdk@1.0.1/dist/hoody-sdk.browser.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/hoody-sdk@1.0.2/dist/hoody-sdk.browser.min.js"></script>
   <script type="module">
-    import { HoodyClient } from 'https://cdn.jsdelivr.net/npm/hoody-sdk@1.0.1/dist/hoody-sdk.browser.esm.js';
+    import { HoodyClient } from 'https://cdn.jsdelivr.net/npm/hoody-sdk@1.0.2/dist/hoody-sdk.browser.esm.js';
   </script>
   ```
 
