@@ -133,7 +133,7 @@ import { pathToFileURL as jr } from "node:url";
 be();
 
 // scripts/term/build/hub-store-open.ts
-import x from "node:fs";
+import E from "node:fs";
 import j from "node:path";
 
 // scripts/term/build/hub-store.ts
@@ -177,16 +177,16 @@ class w extends Error {
     this.name = "HubStoreError";
   }
 }
-var S0 = 262144, T0 = 8388608, A0 = 1048576, Ve = 448, Je = 384, x0 = (e, t) => et.createHash("sha256").update(`${e}\x00${t}`).digest("hex").slice(0, 32);
+var S0 = 262144, T0 = 8388608, A0 = 1048576, Ve = 448, Je = 384, E0 = (e, t) => et.createHash("sha256").update(`${e}\x00${t}`).digest("hex").slice(0, 32);
 function _e(e, t, s) {
   if (!e || !I.isAbsolute(e) || e === "/")
     return null;
-  return I.join(e, ".hoody", "hub", x0(t, s));
+  return I.join(e, ".hoody", "hub", E0(t, s));
 }
-var E0 = (e) => et.createHash("sha256").update(e).digest("hex").slice(0, 16);
+var x0 = (e) => et.createHash("sha256").update(e).digest("hex").slice(0, 16);
 function ve(e) {
   let t = JSON.stringify({ v: 1, n: e.n, t: e.t, key: e.key, op: e.op, value: e.value });
-  return `${t.slice(0, -1)},"sum":"${E0(t)}"}
+  return `${t.slice(0, -1)},"sum":"${x0(t)}"}
 `;
 }
 function R0(e) {
@@ -322,9 +322,9 @@ function ye(e, t) {
 `) + 1, b = m.slice(0, y);
       F = y < m.length;
       let S = !0;
-      for (let E of b === "" ? [] : b.slice(0, -1).split(`
+      for (let x of b === "" ? [] : b.slice(0, -1).split(`
 `)) {
-        let T = R0(E);
+        let T = R0(x);
         if (!T || !S && T.n !== A + 1 || T.n < 1)
           throw new w("TERM_STORE_CORRUPT", "the record of open changes cannot be read", "journal.jsonl");
         if (S = !1, A = T.n, T.op === "set")
@@ -356,19 +356,19 @@ function ye(e, t) {
     if (Buffer.byteLength(y) > i)
       throw new w("TERM_STORE_TOO_LARGE", "a value is too large to keep");
     let S = b + Buffer.byteLength(m);
-    for (let [E, T] of g)
-      if (E !== m)
-        S += Buffer.byteLength(E) + Buffer.byteLength(T);
-    for (let [E, T] of _)
-      if (E !== m)
-        S += Buffer.byteLength(E) + Buffer.byteLength(T);
+    for (let [x, T] of g)
+      if (x !== m)
+        S += Buffer.byteLength(x) + Buffer.byteLength(T);
+    for (let [x, T] of _)
+      if (x !== m)
+        S += Buffer.byteLength(x) + Buffer.byteLength(T);
     if (S > d)
       throw new w("TERM_STORE_TOO_LARGE", "the store is full");
   }, $e = (m, y) => {
-    let b = l(`${m}.${o}.tmp`), S = G(s, b, a.O_WRONLY | a.O_CREAT | a.O_EXCL, r), E = Buffer.byteLength(y), T = !1;
+    let b = l(`${m}.${o}.tmp`), S = G(s, b, a.O_WRONLY | a.O_CREAT | a.O_EXCL, r), x = Buffer.byteLength(y), T = !1;
     try {
       try {
-        if (s.writeSync(S, y) !== E)
+        if (s.writeSync(S, y) !== x)
           throw new w("TERM_STORE_FAILED", "a write to the store was cut short");
         s.fsyncSync(S);
       } finally {
@@ -381,7 +381,7 @@ function ye(e, t) {
           s.unlinkSync(b);
         } catch {}
     }
-    return ke(s, e), E;
+    return ke(s, e), x;
   }, He = () => {
     let m = A, y = [...g].map(([b, S]) => ve({ v: 1, n: ++m, t: n(), key: b, op: "set", value: S })).join("");
     k = $e("journal.jsonl", y), A = m, s.closeSync(v), v = G(s, l("journal.jsonl"), a.O_RDWR | a.O_APPEND, r);
@@ -389,10 +389,10 @@ function ye(e, t) {
     if (fe(), y === "set")
       Ge(m, b, Buffer.byteLength(b));
     ge(() => {
-      let S = ve({ v: 1, n: A + 1, t: n(), key: m, op: y, value: b }), E = s.writeSync(v, S);
-      if (E !== Buffer.byteLength(S))
+      let S = ve({ v: 1, n: A + 1, t: n(), key: m, op: y, value: b }), x = s.writeSync(v, S);
+      if (x !== Buffer.byteLength(S))
         throw new w("TERM_STORE_FAILED", "a write to the store was cut short");
-      if (s.fsyncSync(v), A += 1, k += E, y === "set")
+      if (s.fsyncSync(v), A += 1, k += x, y === "set")
         g.set(m, b);
       else
         g.delete(m);
@@ -482,26 +482,26 @@ async function we() {
 
 // scripts/term/build/hub-store-open.ts
 var I0 = 3, N0 = /^(store\.json|journal\.jsonl)\.unreadable-(\d+)$/, D0 = /^(store\.json|journal\.jsonl)\.\d+\.tmp$/, tt = (e) => {
-  let t = x.openSync(e, x.constants.O_RDONLY | x.constants.O_DIRECTORY);
+  let t = E.openSync(e, E.constants.O_RDONLY | E.constants.O_DIRECTORY);
   try {
-    x.fsyncSync(t);
+    E.fsyncSync(t);
   } finally {
-    x.closeSync(t);
+    E.closeSync(t);
   }
 };
 function M0(e, t, s, r) {
-  let n = x.constants, o = -1;
+  let n = E.constants, o = -1;
   try {
-    if (o = x.openSync(j.join(e, "lock"), n.O_RDWR | n.O_NOFOLLOW), !s(o))
+    if (o = E.openSync(j.join(e, "lock"), n.O_RDWR | n.O_NOFOLLOW), !s(o))
       return null;
-    let a = x.readdirSync(e).map((u) => N0.exec(u)).filter((u) => !!u && u[1] === t).sort((u, l) => Number(u[2]) - Number(l[2])).map((u) => u[0]), i = Math.max(0, Math.floor(r()));
-    while (x.existsSync(j.join(e, `${t}.unreadable-${i}`)))
+    let a = E.readdirSync(e).map((u) => N0.exec(u)).filter((u) => !!u && u[1] === t).sort((u, l) => Number(u[2]) - Number(l[2])).map((u) => u[0]), i = Math.max(0, Math.floor(r()));
+    while (E.existsSync(j.join(e, `${t}.unreadable-${i}`)))
       i += 1;
     let d = `${t}.unreadable-${i}`;
-    x.renameSync(j.join(e, t), j.join(e, d));
+    E.renameSync(j.join(e, t), j.join(e, d));
     for (let u of a.slice(0, Math.max(0, a.length - (I0 - 1))))
       try {
-        x.unlinkSync(j.join(e, u));
+        E.unlinkSync(j.join(e, u));
       } catch {}
     return tt(e), d;
   } catch {
@@ -509,17 +509,17 @@ function M0(e, t, s, r) {
   } finally {
     if (o >= 0)
       try {
-        x.closeSync(o);
+        E.closeSync(o);
       } catch {}
   }
 }
 function C0(e) {
   let t = !1;
   try {
-    for (let s of x.readdirSync(e))
+    for (let s of E.readdirSync(e))
       if (D0.test(s))
         try {
-          x.unlinkSync(j.join(e, s)), t = !0;
+          E.unlinkSync(j.join(e, s)), t = !0;
         } catch {}
     if (t)
       tt(e);
@@ -640,10 +640,12 @@ function Z0(e, t) {
 function G0(e) {
   if ((e.NO_COLOR ?? "") !== "" || e.TERM === "dumb")
     return "mono";
-  if (e.HUB_TERM_COLOUR === "truecolor" || e.HUB_TERM_COLOUR === "ansi16" || e.HUB_TERM_COLOUR === "mono")
+  if (e.HUB_TERM_COLOUR === "truecolor" || e.HUB_TERM_COLOUR === "ansi256" || e.HUB_TERM_COLOUR === "ansi16" || e.HUB_TERM_COLOUR === "mono")
     return e.HUB_TERM_COLOUR;
   if (e.COLORTERM === "truecolor" || e.COLORTERM === "24bit" || /-(direct|truecolor)$/.test(e.TERM ?? ""))
     return "truecolor";
+  if (/-256colou?r$/.test(e.TERM ?? ""))
+    return "ansi256";
   return "ansi16";
 }
 function it(e, t) {
@@ -793,11 +795,11 @@ import Q0 from "node:fs";
 var Ae = /(?:\bhdy_[A-Za-z0-9_-]{8,}|\bhbk_[A-Za-z0-9_-]{8,}|\bBearer\s+\S{8,}|\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.|-----BEGIN [A-Z ]*PRIVATE KEY-----|\bsk-[A-Za-z0-9_-]{16,})/;
 
 // src/term/app/boot-keys.ts
-var xe = "term.boot_keys", ct = 8, q0 = /^[A-Za-z0-9_-]{1,64}$/, W0 = "hub.v3.changes", X0 = "attempt\x02", V0 = "term.direct.boot-token-mint:", Ee = (e) => !!e && typeof e === "object" && !Array.isArray(e), J0 = /^hoody-agent auto term [a-z0-9]{10}$/, ft = (e) => Ee(e) && Object.keys(e).every((t) => ["id", "alias", "expires_at", "at"].includes(t)) && typeof e.id === "string" && q0.test(e.id) && typeof e.alias === "string" && J0.test(e.alias) && typeof e.expires_at === "string" && e.expires_at.length <= 40 && Number.isFinite(Date.parse(e.expires_at)) && typeof e.at === "number" && Number.isFinite(e.at) && e.at >= 0;
+var Ee = "term.boot_keys", ct = 8, q0 = /^[A-Za-z0-9_-]{1,64}$/, W0 = "hub.v3.changes", X0 = "attempt\x02", V0 = "term.direct.boot-token-mint:", xe = (e) => !!e && typeof e === "object" && !Array.isArray(e), J0 = /^hoody-agent auto term [a-z0-9]{10}$/, ft = (e) => xe(e) && Object.keys(e).every((t) => ["id", "alias", "expires_at", "at"].includes(t)) && typeof e.id === "string" && q0.test(e.id) && typeof e.alias === "string" && J0.test(e.alias) && typeof e.expires_at === "string" && e.expires_at.length <= 40 && Number.isFinite(Date.parse(e.expires_at)) && typeof e.at === "number" && Number.isFinite(e.at) && e.at >= 0;
 function Re(e) {
   let t;
   try {
-    t = e.get(xe);
+    t = e.get(Ee);
   } catch {
     return null;
   }
@@ -820,13 +822,13 @@ function ut(e, t) {
   if (Ae.test(s))
     return !1;
   try {
-    e.set(xe, s);
+    e.set(Ee, s);
   } catch {
     return !1;
   }
   let r;
   try {
-    r = e.get(xe);
+    r = e.get(Ee);
   } catch {
     return !1;
   }
@@ -849,7 +851,7 @@ function mt(e) {
   }
   if (!Array.isArray(s))
     return 1;
-  return s.filter((r) => Ee(r) && typeof r.id === "string" && r.id.startsWith(X0) && Ee(r.meta) && typeof r.meta.base === "string" && r.meta.base.startsWith(V0)).length;
+  return s.filter((r) => xe(r) && typeof r.id === "string" && r.id.startsWith(X0) && xe(r.meta) && typeof r.meta.base === "string" && r.meta.base.startsWith(V0)).length;
 }
 async function pt(e, t, s, r, n = Date.now) {
   if (e !== "rw")
@@ -1257,7 +1259,7 @@ var Ft = {
   H("/projects/:id/proxy/permissions", "/projects/6a0000000000000000000001/proxy/permissions", ls),
   H("/servers/:id/available-commands", "/servers/5e0000000000000000000012/available-commands", us),
   H("/rentals/:id/runtime", "/rentals/5e0000000000000000000012/runtime", cs),
-  H("/computers/:id/proxy/permissions", "/computers/c0a7150000000000000000a1/proxy/permissions", xs),
+  H("/computers/:id/proxy/permissions", "/computers/c0a7150000000000000000a1/proxy/permissions", Es),
   h("/users/auth/activity", Pt),
   h("/notifications", Bt),
   h("/notifications/summary", ps),
@@ -1363,7 +1365,7 @@ var As = /^([0-9a-f]{24})-([0-9a-f]{24})-([a-z]+)-(\d+)\.[a-z0-9-]+\.demo\.inval
   let t = zt[e];
   return t === void 0 ? void 0 : t.version > 0 ? "applied" : "missing";
 };
-function xs(e, t) {
+function Es(e, t) {
   let s = ie(t, 2), r = zt[s];
   if (!r)
     return;
@@ -1405,7 +1407,7 @@ var Wt = [
   last_activity: f(t - e.lastMin * 60000),
   autonomy: { used: e.atLimit ? 20 : 3, max: 20 },
   channels: []
-}), Es = (e, t) => ({
+}), xs = (e, t) => ({
   ...Xt(e, t),
   instructions: e.instructions,
   yolo: !1,
@@ -1450,7 +1452,7 @@ function Ns(e, t, s, r) {
     return;
   switch (n[2]) {
     case void 0:
-      return Es(o, r);
+      return xs(o, r);
     case "/log":
       return Os(o, r);
     case "/archive":
@@ -1566,16 +1568,16 @@ var Vt = [
   durationMs: o,
   outcome: Jt(n),
   ...a ? { error: a } : {}
-})), xt = (e, t) => e.length === 0 ? null : e[Math.ceil(t / 100 * e.length) - 1], Et = (e) => {
+})), Et = (e, t) => e.length === 0 ? null : e[Math.ceil(t / 100 * e.length) - 1], xt = (e) => {
   let t = e.map((s) => s[3]).sort((s, r) => s - r);
-  return { calls: e.length, failed: e.filter((s) => Jt(s[2]) === "failed").length, p50Ms: xt(t, 50), p95Ms: xt(t, 95) };
+  return { calls: e.length, failed: e.filter((s) => Jt(s[2]) === "failed").length, p50Ms: Et(t, 50), p95Ms: Et(t, 95) };
 };
 function Us(e, t, s) {
   let r = Math.floor(s / ee) * ee - 23 * ee, n = (Ce[e.file] ?? []).filter((a) => s - a[0] * 60000 >= r), o = Array.from({ length: 24 }, (a, i) => {
     let d = r + i * ee;
-    return { start: f(d), ...Et(n.filter((u) => s - u[0] * 60000 >= d && s - u[0] * 60000 < d + ee)) };
+    return { start: f(d), ...xt(n.filter((u) => s - u[0] * 60000 >= d && s - u[0] * 60000 < d + ee)) };
   });
-  return { scriptPath: t, hours: o, totals: Et(n), coverage: { complete: !0, sampled: n.length } };
+  return { scriptPath: t, hours: o, totals: xt(n), coverage: { complete: !0, sampled: n.length } };
 }
 function js(e, t, s, r) {
   let n = Date.parse(s.get("since") ?? ""), o = Date.parse(s.get("until") ?? ""), a = Qt(e, r), i = a.filter((c) => (s.get("status") !== "failed" || c.outcome === "failed") && !(Date.parse(c.receivedAt) < n) && !(Date.parse(c.receivedAt) > o)), d = s.get("before");
@@ -6452,8 +6454,8 @@ function Sr(e) {
   }
   return;
 }
-var Tr = "realms.demo.invalid", Ar = /^https:\/\/([0-9a-f]{24})\.realms\.demo\.invalid\/api\/v1$/, xr = (e) => e === void 0 ? null : Ar.exec(e)?.[1] ?? null;
-function Er(e, t, s) {
+var Tr = "realms.demo.invalid", Ar = /^https:\/\/([0-9a-f]{24})\.realms\.demo\.invalid\/api\/v1$/, Er = (e) => e === void 0 ? null : Ar.exec(e)?.[1] ?? null;
+function xr(e, t, s) {
   let r = z(q("hoody", `/${t}?limit=100`), t).find((n) => n.id === s);
   return r === void 0 ? void 0 : Array.isArray(r.realm_ids) && r.realm_ids.includes(e);
 }
@@ -6461,7 +6463,7 @@ function Rr(e, t) {
   let s = new URLSearchParams(t.replace(/#.*$/s, "").split("?")[1] ?? ""), r = [["computers", s.get("computer_id")], ["projects", s.get("project_id")]], n = /^\/(computers|projects)\/([0-9a-f]{24})(?:\/|$)/.exec(ue(t));
   if (n)
     r.push([n[1], n[2]]);
-  return r.some(([o, a]) => a !== null && Er(e, o, a) === !1);
+  return r.some(([o, a]) => a !== null && xr(e, o, a) === !1);
 }
 var Or = { "/computers": "computers", "/projects": "projects", "/events": "events" };
 function Ir(e, t, s) {
@@ -6497,7 +6499,7 @@ function m0(e = Date.now) {
         throw u0();
       if (o?.beforeWire && !o.beforeWire())
         throw { status: 0, notSent: !0, stale: !0 };
-      let a = xr(o?.base);
+      let a = Er(o?.base);
       if (a !== null && Rr(a, r))
         throw { status: 404, code: "NOT_FOUND" };
       let i = (l) => a === null ? l : Ir(a, r, l), d = Zt(s, r, e());
