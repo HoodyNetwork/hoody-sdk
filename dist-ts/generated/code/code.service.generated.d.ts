@@ -82,8 +82,8 @@ export declare abstract class CodeServiceBase {
      * Stops one instance and ends everything running in it: open editors,
   integrated terminals, tasks and the extension host. Its data
   directory (settings, installed extensions, workspace state) is kept,
-  so the next `GET /api/v1/code` for the same instance starts it again
-  from there.
+  so the next time the same instance's editor is opened (its URL loaded
+  in a browser) it starts again from there.
   
   This operation never starts an instance. Asking to stop an instance
   that is not running answers `404` with the code `unknown-instance`,
@@ -101,16 +101,16 @@ export declare abstract class CodeServiceBase {
   exit, or at once when its start is cancelled before a process existed. If it cannot be confirmed to have exited even after being
   killed, the answer is `500` and the instance keeps its place in the
   deployment's instance limit; send the request again to retry. Until
-  that process has exited, `GET /api/v1/code` for the same instance
+  that process has exited, opening the same instance's editor
   starts nothing and answers `503`.
   
   ## Which instance
   
   Inside a Hoody computer the `code-{N}` hostname selects the
-  instance, as for `GET /api/v1/code`: `id` is set to `N`, overriding
+  instance, as when opening the editor: `id` is set to `N`, overriding
   any value sent. To stop instance 5, send this request
   to the `code-5` service URL. `id` is required, and read with the same
-  strict rules as on `GET /api/v1/code`.
+  strict rules as when opening the editor.
   
   ## Instances also stop on their own
   

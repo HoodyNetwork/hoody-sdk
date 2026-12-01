@@ -624,7 +624,7 @@ export class ScreenshotsServiceBase {
   
   The image spans the whole screen at its current size, read from the
   windows as they are at the time of the call: pixel (x, y) is screen
-  point (x, y), the point `POST /input/click-at` with that `x` and `y`
+  point (x, y), the point `POST /api/v1/display/input/click-at` with that `x` and `y`
   clicks. Where no window is, the image is transparent. With `region`,
   the image is that part of the screen and starts at its `x1,y1`.
   

@@ -80,11 +80,13 @@ export declare abstract class VaultServiceBase {
     /**
      * List vault keys
      *
-     * List all keys in your encrypted vault with metadata (key names, sizes, timestamps). Values are not included in this response - use GET /api/v1/vault/keys/{key} to retrieve individual values. Auth tokens need both vault_access: true and the resources.vault permission.
+     * List the keys in your encrypted vault with metadata (key names, sizes, timestamps), in key order, one page at a time: up to `limit` keys (1000 at most) and about 4 MiB of key names and metadata per page. When `next_cursor` is not null, pass it as `cursor` to get the next page. Values are not included in this response - use GET /api/v1/vault/keys/{key} to retrieve individual values. Auth tokens need both vault_access: true and the resources.vault permission.
      * @param options._realm - Realm host-scope override (subdomain routing only)
      */
     list(options?: {
         realm_id?: string;
+        limit?: number;
+        cursor?: string;
         _realm?: string | null;
         signal?: AbortSignal;
         timeoutMs?: number;
@@ -104,7 +106,7 @@ export declare abstract class VaultServiceBase {
     }): Promise<ApiVaultListResponse>;
     /**
      * Async iterator helper for paginated operation list.
-     * The operation takes no page, offset or cursor parameter: this is ONE request for the whole collection.
+     * Advances option `cursor` (cursor); starts where the caller's arguments say.
      */
     listIterator(...args: Parameters<VaultServiceBase['list']>): AsyncGenerator<(NonNullable<ApiVaultListResponse> extends {
         data?: infer T0;

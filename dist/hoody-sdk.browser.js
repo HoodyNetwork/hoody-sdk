@@ -1,5 +1,5 @@
 /**
- * Hoody SDK v1.0.2
+ * Hoody SDK v1.0.3
  * Browser Build (IIFE) - Complete Mono-File
  * Includes: SDK + Socket.IO Client
  *
@@ -4170,14 +4170,37 @@ var HoodySDK = (() => {
     /**
      * List vault keys
      *
-     * List all keys in your encrypted vault with metadata (key names, sizes, timestamps). Values are not included in this response - use GET /api/v1/vault/keys/{key} to retrieve individual values. Auth tokens need both vault_access: true and the resources.vault permission.
+     * List the keys in your encrypted vault with metadata (key names, sizes, timestamps), in key order, one page at a time: up to `limit` keys (1000 at most) and about 4 MiB of key names and metadata per page. When `next_cursor` is not null, pass it as `cursor` to get the next page. Values are not included in this response - use GET /api/v1/vault/keys/{key} to retrieve individual values. Auth tokens need both vault_access: true and the resources.vault permission.
      * @param options._realm - Realm host-scope override (subdomain routing only)
      */
     async list(options) {
-      const { realm_id, _realm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+      const { realm_id, limit, cursor, _realm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
       if (realm_id !== void 0 && realm_id !== null) {
         if (typeof realm_id === "string" && !new RegExp("^[0-9a-fA-F]{24}$").test(realm_id)) {
           throw new ValidationError("realm_id must match pattern: ^[0-9a-fA-F]{24}$", "realm_id");
+        }
+      }
+      if (limit !== void 0 && limit !== null) {
+        const __named = typeof limit === "string" && /^-?\d+$/.test(limit) ? Number(limit) : limit;
+        {
+          const limit2 = __named;
+          if (typeof limit2 !== "number" || !Number.isFinite(limit2) || !Number.isInteger(limit2)) {
+            throw new ValidationError("limit must be an integer", "limit");
+          }
+          if (limit2 < 1) {
+            throw new ValidationError("limit must be >= 1", "limit");
+          }
+          if (limit2 > 1e3) {
+            throw new ValidationError("limit must be <= 1000", "limit");
+          }
+        }
+      }
+      if (cursor !== void 0 && cursor !== null) {
+        if (typeof cursor === "string" && cursor.length > 255) {
+          throw new ValidationError("cursor must be at most 255 characters", "cursor");
+        }
+        if (typeof cursor === "string" && !new RegExp("^[a-zA-Z0-9._-]+$").test(cursor)) {
+          throw new ValidationError("cursor must match pattern: ^[a-zA-Z0-9._-]+$", "cursor");
         }
       }
       let requestUrl = this.buildRealmUrl(`/api/v1/vault/keys`, _realm, {
@@ -4190,6 +4213,12 @@ var HoodySDK = (() => {
       requestData.query = {};
       if (realm_id !== void 0) {
         requestData.query["realm_id"] = realm_id;
+      }
+      if (limit !== void 0) {
+        requestData.query["limit"] = limit;
+      }
+      if (cursor !== void 0) {
+        requestData.query["cursor"] = cursor;
       }
       this._mergeCallHeaders(requestData, __callHeaders);
       if (signal) {
@@ -4238,19 +4267,19 @@ var HoodySDK = (() => {
     }
     /**
      * Async iterator helper for paginated operation list.
-     * The operation takes no page, offset or cursor parameter: this is ONE request for the whole collection.
+     * Advances option `cursor` (cursor); starts where the caller's arguments say.
      */
     async *listIterator(...args) {
-      const paginationType = "simple-array";
-      const advanceMode = "single";
+      const paginationType = "cursor";
+      const advanceMode = "cursor";
       const itemsPath = "data";
       const itemsFallbackPath = null;
-      const totalPath = "data.length";
-      const nextCursorPath = null;
+      const totalPath = null;
+      const nextCursorPath = "next_cursor";
       const hasMorePath = null;
-      const advanceSlot = null;
-      const limitSlot = null;
-      const defaultLimit = null;
+      const advanceSlot = { kind: "options", index: 0, key: "cursor" };
+      const limitSlot = { kind: "options", index: 0, key: "limit" };
+      const defaultLimit = 1e3;
       const maxPages = 1e3;
       const requestArgs = [...args];
       const readSlot = (slot) => {
@@ -11331,7 +11360,7 @@ var HoodySDK = (() => {
     /**
      * Update a computer
      *
-     * Update a computer. To save without overwriting a change made since you read it (for example realm_ids or environment_vars, each of which replaces the whole set), send the ETag from GET or PUT /computers/{id} in If-Match: if the editable settings now differ from the ones that tag names, the answer is 412 PRECONDITION_FAILED and nothing is saved. The tag names their content, so settings changed back to exactly what you read match it again. For realm membership alone there are two narrower forms: `expected_realm_ids` (the realms you read; 412 REALM_IDS_CHANGED when they changed, whatever else changed) and `add_realm_ids` / `remove_realm_ids` (a change applied to the realms as stored when it is saved, so concurrent additions are all kept). A request that changes `ramdisk_scope` (sends a value other than the computer's current one) cannot be combined with If-Match or `expected_realm_ids` and is refused with 400; send it without them. SSH key changes are paced: after a few key changes on one computer in a short time, installing or replacing a key answers 429 SSH_KEY_CHANGE_COOLDOWN with Retry-After; removing the key (`ssh_public_key: null`) is never held. Turning the /ramdisk on is paced the same way per computer (429 RAMDISK_CHANGE_COOLDOWN); turning it off is never held.
+     * Update a computer. To save without overwriting a change made since you read it (for example realm_ids or environment_vars, each of which replaces the whole set), send the ETag from GET or PUT /api/v1/computers/{id} in If-Match: if the editable settings now differ from the ones that tag names, the answer is 412 PRECONDITION_FAILED and nothing is saved. The tag names their content, so settings changed back to exactly what you read match it again. For realm membership alone there are two narrower forms: `expected_realm_ids` (the realms you read; 412 REALM_IDS_CHANGED when they changed, whatever else changed) and `add_realm_ids` / `remove_realm_ids` (a change applied to the realms as stored when it is saved, so concurrent additions are all kept). A request that changes `ramdisk_scope` (sends a value other than the computer's current one) cannot be combined with If-Match or `expected_realm_ids` and is refused with 400; send it without them. SSH key changes are paced: after a few key changes on one computer in a short time, installing or replacing a key answers 429 SSH_KEY_CHANGE_COOLDOWN with Retry-After; removing the key (`ssh_public_key: null`) is never held. Turning the /ramdisk on is paced the same way per computer (429 RAMDISK_CHANGE_COOLDOWN); turning it off is never held.
      * @param options._realm - Realm host-scope override (subdomain routing only)
      */
     async update(id, data, options) {
@@ -16771,7 +16800,7 @@ var HoodySDK = (() => {
     /**
      * Bulk set computer environment variables
      *
-     * Merge environment variables into the computer. Existing keys are updated, new keys are added. Keys not present in the body are left unchanged (merge semantics). Keys starting with HOODY_ are reserved and will be rejected. Propagation: vars are written to `/etc/environment` inside the computer (visible to PAM/SSH on next login) AND applied to the computer runtime environment (visible to new exec/console sessions). Already-running processes do not pick up the change until they re-exec. The response returns the whole map; for an auth token without computers.features.env_values its values are null (values_redacted: true).
+     * Merge environment variables into the computer. Existing keys are updated, new keys are added. Keys not present in the body are left unchanged (merge semantics). Keys starting with HOODY_ are reserved and will be rejected. Access: whoever can edit a computer's environment variables can influence the programs that run in that computer, as with file access. Names whose value a shell or common program runs as a command are refused as a best-effort guard, not a security boundary. The host and other computers are protected separately: names the host or the program loader reads are refused and removed, and the host does not pass computer variables to its own processes. Propagation: vars are written to `/etc/environment` inside the computer (visible to PAM/SSH on next login) AND applied to the computer runtime environment (visible to new exec/console sessions). Already-running processes do not pick up the change until they re-exec. The response returns the whole map; for an auth token without computers.features.env_values its values are null (values_redacted: true).
      * @param options._realm - Realm host-scope override (subdomain routing only)
      */
     async update(id, data, options) {
@@ -16859,7 +16888,7 @@ var HoodySDK = (() => {
     /**
      * Set a single environment variable
      *
-     * Set or update a single environment variable on the computer. Keys starting with HOODY_ are reserved and will be rejected. Propagation: written to `/etc/environment` (visible to PAM/SSH on next login) AND applied to the computer runtime environment (visible to new exec/console sessions). Already-running processes do not pick up the change until they re-exec. The response returns the whole map; for an auth token without computers.features.env_values its values are null (values_redacted: true).
+     * Set or update a single environment variable on the computer. Keys starting with HOODY_ are reserved and will be rejected. Access: whoever can edit a computer's environment variables can influence the programs that run in that computer, as with file access. Names whose value a shell or common program runs as a command are refused as a best-effort guard, not a security boundary. The host and other computers are protected separately: names the host or the program loader reads are refused and removed, and the host does not pass computer variables to its own processes. Propagation: written to `/etc/environment` (visible to PAM/SSH on next login) AND applied to the computer runtime environment (visible to new exec/console sessions). Already-running processes do not pick up the change until they re-exec. The response returns the whole map; for an auth token without computers.features.env_values its values are null (values_redacted: true).
      * @param options._realm - Realm host-scope override (subdomain routing only)
      */
     async set(id, key, data, options) {
@@ -16976,7 +17005,7 @@ var HoodySDK = (() => {
     /**
      * Delete a single environment variable
      *
-     * Remove a single environment variable from the computer. Idempotent: returns 200 whether the key existed or not. Keys starting with HOODY_ are reserved and cannot be deleted. Propagation: removed from `/etc/environment` (new PAM/SSH logins no longer see it) AND removed from the computer runtime environment. Already-running processes keep their copy until they re-exec. The response returns the whole map; for an auth token without computers.features.env_values its values are null (values_redacted: true).
+     * Remove a single environment variable from the computer. Idempotent: returns 200 whether the key existed or not. A reserved key (for example one starting with HOODY_) is refused unless the computer stores it: a variable stored before its name was reserved can always be deleted, and so can any variable while the others cannot be applied yet (they stay pending until fixed). A name over 100 characters (stored before that limit) does not reach this route (router limit): remove it with a whole-map `PUT /api/v1/computers/{id}`. What is removed is the API-managed variable only: a variable of the same name that the computer gets from elsewhere (a profile of the computer, or a line of `/etc/environment` outside the API-managed block) is not changed and can still supply that name. Propagation: removed from `/etc/environment` (new PAM/SSH logins no longer see it) AND removed from the computer runtime environment. Already-running processes keep their copy until they re-exec. The response returns the whole map; for an auth token without computers.features.env_values its values are null (values_redacted: true).
      * @param options._realm - Realm host-scope override (subdomain routing only)
      */
     async delete(id, key, options) {
@@ -23050,7 +23079,7 @@ var HoodySDK = (() => {
     /**
      * List notifications for the authenticated user
      *
-     * Paginated list of the notifications visible to the authenticated user (global notifications plus those targeted to them), newest first. Results are PAGINATED: page 1 is not the complete set; follow pagination.next_cursor (or increment page) to read the rest. Notification bodies carry account-security, billing and infrastructure events, so auth-token callers must hold the `resources.read_account` permission; tokens without it, and tokens restricted to realms, receive 403. JWT/owner callers are unaffected.
+     * Paginated list of the notifications visible to the authenticated user (global notifications plus those targeted to them), newest first. A notification may carry one link: `link_url` (a Hub path such as `/billing`, an https link to a Hoody site, or a page of the public Hoody SDK repository on GitHub) and `link_label` (its text); both are null when it has none. Results are PAGINATED: page 1 is not the complete set; follow pagination.next_cursor (or increment page) to read the rest. Notification bodies carry account-security, billing and infrastructure events, so auth-token callers must hold the `resources.read_account` permission; tokens without it, and tokens restricted to realms, receive 403. JWT/owner callers are unaffected.
      * @param options._realm - Realm host-scope override (subdomain routing only)
      */
     async list(options) {
@@ -42904,7 +42933,7 @@ var HoodySDK = (() => {
     
     **Instance identification**: an instance is the `browser_host` + `browser_port` pair. Inside a Hoody computer the `browser-{N}` service hostname selects it (the proxy fills both from `N`); `browser_id` is NOT a selector. Calling `/start` on a running instance returns its current metadata, read live for at most 2 s, else the last known copy (use `/tabs?start=false` for a live tab list). Supplied options are validated first; valid ones are then ignored, except that the backend they resolve to must match the running one: the backend follows `stealth` (true when omitted) and `browser` (`firefox` never uses stealth), and a mismatch is rejected with `409 INSTANCE_BACKEND_MISMATCH`. So a `/start` without `stealth` on an instance started with `stealth=false` is rejected too.
     
-    **Size limits**: the options of one instance are capped at 96 KiB (`400 VALIDATION_ERROR` above that). On GET, options travel in the query string, and the whole request head (request line with query string, plus all headers) may be at most 16 KiB (16,384 bytes): a larger request is refused with a bare `431` (no JSON body, no CORS headers) before the 96 KiB check. `POST /start` takes the same options in a JSON object body (merged over the query; the body wins on a repeated key), up to the 96 KiB cap and the server's request body limit. Send proxy credentials that way, and `extraHTTPHeaders` only that way (in a query string it is `400 VALIDATION_ERROR`).
+    **Size limits**: the options of one instance are capped at 96 KiB (`400 VALIDATION_ERROR` above that). On GET, options travel in the query string, and the whole request head (request line with query string, plus all headers) may be at most 16 KiB (16,384 bytes): a larger request is refused with a bare `431` (no JSON body, no CORS headers) before the 96 KiB check. `POST /api/v1/browser/start` takes the same options in a JSON object body (merged over the query; the body wins on a repeated key), up to the 96 KiB cap and the server's request body limit. Send proxy credentials that way, and `extraHTTPHeaders` only that way (in a query string it is `400 VALIDATION_ERROR`).
     
     **Generation guard**: with `expectedGeneration`, `/start` answers only for the running instance with that `instanceGeneration`; another instance, one still starting, or none is `409 INSTANCE_CHANGED` and nothing is created.
     
@@ -43275,7 +43304,7 @@ var HoodySDK = (() => {
        * Stops and recreates a browser instance. The rebuild inherits the options the instance was created with (engine, headless mode, locale, viewport, proxy, …); any parameter passed on this request overrides the inherited value, except the engine: a request that would switch between Patchright and Playwright answers `409 INSTANCE_BACKEND_MISMATCH` and changes nothing. Firefox always runs on Playwright, so `browser=firefox` is accepted only for an instance created with `stealth=false` (or already Firefox); a default (stealth) instance is refused, even with `stealth=false` added. To move a default instance to Firefox, `/stop` it and call `/start?browser=firefox`. The merged options are checked before the instance is stopped (Firefox-only rules, extension rules, proxy credentials, the display value, the `launchArguments` rules, the 96 KiB cap): a failure answers `400 VALIDATION_ERROR` and the running instance is left as it was. Launch input that only the new browser can check (a path the browser user cannot reach though the server can, a Web Store id the store does not know) is found after the stop: that restart answers `400 VALIDATION_ERROR` and leaves no instance. Browser state (cookies, tabs, console/network buffers) is reset.
     
     `unset` clears inherited options (the names listed under that parameter) before the merge, and `expectedGeneration` restarts only the instance with that `instanceGeneration` (another instance, or none, is `409 INSTANCE_CHANGED` and nothing stops; a restart that arrives while another restart runs then answers `409` too, since that restart replaces the instance named). Both are checked before anything stops.
-    Accepts the same parameters as `/start`, in the query or, with `POST /restart`, in a JSON object body (the way to send proxy credentials and `extraHTTPHeaders`).
+    Accepts the same parameters as `/start`, in the query or, with `POST /api/v1/browser/restart`, in a JSON object body (the way to send proxy credentials and `extraHTTPHeaders`).
        */
     async restart(options, _templateVars) {
       const { browser_id, start, chromiumVersion, fingerprintId, useRemoteDebuggingPort, remoteDebuggingPort, remoteDebuggingAddress, extensions, extensionsDir, extensionsStoreIds, proxyServer, proxyUsername, proxyPassword, proxyBypass, enableQuic, enableDnsOverHttps, dnsOverHttpsUrl, display, showBrowser, sessionName, timezoneId, locale, userAgent, viewport, noViewport, geolocation, launchArguments, browser, firefoxVersion, firefoxExecutablePath, showDevtools, userProfile, isMobile, hasTouch, colorScheme, reducedMotion, forcedColors, permissions, webrtcPolicy, expectedGeneration, unset, stealth, iframe, iframe_url, maximize_new_windows, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
@@ -46077,7 +46106,7 @@ var HoodySDK = (() => {
        *
        * Read-only: returns the instance's current viewport policy without mutating anything.
     `viewport: null` means fixed-viewport emulation is disabled (responsive: the page follows the real window size).
-    `source` is `creation` until the first successful `POST /viewport`, then `runtime`.
+    `source` is `creation` until the first successful `POST /api/v1/browser/viewport`, then `runtime`.
     `converged` reports whether every live page currently reflects the policy.
     
     **Never auto-creates an instance.** `browser_host`/`browser_port` may be omitted when exactly one instance is running (it is selected); with zero instances the response is 404, with more than one it is 400 `AMBIGUOUS_INSTANCE`.
@@ -46165,7 +46194,7 @@ var HoodySDK = (() => {
     - Firefox: fixed sizes work; responsive responds `501 NOT_SUPPORTED`.
     - Partial application failures respond `502 VIEWPORT_APPLY_INCOMPLETE` with `details.failedTabs`. Tabs apply the size at the same time, each within 5 seconds; a tab that does not answer in time (for example a page stuck in its own script) counts as failed.
     
-    **Never auto-creates an instance.** Instance selection rules are identical to `GET /viewport`.
+    **Never auto-creates an instance.** Instance selection rules are identical to `GET /api/v1/browser/viewport`.
        */
     async set(data, options, _templateVars) {
       const { browser_host, browser_port, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
@@ -47530,7 +47559,7 @@ var HoodySDK = (() => {
     /**
        * Delete browsing history
        *
-       * Deletes browsing history entries matching the given filters. The only filters are `before` and `browser_id`, in the query or a JSON object body; any other parameter (`domain`, `since`, `limit`, `offset` filter `GET /history` only) is refused with `400 VALIDATION_ERROR`, and so is a JSON body that is not an object. The instance address parameters (`browser_host`, `browser_port`) and `start` are accepted and filter nothing; `display` is accepted only through a `browser-{N}` service hostname (the route's own) and is `400 VALIDATION_ERROR` elsewhere. Without filters, deletes all history. A filter that is present but empty (`?before=`, a JSON `null`) is refused with `400 VALIDATION_ERROR`; it never widens the delete.
+       * Deletes browsing history entries matching the given filters. The only filters are `before` and `browser_id`, in the query or a JSON object body; any other parameter (`domain`, `since`, `limit`, `offset` filter `GET /api/v1/browser/history` only) is refused with `400 VALIDATION_ERROR`, and so is a JSON body that is not an object. The instance address parameters (`browser_host`, `browser_port`) and `start` are accepted and filter nothing; `display` is accepted only through a `browser-{N}` service hostname (the route's own) and is `400 VALIDATION_ERROR` elsewhere. Without filters, deletes all history. A filter that is present but empty (`?before=`, a JSON `null`) is refused with `400 VALIDATION_ERROR`; it never widens the delete.
     
     **Scope**: through a `browser-{N}` service hostname only browser `N`'s history is deleted: `browser_id` defaults to `N`, and any other value is refused with `400 INSTANCE_SELECTOR_CONFLICT`. Against a bare server, omitting `browser_id` deletes every instance's history.
     
@@ -48310,8 +48339,8 @@ var HoodySDK = (() => {
        * Stops one instance and ends everything running in it: open editors,
     integrated terminals, tasks and the extension host. Its data
     directory (settings, installed extensions, workspace state) is kept,
-    so the next `GET /api/v1/code` for the same instance starts it again
-    from there.
+    so the next time the same instance's editor is opened (its URL loaded
+    in a browser) it starts again from there.
     
     This operation never starts an instance. Asking to stop an instance
     that is not running answers `404` with the code `unknown-instance`,
@@ -48329,16 +48358,16 @@ var HoodySDK = (() => {
     exit, or at once when its start is cancelled before a process existed. If it cannot be confirmed to have exited even after being
     killed, the answer is `500` and the instance keeps its place in the
     deployment's instance limit; send the request again to retry. Until
-    that process has exited, `GET /api/v1/code` for the same instance
+    that process has exited, opening the same instance's editor
     starts nothing and answers `503`.
     
     ## Which instance
     
     Inside a Hoody computer the `code-{N}` hostname selects the
-    instance, as for `GET /api/v1/code`: `id` is set to `N`, overriding
+    instance, as when opening the editor: `id` is set to `N`, overriding
     any value sent. To stop instance 5, send this request
     to the `code-5` service URL. `id` is required, and read with the same
-    strict rules as on `GET /api/v1/code`.
+    strict rules as when opening the editor.
     
     ## Instances also stop on their own
     
@@ -57882,7 +57911,7 @@ var HoodySDK = (() => {
     
     **When it takes effect.** An edit that leaves the program disabled removes its installed definition at once; a removal that fails is a 400 after the edit was saved. An edit to an enabled program with a current or former `boot`, `lazy_load`, a `port_range`, or a current or former effective sandbox is applied before the call returns and can restart the running instance, so changing `boot` alone can restart the running process; an apply failure is a 400 after saving when a sandbox is or was involved, or when the process manager refuses the definition or cannot confirm it can load it, or the definition could not be written (`saved but NOT applied`); any other ordinary apply failure is only logged and still returns 200. Any other enabled program keeps its running definition until its next start.
     
-    **Sandbox.** `sandbox` is three-state: absent leaves the current block unchanged, `null` clears it, and an object replaces it as a unit (no field-level merge). A policy rejection is a 400 with the usual `{success: false, error: ...}` envelope and changes nothing; a body that cannot be parsed is a 400 carrying the same envelope (`invalid program body: ...`); only a body over 1 MiB is refused with a 413 carrying the same envelope. An apply that fails AFTER the edit was persisted is also a 400, and the program stays persisted; a persistence or firewall failure is a 500. An accepted change replaces the loaded definition, because the policy revision is part of its definition: the instance running under the old policy stops, and `boot` and `lazy_load` decide whether a new one starts. An edit that normalizes to the same policy may skip the reload. When the change narrows or moves the listening set, the previous revision's ingress rules stay installed until every instance running under them is confirmed stopped; the call returns once the change has been applied; a firewall drain continues in the background and its response body is unchanged, carrying no firewall field. Drain state is visible only through `GET /programs/{id}/sandbox`, which reports `firewall: "draining"` until the old revision is gone.
+    **Sandbox.** `sandbox` is three-state: absent leaves the current block unchanged, `null` clears it, and an object replaces it as a unit (no field-level merge). A policy rejection is a 400 with the usual `{success: false, error: ...}` envelope and changes nothing; a body that cannot be parsed is a 400 carrying the same envelope (`invalid program body: ...`); only a body over 1 MiB is refused with a 413 carrying the same envelope. An apply that fails AFTER the edit was persisted is also a 400, and the program stays persisted; a persistence or firewall failure is a 500. An accepted change replaces the loaded definition, because the policy revision is part of its definition: the instance running under the old policy stops, and `boot` and `lazy_load` decide whether a new one starts. An edit that normalizes to the same policy may skip the reload. When the change narrows or moves the listening set, the previous revision's ingress rules stay installed until every instance running under them is confirmed stopped; the call returns once the change has been applied; a firewall drain continues in the background and its response body is unchanged, carrying no firewall field. Drain state is visible only through `GET /api/v1/daemon/programs/{id}/sandbox`, which reports `firewall: "draining"` until the old revision is gone.
        */
     async update(id, data, _templateVars, requestOptions) {
       this._refuseTemplateVarsIn(requestOptions, "requestOptions", "daemon.programs.update");
@@ -58415,7 +58444,7 @@ var HoodySDK = (() => {
     /**
      * Read a restart&#x27;s receipt by its key
      *
-     * The receipt the key holds for this program, as `POST /programs/{id}/restart` answered or is answering it. A key the daemon does not hold, for this program, answers `state: unknown`: it may never have been used, or the daemon may have restarted since. Never read that as not restarted. The answer is the same for any id, so it never tells whether a key is held for another program. The program is not looked up: an id that parses but names no program also answers 200 with `state: unknown`. Only an id that is not a valid integer gets the plain-text 404.
+     * The receipt the key holds for this program, as `POST /api/v1/daemon/programs/{id}/restart` answered or is answering it. A key the daemon does not hold, for this program, answers `state: unknown`: it may never have been used, or the daemon may have restarted since. Never read that as not restarted. The answer is the same for any id, so it never tells whether a key is held for another program. The program is not looked up: an id that parses but names no program also answers 200 with `state: unknown`. Only an id that is not a valid integer gets the plain-text 404.
      */
     async getRestartReceipt(id, options, _templateVars) {
       const { key, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
@@ -58518,7 +58547,7 @@ var HoodySDK = (() => {
        *
        * Stops, then starts again, the program (or the chosen instances of a port-range program) in one call, and answers a receipt. Done is `state: completed` with `outcome: restarted`: every targeted process runs under a new process id, given in `instances`.
     
-    A stop the process manager did not confirm starts nothing; it and a start whose reply was lost or whose wait ran out answer 502 with `state: unknown`: the program may or may not be running, so read it again (`GET /programs/overview`, or this receipt by its key) before acting. Nothing is retried.
+    A stop the process manager did not confirm starts nothing; it and a start whose reply was lost or whose wait ran out answer 502 with `state: unknown`: the program may or may not be running, so read it again (`GET /api/v1/daemon/programs/overview`, or this receipt by its key) before acting. Nothing is retried.
     
     The program is read again, and a held key looked up again, once the restart has the program's turn: a program disabled or edited meanwhile is refused or restarted as it now stands. The restart finishes even if the caller goes away. Errors carry a `code` and a fixed sentence; the reason, which can quote the program's command, is only in the daemon log.
        */
@@ -59597,9 +59626,9 @@ var HoodySDK = (() => {
     **Use for:** `python my_migration.py`, `node test-server.js`, `./my-batch-job.sh`
     **Don't use for:** system services like `apache2`, `nginx`, `postgresql`. Use `systemctl`.
     
-    Use `POST /programs/add` for permanent custom programs that must survive reboots.
+    Use `POST /api/v1/daemon/programs/add` for permanent custom programs that must survive reboots.
     
-    **No sandbox. A non-null `sandbox` value is refused with 400; `null` is accepted as absent. Ephemeral programs are not sandboxable in this revision; use `POST /programs/add` for a confined program. A top-level key that looks like a misspelt `sandbox` (`sandbx`, `Sandbox`, `sand_box`) is refused with 400 too, instead of being ignored like other unknown keys.
+    **No sandbox. A non-null `sandbox` value is refused with 400; `null` is accepted as absent. Ephemeral programs are not sandboxable in this revision; use `POST /api/v1/daemon/programs/add` for a confined program. A top-level key that looks like a misspelt `sandbox` (`sandbx`, `Sandbox`, `sand_box`) is refused with 400 too, instead of being ignored like other unknown keys.
        */
     async start(data, _templateVars, requestOptions) {
       this._refuseTemplateVarsIn(requestOptions, "requestOptions", "daemon.ephemeralPrograms.start");
@@ -60817,7 +60846,7 @@ var HoodySDK = (() => {
     
     The image spans the whole screen at its current size, read from the
     windows as they are at the time of the call: pixel (x, y) is screen
-    point (x, y), the point `POST /input/click-at` with that `x` and `y`
+    point (x, y), the point `POST /api/v1/display/input/click-at` with that `x` and `y`
     clicks. Where no window is, the image is transparent. With `region`,
     the image is that part of the screen and starts at its `x1,y1`.
     
@@ -63430,7 +63459,7 @@ var HoodySDK = (() => {
     later: the display's window manager applies its own stacking policy. Read the result as "the request was
     delivered", not as "the window is now on top". When a click has to land
     in a particular window, target a point only that window covers, or check
-    `GET /mouse/location`'s `window` field first.
+    `GET /api/v1/display/mouse/location`'s `window` field first.
     
     Starts a display that is waiting for its first use (the first start can take up to about 10
     seconds), after the request has been checked: a request refused with a 400 leaves the display
@@ -65762,7 +65791,7 @@ var HoodySDK = (() => {
        * Move cursor and click
        *
        * `x` and `y` are screen coordinates, the ones
-    `GET /input/display-geometry` describes. A screenshot spans the whole
+    `GET /api/v1/display/input/display-geometry` describes. A screenshot spans the whole
     screen, so pixel (x, y) of a fresh screenshot is the point this
     clicks. A point outside the display's current size is refused with a
     400 (`VALIDATION_ERROR`) instead of being clicked at the screen edge.
@@ -65862,7 +65891,7 @@ var HoodySDK = (() => {
        * Move, click, and type in one operation
        *
        * Moves the pointer to `x`,`y` (screen coordinates, as in
-    `POST /input/click-at`), clicks button 1 and types `text`. A point
+    `POST /api/v1/display/input/click-at`), clicks button 1 and types `text`. A point
     outside the display is a 400 `VALIDATION_ERROR` and a point with no
     viewable window a 409 (`WINDOW_NOT_VIEWABLE`); in both cases nothing
     is clicked or typed. A point outside the display is only found out
@@ -66129,7 +66158,7 @@ var HoodySDK = (() => {
     `action` and `params` are the same as for one entry of `/input/batch`; the answer carries
     what the action read back in `action.result` (see the batch result). A bad action or bad
     `params` is a 400 `VALIDATION_ERROR`, answered before anything runs, and so is an invalid
-    `screenshotRegion`. The screenshot is the base64 form of `GET /screenshot`, and
+    `screenshotRegion`. The screenshot is the base64 form of `GET /api/v1/display/screenshot`, and
     `screenshot.timestamp` is its Unix timestamp in seconds.
     
     Starts a display that is waiting for its first use (the first start can take up to about 10
@@ -74980,7 +75009,7 @@ var HoodySDK = (() => {
     /**
      * Compare Packages
      *
-     * GET /api/v1/exec/package/compare
+     * POST /api/v1/exec/package/compare
      */
     async compare(data, _templateVars, requestOptions) {
       this._refuseTemplateVarsIn(requestOptions, "requestOptions", "exec.packages.compare");
@@ -96202,7 +96231,7 @@ var HoodySDK = (() => {
     /**
      * Send a test push
      *
-     * Sends a fixed test alert to one subscription (`subscriptionId`) or to all, ignoring delivery cooldowns, and reports what the push services answered within 20 seconds. `accepted` means the push service took the message, not that the device showed it. A subscription the push service reports gone is deleted and counted in `removed`. Rate-limited per client IP (default 10 per window), counted apart from POST /notify.
+     * Sends a fixed test alert to one subscription (`subscriptionId`) or to all, ignoring delivery cooldowns, and reports what the push services answered within 20 seconds. `accepted` means the push service took the message, not that the device showed it. A subscription the push service reports gone is deleted and counted in `removed`. Rate-limited per client IP (default 10 per window), counted apart from POST /api/v1/notifications/notify.
      */
     async test(data, _templateVars, requestOptions) {
       this._refuseTemplateVarsIn(requestOptions, "requestOptions", "notifications.push.test");
@@ -96989,11 +97018,11 @@ var HoodySDK = (() => {
     /**
        * List the changes of a KV table
        *
-       * Page through the changes made to a KV table, oldest first, or wait for the next ones (long poll). Every physical change of a row is one event, whoever made it (KV API, SQL through POST /db, another process): `set` (written), `ttl` (only the expiry changed), `delete`, `expire` (an expired row was removed). Changes are at-least-once and in order; events tell you what changed, so a client cache stays correct by applying them in order and re-reading values it needs (GET /kv/{key}/entry), or by asking for small values inline with include_values.
+       * Page through the changes made to a KV table, oldest first, or wait for the next ones (long poll). Every physical change of a row is one event, whoever made it (KV API, SQL through POST /api/v1/sqlite/db, another process): `set` (written), `ttl` (only the expiry changed), `delete`, `expire` (an expired row was removed). Changes are at-least-once and in order; events tell you what changed, so a client cache stays correct by applying them in order and re-reading values it needs (GET /api/v1/sqlite/kv/{key}/entry), or by asking for small values inline with include_values.
     
-    Start without `since`: the response has no events and `cursor` is the current position. To build a cache: take that cursor, then list the keys (GET /kv), then follow the changes from the cursor. Continue each page from `next_cursor`. `wait` (seconds) holds a request that has no events yet until one arrives or the time is up (capped one second before the request deadline; raise it with `timeout`); when the server shuts down, a waiting request answers at once with no events. `prefix` only returns keys starting with it; `next_cursor` still advances past other changes.
+    Start without `since`: the response has no events and `cursor` is the current position. To build a cache: take that cursor, then list the keys (GET /api/v1/sqlite/kv), then follow the changes from the cursor. Continue each page from `next_cursor`. `wait` (seconds) holds a request that has no events yet until one arrives or the time is up (capped one second before the request deadline; raise it with `timeout`); when the server shuts down, a waiting request answers at once with no events. `prefix` only returns keys starting with it; `next_cursor` still advances past other changes.
     
-    Cursors are opaque. 410 means the cursor cannot be continued: CHANGE_CURSOR_EXPIRED (older than the retained log, by default 24 hours or 1,000,000 changes per database) or CHANGE_CURSOR_INVALID (reason database_replaced: the file was replaced or restored, or reset_changes ran; table_changed: the table was dropped, renamed or changed outside the KV API; future_cursor). Re-read the state and start from a new cursor. Schema changes made outside the KV API (for example through POST /db) start a new table generation. Not available in directory mode.
+    Cursors are opaque. 410 means the cursor cannot be continued: CHANGE_CURSOR_EXPIRED (older than the retained log, by default 24 hours or 1,000,000 changes per database) or CHANGE_CURSOR_INVALID (reason database_replaced: the file was replaced or restored, or reset_changes ran; table_changed: the table was dropped, renamed or changed outside the KV API; future_cursor). Re-read the state and start from a new cursor. Schema changes made outside the KV API (for example through POST /api/v1/sqlite/db) start a new table generation. Not available in directory mode.
        */
     async listChanges(options, _templateVars) {
       const { db, table, since, prefix, limit, wait, include_values, timeout, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
@@ -97290,7 +97319,7 @@ var HoodySDK = (() => {
     /**
        * Stream the changes of a KV table
        *
-       * Server-Sent Events stream of the changes made to a KV table (see GET /changes for the events and cursors). Frames: `retry: 1000`, then `event: ready` (`id:` = the cursor the stream continues from, data `{"cursor","oldest_cursor"}`); `event: change` for each matching change (`id:` = its cursor, data = the event); `event: checkpoint` (`id:` = the position scanned, data `{"cursor"}`) every 15 s and after 1000 skipped changes, so a reconnect skips them; and, before the server closes the stream, `event: reset` (data `{"reason"}`: cursor_expired, database_replaced, table_changed, future_cursor. Re-read the state and start again) or `event: end` (data `{"reason"}`: database_deleted, shutdown, max_lifetime. Reconnect with the last id for shutdown and max_lifetime).
+       * Server-Sent Events stream of the changes made to a KV table (see GET /api/v1/sqlite/changes for the events and cursors). Frames: `retry: 1000`, then `event: ready` (`id:` = the cursor the stream continues from, data `{"cursor","oldest_cursor"}`); `event: change` for each matching change (`id:` = its cursor, data = the event); `event: checkpoint` (`id:` = the position scanned, data `{"cursor"}`) every 15 s and after 1000 skipped changes, so a reconnect skips them; and, before the server closes the stream, `event: reset` (data `{"reason"}`: cursor_expired, database_replaced, table_changed, future_cursor. Re-read the state and start again) or `event: end` (data `{"reason"}`: database_deleted, shutdown, max_lifetime. Reconnect with the last id for shutdown and max_lifetime).
     
     Resume with `Last-Event-ID` (the last `id:` received; wins over `since`). Without either, the stream starts at the current position. An invalid cursor at the start is a JSON 410 instead of a stream. A stream lasts at most one hour (server setting); the request timeout does not apply. The number of open streams is capped server-wide: over the cap the answer is 503 with Retry-After. Not available in directory mode.
        */
@@ -100577,7 +100606,7 @@ var HoodySDK = (() => {
     /**
      * Run a database maintenance operation
      *
-     * Run a maintenance operation that cannot execute inside the transactional POST /db endpoint: `wal_checkpoint_truncate` (PRAGMA wal_checkpoint(TRUNCATE)), `vacuum_into` (VACUUM INTO dest_path; dest_path is jailed like the db parameter and must not already exist; missing parent folders of dest_path are created), `quick_check` (PRAGMA quick_check; `result` carries the first result row, "ok" on a healthy database), `restore` (replace the whole content of the database with the SQLite database at src_path, such as a vacuum_into copy, then start a new KV change-capture epoch as reset_changes does; it runs as one write transaction, so open readers and later requests see either the old or the restored content, never a mix; a restore refused or failed before its copy commits, or out of time, changes nothing; src_path is jailed like the db parameter and is only read; a source whose page size differs from the database's is refused with 400), or `reset_changes` (start a new KV change-capture epoch: every change cursor and every KV ETag of the database stops matching, so clients re-read). To restore a backup, use `restore`: a file copied over a database that is open here is not seen consistently, because its old -wal file and the cached pages stay in use. The operation runs directly on the database connection, fenced from concurrent query handlers. The database is never created: a missing file is a 404. Long VACUUMs can extend the request deadline via the `?timeout=` query parameter (clamped to 5m).
+     * Run a maintenance operation that cannot execute inside the transactional POST /api/v1/sqlite/db endpoint: `wal_checkpoint_truncate` (PRAGMA wal_checkpoint(TRUNCATE)), `vacuum_into` (VACUUM INTO dest_path; dest_path is jailed like the db parameter and must not already exist; missing parent folders of dest_path are created), `quick_check` (PRAGMA quick_check; `result` carries the first result row, "ok" on a healthy database), `restore` (replace the whole content of the database with the SQLite database at src_path, such as a vacuum_into copy, then start a new KV change-capture epoch as reset_changes does; it runs as one write transaction, so open readers and later requests see either the old or the restored content, never a mix; a restore refused or failed before its copy commits, or out of time, changes nothing; src_path is jailed like the db parameter and is only read; a source whose page size differs from the database's is refused with 400), or `reset_changes` (start a new KV change-capture epoch: every change cursor and every KV ETag of the database stops matching, so clients re-read). To restore a backup, use `restore`: a file copied over a database that is open here is not seen consistently, because its old -wal file and the cached pages stay in use. The operation runs directly on the database connection, fenced from concurrent query handlers. The database is never created: a missing file is a 404. Long VACUUMs can extend the request deadline via the `?timeout=` query parameter (clamped to 5m).
      */
     async runMaintenance(data, options, _templateVars) {
       const { db, timeout, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
@@ -101576,7 +101605,7 @@ var HoodySDK = (() => {
     /**
      * Clear query history
      *
-     * Delete all query history entries for a database: the request log that GET /history lists. The KV key history that key history, snapshots, diffs and rollbacks read is not touched.
+     * Delete all query history entries for a database: the request log that GET /api/v1/sqlite/history lists. The KV key history that key history, snapshots, diffs and rollbacks read is not touched.
      */
     async clear(options, _templateVars) {
       const { db, timeout, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
@@ -141555,7 +141584,7 @@ var HoodySDK = (() => {
     /**
      * Stop a VM gracefully
      *
-     * Ask the guest to power down (an ACPI power button press) and, if it has not stopped after the grace period, stop it forcibly. The body is optional. `grace_seconds` sets this stop's grace period, 5 to 900 seconds; without it the VM's `stop_grace_seconds` applies, or 30 seconds when that is not set. The grace is fixed when the stop is accepted: stopping a VM that is already stopping changes nothing, while `POST /vms/{name}/force-stop` cuts a graceful stop short.
+     * Ask the guest to power down (an ACPI power button press) and, if it has not stopped after the grace period, stop it forcibly. The body is optional. `grace_seconds` sets this stop's grace period, 5 to 900 seconds; without it the VM's `stop_grace_seconds` applies, or 30 seconds when that is not set. The grace is fixed when the stop is accepted: stopping a VM that is already stopping changes nothing, while `POST /api/v1/vm/vms/{name}/force-stop` cuts a graceful stop short.
      */
     async stop(name, data, _templateVars, requestOptions) {
       this._refuseTemplateVarsIn(requestOptions, "requestOptions", "vm.vms.stop");
@@ -142048,7 +142077,7 @@ var HoodySDK = (() => {
     /**
      * Change the disc in a running VM&#x27;s CD-ROM slot
      *
-     * Put a disc into one CD-ROM slot of a running or paused VM, as if swapping the disc in its drive: QEMU's `blockdev-change-medium`, opened as a raw read-only image. Whatever was in the slot is replaced. `source` is checked exactly as one entry of `cdroms` in `PATCH /vms/{name}` is. The VM's `cdroms` records the new disc before QEMU opens it; if QEMU refuses, the slot is put back. Only a slot that held a disc when the VM started has a drive in this run, so filling a slot that was empty at start is refused until the next start; set it with `PATCH /vms/{name}` while the VM is stopped. To change a stopped VM's discs, use `PATCH /vms/{name}`. The call returns once QEMU has answered, at most 10 seconds (the monitor command deadline).
+     * Put a disc into one CD-ROM slot of a running or paused VM, as if swapping the disc in its drive: QEMU's `blockdev-change-medium`, opened as a raw read-only image. Whatever was in the slot is replaced. `source` is checked exactly as one entry of `cdroms` in `PATCH /api/v1/vm/vms/{name}` is. The VM's `cdroms` records the new disc before QEMU opens it; if QEMU refuses, the slot is put back. Only a slot that held a disc when the VM started has a drive in this run, so filling a slot that was empty at start is refused until the next start; set it with `PATCH /api/v1/vm/vms/{name}` while the VM is stopped. To change a stopped VM's discs, use `PATCH /api/v1/vm/vms/{name}`. The call returns once QEMU has answered, at most 10 seconds (the monitor command deadline).
      */
     async changeCdrom(name, slot, data, _templateVars, requestOptions) {
       this._refuseTemplateVarsIn(requestOptions, "requestOptions", "vm.vms.changeCdrom");
@@ -143190,7 +143219,7 @@ var HoodySDK = (() => {
        *
        * Roll a stopped VM back to this snapshot. The disk, UEFI varstore and vTPM state are replaced together in one atomic step: after a crash the VM is either fully restored or untouched. The VM's configuration, its `share/` directory and its other snapshots are not changed. The VM's current disk, varstore and vTPM state are discarded with no undo.
     
-    Refused if the machine profile has changed since the snapshot was taken, if the VM has UEFI firmware and the snapshot has no varstore, or if the VM has a vTPM and the snapshot has no TPM state. Check `restorable` in `GET /vms/{name}/snapshots` first.
+    Refused if the machine profile has changed since the snapshot was taken, if the VM has UEFI firmware and the snapshot has no varstore, or if the VM has a vTPM and the snapshot has no TPM state. Check `restorable` in `GET /api/v1/vm/vms/{name}/snapshots` first.
        *
        * By default this call waits for the answer without a deadline, not the client's general request timeout; pass `timeoutMs` to set one.
        *
@@ -143559,9 +143588,9 @@ var HoodySDK = (() => {
     /**
        * Export a snapshot
        *
-       * Prepare a snapshot for download as one portable artifact containing its disk, UEFI varstore, vTPM state and manifest, identified by a single sha256. Empty regions of the disk are skipped, so the artifact is usually much smaller than the disk. The response gives the size, `part_size`, number of `parts` and `sha256`; download the parts with `GET /vms/{name}/snapshots/{label}/export/parts/{part}`, then import the artifact elsewhere with `POST /imports/{sha256}`.
+       * Prepare a snapshot for download as one portable artifact containing its disk, UEFI varstore, vTPM state and manifest, identified by a single sha256. Empty regions of the disk are skipped, so the artifact is usually much smaller than the disk. The response gives the size, `part_size`, number of `parts` and `sha256`; download the parts with `GET /api/v1/vm/vms/{name}/snapshots/{label}/export/parts/{part}`, then import the artifact elsewhere with `POST /api/v1/vm/imports/{sha256}`.
     
-    Idempotent: calling again returns the same export. No copy is made on disk. While this call is running, the snapshot and the VM cannot be deleted. Preparing an export hashes the whole disk, which can take a while for large disks. Release the export with `DELETE /vms/{name}/snapshots/{label}/export` when the download is complete.
+    Idempotent: calling again returns the same export. No copy is made on disk. While this call is running, the snapshot and the VM cannot be deleted. Preparing an export hashes the whole disk, which can take a while for large disks. Release the export with `DELETE /api/v1/vm/vms/{name}/snapshots/{label}/export` when the download is complete.
        *
        * By default this call waits for the answer without a deadline, not the client's general request timeout; pass `timeoutMs` to set one.
        *
@@ -144484,7 +144513,7 @@ var HoodySDK = (() => {
        *
        * Append one part of the image. Parts are sent in order: part n is accepted only when exactly n*part_size bytes are stored. Every part except the last must be exactly `part_size` bytes. A replayed part is refused rather than applied twice, so retrying a request whose response you did not see is safe.
     
-    When the stored `bytes` reach the declared total, call `POST /isos/{sha256}/finalize`. If an upload is interrupted mid-part, `bytes` is reported at the last part boundary and `next_part` names the part to send again. After any failure, read `GET /isos/{sha256}` to find where to resume.
+    When the stored `bytes` reach the declared total, call `POST /api/v1/vm/isos/{sha256}/finalize`. If an upload is interrupted mid-part, `bytes` is reported at the last part boundary and `next_part` names the part to send again. After any failure, read `GET /api/v1/vm/isos/{sha256}` to find where to resume.
        *
        * By default this call waits for the answer without a deadline, not the client's general request timeout; pass `timeoutMs` to set one.
        */
@@ -145010,17 +145039,17 @@ var HoodySDK = (() => {
     /**
        * Download an installer image from a URL
        *
-       * Start fetching an installer image from a URL into the image store. Answers 202 with a download job and transfers in the background; poll `GET /isos/downloads/{id}`. The image is published only after the transfer completes and every byte has been hashed.
+       * Start fetching an installer image from a URL into the image store. Answers 202 with a download job and transfers in the background; poll `GET /api/v1/vm/isos/downloads/{id}`. The image is published only after the transfer completes and every byte has been hashed.
     
-    With `sha256`: the bytes must hash to it, and a mismatch publishes nothing. If that digest is already in the store, the call answers 409 `AlreadyExists` without fetching; check `GET /isos` first if you want to treat that as success.
+    With `sha256`: the bytes must hash to it, and a mismatch publishes nothing. If that digest is already in the store, the call answers 409 `AlreadyExists` without fetching; check `GET /api/v1/vm/isos` first if you want to treat that as success.
     
-    Without `sha256`: the bytes are published under the digest they hash to, and the job reports `verification: "tofu"` (trust on first use) because nothing checked that they are the vendor's bytes. This is visible only on the job: `GET /isos` keeps no record of how an entry was verified, so a `ready` image means content-addressed, not vendor-authenticated.
+    Without `sha256`: the bytes are published under the digest they hash to, and the job reports `verification: "tofu"` (trust on first use) because nothing checked that they are the vendor's bytes. This is visible only on the job: `GET /api/v1/vm/isos` keeps no record of how an entry was verified, so a `ready` image means content-addressed, not vendor-authenticated.
     
     Joining: if you supply a `sha256` that another download is already fetching, the call returns that job instead of starting a second one. Its `url` is the URL the first caller supplied, which may not be yours, and a delete from either caller cancels it for both. Without `sha256`, two requests for the same URL are two independent downloads.
     
     Allowed targets: public internet hosts over `http` or `https`. At submission, a URL is refused with 400 if its host is a private, loopback, link-local, carrier-grade-NAT, reserved or multicast IPv4 address, an IPv6 literal, a bracketed or percent-encoded host, a numeric host in anything but canonical dotted-quad form, or if it carries credentials (`user@host`). A host name is resolved when the job runs; if any address it resolves to is not public, or it has only IPv6 addresses, the job ends `failed` (IPv6 addresses are ignored). Up to five redirects (301, 302, 303, 307, 308) are followed, and each hop is checked on the same terms before it is contacted. Any other non-2xx final status fails the job.
     
-    `osinfo-db` publishes no checksums, so a URL from `GET /osinfo` is normally a trust-on-first-use download; supply the vendor's published SHA256 if you need verification.
+    `osinfo-db` publishes no checksums, so a URL from `GET /api/v1/vm/osinfo` is normally a trust-on-first-use download; supply the vendor's published SHA256 if you need verification.
        */
     async start(data, _templateVars, requestOptions) {
       this._refuseTemplateVarsIn(requestOptions, "requestOptions", "vm.isos.downloads.start");
@@ -145163,7 +145192,7 @@ var HoodySDK = (() => {
        *
        * Cancel a running download, or remove the record of a finished one. Cancellation is asynchronous: 204 means the request was accepted, not that the transfer has stopped. The transfer is then stopped and its partial bytes removed, and only then does the job read `cancelled`, so an immediate GET can still report `running`. Poll until the state is terminal if you need to know it is done.
     
-    The image published by a `ready` job is not removed; use `DELETE /isos/{sha256}` for that.
+    The image published by a `ready` job is not removed; use `DELETE /api/v1/vm/isos/{sha256}` for that.
     
     A job in `verifying` cannot be cancelled and answers 409 `BadState`: its bytes have arrived and are being hashed, and it will publish. Poll until it is `ready` or `failed`, then delete. A finished job whose files could not be removed also answers 409 `BadState` and stays listed.
        */
@@ -145502,13 +145531,13 @@ var HoodySDK = (() => {
     /**
        * List installable operating systems
        *
-       * List operating systems and the installer images published for them, with the URL each image can be fetched from. Use it to choose an image before downloading or uploading one; `GET /isos` lists the images already in the store. 
+       * List operating systems and the installer images published for them, with the URL each image can be fetched from. Use it to choose an image before downloading or uploading one; `GET /api/v1/vm/isos` lists the images already in the store. 
     
     Rows come from the host's `osinfo-db` package. By default only `x86_64` media is listed, because it is the only architecture this service can boot. Pass `arch=all` for every architecture, or name one to filter by it. 
     
-    To use a `url`, either pass it to `POST /isos/downloads` (the service fetches it, hashes it and publishes it under the computed sha256) or fetch it yourself and upload it with `POST /isos/{sha256}`. `osinfo-db` publishes no checksums, so a download started from this catalogue without an expected digest reports `verification: "tofu"` (trust on first use). 
+    To use a `url`, either pass it to `POST /api/v1/vm/isos/downloads` (the service fetches it, hashes it and publishes it under the computed sha256) or fetch it yourself and upload it with `POST /api/v1/vm/isos/{sha256}`. `osinfo-db` publishes no checksums, so a download started from this catalogue without an expected digest reports `verification: "tofu"` (trust on first use). 
     
-    `available: false` means the host has no usable database and `entries` is empty; `status` says whether to install (`absent`) or repair (`damaged`) `osinfo-db`. The database is a package and lags new releases: an image newer than the installed `osinfo-db` is missing here, and once uploaded `GET /isos` lists it by its own volume label without a resolved name. 
+    `available: false` means the host has no usable database and `entries` is empty; `status` says whether to install (`absent`) or repair (`damaged`) `osinfo-db`. The database is a package and lags new releases: an image newer than the installed `osinfo-db` is missing here, and once uploaded `GET /api/v1/vm/isos` lists it by its own volume label without a resolved name. 
     
     URLs are the vendors' own and are not re-checked, so some may be dead. This happens mostly for end-of-life releases the vendor has removed from its mirror, and for URLs pinned to a point release that has since moved to an archive path (Debian, for example). Treat a failed fetch as a normal outcome: a dead URL fails the transfer and publishes nothing.
        */
@@ -146136,7 +146165,7 @@ var HoodySDK = (() => {
        *
        * Append one part of the artifact. Parts are sent in order: part n is accepted only when exactly n*part_size bytes are stored. Every part except the last must be exactly `part_size` bytes. A replayed part is refused rather than applied twice, so retrying a request whose response you did not see is safe.
     
-    When the stored `bytes` reach the declared total, call `POST /imports/{sha256}/finalize`. If an upload is interrupted mid-part, `bytes` is reported at the last part boundary and `next_part` names the part to send again. After any failure, read `GET /imports/{sha256}` to find where to resume.
+    When the stored `bytes` reach the declared total, call `POST /api/v1/vm/imports/{sha256}/finalize`. If an upload is interrupted mid-part, `bytes` is reported at the last part boundary and `next_part` names the part to send again. After any failure, read `GET /api/v1/vm/imports/{sha256}` to find where to resume.
        *
        * By default this call waits for the answer without a deadline, not the client's general request timeout; pass `timeoutMs` to set one.
        */
@@ -147865,11 +147894,11 @@ var HoodySDK = (() => {
     /**
        * Stream one VM&#x27;s events
        *
-       * A Server-Sent Events stream of one VM's changes, an alternative to polling `GET /vms/{name}`. Changes are pushed as they happen rather than sampled, so a state that lasts only an instant is still sent unless the filter or the buffer described below drops it.
+       * A Server-Sent Events stream of one VM's changes, an alternative to polling `GET /api/v1/vm/vms/{name}`. Changes are pushed as they happen rather than sampled, so a state that lasts only an instant is still sent unless the filter or the buffer described below drops it.
     
     The server subscribes to the VM's events first, then reads the VM and sends that state as the first frame, a `state` event, whatever `?events=` says. Because the subscription comes first, a change made while the snapshot is read is not missed, though the filter and the buffer below still apply to it. After the snapshot, `?events=` decides which kinds are sent; `deleted` and `resync` cannot be excluded. The server skips a change the snapshot already reflects (a non-zero `seq` not above the snapshot's `seq`). Events with `seq: 0` are not checked against the snapshot: process every one you receive. Events wait in a bounded buffer. If this client reads too slowly and the oldest are dropped, the server reads the VM again and sends `resync` with the number lost and the current state, or with `error` if the state cannot be read; if the VM turns out to be gone, it sends a final `deleted` with `lost` instead. `deleted` ends the stream. Frames carry no `id:` and nothing is replayed: to reconnect, open a new stream, whose snapshot gives the current state.
     
-    `monitor-stalled` is easy to miss: it carries `{run, stalled}` and is sent when QEMU stops responding to control commands and again when it recovers. The VM stays `Running` throughout, so no `state` event marks either change. While `stalled` is true, pause and resume are refused; `GET /vms/{name}` shows the same fact as `monitor_stalled`.
+    `monitor-stalled` is easy to miss: it carries `{run, stalled}` and is sent when QEMU stops responding to control commands and again when it recovers. The VM stays `Running` throughout, so no `state` event marks either change. While `stalled` is true, pause and resume are refused; `GET /api/v1/vm/vms/{name}` shows the same fact as `monitor_stalled`.
     
     The stream follows the VM its snapshot described, identified by `vm_id`, not by name. If the VM is deleted and a new VM is created with the same name, the new VM's events are not sent here; a `resync` that finds the name held by a different VM ends the stream with a `deleted` for the original one.
        */
@@ -147961,9 +147990,9 @@ var HoodySDK = (() => {
        *
        * A Server-Sent Events stream of changes to every VM on one connection, including VMs created after it opens, so a create can be watched from before it is requested. It never answers 404, and opens normally (and stays quiet) when there are no VMs.
     
-    There is no opening snapshot: read `GET /vms` for the current set. `?events=` decides which kinds are sent; `deleted` and `resync` cannot be excluded. Here `deleted` does not end the stream. Events wait in a bounded buffer. If this client reads too slowly and the oldest are dropped, the server sends one `resync` with no `name`, `scope: "stream"`, and the number lost in `data.lost`. It does not say which events or VMs were lost, so a deletion may be among them: re-read `GET /vms` after every `resync`. Frames carry no `id:` and nothing is replayed.
+    There is no opening snapshot: read `GET /api/v1/vm/vms` for the current set. `?events=` decides which kinds are sent; `deleted` and `resync` cannot be excluded. Here `deleted` does not end the stream. Events wait in a bounded buffer. If this client reads too slowly and the oldest are dropped, the server sends one `resync` with no `name`, `scope: "stream"`, and the number lost in `data.lost`. It does not say which events or VMs were lost, so a deletion may be among them: re-read `GET /api/v1/vm/vms` after every `resync`. Frames carry no `id:` and nothing is replayed.
     
-    The event kinds are the same as on the per-VM stream, `GET /vms/{name}/events`. Every event carries `name` and `vm_id` except `resync`, which is about the connection rather than a VM: detect it by `scope` or by the absence of `name`, never by a particular name (`all`, for example, is a valid VM name).
+    The event kinds are the same as on the per-VM stream, `GET /api/v1/vm/vms/{name}/events`. Every event carries `name` and `vm_id` except `resync`, which is about the connection rather than a VM: detect it by `scope` or by the absence of `name`, never by a particular name (`all`, for example, is a valid VM name).
        */
     async streamAll(options, _templateVars) {
       const { events, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
@@ -148709,7 +148738,7 @@ var HoodySDK = (() => {
     /**
      * List VM templates
      *
-     * Lists the templates this host can create VMs from. Each `id` is a valid value for a `template` disk source: `{"source":{"type":"template","id":...}}`. Every listed id is accepted by create. A host with no template catalog answers 200 with an empty list (`provisioning.templates` in `GET /capabilities` is then false).
+     * Lists the templates this host can create VMs from. Each `id` is a valid value for a `template` disk source: `{"source":{"type":"template","id":...}}`. Every listed id is accepted by create. A host with no template catalog answers 200 with an empty list (`provisioning.templates` in `GET /api/v1/vm/capabilities` is then false).
      */
     async list(_templateVars, requestOptions) {
       this._refuseTemplateVarsIn(requestOptions, "requestOptions", "vm.templates.list");
@@ -149634,7 +149663,7 @@ var HoodySDK = (() => {
     /**
      * Store an ACP per-agent secret value.
      *
-     * Stores (or clears) one per-backend env VALUE for a BYOA ACP agent in a dedicated owner-only secrets file inside the computer. The agent settings hold only the env KEY NAMES; the VALUE lives ONLY in that secrets file. An empty value DELETES (unsets) the reference. Access is decided by the computer's proxy permission policy. SECURITY: the value is NEVER returned: the reply confirms only (agent, key, stored|cleared). 404 unknown_agent for an agent that is not a known BYOA backend (claude). Per-agent environment values are used only when Claude Code runs on this agent's own computer. A session bound to another computer uses Claude Code's credentials there, not that computer's agent secret store. Any effective per-agent environment values on the driving agent (secret or non-secret) cause a remote launch to be refused, even if the target is already authenticated. Clear all such values on the driving agent before using remote sessions; clearing a credential can prevent local sessions from authenticating. POST /sessions may return 201 before this launch check; the refusal is reported on the first turn with delegated_launch_failed.
+     * Stores (or clears) one per-backend env VALUE for a BYOA ACP agent in a dedicated owner-only secrets file inside the computer. The agent settings hold only the env KEY NAMES; the VALUE lives ONLY in that secrets file. An empty value DELETES (unsets) the reference. Access is decided by the computer's proxy permission policy. SECURITY: the value is NEVER returned: the reply confirms only (agent, key, stored|cleared). 404 unknown_agent for an agent that is not a known BYOA backend (claude). Per-agent environment values are used only when Claude Code runs on this agent's own computer. A session bound to another computer uses Claude Code's credentials there, not that computer's agent secret store. Any effective per-agent environment values on the driving agent (secret or non-secret) cause a remote launch to be refused, even if the target is already authenticated. Clear all such values on the driving agent before using remote sessions; clearing a credential can prevent local sessions from authenticating. POST /api/v1/agent/sessions may return 201 before this launch check; the refusal is reported on the first turn with delegated_launch_failed.
      */
     async setSecret(agent, key, data, _templateVars, requestOptions) {
       this._refuseTemplateVarsIn(requestOptions, "requestOptions", "agent.acp.setSecret");
@@ -151917,7 +151946,7 @@ var HoodySDK = (() => {
     /**
      * Set an agent&#x27;s tool allow-list.
      *
-     * Sets (or, with an empty list, removes, meaning "all tools", or only the benign specials for a strict_tools agent) an agent's frontmatter tools line. With `none: true` and an empty list it writes `tools: none` instead: the agent has no tools at all, strict_tools or not, and GET /agents reports its tools as an empty array. The model, turns, copy, rename and source writes keep that line. The bot agent is product-owned: this is refused for it with 400 bad_request; only its model can be pinned (PATCH /api/v1/agent/agents/{name}/model). An agent that does not exist is 404 not_found "agent not found", and so is a realm this login does not serve. Realm: X-Hoody-Realm or ?realm= names the realm ("global" or a 24-hex realm id; the header wins); omitted, the agent's own realm. A malformed realm is 400 invalid_realm, a realm this login does not serve 404 not_found, and on an agent pinned to one realm any other realm is 400 realm_scope_unsupported.
+     * Sets (or, with an empty list, removes, meaning "all tools", or only the benign specials for a strict_tools agent) an agent's frontmatter tools line. With `none: true` and an empty list it writes `tools: none` instead: the agent has no tools at all, strict_tools or not, and GET /api/v1/agent/agents reports its tools as an empty array. The model, turns, copy, rename and source writes keep that line. The bot agent is product-owned: this is refused for it with 400 bad_request; only its model can be pinned (PATCH /api/v1/agent/agents/{name}/model). An agent that does not exist is 404 not_found "agent not found", and so is a realm this login does not serve. Realm: X-Hoody-Realm or ?realm= names the realm ("global" or a 24-hex realm id; the header wins); omitted, the agent's own realm. A malformed realm is 400 invalid_realm, a realm this login does not serve 404 not_found, and on an agent pinned to one realm any other realm is 400 realm_scope_unsupported.
      */
     async setTools(name, data, options, _templateVars) {
       const { cwd, configDir, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
@@ -186322,7 +186351,7 @@ var HoodySDK = (() => {
     /**
      * Create, fork, or attach a session.
      *
-     * Opens a new agent session (or forks/attaches an existing one), freezing realm/computer/cwd/backend at start (session-frozen scope). tool_mode and dir_scope are initial values for a new session: its first turn may carry its own, which replace them, and that first turn locks both. A fork takes its parent's values instead (locked once it copies history). An attach keeps the session's own values and ignores the body's, except when it reloads a saved session that never started. BYOA: backend:"acp" + delegated_agent delegate the session to an external CLI agent; the daemon enforces the per-agent enable gate (the local sandbox is mandatory; there is no trust gate). Per-agent environment values are used only when Claude Code runs on this agent's own computer. A session bound to another computer uses Claude Code's credentials there, not that computer's agent secret store. Any effective per-agent environment values on the driving agent (secret or non-secret) cause a remote launch to be refused, even if the target is already authenticated. Clear all such values on the driving agent before using remote sessions; clearing a credential can prevent local sessions from authenticating. POST /sessions may return 201 before this launch check; the refusal is reported on the first turn with delegated_launch_failed. Send a standard Idempotency-Key header to make the create RETRY-SAFE: a retry with the same key re-joins the SAME session (replayed:true) instead of creating a second one. A session that has never been prompted is a draft and is not saved: once no client has been attached to it for 5 minutes it is closed and discarded, and later calls by its id answer 404. Send the first prompt, or keep a stream or an attachment lease open, to keep it. A session with at least one turn is saved and can be re-attached by id after it is closed. For a keyed create, every start refusal except admission_write_failed, session_terminating and restriction_unknown consumes the key: create again with a new Idempotency-Key. After restriction_unknown, resend the same key first; if it answers 409 creation_interrupted, list sessions to find the session an earlier send may have created before using a new key.
+     * Opens a new agent session (or forks/attaches an existing one), freezing realm/computer/cwd/backend at start (session-frozen scope). tool_mode and dir_scope are initial values for a new session: its first turn may carry its own, which replace them, and that first turn locks both. A fork takes its parent's values instead (locked once it copies history). An attach keeps the session's own values and ignores the body's, except when it reloads a saved session that never started. BYOA: backend:"acp" + delegated_agent delegate the session to an external CLI agent; the daemon enforces the per-agent enable gate (the local sandbox is mandatory; there is no trust gate). Per-agent environment values are used only when Claude Code runs on this agent's own computer. A session bound to another computer uses Claude Code's credentials there, not that computer's agent secret store. Any effective per-agent environment values on the driving agent (secret or non-secret) cause a remote launch to be refused, even if the target is already authenticated. Clear all such values on the driving agent before using remote sessions; clearing a credential can prevent local sessions from authenticating. POST /api/v1/agent/sessions may return 201 before this launch check; the refusal is reported on the first turn with delegated_launch_failed. Send a standard Idempotency-Key header to make the create RETRY-SAFE: a retry with the same key re-joins the SAME session (replayed:true) instead of creating a second one. A session that has never been prompted is a draft and is not saved: once no client has been attached to it for 5 minutes it is closed and discarded, and later calls by its id answer 404. Send the first prompt, or keep a stream or an attachment lease open, to keep it. A session with at least one turn is saved and can be re-attached by id after it is closed. For a keyed create, every start refusal except admission_write_failed, session_terminating and restriction_unknown consumes the key: create again with a new Idempotency-Key. After restriction_unknown, resend the same key first; if it answers 409 creation_interrupted, list sessions to find the session an earlier send may have created before using a new key.
      */
     async create(data, options, _templateVars) {
       const { idempotencyKey, cwd, configDir, toolComputer, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
@@ -192681,7 +192710,7 @@ var HoodySDK = (() => {
     /**
      * Cancel the active turn (Esc), or one named turn.
      *
-     * With turn_id (JSON body or ?turn_id=): cancels ONLY that turn: the turn_id returned when it was dispatched (POST /api/v1/agent/sessions/{id}/messages, prompt:sync, prompt:stream's X-Hoody-Turn-Id header, a workflow run). It is cancelled if it is running, the moment it starts if it is still queued, and not at all if it already ended, so a late Stop can never stop a newer turn, including one started by another client on the same session. Only that turn's job is marked cancel_requested; it settles with the turn's outcome (canceled, or succeeded when the turn completed before the cancel reached it). A direct tool run is not touched. The reply's matched is true when the id named the turn this gateway is running; false for an id that already ended or is not this gateway's (a benign race: no job was marked). Without turn_id: stops whatever turn is running on the shared session (the historical behaviour, which can stop a turn another client started), marks the session's in-flight dispatch jobs cancel_requested (each settles with its turn's outcome), and aborts an in-flight in-session direct tool run (POST /sessions/{id}/tools/{name}:run), which holds the same serial turn slot. Either form spares the session and background tasks (distinct from close).
+     * With turn_id (JSON body or ?turn_id=): cancels ONLY that turn: the turn_id returned when it was dispatched (POST /api/v1/agent/sessions/{id}/messages, prompt:sync, prompt:stream's X-Hoody-Turn-Id header, a workflow run). It is cancelled if it is running, the moment it starts if it is still queued, and not at all if it already ended, so a late Stop can never stop a newer turn, including one started by another client on the same session. Only that turn's job is marked cancel_requested; it settles with the turn's outcome (canceled, or succeeded when the turn completed before the cancel reached it). A direct tool run is not touched. The reply's matched is true when the id named the turn this gateway is running; false for an id that already ended or is not this gateway's (a benign race: no job was marked). Without turn_id: stops whatever turn is running on the shared session (the historical behaviour, which can stop a turn another client started), marks the session's in-flight dispatch jobs cancel_requested (each settles with its turn's outcome), and aborts an in-flight in-session direct tool run (POST /api/v1/agent/sessions/{id}/tools/{name}/run), which holds the same serial turn slot. Either form spares the session and background tasks (distinct from close).
      */
     async cancel(id, data, options, _templateVars) {
       const { turn_id, cwd, configDir, toolComputer, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
@@ -198788,7 +198817,7 @@ var HoodySDK = (() => {
     /**
      * Set a realm&#x27;s agent instructions.
      *
-     * Sets the instructions every agent in the realm gets and whether they are on, together, when they still have expected_revision (from GET /settings/agent-instructions); otherwise 409 revision_conflict with details.current_revision and nothing is written. When the realm's settings.local.json sets the text or on/off to another value it would keep winning, so the change is 409 instructions_overridden (details.fields) and nothing is written. Running chats get the change from their next turn. 500 store_failed when the realm's settings file cannot be read, parsed or written; a damaged file is left as it is. Answers the instructions after the write. Realm: X-Hoody-Realm or ?realm= names the realm ("global" or a 24-hex realm id; the header wins); omitted, the agent's own realm. A malformed realm is 400 invalid_realm, a realm this login does not serve 404 not_found, and on an agent pinned to one realm any other realm is 400 realm_scope_unsupported.
+     * Sets the instructions every agent in the realm gets and whether they are on, together, when they still have expected_revision (from GET /api/v1/agent/settings/agent-instructions); otherwise 409 revision_conflict with details.current_revision and nothing is written. When the realm's settings.local.json sets the text or on/off to another value it would keep winning, so the change is 409 instructions_overridden (details.fields) and nothing is written. Running chats get the change from their next turn. 500 store_failed when the realm's settings file cannot be read, parsed or written; a damaged file is left as it is. Answers the instructions after the write. Realm: X-Hoody-Realm or ?realm= names the realm ("global" or a 24-hex realm id; the header wins); omitted, the agent's own realm. A malformed realm is 400 invalid_realm, a realm this login does not serve 404 not_found, and on an agent pinned to one realm any other realm is 400 realm_scope_unsupported.
      */
     async setInstructions(data, options, _templateVars) {
       const { agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
@@ -199026,7 +199055,7 @@ var HoodySDK = (() => {
     /**
      * Set the spend caps.
      *
-     * Replaces the spend caps, all three values together, when the caps still have expected_revision (from GET /settings/spend-caps; an empty string when no file existed); otherwise 409 revision_conflict with details.current_revision and nothing is written. A cap is a number from 0 (off) to 1000000 US dollars; action is stop or warn; anything else is 400 bad_request (details.field). Writing over a file that is not valid fixes it. Chats apply the new caps from their next check; work already running is never stopped. Writers of the agent take one lock across the check and the write; an edit made by hand in the same instant can still be lost. 500 store_failed when the file cannot be written, is a symbolic link, or cannot be read because it is not a regular file; with details.outcome_unknown true the new caps are in place but may not survive a crash, so read them again. Answers the caps after the write. Process-wide: every scope header is 400 realm_scope_unsupported.
+     * Replaces the spend caps, all three values together, when the caps still have expected_revision (from GET /api/v1/agent/settings/spend-caps; an empty string when no file existed); otherwise 409 revision_conflict with details.current_revision and nothing is written. A cap is a number from 0 (off) to 1000000 US dollars; action is stop or warn; anything else is 400 bad_request (details.field). Writing over a file that is not valid fixes it. Chats apply the new caps from their next check; work already running is never stopped. Writers of the agent take one lock across the check and the write; an edit made by hand in the same instant can still be lost. 500 store_failed when the file cannot be written, is a symbolic link, or cannot be read because it is not a regular file; with details.outcome_unknown true the new caps are in place but may not survive a crash, so read them again. Answers the caps after the write. Process-wide: every scope header is 400 realm_scope_unsupported.
      */
     async setSpendCaps(data, _templateVars, requestOptions) {
       this._refuseTemplateVarsIn(requestOptions, "requestOptions", "agent.settings.setSpendCaps");
@@ -207564,7 +207593,7 @@ var HoodySDK = (() => {
   };
 
   // generated/version.ts
-  var SDK_VERSION = "1.0.2";
+  var SDK_VERSION = "1.0.3";
 
   // lib/http-wire.ts
   var RETRY_SAFE_CODES2 = ["FILE_PATH_BUSY", "PATH_BUSY"];

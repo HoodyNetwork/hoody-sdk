@@ -925,7 +925,7 @@ function _isNonReplayableBody(body) {
  * which the browser client reads). A literal here, not an import, so this file stays self-contained.
  */
 const _CLIENT_VERSION_HEADER = 'X-Hoody-Client-Version';
-const SDK_VERSION = "1.0.2";
+const SDK_VERSION = "1.0.3";
 /**
  * Redaction helpers — keep in sync with lib/redact.ts.
  * Inlined here because generated/http-client.ts is self-contained.

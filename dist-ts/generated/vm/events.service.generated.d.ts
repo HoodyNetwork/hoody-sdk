@@ -80,11 +80,11 @@ export declare abstract class EventsServiceBase {
     /**
      * Stream one VM&#x27;s events
      *
-     * A Server-Sent Events stream of one VM's changes, an alternative to polling `GET /vms/{name}`. Changes are pushed as they happen rather than sampled, so a state that lasts only an instant is still sent unless the filter or the buffer described below drops it.
+     * A Server-Sent Events stream of one VM's changes, an alternative to polling `GET /api/v1/vm/vms/{name}`. Changes are pushed as they happen rather than sampled, so a state that lasts only an instant is still sent unless the filter or the buffer described below drops it.
   
   The server subscribes to the VM's events first, then reads the VM and sends that state as the first frame, a `state` event, whatever `?events=` says. Because the subscription comes first, a change made while the snapshot is read is not missed, though the filter and the buffer below still apply to it. After the snapshot, `?events=` decides which kinds are sent; `deleted` and `resync` cannot be excluded. The server skips a change the snapshot already reflects (a non-zero `seq` not above the snapshot's `seq`). Events with `seq: 0` are not checked against the snapshot: process every one you receive. Events wait in a bounded buffer. If this client reads too slowly and the oldest are dropped, the server reads the VM again and sends `resync` with the number lost and the current state, or with `error` if the state cannot be read; if the VM turns out to be gone, it sends a final `deleted` with `lost` instead. `deleted` ends the stream. Frames carry no `id:` and nothing is replayed: to reconnect, open a new stream, whose snapshot gives the current state.
   
-  `monitor-stalled` is easy to miss: it carries `{run, stalled}` and is sent when QEMU stops responding to control commands and again when it recovers. The VM stays `Running` throughout, so no `state` event marks either change. While `stalled` is true, pause and resume are refused; `GET /vms/{name}` shows the same fact as `monitor_stalled`.
+  `monitor-stalled` is easy to miss: it carries `{run, stalled}` and is sent when QEMU stops responding to control commands and again when it recovers. The VM stays `Running` throughout, so no `state` event marks either change. While `stalled` is true, pause and resume are refused; `GET /api/v1/vm/vms/{name}` shows the same fact as `monitor_stalled`.
   
   The stream follows the VM its snapshot described, identified by `vm_id`, not by name. If the VM is deleted and a new VM is created with the same name, the new VM's events are not sent here; a `resync` that finds the name held by a different VM ends the stream with a `deleted` for the original one.
      */
@@ -117,9 +117,9 @@ export declare abstract class EventsServiceBase {
      *
      * A Server-Sent Events stream of changes to every VM on one connection, including VMs created after it opens, so a create can be watched from before it is requested. It never answers 404, and opens normally (and stays quiet) when there are no VMs.
   
-  There is no opening snapshot: read `GET /vms` for the current set. `?events=` decides which kinds are sent; `deleted` and `resync` cannot be excluded. Here `deleted` does not end the stream. Events wait in a bounded buffer. If this client reads too slowly and the oldest are dropped, the server sends one `resync` with no `name`, `scope: "stream"`, and the number lost in `data.lost`. It does not say which events or VMs were lost, so a deletion may be among them: re-read `GET /vms` after every `resync`. Frames carry no `id:` and nothing is replayed.
+  There is no opening snapshot: read `GET /api/v1/vm/vms` for the current set. `?events=` decides which kinds are sent; `deleted` and `resync` cannot be excluded. Here `deleted` does not end the stream. Events wait in a bounded buffer. If this client reads too slowly and the oldest are dropped, the server sends one `resync` with no `name`, `scope: "stream"`, and the number lost in `data.lost`. It does not say which events or VMs were lost, so a deletion may be among them: re-read `GET /api/v1/vm/vms` after every `resync`. Frames carry no `id:` and nothing is replayed.
   
-  The event kinds are the same as on the per-VM stream, `GET /vms/{name}/events`. Every event carries `name` and `vm_id` except `resync`, which is about the connection rather than a VM: detect it by `scope` or by the absence of `name`, never by a particular name (`all`, for example, is a valid VM name).
+  The event kinds are the same as on the per-VM stream, `GET /api/v1/vm/vms/{name}/events`. Every event carries `name` and `vm_id` except `resync`, which is about the connection rather than a VM: detect it by `scope` or by the absence of `name`, never by a particular name (`all`, for example, is a valid VM name).
      */
     streamAll(options?: {
         events?: string;

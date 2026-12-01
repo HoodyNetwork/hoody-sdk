@@ -262,7 +262,7 @@ export interface IWebSocketConnectionOptions {
     };
 }
 export interface EntryCreatedServerMessage {
-    /** The entry's own fields, as GET /users/{user}/entries/{id} returns them without its run times and last run */
+    /** The entry's own fields, as GET /api/v1/cron/users/{user}/entries/{id} returns them without its run times and last run */
     entry: {
         command: string;
         comment?: unknown;
@@ -291,7 +291,7 @@ export interface EntryCreatedServerMessage {
 export interface EntryUpdatedServerMessage {
     /** The fields that changed */
     changed: 'schedule' | 'command' | 'name' | 'comment' | 'expires_at' | 'enabled' | 'updated_at'[];
-    /** The entry's own fields, as GET /users/{user}/entries/{id} returns them without its run times and last run */
+    /** The entry's own fields, as GET /api/v1/cron/users/{user}/entries/{id} returns them without its run times and last run */
     entry: {
         command: string;
         comment?: unknown;

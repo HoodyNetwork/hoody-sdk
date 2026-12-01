@@ -287,7 +287,7 @@ export class TemplatesServiceBase {
     /**
      * List VM templates
      *
-     * Lists the templates this host can create VMs from. Each `id` is a valid value for a `template` disk source: `{"source":{"type":"template","id":...}}`. Every listed id is accepted by create. A host with no template catalog answers 200 with an empty list (`provisioning.templates` in `GET /capabilities` is then false).
+     * Lists the templates this host can create VMs from. Each `id` is a valid value for a `template` disk source: `{"source":{"type":"template","id":...}}`. Every listed id is accepted by create. A host with no template catalog answers 200 with an empty list (`provisioning.templates` in `GET /api/v1/vm/capabilities` is then false).
      */
     async list(_templateVars, requestOptions) {
         this._refuseTemplateVarsIn(requestOptions, 'requestOptions', 'vm.templates.list');

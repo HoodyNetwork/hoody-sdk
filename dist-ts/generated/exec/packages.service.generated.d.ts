@@ -107,7 +107,7 @@ export declare abstract class PackagesServiceBase {
     /**
      * Compare Packages
      *
-     * GET /api/v1/exec/package/compare
+     * POST /api/v1/exec/package/compare
      */
     compare(data?: ExecPackagesCompareRequest, _templateVars?: {
         projectId?: string;

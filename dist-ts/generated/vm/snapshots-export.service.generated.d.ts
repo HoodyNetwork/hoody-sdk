@@ -79,9 +79,9 @@ export declare abstract class SnapshotsExportServiceBase {
     /**
      * Export a snapshot
      *
-     * Prepare a snapshot for download as one portable artifact containing its disk, UEFI varstore, vTPM state and manifest, identified by a single sha256. Empty regions of the disk are skipped, so the artifact is usually much smaller than the disk. The response gives the size, `part_size`, number of `parts` and `sha256`; download the parts with `GET /vms/{name}/snapshots/{label}/export/parts/{part}`, then import the artifact elsewhere with `POST /imports/{sha256}`.
+     * Prepare a snapshot for download as one portable artifact containing its disk, UEFI varstore, vTPM state and manifest, identified by a single sha256. Empty regions of the disk are skipped, so the artifact is usually much smaller than the disk. The response gives the size, `part_size`, number of `parts` and `sha256`; download the parts with `GET /api/v1/vm/vms/{name}/snapshots/{label}/export/parts/{part}`, then import the artifact elsewhere with `POST /api/v1/vm/imports/{sha256}`.
   
-  Idempotent: calling again returns the same export. No copy is made on disk. While this call is running, the snapshot and the VM cannot be deleted. Preparing an export hashes the whole disk, which can take a while for large disks. Release the export with `DELETE /vms/{name}/snapshots/{label}/export` when the download is complete.
+  Idempotent: calling again returns the same export. No copy is made on disk. While this call is running, the snapshot and the VM cannot be deleted. Preparing an export hashes the whole disk, which can take a while for large disks. Release the export with `DELETE /api/v1/vm/vms/{name}/snapshots/{label}/export` when the download is complete.
      *
      * By default this call waits for the answer without a deadline, not the client's general request timeout; pass `timeoutMs` to set one.
      *

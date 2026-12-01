@@ -352,7 +352,7 @@ export class PackagesServiceBase {
     /**
      * Compare Packages
      *
-     * GET /api/v1/exec/package/compare
+     * POST /api/v1/exec/package/compare
      */
     async compare(data, _templateVars, requestOptions) {
         this._refuseTemplateVarsIn(requestOptions, 'requestOptions', 'exec.packages.compare');

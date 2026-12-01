@@ -131,7 +131,7 @@ export declare abstract class HistoryServiceBase {
     /**
      * Clear query history
      *
-     * Delete all query history entries for a database: the request log that GET /history lists. The KV key history that key history, snapshots, diffs and rollbacks read is not touched.
+     * Delete all query history entries for a database: the request log that GET /api/v1/sqlite/history lists. The KV key history that key history, snapshots, diffs and rollbacks read is not touched.
      */
     clear(options: {
         db: string;

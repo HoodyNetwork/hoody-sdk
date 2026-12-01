@@ -118,7 +118,7 @@ export declare abstract class InboxServiceBase {
     /**
      * List notifications for the authenticated user
      *
-     * Paginated list of the notifications visible to the authenticated user (global notifications plus those targeted to them), newest first. Results are PAGINATED: page 1 is not the complete set; follow pagination.next_cursor (or increment page) to read the rest. Notification bodies carry account-security, billing and infrastructure events, so auth-token callers must hold the `resources.read_account` permission; tokens without it, and tokens restricted to realms, receive 403. JWT/owner callers are unaffected.
+     * Paginated list of the notifications visible to the authenticated user (global notifications plus those targeted to them), newest first. A notification may carry one link: `link_url` (a Hub path such as `/billing`, an https link to a Hoody site, or a page of the public Hoody SDK repository on GitHub) and `link_label` (its text); both are null when it has none. Results are PAGINATED: page 1 is not the complete set; follow pagination.next_cursor (or increment page) to read the rest. Notification bodies carry account-security, billing and infrastructure events, so auth-token callers must hold the `resources.read_account` permission; tokens without it, and tokens restricted to realms, receive 403. JWT/owner callers are unaffected.
      * @param options._realm - Realm host-scope override (subdomain routing only)
      */
     list(options?: {

@@ -341,7 +341,7 @@ export interface AgentDisableAllHooksRequest {
     session_id: string;
     /** The single-use write nonce from POST /api/v1/agent/hooks/begin-write minted for op:set_disabled + this scope; the RPC fails closed without it. */
     nonce: string;
-    /** Scope of the settings file to write: user, project or local. It must match the nonce's scope. A shipped-hook toggle (shipped_id) does not need it: it always writes the first settings layer. */
+    /** Scope of the settings file to write: user, project or local. It must match the nonce's scope. */
     scope: "user" | "project" | "local";
     /** New kill-switch state: true disables all hooks in this scope, false clears the setting and re-enables them. Required: a missing or non-boolean value is refused with 400 bad_request and nothing is written. */
     value: boolean;
@@ -3677,13 +3677,13 @@ export interface HealthResponse3 {
 export interface HealthResponse4 {
     /** Modification time of the server binary (RFC 3339), or null when it cannot be read. Verbose only. */
     built?: string | null;
-    /** Cache snapshot, the same object GET /health/cache returns. Verbose only. */
+    /** Cache snapshot, the same object GET /api/v1/sqlite/health/cache returns. Verbose only. */
     cache?: HealthCacheSnapshot;
     /** Operational counters and gauges keyed by name. New names may be added. Verbose only. */
     counters?: Record<string, number>;
     /** Number of open file descriptors, or null when it cannot be read. Verbose only. */
     fds?: number | null;
-    /** API features this server supports, for clients that talk to servers of different versions. New names may be added. Verbose only. kv_etag: ETags on KV reads and writes; kv_conditional_writes: If-Match / If-None-Match on KV writes and batch item conditions; kv_conditional_reads: If-None-Match (304) on KV reads; kv_entry: GET /kv/{key}/entry; kv_ttl_controls: POST /kv/{key}/expire and /persist; kv_idempotency: Idempotency-Key on KV writes; kv_changes: the change feed (/changes, /changes/stream); kv_list_cursor: after / next_after paging of GET /kv; retry_after: Retry-After on retryable failures. */
+    /** API features this server supports, for clients that talk to servers of different versions. New names may be added. Verbose only. kv_etag: ETags on KV reads and writes; kv_conditional_writes: If-Match / If-None-Match on KV writes and batch item conditions; kv_conditional_reads: If-None-Match (304) on KV reads; kv_entry: GET /api/v1/sqlite/kv/{key}/entry; kv_ttl_controls: POST /api/v1/sqlite/kv/{key}/expire and /persist; kv_idempotency: Idempotency-Key on KV writes; kv_changes: the change feed (/changes, /changes/stream); kv_list_cursor: after / next_after paging of GET /api/v1/sqlite/kv; retry_after: Retry-After on retryable failures. */
     features?: string[];
     /** The caller's IP address as the server sees it. Verbose only. */
     ip?: string;
@@ -3796,7 +3796,7 @@ export interface LogResponse2 {
     name: string;
     source: "console" | "qemu" | "passt" | "swtpm" | "virtiofsd";
     lines: number;
-    /** The returned lines, joined with newlines. For `source=console` each line is sanitised: escape sequences, C0/C1 control characters, bidirectional overrides and invisible characters are removed, while the text, line breaks and non-ASCII scripts are kept. The text is still chosen by the guest, so treat it as untrusted. For the unaltered console bytes (for example to watch a text-mode installer as a terminal would draw it), use `GET /vms/{name}/console`. */
+    /** The returned lines, joined with newlines. For `source=console` each line is sanitised: escape sequences, C0/C1 control characters, bidirectional overrides and invisible characters are removed, while the text, line breaks and non-ASCII scripts are kept. The text is still chosen by the guest, so treat it as untrusted. For the unaltered console bytes (for example to watch a text-mode installer as a terminal would draw it), use `GET /api/v1/vm/vms/{name}/console`. */
     content: string;
 }
 export type ManageComputerRequest = {

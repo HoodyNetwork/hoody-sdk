@@ -650,7 +650,7 @@ export class HistoryServiceBase {
     /**
      * Clear query history
      *
-     * Delete all query history entries for a database: the request log that GET /history lists. The KV key history that key history, snapshots, diffs and rollbacks read is not touched.
+     * Delete all query history entries for a database: the request log that GET /api/v1/sqlite/history lists. The KV key history that key history, snapshots, diffs and rollbacks read is not touched.
      */
     async clear(options, _templateVars) {
         const { db, timeout, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};

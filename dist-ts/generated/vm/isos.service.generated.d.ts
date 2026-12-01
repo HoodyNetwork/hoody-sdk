@@ -195,7 +195,7 @@ export declare abstract class IsosServiceBase {
      *
      * Append one part of the image. Parts are sent in order: part n is accepted only when exactly n*part_size bytes are stored. Every part except the last must be exactly `part_size` bytes. A replayed part is refused rather than applied twice, so retrying a request whose response you did not see is safe.
   
-  When the stored `bytes` reach the declared total, call `POST /isos/{sha256}/finalize`. If an upload is interrupted mid-part, `bytes` is reported at the last part boundary and `next_part` names the part to send again. After any failure, read `GET /isos/{sha256}` to find where to resume.
+  When the stored `bytes` reach the declared total, call `POST /api/v1/vm/isos/{sha256}/finalize`. If an upload is interrupted mid-part, `bytes` is reported at the last part boundary and `next_part` names the part to send again. After any failure, read `GET /api/v1/vm/isos/{sha256}` to find where to resume.
      *
      * By default this call waits for the answer without a deadline, not the client's general request timeout; pass `timeoutMs` to set one.
      */

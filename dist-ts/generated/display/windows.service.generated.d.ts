@@ -332,7 +332,7 @@ export declare abstract class WindowsServiceBase {
   later: the display's window manager applies its own stacking policy. Read the result as "the request was
   delivered", not as "the window is now on top". When a click has to land
   in a particular window, target a point only that window covers, or check
-  `GET /mouse/location`'s `window` field first.
+  `GET /api/v1/display/mouse/location`'s `window` field first.
   
   Starts a display that is waiting for its first use (the first start can take up to about 10
   seconds), after the request has been checked: a request refused with a 400 leaves the display

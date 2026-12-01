@@ -370,9 +370,9 @@ export class EphemeralProgramsServiceBase {
   **Use for:** `python my_migration.py`, `node test-server.js`, `./my-batch-job.sh`
   **Don't use for:** system services like `apache2`, `nginx`, `postgresql`. Use `systemctl`.
   
-  Use `POST /programs/add` for permanent custom programs that must survive reboots.
+  Use `POST /api/v1/daemon/programs/add` for permanent custom programs that must survive reboots.
   
-  **No sandbox. A non-null `sandbox` value is refused with 400; `null` is accepted as absent. Ephemeral programs are not sandboxable in this revision; use `POST /programs/add` for a confined program. A top-level key that looks like a misspelt `sandbox` (`sandbx`, `Sandbox`, `sand_box`) is refused with 400 too, instead of being ignored like other unknown keys.
+  **No sandbox. A non-null `sandbox` value is refused with 400; `null` is accepted as absent. Ephemeral programs are not sandboxable in this revision; use `POST /api/v1/daemon/programs/add` for a confined program. A top-level key that looks like a misspelt `sandbox` (`sandbx`, `Sandbox`, `sand_box`) is refused with 400 too, instead of being ignored like other unknown keys.
      */
     async start(data, _templateVars, requestOptions) {
         this._refuseTemplateVarsIn(requestOptions, 'requestOptions', 'daemon.ephemeralPrograms.start');
