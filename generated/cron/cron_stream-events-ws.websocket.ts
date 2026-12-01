@@ -276,7 +276,7 @@ export interface IWebSocketConnectionOptions {
 // ============================================================================
 
 export interface EntryCreatedServerMessage {
-  /** The entry's own fields, as GET /users/{user}/entries/{id} returns them without its run times and last run */
+  /** The entry's own fields, as GET /api/v1/cron/users/{user}/entries/{id} returns them without its run times and last run */
   entry: { command: string; comment?: unknown; created_at: string; enabled: boolean; expired: boolean; expires_at?: unknown; id: string; name?: unknown; schedule: string; schedule_human: string; updated_at: string; user: string; warnings?: string[] };
   /** Event id, increasing. Pass the last one received as `since_id` to resume. */
   id: number;
@@ -292,7 +292,7 @@ export interface EntryCreatedServerMessage {
 export interface EntryUpdatedServerMessage {
   /** The fields that changed */
   changed: 'schedule' | 'command' | 'name' | 'comment' | 'expires_at' | 'enabled' | 'updated_at'[];
-  /** The entry's own fields, as GET /users/{user}/entries/{id} returns them without its run times and last run */
+  /** The entry's own fields, as GET /api/v1/cron/users/{user}/entries/{id} returns them without its run times and last run */
   entry: { command: string; comment?: unknown; created_at: string; enabled: boolean; expired: boolean; expires_at?: unknown; id: string; name?: unknown; schedule: string; schedule_human: string; updated_at: string; user: string; warnings?: string[] };
   /** Event id, increasing. Pass the last one received as `since_id` to resume. */
   id: number;
