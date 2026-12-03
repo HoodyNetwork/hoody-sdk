@@ -6244,6 +6244,26 @@
                   }
                 ]
               },
+              "link_url": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "link_label": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
               "created_at": {
                 "type": "string",
                 "format": "date-time"
@@ -6462,6 +6482,26 @@
                   }
                 ]
               },
+              "link_url": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "link_label": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
               "created_at": {
                 "type": "string",
                 "format": "date-time"
@@ -6495,7 +6535,9 @@
                 "type",
                 "severity",
                 "is_public",
-                "expires_at"
+                "expires_at",
+                "link_url",
+                "link_label"
               ]
             }
           }
@@ -6676,8 +6718,15 @@
             "additionalProperties": false,
             "properties": {
               "user_id": {
-                "type": "string",
-                "pattern": "^[0-9a-f]{24}$"
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{24}$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
               },
               "role": {
                 "type": "string",
@@ -6761,8 +6810,15 @@
             "additionalProperties": false,
             "properties": {
               "user_id": {
-                "type": "string",
-                "pattern": "^[0-9a-f]{24}$"
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{24}$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
               },
               "role": {
                 "type": "string",
@@ -6846,8 +6902,15 @@
             "additionalProperties": false,
             "properties": {
               "user_id": {
-                "type": "string",
-                "pattern": "^[0-9a-f]{24}$"
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{24}$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
               },
               "role": {
                 "type": "string",
@@ -6931,8 +6994,15 @@
             "additionalProperties": false,
             "properties": {
               "user_id": {
-                "type": "string",
-                "pattern": "^[0-9a-f]{24}$"
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{24}$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
               },
               "role": {
                 "type": "string",
@@ -7016,8 +7086,15 @@
             "additionalProperties": false,
             "properties": {
               "user_id": {
-                "type": "string",
-                "pattern": "^[0-9a-f]{24}$"
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{24}$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
               },
               "role": {
                 "type": "string",
@@ -9117,7 +9194,7 @@
       "persisted": true,
       "realm_scoped": false,
       "required_level": null,
-      "required_token_permission": null,
+      "required_token_permission": "@no-token",
       "get_parity": null,
       "event_only_fields": [],
       "sensitive_fields": [],
@@ -9212,7 +9289,7 @@
       "persisted": true,
       "realm_scoped": false,
       "required_level": null,
-      "required_token_permission": null,
+      "required_token_permission": "@no-token",
       "get_parity": null,
       "event_only_fields": [],
       "sensitive_fields": [],

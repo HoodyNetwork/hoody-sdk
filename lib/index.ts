@@ -52,10 +52,12 @@
 
 export { EventsClient } from './events-client.js';
 export { EventsManager } from './events-manager.js';
-// Re-export the socket.io-client `io` factory. Symmetry with the browser
-// entry (lib/index.browser.ts) so consumers that directly use Socket.IO
-// don't need a separate `socket.io-client` dependency import.
-export { io } from 'socket.io-client';
+// The socket.io-client `io` factory. Symmetry with the browser entry
+// (lib/index.browser.ts) so consumers that directly use Socket.IO don't need a
+// separate `socket.io-client` dependency import. Outside a browser its default
+// websocket transport is the SDK's, as for the events client
+// (lib/socketio-node-transport.ts).
+export { io } from './socketio-node-transport.js';
 export { TerminalClient } from './terminal-client.js';
 export type {
   TerminalClientOptions,
