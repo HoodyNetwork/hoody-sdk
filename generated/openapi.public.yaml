@@ -98645,7 +98645,7 @@ paths:
                             - null
                       description: "A JSON scalar: string, number, boolean or null. Never an object or an array."
                     example:
-                      kernel: 7.3.7-hoody1
+                      kernel: 7.3.0-hoody1
         "429":
           description: Too many requests from this address.
           content:
@@ -125679,19 +125679,31 @@ paths:
                   message:
                     type: string
         "400":
-          description: Default Response
+          description: "PASSWORD_POLICY: the new password breaks the rule and the link was not used. Any other 400: the link is invalid, used or expired."
           content:
             application/json:
               schema:
                 title: ResetPasswordBadRequest
                 type: object
+                description: "PASSWORD_POLICY: the new password breaks the rule and the link was not used. Any other 400: the link is invalid, used or expired."
                 properties:
                   statusCode:
                     type: number
                     enum:
                       - 400
+                  error:
+                    type: string
                   message:
                     type: string
+                x-error-codes:
+                  - code: PASSWORD_POLICY
+                    title: Password does not meet the rule
+                    description: "The new password must have at least 12 characters, at most 72 UTF-8 bytes, and 3 of these 4 kinds: lowercase letters, uppercase letters, digits, symbols. The reset link was not used."
+                    resolution: Send the same link again with a password that keeps the rule.
+                    example:
+                      statusCode: 400
+                      error: PASSWORD_POLICY
+                      message: Password must be at least 12 characters, at most 72 UTF-8 bytes, with 3-of-4 character classes
         "422":
           description: "Validation Error: the request does not match the operation schema, or its JSON body cannot be parsed"
           content:
@@ -125766,9 +125778,7 @@ paths:
                   description: Password reset token from the email link
                 password:
                   type: string
-                  minLength: 12
-                  maxLength: 128
-                  description: "New password (min 12 chars, at most 72 UTF-8 bytes, at least 3 of the 4 character classes: uppercase, lowercase, number, special)"
+                  description: "New password (min 12 chars counted as Unicode code points, at most 72 UTF-8 bytes, at least 3 of the 4 character classes: uppercase, lowercase, number, special). A password that breaks the rule answers 400 PASSWORD_POLICY and leaves the link unused."
       security: []
   /api/v1/auth/email-change/confirm:
     post:
@@ -259425,7 +259435,7 @@ paths:
                       type: integer
                       minimum: 1
                       maximum: 1000000
-                      description: The most model requests one chat turn of this agent may make. A turn that reaches it stops with error_code max_steps, and the next message continues. It applies to the agent's own chat turns, a Claude Code session's included, and not to it as a helper or workflow step. A Claude Code session needs Claude Code 2.1.306 or later to stop there; on an older one a turn of this agent is refused with error_code step_limit_unavailable before it starts. Omit for no limit.
+                      description: The most model requests one chat turn of this agent may make. A turn that reaches it stops with error_code max_steps, and the next message continues. It applies to the agent's own chat turns, a Claude Code session's included, and not to it as a helper or workflow step. A Claude Code session needs Claude Code 2.1.306 or later to stop there; on an older one a turn of this agent is refused with error_code step_limit_unavailable before it starts, and when the Claude Code version cannot be read there it is refused with error_code claude_version_unreadable. Omit for no limit.
                     labels:
                       type: array
                       items:
@@ -266636,10 +266646,24 @@ paths:
                               description: "The Bot's own session. Empty until the first message is posted. The Bot runtime posts to it: send your messages with POST /api/v1/agent/bots/{id}/messages. To stop the Bot's running turn, POST /api/v1/agent/bots/{id}/cancel with the turn_id this view shows while turn_running is true: it stops that turn and no later one. A question on this session whose frame_request kind starts with bot. is one of the Bot's own tool calls: the Bot runtime answers it, so do not answer it with POST /api/v1/agent/sessions/{id}/answer."
                             model:
                               type: string
-                              description: The model chosen for the Bot's session; empty means the bot agent's own model. A change takes effect when the Bot starts its next session (POST /api/v1/agent/bots/{id}/reset).
+                              description: The model chosen for the Bot; empty means the bot agent's own model. Its session on Hoody (backend llm) uses a new model from its next session (POST /api/v1/agent/bots/{id}/reset); the side requests of its compatible endpoints use it right away, on either backend. A Claude Code session (backend acp) runs delegated_model instead.
                             session_model:
                               type: string
                               description: The model the Bot's current session runs, as that session reported it. It differs from model after a change of model until the Bot starts its next session (POST /api/v1/agent/bots/{id}/reset). Absent while the Bot has no session or its session has not reported a model yet.
+                            backend:
+                              type: string
+                              description: "What the Bot's own session runs on: llm (Hoody, the default) or acp (Claude Code, with the Bot's own system prompt and thinking requested off: Claude Code can still think on some turns, never in the reply). null: llm. Applies from the Bot's next session. Absent when unset or cleared with null (llm)."
+                              enum:
+                                - llm
+                                - acp
+                            delegated_model:
+                              type: string
+                              description: "The Claude model of an acp session, an alias such as sonnet or a Claude model id. Empty or null: the configured Claude Code model, else Claude Code's default. Applies from the Bot's next session. Absent when not set."
+                            session_backend:
+                              type: string
+                              description: acp when the Bot's current session runs on Claude Code; absent otherwise. It keeps the value the session was opened with until the Bot starts its next session (POST /api/v1/agent/bots/{id}/reset).
+                              enum:
+                                - acp
                             guardrails:
                               type: string
                               description: Limits on the work that apply to the Bot and to every delegate it opens.
@@ -267498,10 +267522,24 @@ paths:
                     description: "The Bot's own session. Empty until the first message is posted. The Bot runtime posts to it: send your messages with POST /api/v1/agent/bots/{id}/messages. To stop the Bot's running turn, POST /api/v1/agent/bots/{id}/cancel with the turn_id this view shows while turn_running is true: it stops that turn and no later one. A question on this session whose frame_request kind starts with bot. is one of the Bot's own tool calls: the Bot runtime answers it, so do not answer it with POST /api/v1/agent/sessions/{id}/answer."
                   model:
                     type: string
-                    description: The model chosen for the Bot's session; empty means the bot agent's own model. A change takes effect when the Bot starts its next session (POST /api/v1/agent/bots/{id}/reset).
+                    description: The model chosen for the Bot; empty means the bot agent's own model. Its session on Hoody (backend llm) uses a new model from its next session (POST /api/v1/agent/bots/{id}/reset); the side requests of its compatible endpoints use it right away, on either backend. A Claude Code session (backend acp) runs delegated_model instead.
                   session_model:
                     type: string
                     description: The model the Bot's current session runs, as that session reported it. It differs from model after a change of model until the Bot starts its next session (POST /api/v1/agent/bots/{id}/reset). Absent while the Bot has no session or its session has not reported a model yet.
+                  backend:
+                    type: string
+                    description: "What the Bot's own session runs on: llm (Hoody, the default) or acp (Claude Code, with the Bot's own system prompt and thinking requested off: Claude Code can still think on some turns, never in the reply). null: llm. Applies from the Bot's next session. Absent when unset or cleared with null (llm)."
+                    enum:
+                      - llm
+                      - acp
+                  delegated_model:
+                    type: string
+                    description: "The Claude model of an acp session, an alias such as sonnet or a Claude model id. Empty or null: the configured Claude Code model, else Claude Code's default. Applies from the Bot's next session. Absent when not set."
+                  session_backend:
+                    type: string
+                    description: acp when the Bot's current session runs on Claude Code; absent otherwise. It keeps the value the session was opened with until the Bot starts its next session (POST /api/v1/agent/bots/{id}/reset).
+                    enum:
+                      - acp
                   guardrails:
                     type: string
                     description: Limits on the work that apply to the Bot and to every delegate it opens.
@@ -267940,7 +267978,7 @@ paths:
               resolution: Remove the member, or send the field under a name the request schema declares.
               example:
                 code: bad_request
-                message: unknown field "extra"; this operation takes id, name, role, instructions, model, guardrails, allowed_computers, allowed_agents, yolo, guardrail_check, async, wait_seconds, mcp_hints, routing, worker_backend, worker_delegated_agent, allowed_worker_backends, worker_delegated_model, worker_delegated_effort, worker_model, worker_thinking, speech
+                message: unknown field "extra"; this operation takes id, name, role, instructions, model, guardrails, allowed_computers, allowed_agents, yolo, guardrail_check, async, wait_seconds, mcp_hints, routing, worker_backend, worker_delegated_agent, allowed_worker_backends, worker_delegated_model, worker_delegated_effort, worker_model, worker_thinking, backend, delegated_model, speech
                 details:
                   field: extra
                   unknown_fields:
@@ -268158,7 +268196,7 @@ paths:
           x-error-codes:
             - code: model_unavailable
               title: Model unavailable
-              description: "The model is not one a Bot session can start with. details.reason: unknown_model (no such provider, no model name after the prefix, or no such fusion composite), non_chat_provider (the provider serves no chat models) or speech_model (the model is a speech model); on a speech model (field speech.tts_model or speech.stt_model): unknown_model, not_tts or not_stt (the model lacks that capability), or provider_refused (the model is not available); on worker_delegated_model: not_claude (Claude Code runs Claude models only). Nothing was changed."
+              description: "The model is not one a Bot session can start with. details.reason: unknown_model (no such provider, no model name after the prefix, or no such fusion composite), non_chat_provider (the provider serves no chat models) or speech_model (the model is a speech model); on a speech model (field speech.tts_model or speech.stt_model): unknown_model, not_tts or not_stt (the model lacks that capability), or provider_refused (the model is not available); on worker_delegated_model or delegated_model: not_claude (Claude Code runs Claude models only). Nothing was changed."
               resolution: Pick a model from GET /api/v1/agent/models, or send an empty model for the bot agent's own.
               example:
                 code: model_unavailable
@@ -268168,7 +268206,7 @@ paths:
               detailsSchema:
                 properties:
                   field:
-                    description: "Which model was refused: routing.light.model or routing.heavy.model on a routing worker, speech.tts_model or speech.stt_model on a speech model, worker_delegated_model on a Claude Code worker, worker_model on a Hoody worker."
+                    description: "Which model was refused: routing.light.model or routing.heavy.model on a routing worker, speech.tts_model or speech.stt_model on a speech model, worker_delegated_model on a Claude Code worker, delegated_model on a Bot on Claude Code, worker_model on a Hoody worker."
                     type: string
                   reason:
                     description: Why the Bot cannot use the model.
@@ -268305,7 +268343,7 @@ paths:
                   description: Optional instructions on how the Bot should work, such as tone or format; they never override its rules or guardrails and are not passed to delegates. The Bot's name, role, instructions, guardrails and dispatch limits together must fit in 16 KiB; a write that would go past that is refused 400 bad_request with details.field naming a field.
                 model:
                   type: string
-                  description: The model the Bot's session runs. Omit it for the bot agent's own model. A model no session could start with is refused 422 model_unavailable.
+                  description: The model the Bot's session runs on Hoody (backend llm), also used for the side requests of its compatible endpoints on either backend. Omit it for the bot agent's own model. A Claude Code session (backend acp) runs delegated_model instead. A model no session could start with is refused 422 model_unavailable.
                 guardrails:
                   type: string
                   description: Limits that apply to the Bot and to every delegate it opens. The Bot's name, role, instructions, guardrails and dispatch limits together must fit in 16 KiB; a write that would go past that is refused 400 bad_request with details.field naming a field.
@@ -268456,6 +268494,20 @@ paths:
                     - xhigh
                     - max
                     - null
+                backend:
+                  type:
+                    - string
+                    - "null"
+                  description: "What the Bot's own session runs on: llm (Hoody, the default) or acp (Claude Code, with the Bot's own system prompt and thinking requested off: Claude Code can still think on some turns, never in the reply). null: llm. Applies from the Bot's next session."
+                  enum:
+                    - llm
+                    - acp
+                    - null
+                delegated_model:
+                  type:
+                    - string
+                    - "null"
+                  description: "The Claude model of an acp session, an alias such as sonnet or a Claude model id. Empty or null: the configured Claude Code model, else Claude Code's default. Applies from the Bot's next session."
                 speech:
                   type:
                     - object
@@ -269037,10 +269089,24 @@ paths:
                     description: "The Bot's own session. Empty until the first message is posted. The Bot runtime posts to it: send your messages with POST /api/v1/agent/bots/{id}/messages. To stop the Bot's running turn, POST /api/v1/agent/bots/{id}/cancel with the turn_id this view shows while turn_running is true: it stops that turn and no later one. A question on this session whose frame_request kind starts with bot. is one of the Bot's own tool calls: the Bot runtime answers it, so do not answer it with POST /api/v1/agent/sessions/{id}/answer."
                   model:
                     type: string
-                    description: The model chosen for the Bot's session; empty means the bot agent's own model. A change takes effect when the Bot starts its next session (POST /api/v1/agent/bots/{id}/reset).
+                    description: The model chosen for the Bot; empty means the bot agent's own model. Its session on Hoody (backend llm) uses a new model from its next session (POST /api/v1/agent/bots/{id}/reset); the side requests of its compatible endpoints use it right away, on either backend. A Claude Code session (backend acp) runs delegated_model instead.
                   session_model:
                     type: string
                     description: The model the Bot's current session runs, as that session reported it. It differs from model after a change of model until the Bot starts its next session (POST /api/v1/agent/bots/{id}/reset). Absent while the Bot has no session or its session has not reported a model yet.
+                  backend:
+                    type: string
+                    description: "What the Bot's own session runs on: llm (Hoody, the default) or acp (Claude Code, with the Bot's own system prompt and thinking requested off: Claude Code can still think on some turns, never in the reply). null: llm. Applies from the Bot's next session. Absent when unset or cleared with null (llm)."
+                    enum:
+                      - llm
+                      - acp
+                  delegated_model:
+                    type: string
+                    description: "The Claude model of an acp session, an alias such as sonnet or a Claude model id. Empty or null: the configured Claude Code model, else Claude Code's default. Applies from the Bot's next session. Absent when not set."
+                  session_backend:
+                    type: string
+                    description: acp when the Bot's current session runs on Claude Code; absent otherwise. It keeps the value the session was opened with until the Bot starts its next session (POST /api/v1/agent/bots/{id}/reset).
+                    enum:
+                      - acp
                   guardrails:
                     type: string
                     description: Limits on the work that apply to the Bot and to every delegate it opens.
@@ -269801,7 +269867,7 @@ paths:
     patch:
       operationId: agent_updateBot
       summary: Change a Bot's settings.
-      description: "Changes the fields the body names. name, role and instructions are announced to the Bot before its next message. id, uid, realm, created, created_at and created_by never change: a body that names one is refused 400 field_immutable and nothing changes. yolo applies at once to every open delegate. allowed_computers, allowed_agents, routing and the worker settings apply to the next delegate the Bot opens. guardrail_check applies to the Bot's next dispatch or delegate message. async and wait_seconds apply to the next answer of the Bot's OpenAI, Anthropic and MCP URLs, and mcp_hints to the next request to its MCP URL, with no reset. model applies to the Bot's next session: the running session keeps its model until POST /api/v1/agent/bots/{id}/reset starts a new one. Guardrails are changed with PUT /api/v1/agent/bots/{id}/guardrails. A Bot lives in one realm: global (not tied to a realm: its delegates see every computer of the account) or a realm id. X-Hoody-Realm (or ?realm=) names the realm; omitted, the agent's current realm. A realm this login does not serve, or a Bot id the realm does not hold, answers 404 not_found. \"all\" is accepted only as ?realm=all on GET /api/v1/agent/bots and POST /api/v1/agent/bots/resume; anywhere else it is 400 bad_request. An agent pinned to one realm refuses any other realm, and \"all\", with 400 realm_scope_unsupported. The cwd, config-dir and computer headers are refused with 400 realm_scope_unsupported."
+      description: "Changes the fields the body names. name, role and instructions are announced to the Bot before its next message. id, uid, realm, created, created_at and created_by never change: a body that names one is refused 400 field_immutable and nothing changes. yolo applies at once to every open delegate. allowed_computers, allowed_agents, routing and the worker settings apply to the next delegate the Bot opens. guardrail_check applies to the Bot's next dispatch or delegate message. async and wait_seconds apply to the next answer of the Bot's OpenAI, Anthropic and MCP URLs, and mcp_hints to the next request to its MCP URL, with no reset. model, backend and delegated_model apply to the Bot's next session (see model_applies in the response): the running session keeps them until POST /api/v1/agent/bots/{id}/reset starts a new one. The side requests of the Bot's compatible endpoints use a new model right away. Guardrails are changed with PUT /api/v1/agent/bots/{id}/guardrails. A Bot lives in one realm: global (not tied to a realm: its delegates see every computer of the account) or a realm id. X-Hoody-Realm (or ?realm=) names the realm; omitted, the agent's current realm. A realm this login does not serve, or a Bot id the realm does not hold, answers 404 not_found. \"all\" is accepted only as ?realm=all on GET /api/v1/agent/bots and POST /api/v1/agent/bots/resume; anywhere else it is 400 bad_request. An agent pinned to one realm refuses any other realm, and \"all\", with 400 realm_scope_unsupported. The cwd, config-dir and computer headers are refused with 400 realm_scope_unsupported."
       tags:
         - agent:Bots
       parameters:
@@ -269936,10 +270002,24 @@ paths:
                     description: "The Bot's own session. Empty until the first message is posted. The Bot runtime posts to it: send your messages with POST /api/v1/agent/bots/{id}/messages. To stop the Bot's running turn, POST /api/v1/agent/bots/{id}/cancel with the turn_id this view shows while turn_running is true: it stops that turn and no later one. A question on this session whose frame_request kind starts with bot. is one of the Bot's own tool calls: the Bot runtime answers it, so do not answer it with POST /api/v1/agent/sessions/{id}/answer."
                   model:
                     type: string
-                    description: The model chosen for the Bot's session; empty means the bot agent's own model. A change takes effect when the Bot starts its next session (POST /api/v1/agent/bots/{id}/reset).
+                    description: The model chosen for the Bot; empty means the bot agent's own model. Its session on Hoody (backend llm) uses a new model from its next session (POST /api/v1/agent/bots/{id}/reset); the side requests of its compatible endpoints use it right away, on either backend. A Claude Code session (backend acp) runs delegated_model instead.
                   session_model:
                     type: string
                     description: The model the Bot's current session runs, as that session reported it. It differs from model after a change of model until the Bot starts its next session (POST /api/v1/agent/bots/{id}/reset). Absent while the Bot has no session or its session has not reported a model yet.
+                  backend:
+                    type: string
+                    description: "What the Bot's own session runs on: llm (Hoody, the default) or acp (Claude Code, with the Bot's own system prompt and thinking requested off: Claude Code can still think on some turns, never in the reply). null: llm. Applies from the Bot's next session. Absent when unset or cleared with null (llm)."
+                    enum:
+                      - llm
+                      - acp
+                  delegated_model:
+                    type: string
+                    description: "The Claude model of an acp session, an alias such as sonnet or a Claude model id. Empty or null: the configured Claude Code model, else Claude Code's default. Applies from the Bot's next session. Absent when not set."
+                  session_backend:
+                    type: string
+                    description: acp when the Bot's current session runs on Claude Code; absent otherwise. It keeps the value the session was opened with until the Bot starts its next session (POST /api/v1/agent/bots/{id}/reset).
+                    enum:
+                      - acp
                   guardrails:
                     type: string
                     description: Limits on the work that apply to the Bot and to every delegate it opens.
@@ -270291,7 +270371,7 @@ paths:
                     description: The Bot's chat channels, in short; [] when none. GET /api/v1/agent/bots/{id}/channels has the rest. Credentials are never shown.
                   model_applies:
                     type: string
-                    description: "When model takes effect. after_reset: the Bot has a session, which keeps its model; POST /api/v1/agent/bots/{id}/reset starts one with the new model. next_session: the Bot has no session yet; its first one uses the model."
+                    description: "When model, backend and delegated_model take effect for the Bot's session (side requests use a new model right away). after_reset: the Bot has a session, which keeps them; POST /api/v1/agent/bots/{id}/reset starts one with the new ones. next_session: the Bot has no session yet; its first one uses them."
                     enum:
                       - after_reset
                       - next_session
@@ -270409,7 +270489,7 @@ paths:
               resolution: Remove the member, or send the field under a name the request schema declares.
               example:
                 code: bad_request
-                message: unknown field "extra"; this operation takes name, role, instructions, model, allowed_computers, allowed_agents, yolo, guardrail_check, async, wait_seconds, mcp_hints, routing, worker_backend, worker_delegated_agent, allowed_worker_backends, worker_delegated_model, worker_delegated_effort, worker_model, worker_thinking, realtime_max_items, speech
+                message: unknown field "extra"; this operation takes name, role, instructions, model, allowed_computers, allowed_agents, yolo, guardrail_check, async, wait_seconds, mcp_hints, routing, worker_backend, worker_delegated_agent, allowed_worker_backends, worker_delegated_model, worker_delegated_effort, worker_model, worker_thinking, backend, delegated_model, realtime_max_items, speech
                 details:
                   field: extra
                   unknown_fields:
@@ -270657,7 +270737,7 @@ paths:
           x-error-codes:
             - code: model_unavailable
               title: Model unavailable
-              description: "The model is not one a Bot session can start with. details.reason: unknown_model (no such provider, no model name after the prefix, or no such fusion composite), non_chat_provider (the provider serves no chat models) or speech_model (the model is a speech model); on a speech model (field speech.tts_model or speech.stt_model): unknown_model, not_tts or not_stt (the model lacks that capability), or provider_refused (the model is not available); on worker_delegated_model: not_claude (Claude Code runs Claude models only). Nothing was changed."
+              description: "The model is not one a Bot session can start with. details.reason: unknown_model (no such provider, no model name after the prefix, or no such fusion composite), non_chat_provider (the provider serves no chat models) or speech_model (the model is a speech model); on a speech model (field speech.tts_model or speech.stt_model): unknown_model, not_tts or not_stt (the model lacks that capability), or provider_refused (the model is not available); on worker_delegated_model or delegated_model: not_claude (Claude Code runs Claude models only). Nothing was changed."
               resolution: Pick a model from GET /api/v1/agent/models, or send an empty model for the bot agent's own.
               example:
                 code: model_unavailable
@@ -270667,7 +270747,7 @@ paths:
               detailsSchema:
                 properties:
                   field:
-                    description: "Which model was refused: routing.light.model or routing.heavy.model on a routing worker, speech.tts_model or speech.stt_model on a speech model, worker_delegated_model on a Claude Code worker, worker_model on a Hoody worker."
+                    description: "Which model was refused: routing.light.model or routing.heavy.model on a routing worker, speech.tts_model or speech.stt_model on a speech model, worker_delegated_model on a Claude Code worker, delegated_model on a Bot on Claude Code, worker_model on a Hoody worker."
                     type: string
                   reason:
                     description: Why the Bot cannot use the model.
@@ -270800,7 +270880,7 @@ paths:
                   description: Optional instructions on how the Bot should work, such as tone or format; they never override its rules or guardrails and are not passed to delegates. "" clears them. The Bot's name, role, instructions, guardrails and dispatch limits together must fit in 16 KiB; a write that would go past that is refused 400 bad_request with details.field naming a field.
                 model:
                   type: string
-                  description: The model of the Bot's next session, started by POST /api/v1/agent/bots/{id}/reset; the running session keeps its model. Empty for the bot agent's own model. A model no session could start with is refused 422 model_unavailable and nothing changes.
+                  description: The model of the Bot's next session on Hoody (backend llm), started by POST /api/v1/agent/bots/{id}/reset; the running session keeps its model. The side requests of its compatible endpoints use it right away, on either backend. A Claude Code session (backend acp) runs delegated_model instead. Empty for the bot agent's own model. A model no session could start with is refused 422 model_unavailable and nothing changes.
                 allowed_computers:
                   type: array
                   items:
@@ -270948,6 +271028,20 @@ paths:
                     - xhigh
                     - max
                     - null
+                backend:
+                  type:
+                    - string
+                    - "null"
+                  description: "What the Bot's own session runs on: llm (Hoody, the default) or acp (Claude Code, with the Bot's own system prompt and thinking requested off: Claude Code can still think on some turns, never in the reply). null: llm. Applies from the Bot's next session."
+                  enum:
+                    - llm
+                    - acp
+                    - null
+                delegated_model:
+                  type:
+                    - string
+                    - "null"
+                  description: "The Claude model of an acp session, an alias such as sonnet or a Claude model id. Empty or null: the configured Claude Code model, else Claude Code's default. Applies from the Bot's next session."
                 realtime_max_items:
                   type: integer
                   description: How many Realtime user items the Bot may record, from the larger of 1 and the number already recorded (realtime_items.used) to 16777216; 1048576 until changed. A lower value, null or anything but a whole number is refused 400 bad_request with details.field realtime_max_items, and nothing changes. A new value applies to the next item.
@@ -271538,6 +271632,7 @@ paths:
                           enum:
                             - budget
                             - channel
+                            - compaction
                             - error
                             - gate
                             - gone
@@ -271575,6 +271670,9 @@ paths:
                             - timeout
                             - unconfigured
                             - unexpected_stop
+                        error_code:
+                          type: string
+                          description: "On the [error] row of a failed Bot turn, for every Bot (on Hoody's own loop or on Claude Code): the typed code the turn failed with (for example claude_version_unreadable, step_limit_unavailable, owned_compaction_unavailable, claude_changed, prompt_replace_unavailable, auth, rate_limit), as the turn's event.agent_done error_code or turn receipt records it (never an event.error's code alone, which names no turn, and never a diagnostic bucket). Only turn failure codes, never a code that only an RPC returns (such as session_live), so a client can act on the code instead of the row's words. An open set: treat an unknown code like a row without one. Never on another row; absent when the failure had no typed code, and on rows written before it was recorded. Known codes: acp_stalled, admission_write_failed, agent_error, approval_policy_unsatisfiable, auth, bad_tool_args, budget, child_lost, claude_changed, claude_surface_mismatch, claude_version_unreadable, context_overflow, conversation_mismatch, conversation_not_found, conversation_reset, delegated_connect_timeout, delegated_launch_failed, delegated_sandbox_unavailable, fusion_commit_unknown, fusion_context_overflow, max_tokens, model_context_window_exceeded, model_unavailable, network, no_credentials, non_chat_provider, owned_compaction_unavailable, pause_turn, prompt_replace_incapable, prompt_replace_unavailable, provider, provider_error, provider_incomplete_response, quota_wait_too_long, rate_limit, realm_not_allowed, report_outcome_loop, restriction_unknown, session_unconfigured, speech_model, spend_cap, step_hold_missing, step_limit_unavailable, step_report_failed, store_failed, system_prompt_empty, timeout, tool_ceiling, transport_dropped, unexpected_stop, unknown_model."
                         delegate_title:
                           type: string
                           description: "On a row about one of the Bot's delegates: the title the Bot gave it, as it was when the row was written. Absent when it had none, and on rows written before it was recorded."
@@ -274130,7 +274228,7 @@ paths:
                               required:
                                 - value
                                 - source
-                              description: The chat (a direct message or an approved group of this channel) that receives the Bot's own updates; null sends none.
+                              description: "The chat (a direct message or an approved group of this channel) that receives the Bot's own updates. Not set (null): the owner's direct message when the owner is the channel's only person, that is its only approved chat, and the owner may receive updates there; otherwise the updates are not sent. Deleting the home chat unsets it."
                             identify_per_day:
                               type: object
                               properties:
@@ -274277,7 +274375,7 @@ paths:
                               required:
                                 - value
                                 - source
-                              description: Also send the Bot's replies to messages from other places (the app, the API) to the home chat.
+                              description: Also send the Bot's replies to messages from other places (the app, the API) to the home chat. With no home chat they are not sent, and the channel's last_error says no_home_chat unless a platform error (chat_refused, chat_migrated) is already recorded.
                             no_reply_notice:
                               type: object
                               properties:
@@ -274505,7 +274603,7 @@ paths:
                               required:
                                 - value
                                 - source
-                              description: "Bot updates sent to the home chat on their own, any subset of: report (a delegate finished a turn), gate (the Bot or a delegate asks for an approval or an answer, or that request ended), gone (a delegate was closed), stop (a stop of a delegate went through or failed), waiter (a wait ended: found, ran out or stopped), limit (the Bot stopped at its step limit), budget (the Bot did as much as it may on its own), error (the Bot's turn failed), provider (the model provider refused or filtered a reply), not_sent (a message could not be queued), reset (a reset dropped a message or an answer)."
+                              description: "Bot updates sent to the home chat on their own, any subset of: report (a delegate finished a turn), gate (the Bot or a delegate asks for an approval or an answer, or that request ended), gone (a delegate was closed), stop (a stop of a delegate went through or failed), waiter (a wait ended: found, ran out or stopped), limit (the Bot stopped at its step limit), budget (the Bot did as much as it may on its own), error (the Bot's turn failed), provider (the model provider refused or filtered a reply), not_sent (a message could not be queued), reset (a reset dropped a message or an answer). With no home chat they are not sent, and the channel's last_error says no_home_chat unless a platform error (chat_refused, chat_migrated) is already recorded."
                             rate_chat_per_min:
                               type: object
                               properties:
@@ -274702,7 +274800,7 @@ paths:
                               required:
                                 - value
                                 - source
-                              description: Send the Bot's replies to its own updates (replies nobody in a chat asked for) to the home chat.
+                              description: Send the Bot's replies to its own updates (replies nobody in a chat asked for) to the home chat. With no home chat they are not sent, and the channel's last_error says no_home_chat unless a platform error (chat_refused, chat_migrated) is already recorded.
                             notes:
                               type: array
                               items:
@@ -274720,7 +274818,7 @@ paths:
                                 required:
                                   - code
                                   - field
-                              description: "Notes about the effective values. hide_secrets_partial: hide_secrets is on, but on this machine only the agent's file tools refuse the secret files; its shell can still read them (reason landlock or unsandboxed). telegram_privacy_on (field group_mode, reason groups_get_only_messages_to_the_bot): the Telegram bot has privacy mode on, so in groups Telegram sends it only commands for it and replies to it, not the other messages; turn privacy mode off with @BotFather (/setprivacy, Disable), then remove the bot from the group and add it again; or make the bot a group admin. slack_history_scopes_missing (field mention_only, reason unmentioned_messages_need_history_scopes): mention_only is false on the channel or one of its chats, but the Slack bot token lacks channels:history or groups:history, so Slack sends the bot no message that does not mention it; add both scopes and the message.channels and message.groups events, reinstall the app and send the new token."
+                              description: "Notes about the effective values. hide_secrets_partial: hide_secrets is on, but on this machine only the agent's file tools refuse the secret files; its shell can still read them (reason landlock or unsandboxed). telegram_privacy_on (field group_mode, reason groups_get_only_messages_to_the_bot): the Telegram bot has privacy mode on, so in groups Telegram sends it only commands for it and replies to it, not the other messages; turn privacy mode off with @BotFather (/setprivacy, Disable), then remove the bot from the group and add it again; or make the bot a group admin. slack_history_scopes_missing (field mention_only, reason unmentioned_messages_need_history_scopes): mention_only is false on the channel or one of its chats, but the Slack bot token lacks channels:history or groups:history, so Slack sends the bot no message that does not mention it; add both scopes and the message.channels and message.groups events, reinstall the app and send the new token. home_chat_default (field home_chat, reason owner_dm): home_chat is not set, and the channel's only person is its owner, its only approved chat is the owner's direct message, and the owner may receive a push there (not blocked, not muted, allowed), so that chat is the home chat: wake replies, push_events and mirror_other_doors go there when the owner's rights allow each kind (an owner without the chat right gets approvals there, not replies); set home_chat to choose another. home_chat_missing (field home_chat, reason wake_replies, push_events or mirror_other_doors: the first that is on): shown only while one of those is on and there is no home chat (home_chat is not set and the channel has several people, an approved group, no approved direct message, or an owner who may not receive a push there), so those updates are not sent; each one dropped adds a [channel] row to the Bot's log (one per turn, one per row without a turn; while no owner has paired yet it says to finish pairing) and sets last_error no_home_chat, except that a chat_refused or chat_migrated already in last_error is kept. no_home_chat ends once home_chat is set, a pairing makes a home, or an update reaches the home chat. Set home_chat, or turn those settings off."
                           required:
                             - notes
                           description: The value each setting has here, where it comes from, and notes.
@@ -274749,7 +274847,7 @@ paths:
                                 description: "chat: talk to the Bot. control: stop and steer work. gates: decide approvals."
                               owner:
                                 type: boolean
-                                description: The channel's owner (all rights).
+                                description: The channel's owner (starts with all rights; they can be edited).
                               lang:
                                 type: string
                                 description: Their language, when set.
@@ -274798,7 +274896,33 @@ paths:
                               type: string
                             at:
                               type: string
-                          description: The last connection error. Absent when none.
+                          description: The last connection or delivery error (for example no_home_chat when an update had no home chat; a no_home_chat drop never replaces chat_refused or chat_migrated, and no_home_chat ends once a home chat exists or an update reaches it). Absent when none.
+                        home:
+                          type: object
+                          properties:
+                            chat_id:
+                              type: string
+                              description: The chat's id in chats.
+                            platform_chat:
+                              type: string
+                              description: Its chat id in the chat app.
+                            kind:
+                              type: string
+                              enum:
+                                - dm
+                                - group
+                            source:
+                              type: string
+                              description: "home_chat: the home_chat setting names it. owner_dm: home_chat is not set, the owner is the channel's only person, their direct message is its only approved chat, and they may receive a reply or an approval there, so that chat is the default home. Each update is still judged by its kind: an owner without the chat right gets approvals there, not replies."
+                              enum:
+                                - home_chat
+                                - owner_dm
+                          required:
+                            - chat_id
+                            - platform_chat
+                            - kind
+                            - source
+                          description: "The home chat in force: where wake replies, push_events and mirror_other_doors go. Computed at each read, never written to settings. Absent when there is none: those updates are then not sent, and effective.notes carries home_chat_missing while wake_replies, push_events or mirror_other_doors is on. A deleted home chat unsets home_chat, so the default rule applies again."
                         last_gap:
                           type: object
                           properties:
@@ -275694,7 +275818,7 @@ paths:
                         required:
                           - value
                           - source
-                        description: The chat (a direct message or an approved group of this channel) that receives the Bot's own updates; null sends none.
+                        description: "The chat (a direct message or an approved group of this channel) that receives the Bot's own updates. Not set (null): the owner's direct message when the owner is the channel's only person, that is its only approved chat, and the owner may receive updates there; otherwise the updates are not sent. Deleting the home chat unsets it."
                       identify_per_day:
                         type: object
                         properties:
@@ -275841,7 +275965,7 @@ paths:
                         required:
                           - value
                           - source
-                        description: Also send the Bot's replies to messages from other places (the app, the API) to the home chat.
+                        description: Also send the Bot's replies to messages from other places (the app, the API) to the home chat. With no home chat they are not sent, and the channel's last_error says no_home_chat unless a platform error (chat_refused, chat_migrated) is already recorded.
                       no_reply_notice:
                         type: object
                         properties:
@@ -276069,7 +276193,7 @@ paths:
                         required:
                           - value
                           - source
-                        description: "Bot updates sent to the home chat on their own, any subset of: report (a delegate finished a turn), gate (the Bot or a delegate asks for an approval or an answer, or that request ended), gone (a delegate was closed), stop (a stop of a delegate went through or failed), waiter (a wait ended: found, ran out or stopped), limit (the Bot stopped at its step limit), budget (the Bot did as much as it may on its own), error (the Bot's turn failed), provider (the model provider refused or filtered a reply), not_sent (a message could not be queued), reset (a reset dropped a message or an answer)."
+                        description: "Bot updates sent to the home chat on their own, any subset of: report (a delegate finished a turn), gate (the Bot or a delegate asks for an approval or an answer, or that request ended), gone (a delegate was closed), stop (a stop of a delegate went through or failed), waiter (a wait ended: found, ran out or stopped), limit (the Bot stopped at its step limit), budget (the Bot did as much as it may on its own), error (the Bot's turn failed), provider (the model provider refused or filtered a reply), not_sent (a message could not be queued), reset (a reset dropped a message or an answer). With no home chat they are not sent, and the channel's last_error says no_home_chat unless a platform error (chat_refused, chat_migrated) is already recorded."
                       rate_chat_per_min:
                         type: object
                         properties:
@@ -276266,7 +276390,7 @@ paths:
                         required:
                           - value
                           - source
-                        description: Send the Bot's replies to its own updates (replies nobody in a chat asked for) to the home chat.
+                        description: Send the Bot's replies to its own updates (replies nobody in a chat asked for) to the home chat. With no home chat they are not sent, and the channel's last_error says no_home_chat unless a platform error (chat_refused, chat_migrated) is already recorded.
                       notes:
                         type: array
                         items:
@@ -276284,7 +276408,7 @@ paths:
                           required:
                             - code
                             - field
-                        description: "Notes about the effective values. hide_secrets_partial: hide_secrets is on, but on this machine only the agent's file tools refuse the secret files; its shell can still read them (reason landlock or unsandboxed). telegram_privacy_on (field group_mode, reason groups_get_only_messages_to_the_bot): the Telegram bot has privacy mode on, so in groups Telegram sends it only commands for it and replies to it, not the other messages; turn privacy mode off with @BotFather (/setprivacy, Disable), then remove the bot from the group and add it again; or make the bot a group admin. slack_history_scopes_missing (field mention_only, reason unmentioned_messages_need_history_scopes): mention_only is false on the channel or one of its chats, but the Slack bot token lacks channels:history or groups:history, so Slack sends the bot no message that does not mention it; add both scopes and the message.channels and message.groups events, reinstall the app and send the new token."
+                        description: "Notes about the effective values. hide_secrets_partial: hide_secrets is on, but on this machine only the agent's file tools refuse the secret files; its shell can still read them (reason landlock or unsandboxed). telegram_privacy_on (field group_mode, reason groups_get_only_messages_to_the_bot): the Telegram bot has privacy mode on, so in groups Telegram sends it only commands for it and replies to it, not the other messages; turn privacy mode off with @BotFather (/setprivacy, Disable), then remove the bot from the group and add it again; or make the bot a group admin. slack_history_scopes_missing (field mention_only, reason unmentioned_messages_need_history_scopes): mention_only is false on the channel or one of its chats, but the Slack bot token lacks channels:history or groups:history, so Slack sends the bot no message that does not mention it; add both scopes and the message.channels and message.groups events, reinstall the app and send the new token. home_chat_default (field home_chat, reason owner_dm): home_chat is not set, and the channel's only person is its owner, its only approved chat is the owner's direct message, and the owner may receive a push there (not blocked, not muted, allowed), so that chat is the home chat: wake replies, push_events and mirror_other_doors go there when the owner's rights allow each kind (an owner without the chat right gets approvals there, not replies); set home_chat to choose another. home_chat_missing (field home_chat, reason wake_replies, push_events or mirror_other_doors: the first that is on): shown only while one of those is on and there is no home chat (home_chat is not set and the channel has several people, an approved group, no approved direct message, or an owner who may not receive a push there), so those updates are not sent; each one dropped adds a [channel] row to the Bot's log (one per turn, one per row without a turn; while no owner has paired yet it says to finish pairing) and sets last_error no_home_chat, except that a chat_refused or chat_migrated already in last_error is kept. no_home_chat ends once home_chat is set, a pairing makes a home, or an update reaches the home chat. Set home_chat, or turn those settings off."
                     required:
                       - notes
                     description: The value each setting has here, where it comes from, and notes.
@@ -276313,7 +276437,7 @@ paths:
                           description: "chat: talk to the Bot. control: stop and steer work. gates: decide approvals."
                         owner:
                           type: boolean
-                          description: The channel's owner (all rights).
+                          description: The channel's owner (starts with all rights; they can be edited).
                         lang:
                           type: string
                           description: Their language, when set.
@@ -276362,7 +276486,33 @@ paths:
                         type: string
                       at:
                         type: string
-                    description: The last connection error. Absent when none.
+                    description: The last connection or delivery error (for example no_home_chat when an update had no home chat; a no_home_chat drop never replaces chat_refused or chat_migrated, and no_home_chat ends once a home chat exists or an update reaches it). Absent when none.
+                  home:
+                    type: object
+                    properties:
+                      chat_id:
+                        type: string
+                        description: The chat's id in chats.
+                      platform_chat:
+                        type: string
+                        description: Its chat id in the chat app.
+                      kind:
+                        type: string
+                        enum:
+                          - dm
+                          - group
+                      source:
+                        type: string
+                        description: "home_chat: the home_chat setting names it. owner_dm: home_chat is not set, the owner is the channel's only person, their direct message is its only approved chat, and they may receive a reply or an approval there, so that chat is the default home. Each update is still judged by its kind: an owner without the chat right gets approvals there, not replies."
+                        enum:
+                          - home_chat
+                          - owner_dm
+                    required:
+                      - chat_id
+                      - platform_chat
+                      - kind
+                      - source
+                    description: "The home chat in force: where wake replies, push_events and mirror_other_doors go. Computed at each read, never written to settings. Absent when there is none: those updates are then not sent, and effective.notes carries home_chat_missing while wake_replies, push_events or mirror_other_doors is on. A deleted home chat unsets home_chat, so the default rule applies again."
                   last_gap:
                     type: object
                     properties:
@@ -277186,7 +277336,7 @@ paths:
                       type:
                         - boolean
                         - "null"
-                      description: Also send the Bot's replies to messages from other places (the app, the API) to the home chat.
+                      description: Also send the Bot's replies to messages from other places (the app, the API) to the home chat. With no home chat they are not sent, and the channel's last_error says no_home_chat unless a platform error (chat_refused, chat_migrated) is already recorded.
                     no_reply_notice:
                       type:
                         - boolean
@@ -277284,7 +277434,7 @@ paths:
                           - provider
                           - not_sent
                           - reset
-                      description: "Bot updates sent to the home chat on their own, any subset of: report (a delegate finished a turn), gate (the Bot or a delegate asks for an approval or an answer, or that request ended), gone (a delegate was closed), stop (a stop of a delegate went through or failed), waiter (a wait ended: found, ran out or stopped), limit (the Bot stopped at its step limit), budget (the Bot did as much as it may on its own), error (the Bot's turn failed), provider (the model provider refused or filtered a reply), not_sent (a message could not be queued), reset (a reset dropped a message or an answer)."
+                      description: "Bot updates sent to the home chat on their own, any subset of: report (a delegate finished a turn), gate (the Bot or a delegate asks for an approval or an answer, or that request ended), gone (a delegate was closed), stop (a stop of a delegate went through or failed), waiter (a wait ended: found, ran out or stopped), limit (the Bot stopped at its step limit), budget (the Bot did as much as it may on its own), error (the Bot's turn failed), provider (the model provider refused or filtered a reply), not_sent (a message could not be queued), reset (a reset dropped a message or an answer). With no home chat they are not sent, and the channel's last_error says no_home_chat unless a platform error (chat_refused, chat_migrated) is already recorded."
                     rate_chat_per_min:
                       type:
                         - integer
@@ -277363,7 +277513,7 @@ paths:
                       type:
                         - boolean
                         - "null"
-                      description: Send the Bot's replies to its own updates (replies nobody in a chat asked for) to the home chat.
+                      description: Send the Bot's replies to its own updates (replies nobody in a chat asked for) to the home chat. With no home chat they are not sent, and the channel's last_error says no_home_chat unless a platform error (chat_refused, chat_migrated) is already recorded.
                   description: Settings for the new channel; the rest inherit. Unknown names are refused. home_chat is set later by an update, once the chat exists.
                 delete_webhook:
                   type: boolean
@@ -277373,7 +277523,7 @@ paths:
                   properties:
                     make_home:
                       type: boolean
-                      description: When the owner redeems the enrolment code, their direct message becomes the channel's home chat. It takes effect only when this answer issues the owner code (dm_policy owner, the default); otherwise it is accepted and does nothing. Default false.
+                      description: When the owner redeems the enrolment code, their direct message becomes the channel's home chat if home_chat is not set at that moment; a home chat set before then is kept. It takes effect only when this answer issues the owner code (dm_policy owner, the default); otherwise it is accepted and does nothing. Default false.
                   description: Options of the owner enrolment code.
               required:
                 - kind
@@ -278324,7 +278474,7 @@ paths:
                         required:
                           - value
                           - source
-                        description: The chat (a direct message or an approved group of this channel) that receives the Bot's own updates; null sends none.
+                        description: "The chat (a direct message or an approved group of this channel) that receives the Bot's own updates. Not set (null): the owner's direct message when the owner is the channel's only person, that is its only approved chat, and the owner may receive updates there; otherwise the updates are not sent. Deleting the home chat unsets it."
                       identify_per_day:
                         type: object
                         properties:
@@ -278471,7 +278621,7 @@ paths:
                         required:
                           - value
                           - source
-                        description: Also send the Bot's replies to messages from other places (the app, the API) to the home chat.
+                        description: Also send the Bot's replies to messages from other places (the app, the API) to the home chat. With no home chat they are not sent, and the channel's last_error says no_home_chat unless a platform error (chat_refused, chat_migrated) is already recorded.
                       no_reply_notice:
                         type: object
                         properties:
@@ -278699,7 +278849,7 @@ paths:
                         required:
                           - value
                           - source
-                        description: "Bot updates sent to the home chat on their own, any subset of: report (a delegate finished a turn), gate (the Bot or a delegate asks for an approval or an answer, or that request ended), gone (a delegate was closed), stop (a stop of a delegate went through or failed), waiter (a wait ended: found, ran out or stopped), limit (the Bot stopped at its step limit), budget (the Bot did as much as it may on its own), error (the Bot's turn failed), provider (the model provider refused or filtered a reply), not_sent (a message could not be queued), reset (a reset dropped a message or an answer)."
+                        description: "Bot updates sent to the home chat on their own, any subset of: report (a delegate finished a turn), gate (the Bot or a delegate asks for an approval or an answer, or that request ended), gone (a delegate was closed), stop (a stop of a delegate went through or failed), waiter (a wait ended: found, ran out or stopped), limit (the Bot stopped at its step limit), budget (the Bot did as much as it may on its own), error (the Bot's turn failed), provider (the model provider refused or filtered a reply), not_sent (a message could not be queued), reset (a reset dropped a message or an answer). With no home chat they are not sent, and the channel's last_error says no_home_chat unless a platform error (chat_refused, chat_migrated) is already recorded."
                       rate_chat_per_min:
                         type: object
                         properties:
@@ -278896,7 +279046,7 @@ paths:
                         required:
                           - value
                           - source
-                        description: Send the Bot's replies to its own updates (replies nobody in a chat asked for) to the home chat.
+                        description: Send the Bot's replies to its own updates (replies nobody in a chat asked for) to the home chat. With no home chat they are not sent, and the channel's last_error says no_home_chat unless a platform error (chat_refused, chat_migrated) is already recorded.
                       notes:
                         type: array
                         items:
@@ -278914,7 +279064,7 @@ paths:
                           required:
                             - code
                             - field
-                        description: "Notes about the effective values. hide_secrets_partial: hide_secrets is on, but on this machine only the agent's file tools refuse the secret files; its shell can still read them (reason landlock or unsandboxed). telegram_privacy_on (field group_mode, reason groups_get_only_messages_to_the_bot): the Telegram bot has privacy mode on, so in groups Telegram sends it only commands for it and replies to it, not the other messages; turn privacy mode off with @BotFather (/setprivacy, Disable), then remove the bot from the group and add it again; or make the bot a group admin. slack_history_scopes_missing (field mention_only, reason unmentioned_messages_need_history_scopes): mention_only is false on the channel or one of its chats, but the Slack bot token lacks channels:history or groups:history, so Slack sends the bot no message that does not mention it; add both scopes and the message.channels and message.groups events, reinstall the app and send the new token."
+                        description: "Notes about the effective values. hide_secrets_partial: hide_secrets is on, but on this machine only the agent's file tools refuse the secret files; its shell can still read them (reason landlock or unsandboxed). telegram_privacy_on (field group_mode, reason groups_get_only_messages_to_the_bot): the Telegram bot has privacy mode on, so in groups Telegram sends it only commands for it and replies to it, not the other messages; turn privacy mode off with @BotFather (/setprivacy, Disable), then remove the bot from the group and add it again; or make the bot a group admin. slack_history_scopes_missing (field mention_only, reason unmentioned_messages_need_history_scopes): mention_only is false on the channel or one of its chats, but the Slack bot token lacks channels:history or groups:history, so Slack sends the bot no message that does not mention it; add both scopes and the message.channels and message.groups events, reinstall the app and send the new token. home_chat_default (field home_chat, reason owner_dm): home_chat is not set, and the channel's only person is its owner, its only approved chat is the owner's direct message, and the owner may receive a push there (not blocked, not muted, allowed), so that chat is the home chat: wake replies, push_events and mirror_other_doors go there when the owner's rights allow each kind (an owner without the chat right gets approvals there, not replies); set home_chat to choose another. home_chat_missing (field home_chat, reason wake_replies, push_events or mirror_other_doors: the first that is on): shown only while one of those is on and there is no home chat (home_chat is not set and the channel has several people, an approved group, no approved direct message, or an owner who may not receive a push there), so those updates are not sent; each one dropped adds a [channel] row to the Bot's log (one per turn, one per row without a turn; while no owner has paired yet it says to finish pairing) and sets last_error no_home_chat, except that a chat_refused or chat_migrated already in last_error is kept. no_home_chat ends once home_chat is set, a pairing makes a home, or an update reaches the home chat. Set home_chat, or turn those settings off."
                     required:
                       - notes
                     description: The value each setting has here, where it comes from, and notes.
@@ -278943,7 +279093,7 @@ paths:
                           description: "chat: talk to the Bot. control: stop and steer work. gates: decide approvals."
                         owner:
                           type: boolean
-                          description: The channel's owner (all rights).
+                          description: The channel's owner (starts with all rights; they can be edited).
                         lang:
                           type: string
                           description: Their language, when set.
@@ -278992,7 +279142,33 @@ paths:
                         type: string
                       at:
                         type: string
-                    description: The last connection error. Absent when none.
+                    description: The last connection or delivery error (for example no_home_chat when an update had no home chat; a no_home_chat drop never replaces chat_refused or chat_migrated, and no_home_chat ends once a home chat exists or an update reaches it). Absent when none.
+                  home:
+                    type: object
+                    properties:
+                      chat_id:
+                        type: string
+                        description: The chat's id in chats.
+                      platform_chat:
+                        type: string
+                        description: Its chat id in the chat app.
+                      kind:
+                        type: string
+                        enum:
+                          - dm
+                          - group
+                      source:
+                        type: string
+                        description: "home_chat: the home_chat setting names it. owner_dm: home_chat is not set, the owner is the channel's only person, their direct message is its only approved chat, and they may receive a reply or an approval there, so that chat is the default home. Each update is still judged by its kind: an owner without the chat right gets approvals there, not replies."
+                        enum:
+                          - home_chat
+                          - owner_dm
+                    required:
+                      - chat_id
+                      - platform_chat
+                      - kind
+                      - source
+                    description: "The home chat in force: where wake replies, push_events and mirror_other_doors go. Computed at each read, never written to settings. Absent when there is none: those updates are then not sent, and effective.notes carries home_chat_missing while wake_replies, push_events or mirror_other_doors is on. A deleted home chat unsets home_chat, so the default rule applies again."
                   last_gap:
                     type: object
                     properties:
@@ -279834,7 +280010,7 @@ paths:
                         required:
                           - value
                           - source
-                        description: The chat (a direct message or an approved group of this channel) that receives the Bot's own updates; null sends none.
+                        description: "The chat (a direct message or an approved group of this channel) that receives the Bot's own updates. Not set (null): the owner's direct message when the owner is the channel's only person, that is its only approved chat, and the owner may receive updates there; otherwise the updates are not sent. Deleting the home chat unsets it."
                       identify_per_day:
                         type: object
                         properties:
@@ -279981,7 +280157,7 @@ paths:
                         required:
                           - value
                           - source
-                        description: Also send the Bot's replies to messages from other places (the app, the API) to the home chat.
+                        description: Also send the Bot's replies to messages from other places (the app, the API) to the home chat. With no home chat they are not sent, and the channel's last_error says no_home_chat unless a platform error (chat_refused, chat_migrated) is already recorded.
                       no_reply_notice:
                         type: object
                         properties:
@@ -280209,7 +280385,7 @@ paths:
                         required:
                           - value
                           - source
-                        description: "Bot updates sent to the home chat on their own, any subset of: report (a delegate finished a turn), gate (the Bot or a delegate asks for an approval or an answer, or that request ended), gone (a delegate was closed), stop (a stop of a delegate went through or failed), waiter (a wait ended: found, ran out or stopped), limit (the Bot stopped at its step limit), budget (the Bot did as much as it may on its own), error (the Bot's turn failed), provider (the model provider refused or filtered a reply), not_sent (a message could not be queued), reset (a reset dropped a message or an answer)."
+                        description: "Bot updates sent to the home chat on their own, any subset of: report (a delegate finished a turn), gate (the Bot or a delegate asks for an approval or an answer, or that request ended), gone (a delegate was closed), stop (a stop of a delegate went through or failed), waiter (a wait ended: found, ran out or stopped), limit (the Bot stopped at its step limit), budget (the Bot did as much as it may on its own), error (the Bot's turn failed), provider (the model provider refused or filtered a reply), not_sent (a message could not be queued), reset (a reset dropped a message or an answer). With no home chat they are not sent, and the channel's last_error says no_home_chat unless a platform error (chat_refused, chat_migrated) is already recorded."
                       rate_chat_per_min:
                         type: object
                         properties:
@@ -280406,7 +280582,7 @@ paths:
                         required:
                           - value
                           - source
-                        description: Send the Bot's replies to its own updates (replies nobody in a chat asked for) to the home chat.
+                        description: Send the Bot's replies to its own updates (replies nobody in a chat asked for) to the home chat. With no home chat they are not sent, and the channel's last_error says no_home_chat unless a platform error (chat_refused, chat_migrated) is already recorded.
                       notes:
                         type: array
                         items:
@@ -280424,7 +280600,7 @@ paths:
                           required:
                             - code
                             - field
-                        description: "Notes about the effective values. hide_secrets_partial: hide_secrets is on, but on this machine only the agent's file tools refuse the secret files; its shell can still read them (reason landlock or unsandboxed). telegram_privacy_on (field group_mode, reason groups_get_only_messages_to_the_bot): the Telegram bot has privacy mode on, so in groups Telegram sends it only commands for it and replies to it, not the other messages; turn privacy mode off with @BotFather (/setprivacy, Disable), then remove the bot from the group and add it again; or make the bot a group admin. slack_history_scopes_missing (field mention_only, reason unmentioned_messages_need_history_scopes): mention_only is false on the channel or one of its chats, but the Slack bot token lacks channels:history or groups:history, so Slack sends the bot no message that does not mention it; add both scopes and the message.channels and message.groups events, reinstall the app and send the new token."
+                        description: "Notes about the effective values. hide_secrets_partial: hide_secrets is on, but on this machine only the agent's file tools refuse the secret files; its shell can still read them (reason landlock or unsandboxed). telegram_privacy_on (field group_mode, reason groups_get_only_messages_to_the_bot): the Telegram bot has privacy mode on, so in groups Telegram sends it only commands for it and replies to it, not the other messages; turn privacy mode off with @BotFather (/setprivacy, Disable), then remove the bot from the group and add it again; or make the bot a group admin. slack_history_scopes_missing (field mention_only, reason unmentioned_messages_need_history_scopes): mention_only is false on the channel or one of its chats, but the Slack bot token lacks channels:history or groups:history, so Slack sends the bot no message that does not mention it; add both scopes and the message.channels and message.groups events, reinstall the app and send the new token. home_chat_default (field home_chat, reason owner_dm): home_chat is not set, and the channel's only person is its owner, its only approved chat is the owner's direct message, and the owner may receive a push there (not blocked, not muted, allowed), so that chat is the home chat: wake replies, push_events and mirror_other_doors go there when the owner's rights allow each kind (an owner without the chat right gets approvals there, not replies); set home_chat to choose another. home_chat_missing (field home_chat, reason wake_replies, push_events or mirror_other_doors: the first that is on): shown only while one of those is on and there is no home chat (home_chat is not set and the channel has several people, an approved group, no approved direct message, or an owner who may not receive a push there), so those updates are not sent; each one dropped adds a [channel] row to the Bot's log (one per turn, one per row without a turn; while no owner has paired yet it says to finish pairing) and sets last_error no_home_chat, except that a chat_refused or chat_migrated already in last_error is kept. no_home_chat ends once home_chat is set, a pairing makes a home, or an update reaches the home chat. Set home_chat, or turn those settings off."
                     required:
                       - notes
                     description: The value each setting has here, where it comes from, and notes.
@@ -280453,7 +280629,7 @@ paths:
                           description: "chat: talk to the Bot. control: stop and steer work. gates: decide approvals."
                         owner:
                           type: boolean
-                          description: The channel's owner (all rights).
+                          description: The channel's owner (starts with all rights; they can be edited).
                         lang:
                           type: string
                           description: Their language, when set.
@@ -280502,7 +280678,33 @@ paths:
                         type: string
                       at:
                         type: string
-                    description: The last connection error. Absent when none.
+                    description: The last connection or delivery error (for example no_home_chat when an update had no home chat; a no_home_chat drop never replaces chat_refused or chat_migrated, and no_home_chat ends once a home chat exists or an update reaches it). Absent when none.
+                  home:
+                    type: object
+                    properties:
+                      chat_id:
+                        type: string
+                        description: The chat's id in chats.
+                      platform_chat:
+                        type: string
+                        description: Its chat id in the chat app.
+                      kind:
+                        type: string
+                        enum:
+                          - dm
+                          - group
+                      source:
+                        type: string
+                        description: "home_chat: the home_chat setting names it. owner_dm: home_chat is not set, the owner is the channel's only person, their direct message is its only approved chat, and they may receive a reply or an approval there, so that chat is the default home. Each update is still judged by its kind: an owner without the chat right gets approvals there, not replies."
+                        enum:
+                          - home_chat
+                          - owner_dm
+                    required:
+                      - chat_id
+                      - platform_chat
+                      - kind
+                      - source
+                    description: "The home chat in force: where wake replies, push_events and mirror_other_doors go. Computed at each read, never written to settings. Absent when there is none: those updates are then not sent, and effective.notes carries home_chat_missing while wake_replies, push_events or mirror_other_doors is on. A deleted home chat unsets home_chat, so the default rule applies again."
                   last_gap:
                     type: object
                     properties:
@@ -281248,7 +281450,7 @@ paths:
                       type:
                         - boolean
                         - "null"
-                      description: Also send the Bot's replies to messages from other places (the app, the API) to the home chat.
+                      description: Also send the Bot's replies to messages from other places (the app, the API) to the home chat. With no home chat they are not sent, and the channel's last_error says no_home_chat unless a platform error (chat_refused, chat_migrated) is already recorded.
                     no_reply_notice:
                       type:
                         - boolean
@@ -281346,7 +281548,7 @@ paths:
                           - provider
                           - not_sent
                           - reset
-                      description: "Bot updates sent to the home chat on their own, any subset of: report (a delegate finished a turn), gate (the Bot or a delegate asks for an approval or an answer, or that request ended), gone (a delegate was closed), stop (a stop of a delegate went through or failed), waiter (a wait ended: found, ran out or stopped), limit (the Bot stopped at its step limit), budget (the Bot did as much as it may on its own), error (the Bot's turn failed), provider (the model provider refused or filtered a reply), not_sent (a message could not be queued), reset (a reset dropped a message or an answer)."
+                      description: "Bot updates sent to the home chat on their own, any subset of: report (a delegate finished a turn), gate (the Bot or a delegate asks for an approval or an answer, or that request ended), gone (a delegate was closed), stop (a stop of a delegate went through or failed), waiter (a wait ended: found, ran out or stopped), limit (the Bot stopped at its step limit), budget (the Bot did as much as it may on its own), error (the Bot's turn failed), provider (the model provider refused or filtered a reply), not_sent (a message could not be queued), reset (a reset dropped a message or an answer). With no home chat they are not sent, and the channel's last_error says no_home_chat unless a platform error (chat_refused, chat_migrated) is already recorded."
                     rate_chat_per_min:
                       type:
                         - integer
@@ -281425,7 +281627,7 @@ paths:
                       type:
                         - boolean
                         - "null"
-                      description: Send the Bot's replies to its own updates (replies nobody in a chat asked for) to the home chat.
+                      description: Send the Bot's replies to its own updates (replies nobody in a chat asked for) to the home chat. With no home chat they are not sent, and the channel's last_error says no_home_chat unless a platform error (chat_refused, chat_migrated) is already recorded.
                   description: Settings to set; null removes one so it inherits. enabled and home_chat are not settable here (400, details.field names the key and details.top_level the member to use).
                 unset:
                   type: array
@@ -283730,7 +283932,7 @@ paths:
                   description: "What the person may do: chat, control, gates. Omitted or empty: the channel's pairing_rights; when those are empty too, the code is refused 400 bad_request. With owner true, omit rights or send an empty list."
                 make_home:
                   type: boolean
-                  description: Make the person's direct message the channel's home chat.
+                  description: When the person redeems the code, make their direct message the channel's home chat if home_chat is not set at that moment; a home chat set before then is kept.
                 owner:
                   type: boolean
                   description: The owner's code (all rights).
@@ -284171,7 +284373,7 @@ paths:
                     description: "chat: talk to the Bot. control: stop and steer work. gates: decide approvals."
                   owner:
                     type: boolean
-                    description: The channel's owner (all rights).
+                    description: The channel's owner (starts with all rights; they can be edited).
                   lang:
                     type: string
                     description: Their language, when set.
@@ -284660,7 +284862,7 @@ paths:
                     description: "chat: talk to the Bot. control: stop and steer work. gates: decide approvals."
                   owner:
                     type: boolean
-                    description: The channel's owner (all rights).
+                    description: The channel's owner (starts with all rights; they can be edited).
                   lang:
                     type: string
                     description: Their language, when set.
@@ -287888,10 +288090,24 @@ paths:
                     description: "The Bot's own session. Empty until the first message is posted. The Bot runtime posts to it: send your messages with POST /api/v1/agent/bots/{id}/messages. To stop the Bot's running turn, POST /api/v1/agent/bots/{id}/cancel with the turn_id this view shows while turn_running is true: it stops that turn and no later one. A question on this session whose frame_request kind starts with bot. is one of the Bot's own tool calls: the Bot runtime answers it, so do not answer it with POST /api/v1/agent/sessions/{id}/answer."
                   model:
                     type: string
-                    description: The model chosen for the Bot's session; empty means the bot agent's own model. A change takes effect when the Bot starts its next session (POST /api/v1/agent/bots/{id}/reset).
+                    description: The model chosen for the Bot; empty means the bot agent's own model. Its session on Hoody (backend llm) uses a new model from its next session (POST /api/v1/agent/bots/{id}/reset); the side requests of its compatible endpoints use it right away, on either backend. A Claude Code session (backend acp) runs delegated_model instead.
                   session_model:
                     type: string
                     description: The model the Bot's current session runs, as that session reported it. It differs from model after a change of model until the Bot starts its next session (POST /api/v1/agent/bots/{id}/reset). Absent while the Bot has no session or its session has not reported a model yet.
+                  backend:
+                    type: string
+                    description: "What the Bot's own session runs on: llm (Hoody, the default) or acp (Claude Code, with the Bot's own system prompt and thinking requested off: Claude Code can still think on some turns, never in the reply). null: llm. Applies from the Bot's next session. Absent when unset or cleared with null (llm)."
+                    enum:
+                      - llm
+                      - acp
+                  delegated_model:
+                    type: string
+                    description: "The Claude model of an acp session, an alias such as sonnet or a Claude model id. Empty or null: the configured Claude Code model, else Claude Code's default. Applies from the Bot's next session. Absent when not set."
+                  session_backend:
+                    type: string
+                    description: acp when the Bot's current session runs on Claude Code; absent otherwise. It keeps the value the session was opened with until the Bot starts its next session (POST /api/v1/agent/bots/{id}/reset).
+                    enum:
+                      - acp
                   guardrails:
                     type: string
                     description: Limits on the work that apply to the Bot and to every delegate it opens.
@@ -288841,6 +289057,7 @@ paths:
                           enum:
                             - budget
                             - channel
+                            - compaction
                             - error
                             - gate
                             - gone
@@ -288878,6 +289095,9 @@ paths:
                             - timeout
                             - unconfigured
                             - unexpected_stop
+                        error_code:
+                          type: string
+                          description: "On the [error] row of a failed Bot turn, for every Bot (on Hoody's own loop or on Claude Code): the typed code the turn failed with (for example claude_version_unreadable, step_limit_unavailable, owned_compaction_unavailable, claude_changed, prompt_replace_unavailable, auth, rate_limit), as the turn's event.agent_done error_code or turn receipt records it (never an event.error's code alone, which names no turn, and never a diagnostic bucket). Only turn failure codes, never a code that only an RPC returns (such as session_live), so a client can act on the code instead of the row's words. An open set: treat an unknown code like a row without one. Never on another row; absent when the failure had no typed code, and on rows written before it was recorded. Known codes: acp_stalled, admission_write_failed, agent_error, approval_policy_unsatisfiable, auth, bad_tool_args, budget, child_lost, claude_changed, claude_surface_mismatch, claude_version_unreadable, context_overflow, conversation_mismatch, conversation_not_found, conversation_reset, delegated_connect_timeout, delegated_launch_failed, delegated_sandbox_unavailable, fusion_commit_unknown, fusion_context_overflow, max_tokens, model_context_window_exceeded, model_unavailable, network, no_credentials, non_chat_provider, owned_compaction_unavailable, pause_turn, prompt_replace_incapable, prompt_replace_unavailable, provider, provider_error, provider_incomplete_response, quota_wait_too_long, rate_limit, realm_not_allowed, report_outcome_loop, restriction_unknown, session_unconfigured, speech_model, spend_cap, step_hold_missing, step_limit_unavailable, step_report_failed, store_failed, system_prompt_empty, timeout, tool_ceiling, transport_dropped, unexpected_stop, unknown_model."
                         delegate_title:
                           type: string
                           description: "On a row about one of the Bot's delegates: the title the Bot gave it, as it was when the row was written. Absent when it had none, and on rows written before it was recorded."
@@ -292096,7 +292316,7 @@ paths:
     post:
       operationId: agent_resetBot
       summary: Give a Bot a new session.
-      description: "Moves the log to the archive and starts a new session for the Bot (with its current model). Its delegates stay its own; messages not yet posted are posted to the new session, and a message the old session already took is not sent again (the log says so). The old session is not closed. A 503 means the reset could not be confirmed: the log or session may already have changed, and retrying performs another reset. A Bot lives in one realm: global (not tied to a realm: its delegates see every computer of the account) or a realm id. X-Hoody-Realm (or ?realm=) names the realm; omitted, the agent's current realm. A realm this login does not serve, or a Bot id the realm does not hold, answers 404 not_found. \"all\" is accepted only as ?realm=all on GET /api/v1/agent/bots and POST /api/v1/agent/bots/resume; anywhere else it is 400 bad_request. An agent pinned to one realm refuses any other realm, and \"all\", with 400 realm_scope_unsupported. The cwd, config-dir and computer headers are refused with 400 realm_scope_unsupported."
+      description: "Moves the log to the archive and starts a new session for the Bot (with its current model, backend and delegated_model). Its delegates stay its own; messages not yet posted are posted to the new session, and a message the old session already took is not sent again (the log says so). The old session is not closed. A 503 means the reset could not be confirmed: the log or session may already have changed, and retrying performs another reset. A Bot lives in one realm: global (not tied to a realm: its delegates see every computer of the account) or a realm id. X-Hoody-Realm (or ?realm=) names the realm; omitted, the agent's current realm. A realm this login does not serve, or a Bot id the realm does not hold, answers 404 not_found. \"all\" is accepted only as ?realm=all on GET /api/v1/agent/bots and POST /api/v1/agent/bots/resume; anywhere else it is 400 bad_request. An agent pinned to one realm refuses any other realm, and \"all\", with 400 realm_scope_unsupported. The cwd, config-dir and computer headers are refused with 400 realm_scope_unsupported."
       tags:
         - agent:Bots
       parameters:
@@ -292890,10 +293110,24 @@ paths:
                           description: "The Bot's own session. Empty until the first message is posted. The Bot runtime posts to it: send your messages with POST /api/v1/agent/bots/{id}/messages. To stop the Bot's running turn, POST /api/v1/agent/bots/{id}/cancel with the turn_id this view shows while turn_running is true: it stops that turn and no later one. A question on this session whose frame_request kind starts with bot. is one of the Bot's own tool calls: the Bot runtime answers it, so do not answer it with POST /api/v1/agent/sessions/{id}/answer."
                         model:
                           type: string
-                          description: The model chosen for the Bot's session; empty means the bot agent's own model. A change takes effect when the Bot starts its next session (POST /api/v1/agent/bots/{id}/reset).
+                          description: The model chosen for the Bot; empty means the bot agent's own model. Its session on Hoody (backend llm) uses a new model from its next session (POST /api/v1/agent/bots/{id}/reset); the side requests of its compatible endpoints use it right away, on either backend. A Claude Code session (backend acp) runs delegated_model instead.
                         session_model:
                           type: string
                           description: The model the Bot's current session runs, as that session reported it. It differs from model after a change of model until the Bot starts its next session (POST /api/v1/agent/bots/{id}/reset). Absent while the Bot has no session or its session has not reported a model yet.
+                        backend:
+                          type: string
+                          description: "What the Bot's own session runs on: llm (Hoody, the default) or acp (Claude Code, with the Bot's own system prompt and thinking requested off: Claude Code can still think on some turns, never in the reply). null: llm. Applies from the Bot's next session. Absent when unset or cleared with null (llm)."
+                          enum:
+                            - llm
+                            - acp
+                        delegated_model:
+                          type: string
+                          description: "The Claude model of an acp session, an alias such as sonnet or a Claude model id. Empty or null: the configured Claude Code model, else Claude Code's default. Applies from the Bot's next session. Absent when not set."
+                        session_backend:
+                          type: string
+                          description: acp when the Bot's current session runs on Claude Code; absent otherwise. It keeps the value the session was opened with until the Bot starts its next session (POST /api/v1/agent/bots/{id}/reset).
+                          enum:
+                            - acp
                         guardrails:
                           type: string
                           description: Limits on the work that apply to the Bot and to every delegate it opens.
@@ -293322,6 +293556,7 @@ paths:
                           enum:
                             - budget
                             - channel
+                            - compaction
                             - error
                             - gate
                             - gone
@@ -293359,6 +293594,9 @@ paths:
                             - timeout
                             - unconfigured
                             - unexpected_stop
+                        error_code:
+                          type: string
+                          description: "On the [error] row of a failed Bot turn, for every Bot (on Hoody's own loop or on Claude Code): the typed code the turn failed with (for example claude_version_unreadable, step_limit_unavailable, owned_compaction_unavailable, claude_changed, prompt_replace_unavailable, auth, rate_limit), as the turn's event.agent_done error_code or turn receipt records it (never an event.error's code alone, which names no turn, and never a diagnostic bucket). Only turn failure codes, never a code that only an RPC returns (such as session_live), so a client can act on the code instead of the row's words. An open set: treat an unknown code like a row without one. Never on another row; absent when the failure had no typed code, and on rows written before it was recorded. Known codes: acp_stalled, admission_write_failed, agent_error, approval_policy_unsatisfiable, auth, bad_tool_args, budget, child_lost, claude_changed, claude_surface_mismatch, claude_version_unreadable, context_overflow, conversation_mismatch, conversation_not_found, conversation_reset, delegated_connect_timeout, delegated_launch_failed, delegated_sandbox_unavailable, fusion_commit_unknown, fusion_context_overflow, max_tokens, model_context_window_exceeded, model_unavailable, network, no_credentials, non_chat_provider, owned_compaction_unavailable, pause_turn, prompt_replace_incapable, prompt_replace_unavailable, provider, provider_error, provider_incomplete_response, quota_wait_too_long, rate_limit, realm_not_allowed, report_outcome_loop, restriction_unknown, session_unconfigured, speech_model, spend_cap, step_hold_missing, step_limit_unavailable, step_report_failed, store_failed, system_prompt_empty, timeout, tool_ceiling, transport_dropped, unexpected_stop, unknown_model."
                         delegate_title:
                           type: string
                           description: "On a row about one of the Bot's delegates: the title the Bot gave it, as it was when the row was written. Absent when it had none, and on rows written before it was recorded."
@@ -379220,6 +379458,9 @@ paths:
                         resume_run_id:
                           type: string
                           description: "With code resume_superseded (a workflow run's resume was refused after it was accepted, because a newer run of the same original run started a step): the run to resume instead. Omitted otherwise."
+                        out_of_turn:
+                          type: boolean
+                          description: "true on an error that is not the running turn's failure and does not end it: a background workflow that could not start, command outcomes that could not be recorded, a refused live model, effort or agent change, MCP servers not started. The turn, if one runs, goes on; its own failure comes with event.agent_done. Omitted otherwise."
                       required:
                         - message
                       additionalProperties: true
@@ -384075,6 +384316,9 @@ paths:
                         resume_run_id:
                           type: string
                           description: "With code resume_superseded (a workflow run's resume was refused after it was accepted, because a newer run of the same original run started a step): the run to resume instead. Omitted otherwise."
+                        out_of_turn:
+                          type: boolean
+                          description: "true on an error that is not the running turn's failure and does not end it: a background workflow that could not start, command outcomes that could not be recorded, a refused live model, effort or agent change, MCP servers not started. The turn, if one runs, goes on; its own failure comes with event.agent_done. Omitted otherwise."
                       required:
                         - message
                       additionalProperties: true
@@ -388956,7 +389200,7 @@ paths:
                           description: Terminal outcome (completed | failed | cancelled | interrupted); absent until terminal.
                         error_code:
                           type: string
-                          description: "Typed failure code when the turn failed; absent otherwise. Known codes: no_credentials (the model's provider has no credential), session_unconfigured (no usable model/provider), approval_policy_unsatisfiable (the turn reached an executor the \"always\" policy refuses), admission_write_failed (the dispatch mark could not be recorded: the turn did not run), ledger_write_failed (the terminal outcome could not be persisted), max_steps (the chat agent's max_steps_per_turn limit ended the turn after that many model requests; send a message to continue), step_limit_unavailable (a Claude Code session cannot stop at the agent's max_steps_per_turn, so the turn was refused before it started), step_report_failed (mid-turn, a Claude Code session could not report to the step limit, so it was stopped; earlier tool calls of the turn may have run), context_overflow (a Claude Code session's conversation no longer fits its model, and the turn's automatic compaction and resend did not cure it; run /compact or /clear), max_tokens (the model's answer was cut off at its output limit), bad_tool_args (the model sent tool calls whose arguments were not valid JSON too many times in the turn), report_outcome_loop (the model kept calling report_outcome without recording a new report too many times in the turn; tool calls of the turn may have run), quota_wait_too_long (the provider's usage limit or busy window asked for a wait longer than the agent waits; retry_at says when to send again), rate_limit (the provider refused the request for its rate limit), conversation_reset (Claude Code could not open the session's conversation; the next message starts a new one with the session's history passed in as text), auth on a Claude Code session (Claude Code is not logged in where it runs), delegated_sandbox_unavailable (the sandbox that must confine Claude Code is not available where it runs, so it was not started), delegated_connect_timeout (Claude Code did not answer when started; it may not be logged in there), delegated_launch_failed (Claude Code could not be started; the event.error text says why), spend_cap (a spend cap refused or stopped the turn, or the spend settings file is not valid; the turn's event.error reason says which). The same code rides the turn's event.error and event.agent_done frames on the stream. An open set: treat an unknown code as a generic failure."
+                          description: "Typed failure code when the turn failed; absent otherwise. Known codes: no_credentials (the model's provider has no credential), session_unconfigured (no usable model/provider), approval_policy_unsatisfiable (the turn reached an executor the \"always\" policy refuses), admission_write_failed (the dispatch mark could not be recorded: the turn did not run), ledger_write_failed (the terminal outcome could not be persisted), max_steps (the chat agent's max_steps_per_turn limit ended the turn after that many model requests; send a message to continue), step_limit_unavailable (a Claude Code session cannot stop at the agent's max_steps_per_turn, so the turn was refused before it started), claude_version_unreadable (the Claude Code version could not be read on the computer that runs it, so the next Claude step could not start: at a turn's start a step limit or a Bot's own compaction could not apply, or a Bot's Claude Code could not be started again mid-turn, when earlier steps of the turn may have run; check that claude runs there), step_report_failed (mid-turn, a Claude Code session could not report to the step limit, so it was stopped; earlier tool calls of the turn may have run), context_overflow (a Claude Code session's conversation no longer fits its model, and the turn's automatic compaction and resend did not cure it; run /compact or /clear), max_tokens (the model's answer was cut off at its output limit), bad_tool_args (the model sent tool calls whose arguments were not valid JSON too many times in the turn), report_outcome_loop (the model kept calling report_outcome without recording a new report too many times in the turn; tool calls of the turn may have run), quota_wait_too_long (the provider's usage limit or busy window asked for a wait longer than the agent waits; retry_at says when to send again), rate_limit (the provider refused the request for its rate limit), conversation_reset (Claude Code could not open the session's conversation; the next message starts a new one with the session's history passed in as text), auth on a Claude Code session (Claude Code is not logged in where it runs), delegated_sandbox_unavailable (the sandbox that must confine Claude Code is not available where it runs, so it was not started), delegated_connect_timeout (Claude Code did not answer when started; it may not be logged in there), delegated_launch_failed (Claude Code could not be started; the event.error text says why), acp_stalled (Claude Code gave no output for too long, so the turn was stopped), the codes of a Bot's own Claude Code session (prompt_replace_incapable, prompt_replace_unavailable, system_prompt_empty, claude_surface_mismatch, owned_compaction_unavailable, step_hold_missing, claude_changed; the Bot log's error_code carries them too), spend_cap (a spend cap refused or stopped the turn, or the spend settings file is not valid; the turn's event.error reason says which). The same code rides the turn's event.error and event.agent_done frames on the stream. An open set: treat an unknown code as a generic failure."
                         retry_at:
                           type: string
                           description: "With error_code: when the wait the provider named ends, RFC 3339 UTC (the turn's event.error retry_at). Send the message again after it. Absent when the provider named no wait."
@@ -389332,7 +389576,7 @@ paths:
                     description: Terminal outcome (completed | failed | cancelled | interrupted); absent until terminal.
                   error_code:
                     type: string
-                    description: "Typed failure code when the turn failed; absent otherwise. Known codes: no_credentials (the model's provider has no credential), session_unconfigured (no usable model/provider), approval_policy_unsatisfiable (the turn reached an executor the \"always\" policy refuses), admission_write_failed (the dispatch mark could not be recorded: the turn did not run), ledger_write_failed (the terminal outcome could not be persisted), max_steps (the chat agent's max_steps_per_turn limit ended the turn after that many model requests; send a message to continue), step_limit_unavailable (a Claude Code session cannot stop at the agent's max_steps_per_turn, so the turn was refused before it started), step_report_failed (mid-turn, a Claude Code session could not report to the step limit, so it was stopped; earlier tool calls of the turn may have run), context_overflow (a Claude Code session's conversation no longer fits its model, and the turn's automatic compaction and resend did not cure it; run /compact or /clear), max_tokens (the model's answer was cut off at its output limit), bad_tool_args (the model sent tool calls whose arguments were not valid JSON too many times in the turn), report_outcome_loop (the model kept calling report_outcome without recording a new report too many times in the turn; tool calls of the turn may have run), quota_wait_too_long (the provider's usage limit or busy window asked for a wait longer than the agent waits; retry_at says when to send again), rate_limit (the provider refused the request for its rate limit), conversation_reset (Claude Code could not open the session's conversation; the next message starts a new one with the session's history passed in as text), auth on a Claude Code session (Claude Code is not logged in where it runs), delegated_sandbox_unavailable (the sandbox that must confine Claude Code is not available where it runs, so it was not started), delegated_connect_timeout (Claude Code did not answer when started; it may not be logged in there), delegated_launch_failed (Claude Code could not be started; the event.error text says why), spend_cap (a spend cap refused or stopped the turn, or the spend settings file is not valid; the turn's event.error reason says which). The same code rides the turn's event.error and event.agent_done frames on the stream. An open set: treat an unknown code as a generic failure."
+                    description: "Typed failure code when the turn failed; absent otherwise. Known codes: no_credentials (the model's provider has no credential), session_unconfigured (no usable model/provider), approval_policy_unsatisfiable (the turn reached an executor the \"always\" policy refuses), admission_write_failed (the dispatch mark could not be recorded: the turn did not run), ledger_write_failed (the terminal outcome could not be persisted), max_steps (the chat agent's max_steps_per_turn limit ended the turn after that many model requests; send a message to continue), step_limit_unavailable (a Claude Code session cannot stop at the agent's max_steps_per_turn, so the turn was refused before it started), claude_version_unreadable (the Claude Code version could not be read on the computer that runs it, so the next Claude step could not start: at a turn's start a step limit or a Bot's own compaction could not apply, or a Bot's Claude Code could not be started again mid-turn, when earlier steps of the turn may have run; check that claude runs there), step_report_failed (mid-turn, a Claude Code session could not report to the step limit, so it was stopped; earlier tool calls of the turn may have run), context_overflow (a Claude Code session's conversation no longer fits its model, and the turn's automatic compaction and resend did not cure it; run /compact or /clear), max_tokens (the model's answer was cut off at its output limit), bad_tool_args (the model sent tool calls whose arguments were not valid JSON too many times in the turn), report_outcome_loop (the model kept calling report_outcome without recording a new report too many times in the turn; tool calls of the turn may have run), quota_wait_too_long (the provider's usage limit or busy window asked for a wait longer than the agent waits; retry_at says when to send again), rate_limit (the provider refused the request for its rate limit), conversation_reset (Claude Code could not open the session's conversation; the next message starts a new one with the session's history passed in as text), auth on a Claude Code session (Claude Code is not logged in where it runs), delegated_sandbox_unavailable (the sandbox that must confine Claude Code is not available where it runs, so it was not started), delegated_connect_timeout (Claude Code did not answer when started; it may not be logged in there), delegated_launch_failed (Claude Code could not be started; the event.error text says why), acp_stalled (Claude Code gave no output for too long, so the turn was stopped), the codes of a Bot's own Claude Code session (prompt_replace_incapable, prompt_replace_unavailable, system_prompt_empty, claude_surface_mismatch, owned_compaction_unavailable, step_hold_missing, claude_changed; the Bot log's error_code carries them too), spend_cap (a spend cap refused or stopped the turn, or the spend settings file is not valid; the turn's event.error reason says which). The same code rides the turn's event.error and event.agent_done frames on the stream. An open set: treat an unknown code as a generic failure."
                   retry_at:
                     type: string
                     description: "With error_code: when the wait the provider named ends, RFC 3339 UTC (the turn's event.error retry_at). Send the message again after it. Absent when the provider named no wait."
@@ -389944,7 +390188,7 @@ paths:
                     description: Terminal outcome (completed | failed | cancelled | interrupted); absent until terminal.
                   error_code:
                     type: string
-                    description: "Typed failure code when the turn failed; absent otherwise. Known codes: no_credentials (the model's provider has no credential), session_unconfigured (no usable model/provider), approval_policy_unsatisfiable (the turn reached an executor the \"always\" policy refuses), admission_write_failed (the dispatch mark could not be recorded: the turn did not run), ledger_write_failed (the terminal outcome could not be persisted), max_steps (the chat agent's max_steps_per_turn limit ended the turn after that many model requests; send a message to continue), step_limit_unavailable (a Claude Code session cannot stop at the agent's max_steps_per_turn, so the turn was refused before it started), step_report_failed (mid-turn, a Claude Code session could not report to the step limit, so it was stopped; earlier tool calls of the turn may have run), context_overflow (a Claude Code session's conversation no longer fits its model, and the turn's automatic compaction and resend did not cure it; run /compact or /clear), max_tokens (the model's answer was cut off at its output limit), bad_tool_args (the model sent tool calls whose arguments were not valid JSON too many times in the turn), report_outcome_loop (the model kept calling report_outcome without recording a new report too many times in the turn; tool calls of the turn may have run), quota_wait_too_long (the provider's usage limit or busy window asked for a wait longer than the agent waits; retry_at says when to send again), rate_limit (the provider refused the request for its rate limit), conversation_reset (Claude Code could not open the session's conversation; the next message starts a new one with the session's history passed in as text), auth on a Claude Code session (Claude Code is not logged in where it runs), delegated_sandbox_unavailable (the sandbox that must confine Claude Code is not available where it runs, so it was not started), delegated_connect_timeout (Claude Code did not answer when started; it may not be logged in there), delegated_launch_failed (Claude Code could not be started; the event.error text says why), spend_cap (a spend cap refused or stopped the turn, or the spend settings file is not valid; the turn's event.error reason says which). The same code rides the turn's event.error and event.agent_done frames on the stream. An open set: treat an unknown code as a generic failure."
+                    description: "Typed failure code when the turn failed; absent otherwise. Known codes: no_credentials (the model's provider has no credential), session_unconfigured (no usable model/provider), approval_policy_unsatisfiable (the turn reached an executor the \"always\" policy refuses), admission_write_failed (the dispatch mark could not be recorded: the turn did not run), ledger_write_failed (the terminal outcome could not be persisted), max_steps (the chat agent's max_steps_per_turn limit ended the turn after that many model requests; send a message to continue), step_limit_unavailable (a Claude Code session cannot stop at the agent's max_steps_per_turn, so the turn was refused before it started), claude_version_unreadable (the Claude Code version could not be read on the computer that runs it, so the next Claude step could not start: at a turn's start a step limit or a Bot's own compaction could not apply, or a Bot's Claude Code could not be started again mid-turn, when earlier steps of the turn may have run; check that claude runs there), step_report_failed (mid-turn, a Claude Code session could not report to the step limit, so it was stopped; earlier tool calls of the turn may have run), context_overflow (a Claude Code session's conversation no longer fits its model, and the turn's automatic compaction and resend did not cure it; run /compact or /clear), max_tokens (the model's answer was cut off at its output limit), bad_tool_args (the model sent tool calls whose arguments were not valid JSON too many times in the turn), report_outcome_loop (the model kept calling report_outcome without recording a new report too many times in the turn; tool calls of the turn may have run), quota_wait_too_long (the provider's usage limit or busy window asked for a wait longer than the agent waits; retry_at says when to send again), rate_limit (the provider refused the request for its rate limit), conversation_reset (Claude Code could not open the session's conversation; the next message starts a new one with the session's history passed in as text), auth on a Claude Code session (Claude Code is not logged in where it runs), delegated_sandbox_unavailable (the sandbox that must confine Claude Code is not available where it runs, so it was not started), delegated_connect_timeout (Claude Code did not answer when started; it may not be logged in there), delegated_launch_failed (Claude Code could not be started; the event.error text says why), acp_stalled (Claude Code gave no output for too long, so the turn was stopped), the codes of a Bot's own Claude Code session (prompt_replace_incapable, prompt_replace_unavailable, system_prompt_empty, claude_surface_mismatch, owned_compaction_unavailable, step_hold_missing, claude_changed; the Bot log's error_code carries them too), spend_cap (a spend cap refused or stopped the turn, or the spend settings file is not valid; the turn's event.error reason says which). The same code rides the turn's event.error and event.agent_done frames on the stream. An open set: treat an unknown code as a generic failure."
                   retry_at:
                     type: string
                     description: "With error_code: when the wait the provider named ends, RFC 3339 UTC (the turn's event.error retry_at). Send the message again after it. Absent when the provider named no wait."
@@ -390374,7 +390618,7 @@ paths:
                         description: Terminal outcome (completed | failed | cancelled | interrupted); absent until terminal.
                       error_code:
                         type: string
-                        description: "Typed failure code when the turn failed; absent otherwise. Known codes: no_credentials (the model's provider has no credential), session_unconfigured (no usable model/provider), approval_policy_unsatisfiable (the turn reached an executor the \"always\" policy refuses), admission_write_failed (the dispatch mark could not be recorded: the turn did not run), ledger_write_failed (the terminal outcome could not be persisted), max_steps (the chat agent's max_steps_per_turn limit ended the turn after that many model requests; send a message to continue), step_limit_unavailable (a Claude Code session cannot stop at the agent's max_steps_per_turn, so the turn was refused before it started), step_report_failed (mid-turn, a Claude Code session could not report to the step limit, so it was stopped; earlier tool calls of the turn may have run), context_overflow (a Claude Code session's conversation no longer fits its model, and the turn's automatic compaction and resend did not cure it; run /compact or /clear), max_tokens (the model's answer was cut off at its output limit), bad_tool_args (the model sent tool calls whose arguments were not valid JSON too many times in the turn), report_outcome_loop (the model kept calling report_outcome without recording a new report too many times in the turn; tool calls of the turn may have run), quota_wait_too_long (the provider's usage limit or busy window asked for a wait longer than the agent waits; retry_at says when to send again), rate_limit (the provider refused the request for its rate limit), conversation_reset (Claude Code could not open the session's conversation; the next message starts a new one with the session's history passed in as text), auth on a Claude Code session (Claude Code is not logged in where it runs), delegated_sandbox_unavailable (the sandbox that must confine Claude Code is not available where it runs, so it was not started), delegated_connect_timeout (Claude Code did not answer when started; it may not be logged in there), delegated_launch_failed (Claude Code could not be started; the event.error text says why), spend_cap (a spend cap refused or stopped the turn, or the spend settings file is not valid; the turn's event.error reason says which). The same code rides the turn's event.error and event.agent_done frames on the stream. An open set: treat an unknown code as a generic failure."
+                        description: "Typed failure code when the turn failed; absent otherwise. Known codes: no_credentials (the model's provider has no credential), session_unconfigured (no usable model/provider), approval_policy_unsatisfiable (the turn reached an executor the \"always\" policy refuses), admission_write_failed (the dispatch mark could not be recorded: the turn did not run), ledger_write_failed (the terminal outcome could not be persisted), max_steps (the chat agent's max_steps_per_turn limit ended the turn after that many model requests; send a message to continue), step_limit_unavailable (a Claude Code session cannot stop at the agent's max_steps_per_turn, so the turn was refused before it started), claude_version_unreadable (the Claude Code version could not be read on the computer that runs it, so the next Claude step could not start: at a turn's start a step limit or a Bot's own compaction could not apply, or a Bot's Claude Code could not be started again mid-turn, when earlier steps of the turn may have run; check that claude runs there), step_report_failed (mid-turn, a Claude Code session could not report to the step limit, so it was stopped; earlier tool calls of the turn may have run), context_overflow (a Claude Code session's conversation no longer fits its model, and the turn's automatic compaction and resend did not cure it; run /compact or /clear), max_tokens (the model's answer was cut off at its output limit), bad_tool_args (the model sent tool calls whose arguments were not valid JSON too many times in the turn), report_outcome_loop (the model kept calling report_outcome without recording a new report too many times in the turn; tool calls of the turn may have run), quota_wait_too_long (the provider's usage limit or busy window asked for a wait longer than the agent waits; retry_at says when to send again), rate_limit (the provider refused the request for its rate limit), conversation_reset (Claude Code could not open the session's conversation; the next message starts a new one with the session's history passed in as text), auth on a Claude Code session (Claude Code is not logged in where it runs), delegated_sandbox_unavailable (the sandbox that must confine Claude Code is not available where it runs, so it was not started), delegated_connect_timeout (Claude Code did not answer when started; it may not be logged in there), delegated_launch_failed (Claude Code could not be started; the event.error text says why), acp_stalled (Claude Code gave no output for too long, so the turn was stopped), the codes of a Bot's own Claude Code session (prompt_replace_incapable, prompt_replace_unavailable, system_prompt_empty, claude_surface_mismatch, owned_compaction_unavailable, step_hold_missing, claude_changed; the Bot log's error_code carries them too), spend_cap (a spend cap refused or stopped the turn, or the spend settings file is not valid; the turn's event.error reason says which). The same code rides the turn's event.error and event.agent_done frames on the stream. An open set: treat an unknown code as a generic failure."
                       retry_at:
                         type: string
                         description: "With error_code: when the wait the provider named ends, RFC 3339 UTC (the turn's event.error retry_at). Send the message again after it. Absent when the provider named no wait."
@@ -390859,7 +391103,7 @@ paths:
                     description: Terminal outcome (completed | failed | cancelled | interrupted); absent until terminal.
                   error_code:
                     type: string
-                    description: "Typed failure code when the turn failed; absent otherwise. Known codes: no_credentials (the model's provider has no credential), session_unconfigured (no usable model/provider), approval_policy_unsatisfiable (the turn reached an executor the \"always\" policy refuses), admission_write_failed (the dispatch mark could not be recorded: the turn did not run), ledger_write_failed (the terminal outcome could not be persisted), max_steps (the chat agent's max_steps_per_turn limit ended the turn after that many model requests; send a message to continue), step_limit_unavailable (a Claude Code session cannot stop at the agent's max_steps_per_turn, so the turn was refused before it started), step_report_failed (mid-turn, a Claude Code session could not report to the step limit, so it was stopped; earlier tool calls of the turn may have run), context_overflow (a Claude Code session's conversation no longer fits its model, and the turn's automatic compaction and resend did not cure it; run /compact or /clear), max_tokens (the model's answer was cut off at its output limit), bad_tool_args (the model sent tool calls whose arguments were not valid JSON too many times in the turn), report_outcome_loop (the model kept calling report_outcome without recording a new report too many times in the turn; tool calls of the turn may have run), quota_wait_too_long (the provider's usage limit or busy window asked for a wait longer than the agent waits; retry_at says when to send again), rate_limit (the provider refused the request for its rate limit), conversation_reset (Claude Code could not open the session's conversation; the next message starts a new one with the session's history passed in as text), auth on a Claude Code session (Claude Code is not logged in where it runs), delegated_sandbox_unavailable (the sandbox that must confine Claude Code is not available where it runs, so it was not started), delegated_connect_timeout (Claude Code did not answer when started; it may not be logged in there), delegated_launch_failed (Claude Code could not be started; the event.error text says why), spend_cap (a spend cap refused or stopped the turn, or the spend settings file is not valid; the turn's event.error reason says which). The same code rides the turn's event.error and event.agent_done frames on the stream. An open set: treat an unknown code as a generic failure."
+                    description: "Typed failure code when the turn failed; absent otherwise. Known codes: no_credentials (the model's provider has no credential), session_unconfigured (no usable model/provider), approval_policy_unsatisfiable (the turn reached an executor the \"always\" policy refuses), admission_write_failed (the dispatch mark could not be recorded: the turn did not run), ledger_write_failed (the terminal outcome could not be persisted), max_steps (the chat agent's max_steps_per_turn limit ended the turn after that many model requests; send a message to continue), step_limit_unavailable (a Claude Code session cannot stop at the agent's max_steps_per_turn, so the turn was refused before it started), claude_version_unreadable (the Claude Code version could not be read on the computer that runs it, so the next Claude step could not start: at a turn's start a step limit or a Bot's own compaction could not apply, or a Bot's Claude Code could not be started again mid-turn, when earlier steps of the turn may have run; check that claude runs there), step_report_failed (mid-turn, a Claude Code session could not report to the step limit, so it was stopped; earlier tool calls of the turn may have run), context_overflow (a Claude Code session's conversation no longer fits its model, and the turn's automatic compaction and resend did not cure it; run /compact or /clear), max_tokens (the model's answer was cut off at its output limit), bad_tool_args (the model sent tool calls whose arguments were not valid JSON too many times in the turn), report_outcome_loop (the model kept calling report_outcome without recording a new report too many times in the turn; tool calls of the turn may have run), quota_wait_too_long (the provider's usage limit or busy window asked for a wait longer than the agent waits; retry_at says when to send again), rate_limit (the provider refused the request for its rate limit), conversation_reset (Claude Code could not open the session's conversation; the next message starts a new one with the session's history passed in as text), auth on a Claude Code session (Claude Code is not logged in where it runs), delegated_sandbox_unavailable (the sandbox that must confine Claude Code is not available where it runs, so it was not started), delegated_connect_timeout (Claude Code did not answer when started; it may not be logged in there), delegated_launch_failed (Claude Code could not be started; the event.error text says why), acp_stalled (Claude Code gave no output for too long, so the turn was stopped), the codes of a Bot's own Claude Code session (prompt_replace_incapable, prompt_replace_unavailable, system_prompt_empty, claude_surface_mismatch, owned_compaction_unavailable, step_hold_missing, claude_changed; the Bot log's error_code carries them too), spend_cap (a spend cap refused or stopped the turn, or the spend settings file is not valid; the turn's event.error reason says which). The same code rides the turn's event.error and event.agent_done frames on the stream. An open set: treat an unknown code as a generic failure."
                   retry_at:
                     type: string
                     description: "With error_code: when the wait the provider named ends, RFC 3339 UTC (the turn's event.error retry_at). Send the message again after it. Absent when the provider named no wait."
@@ -397162,6 +397406,9 @@ paths:
                                 resume_run_id:
                                   type: string
                                   description: "With code resume_superseded (a workflow run's resume was refused after it was accepted, because a newer run of the same original run started a step): the run to resume instead. Omitted otherwise."
+                                out_of_turn:
+                                  type: boolean
+                                  description: "true on an error that is not the running turn's failure and does not end it: a background workflow that could not start, command outcomes that could not be recorded, a refused live model, effort or agent change, MCP servers not started. The turn, if one runs, goes on; its own failure comes with event.agent_done. Omitted otherwise."
                               required:
                                 - message
                               additionalProperties: true
@@ -418680,6 +418927,10 @@ paths:
                       name: attachment_lease
                       supported: true
                     - available: true
+                      description: "A Bot's settings carry backend (llm, Hoody's own loop, the default; or acp: the Bot's own session runs on Claude Code with the Bot's own system prompt, thinking requested off and only the Bot's tools) and delegated_model (the Claude model of that session); both apply from the Bot's next session. The Bot view shows them only when set, and session_backend acp while the Bot's current session runs on Claude Code. Without this capability, a Bot's own session always runs on Hoody's loop."
+                      name: bot_backend
+                      supported: true
+                    - available: true
                       description: The channel summaries of the Bot view (channels[] on GET /api/v1/agent/bots/{id} and GET /api/v1/agent/bots rows) carry requested_chats, how many chats ask to be approved, and notes, the account's credential-check notes such as telegram_privacy_on; a channel's chats[] (GET /api/v1/agent/bots/{id}/channels/{cid}) carry can_read on a Telegram group when it is known whether the bot sees every message there.
                       name: bot_channel_waiting
                       supported: true
@@ -418702,6 +418953,10 @@ paths:
                     - available: true
                       description: "The Bot doors answer a Bot's Bot URL (its public host): only the Bot URL paths are served, the Bot is never created, a Bot recreated under the same id is not the published one, every error carries its code in X-Hoody-Error-Code, and idempotency keys and MCP refs belong to the calling key. Available once this build's public answers are wired; until then every Bot URL request is refused internal_error."
                       name: bot_public_door
+                      supported: true
+                    - available: true
+                      description: The [error] row of a failed Bot turn in the Bot log (GET /api/v1/agent/bots/{id}/log, /archive, the row frames of /api/v1/agent/bots/{id}/stream) carries error_code, the typed code the turn failed with (for example claude_version_unreadable or step_limit_unavailable on a Bot whose own session runs on Claude Code), when it has one. No other row carries it.
+                      name: bot_row_error_code
                       supported: true
                     - available: true
                       description: "Bot log rows (GET /api/v1/agent/bots/{id}/log, /archive, the row frames of /api/v1/agent/bots/{id}/stream) carry kind, a runtime row's typed kind (report, gate, gone, stop, limit, provider, error, …; note for an untagged one), fail_kind, the cause of a failed turn's [provider] or [error] row, and delegate_title, the title of the delegate a row is about. Rows written before them have none: read their leading tag."
