@@ -1498,6 +1498,8 @@ export type NotificationCreatedPayload = {
         is_public: boolean;
         is_global: boolean;
         expires_at: string | null;
+        link_url?: string | null;
+        link_label?: string | null;
         created_at: string;
         updated_at: string;
     };
@@ -1535,10 +1537,12 @@ export type NotificationUpdatedPayload = {
         is_public: boolean;
         is_global: boolean;
         expires_at: string | null;
+        link_url?: string | null;
+        link_label?: string | null;
         created_at: string;
         updated_at: string;
     };
-    changes: Array<"title" | "message" | "type" | "severity" | "is_public" | "expires_at">;
+    changes: Array<"title" | "message" | "type" | "severity" | "is_public" | "expires_at" | "link_url" | "link_label">;
 };
 
 /** Payload of `pool.created` (schema_version 1). */
@@ -1568,7 +1572,7 @@ export type PoolInvitationRevokedPayload = {
         id: string;
     };
     member: {
-        user_id: string;
+        user_id: string | null;
         role: "owner" | "admin" | "user";
     };
     previous?: {
@@ -1583,7 +1587,7 @@ export type PoolInvitedPayload = {
         id: string;
     };
     member: {
-        user_id: string;
+        user_id: string | null;
         role: "owner" | "admin" | "user";
     };
     previous?: {
@@ -1598,7 +1602,7 @@ export type PoolMemberJoinedPayload = {
         id: string;
     };
     member: {
-        user_id: string;
+        user_id: string | null;
         role: "owner" | "admin" | "user";
     };
     previous?: {
@@ -1613,7 +1617,7 @@ export type PoolMemberLeftPayload = {
         id: string;
     };
     member: {
-        user_id: string;
+        user_id: string | null;
         role: "owner" | "admin" | "user";
     };
     previous?: {
@@ -1628,7 +1632,7 @@ export type PoolMemberRoleChangedPayload = {
         id: string;
     };
     member: {
-        user_id: string;
+        user_id: string | null;
         role: "owner" | "admin" | "user";
     };
     previous?: {
