@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │ Settings for Chief                                                                   [× Close]
+ Computers             │ Model, behaviour, guardrails and voice.
+ Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
+▌Bots                  │
+ Board                 │ │ The Bot itself        ── Runs on ───────────────────────────────────────────────────────────
+ Demo                  │ │ Model                 What the Bot's own conversation runs on. A change applies when its
+ Vault                 │ │▌Runs on               conversation restarts.
+                       │ │ Behaviour             ──────────────────────────────────────────────────────────────────────
+On atlas ▾             │ │ Voice
+ Programs              │ │ The helpers it        Runs on                         (•) Hoody AI models  ( ) Claude Code
+ Schedules             │ │ starts                The agent on atlas is too old
+ Scripts               │ │ Helpers               to run a Bot on Claude Code.
+ Logs                  │ │ Guardrails and        Update the agent to choose
+ Tunnels               │ │ limits                this.
+ Notes                 │ │ Advanced
+ AI                    │                         ▸ What changes when a Bot runs on Claude Code?
+ VMs                   │
+                       │
+Account                │
+ Plans & Billing       │
+ Referrals             │
+ Keys and tokens       │
+ API                   │
+ Notifications      26 │
+ Account               │
+                       │
+ + Rent servers        │
+ Guide                 │
+ Support               │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │ ──────────────────────────────────────────────────────────────────────────────────────────────
+                       │                                                                      [Discard] [Cancel]  Save
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

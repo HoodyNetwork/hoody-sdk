@@ -1,7 +1,8 @@
 // Card.tsx: the frame of every screen the standalone Hub shows before the Hub itself (FirstRun.tsx, OldFile.tsx),
 // drawn like the sign-in page a Hoody serves: the Hoody logo on the page ground, under it one centred card (kit
 // CutFrame on --hx-card, at most --auth-card-w) in <main>, the page grid behind, at the page's top end the language
-// button and the light / dark switch as one group, and the Hoody bar along the window's bottom edge (SiteBar.tsx).
+// button and the light / dark switch as one group, and the Hoody bar along the window's bottom edge (SiteBar.tsx; on
+// a phone, the end of the page; none on the sign-up screen, `bar`).
 //
 // The card, top to bottom:
 //   - `tabs`: two folder tabs, Sign in and Sign up. The one shown is plain text on the card face; the other is a button
@@ -30,7 +31,8 @@
 //   - Behind the card, on the page ground, is the page grid with its small "H" marks (HGrid.tsx): decoration, hidden
 //     from assistive tech, and no mark touches the column (the logo, the card and the line under it).
 //   - The card and what is around it are centred while they fit; the page scrolls when they do not. Only the bar is
-//     fixed, and the page's bottom padding is its room, so it never lies over the card.
+//     fixed, and the page's bottom padding is its room, so it never lies over the card. On a phone nothing is fixed:
+//     the bar follows the screen in the page (FirstRun.module.css), so the bar and the screen stay side by side here.
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { Button as AriaButton } from 'react-aria-components';
 import { Band, BrandMark, Button, CutFrame, LanguageMenu, TextButton, chooseLanguage, hubLanguage, hubLanguagesBuilt, languageName } from '@kit';
@@ -74,6 +76,8 @@ export interface CardProps {
   foot?: ReactNode;
   /** The file's language button beside the light / dark switch: on the sign-in card only. */
   language?: boolean;
+  /** The Hoody bar under the screen (SiteBar.tsx). Default: shown. False on the sign-up screen, which has none. */
+  bar?: boolean;
   children: ReactNode;
 }
 
@@ -137,7 +141,7 @@ function Tabs({ current, onOther }: CardTabs) {
   );
 }
 
-export function Card({ title, choice, barOrigin, focusTitle = false, tabs, lead, base, or = false, foot, language = false, children }: CardProps) {
+export function Card({ title, choice, barOrigin, focusTitle = false, tabs, lead, base, or = false, foot, language = false, bar = true, children }: CardProps) {
   const t = useStrings(strings);
   const heading = useRef<HTMLHeadingElement>(null);
   // The column as state, not a ref: the backdrop is drawn before it and must be given the element once it exists.
@@ -195,7 +199,7 @@ export function Card({ title, choice, barOrigin, focusTitle = false, tabs, lead,
           {fileMemoryState() === 'on' && <p className={s.note}>{t('file.notice')}</p>}
         </div>
       </main>
-      <SiteBar origin={barOrigin ?? choice?.origin ?? null} />
+      {bar && <SiteBar origin={barOrigin ?? choice?.origin ?? null} />}
     </>
   );
 }

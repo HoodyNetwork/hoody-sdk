@@ -1,0 +1,24 @@
+ New Bot                                                              [× Close]
+ ──────────────────────────────────────────────────────────────────────────────
+ ─────────────────────────────────────────────────────────────────────────────█
+ ── The Bot ──────────────────────────────────────────────────────────────────█
+                                                                              █
+ Computer                        │ ● SG atlas · Acme client ▾                 █
+ The Bot runs here and starts                                                 █
+ its tasks here.                                                              █
+                                                                              █
+ Name                            │ calm-olive-panda   [Suggest another name]  █
+                                                                              █
+ Model                           Hoody Free  Checking                 [Change]█
+ The model that answers you.     i … Checking which models atlas              █
+ You can change it later in the     can run. Your Bot is created              █
+ Bot's Settings, under Model.       as soon as that's done.
+
+ Runs on                         (•) Hoody AI models  ( ) Claude Code
+ The Bot thinks with its model
+ from Settings, under Model.
+
+
+ ─────────────────────────────────────────────────────────────────────────────
+ ──────────────────────────────────────────────────────────────────────────────
+                                                        [Cancel]  … Create Bot

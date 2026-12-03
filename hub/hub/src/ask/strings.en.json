@@ -284,7 +284,6 @@
   "ask.notRemembered": "This browser could not keep a record of this send, so nothing was sent. Check that it may store data for this site, then send again.",
   "ask.checkEarlier": "Check the earlier sends first. This browser holds as many unfinished sends as it can keep; this one was not sent.",
   "ask.noResend": "This may have gone through. It is never sent a second time; look for it in the conversation.",
-  "ask.connecting": "Connecting to {computer}…",
   "ask.tooManyQueued": "Several messages are still waiting for the agent. Wait until it reads them, then send again.",
   "ask.framed": "The Agent panel can't send from inside another page.",
   "ask.signFail": "Could not sign this agent in. Sign it in from the Agent app.",

@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { boardAddPath, parseBoardAdd } from './links';
 
 const C = '0123456789abcdef01234567';
-const at = { project: { id: 'fedcba9876543210fedcba98' }, container: { id: C, server_name: 'sg-sin-1' } };
+const at = { project: { id: 'fedcba9876543210fedcba98' }, container: { id: C, server_name: 'n12' } };
 const q = (href: string) => Object.fromEntries(new URL(href, 'https://hub.test').searchParams);
 
 describe('a keyed Add link (program board)', () => {

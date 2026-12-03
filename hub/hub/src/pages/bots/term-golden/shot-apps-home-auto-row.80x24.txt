@@ -1,0 +1,11 @@
+ Support chat                                                         [× Close]
+ Telegram
+ ──────────────────────────────────────────────────────────────────────────────
+ │ Setup                 ▸ Add the Bot to a group
+ │ People
+ │▌Chats
+ │ Settings              ── Chats ─────────────────────────────────────────────
+                         A private chat shows here when someone writes to the
+                         Bot; a group, when it asks to join.
+                           Ana…                    ● Approved [Chat settings] ⋯
+                           Home chat (automatic) · Kind Direct message

@@ -20,8 +20,8 @@ On this computer       │    [Get a computer]
 Account                │  ▸ What does the warning that privacy is on mean?
  Plans & Billing       │  ▸ What does the Bot read in a group?
  Referrals             │  ▸ Which model answers me, and which do the Bot's helpers use?
- Keys and tokens       │  ▸ What is the file that Save as HTML makes?
- API                   │
+ Keys and tokens       │  ▸ Can a Bot run on Claude Code instead of a Hoody AI model?
+ API                   │  ▸ What is the file that Save as HTML makes?
  Notifications      26 │
  Account               │
                        │

@@ -278,7 +278,6 @@
   "ask.notRemembered": "Dieser Browser konnte den Versand nicht speichern. Deshalb wurde nichts gesendet. Prüfe, ob der Browser Daten für diese Website speichern darf, und sende erneut.",
   "ask.checkEarlier": "Prüfe zuerst die früheren Sendevorgänge. Dieser Browser kann keine weiteren offenen Sendevorgänge speichern. Diese Nachricht wurde nicht gesendet.",
   "ask.noResend": "Die Nachricht ist möglicherweise angekommen. Sie wird kein zweites Mal gesendet. Suche sie in der Unterhaltung.",
-  "ask.connecting": "Verbindung zu {computer} wird aufgebaut …",
   "ask.tooManyQueued": "Mehrere Nachrichten warten noch auf den Agenten. Warte, bis er sie gelesen hat, und sende dann erneut.",
   "ask.framed": "Das Agent-Fenster kann keine Nachrichten senden, wenn es in einer anderen Seite eingebettet ist.",
   "ask.signFail": "Dieser Agent ließ sich nicht anmelden. Melde ihn in der Agent-App an.",

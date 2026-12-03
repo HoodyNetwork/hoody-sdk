@@ -366,10 +366,10 @@ describe('the rail: two groups, the same sections', () => {
     expect(rail.children).toHaveLength(1);
     const text = Array.from((rail.firstElementChild as HTMLElement).children).map((c) => c.textContent);
     expect(text).toEqual([
-      strings['settings.group.bot'], strings['model.title'], strings['behaviour.title'], strings['voice.title'],
+      strings['settings.group.bot'], strings['model.title'], strings['runs.title'], strings['behaviour.title'], strings['voice.title'],
       strings['settings.group.helpers'], strings['workers.title'], strings['guard.title'],
       strings['advanced.title'],
     ]);
-    expect(within(rail).getAllByRole('button')).toHaveLength(6);
+    expect(within(rail).getAllByRole('button')).toHaveLength(7);
   });
 });

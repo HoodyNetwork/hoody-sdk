@@ -21,7 +21,7 @@ Account                │  One-time setup                                      
 ▌Plans & Billing       │  ────────────────────────────────────────────────────────────────────────────────────────────█
  Referrals             │  Total first payment                                                                     $178█
  Keys and tokens       │                                                                                              █
- API                   │  Delivery        Delivered within about 3 days of payment. Then about 30 minutes of setup.   ▀
+ API                   │  Delivery        Delivered within about 3 days of payment. Then about 30 minutes of setup.
  Notifications      26 │  After the term  Held 14 days after the term. After the hold the server is released and its
  Account               │                  data is deleted.
                        │

@@ -5,15 +5,15 @@
 ▌Bots                  │
  Board                 │ │ The Bot itself        ── Guardrails and limits ─────────────────────────────────────────────
  Demo                  │ │ Model                 Limits on the work this Bot and its new tasks may do. They aren't
- Vault                 │ │ Behaviour             instructions to the Bot.
-                       │ │ Voice                 i This computer's agent is too old to change guardrails from here.
-On atlas ▾             │ │ The helpers it          Update it from Computers.
- Programs              │ │ starts                ──────────────────────────────────────────────────────────────────────
- Schedules             │ │ Helpers
- Scripts               │ │▌Guardrails and        Rules                           │ Never delete data without asking.
- Logs                  │ │ limits                One rule per line. Tasks          Stay inside the shop repository.
- Tunnels               │ │ Advanced              already running keep the
- Notes                 │                         limits they started with.
+ Vault                 │ │ Runs on               instructions to the Bot.
+                       │ │ Behaviour             i This computer's agent is too old to change guardrails from here.
+On atlas ▾             │ │ Voice                   Update it from Computers.
+ Programs              │ │ The helpers it        ──────────────────────────────────────────────────────────────────────
+ Schedules             │ │ starts
+ Scripts               │ │ Helpers               Rules                           │ Never delete data without asking.
+ Logs                  │ │▌Guardrails and        One rule per line. Tasks          Stay inside the shop repository.
+ Tunnels               │ │ limits                already running keep the
+ Notes                 │ │ Advanced              limits they started with.
  AI                    │
  VMs                   │                         Check
                        │                         Work that may break a rule is refused, and so is work that can't be

@@ -5,7 +5,7 @@
 // named "Not listed", never a number. The table buys nothing: the cards above hold each plan's one action.
 // While every column fits it is a table; in less room the kit draws one card per row, each plan's value on its own
 // named line, so no plan is ever dropped and nothing scrolls sideways.
-import { CellLines, createColumnHelper, DataTable, Icon, InfoTip, RowNote, ScaleBar, countryFlag, useContainerNarrow } from '@kit';
+import { CellLines, createColumnHelper, DataTable, Icon, RowNote, ScaleBar, countryFlag, useContainerNarrow } from '@kit';
 import { useMemo } from 'react';
 import { usePlans } from '../data';
 import { comparison } from '../logic';
@@ -51,15 +51,9 @@ export function PlansCompare({ t, bare, regions, term = null }: PlansCompareProp
   // a value), never the words repeated down a column.
   const dash = (why: 'notIncluded' | 'notListed') => <Icon name="minus" size="sm" tone="faint" label={t(why === 'notIncluded' ? 'plans.notIncluded' : 'plans.notListed')} />;
   // A value with a tip (Disk: the plan's disk speed; Network: what its speed means) is the tip's trigger: the value
-  // underlined, the sentence on hover, focus or a tap.
+  // underlined, the sentence on hover, focus or a tap. The kit cell part carries the tip (a cell holds no InfoTip of its own).
   const tipped = (shown: string, tip: CmpTip | undefined, subject: string) =>
-    tip ? (
-      <InfoTip subject={subject} text={t(tip.k, { speed: typeof tip.speed === 'string' ? tip.speed : say(t, tip.speed) })}>
-        {shown}
-      </InfoTip>
-    ) : (
-      shown
-    );
+    tip ? <CellLines tip={{ subject, text: t(tip.k, { speed: typeof tip.speed === 'string' ? tip.speed : say(t, tip.speed) }) }}>{shown}</CellLines> : shown;
   const cell = (c: CmpCell | undefined, subject: string) => {
     if (!c) return dash('notListed');
     switch (c.kind) {

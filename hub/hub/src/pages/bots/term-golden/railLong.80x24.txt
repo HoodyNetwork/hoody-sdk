@@ -10,7 +10,7 @@
  ────────────────────────────────────────────────────────────────────────────██
  ‖ a-computer-name-that-goes-on-and-on-and-on-to-sixty-three-chars:  [Resume]██
    12 Bots are paused after a sign-in change.                                ██
- ──────────────────────────────────────────────────────────────────────────── █
+ ──────────────────────────────────────────────────────────────────────────── ▀
  ! cinder-production-worker-eu-central-01: Couldn't read this       Try again
  ▌ C Chief with a very long Bot name that keeps…  ● Waiting for you [Answer] ⋯
      Asked you something: answer to let it go on

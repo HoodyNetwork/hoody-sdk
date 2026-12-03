@@ -102,6 +102,10 @@ export function isAnnouncementSdkRepositoryLink(url: unknown): url is string {
   return u.pathname === `${new URL(ANNOUNCEMENT_SDK_REPOSITORY_URL).pathname}${path}`;
 }
 
+/** The platform this build is made for. Unless it is the production platform, it gets its home, docs and status hosts
+ *  written relative to its name. */
+const BUILD_PLATFORM_DOMAIN = 'hoody.com';
+
 /**
  * The web hosts a link may open on a platform (the domain of the page's realm API, api.<platform>), as the API's
  * announcement link rule lists them: ANNOUNCEMENT_WEB_HOSTS, and on the second platform also its own home, docs and
@@ -110,7 +114,7 @@ export function isAnnouncementSdkRepositoryLink(url: unknown): url is string {
  */
 export function announcementWebHosts(platform: string): readonly string[] {
   if (platform === 'hoody.com') return ANNOUNCEMENT_WEB_HOSTS;
-  if (platform === 'hoody.com') return Object.freeze([...ANNOUNCEMENT_WEB_HOSTS, platform, 'docs.' + platform, 'status.' + platform]);
+  if (platform === BUILD_PLATFORM_DOMAIN) return Object.freeze([...ANNOUNCEMENT_WEB_HOSTS, platform, 'docs.' + platform, 'status.' + platform]);
   return ANNOUNCEMENT_WEB_HOSTS;
 }
 

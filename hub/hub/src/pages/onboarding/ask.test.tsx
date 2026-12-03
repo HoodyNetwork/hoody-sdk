@@ -12,7 +12,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { onPending } from '@core/api';
 import { useStrings } from '@kit';
 import { renderHook } from '@testing-library/react';
-import { answersValue } from './askCard';
+import { answerRows, answersValue, joinPicks } from './askCard';
 import { resetFixtureServer } from './fixtures';
 import { WORDED, asSent, canPick, pick, receiptOf, savedRow, surveyOf, type Question } from './questions';
 import page from './page';
@@ -77,6 +77,41 @@ describe('questions: what is asked', () => {
     expect(sv.questions).toHaveLength(3);
     expect(answersValue(sv, t)).toBe(strings['ask.skipped']);
     expect(answersValue(surveyOf(wire([row('first_goal'), row('found_via')], served))!, t)).toBe(strings['ask.incomplete']);
+  });
+
+  it('answerRows: every question with a stored answer or skip has a row (short name, picks or Skipped), in asking order', () => {
+    const { result } = renderHook(() => useStrings(strings));
+    const t = result.current;
+    // All four answered, question 1 with two picks: four rows, none of them dropped (the folded block once showed one).
+    const all = surveyOf(wire([row('ai_access', ['claude_sub', 'cursor']), row('first_goal', ['files', 'ai_agents']), row('main_users', ['team']), row('found_via', ['github'])]))!;
+    expect(answerRows(all, t)).toEqual([
+      { label: S['q.first_goal.v1.short'], value: `${S['q.first_goal.v1.o.ai_agents']}, ${S['q.first_goal.v1.o.files']}` },
+      { label: S['q.main_users.v1.short'], value: S['q.main_users.v1.o.team'] },
+      { label: S['q.found_via.v1.short'], value: S['q.found_via.v1.o.github'] },
+      { label: S['q.ai_access.v1.short'], value: `${S['q.ai_access.v1.o.claude_sub']}, ${S['q.ai_access.v1.o.cursor']}` },
+    ]);
+    // A later question answered and question 1 skipped: the answer shows, the skip is a quiet row, an open question none.
+    const some = surveyOf(wire([row('first_goal'), row('found_via', ['friend'])]))!;
+    expect(answerRows(some, t)).toEqual([
+      { label: S['q.first_goal.v1.short'], value: S['ask.rowSkipped'], quiet: true },
+      { label: S['q.found_via.v1.short'], value: S['q.found_via.v1.o.friend'] },
+    ]);
+    // A stored pick this page cannot name is never shown as an answer or as a skip.
+    expect(answerRows(surveyOf(wire([row('main_users', ['robots']), row('found_via', ['x'])]))!, t)).toEqual([{ label: S['q.found_via.v1.short'], value: S['q.found_via.v1.o.x'] }]);
+    // Nothing answered: no rows (the one line says Skipped, or that the questions can still be answered).
+    expect(answerRows(surveyOf(wire([row('first_goal'), row('main_users')]))!, t)).toBeNull();
+    expect(answerRows(surveyOf(wire())!, t)).toBeNull();
+  });
+
+  it('joinPicks: picks are separated in every language (Chinese too), with no "and" in English', () => {
+    expect(joinPicks(['GitHub Copilot', 'Cursor'], 'en')).toBe('GitHub Copilot, Cursor');
+    expect(joinPicks(['GitHub Copilot', 'Cursor'], 'zh-Hans')).toBe('GitHub Copilot、Cursor');
+    expect(joinPicks(['A', 'B'], 'ja')).toBe('A、B');
+    for (const tag of ['ar', 'de', 'es', 'fr', 'id', 'it', 'ko', 'pt-BR', 'tr', 'zh-Hans', 'ja']) expect(joinPicks(['Aa', 'Bb'], tag), tag).not.toBe('AaBb');
+  });
+
+  it('every question has a short name for the folded answers, in every version this page words', () => {
+    for (const w of WORDED) expect(S[`q.${w.key}.v${w.version}.short`]?.length ?? 0).toBeGreaterThan(0);
   });
 
   it('another version, a question the API does not list, or one this page has no words for: not asked', () => {

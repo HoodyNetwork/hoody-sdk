@@ -3,15 +3,15 @@
  ──────────────────────────────────────────────────────────────────────────────
  │ The Bot itself        ── Who does the work ────────────────────────────────█
  │ Model                 The helpers this Bot starts to do the work, and the  █
- │ Behaviour             models they run on. The Bot's own model is not passed█
- │ Voice                 on.                                                  █
- │ The helpers it        ── The Bot may give work to ─────────────────────────█
- │ starts                                                                     █
- │▌Helpers               Hoody models                                         █
- │ Guardrails and        Helpers that run on the models of this computer.
- │ limits                [■ on ]
- │ Advanced
-                         Claude Code
+ │ Runs on               models they run on. The Bot's own model is not passed█
+ │ Behaviour             on.                                                  █
+ │ Voice                 ── The Bot may give work to ─────────────────────────█
+ │ The helpers it                                                             █
+ │ starts                Hoody models                                         █
+ │▌Helpers               Helpers that run on the models of this computer.
+ │ Guardrails and        [■ on ]
+ │ limits
+ │ Advanced              Claude Code
                          Helpers that run in Claude Code on this computer.
                          [□ off]
 

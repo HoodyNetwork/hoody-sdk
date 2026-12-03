@@ -24,6 +24,8 @@ export interface Snapshot {
   cat: Catalogue;
   /** The ready read: ok (trusted), failed (an agent that reports status; ready withheld), legacy (no status: not trusted). */
   ready: 'ok' | 'failed' | 'legacy';
+  /** With `ready: 'failed'`: that read's rejection, so a caller can show its details. */
+  readyErr?: Outcome;
   /** The catalogue's identity for the search index: provider ids, prefixes and public labels, model specs and public labels. */
   sig: string;
 }
@@ -102,7 +104,7 @@ export async function readCatalogue(api: CatalogueReader, wanted: readonly strin
   if (!p.ok) return { state: 'failed', err: p.err };
   if (!m.ok) return { state: 'failed', err: m.err };
   const base = catalogue({ providers: p.body, models: m.body, ready: r.ok ? r.body : undefined });
-  if (base.am1) return { state: 'ok', value: { cat: base, ready: r.ok ? 'ok' : 'failed', sig: catalogueSig(base) } };
+  if (base.am1) return { state: 'ok', value: { cat: base, ...(r.ok ? { ready: 'ok' as const } : { ready: 'failed' as const, readyErr: r.err }), sig: catalogueSig(base) } };
   const auth: Record<string, AuthBody> = {};
   await Promise.all(
     probeSet(base, wanted).map(async (id) => {

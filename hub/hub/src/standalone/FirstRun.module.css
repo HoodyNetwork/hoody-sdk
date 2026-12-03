@@ -1,10 +1,10 @@
 /* The standalone Hub's sign-in screens (Card.tsx), drawn like the sign-in page a Hoody serves: the Hoody logo on the
    page ground, the card under it (kit CutFrame, --hx-card inside, at most --auth-card-w), a quiet line under the card
    on a page opened as a file, the light / dark switch at the page's top end and the Hoody bar fixed to the window's
-   bottom edge (SiteBar.tsx). The column is centred while it fits and starts at the top padding when it does not; the
-   page scrolls and the card has no scrollbar of its own. The bands sit directly on the card ground: the kit's warn
-   band fill is see-through. The screen is its own stacking context: the backdrop (HGrid.module.css) is drawn over its
-   ground and under everything else in it.
+   bottom edge (SiteBar.tsx; on a phone it is the end of the page instead, below). The column is centred while it fits
+   and starts at the top padding when it does not; the page scrolls and the card has no scrollbar of its own. The bands
+   sit directly on the card ground: the kit's warn band fill is see-through. The screen is its own stacking context:
+   the backdrop (HGrid.module.css) is drawn over its ground and under everything else in it.
    The block padding (56 px) keeps the card clear of the switch above and the bar below (45 px). */
 .screen {
   position: relative;
@@ -64,8 +64,8 @@
 }
 
 /* The bar's room under the card grows as the bar stacks (FirstRun.module.css, the bar): to a tablet's width two rows
-   (the links, then the company line), on a phone three (two rows of links, then the company line); plus the card's
-   own gap under it. A window too low for the bar keeps the plain padding (the bar is left out there). */
+   (the links, then the company line), plus the card's own gap under it. A phone needs no room (below). A window too
+   low for the bar keeps the plain padding (the bar is left out there). */
 @media (width <= 768px) and (height >= 480px) {
   .screen {
     padding-block-end: calc(2 * var(--hit-narrow) + var(--sp-px) + var(--sp-6) + env(safe-area-inset-bottom));
@@ -130,14 +130,38 @@
   }
 }
 
+/* A phone: the bar is not fixed but the end of the page, so it never lies over the card and never rides up over the
+   on-screen keyboard onto the field being typed in. The page (#root, where mountFirstRun draws the screen and the bar
+   side by side) is a column at least as tall as the visible window and grows with them (not the window's height,
+   kit/base.css); the screen takes the room the bar leaves, so the bar sits at the bottom of a short page and after the
+   card on a long one. No room is kept for the bar under the card, and nothing is scrolled clear of it. */
 @media (width <= 600px) and (height >= 480px) {
+  :global(#root):has(> .screen) {
+    display: flex;
+    flex-direction: column;
+    block-size: auto;
+    min-block-size: 100dvh;
+  }
+
   .screen {
-    padding-block-end: calc(3 * var(--hit-narrow) + var(--sp-px) + var(--sp-7) + env(safe-area-inset-bottom));
+    flex: 1 0 auto;
+    min-block-size: 0;
+    padding-block-end: var(--sp-7);
   }
 
   :global(html):has(.screen) {
-    scroll-padding-block-end: calc(3 * var(--hit-narrow) + var(--sp-px) + env(safe-area-inset-bottom));
+    scroll-padding-block-end: 0;
   }
+}
+
+/* A screen without the bar (sign-up has none, at any width: Card.tsx `bar`): no room kept for it under the card, and
+   nothing scrolled clear of it. */
+.screen:not(:has(+ .bar)) {
+  padding-block-end: calc(var(--sp-9) + var(--sp-2) + env(safe-area-inset-bottom));
+}
+
+:global(html):has(.screen):not(:has(.bar)) {
+  scroll-padding-block-end: 0;
 }
 
 /* The two tabs that head the card: the state shown is plain text on the card face, the other a button on a grey
@@ -444,7 +468,8 @@
 }
 
 /* ── The Hoody bar (SiteBar.tsx): fixed to the window's bottom edge; the links centred on the window, the company
-   line at the end; too narrow for both, the row scrolls sideways (never wraps). ── */
+   line at the end; too narrow for both, the row scrolls sideways (never wraps). A tablet's width stacks it; a phone
+   puts it at the end of the page (both below). ── */
 .bar {
   position: fixed;
   inset-block-end: 0;
@@ -558,44 +583,73 @@
   }
 }
 
-/* A phone (to 600 px): the six links are two even rows of three cells edge to edge, each a 44 px target; the company
-   line is centred under them with its own 16 px gutter. */
-@media (width <= 600px) {
-  .bar {
-    padding-inline: 0;
-  }
-
-  .barLinks {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 0;
-    inline-size: 100%;
-  }
-
-  .barLink {
-    justify-content: center;
-    min-block-size: var(--hit-narrow);
-    padding: 0 var(--sp-2);
-    text-align: center;
-    white-space: normal;
-  }
-
-  .company {
-    padding-inline: var(--sp-4);
-  }
-
-  .companyLink {
-    display: inline-flex;
-    align-items: center;
-    min-block-size: var(--hit-narrow);
-  }
-}
-
 @media (pointer: coarse) {
   .companyLink {
     display: inline-flex;
     align-items: center;
     min-block-size: calc(var(--sp-8) + var(--sp-1));
+  }
+}
+
+/* A phone (to 600 px): someone here came to sign in, and the bar is secondary, so it is as short as it can be (51 px
+   with its line). It is the end of the page, not fixed (.screen above): one row of six 32 px links (above the 24 px
+   minimum), centred by the auto margins of the first and last (a row too wide for the window starts at its first link
+   instead of being cut at both ends); a window too narrow for all six (under about 345 px) scrolls the row sideways
+   with no scrollbar shown, never wraps it. The company line is its 11 px text on an 18 px line directly under the row;
+   its link is a word in that line, its press area the line's height and 8 px either side. */
+@media (width <= 600px) {
+  .bar {
+    position: static;
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+    min-block-size: 0;
+    padding: 0 0 env(safe-area-inset-bottom);
+    overflow-x: visible;
+  }
+
+  .barLinks {
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    gap: 0;
+    overflow-x: auto;
+    scroll-padding-inline: var(--sp-2);
+    scrollbar-width: none;
+  }
+
+  .barLinks::-webkit-scrollbar {
+    display: none;
+  }
+
+  .barLink {
+    flex: none;
+    min-block-size: var(--sp-7);
+    padding: 0 var(--sp-2);
+  }
+
+  .barLink:first-child {
+    margin-inline-start: auto;
+  }
+
+  .barLink:last-child {
+    margin-inline-end: auto;
+  }
+
+  .company {
+    display: block;
+    min-block-size: 0;
+    padding-inline: var(--sp-4);
+    line-height: calc(var(--sp-4) + var(--sp-half));
+    text-align: center;
+  }
+
+  .companyLink {
+    display: inline-block;
+    min-block-size: 0;
+    margin-inline: calc(-1 * var(--sp-2));
+    padding-inline: var(--sp-2);
   }
 }
 

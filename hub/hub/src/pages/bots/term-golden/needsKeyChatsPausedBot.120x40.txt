@@ -28,7 +28,7 @@ Account                │      … Working on it now · Answers questions abou
  + Rent servers        │      Last active 19 days ago · Watches deploys and reports failures · cinder · Acme client  ░█
  Guide                 │       · Model gpt-5                                                                         ░█
  Support               │      Telegram  Public link                                                                  ░█
-                       │    N Notes                                                                 ● Idle          ⋯░█
+                       │    N Notes                                                                 ● Idle          ⋯░▀
                        │      Last active 19 days ago · Files meeting notes where they belong · atlas · Personal     ░
                        │       · Model Hoody Free                                                                    ░
                        │      Only here in the Hub                                                                   ░

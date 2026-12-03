@@ -23,7 +23,7 @@ import {
   type SettingScope,
   type SettingsView,
 } from '../chatSettings';
-import type { Change, Channel, ChannelChange, ChannelKind, ChannelSettings, ChannelVars, ChatRow } from '../data';
+import type { Change, Channel, ChannelChange, ChannelHome, ChannelKind, ChannelSettings, ChannelVars, ChatRow } from '../data';
 import strings from '../strings.en.json';
 import s from './pane.module.css';
 import { withBotFather } from './botFather';
@@ -74,6 +74,8 @@ interface FormProps {
   notes?: readonly { code: string; field: string }[];
   /** Chats that may be the home chat. */
   chats?: readonly ChatRow[];
+  /** The home chat in force, as the agent states it: the automatic one names its chat in the home chat's "none chosen" choice. */
+  home?: ChannelHome | undefined;
   draft: SettingsDraft;
   onDraft: (next: SettingsDraft) => void;
   disabled: boolean;
@@ -81,7 +83,10 @@ interface FormProps {
   grouped?: boolean;
 }
 
-export function SettingsForm({ scope, kind, view, rows, notes = [], chats = [], draft, onDraft, disabled, grouped }: FormProps) {
+/** Notes that say how a setting works out, not that something is wrong: their band is neutral. */
+const INFO_NOTES: ReadonlySet<string> = new Set(['home_chat_default']);
+
+export function SettingsForm({ scope, kind, view, rows, notes = [], chats = [], home, draft, onDraft, disabled, grouped }: FormProps) {
   const t = useStrings(strings);
   const homeIds = homeChatOptions(chats).map((c) => c.id);
   const word = (r: SettingRowDef, v: unknown): string => {
@@ -181,11 +186,15 @@ export function SettingsForm({ scope, kind, view, rows, notes = [], chats = [], 
       );
     }
     if (r.kind === 'chat') {
-      const options = [{ value: '', label: t('set.home.none') }, ...homeChatOptions(chats).map((c) => ({ value: c.id, label: c.title || c.platformChat || t('chan.chat.noTitle') }))];
+      // No home chosen while the agent names an automatic one (the owner's direct message): that choice says where updates go.
+      const auto = home?.source === 'owner_dm' ? chats.find((c) => c.id === home.chatId) : undefined;
+      const none = auto ? t('set.home.auto', { chat: auto.title || auto.platformChat || t('chan.chat.noTitle') }) : t('set.home.none');
+      const options = [{ value: '', label: none }, ...homeChatOptions(chats).map((c) => ({ value: c.id, label: c.title || c.platformChat || t('chan.chat.noTitle') }))];
+      const tone = noted.length > 0 && noted.every((n) => INFO_NOTES.has(n.code)) ? 'neutral' : 'warn';
       return (
         <SettingRow key={r.name} label={label} help={help} reset={reset}>
           {(ids) => (
-            <Band tone="warn" /* noDetails: what the agent notes about this setting; no request was refused */ attach={<Select aria-label={name} aria-describedby={ids.helpId} value={typeof v === 'string' ? v : ''} isDisabled={disabled} options={options} onChange={(x) => take(r, x)} />}>
+            <Band tone={tone} /* noDetails: what the agent notes about this setting; no request was refused */ attach={<Select aria-label={name} aria-describedby={ids.helpId} value={typeof v === 'string' ? v : ''} isDisabled={disabled} options={options} onChange={(x) => take(r, x)} />}>
               {warn}
             </Band>
           )}
@@ -327,7 +336,7 @@ export function useSettingsSave({ channel, change, draft, onDraft, active }: { c
 export function ChannelSettingsSection({ channel, change, draft, onDraft }: { channel: Channel; change: ChangeT; draft: SettingsDraft; onDraft: (d: SettingsDraft) => void }) {
   const t = useStrings(strings);
   const locked = change.running || change.outcome === 'pending';
-  const common = { scope: 'channel' as const, kind: channel.kind, view: channel.view, notes: channel.notes, chats: channel.chatRows, draft, onDraft, disabled: locked };
+  const common = { scope: 'channel' as const, kind: channel.kind, view: channel.view, notes: channel.notes, chats: channel.chatRows, home: channel.home, draft, onDraft, disabled: locked };
   return (
     <>
       <AnatomySection id="bot-chat-settings-main" title={t('set.main')} description={t('set.mainHelp')} state={{ kind: 'ready' }}>

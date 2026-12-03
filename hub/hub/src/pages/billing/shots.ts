@@ -162,7 +162,7 @@ export default [
   // (Upgrade off; its reason shows on hover).
   { name: 'plans-upgrade-one', state: 'plans-one-server', path: '?sub=a1b2c3d4e5f60718293a4b01', waitForText: 'brief restart in place', extra: ['768-dark', '390-dark'] },
   { name: 'plans-upgrade-many', state: 'plans-terms', path: '?sub=a1b2c3d4e5f60718293a4b01', waitForText: 'brief restart in place', extra: ['768-dark', '390-dark'] },
-  { name: 'plans-upgrade-many-open', state: 'plans-terms', path: '?sub=a1b2c3d4e5f60718293a4b01', act: [{ waitFor: 'role=button[name=/Server to upgrade/]' }, { click: 'role=button[name=/Server to upgrade/]' }, { waitFor: 'role=option[name=/Singapore M/]' }] },
+  { name: 'plans-upgrade-many-open', state: 'plans-terms', path: '?sub=a1b2c3d4e5f60718293a4b01', act: [{ waitFor: 'role=button[name=/server to upgrade/i]' }, { click: 'role=button[name=/server to upgrade/i]' }, { waitFor: 'role=option[name=/Singapore M/]' }] },
   { name: 'plans-upgrade-blocked', state: 'plans-sub-held', path: '?sub=a1b2c3d4e5f60718293a4b01', waitForText: "can't be upgraded right now", extra: ['768-dark', '390-dark'] },
   { name: 'plans-free-only', state: 'plans-free-only', waitForText: 'Bare metal', extra: ['768-dark', '390-dark'] },
   { name: 'plans-free-only-why', state: 'plans-free-only', act: [{ waitFor: 'role=radio[name="Upgrade a server"]' }, { hover: 'role=radio[name="Upgrade a server"]' }, { waitFor: 'role=tooltip' }] },

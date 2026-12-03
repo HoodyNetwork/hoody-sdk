@@ -3,10 +3,11 @@
  ──────────────────────────────────────────────────────────────────────────────
  │ The Bot itself        ── Advanced ─────────────────────── [Set in Helpers] ─
  │ Model                 Read-only for now. Change these with the Hoody agent.
- │ Behaviour             Model routing        Off
- │ Voice                 Replies later        Off
- │ The helpers it        Waits for a reply    30 seconds
- │ starts                Realtime items kept  200
+ │ Runs on               Model routing        Off
+ │ Behaviour             Replies later        Off
+ │ Voice                 Waits for a reply    30 seconds
+ │ The helpers it        Realtime items kept  200
+ │ starts
  │ Helpers
  │ Guardrails and
  │ limits

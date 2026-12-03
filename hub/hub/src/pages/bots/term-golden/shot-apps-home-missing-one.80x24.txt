@@ -1,0 +1,24 @@
+ Support chat                                                         [× Close]
+ Telegram
+ ──────────────────────────────────────────────────────────────────────────────
+ │ Setup                 ! Updates are not sent: this app has no home chat.   █
+ │ People                  [Make Ana the home chat]                           █
+ │▌Chats                                                                      █
+ │ Settings                                                                   █
+                         ▾ Add the Bot to a group                             █
+                           IN THE CHAT APP ───────────────────────────────────█
+                           01  Send /setprivacy ⧉ copy to @BotFather and      █
+                               choose Disable                                 █
+                               It then sees messages that mention it. Making  █
+                               it an admin of the group works too.            █
+                           02  Add your bot to the group                      █
+                               Its name is @atlas_support_bot ⧉ copy. In the  █
+                               group’s info, choose Add members.              █
+                           03  Send /bind ⧉ copy in the group                 █
+                               You, or someone with “Stop and steer work”.    ▀
+
+                           BACK HERE ─────────────────────────────────────────
+                           04  Approve it below once it shows as “Asks to be
+                               approved”
+                               Or approve it in your private chat with the
+                               Bot: it sends you an approval card there.

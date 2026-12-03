@@ -56,6 +56,8 @@ describe('readCatalogue: the part', () => {
     expect(r.state).toBe('ok');
     if (r.state !== 'ok') return;
     expect(r.value.ready).toBe('failed');
+    // Its rejection is kept, so the failure can show its details.
+    expect(r.value.readyErr).toEqual(ERR);
     expect(catalogueReadiness(r.value.cat, 'openai/gpt-5')).toBe('unknown');
     expect(catalogueReadiness(r.value.cat, 'anthropic/claude')).toBe('needs_key');
   });

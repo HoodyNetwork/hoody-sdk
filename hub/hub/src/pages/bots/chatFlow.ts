@@ -2,7 +2,7 @@
 // Telegram privacy on), the per-platform words of the group flow (the command as the app accepts it), and the app's
 // Setup track (setupSteps, nextStep). Pure: everything is read from the channel list the Bot pane already fetches.
 import { effectiveOf } from './chatSettings';
-import { ownerless, type Channel } from './data';
+import { HOME_MISSING_NOTE, NO_HOME_ERROR, homeInForce, ownerless, type Channel, type ChatRow } from './data';
 
 /** The note the agent attaches while the Telegram bot's privacy mode is on: in groups it gets only commands and replies to it. */
 export const PRIVACY_NOTE = 'telegram_privacy_on';
@@ -12,9 +12,45 @@ export type Waiting =
   | { kind: 'owner'; section: 'setup' }
   | { kind: 'signin'; section: 'setup' }
   | { kind: 'webhook'; section: 'setup' }
-  | { kind: 'privacy'; section: 'setup' };
+  | { kind: 'privacy'; section: 'setup' }
+  | { kind: 'home'; section: 'chats' };
 
 export const privacyOn = (c: Pick<Channel, 'kind' | 'notes'>): boolean => c.kind === 'telegram' && c.notes.some((n) => n.code === PRIVACY_NOTE);
+
+type HomeRead = Pick<Channel, 'notes' | 'lastError' | 'homeChat' | 'home' | 'homeUnclear' | 'chatRows'>;
+
+/** Why the app's updates are not sent. While no home is in force: the agent's note (updates that need one are on: `missing`),
+ *  else its last error (one was dropped: `dropped`). With a home in force, a no_home_chat last error is still a drop the agent
+ *  recorded (the home could not take that update: a person without the right to chat, a muted chat; the agent clears it once
+ *  an update lands): `undelivered`. null otherwise, and on an agent that says neither. */
+export function homeLack(c: HomeRead): 'missing' | 'dropped' | 'undelivered' | null {
+  const dropped = c.lastError?.code === NO_HOME_ERROR;
+  if (homeInForce(c) !== null) return dropped ? 'undelivered' : null;
+  if (c.notes.some((n) => n.code === HOME_MISSING_NOTE)) return 'missing';
+  return dropped ? 'dropped' : null;
+}
+
+const ids = (v: unknown): readonly string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []);
+
+/** Would the agent send the app's updates to this chat if it were the home chat? The agent's recipient check for a home
+ *  push, as far as the read tells: an approved
+ *  chat (`unmuted`: judged as if a muted one were approved again), not in blocked_chats, in allowed_chats when that lists
+ *  any; a direct message also needs its person (requested_by, else the person whose user id the chat is) not in
+ *  blocked_users and with the chat right; a group needs group_mode to admit it (owner_approves: approved; allowlist: also in
+ *  allowed_chats; open; off and an unknown mode admit none). */
+export function homeCanTake(c: Pick<Channel, 'view' | 'principals'>, chat: Pick<ChatRow, 'kind' | 'state' | 'platformChat' | 'requestedBy'>, unmuted = false): boolean {
+  if (chat.platformChat === '' || !(chat.state === 'approved' || (unmuted && chat.state === 'muted'))) return false;
+  if (ids(effectiveOf(c.view, 'blocked_chats')).includes(chat.platformChat)) return false;
+  const allowed = ids(effectiveOf(c.view, 'allowed_chats'));
+  if (allowed.length > 0 && !allowed.includes(chat.platformChat)) return false;
+  if (chat.kind === 'group') {
+    const mode = groupMode(c);
+    return mode === 'open' || mode === 'owner_approves' || (mode === 'allowlist' && allowed.includes(chat.platformChat));
+  }
+  const person = chat.requestedBy !== undefined ? c.principals.find((p) => p.id === chat.requestedBy) : c.principals.find((p) => p.platformUser === chat.platformChat);
+  if (!person || person.platformUser === '' || ids(effectiveOf(c.view, 'blocked_users')).includes(person.platformUser)) return false;
+  return person.rights.includes('chat');
+}
 
 /** What waits on the person in one app, most urgent first. A paused app asks nothing (the person paused it), and while the
  * Bot has its chat apps paused no app asks anything. */
@@ -28,6 +64,9 @@ export function waitingOf(c: Channel, botPaused = false): Waiting[] {
   const asks = c.chatRows.filter((x) => x.kind === 'group' && x.state === 'requested').length;
   if (asks > 0) out.push({ kind: 'requested', count: asks, section: 'chats' });
   if (privacyOn(c)) out.push({ kind: 'privacy', section: 'setup' });
+  // Updates with nowhere to go: said once the app has an owner (before that the owner step is the fix, and pairing makes a home).
+  // A drop the agent recorded while nothing that needs a home is on any more (no note) is past: it waits on nobody.
+  if (!ownerless(c) && homeLack(c) === 'missing') out.push({ kind: 'home', section: 'chats' });
   return out;
 }
 
@@ -117,7 +156,15 @@ export function setupSteps(c: Channel): SetupStep[] {
     out.push(privacyOn(c) ? { id: 'privacy', state: 'now', tone: 'warn', optional: true, segment: 'limited' } : { id: 'privacy', state: 'unknown', optional: true, segment: 'unknown' });
   const group = c.chatRows.some((x) => x.kind === 'group' && x.state === 'approved');
   out.push(group ? { id: 'group', state: 'done', optional: true, segment: 'done' } : { id: 'group', state: 'later', optional: true, segment: 'optional' });
-  out.push(c.homeChat !== null ? { id: 'home', state: 'done', optional: true, segment: 'done' } : { id: 'home', state: 'later', optional: true, segment: 'optional' });
+  // The automatic home (the owner's direct message) is a home too: done, until the agent says there is none.
+  // While the agent says updates are not sent for want of one, the step is a standing condition to fix now (as privacy is).
+  out.push(
+    homeInForce(c) !== null
+      ? { id: 'home', state: 'done', optional: true, segment: 'done' }
+      : !ownerless(c) && homeLack(c) === 'missing'
+        ? { id: 'home', state: 'now', tone: 'warn', optional: true, segment: 'limited' }
+        : { id: 'home', state: 'later', optional: true, segment: 'optional' },
+  );
   return out;
 }
 

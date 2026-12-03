@@ -1,10 +1,11 @@
 // Vitest: CellLines stacks a DataTable cell's parts as lines, a name and its sub-line
 // (a RowNote or a Tag) under it, with no raw <br>. Each non-empty child is its own block line that cuts on its own
 // with an ellipsis. A child that is null, false or '' makes no line; a child component that renders nothing leaves an
-// empty line wrapper, which its CSS hides (:empty, display none), so a conditional sub-line leaves no gap.
+// empty line wrapper, which its CSS hides (:empty, display none), so a conditional sub-line leaves no gap. A `tip`
+// makes the first line an InfoTip term (its words are the trigger), as Tag's and StatusPill's tip; without one, no button.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { render } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { useEffect } from 'react';
 import { describe, expect, it } from 'vitest';
 import { CellLines } from './cells';
@@ -86,6 +87,29 @@ describe('CellLines', () => {
     expect(r).toMatch(/min-inline-size:\s*0/);
     expect(rule('.lines')).toMatch(/display:\s*block/);
     expect(rule('.lines')).not.toMatch(/gap/);
+  });
+
+  it('a tip makes the first line an InfoTip term: its words are the trigger, a press opens the sentence; no tip, no button', () => {
+    const tip = { text: 'Disk speed: up to 400 MiB/s', subject: 'Disk' };
+    const { container, unmount } = render(
+      <CellLines tip={tip}>
+        {null}
+        60 GB
+        <RowNote>NVMe</RowNote>
+      </CellLines>,
+    );
+    const b = screen.getByRole('button', { name: '60 GB' });
+    const ls = lines(container);
+    expect(ls.map((l) => l.textContent)).toEqual(['60 GB', 'NVMe']);
+    expect(ls[0]!.contains(b), 'the trigger is inside the first line').toBe(true);
+    expect(container.querySelectorAll('button')).toHaveLength(1);
+    expect(screen.queryByRole('dialog')).toBeNull();
+    fireEvent.click(b);
+    expect(screen.getByRole('dialog').textContent).toContain(tip.text);
+    unmount();
+    const plain = render(<CellLines>60 GB</CellLines>);
+    expect(plain.container.querySelector('button')).toBeNull();
+    expect(lines(plain.container).map((l) => l.textContent)).toEqual(['60 GB']);
   });
 
   it('a conditional child that comes or goes keeps the lines after it: no remount (keys by position, holes included)', () => {

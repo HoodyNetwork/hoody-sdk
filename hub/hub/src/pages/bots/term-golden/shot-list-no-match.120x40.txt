@@ -26,8 +26,8 @@ Account                │  ▸ What is a Bot, and where does it run?
  Account               │  ▸ What does the warning that privacy is on mean?
                        │  ▸ What does the Bot read in a group?
  + Rent servers        │  ▸ Which model answers me, and which do the Bot's helpers use?
- Guide                 │  ▸ What is the file that Save as HTML makes?
- Support               │
+ Guide                 │  ▸ Can a Bot run on Claude Code instead of a Hoody AI model?
+ Support               │  ▸ What is the file that Save as HTML makes?
                        │
                        │
                        │

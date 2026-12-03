@@ -28,8 +28,8 @@ Account                │
  + Rent servers        │  ▸ What does the warning that privacy is on mean?
  Guide                 │  ▸ What does the Bot read in a group?
  Support               │  ▸ Which model answers me, and which do the Bot's helpers use?
+                       │  ▸ Can a Bot run on Claude Code instead of a Hoody AI model?
                        │  ▸ What is the file that Save as HTML makes?
-                       │
                        │
                        │
                        │

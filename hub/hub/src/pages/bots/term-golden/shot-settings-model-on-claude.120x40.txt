@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │ Settings for Chief                                                                   [× Close]
+ Computers             │ Model, behaviour, guardrails and voice.
+ Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
+▌Bots                  │
+ Board                 │ │ The Bot itself        ── Model ───────────────────────────────────────── [Helpers' models] ─
+ Demo                  │ │▌Model                 The model the Bot itself answers you with. Helpers it starts don't use
+ Vault                 │ │ Runs on               it.
+                       │ │ Behaviour             i This Bot's conversation runs on Claude Code. This model Open Runs on
+On atlas ▾             │ │ Voice                   still answers its small side requests, such as titles.
+ Programs              │ │ The helpers it        Ready to use
+ Schedules             │ │ starts
+ Scripts               │ │ Helpers               │ / Search models and providers
+ Logs                  │ │ Guardrails and
+ Tunnels               │ │ limits                Showing 5 of 5
+ Notes                 │ │ Advanced
+ AI                    │                          ( ) Agent's default
+ VMs                   │                              Uses the agent's configured model, also when that changes
+                       │
+Account                │                          H Hoody AI Included
+ Plans & Billing       │                          (•) Hoody Free Current · Recommended
+ Referrals             │                          ( ) Hoody Fast
+ Keys and tokens       │
+ API                   │                          G Google Your key · Can't tell yet
+ Notifications      26 │                          ( ) Gemini 3 Pro
+ Account               │                              Can't tell if it runs here
+                       │
+ + Rent servers        │                          Ensembles
+ Guide                 │                          ( ) Best of three
+ Support               │
+                       │
+                       │                          More models
+                       │                          More models are available once you set up a provider.
+                       │                          [OpenAI] [Set up a provider]
+                       │
+                       │
+                       │                         ▸ Do the Bot's helpers use this model?
+                       │
+                       │
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -27,7 +27,7 @@ Account                │       · cinder · Personal · Model Hoody Free    
                        │      2 messages to read next · Writes the daily summary of what changed                     ░█
  + Rent servers        │       · atlas · Acme client · Model Hoody Free                                              ░█
  Guide                 │      Only here in the Hub                                                                   ░█
- Support               │    S Scout                                                                 ● Idle          ⋯░▀
+ Support               │    S Scout                                                                 ● Idle          ⋯░
                        │      Last active 19 days ago · Watches deploys and reports failures · cinder · Acme client  ░
                        │       · Model gpt-5                                                                         ░
                        │      Telegram  Public link                                                                  ░

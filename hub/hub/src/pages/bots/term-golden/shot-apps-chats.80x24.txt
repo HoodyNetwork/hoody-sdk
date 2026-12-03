@@ -12,6 +12,6 @@
                          A private chat shows here when someone writes to the
                          Bot; a group, when it asks to join.
                            Support chat…           ● Approved [Chat settings] ⋯
-                           Kind Group
+                           Home chat · Kind Group
                            Ana                     ● Approved [Chat settings] ⋯
                            Kind Direct message

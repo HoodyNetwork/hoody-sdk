@@ -14,9 +14,11 @@ interface Props {
   onClose: () => void;
   botKey: string | undefined;
   name: string;
+  /** The Bot's current Claude Code conversation (logic.ts claudeSessionOf), for the words of its rows. */
+  claudeSession?: string | null;
 }
 
-export function ArchiveDrawer({ open, onClose, botKey, name }: Props) {
+export function ArchiveDrawer({ open, onClose, botKey, name, claudeSession = null }: Props) {
   const t = useStrings(strings);
   const ta = useStrings(archiveStrings);
   // The pages stepped back through, held with the Bot they belong to: each entry is the seq the page ends before (the
@@ -62,7 +64,7 @@ export function ArchiveDrawer({ open, onClose, botKey, name }: Props) {
         {page && page.rows.length > 0 && (
           <ol className={s.log} aria-label={t('archive.title', { name })}>
             {page.rows.map((r) => (
-              <LogItem key={r.seq} row={r} />
+              <LogItem key={r.seq} row={r} claudeSession={claudeSession} />
             ))}
           </ol>
         )}

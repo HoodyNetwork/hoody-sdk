@@ -1,0 +1,455 @@
+/* TourScene (states/TourScene.tsx): the scene a learning topic acts out on the setup tour's computer. Ink on the
+   tile's yellow in both themes: the scene draws in currentcolor, which the tile sets to --hx-acc-ink on its --hx-acc
+   plate (and forced colours replace with the system's text colour, as they do the tile). Decoration only.
+
+   The frame drawn without any animation is the END of the action: every part in place (a part that leaves during the
+   action, .outgoing, is gone). The motion only runs under a
+   playing tour ([data-tour-playing=on], set by LoadTour on its stage) and only on transform and opacity: each part
+   comes in at its step of one loop (steps at 5, 19, 33, 47 and 61 % of it), the whole picture holds, then fades out and
+   the loop starts again. A still tour (reduced motion, Performance mode) and a paused one draw the end frame; the rules
+   at the end of this file stop the motion under reduced motion and Performance mode as well. */
+
+/* stylelint-disable selector-attribute-quotes -- TourScene.tsx is a pure kit module: kitpure C0 takes attribute values unquoted */
+
+.scene {
+  /* One loop of a scene: three long ambient beats (3.6 s); the motion tokens fall to 0 under reduced motion and
+     Performance mode. */
+  --scene-loop: calc(3 * var(--dur-loop));
+
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  overflow: hidden;
+}
+
+.screen {
+  fill: currentcolor;
+  fill-opacity: 0.08;
+  stroke: currentcolor;
+  stroke-width: 1;
+}
+
+/* Lines are drawn in the scene's own units (1 of 64), so they scale with the tile and stay on the compositor. */
+.line {
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 1;
+  stroke-linecap: square;
+  stroke-linejoin: miter;
+}
+
+.ink {
+  fill: currentcolor;
+}
+
+/* An ink shape with an opening cut through it (a switch that is on: its knob is the tile showing through). */
+.cut {
+  fill: currentcolor;
+  fill-rule: evenodd;
+}
+
+/* A quiet surface on the screen (a selected row, an answer). */
+.soft {
+  fill: currentcolor;
+  fill-opacity: 0.16;
+}
+
+/* A kit stroke icon on the screen, drawn as the kit draws it (24 grid). */
+.glyph {
+  overflow: visible;
+}
+
+.glyph > * {
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 2.5;
+  stroke-linecap: square;
+  stroke-linejoin: miter;
+}
+
+/* Every moving part turns and grows about itself; where it comes in from is set by the classes after it. */
+.part {
+  --in-x: 0px;
+  --in-y: 2px;
+  --in-s: 1;
+
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+}
+
+.fromLeft {
+  --in-x: -4px;
+  --in-y: 0px;
+}
+
+.fromRight {
+  --in-x: 4px;
+  --in-y: 0px;
+}
+
+.fromTop {
+  --in-y: -5px;
+}
+
+.pop {
+  --in-y: 0px;
+  --in-s: 0.6;
+}
+
+/* Typed text and a filling bar grow from their start. */
+.type2,
+.type3,
+.type4,
+.grow2,
+.grow3 {
+  transform-origin: 0 50%;
+}
+
+/* The schedule's clock hand turns about the clock's centre. */
+.hand {
+  transform-box: view-box;
+  transform-origin: 46px 20px;
+}
+
+/* A part that leaves during the action (a switch's on-state, the old text of a rewritten line): its end frame is
+   gone. The one exception to "the frame without motion shows every part". */
+.outgoing {
+  opacity: 0;
+}
+
+/* ── The motion: only while the tour plays, and only where motion is welcome ──────────────── */
+@media (prefers-reduced-motion: no-preference) {
+  [data-tour-playing=on] .in1 {
+    animation: tour-scene-in-1 var(--scene-loop) var(--ease-out) infinite;
+  }
+
+  [data-tour-playing=on] .in2 {
+    animation: tour-scene-in-2 var(--scene-loop) var(--ease-out) infinite;
+  }
+
+  [data-tour-playing=on] .in3 {
+    animation: tour-scene-in-3 var(--scene-loop) var(--ease-out) infinite;
+  }
+
+  [data-tour-playing=on] .in4 {
+    animation: tour-scene-in-4 var(--scene-loop) var(--ease-out) infinite;
+  }
+
+  [data-tour-playing=on] .in5 {
+    animation: tour-scene-in-5 var(--scene-loop) var(--ease-out) infinite;
+  }
+
+  [data-tour-playing=on] .type2 {
+    animation: tour-scene-type-2 var(--scene-loop) linear infinite;
+  }
+
+  [data-tour-playing=on] .type3 {
+    animation: tour-scene-type-3 var(--scene-loop) linear infinite;
+  }
+
+  [data-tour-playing=on] .type4 {
+    animation: tour-scene-type-4 var(--scene-loop) linear infinite;
+  }
+
+  [data-tour-playing=on] .grow2 {
+    animation: tour-scene-grow-2 var(--scene-loop) linear infinite;
+  }
+
+  [data-tour-playing=on] .grow3 {
+    animation: tour-scene-grow-3 var(--scene-loop) linear infinite;
+  }
+
+  [data-tour-playing=on] .press4 {
+    animation: tour-scene-press-4 var(--scene-loop) var(--ease-out) infinite;
+  }
+
+  [data-tour-playing=on] .out3 {
+    animation: tour-scene-out-3 var(--scene-loop) var(--ease-out) infinite;
+  }
+
+  [data-tour-playing=on] .out4 {
+    animation: tour-scene-out-4 var(--scene-loop) var(--ease-out) infinite;
+  }
+
+  [data-tour-playing=on] .tick {
+    animation: tour-scene-tick var(--scene-loop) linear infinite;
+  }
+}
+
+/* A part comes in at its step (from --in-x/--in-y, at --in-s), holds, and fades with the rest at the loop's end. */
+@keyframes tour-scene-in-1 {
+  0%,
+  5% {
+    opacity: 0;
+    transform: translate(var(--in-x), var(--in-y)) scale(var(--in-s));
+  }
+
+  15%,
+  90% {
+    opacity: 1;
+    transform: none;
+  }
+
+  97%,
+  100% {
+    opacity: 0;
+    transform: none;
+  }
+}
+
+@keyframes tour-scene-in-2 {
+  0%,
+  19% {
+    opacity: 0;
+    transform: translate(var(--in-x), var(--in-y)) scale(var(--in-s));
+  }
+
+  29%,
+  90% {
+    opacity: 1;
+    transform: none;
+  }
+
+  97%,
+  100% {
+    opacity: 0;
+    transform: none;
+  }
+}
+
+@keyframes tour-scene-in-3 {
+  0%,
+  33% {
+    opacity: 0;
+    transform: translate(var(--in-x), var(--in-y)) scale(var(--in-s));
+  }
+
+  43%,
+  90% {
+    opacity: 1;
+    transform: none;
+  }
+
+  97%,
+  100% {
+    opacity: 0;
+    transform: none;
+  }
+}
+
+@keyframes tour-scene-in-4 {
+  0%,
+  47% {
+    opacity: 0;
+    transform: translate(var(--in-x), var(--in-y)) scale(var(--in-s));
+  }
+
+  57%,
+  90% {
+    opacity: 1;
+    transform: none;
+  }
+
+  97%,
+  100% {
+    opacity: 0;
+    transform: none;
+  }
+}
+
+@keyframes tour-scene-in-5 {
+  0%,
+  61% {
+    opacity: 0;
+    transform: translate(var(--in-x), var(--in-y)) scale(var(--in-s));
+  }
+
+  71%,
+  90% {
+    opacity: 1;
+    transform: none;
+  }
+
+  97%,
+  100% {
+    opacity: 0;
+    transform: none;
+  }
+}
+
+/* Typing: the line grows in a few even jumps, as keys are pressed. */
+@keyframes tour-scene-type-2 {
+  0%,
+  19% {
+    transform: scaleX(0);
+    animation-timing-function: steps(6, end);
+  }
+
+  31%,
+  90% {
+    opacity: 1;
+    transform: none;
+  }
+
+  97%,
+  100% {
+    opacity: 0;
+    transform: none;
+  }
+}
+
+@keyframes tour-scene-type-3 {
+  0%,
+  33% {
+    transform: scaleX(0);
+    animation-timing-function: steps(6, end);
+  }
+
+  45%,
+  90% {
+    opacity: 1;
+    transform: none;
+  }
+
+  97%,
+  100% {
+    opacity: 0;
+    transform: none;
+  }
+}
+
+@keyframes tour-scene-type-4 {
+  0%,
+  47% {
+    transform: scaleX(0);
+    animation-timing-function: steps(5, end);
+  }
+
+  57%,
+  90% {
+    opacity: 1;
+    transform: none;
+  }
+
+  97%,
+  100% {
+    opacity: 0;
+    transform: none;
+  }
+}
+
+/* A bar filling (a download, a connection being made): smooth, a little longer than a step. */
+@keyframes tour-scene-grow-2 {
+  0%,
+  19% {
+    transform: scaleX(0);
+  }
+
+  33%,
+  90% {
+    opacity: 1;
+    transform: none;
+  }
+
+  97%,
+  100% {
+    opacity: 0;
+    transform: none;
+  }
+}
+
+@keyframes tour-scene-grow-3 {
+  0%,
+  33% {
+    transform: scaleX(0);
+  }
+
+  47%,
+  90% {
+    opacity: 1;
+    transform: none;
+  }
+
+  97%,
+  100% {
+    opacity: 0;
+    transform: none;
+  }
+}
+
+/* A button pressed at step 4: in, and back. */
+@keyframes tour-scene-press-4 {
+  0%,
+  49% {
+    transform: none;
+  }
+
+  53% {
+    transform: scale(0.8);
+  }
+
+  59%,
+  100% {
+    transform: none;
+  }
+}
+
+/* A part leaves at its step (a line of a file being rewritten at 3, a switch's on-state fading to off at 4). The
+   rewritten line's old text comes back while the rest fades at the loop's end, so the file is never left without it. */
+@keyframes tour-scene-out-3 {
+  0%,
+  33% {
+    opacity: 1;
+  }
+
+  43%,
+  90% {
+    opacity: 0;
+  }
+
+  97%,
+  100% {
+    opacity: 1;
+  }
+}
+
+
+@keyframes tour-scene-out-4 {
+  0%,
+  47% {
+    opacity: 1;
+  }
+
+  57%,
+  100% {
+    opacity: 0;
+  }
+}
+
+/* The clock hand goes round to its time a tick at a time (steps 1 to 4), where the command runs; still, it stands
+   at that time. */
+@keyframes tour-scene-tick {
+  0%,
+  5% {
+    transform: rotate(0deg);
+    animation-timing-function: steps(12, end);
+  }
+
+  61%,
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+/* Reduced motion: nothing moves; every scene is its end frame. (The motion above only exists without it; this stop
+   is a second guard.) */
+@media (prefers-reduced-motion: reduce) {
+  [data-tour-playing] .scene * {
+    animation: none;
+  }
+}
+
+/* Performance mode (kit/perf.ts) stops them too. */
+:root[data-hx-perf] .scene * {
+  animation: none;
+}

@@ -3,15 +3,15 @@
  ──────────────────────────────────────────────────────────────────────────────
  │ The Bot itself        ── Guardrails and limits ────────────────────────────█
  │ Model                 Limits on the work this Bot and its new tasks may do.█
- │ Behaviour             They aren't instructions to the Bot.                 █
- │ Voice                 ─────────────────────────────────────────────────────█
- │ The helpers it                                                             █
- │ starts                Rules                                                █
- │ Helpers               One rule per line. Tasks already running keep the    █
- │▌Guardrails and        limits they started with.                            █
- │ limits                │ Never delete data without asking.                  █
- │ Advanced                Stay inside the shop repository.                   █
-                                                                              █
+ │ Runs on               They aren't instructions to the Bot.                 █
+ │ Behaviour             ─────────────────────────────────────────────────────█
+ │ Voice                                                                      █
+ │ The helpers it        Rules                                                █
+ │ starts                One rule per line. Tasks already running keep the    █
+ │ Helpers               limits they started with.                            █
+ │▌Guardrails and        │ Never delete data without asking.                  █
+ │ limits                  Stay inside the shop repository.                   █
+ │ Advanced                                                                   █
                                                                               █
                                                                               █
                          Check                                                █

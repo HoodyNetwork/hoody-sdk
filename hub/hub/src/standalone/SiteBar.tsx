@@ -10,8 +10,10 @@
 //   - The company line is the company's: always hoody.com.
 //   - Every link is an absolute https address and opens in a new tab: the page it is on may be a file holding a
 //     sign-in in memory, and leaving it would end that.
-//   - One row: the links centred, the company line at the end; a narrow window scrolls the row sideways. A window
-//     under 480 px high leaves the bar out (FirstRun.module.css). Not printed.
+//   - One row: the links centred, the company line at the end; a narrow window scrolls the row sideways. A tablet's
+//     width stacks the company line under the links. On a phone the bar is not fixed but the end of the page: one row
+//     of links that scrolls sideways, the company line small under it. A window under 480 px high leaves the bar out
+//     (FirstRun.module.css). Not printed. The sign-up screen has no bar at all (Card.tsx `bar`).
 import { useStrings } from '@kit/strings';
 import { platformHosts } from '@kit/pure';
 import { hostOf } from './boot';

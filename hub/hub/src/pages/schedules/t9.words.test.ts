@@ -220,3 +220,10 @@ describe('the long list (page.spec reloads its page 2 of Commands)', () => {
     expect(m.rows.filter((r) => r.kind === 'commands')).toHaveLength(67);
   });
 });
+
+describe('the next-run words the list reads', () => {
+  it('keeps no key that no code reads (the earlier zone-suffixed next-run lines are gone)', () => {
+    for (const k of ['next.at', 'next.atBoth', 'next.atLocal', 'zone.computer']) expect(Object.hasOwn(strings, k), k).toBe(false);
+    for (const k of ['next.row', 'next.rowMine', 'next.unknown', 'next.rebootShort']) expect(Object.hasOwn(strings, k), k).toBe(true);
+  });
+});

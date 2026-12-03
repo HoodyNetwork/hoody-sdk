@@ -27,7 +27,7 @@ const app = (over: Partial<Channel> = {}): Channel =>
     ...over,
   }) as unknown as Channel;
 const ownerless = { needsOwner: true, principals: [] } as Partial<Channel>;
-const doneAll = app({ kind: 'slack', homeChat: 'Team', chatRows: [{ id: 'g1', kind: 'group', state: 'approved', title: 'Team', platformChat: '-1', view: { settings: {}, effective: {} } }] as Channel['chatRows'] });
+const doneAll = app({ kind: 'slack', homeChat: 'g1', chatRows: [{ id: 'g1', kind: 'group', state: 'approved', title: 'Team', platformChat: '-1', view: { settings: {}, effective: {} } }] as Channel['chatRows'] });
 
 const draw = (channel: Channel, extra: Partial<Parameters<typeof SetupTrack>[0]> = {}) =>
   mount(

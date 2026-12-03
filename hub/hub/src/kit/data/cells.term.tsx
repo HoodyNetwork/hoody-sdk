@@ -5,6 +5,7 @@ import { useNameStart } from './listRow';
 import { Children, useContext, useState, type ReactNode } from 'react';
 import type * as Web from './cells';
 import { Box, Text } from '../../term/prim';
+import { InfoTip } from '../overlays/InfoTip';
 import { useStrings } from '../strings';
 import { Meter } from '../widgets/Widgets';
 import { StatusPill } from './Display';
@@ -26,14 +27,27 @@ export const ProgressCell: typeof Web.ProgressCell = ({ name, ...p }) => {
   );
 };
 
-/** One line per part; an absent part makes no line. */
-export const CellLines: typeof Web.CellLines = ({ children }) => (
-  <Box dir="column" shrink={0}>
-    {Children.map(children, (c: ReactNode) => (c === null || c === undefined || typeof c === 'boolean' || c === ''
-      ? null
-      : <Box dir="row">{typeof c === 'string' || typeof c === 'number' ? <ClipText text={String(c)} /> : c}</Box>))}
-  </Box>
-);
+/** One line per part; an absent part makes no line. A tip makes the first line an InfoTip term, as on the web (the term
+ *  form draws words only: a first line that is not words keeps its part, with the icon form after it). */
+export const CellLines: typeof Web.CellLines = ({ children, tip }) => {
+  let first = true;
+  return (
+    <Box dir="column" shrink={0}>
+      {Children.map(children, (c: ReactNode) => {
+        if (c === null || c === undefined || typeof c === 'boolean' || c === '') return null;
+        const own = tip && first;
+        first = false;
+        const words = typeof c === 'string' || typeof c === 'number';
+        if (own) {
+          return words
+            ? <Box dir="row"><InfoTip text={tip.text} subject={tip.subject}>{String(c)}</InfoTip></Box>
+            : <Box dir="row" gap={1}>{c}<InfoTip text={tip.text} subject={tip.subject} /></Box>;
+        }
+        return <Box dir="row">{words ? <ClipText text={String(c)} /> : c}</Box>;
+      })}
+    </Box>
+  );
+};
 
 /** The mark gutter: two cells (a one-cell glyph and a space) on every row, empty or not, so texts start in one column.
  *  The text is cut at its end with one "…" (ClipText); `after` (a Tag) gives way whole before that. */

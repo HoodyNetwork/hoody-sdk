@@ -19,7 +19,7 @@ On atlas ▾             │  AMD EPYC 7502P                                    
                        │  Rental                                                                                  $179█
 Account                │  One-time setup                                                                           $49█
 ▌Plans & Billing       │  ────────────────────────────────────────────────────────────────────────────────────────────█
- Referrals             │  Total first payment                                                                     $228▀
+ Referrals             │  Total first payment                                                                     $228
  Keys and tokens       │
  API                   │  Left in stock  1
  Notifications      26 │  Delivery       Instant delivery*: Usually ready in 5 seconds to 60 minutes. If it takes

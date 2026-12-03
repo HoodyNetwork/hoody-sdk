@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │ Support chat                                                                         [× Close]
+ Computers             │ Telegram
+ Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
+▌Bots                  │
+ Board                 │ │▌Setup                 ┌────────────────────────────────────────────────────────────────────┐
+ Demo                  │ │ People                │ GET IT WORKING                                         3 OF 4 DONE │
+ Vault                 │ │ Chats                 │ It answers its chats, but its updates are not sent: it has no      │
+                       │ │ Settings              │ home chat.                                                         │
+On atlas ▾             │                         │ Next: Choose a home chat                                           │
+ Programs              │                         │ ━━━━━━━━━━━━━ ━━━━━━━━━━━━━ ┄┄┄┄┄┄┄┄┄┄┄┄ ━━━━━━━━━━━━ ╍╍╍╍╍╍╍╍╍╍╍╍ │
+ Schedules             │                         └────────────────────────────────────────────────────────────────────┘
+ Scripts               │
+ Logs                  │                          ✓  Connect the app                                            Running
+ Tunnels               │                          ✓  Become its owner                                               Ana
+ Notes                 │                          ░  Let it read groups                             Can't tell Optional
+ AI                    │                          ✓  Add it to a group                                 Optional 1 group
+ VMs                   │                         ┌────────────────────────────────────────────────────────────────────┐
+                       │                         │  Optional                                                          │
+Account                │                         │ Choose a home chat                                                 │
+ Plans & Billing       │                         │ Its updates and reports are not sent until it has a home chat.     │
+ Referrals             │                         │ ────────────────────────────────────────────────────────────────── │
+ Keys and tokens       │                         │ [Open Chats]                                                       │
+ API                   │                         └────────────────────────────────────────────────────────────────────┘
+ Notifications      26 │
+ Account               │                         ──────────────────────────────────────────────────────────────────────
+                       │
+ + Rent servers        │                         Bot token                       [Replace…]
+ Guide                 │                         Replace it when you make a new
+ Support               │                         one in the app.
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

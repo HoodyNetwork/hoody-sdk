@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │ Settings for Chief                                                                   [× Close]
+ Computers             │ Model, behaviour, guardrails and voice.
+ Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
+▌Bots                  │
+ Board                 │ │ The Bot itself        ── Model ───────────────────────────────────────── [Helpers' models] ─
+ Demo                  │ │▌Model                 The model the Bot itself answers you with. Helpers it starts don't use
+ Vault                 │ │ Runs on               it.
+                       │ │ Behaviour             Checking models…
+On atlas ▾             │ │ Voice
+ Programs              │ │ The helpers it        │ / Search models and providers
+ Schedules             │ │ starts
+ Scripts               │ │ Helpers               ▌( ) Agent's default
+ Logs                  │ │ Guardrails and             Uses the agent's configured model, also when that changes
+ Tunnels               │ │ limits                 (•) Hoody Free Current · Recommended · Checking
+ Notes                 │ │ Advanced
+ AI                    │                         ◷ Loading…
+ VMs                   │                         ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
+                       │                         ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
+Account                │                         ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
+ Plans & Billing       │                         i … Checking which models atlas can run. Your choice is saved as soon
+ Referrals             │                            as that's done.
+ Keys and tokens       │
+ API                   │                         ▸ Do the Bot's helpers use this model?
+ Notifications      26 │
+ Account               │
+                       │
+ + Rent servers        │
+ Guide                 │
+ Support               │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

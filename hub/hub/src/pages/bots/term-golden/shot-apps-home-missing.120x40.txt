@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │ Support chat                                                                         [× Close]
+ Computers             │ Telegram
+ Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
+▌Bots                  │
+ Board                 │ │ Setup                 ! Updates are not sent: this app has no home      [Choose a home chat]
+ Demo                  │ │ People                  chat.
+ Vault                 │ │▌Chats
+                       │ │ Settings
+On atlas ▾             │                         ▸ Add the Bot to a group
+ Programs              │
+ Schedules             │
+ Scripts               │                         ── Chats ─────────────────────────────────────────────────────────────
+ Logs                  │                         A private chat shows here when someone writes to the Bot; a group,
+ Tunnels               │                         when it asks to join.
+ Notes                 │                           Chat              Kind             State
+ AI                    │                           Support chat      Group            ● Approved      [Chat settings] ⋯
+ VMs                   │                           Ana               Direct message   ● Approved      [Chat settings] ⋯
+                       │
+Account                │
+ Plans & Billing       │
+ Referrals             │
+ Keys and tokens       │
+ API                   │
+ Notifications      26 │
+ Account               │
+                       │
+ + Rent servers        │
+ Guide                 │
+ Support               │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -15,6 +15,7 @@ export function DrawerFooter({
   submitLabel,
   onSubmit,
   busy,
+  waiting,
   pending,
   isDisabled,
 }: {
@@ -23,6 +24,9 @@ export function DrawerFooter({
   submitLabel: string;
   onSubmit: () => void;
   busy?: boolean;
+  /** The press waits on a read before anything is sent: the primary shows it is busy, but the drawer still closes (nothing
+   *  is in flight that needs its place). */
+  waiting?: boolean;
   /** The send's outcome is unknown: the drawer closes without asking to discard. */
   pending?: boolean;
   isDisabled?: boolean;
@@ -39,7 +43,7 @@ export function DrawerFooter({
       {note && <div className={s.drawerFooterNote}>{note}</div>}
       <div className={s.drawerFooterActions}>
         <DrawerCancel label={cancelLabel} />
-        <Button variant="primary" busy={busy} isDisabled={isDisabled} onPress={onSubmit}>
+        <Button variant="primary" busy={busy || waiting} isDisabled={isDisabled} onPress={onSubmit}>
           {submitLabel}
         </Button>
       </div>

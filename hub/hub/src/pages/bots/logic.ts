@@ -1,6 +1,6 @@
 // Pure functions of the bots page (no React, no I/O): status words, list filtering, name and
 // label rules, allowed-address parsing, key states, limits.
-import type { BotRow, BotStatus, BotView, Delegate, RouteTier, RoutingSet, SettingsPatch, SpeechConfig, WorkerBackend, WorkerEffort, WorkerOptions, Workers, KeyStatus, LinkKey, LinkStatus, LogKind, LogRow, LogVoice, Person, PersonInput, Right, SpeechUsage, VoiceCaps, VoiceCheck, VoiceOrigin } from './data';
+import type { BotRow, BotStatus, BotView, Delegate, Lead, LeadBackend, RouteTier, RoutingSet, SettingsPatch, SpeechConfig, WorkerBackend, WorkerEffort, WorkerOptions, Workers, KeyStatus, LinkKey, LinkStatus, LogKind, LogRow, LogVoice, Person, PersonInput, Right, SpeechUsage, VoiceCaps, VoiceCheck, VoiceOrigin } from './data';
 import type { MicReason, RealmColor } from '@kit';
 import { cleanAgentText, scrubSecrets } from '@kit';
 import { computerHandle } from '@core';
@@ -473,7 +473,7 @@ export function tabOf(raw: string | undefined): BotTab {
   return (BOT_TABS as readonly string[]).includes(raw ?? '') ? (raw as BotTab) : 'activity';
 }
 
-export const SETTINGS_SECTIONS = ['model', 'behaviour', 'workers', 'guardrails', 'voice', 'advanced'] as const;
+export const SETTINGS_SECTIONS = ['model', 'runs', 'behaviour', 'workers', 'guardrails', 'voice', 'advanced'] as const;
 export type SettingsSection = (typeof SETTINGS_SECTIONS)[number];
 
 /** The section a `?settings=` value opens; anything else opens the first. */
@@ -784,6 +784,161 @@ export function workersRefusalKey(code: string | undefined, details: Readonly<Re
   if (code === 'model_unavailable' && field === 'worker_model') return 'workers.refused.hModel';
   if (code === 'bad_request' && ['worker_backend', 'allowed_worker_backends', 'worker_delegated_agent', 'worker_delegated_model', 'worker_model', 'worker_thinking', 'worker_delegated_effort'].includes(field)) return `workers.refused.${field}`;
   return undefined;
+}
+
+// ---- Runs on (Settings > Runs on, New Bot): what the Bot's own conversation runs on ------------------
+
+/** What the Runs on fields hold: the backend and Claude Code's model ('' = the default). */
+export interface LeadForm {
+  backend: LeadBackend;
+  model: string;
+}
+
+export const leadFormOf = (l: Lead | undefined): LeadForm => ({ backend: l?.backend ?? 'llm', model: l?.delegatedModel ?? '' });
+
+/** Whether the form differs from what the Bot holds. Claude Code's model counts only while Claude Code is chosen (it is kept, unused, otherwise). */
+export function leadDirty(f: LeadForm, l: Lead | undefined): boolean {
+  if (!l) return false;
+  return f.backend !== l.backend || (f.backend === 'acp' && f.model.trim() !== l.delegatedModel);
+}
+
+/** The PATCH for the form: only the keys that changed (an omitted key keeps the Bot's value). Going back to Hoody AI models keeps the Claude model. */
+export function leadPatch(f: LeadForm, l: Lead | undefined): Pick<SettingsPatch, 'backend' | 'delegated_model'> {
+  const out: Pick<SettingsPatch, 'backend' | 'delegated_model'> = {};
+  if (!l) return out;
+  if (f.backend !== l.backend) out.backend = f.backend;
+  if (f.backend === 'acp' && f.model.trim() !== l.delegatedModel) out.delegated_model = f.model.trim();
+  return out;
+}
+
+/** What the Bot holds once the form's save is applied (the conversation it runs keeps its backend until it restarts). */
+export const leadAfter = (f: LeadForm, l: Lead): Lead => ({ backend: f.backend, delegatedModel: f.backend === 'acp' ? f.model.trim() : l.delegatedModel, sessionBackend: l.sessionBackend });
+
+/** What the Bot's current conversation runs on: Claude Code when the view says so, Hoody AI models for any other conversation it holds,
+ *  null when it holds none (the next message opens one on the saved choice) or the view cannot be read. */
+export function leadNow(bot: Pick<BotView, 'sessionId' | 'lead'>): LeadBackend | null {
+  if (!bot.lead) return null;
+  if (bot.lead.sessionBackend === 'acp') return 'acp';
+  return bot.sessionId ? 'llm' : null;
+}
+
+/** The Bot's current conversation when it runs on Claude Code (the view's session_id with session_backend acp), else null: a log row
+ *  of it whose error_code a native turn shares is Claude Code's (claudeFailOf). */
+export const claudeSessionOf = (bot: Pick<BotView, 'sessionId' | 'lead'>): string | null => (bot.lead?.sessionBackend === 'acp' ? (bot.sessionId ?? null) : null);
+
+/** The backend the Bot will switch to when its conversation restarts; null when nothing waits (same backend, or no conversation). */
+export function leadWaiting(bot: Pick<BotView, 'sessionId' | 'lead'>): LeadBackend | null {
+  const now = leadNow(bot);
+  return now !== null && bot.lead && bot.lead.backend !== now ? bot.lead.backend : null;
+}
+
+/** A Claude model as the agent compares it (providers.ClaudeCodeModel): trimmed, the reserved `claude-code/` form and the `anthropic/`
+ *  catalogue prefix dropped, so `anthropic/claude-sonnet-4-5` saved is the `claude-sonnet-4-5` a conversation reports. '' stays ''. */
+export function claudeModelKey(model: string): string {
+  let m = model.trim();
+  if (m.startsWith('claude-code/')) m = m.slice('claude-code/'.length);
+  if (m.startsWith('anthropic/')) m = m.slice('anthropic/'.length);
+  return m;
+}
+
+/** The Claude model the Bot's current Claude Code conversation runs, as that conversation reported it (session_model). null when the
+ *  current conversation is not on Claude Code, and when it has not reported one (Claude Code's default is never reported): unknown,
+ *  never the saved one, which may have changed since the conversation started. */
+export function leadModelNow(bot: Pick<BotView, 'sessionId' | 'lead' | 'sessionModel'>): string | null {
+  if (leadNow(bot) !== 'acp' || !bot.lead) return null;
+  return bot.sessionModel;
+}
+
+/** The saved Claude model the Bot's next conversation takes when it differs (as the agent compares models) from the one its current
+ *  Claude Code conversation reported; null when nothing waits, the saved backend is not Claude Code, or the current conversation has
+ *  not reported its model (unknown: not said here; Settings says a save of its own applies at the restart). */
+export function leadModelWaiting(bot: Pick<BotView, 'sessionId' | 'lead' | 'sessionModel'>): string | null {
+  if (leadNow(bot) !== 'acp' || !bot.lead || bot.lead.backend !== 'acp' || bot.sessionModel === null) return null;
+  // An empty saved model is Claude Code's default (the computer's configured one, else Claude's own): no reported model contradicts it.
+  if (claudeModelKey(bot.lead.delegatedModel) === '') return null;
+  return claudeModelKey(bot.sessionModel) !== claudeModelKey(bot.lead.delegatedModel) ? bot.lead.delegatedModel : null;
+}
+
+/** Whether a saved Runs on choice may differ from what the Bot's current conversation runs (so it waits for a restart): a backend other
+ *  than the current one, or, on Claude Code, another model than the one it reported, or a model it has not reported (unknown: the
+ *  restart is kept). false only when it is known the same, or with no conversation. */
+export function leadDiffersFromNow(bot: Pick<BotView, 'sessionId' | 'lead' | 'sessionModel'>, saved: Lead): boolean {
+  const now = leadNow(bot);
+  if (now === null) return false;
+  if (saved.backend !== now) return true;
+  if (now !== 'acp') return false;
+  // The default ('') is never contradicted by what a conversation reports (Settings says its own clearing save applies at the restart).
+  if (claudeModelKey(saved.delegatedModel) === '') return false;
+  return bot.sessionModel === null || claudeModelKey(saved.delegatedModel) !== claudeModelKey(bot.sessionModel);
+}
+
+/** The words for a refused Runs on save, from the agent's code and details (never its text). */
+export function leadRefusalKey(code: string | undefined, details: Readonly<Record<string, unknown>> | undefined): 'runs.refused.backend' | 'runs.refused.model' | 'runs.refused.generic' {
+  const field = typeof details?.field === 'string' ? details.field : '';
+  if (code === 'model_unavailable' && field === 'delegated_model') return 'runs.refused.model';
+  if (code === 'bad_request' && field === 'delegated_model') return 'runs.refused.model';
+  if (code === 'bad_request' && field === 'backend') return 'runs.refused.backend';
+  return 'runs.refused.generic';
+}
+
+/**
+ * The typed codes a turn of the Bot's own Claude Code conversation ends with, as the agent sets them on the turn's [error] row
+ * (`error_code`). The Hub words each one;
+ * the agent's own sentence stays under Advanced details. A row without the field (an older agent, an untyped failure) is drawn
+ * as the agent wrote it: the Hub never reads a cause out of the sentence.
+ */
+export const CLAUDE_FAIL_CODES = [
+  'auth', 'budget', 'transport_dropped', 'step_limit_unavailable', 'step_report_failed', 'agent_error', 'delegated_sandbox_unavailable',
+  'delegated_connect_timeout', 'delegated_launch_failed', 'conversation_reset', 'context_overflow', 'child_lost', 'conversation_not_found',
+  'conversation_mismatch', 'prompt_replace_unavailable', 'system_prompt_empty', 'claude_surface_mismatch', 'claude_changed',
+  'claude_version_unreadable', 'owned_compaction_unavailable', 'step_hold_missing', 'prompt_replace_incapable', 'rate_limit',
+  'acp_stalled',
+] as const;
+export type ClaudeFailCode = (typeof CLAUDE_FAIL_CODES)[number];
+
+/** Codes a native turn (Hoody AI models) ends with too: they name Claude Code only on a row of the Bot's current Claude Code
+ *  conversation. The others are Claude Code's own. */
+export const CLAUDE_SHARED_CODES: ReadonlySet<ClaudeFailCode> = new Set(['auth', 'context_overflow', 'rate_limit']);
+
+/** What the owner does next, by code: log in, update, send again, wait, or switch to Hoody AI models. */
+export type ClaudeNextStep = 'login' | 'update' | 'updateClaude' | 'changed' | 'checkRuns' | 'wait' | 'again' | 'checkFirst';
+/** Codes after which the turn's own last step may have taken effect (Claude Code's process or its connection was lost mid-turn):
+ *  the owner checks what the prompt did before sending it again, never a plain "send it again". */
+const CLAUDE_LOST: ReadonlySet<ClaudeFailCode> = new Set(['child_lost', 'transport_dropped']);
+const CLAUDE_CAPABILITY: ReadonlySet<ClaudeFailCode> = new Set(['step_limit_unavailable', 'prompt_replace_unavailable', 'system_prompt_empty', 'owned_compaction_unavailable', 'claude_surface_mismatch', 'prompt_replace_incapable']);
+
+/** A turn failure of the Bot's own Claude Code conversation, from its [error] row's error_code. */
+export interface ClaudeFail {
+  code: ClaudeFailCode;
+  next: ClaudeNextStep;
+}
+
+/**
+ * The Claude Code failure an [error] row names by its error_code. `onClaude`: the row belongs to the Bot's current conversation and
+ * that conversation runs on Claude Code (the view's session_backend), the one case where a code a native turn shares (auth,
+ * context_overflow, rate_limit) is Claude Code's. null for no code, another code, or a shared code on any other row: the row
+ * keeps the agent's sentence.
+ */
+export function claudeFailOf(code: string | undefined, onClaude: boolean): ClaudeFail | null {
+  const c = CLAUDE_FAIL_CODES.find((x) => x === code);
+  if (!c || (CLAUDE_SHARED_CODES.has(c) && !onClaude)) return null;
+  const next: ClaudeNextStep =
+    c === 'auth' || c === 'delegated_connect_timeout' || c === 'acp_stalled'
+      ? 'login'
+      : CLAUDE_CAPABILITY.has(c)
+        ? 'update'
+        : c === 'claude_changed'
+          ? 'changed'
+          : c === 'claude_version_unreadable'
+            ? 'checkRuns'
+            : c === 'step_hold_missing'
+              ? 'updateClaude'
+              : c === 'rate_limit'
+                ? 'wait'
+                : CLAUDE_LOST.has(c)
+                  ? 'checkFirst'
+                  : 'again';
+  return { code: c, next };
 }
 
 // ---- Helpers' models (Settings > Helpers): Routing and the agents a task may name ------------------

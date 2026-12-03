@@ -278,7 +278,6 @@
   "ask.notRemembered": "Tarayıcı bu gönderimi kaydedemediği için hiçbir şey gönderilmedi. Bu sitenin tarayıcıda veri depolayabildiğini kontrol edip tekrar gönderin.",
   "ask.checkEarlier": "Önce daha önceki gönderimleri kontrol edin. Bu tarayıcı tamamlanmamış gönderim sınırına ulaştı. Bu mesaj gönderilmedi.",
   "ask.noResend": "Mesaj ulaşmış olabilir. İkinci kez gönderilmez. Mesajı konuşmada arayın.",
-  "ask.connecting": "{computer} bilgisayarına bağlanıyor…",
   "ask.tooManyQueued": "Birkaç mesaj hâlâ ajanı bekliyor. Ajan mesajları okuyana kadar bekleyip tekrar gönderin.",
   "ask.framed": "Ajan paneli başka bir sayfanın içinden mesaj gönderemez.",
   "ask.signFail": "Ajana oturum açtırılamadı. Hoody Agent uygulamasında ajana oturum açtırın.",

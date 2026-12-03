@@ -11,6 +11,8 @@ export default [
   { name: 'looking', state: 'looking', realm: 'all' },
   { name: 'needs-invite', state: 'invite', realm: 'all' },
   { name: 'servers-full', state: 'capacity', realm: 'all' },
+  { name: 'check-waiting', state: 'checkWaiting', realm: 'all', extra: ['390-dark'] },
+  { name: 'waiting-list', state: 'waitingMixed', realm: 'all' },
   { name: 'stopped', state: 'stopped' },
   { name: 'did-not-start', state: 'failed' },
   { name: 'loading', state: 'loading' },

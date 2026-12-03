@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  Bots                                                                    [Use with your agent]
+ Computers             │
+ Files                 │  ‹ Bots  Esc
+▌Bots                  │  Chief  ● Idle                                           [Bot settings] [✓ Close details] [⋯]
+ Board                 │    SG atlas    Claude Code · haiku  · Allow everything is off +2
+ Demo                  │
+ Vault                 │   Activity   Link and keys   Chat apps 2 waiting   Work 2 open
+                       │  ━━━━━━━━━━──────────────────────────────────────────────────────────────────────────────────
+On atlas ▾             │     keeps working.
+ Programs              │     19 days ago
+ Schedules             │     ▸ Advanced details
+ Scripts               │
+ Logs                  │                                            Direct message
+ Tunnels               │                                            Do that, but ask me before restarting anything.
+ Notes                 │                                            19 days ago
+ AI                    │
+ VMs                   │     ✗ Something failed
+                       │     Claude Code is not logged in on the Bot's computer. Log Claude Code in on the Bot's
+Account                │     computer (run claude auth login there), then send it again. Anything it did earlier in
+ Plans & Billing       │     this turn may have gone through: check before repeating it.
+ Referrals             │     19 days ago
+ Keys and tokens       │     ▸ Advanced details
+ API                   │
+ Notifications      26 │     ✗ Something failed
+ Account               │     Claude Code on the Bot's computer can't take the Bot's own instructions, so the turn     ▄
+                       │     did not start. Update Claude Code (or the Hoody agent) on the Bot's computer, or         █
+ + Rent servers        │     switch the Bot to Hoody AI models in Settings, under Runs on, and restart its            █
+ Guide                 │     conversation. Then send it again. Anything it did earlier in this turn may have gone     █
+ Support               │     through: check before repeating it.                                                      █
+                       │     19 days ago                                                                              █
+                       │     ▸ Advanced details                                                                       █
+                       │                                                                                              █
+                       │     ┌────────────────────────────────────────────────────────────────────────────────────┐   █
+                       │     │ Message the Bot                                                                    │   █
+                       │     └────────────────────────────────────────────────────────────────────────────────────┘   █
+                       │                                                 Write a message first.  [⇗ Talk]  [Send ↵]   █
+                       │                                                                                              █
+                       │                                                                                              █
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

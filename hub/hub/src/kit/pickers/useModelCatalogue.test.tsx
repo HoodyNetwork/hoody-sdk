@@ -252,6 +252,30 @@ describe('useModelCatalogue: a pressed Try again', () => {
     expect(m.cur.reading).toBe(false);
   });
 
+  it('returns the seq of the read it asked for: the queued one behind a running read, never the running one', async () => {
+    const m = mount();
+    let floor: number | void = undefined;
+    await act(async () => { floor = m.cur.pressRetry(); });
+    // Read 1 was running: the press asked for the read after it.
+    expect(floor).toBe(2);
+    await m.held[0]!.answer({});
+    expect(m.cur.settledSeq).toBe(1);
+    await m.held[1]!.answer({});
+    expect(m.cur.settledSeq).toBe(2);
+    await act(async () => { floor = m.cur.pressRetry(); });
+    // Nothing running: the press starts read 3 itself.
+    expect(floor).toBe(3);
+    expect(m.held).toHaveLength(3);
+  });
+
+  it('with no computer a press asks for nothing and returns nothing', async () => {
+    const m = mount({}, null);
+    let floor: number | void = 0;
+    await act(async () => { floor = m.cur.pressRetry(); });
+    expect(floor).toBeUndefined();
+    expect(m.held).toHaveLength(0);
+  });
+
   it('a read nobody pressed for shows no pending', async () => {
     const m = mount();
     await m.held[0]!.answer({});

@@ -31,6 +31,12 @@
   align-content: start;
 }
 
+/* A page's panel in the topics' place (onboarding's paid plans): in one column it comes right under the large line, the
+   card after it (its reading order too, LoadScreen puts it first); beside each other nothing moves. */
+.columnPanel {
+  grid-template-areas: "intro" "main" "plate";
+}
+
 @container (inline-size >= 880px) {
   .column {
     grid-template-areas: "intro plate" "main plate";
@@ -80,6 +86,16 @@
   grid-area: main;
   gap: var(--sp-5);
   min-inline-size: 0;
+}
+
+/* The topics and what comes before them, kept while a page's panel takes their place (hidden, so the topic shown and the
+   person's Pause survive Back); laid out as the column's own children. */
+.tourBody {
+  display: contents;
+}
+
+.tourBody[hidden] {
+  display: none;
 }
 
 /* ── The Getting started card ───────────────────────────────────────────────────────── */
@@ -265,7 +281,7 @@
   border-block-start: var(--bw) solid var(--hx-panel-line);
 }
 
-/* "Your answers": the folded question block, one line and Edit. */
+/* "Your answers": the folded question block, Edit, and one row per answered question (or one line). */
 .answers {
   display: flex;
   flex-direction: column;
@@ -292,6 +308,32 @@
   overflow-wrap: anywhere;
   color: var(--hx-ink);
   font: var(--t-body);
+}
+
+/* A row per question: its short name in a narrow muted column, what was answered beside it; both wrap. */
+.answersList {
+  display: grid;
+  grid-template-columns: fit-content(40%) minmax(0, 1fr);
+  gap: var(--sp-2) var(--sp-3);
+  margin: 0;
+}
+
+.answersRow {
+  display: contents;
+}
+
+.answersKey {
+  overflow-wrap: anywhere;
+  color: var(--hx-muted-text);
+  font: var(--t-small);
+}
+
+.answersList .answersValue {
+  font: var(--t-small);
+}
+
+.answersQuiet {
+  color: var(--hx-muted-text);
 }
 
 /* ── Stripes: running (two yellows that move) and hazard (yellow and ink, still) ───── */
@@ -563,6 +605,103 @@
   color: var(--hx-ink);
   font: var(--t-label);
   text-transform: uppercase;
+}
+
+/* ── The choice beside the wait (LoadTourProps `choice`): a framed strip under the hero, its words at the start and
+   its one button at the end; in a narrow frame the button takes the row under the words, the whole width. ── */
+.choiceFrame {
+  margin-block-start: var(--sp-3);
+}
+
+.choice {
+  background: var(--hx-tour-stage);
+}
+
+.choiceRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3) var(--sp-5);
+  padding: var(--sp-4) var(--sp-5);
+}
+
+.choiceText {
+  display: flex;
+  flex: 1 1 calc(5 * var(--sp-10));
+  flex-direction: column;
+  gap: var(--sp-1);
+  min-inline-size: 0;
+}
+
+.choiceTitle > [data-hub-heading] {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font: var(--t-section);
+}
+
+.choiceBody {
+  margin: 0;
+  overflow-wrap: anywhere;
+  color: var(--hx-muted-text);
+  font: var(--t-body);
+}
+
+.choiceAction {
+  display: flex;
+  flex: none;
+}
+
+@container (inline-size < 520px) {
+  .choiceAction {
+    flex: 1 1 100%;
+  }
+
+  .choiceAction > [data-variant] {
+    flex: 1 1 auto;
+    justify-content: space-between;
+  }
+}
+
+/* ── The panel in the topics' place (LoadTourProps `panel`): the way back, the caption and an end control on one row
+   over a rule (wrapping in a narrow frame), then the page's content. ── */
+.tourPanel {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  gap: var(--sp-4);
+  min-inline-size: 0;
+}
+
+.panelHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-3) var(--sp-4);
+  padding-block-end: var(--sp-3);
+  border-block-end: var(--bw) solid var(--hx-panel-line);
+}
+
+.panelLabel {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  color: var(--hx-ink);
+  font: var(--t-label);
+  text-transform: uppercase;
+}
+
+.panelEnd {
+  display: flex;
+  flex: none;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+
+.panelBody {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+  min-inline-size: 0;
 }
 
 .learn {
@@ -871,6 +1010,16 @@
   block-size: var(--icon-md);
 }
 
+/* No computer yet: the plate says the picture's computer is an example, in muted text where a name would be. */
+.plateExample {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  color: var(--hx-muted-text);
+  font: var(--t-body);
+  overflow-wrap: anywhere;
+}
+
 .platePlace {
   display: flex;
   flex-wrap: wrap;
@@ -968,6 +1117,13 @@
   }
 }
 
+
+/* A paused tour stops its stage's motion too: the tile's running stripes stand (the card's stripes go on: they say
+   the setup runs, not the tour). */
+/* stylelint-disable-next-line selector-attribute-quotes -- LoadTour.tsx is a pure kit module: kitpure C0 takes attribute values unquoted */
+[data-tour-playing=off] .runningStripe::before {
+  animation: none;
+}
 
 /* Reduced motion: nothing moves. The stripes stay as a still pattern, the text and marks say the state. */
 @media (prefers-reduced-motion: reduce) {

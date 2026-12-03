@@ -401,7 +401,7 @@
 /* ── Between a phone and the two full columns, with a call on the map: the map and the call keep the end side,
    beside the line and its actions, so the card is as tall as its text and no strip is added under it. The panel
    with a computer on its map keeps the strip above (its card needs the strip's width). ── */
-@container content (600px <= width < 1000px) {
+@container content (width >= 600px) and (width < 1000px) {
   /* The text keeps 420 px for its line; the map takes the rest and is never narrower than the call. */
   .root:has(.callout) {
     grid-template-columns: minmax(0, 1fr) minmax(max-content, calc(100% - 420px));

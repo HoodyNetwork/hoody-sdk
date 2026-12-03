@@ -8,7 +8,7 @@
  Computer                        │ ● SG atlas · Acme client ▾                 █
  The Bot runs here and starts                                                 █
  its tasks here.                                                              █
-                                                                              █
+
  Name                            │ calm-olive-panda   [Suggest another name]
 
  Model                           Hoody Free  Included                 [Change]
@@ -16,7 +16,7 @@
  You can change it later in the
  Bot's Settings, under Model.
 
-
+ Runs on                         (•) Hoody AI models  ( ) Claude Code
  ──────────────────────────────────────────────────────────────────────────────
  │ ◷ The Bot may have been made
  │   Don't create it again. Check the list; if it's there, you're done.

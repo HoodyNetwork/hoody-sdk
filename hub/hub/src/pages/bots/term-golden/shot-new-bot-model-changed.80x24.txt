@@ -12,13 +12,13 @@
  Model                           Agent's default                      [Change]█
  The model that answers you.                                                  █
  You can change it later in the                                               █
- Bot's Settings, under Model.                                                 █
-                                                                              ▀
+ Bot's Settings, under Model.
+
+ Runs on                         (•) Hoody AI models  ( ) Claude Code
+ The Bot thinks with its model
+ from Settings, under Model.
+
 
  ─────────────────────────────────────────────────────────────────────────────
- ── Permissions and access ───────────────────────────────────────────────────
-
- Allow everything                [■ on ]
- On: it runs commands and edits
  ──────────────────────────────────────────────────────────────────────────────
                                                           [Cancel]  Create Bot

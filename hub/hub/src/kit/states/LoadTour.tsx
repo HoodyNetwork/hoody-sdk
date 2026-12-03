@@ -1,9 +1,10 @@
 // LoadTour: the learning side of LoadScreen's tour variant (a new account's setup page). What next (only once the
 // computer runs: six links wired to the Hoody mark), then the topics: a grid of tabs over one stage that shows one topic
 // at a time, a grey ring counting its time down beside one Pause / Play button, and a picture of two chips wired to the
-// computer, with the computer's status beside it. Everything that moves is decoration: the topics only change by
-// themselves while playing and never while still (reduced motion, Performance mode), the packets on the wires and the
-// running stripes stop when still, and the hazard stripes never move. The picture and its wires are hidden from
+// computer, with the computer's status beside it; on the computer's screen the topic's scene acts out its sentence
+// (TourScene). Everything that moves is decoration: the topics only change by themselves while playing and never while
+// still (reduced motion, Performance mode), the packets on the wires and the running stripes stop when still, the scene
+// moves only while the topic plays (paused or still it shows its end frame), and the hazard stripes never move. The picture and its wires are hidden from
 // assistive tech; the topic's title and text are the tab panel.
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { mergeProps, useFocusRing, useTab, useTabList } from 'react-aria';
@@ -15,6 +16,7 @@ import { Heading, HeadingBelow } from '../layouts/anatomy/Heading';
 import { CutFrame } from '../layouts/CutFrame';
 import type { LoadCard } from './LoadScreen';
 import s from './LoadTour.module.css';
+import { TourScene, type TourSceneId } from './TourScene';
 
 /** One chip of a topic's picture: an icon and a short word, wired to the computer. */
 export interface TourChip {
@@ -27,10 +29,15 @@ export interface TourChip {
 /** One topic of the learning stage: a tab, its text, and the two chips of its picture. */
 export interface LoadTopic extends LoadCard {
   chips: readonly TourChip[];
+  /** The scene the picture's computer acts out for this topic (TourScene); without one the tile shows the computer icon. */
+  scene?: TourSceneId;
 }
 
 /** The computer in the picture: what the reads proved about it, nothing more. */
 export interface TourTile {
+  /** The picture's computer is an example, not one of the person's (they have none yet): this short label stands on
+   *  the plate in place of a name, muted. A tile with a name never shows it. */
+  example?: string;
   name?: string;
   place?: { city?: string; flag?: string; server?: string };
   /** The step the computer is at, in the page's words, and how it reads: under way, done, waiting on the person, or
@@ -498,7 +505,8 @@ export function TourLearn({ label, topics, order, playKey, play, still, tile, pl
           )}
         </div>
         <div className={s.art} ref={art}>
-          <Wires geo={geo} still={still} segmented={tone !== 'complete'} />
+          {/* The packets go with the topics: paused (or still) they stop with the scene. */}
+          <Wires geo={geo} still={still || !clock.playing} segmented={tone !== 'complete'} />
           <div className={s.chips} aria-hidden="true">
             {topic.chips.map((chip, i) => (
               <span key={i} className={s.chip} data-wire-from="">
@@ -514,7 +522,8 @@ export function TourLearn({ label, topics, order, playKey, play, still, tile, pl
           <span className={s.hub} aria-hidden="true">
             <Orbits />
             <span className={s.tile} data-wire-to="">
-              <Icon name="computer" className={s.tileIcon} />
+              {/* Keyed by topic: a new topic's scene starts from its first step. */}
+              {topic.scene ? <TourScene key={topic.id} scene={topic.scene} /> : <Icon name="computer" className={s.tileIcon} />}
             </span>
           </span>
           <TilePlate tile={tile} />
@@ -527,14 +536,21 @@ export function TourLearn({ label, topics, order, playKey, play, still, tile, pl
 /** What the stage's wires depend on besides its size: the topic, and every part of the tile that adds or drops a wired
  *  element (the plate appears with a name or a status; a place, a tone or Open change its size or its wire). */
 export const tileKey = (at: string, tile: TourTile): string =>
-  `${at}|${tile.name ? 1 : 0}|${tile.place ? 1 : 0}|${tile.status?.tone ?? ''}|${tile.open ? 1 : 0}`;
+  `${at}|${tile.name ? 1 : tile.example ? 2 : 0}|${tile.place ? 1 : 0}|${tile.status?.tone ?? ''}|${tile.open ? 1 : 0}`;
 
-/** The computer's plate beside the tile: its name and place when proved, its step, and Open once it runs. */
+/** The computer's plate beside the tile: its name and place when proved (or that it is an example), its step, and Open
+ *  once it runs. */
 function TilePlate({ tile }: { tile: TourTile }) {
-  if (!tile.status && !tile.name) return null;
+  if (!tile.status && !tile.name && !tile.example) return null;
   const place = tile.place;
   return (
-    <span className={s.tilePlate} data-wire-status="">
+    <span className={s.tilePlate} data-wire-status="" data-tour-example={!tile.name && tile.example ? '' : undefined}>
+      {!tile.name && tile.example && (
+        <span className={s.plateExample}>
+          <Icon name="computer" className={s.plateIcon} />
+          <span>{tile.example}</span>
+        </span>
+      )}
       {tile.name && (
         <span className={s.plateName}>
           <Icon name="computer" className={s.plateIcon} />

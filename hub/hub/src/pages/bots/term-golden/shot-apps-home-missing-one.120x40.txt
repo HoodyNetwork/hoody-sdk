@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │ Support chat                                                                         [× Close]
+ Computers             │ Telegram
+ Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
+▌Bots                  │
+ Board                 │ │ Setup                 ! Updates are not sent: this app has no home  [Make Ana the home chat]
+ Demo                  │ │ People                  chat.
+ Vault                 │ │▌Chats
+                       │ │ Settings
+On atlas ▾             │                         ▾ Add the Bot to a group
+ Programs              │                           IN THE CHAT APP ────────────────────────────────────────────────────
+ Schedules             │                           01  Send /setprivacy ⧉ copy to @BotFather and choose Disable
+ Scripts               │                               It then sees messages that mention it. Making it an admin of the
+ Logs                  │                               group works too.
+ Tunnels               │                           02  Add your bot to the group
+ Notes                 │                               Its name is @atlas_support_bot ⧉ copy. In the group’s info,
+ AI                    │                               choose Add members.
+ VMs                   │                           03  Send /bind ⧉ copy in the group
+                       │                               You, or someone with “Stop and steer work”.
+Account                │
+ Plans & Billing       │                           BACK HERE ──────────────────────────────────────────────────────────
+ Referrals             │                           04  Approve it below once it shows as “Asks to be approved”
+ Keys and tokens       │                               Or approve it in your private chat with the Bot: it sends you an
+ API                   │                               approval card there.
+ Notifications      26 │
+ Account               │                           ▸ What does it read in the group?
+                       │
+ + Rent servers        │
+ Guide                 │                         ── Chats ─────────────────────────────────────────────────────────────
+ Support               │                         A private chat shows here when someone writes to the Bot; a group,
+                       │                         when it asks to join.
+                       │                           Chat              Kind             State
+                       │                           Ana               Direct message   ● Approved      [Chat settings] ⋯
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

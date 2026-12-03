@@ -24,8 +24,8 @@ Account                │  ▸ What is a link, and what do keys do?
  API                   │  ▸ What does the warning that privacy is on mean?
  Notifications      26 │  ▸ What does the Bot read in a group?
  Account               │  ▸ Which model answers me, and which do the Bot's helpers use?
-                       │  ▸ What is the file that Save as HTML makes?
- + Rent servers        │
+                       │  ▸ Can a Bot run on Claude Code instead of a Hoody AI model?
+ + Rent servers        │  ▸ What is the file that Save as HTML makes?
  Guide                 │
  Support               │
                        │

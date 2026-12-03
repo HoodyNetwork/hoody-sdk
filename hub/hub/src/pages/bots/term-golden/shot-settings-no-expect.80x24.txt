@@ -3,15 +3,15 @@
  ──────────────────────────────────────────────────────────────────────────────
  │ The Bot itself        ── Guardrails and limits ────────────────────────────█
  │ Model                 Limits on the work this Bot and its new tasks may do.█
- │ Behaviour             They aren't instructions to the Bot.                 █
- │ Voice                 i This computer's agent is too old to change         █
- │ The helpers it          guardrails from here. Update it from Computers.    █
- │ starts                ─────────────────────────────────────────────────────█
- │ Helpers                                                                    █
- │▌Guardrails and        Rules                                                █
- │ limits                One rule per line. Tasks already running keep the    █
- │ Advanced              limits they started with.                            █
-                         │ Never delete data without asking.                  █
+ │ Runs on               They aren't instructions to the Bot.                 █
+ │ Behaviour             i This computer's agent is too old to change         █
+ │ Voice                   guardrails from here. Update it from Computers.    █
+ │ The helpers it        ─────────────────────────────────────────────────────█
+ │ starts                                                                     █
+ │ Helpers               Rules                                                █
+ │▌Guardrails and        One rule per line. Tasks already running keep the    █
+ │ limits                limits they started with.                            █
+ │ Advanced              │ Never delete data without asking.                  █
                            Stay inside the shop repository.                   █
                                                                               █
                                                                               █

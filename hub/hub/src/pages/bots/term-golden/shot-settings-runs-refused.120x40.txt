@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │ Settings for Chief                                                                   [× Close]
+ Computers             │ Model, behaviour, guardrails and voice.
+ Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
+▌Bots                  │
+ Board                 │ │ The Bot itself        ── Runs on ───────────────────────────────────────────────────────────
+ Demo                  │ │ Model                 What the Bot's own conversation runs on. A change applies when its
+ Vault                 │ │▌Runs on               conversation restarts.
+                       │ │ Behaviour             ──────────────────────────────────────────────────────────────────────
+On atlas ▾             │ │ Voice
+ Programs              │ │ The helpers it        Runs on                         ( ) Hoody AI models  (•) Claude Code
+ Schedules             │ │ starts                The Bot's conversation runs in
+ Scripts               │ │ Helpers               Claude Code on atlas, with the
+ Logs                  │ │ Guardrails and        Bot's own instructions and
+ Tunnels               │ │ limits                tools. Thinking is off.
+ Notes                 │ │ Advanced
+ AI                    │                         Claude model                    │ Claude Sonnet 5.5 ▾
+ VMs                   │                         The model Claude Code uses for
+                       │                         this Bot. An alias such as
+Account                │                         sonnet takes the newest of its
+ Plans & Billing       │                         family.
+ Referrals             │
+ Keys and tokens       │                         ✗ The agent did not take this change. Check the choices and try again.
+ API                   │                         i Claude Code must be installed and logged in on atlas. The Bot uses
+ Notifications      26 │                           that sign-in, your own Claude plan or API key, and its limits.
+ Account               │                         ▸ What changes when a Bot runs on Claude Code?
+                       │
+ + Rent servers        │
+ Guide                 │
+ Support               │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │ ──────────────────────────────────────────────────────────────────────────────────────────────
+                       │ ✗ Didn't go through                                                  [Discard] [Cancel]  Save
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -6,23 +6,29 @@
 // chosen computer (a sub-flow with Back), and a pick returns to the form. It starts on an explicit Hoody Free, and Create
 // judges the held choice against the newest evidence for that computer first. Not ok: the Model row says why (with Use
 // it anyway when only consent is missing), focus goes there, and nothing is created. A computer change voids consent.
+// A press while that computer's models are still being read waits for the read (Create shows it is busy, the Model row
+// says what it waits on) and goes on by itself once the read settles, with exactly what was pressed. A read that failed
+// says so at the Model row, with Try again (which waits the same way) and Use it anyway.
 // A trip to the AI page carries the typed draft; its return seeds the fields and reopens the chooser, which takes the trip.
 import { capture, hostEnv, providers, useCore } from '@core';
-import { Band, Button, ComputerPicker, ConfirmDialog, Disclosure, Drawer, IconButton, ModelChooser, Notice, OutcomeBanner, PickerField, PropagatingNote, ReasonButton, Row, SecretField, SettingGroup, SettingRow, SettingSwitch, Stack, Tag, TextField, Track, TrackStep, Widget, useComputerChoice, usePageLink, useStrings, type TrackState } from '@kit';
+import { Band, Button, ComputerPicker, ConfirmDialog, Disclosure, Drawer, IconButton, ModelChooser, Notice, OutcomeBanner, PickerField, PropagatingNote, ReasonButton, Row, SecretField, SettingGroup, SettingRow, SettingSwitch, Spinner, Stack, Tag, TextField, Track, TrackStep, Widget, useComputerChoice, usePageLink, useStrings, type TrackState } from '@kit';
 import { type KeyboardEvent, useEffect, useMemo, useRef, useState } from 'react';
 import { links as aiLinks } from '../../ai/links';
-import { heldAttempt, newBotRealm, useCreateBot, type BotRow, type Computer, type LinkOffer, type ModelRow, type NewBotResult, type RealmInfo } from '../data';
+import { heldAttempt, newBotRealm, useClaudeOn, useCreateBot, useLeadCap, type BotRow, type Computer, type LinkOffer, type ModelRow, type NewBotResult, type RealmInfo } from '../data';
 import { links } from '../links';
-import { DEFAULT_MODEL, botIdFromName, canHostBot, nameProblem, previewUrl, startComputer, suggestName } from '../logic';
+import { DEFAULT_MODEL, botIdFromName, canHostBot, leadRefusalKey, nameProblem, previewUrl, startComputer, suggestName, type LeadForm } from '../logic';
 import { labelOf, specOf, useBotChooser, useReturnTrip, whyText } from '../model-adapters';
 import { instructionsProblem } from '../textRules';
 import strings from '../strings.en.json';
 import { DrawerFooter } from './Bits';
 import { KeyShare, issueKey } from './KeyShare';
+import { RunsOnCapFailed, RunsOnFields, RunsOnNeeds, runsOnProblem } from './RunsOn';
 import s from './pane.module.css';
 
 type Choice = providers.Choice;
-type Why = Extract<providers.Verdict, { ok: false }>['why'];
+/** Why the last Create did not go: the judge's reason, or `lost` (a read of the computer's models ended with no answer the
+ *  drawer could use, so nothing is known yet: Try again reads again). */
+type Why = Extract<providers.Verdict, { ok: false }>['why'] | 'lost';
 
 interface Props {
   open: boolean;
@@ -48,6 +54,8 @@ function stepStates(state: Result, withLink: boolean): [StepState, StepState, St
   switch (state) {
     case 'done':
       return ['done', link, link];
+    case 'runsignored':
+      return ['done', 'todo', 'todo'];
     case 'botunknown':
     case 'stale':
       return ['unknown', 'todo', 'todo'];
@@ -137,6 +145,9 @@ export function NewBotDrawer({ open, onClose, computers, realms = [], bots, mode
   const [held, setHeld] = useState<Choice | null>(null);
   // Why the last Create did not go: shown at the Model field until the person acts on it.
   const [why, setWhy] = useState<Why | null>(null);
+  // A Create pressed while the computer's models were not read yet: it waits for a read that settles at `seq` or later
+  // (the catalogue's settledSeq), then goes on by itself, but only with the form as it was pressed (`form`).
+  const [waitFor, setWaitFor] = useState<{ form: string; seq: number } | null>(null);
   const [link, setLink] = useState(false);
   // The link choice the create was sent with: the steps and the result read it, never the switch as it is now.
   const [sentLink, setSentLink] = useState(false);
@@ -145,6 +156,9 @@ export function NewBotDrawer({ open, onClose, computers, realms = [], bots, mode
   // Turning it back On after the person turned it Off names the effect first (the default itself asks nothing).
   const [askYolo, setAskYolo] = useState(false);
   const [instructions, setInstructions] = useState('');
+  // Runs on: Hoody AI models unless the person picks Claude Code (offered only where the computer's agent lists bot_backend).
+  // Untouched, the create sends the body it always did.
+  const [lead, setLead] = useState<LeadForm>({ backend: 'llm', model: '' });
   // What the Bot's agent would refuse in the instructions (too long, a control or invisible character): said at the field,
   // and Create waits on it. The field sits folded under More options, so a problem keeps that fold open: the words that
   // hold Create off are always in view.
@@ -160,6 +174,11 @@ export function NewBotDrawer({ open, onClose, computers, realms = [], bots, mode
   // The Claude Code read (per realm) is the chooser's alone: asked only while the drawer shows the chooser, never while it is
   // closed (it stays mounted, with the computer of its last opening) or on the form.
   const mc = useBotChooser(computer, computers, models, model, modelNames, open && picking ? (newBotRealm(coreRealm) ?? coreRealm) : null);
+  // Whether the chosen computer's agent runs a Bot on Claude Code, and Claude Code there (read while Claude Code is chosen, on the form).
+  // Read only while the drawer shows its form (it stays mounted closed, holding the last computer): no /version poll behind a closed drawer.
+  const { cap: leadCap, retry: leadCapRetry } = useLeadCap(open && !picking ? computer : undefined);
+  const claudeQ = useClaudeOn(computer, newBotRealm(coreRealm) ?? coreRealm, open && !picking && lead.backend === 'acp');
+  const claude = claudeQ.isError ? null : claudeQ.data;
   const modelRef = useRef<HTMLDivElement>(null);
   const chooserRef = useRef<HTMLDivElement>(null);
   const aiPage = usePageLink('ai');
@@ -194,6 +213,7 @@ export function NewBotDrawer({ open, onClose, computers, realms = [], bots, mode
     // (Claude Code's, per realm) of the computer the last opening left.
     if (!open) {
       setPicking(false);
+      setWaitFor(null);
       return;
     }
     // A trip back seeds what was typed (never its consent: the chooser hands that back only for the same scope).
@@ -210,10 +230,12 @@ export function NewBotDrawer({ open, onClose, computers, realms = [], bots, mode
     setModel(d ? d.model.spec : DEFAULT_MODEL);
     setHeld(null);
     setWhy(null);
+    setWaitFor(null);
     setLink(d !== null && !tokenAll && d.link);
     setYolo(true);
     setAskYolo(false);
     setInstructions(d ? d.instructions : '');
+    setLead({ backend: 'llm', model: '' });
     setMoreOpen(false);
     create.reset();
     // Re-initialise only when the drawer opens, or when a trip back arrives for it.
@@ -240,10 +262,15 @@ export function NewBotDrawer({ open, onClose, computers, realms = [], bots, mode
     setComputer(id);
     setHeld((c) => (c?.kind === 'model' ? null : c));
     setWhy(null);
+    // Runs on belongs to the computer too: its agent may not run a Bot on Claude Code, and its Claude models are its own. Back to
+    // Hoody AI models, so a choice made for another computer never holds Create on one that cannot take it.
+    setLead({ backend: 'llm', model: '' });
   };
   // Into the chooser and back: the body is replaced each way, so focus follows it (the chooser; then the Model row,
   // which names what is held now).
   const openChooser = () => {
+    // Changing the model is not the Create that was pressed: a press waiting on the read ends here.
+    setWaitFor(null);
     setPicking(true);
     nextFrame(() => chooserRef.current?.focus());
   };
@@ -273,6 +300,11 @@ export function NewBotDrawer({ open, onClose, computers, realms = [], bots, mode
     setHeld({ kind: 'model', spec: model, readiness: 'unknown', consent: true, scope: ev.scope, seq: ev.seq });
     setWhy(null);
   };
+  /** Focus the Model row once what it says is drawn: a web page a frame later, the terminal (no frames) at once. */
+  const focusModel = () => {
+    if (hostEnv().browserPage === true) requestAnimationFrame(() => modelRef.current?.focus());
+    else modelRef.current?.focus();
+  };
 
   const taken = takenOn(computer);
   // The form's own suggestion, still untouched, that the computer and realm shown now already hold: another one is offered.
@@ -284,36 +316,69 @@ export function NewBotDrawer({ open, onClose, computers, realms = [], bots, mode
   const problem = nameProblem(name, taken);
   const result = create.data;
   const ready = offer?.door === 'ready';
-  const canSubmit = computer !== undefined && problem === null && textProblem === null && create.outcome !== 'pending' && !(link && !ready);
+  // Claude Code is sent only to an agent that lists bot_backend (an older one would make the Bot on Hoody AI models without a word).
+  const leadStop = lead.backend === 'acp' && (leadCap !== true || runsOnProblem(lead) !== undefined);
+  const canSubmit = computer !== undefined && problem === null && textProblem === null && create.outcome !== 'pending' && !(link && !ready) && !leadStop;
   // A refusal the agent pinned to one field (400 bad_request, details.field): an id it reserves that this page's list does
   // not know yet, or instructions it will not take (a <system-reminder> tag): the banner names the field.
   const refusedField = create.outcome === 'failed' && create.code === 'bad_request' ? create.details?.field : undefined;
+  const leadField = create.outcome === 'failed' ? create.details?.field : undefined;
   const failedWhy =
-    create.code === 'bot_exists' ? t('newBot.name.taken') : create.code === 'model_unavailable' ? t('newBot.model.refused') : refusedField === 'id' ? t('newBot.name.reserved') : refusedField === 'instructions' ? t('newBot.refusedInstructions') : undefined;
+    create.code === 'bot_exists' ? t('newBot.name.taken') : leadField === 'delegated_model' || leadField === 'backend' ? t(leadRefusalKey(create.code, create.details)) : create.code === 'model_unavailable' ? t('newBot.model.refused') : refusedField === 'id' ? t('newBot.name.reserved') : refusedField === 'instructions' ? t('newBot.refusedInstructions') : undefined;
   const done = create.outcome === 'done' && result;
   const stop = done && result.state !== 'done' ? result.state : null;
   const states = done ? stepStates(result.state, sentLink) : create.outcome === 'pending' ? stepStates('botunknown', sentLink) : (['todo', 'todo', 'todo'] as const);
   const sending = create.running || pressed;
   const busy = sending || create.outcome === 'pending';
+  // What a waiting press goes on with: any change to these after the press ends the wait (nothing is sent; Create again).
+  // The computer's address and the read's scope are part of it, and so is the link offer's label (it is sent too).
+  const sc = mc.catalogue.scope;
+  const form = JSON.stringify([computer ?? '', sc ? [sc.account, sc.realm, sc.computer, sc.gen, sc.boot] : null, model, held?.kind === 'model' && held.consent, name, instructions, link, yolo, link ? (offer?.suggestedLabel ?? null) : null, lead.backend, lead.backend === 'acp' ? lead.model.trim() : '']);
+  // The form as it was at the press Create last refused: its Try again goes on to create only with that same form.
+  const [refusedForm, setRefusedForm] = useState<string | null>(null);
+  const waiting = waitFor !== null;
+  /** Wait for the computer's models: a read that settles after now (a running one, or one started here; `again`: Try
+   *  again, a new read even while one runs), then Create goes on by itself. */
+  const waitForRead = (again: boolean) => {
+    // Try again with a form changed since the refusal only reads again: Create, pressed, is what sends.
+    if (again && refusedForm !== form) {
+      mc.catalogue.pressRetry();
+      return;
+    }
+    setWhy(null);
+    const floor = (mc.catalogue.settledSeq ?? 0) + 1;
+    let seq = floor;
+    if (again) {
+      // Wait for the read this press asked for, not one already running (it may answer first).
+      const f = mc.catalogue.pressRetry();
+      seq = typeof f === 'number' ? Math.max(f, floor) : floor;
+    } else if (!mc.catalogue.reading) mc.catalogue.retry();
+    setWaitFor({ form, seq });
+  };
   // The warning below is this computer's (its create is its own change). Its Dismiss frees the holds it showed, taken when
   // it armed, and no create held after them.
   // The create's own Dismiss frees the sends this render shows (the banner's warning keeps the one it opened with).
   const dismiss = create.dismiss;
-  /** Create: judged on the newest evidence for the drawer's computer; not ok says why at the Model field and sends nothing. */
-  const submit = () => {
+  /** Create: judged on the newest evidence for the drawer's computer; not ok says why at the Model field and sends nothing.
+   *  Not read yet (and the computer has an address to read from): the press waits for the read instead (`waitForRead`);
+   *  `settled`: the call the wait makes once its read settled, which never waits again. */
+  const submit = (settled = false) => {
     if (!computer || pressed) return;
     const v = mc.judge(held, model);
     if (!v.ok) {
-      setWhy(v.why);
-      // A web page focuses a frame later (after the error renders); the terminal has no frames: at once.
-      if (hostEnv().browserPage === true) requestAnimationFrame(() => modelRef.current?.focus());
-      else modelRef.current?.focus();
+      if (v.why === 'unread' && mc.computer && !settled) return waitForRead(false);
+      // No address to read from yet: the computer is not ready (said until the address arrives). Read, yet still unread:
+      // the read ended with nothing this drawer can use.
+      setWhy(v.why === 'unread' && mc.computer ? 'lost' : v.why);
+      setRefusedForm(form);
+      focusModel();
       return;
     }
     setWhy(null);
+    setWaitFor(null);
     setSentLink(link);
     setPressed(true);
-    void create.run({ name, computerId: computer, model, instructions, withLink: link, label: offer?.suggestedLabel ?? '', yolo }).finally(() => setPressed(false));
+    void create.run({ name, computerId: computer, model, instructions, withLink: link, label: offer?.suggestedLabel ?? '', yolo, ...(lead.backend === 'acp' ? { claude: { model: lead.model.trim() } } : {}) }).finally(() => setPressed(false));
   };
   const modelName = labelOf(model, models, modelNames);
   const computerName = mc.name;
@@ -325,21 +390,57 @@ export function NewBotDrawer({ open, onClose, computers, realms = [], bots, mode
           draft: () => ({ kind: 'newBot' as const, name, instructions, link, computer, model: { spec: model, consent: held?.kind === 'model' && held.consent } }),
           blocked: busy ? t('model.wait') : null,
           // Auto-approve is never carried on a trip (a new Bot comes back On): leaving with it Off says so first.
-          unsaved: () => (yolo ? [] : [t('newBot.auto')]),
+          unsaved: () => [...(yolo ? [] : [t('newBot.auto')]), ...(lead.backend === 'acp' ? [t('runs.title')] : [])],
           to: aiLinks.handoff,
         }
       : null;
   // The secret leaves with the drawer: closing resets the change that holds it.
   const close = () => {
+    setWaitFor(null);
     create.reset();
     onClose();
   };
+  // A waiting press, once its read settled: Create goes on by itself (judged again, as a press is), only on the form, with
+  // what was pressed. A read that ended with nothing settled says so; the computer's address going away says it is not ready.
+  const settledSeq = mc.catalogue.settledSeq ?? 0;
+  useEffect(() => {
+    if (!waitFor) return;
+    if (!open || picking || waitFor.form !== form || !canSubmit) {
+      setWaitFor(null);
+      return;
+    }
+    if (settledSeq < waitFor.seq) {
+      if (mc.catalogue.reading && mc.computer) return;
+      setWaitFor(null);
+      setWhy(mc.computer ? 'lost' : 'unread');
+      setRefusedForm(form);
+      focusModel();
+      return;
+    }
+    setWaitFor(null);
+    submit(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- runs when the wait, the form or the read moves
+  }, [waitFor, open, picking, form, canSubmit, settledSeq, mc.catalogue.reading, mc.computer]);
+  // "Not ready" lasts only while the computer has no address: once it has one, the next press reads.
+  useEffect(() => {
+    if (why === 'unread' && mc.computer) setWhy(null);
+  }, [why, mc.computer]);
 
   const model0 = model === '';
   // One truth beside the held model's name: what the chosen computer says about it now (nothing for the Agent's default,
   // which names no model, and nothing before a computer is chosen).
   const ev = mc.catalogue.evidence;
-  const readiness = computer === undefined || model0 ? null : !ev || ev.catalogue.state === 'loading' ? 'checking' : providers.readinessOf(ev, model);
+  // The last refusal as the newest evidence holds it now: gone once a newer read makes the held model fine (Create is then
+  // pressed again, nothing goes by itself), the judge's current reason while it still is not ('lost' and 'unread' stay
+  // until something is read).
+  const live = why ? mc.judge(held, model) : null;
+  const shownWhy: Why | null = !why || !live || live.ok ? null : live.why === 'unread' ? why : live.why;
+  // No address yet (mc.computer null): nothing is being read, so no "Checking" beside it.
+  const readiness = computer === undefined || model0 || !mc.computer ? null : !ev || ev.catalogue.state === 'loading' ? 'checking' : providers.readinessOf(ev, model);
+  // The computer's model read failed (all of it, or the ready list alone): the Model row's reason then says the check
+  // failed, with Try again (and the rejection's details when the read kept them), never "checking".
+  const readFailed = shownWhy === 'needs_consent' && (ev?.catalogue.state === 'failed' || (ev?.catalogue.state === 'ok' && ev.catalogue.value.ready === 'failed'));
+  const readErr = !readFailed || !ev ? undefined : ev.catalogue.state === 'failed' ? ev.catalogue.err : ev.catalogue.state === 'ok' ? ev.catalogue.value.readyErr : undefined;
   const modelTag =
     readiness === null ? null : readiness === 'checking' ? (
       <Tag>{t('newBot.model.checking')}</Tag>
@@ -402,9 +503,10 @@ export function NewBotDrawer({ open, onClose, computers, realms = [], bots, mode
             cancelLabel={t('ui.cancel')}
             submitLabel={t('newBot.create')}
             busy={sending}
+            waiting={waiting}
             pending={create.outcome === 'pending'}
             isDisabled={!canSubmit}
-            onSubmit={submit}
+            onSubmit={() => submit()}
             note={
               <>
                 {create.outcome === 'pending' && <OutcomeBanner kind="pending" title={t('newBot.maybe')} body={t('newBot.maybeBody')} attempt={heldAttempt(create)} onCheck={() => create.readBack()} onDismiss={dismiss} />}
@@ -421,7 +523,7 @@ export function NewBotDrawer({ open, onClose, computers, realms = [], bots, mode
         {done ? (
           <>
             {stop ? (
-              <OutcomeBanner kind={stop === 'nametaken' || stop === 'exists' || stop === 'keylocked' ? 'failed' : 'pending'} title={t(`newBot.stop.${stop}.title`)} body={t(`newBot.stop.${stop}.body`)} />
+              <OutcomeBanner kind={stop === 'nametaken' || stop === 'exists' || stop === 'keylocked' || stop === 'runsignored' ? 'failed' : 'pending'} title={t(`newBot.stop.${stop}.title`)} body={t(`newBot.stop.${stop}.body`)} />
             ) : (
               <OutcomeBanner kind="done" title={t('newBot.done')} />
             )}
@@ -481,7 +583,7 @@ export function NewBotDrawer({ open, onClose, computers, realms = [], bots, mode
                 </SettingRow>
                 <SettingRow
                   label={t('model.title')}
-                  help={t('newBot.model.help')}
+                  help={lead.backend === 'acp' ? t('newBot.model.helpClaude') : t('newBot.model.help')}
                   actions={
                     computer === undefined ? (
                       <ReasonButton variant="secondary" size="sm" reason={t('newBot.model.needComputer')} name={t('newBot.model.changeName')}>
@@ -500,27 +602,54 @@ export function NewBotDrawer({ open, onClose, computers, realms = [], bots, mode
                         {model0 ? t('newBot.model.inherit') : modelName}
                         {modelTag}
                       </Row>
-                      {why && (
-                        <Band
-                          tone="warn"
-                          size="table"
-                          /* noDetails: Create judged the held model here and sent nothing, so there is no rejection; the person must act first */
-                          actions={
-                            why === 'needs_consent' ? (
-                              <Button variant="secondary" size="sm" onPress={consent}>
-                                {t('model.useAnyway')}
-                              </Button>
-                            ) : undefined
-                          }
-                        >
-                          {why === 'needs_setup' ? t('newBot.model.setup', { model: modelName, computer: computerName }) : whyText(t, why, modelName, computerName)}
+                      {waiting ? (
+                        <Band tone="neutral" size="table" /* noDetails: nothing failed; Create waits on the computer's model read */>
+                          <Spinner /> {t('newBot.model.waiting', { computer: computerName })}
                         </Band>
+                      ) : (
+                        shownWhy && (
+                          <Band
+                            tone="warn"
+                            size="table"
+                            /* noDetails: unless the computer's model read failed (its rejection is `error`), Create judged the held model here and sent nothing, so there is no rejection; the person must act first */
+                            error={readErr}
+                            actions={
+                              shownWhy === 'lost' || readFailed ? (
+                                <>
+                                  <Button variant="secondary" size="sm" busy={mc.catalogue.retrying} onPress={() => waitForRead(true)}>
+                                    {t('action.tryAgain')}
+                                  </Button>
+                                  {shownWhy === 'needs_consent' && (
+                                    <Button variant="secondary" size="sm" onPress={consent}>
+                                      {t('model.useAnyway')}
+                                    </Button>
+                                  )}
+                                </>
+                              ) : shownWhy === 'needs_consent' ? (
+                                <Button variant="secondary" size="sm" onPress={consent}>
+                                  {t('model.useAnyway')}
+                                </Button>
+                              ) : undefined
+                            }
+                          >
+                            {shownWhy === 'lost'
+                              ? t('model.why.lost', { computer: computerName })
+                              : readFailed && shownWhy === 'needs_consent'
+                                ? t('newBot.model.readFailed', { model: modelName === t('model.anyName') ? t('model.anyNameMid') : modelName, computer: computerName })
+                                : shownWhy === 'needs_setup'
+                                  ? t('newBot.model.setup', { model: modelName, computer: computerName })
+                                  : whyText(t, shownWhy, modelName, computerName)}
+                          </Band>
+                        )
                       )}
                     </Stack>
                   </div>
                 </SettingRow>
+                <RunsOnFields form={lead} onChange={setLead} disabled={busy} cap={computer === undefined ? undefined : leadCap} claude={claude} computer={computer === undefined ? '' : computerName} />
               </SettingGroup>
             </Widget>
+            {computer !== undefined && <RunsOnCapFailed cap={leadCap} computer={computerName} onRetry={leadCapRetry} />}
+            {lead.backend === 'acp' && <RunsOnNeeds claude={claude} computer={computerName} />}
             <Widget size="l" fit>
               {/* One Band, always mounted: the switches never remount (and keep focus) as its line comes and goes. */}
               <Band tone={doorShut || linkUnread ? 'warn' : 'neutral'} attach={access} /* noDetails: read from the offer (why a link cannot be given here, or its address); nothing was sent */>

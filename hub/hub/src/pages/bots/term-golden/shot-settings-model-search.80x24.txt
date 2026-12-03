@@ -3,15 +3,15 @@
  ──────────────────────────────────────────────────────────────────────────────
  │ The Bot itself        ── Model ───────────────────────── [Helpers' models] ─
  │▌Model                 The model the Bot itself answers you with. Helpers it
- │ Behaviour             starts don't use it.
- │ Voice                 Ready to use
- │ The helpers it
- │ starts                ┃ / gemini                                  ×
- │ Helpers
- │ Guardrails and        Showing 1 of 1
- │ limits
- │ Advanced               Can't tell yet · 1
-                          ( ) Gemini 3 Pro
+ │ Runs on               starts don't use it.
+ │ Behaviour             Ready to use
+ │ Voice
+ │ The helpers it        ┃ / gemini                                  ×
+ │ starts
+ │ Helpers               Showing 1 of 1
+ │ Guardrails and
+ │ limits                 Can't tell yet · 1
+ │ Advanced               ( ) Gemini 3 Pro
                               Can't tell if it runs here
 
                          ▸ Do the Bot's helpers use this model?

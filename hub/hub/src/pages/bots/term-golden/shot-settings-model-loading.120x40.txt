@@ -5,15 +5,15 @@
 ▌Bots                  │
  Board                 │ │ The Bot itself        ── Model ───────────────────────────────────────── [Helpers' models] ─
  Demo                  │ │▌Model                 The model the Bot itself answers you with. Helpers it starts don't use
- Vault                 │ │ Behaviour             it.
-                       │ │ Voice                 Checking models…
-On atlas ▾             │ │ The helpers it
- Programs              │ │ starts                │ / Search models and providers
- Schedules             │ │ Helpers
- Scripts               │ │ Guardrails and         ( ) Agent's default
- Logs                  │ │ limits                     Uses the agent's configured model, also when that changes
- Tunnels               │ │ Advanced               (•) Hoody Free Current · Recommended · Checking
- Notes                 │
+ Vault                 │ │ Runs on               it.
+                       │ │ Behaviour             Checking models…
+On atlas ▾             │ │ Voice
+ Programs              │ │ The helpers it        │ / Search models and providers
+ Schedules             │ │ starts
+ Scripts               │ │ Helpers                ( ) Agent's default
+ Logs                  │ │ Guardrails and             Uses the agent's configured model, also when that changes
+ Tunnels               │ │ limits                 (•) Hoody Free Current · Recommended · Checking
+ Notes                 │ │ Advanced
  AI                    │                         ◷ Loading…
  VMs                   │                         ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
                        │                         ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁

@@ -508,6 +508,38 @@ describe('LoadScreen tour: the card', () => {
     expect(within(answers as HTMLElement).getByText('Run AI agents')).toBeTruthy();
   });
 
+  it('the folded answers as rows: one term and description per row, a quiet row muted; with no rows the one line shows', () => {
+    const rows = [
+      { label: 'Goal', value: 'Run AI agents, Keep and share files' },
+      { label: 'Used by', value: 'Skipped', quiet: true },
+      { label: 'AI tools', value: 'Cursor' },
+    ];
+    drawTour(stages('done', 'next', 'next', 'next'), { play: 'halted', answers: { label: 'Your answers', rows, value: 'unused', edit: <button type="button">Edit</button> } });
+    const answers = document.querySelector('[data-load-answers]') as HTMLElement;
+    const list = answers.querySelector('dl')!;
+    expect([...list.querySelectorAll('dt')].map((x) => x.textContent)).toEqual(['Goal', 'Used by', 'AI tools']);
+    expect([...list.querySelectorAll('dd')].map((x) => x.textContent)).toEqual(['Run AI agents, Keep and share files', 'Skipped', 'Cursor']);
+    expect(list.querySelectorAll('dd')[1]!.className).toMatch(/answersQuiet/);
+    expect(list.querySelectorAll('dd')[0]!.className).not.toMatch(/answersQuiet/);
+    expect(within(answers).queryByText('unused')).toBeNull();
+    cleanup();
+    drawTour(stages('done', 'next', 'next', 'next'), { play: 'halted', answers: { label: 'Your answers', rows: [], value: 'Skipped' } });
+    expect(document.querySelector('[data-load-answers] dl')).toBeNull();
+    expect(within(document.querySelector('[data-load-answers]') as HTMLElement).getByText('Skipped')).toBeTruthy();
+  });
+
+  it('an example tile: its plate says it is an example, muted, in place of a name; a named tile never shows it', () => {
+    drawTour(stages('done', 'next', 'next', 'next'), { play: 'halted', tile: { example: 'Example computer' } });
+    const plate = document.querySelector('[data-tour-example]') as HTMLElement;
+    expect(plate.textContent).toBe('Example computer');
+    expect(plate.hasAttribute('data-wire-status')).toBe(true);
+    cleanup();
+    drawTour(stages('done', 'done', 'done', 'done'), { play: 'ready', tile: { example: 'Example computer', name: 'atlas' } });
+    expect(document.querySelector('[data-tour-example]')).toBeNull();
+    expect(screen.queryByText('Example computer')).toBeNull();
+    expect(screen.getByText('atlas')).toBeTruthy();
+  });
+
   it('What next only when given: a group above the tabs, its rows links with a hidden description', () => {
     drawTour(stages('done', 'done', 'done', 'done'), { play: 'ready', next: { title: 'What next', label: 'Things to do', actions: [{ id: 'chat', label: 'Connect a Bot', href: '#/bots', icon: 'telegram', description: 'Telegram' }] } });
     const group = screen.getByRole('group', { name: 'What next' });
@@ -797,8 +829,8 @@ describe('LoadScreen tour: the wires', () => {
     const w = wiresOf(root, [rect(0, 100, 200, 40), rect(0, 300, 200, 40), rect(600, 320, 200, 40)], rect(400, 150, 128, 128), null);
     expect(w.map((x) => x.kind)).toEqual(['source', 'source', 'source']);
   });
-  it('the measure key changes with every tile part that adds a wired element: name, place, status, Open', () => {
-    const keys = [{}, { name: 'atlas' }, { name: 'atlas', place: { city: 'Singapore' } }, { name: 'atlas', place: { city: 'Singapore' }, status: { label: 'Running', tone: 'running' as const } }, { name: 'atlas', place: { city: 'Singapore' }, status: { label: 'Running', tone: 'running' as const }, open: 'Open' }].map((tile) => tileKey('a', tile));
+  it('the measure key changes with every tile part that adds a wired element: example, name, place, status, Open', () => {
+    const keys = [{}, { example: 'Example computer' }, { name: 'atlas' }, { name: 'atlas', place: { city: 'Singapore' } }, { name: 'atlas', place: { city: 'Singapore' }, status: { label: 'Running', tone: 'running' as const } }, { name: 'atlas', place: { city: 'Singapore' }, status: { label: 'Running', tone: 'running' as const }, open: 'Open' }].map((tile) => tileKey('a', tile));
     expect(new Set(keys).size).toBe(keys.length);
   });
   it('a tile that gains its name with no status is measured again: the status wire to the new plate is drawn', () => {

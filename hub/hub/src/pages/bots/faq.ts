@@ -12,7 +12,7 @@ type T = Translate<typeof strings>;
 
 export function pageFaq(t: T): {
   items: FaqItem[];
-  byId: Record<'whatIsBot' | 'defaultBot' | 'linkKeys' | 'corsLimits' | 'autoApprove' | 'chatOwner' | 'telegramPrivacy' | 'groupChats' | 'models' | 'saveHtml', FaqItem>;
+  byId: Record<'whatIsBot' | 'defaultBot' | 'linkKeys' | 'corsLimits' | 'autoApprove' | 'chatOwner' | 'telegramPrivacy' | 'groupChats' | 'models' | 'runsOn' | 'saveHtml', FaqItem>;
 } {
   const items = [
     { id: 'whatIsBot', q: t('faq.whatIsBot.q'), a: t('faq.whatIsBot.a') },
@@ -24,6 +24,7 @@ export function pageFaq(t: T): {
     { id: 'telegramPrivacy', q: t('faq.telegramPrivacy.q'), a: t('faq.telegramPrivacy.a') },
     { id: 'groupChats', q: t('faq.groupChats.q'), a: t('faq.groupChats.a') },
     { id: 'models', q: t('faq.models.q'), a: t('faq.models.a') },
+    { id: 'runsOn', q: t('faq.runsOn.q'), a: t('faq.runsOn.a') },
     { id: 'saveHtml', q: t('faq.saveHtml.q'), a: hostEnv().browserPage === true ? t('faq.saveHtml.a') : t('faq.saveHtml.a.terminal') },
   ];
   return {
@@ -38,7 +39,8 @@ export function pageFaq(t: T): {
       telegramPrivacy: items[6]!,
       groupChats: items[7]!,
       models: items[8]!,
-      saveHtml: items[9]!,
+      runsOn: items[9]!,
+      saveHtml: items[10]!,
     },
   };
 }

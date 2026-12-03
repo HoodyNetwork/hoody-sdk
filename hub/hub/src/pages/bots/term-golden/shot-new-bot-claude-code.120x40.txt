@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │ New Bot                                                                              [× Close]
+ Computers             │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Files                 │                                                                                              █
+▌Bots                  │ ─────────────────────────────────────────────────────────────────────────────────────────────█
+ Board                 │ ── The Bot ──────────────────────────────────────────────────────────────────────────────────█
+ Demo                  │                                                                                              █
+ Vault                 │ Computer                        │ ● SG atlas · Acme client ▾                                 █
+                       │ The Bot runs here and starts                                                                 █
+On atlas ▾             │ its tasks here.                                                                              █
+ Programs              │                                                                                              █
+ Schedules             │ Name                            │ calm-olive-panda   [Suggest another name]                  █
+ Scripts               │                                                                                              █
+ Logs                  │ Model                           Hoody Free  Included                                 [Change]█
+ Tunnels               │ Answers the Bot's small side                                                                 █
+ Notes                 │ requests, such as titles.                                                                    █
+ AI                    │ Claude Code holds the                                                                        █
+ VMs                   │ conversation.                                                                                █
+                       │                                                                                              █
+Account                │ Runs on                         ( ) Hoody AI models  (•) Claude Code                         █
+ Plans & Billing       │ The Bot's conversation runs in                                                               █
+ Referrals             │ Claude Code on atlas, with the                                                               █
+ Keys and tokens       │ Bot's own instructions and                                                                   █
+ API                   │ tools. Thinking is off.                                                                      █
+ Notifications      26 │                                                                                              █
+ Account               │ Claude model                    │ Claude Code's default on this computer ▾                   █
+                       │ The model Claude Code uses for                                                               █
+ + Rent servers        │ this Bot. An alias such as
+ Guide                 │ sonnet takes the newest of its
+ Support               │ family.
+                       │
+                       │
+                       │
+                       │ i Claude Code must be installed and logged in on atlas. The Bot uses that sign-in, your own
+                       │   Claude plan or API key, and its limits.
+                       │
+                       │ ─────────────────────────────────────────────────────────────────────────────────────────────
+                       │ ──────────────────────────────────────────────────────────────────────────────────────────────
+                       │                                                                          [Cancel]  Create Bot
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

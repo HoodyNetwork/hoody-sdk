@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │ Support chat                                                                         [× Close]
+ Computers             │ Telegram
+ Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
+▌Bots                  │
+ Board                 │ │▌Setup                 ┌────────────────────────────────────────────────────────────────────┐
+ Demo                  │ │ People                │ GET IT WORKING                       3 OF 4 DONE · 1 OPTIONAL LEFT │
+ Vault                 │ │ Chats                 │ It answers its chats.                                              │
+                       │ │ Settings              │ Next: Add it to a group                                            │
+On atlas ▾             │                         │ ━━━━━━━━━━━━━ ━━━━━━━━━━━━━ ┄┄┄┄┄┄┄┄┄┄┄┄ ┄┄┄┄┄┄┄┄┄┄┄┄ ━━━━━━━━━━━━ │
+ Programs              │                         └────────────────────────────────────────────────────────────────────┘
+ Schedules             │
+ Scripts               │                          ✓  Connect the app                                            Running
+ Logs                  │                          ✓  Become its owner                                               Ana
+ Tunnels               │                          ░  Let it read groups                             Can't tell Optional
+ Notes                 │                         ┌────────────────────────────────────────────────────────────────────┐
+ AI                    │                         │  Optional                                                          │
+ VMs                   │                         │ Add it to a group                                                  │
+                       │                         │ Chats shows how a group joins with this app's settings.            │
+Account                │                         │ ────────────────────────────────────────────────────────────────── │
+ Plans & Billing       │                         │ [Open Chats]                                                       │
+ Referrals             │                         └────────────────────────────────────────────────────────────────────┘
+ Keys and tokens       │                          ✓  Choose a home chat                        Optional Ana (automatic)
+ API                   │
+ Notifications      26 │                         ──────────────────────────────────────────────────────────────────────
+ Account               │
+                       │                         Bot token                       [Replace…]
+ + Rent servers        │                         Replace it when you make a new
+ Guide                 │                         one in the app.
+ Support               │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

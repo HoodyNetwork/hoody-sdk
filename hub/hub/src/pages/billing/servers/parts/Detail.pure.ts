@@ -92,11 +92,16 @@ export function stockLeftFact(l: Listing): { label: string; value: string } | nu
   return f && typeof f.value === 'string' ? { label: f.label, value: f.value } : null;
 }
 
-/** One detail row: a value, or one line per disk group. */
+/** One detail row: a value, or one line per disk group. `layout`: the row is the disk layout ("RAID 0"), drawn with its
+ *  info tip (parts/Raid.tsx). */
 export interface SpecRow {
   label: string;
   value: string | readonly string[];
+  layout?: listingRules.DiskLayout;
 }
+
+/** The machine in words, for a support ticket about it (core's machineLine over the listing's facts). */
+export const machineLine = (l: Listing): string => listingRules.machineLine(factsOf(l));
 
 export interface SpecGroup {
   id: 'processor' | 'memory' | 'storage' | 'network' | 'machine';
@@ -121,6 +126,9 @@ export function specGroups(t: T, l: Listing): SpecGroup[] {
           storageOf(l).disksRow ? row(t('row.disks'), storageOf(l).drives) : null,
           row(t('row.drives'), l.disks.map((g) => [g.iface, g.model].filter(Boolean).join(', ')).filter(Boolean).join('')),
         ];
+  // How the disks come set up (RAID 0), for a whole machine with two drives or more: the Storage group's last row.
+  const layout = listingRules.diskLayout(facts);
+  if (layout) storage.push({ label: t('row.layout'), value: t('raid.zero'), layout });
   const score = f.get('score');
   const groups: SpecGroup[] = [
     { id: 'processor', title: t('group.processor'), items: keep([score ? row(score.label, text(score.value)) : null]) },

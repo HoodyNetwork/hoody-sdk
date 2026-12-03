@@ -21,8 +21,8 @@ Account                │  ▸ Who becomes the owner of a chat app, and how do 
  Plans & Billing       │  ▸ What does the warning that privacy is on mean?
  Referrals             │  ▸ What does the Bot read in a group?
  Keys and tokens       │  ▸ Which model answers me, and which do the Bot's helpers use?
- API                   │  ▸ What is the file that Save as HTML makes?
- Notifications       2 │
+ API                   │  ▸ Can a Bot run on Claude Code instead of a Hoody AI model?
+ Notifications       2 │  ▸ What is the file that Save as HTML makes?
  Account               │
                        │
  + Rent servers        │

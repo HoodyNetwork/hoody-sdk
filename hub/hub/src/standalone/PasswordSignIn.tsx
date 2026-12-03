@@ -104,6 +104,8 @@ export interface CardPart {
   baseHasProviders?: boolean;
   /** The state has no field: the card focuses its title (Card.tsx). */
   focusTitle?: boolean;
+  /** The sign-up screen (Signup.tsx), in every state: the page shows no Hoody bar (Card.tsx `bar`). */
+  signUp?: boolean;
   /** Ends the password way: every sign-in in flight is cancelled (core/signin.ts cancelSignIn: its late answer is
    *  'stale', stores nothing and changes nothing here), a 2FA step already granted is dropped (its verify answers
    *  'stale' unsent), and the typed password and code are emptied. The address is kept. */
@@ -276,7 +278,7 @@ export function usePasswordSignIn({ enabled, onSignedIn, onBeforeSend, focusLogi
     </Button>
   );
 
-  if (mode === 'sign-up') return { ...(signup satisfies SignupPart), others: false, leavePassword };
+  if (mode === 'sign-up') return { ...(signup satisfies SignupPart), others: false, signUp: true, leavePassword };
 
   const errorBand = error && !fieldError ? <Band tone="warn" /* noDetails: a sign-in refusal mapped to one sentence */>{error}</Band> : null;
   if (mode === 'sent') {

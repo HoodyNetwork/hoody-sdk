@@ -282,7 +282,6 @@
   "ask.notRemembered": "Este navegador no pudo guardar un registro de este envío, así que no se envió nada. Comprueba que el navegador pueda guardar datos de este sitio web y vuelve a enviarlo.",
   "ask.checkEarlier": "Revisa primero los envíos anteriores. Este navegador llegó al máximo de envíos pendientes que puede guardar. Este mensaje no se envió.",
   "ask.noResend": "Es posible que se haya enviado. No se enviará una segunda vez. Búscalo en la conversación.",
-  "ask.connecting": "Conectando con {computer}…",
   "ask.tooManyQueued": "Hay varios mensajes a la espera de que el agente los lea. Espera a que los lea y vuelve a enviar el mensaje.",
   "ask.framed": "El panel del agente no puede enviar mensajes desde dentro de otra página.",
   "ask.signFail": "No se pudo iniciar sesión en este agente. Inicia sesión en el Hoody Agent.",

@@ -9,7 +9,7 @@ import { PLACEMENT, placedIds } from './placement';
 import { parseProgramTile } from '../model/persist';
 
 const CAT = catalog as unknown as Catalog;
-const T = { id: 'c0ffee', project_id: 'p1a2b3', server_name: 'sg-sin-1' };
+const T = { id: 'c0ffee', project_id: 'p1a2b3', server_name: 'n12' };
 const D = { computersDomain: 'computers.hoody.com', origin: 'https://api.hoody.com' };
 
 describe('every option of every tile program is placed', () => {
@@ -113,19 +113,19 @@ describe('kept options (cleanParams)', () => {
 describe('tile URLs', () => {
   it('a terminal tile carries the parent keys and this page\'s origin, then the kept options', () => {
     expect(tileUrl(CAT, { program: 'terminal', session: 2, params: { fontSize: 14 } }, T, D))
-      .toEqual({ url: 'https://p1a2b3-c0ffee-terminal-2.sg-sin-1.computers.hoody.com/?fontSize=14&parent_keys=true&parent_origin=https%3A%2F%2Fapi.hoody.com' });
+      .toEqual({ url: 'https://p1a2b3-c0ffee-terminal-2.n12.computers.hoody.com/?fontSize=14&parent_keys=true&parent_origin=https%3A%2F%2Fapi.hoody.com' });
   });
   it('the share link (Copy link) leaves the Board\'s own options out', () => {
     expect(tileUrl(CAT, { program: 'terminal', session: 2, params: { fontSize: 14 } }, T, { ...D, share: true }))
-      .toEqual({ url: 'https://p1a2b3-c0ffee-terminal-2.sg-sin-1.computers.hoody.com/?fontSize=14' });
+      .toEqual({ url: 'https://p1a2b3-c0ffee-terminal-2.n12.computers.hoody.com/?fontSize=14' });
   });
   it('display passthrough options go in the query, after the typed ones', () => {
     const r = tileUrl(CAT, { program: 'display', session: 1, params: { encoding: 'webp', toolbar: false } }, T, { ...D, share: true });
-    expect(r).toEqual({ url: 'https://p1a2b3-c0ffee-display-1.sg-sin-1.computers.hoody.com/?toolbar=false&encoding=webp' });
+    expect(r).toEqual({ url: 'https://p1a2b3-c0ffee-display-1.n12.computers.hoody.com/?toolbar=false&encoding=webp' });
   });
   it('a files tile names its folder and tells files the embedder', () => {
     expect(tileUrl(CAT, { program: 'files', session: 1, view: 'folder', params: { path: '/home/user/a b' } }, T, D))
-      .toEqual({ url: 'https://p1a2b3-c0ffee-files-1.sg-sin-1.computers.hoody.com/home/user/a%20b?embedderOrigin=https%3A%2F%2Fapi.hoody.com' });
+      .toEqual({ url: 'https://p1a2b3-c0ffee-files-1.n12.computers.hoody.com/home/user/a%20b?embedderOrigin=https%3A%2F%2Fapi.hoody.com' });
   });
   it('a files folder tile without a path is refused, never guessed', () => {
     expect(tileUrl(CAT, { program: 'files', session: 1, view: 'folder' }, T, D)).toEqual({ refused: 'REQUIRED_MISSING', field: 'path' });
@@ -146,25 +146,25 @@ describe('tile URLs', () => {
   });
   it('no URL carries a token or a forbidden origin', () => {
     const r = tileUrl(CAT, { program: 'display', session: 1, params: { hdy_token: 'secret' } as never }, T, { ...D, origin: 'javascript:alert(1)' });
-    expect(r).toEqual({ url: 'https://p1a2b3-c0ffee-display-1.sg-sin-1.computers.hoody.com/?parent_keys=true' });
+    expect(r).toEqual({ url: 'https://p1a2b3-c0ffee-display-1.n12.computers.hoody.com/?parent_keys=true' });
   });
   it('a session outside the program\'s range is refused', () => {
     expect(tileUrl(CAT, { program: 'browser', session: 10000 }, T, D)).toEqual({ refused: 'INDEX_OUT_OF_RANGE', field: 'index' });
   });
   // Real 24-character ids: a terminal number above 9999 makes "<project>-<computer>-terminal-<N>" 64 or more characters.
   const P24 = 'fedcba9876543210fedcba98', C24 = '0123456789abcdef01234567';
-  const L = { id: C24, project_id: P24, server_name: 'sg-sin-1' };
+  const L = { id: C24, project_id: P24, server_name: 'n12' };
   it('a terminal whose long host label would pass 63 characters takes core\'s short t-<N> host; the rest keep the long form', () => {
     const at = (program: 'terminal' | 'display', session: number, t = L) => tileUrl(CAT, { program, session }, t, { ...D, share: true });
-    expect(at('terminal', 15001)).toEqual({ url: `https://${P24}-${C24}-t-15001.sg-sin-1.computers.hoody.com/` });
-    expect(at('terminal', 65535)).toEqual({ url: `https://${P24}-${C24}-t-65535.sg-sin-1.computers.hoody.com/` });
-    expect(at('terminal', 9999)).toEqual({ url: `https://${P24}-${C24}-terminal-9999.sg-sin-1.computers.hoody.com/` });
-    expect(at('display', 15001)).toEqual({ url: `https://${P24}-${C24}-display-15001.sg-sin-1.computers.hoody.com/` });
-    expect(at('terminal', 15001, T)).toEqual({ url: 'https://p1a2b3-c0ffee-terminal-15001.sg-sin-1.computers.hoody.com/' });
+    expect(at('terminal', 15001)).toEqual({ url: `https://${P24}-${C24}-t-15001.n12.computers.hoody.com/` });
+    expect(at('terminal', 65535)).toEqual({ url: `https://${P24}-${C24}-t-65535.n12.computers.hoody.com/` });
+    expect(at('terminal', 9999)).toEqual({ url: `https://${P24}-${C24}-terminal-9999.n12.computers.hoody.com/` });
+    expect(at('display', 15001)).toEqual({ url: `https://${P24}-${C24}-display-15001.n12.computers.hoody.com/` });
+    expect(at('terminal', 15001, T)).toEqual({ url: 'https://p1a2b3-c0ffee-terminal-15001.n12.computers.hoody.com/' });
   });
   it('the live terminal tile at 15001 keeps the Board\'s own options on the short host', () => {
     expect(tileUrl(CAT, { program: 'terminal', session: 15001 }, L, D))
-      .toEqual({ url: `https://${P24}-${C24}-t-15001.sg-sin-1.computers.hoody.com/?parent_keys=true&parent_origin=https%3A%2F%2Fapi.hoody.com` });
+      .toEqual({ url: `https://${P24}-${C24}-t-15001.n12.computers.hoody.com/?parent_keys=true&parent_origin=https%3A%2F%2Fapi.hoody.com` });
   });
   it('the SDK port itself still refuses that label (parity with the SDK builder): only the Board\'s tile URL takes the short host', () => {
     expect(buildEmbedUrl(CAT, 'terminal', L, { index: 15001 }, { computersDomain: D.computersDomain })).toEqual({ refused: 'HOST_LABEL_TOO_LONG', field: 'target' });

@@ -4,17 +4,17 @@
 import { describe, expect, it } from 'vitest';
 import { noteLink } from './logic';
 
-const BASE = 'https://p1a2b3-c0ffee-notes-1.sg-sin-1.computers.hoody.com/';
+const BASE = 'https://p1a2b3-c0ffee-notes-1.n12.computers.hoody.com/';
 const U = '0190a1b2c3d4e5f6a7b8c9d0';
 const N = '0a1b2c3d4e5f6a7b8c9d0e1f';
 
 describe('noteLink', () => {
   it('is the note page of the computer\'s Notes program', () => {
-    expect(noteLink(BASE, U, N)).toBe(`https://p1a2b3-c0ffee-notes-1.sg-sin-1.computers.hoody.com/notebook/${U}/${N}`);
+    expect(noteLink(BASE, U, N)).toBe(`https://p1a2b3-c0ffee-notes-1.n12.computers.hoody.com/notebook/${U}/${N}`);
   });
 
   it('read-only adds the Notes view option mode=readonly, and nothing else', () => {
-    expect(noteLink(BASE, U, N, true)).toBe(`https://p1a2b3-c0ffee-notes-1.sg-sin-1.computers.hoody.com/notebook/${U}/${N}?mode=readonly`);
+    expect(noteLink(BASE, U, N, true)).toBe(`https://p1a2b3-c0ffee-notes-1.n12.computers.hoody.com/notebook/${U}/${N}?mode=readonly`);
   });
 
   it('takes only the origin of the Notes address', () => {

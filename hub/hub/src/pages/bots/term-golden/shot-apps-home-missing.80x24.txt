@@ -1,0 +1,17 @@
+ Support chat                                                         [× Close]
+ Telegram
+ ──────────────────────────────────────────────────────────────────────────────
+ │ Setup                 ! Updates are not sent: this app  [Choose a home chat]
+ │ People                  has no home chat.
+ │▌Chats
+ │ Settings
+                         ▸ Add the Bot to a group
+
+
+                         ── Chats ─────────────────────────────────────────────
+                         A private chat shows here when someone writes to the
+                         Bot; a group, when it asks to join.
+                           Support chat            ● Approved [Chat settings] ⋯
+                           Kind Group
+                           Ana                     ● Approved [Chat settings] ⋯
+                           Kind Direct message

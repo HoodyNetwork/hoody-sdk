@@ -3,15 +3,15 @@
  ──────────────────────────────────────────────────────────────────────────────
  │ The Bot itself        ── Model ───────────────────────── [Helpers' models] ─
  │▌Model                 The model the Bot itself answers you with. Helpers it
- │ Behaviour             starts don't use it.
- │ Voice                 Checking models…
- │ The helpers it
- │ starts                │ / Search models and providers
- │ Helpers
- │ Guardrails and         ( ) Agent's default
- │ limits                     Uses the agent's configured model, also when tha…
- │ Advanced               (•) Hoody Free Current · Recommended · Checking
-
+ │ Runs on               starts don't use it.
+ │ Behaviour             Checking models…
+ │ Voice
+ │ The helpers it        │ / Search models and providers
+ │ starts
+ │ Helpers                ( ) Agent's default
+ │ Guardrails and             Uses the agent's configured model, also when tha…
+ │ limits                 (•) Hoody Free Current · Recommended · Checking
+ │ Advanced
                          ◷ Loading…
                          ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
                          ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁

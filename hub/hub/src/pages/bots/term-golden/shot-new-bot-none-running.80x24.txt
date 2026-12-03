@@ -12,13 +12,13 @@
  Model                           Hoody Free                           [Change]█
  The model that answers you.                                                  █
  You can change it later in the                                               █
- Bot's Settings, under Model.                                                 █
-                                                                              ▀
+ Bot's Settings, under Model.                                                 ▀
+
+ Runs on                         (•) Hoody AI models  ( ) Claude Code
+ Choose a computer first.
+
 
  ─────────────────────────────────────────────────────────────────────────────
  ── Permissions and access ───────────────────────────────────────────────────
-
- Allow everything                [■ on ]
- On: it runs commands and edits
  ──────────────────────────────────────────────────────────────────────────────
                                                           [Cancel]  Create Bot

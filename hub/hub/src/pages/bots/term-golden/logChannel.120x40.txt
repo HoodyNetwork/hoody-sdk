@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  Bots                                                                    [Use with your agent]
+ Computers             │
+ Files                 │  ‹ Bots  Esc
+▌Bots                  │  Chief  ● Idle                                                   [Bot settings] [Details] [⋯]
+ Board                 │    SG atlas    Hoody Free  · Allow everything is off +2
+ Demo                  │
+ Vault                 │   Activity   Link and keys   Chat apps 2 waiting   Work 2 open
+                       │  ━━━━━━━━━━──────────────────────────────────────────────────────────────────────────────────
+On atlas ▾             │                                            Do that, but ask me before restarting anything.
+ Programs              │                                            19 days ago
+ Schedules             │
+ Scripts               │     Understood. I will change the limit and ask before any restart.
+ Logs                  │     19 days ago
+ Tunnels               │
+ Notes                 │     i Update
+ AI                    │     [channel] Support chat: Ana paired
+ VMs                   │     19 days ago
+                       │
+Account                │     ! Chat app
+ Plans & Billing       │     An update was not sent: this chat app has no home chat. Choose one in its settings.
+ Referrals             │     19 days ago
+ Keys and tokens       │
+ API                   │     ! Chat app
+ Notifications      26 │     An update was not sent: this chat app's home chat can no longer receive it. Check its
+ Account               │     home chat.                                                                               ▄
+                       │     19 days ago                                                                              █
+ + Rent servers        │                                                                                              █
+ Guide                 │     i Chat app                                                                               █
+ Support               │     An update was not sent: it was queued, then “Send the Bot's own replies to the home      █
+                       │     chat” was turned off in the chat app's settings.                                         █
+                       │     19 days ago                                                                              █
+                       │                                                                                              █
+                       │     ┌────────────────────────────────────────────────────────────────────────────────────┐   █
+                       │     │ Message the Bot                                                                    │   █
+                       │     └────────────────────────────────────────────────────────────────────────────────────┘   █
+                       │                                                 Write a message first.  [⇗ Talk]  [Send ↵]   █
+                       │                                                                                              █
+                       │                                                                                              █
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

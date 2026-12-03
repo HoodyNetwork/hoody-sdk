@@ -6,6 +6,8 @@ import { render, screen, userEvent, waitFor } from '@app/testing';
 import strings from '../strings.en.json';
 import TopBarLinks from './TopBarLinks';
 
+// A Hoody platform that serves its own install host.
+const PLATFORM = 'hoody.com';
 const navigate = vi.fn();
 vi.mock('@tanstack/react-router', async () => ({
   ...(await vi.importActual<Record<string, unknown>>('@tanstack/react-router')),
@@ -90,7 +92,7 @@ describe('top-bar Skills / SDK menu', () => {
 
   it.each([
     ['api.hoody.com', 'https://install.hoody.com/?source=hub'],
-    ['api.hoody.com', 'https://install.hoody.com/?source=hub'],
+    [`api.${PLATFORM}`, `https://install.${PLATFORM}/?source=hub`],
     ['api.other.example', 'https://install.hoody.com/?source=hub'],
     ['hub.hoody.com', 'https://install.hoody.com/?source=hub'],
   ])('Install Hoody on %s opens %s in a new tab, no opener', async (pageHost, url) => {

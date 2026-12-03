@@ -3,14 +3,14 @@
  ──────────────────────────────────────────────────────────────────────────────
  │ The Bot itself        ── Model ───────────────────────── [Helpers' models] ─
  │▌Model                 The model the Bot itself answers you with. Helpers it
- │ Behaviour             starts don't use it.
- │ Voice                 Checking models…
- │ The helpers it
- │ starts                ┃ / zzz                                     ×
- │ Helpers
- │ Guardrails and        ◷ Loading…
- │ limits                ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
- │ Advanced              ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
-                         ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
+ │ Runs on               starts don't use it.
+ │ Behaviour             Checking models…
+ │ Voice
+ │ The helpers it        ┃ / zzz                                     ×
+ │ starts
+ │ Helpers               ◷ Loading…
+ │ Guardrails and        ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
+ │ limits                ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
+ │ Advanced              ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
 
                          ▸ Do the Bot's helpers use this model?

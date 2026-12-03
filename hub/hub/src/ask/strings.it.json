@@ -282,7 +282,6 @@
   "ask.notRemembered": "Il browser non ha potuto registrare l'invio, quindi non è partito nulla. Verifica che possa salvare i dati di questo sito, poi invia di nuovo.",
   "ask.checkEarlier": "Prima verifica gli invii precedenti. Il browser ha raggiunto il limite di invii in sospeso, quindi questo messaggio non è partito.",
   "ask.noResend": "Il messaggio potrebbe essere arrivato. Non partirà una seconda volta. Cercalo nella conversazione.",
-  "ask.connecting": "Connessione a {computer}…",
   "ask.tooManyQueued": "L'agente ha ancora diversi messaggi in attesa. Aspetta che li legga, poi invia di nuovo.",
   "ask.framed": "Il pannello Agente non può inviare messaggi dall'interno di un'altra pagina.",
   "ask.signFail": "Impossibile far accedere l'agente. Fallo accedere dall'app Agent.",

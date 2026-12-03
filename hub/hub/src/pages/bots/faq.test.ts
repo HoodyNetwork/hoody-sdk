@@ -1,5 +1,5 @@
 // Vitest: the Bots page's questions. The builder is the one list the list pane's Questions section and the single-answer
-// links (empty list, Link tab, link drawers, chat-app setup and groups, Settings) read: ten questions in a fixed order, each answered from its own
+// links (empty list, Link tab, link drawers, chat-app setup and groups, Settings) read: eleven questions in a fixed order, each answered from its own
 // strings. The numbers in the answers are written in the text (the FAQ contract takes no vars) and pinned here to the ones the code
 // enforces (KEYS_MAX, LIMITS), so a change to a limit fails here until the answer says it too.
 import { hostEnv } from '@core';
@@ -8,7 +8,7 @@ import { pageFaq } from './faq';
 import { KEYS_MAX, LIMITS } from './logic';
 import strings from './strings.en.json';
 
-const IDS = ['whatIsBot', 'defaultBot', 'linkKeys', 'corsLimits', 'autoApprove', 'chatOwner', 'telegramPrivacy', 'groupChats', 'models', 'saveHtml'] as const;
+const IDS = ['whatIsBot', 'defaultBot', 'linkKeys', 'corsLimits', 'autoApprove', 'chatOwner', 'telegramPrivacy', 'groupChats', 'models', 'runsOn', 'saveHtml'] as const;
 const t = (k: keyof typeof strings) => strings[k] as string;
 const range = (name: string) => {
   const l = LIMITS.find((x) => x.name === name)!;
@@ -18,12 +18,18 @@ const range = (name: string) => {
 describe('bots pageFaq', () => {
   const { items, byId } = pageFaq(t as never);
 
-  it('lists the ten questions in order, each id once, each read from its own strings', () => {
+  it('lists the eleven questions in order, each id once, each read from its own strings', () => {
     expect(items.map((i) => i.id)).toEqual([...IDS]);
     for (const i of items) {
       expect(i.q).toBe(strings[`faq.${i.id}.q` as keyof typeof strings]);
       expect(i.a).toBe(strings[`faq.${i.id}.a` as keyof typeof strings]);
     }
+  });
+
+  it('Runs on is answered: Claude Code needs the computer\'s own install and sign-in, and the change waits for a restart', () => {
+    expect(byId.runsOn.a).toMatch(/installed and logged in/);
+    expect(byId.runsOn.a).toMatch(/Runs on/);
+    expect(byId.runsOn.a).toMatch(/restarts/);
   });
 
   it('byId names the same item objects the list holds', () => {
@@ -103,7 +109,7 @@ describe('bots pageFaq where there is no browser page (the terminal)', () => {
     vi.restoreAllMocks();
   });
 
-  it('keeps all ten questions; the saved-file answer points to the web Hub, where Save as HTML is', () => {
+  it('keeps all eleven questions; the saved-file answer points to the web Hub, where Save as HTML is', () => {
     vi.spyOn(hostEnv(), 'browserPage', 'get').mockReturnValue(false);
     const { items, byId } = pageFaq(t as never);
     expect(items.map((i) => i.id)).toEqual([...IDS]);

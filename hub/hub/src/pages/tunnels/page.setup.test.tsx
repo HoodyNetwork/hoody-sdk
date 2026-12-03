@@ -29,19 +29,21 @@ describe('tunnels setup: the CLI lines follow the platform', () => {
     expect(codeText(dlg)).toContain('curl -fsSL https://install.hoody.com | sh');
   });
   it('on a platform with its own hosts the sign-in, the installer and the SDK example are that platform\'s', async () => {
-    const hosts = platformHosts('api.hoody.com');
+    // A Hoody platform that serves its own api, install and sdk hosts.
+    const api = 'api.hoody.com';
+    const hosts = platformHosts(api);
     const com = platformHosts('api.hoody.com');
     // No host of hoody.com that the platform has its own of.
     const noneReplaced = (text: string) => { for (const k of ['root', 'api', 'install', 'sdk'] as const) if (hosts[k] !== com[k]) expect(text, k).not.toContain(com[k]); };
-    vi.stubGlobal('location', { ...window.location, host: 'api.hoody.com', origin: 'https://api.hoody.com' });
+    vi.stubGlobal('location', { ...window.location, host: api, origin: `https://${api}` });
     await renderPage(page);
     const dlg = await open();
     expect(codeText(dlg)).toContain(cliCommand('login', hosts));
-    expect(codeText(dlg)).toContain('curl -fsSL https://install.hoody.com | sh');
+    expect(codeText(dlg)).toContain(`curl -fsSL https://${hosts.install} | sh`);
     noneReplaced(codeText(dlg));
     // The SDK example calls the platform's API too.
     await userEvent.click(within(dlg).getByRole('radio', { name: strings['setup.tool.sdk'] }));
-    expect(codeText(dlg)).toContain("baseURL: 'https://api.hoody.com'");
+    expect(codeText(dlg)).toContain(`baseURL: 'https://${hosts.api}'`);
     // The copied program is the same (the copy, not only the screen).
     expect(codeText(dlg)).toContain('process.env.HOODY_TOKEN');
     noneReplaced(codeText(dlg));

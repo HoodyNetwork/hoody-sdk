@@ -6,7 +6,7 @@ import { linkBoardAddPath } from './links';
 
 const C = '0123456789abcdef01234567';
 const P = 'fedcba9876543210fedcba98';
-const chat = { id: C, project: P, server: 'sg-sin-1' };
+const chat = { id: C, project: P, server: 'n12' };
 const at = (family: 'program' | 'port', name: string, n: string, computer = C, project = P) => ({ computer, project, family, name, n });
 
 describe('linkBoardAddPath', () => {

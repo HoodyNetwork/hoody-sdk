@@ -6,7 +6,7 @@ import { fixtureModeActive, handoff, providers, type ComputerRow, type Handoff, 
 import { useClaudePlan, useModelCatalogue, usePathname, useSearch, useSearchParam, type DecidedView, type FallbackRow, type GateChoice, type GateView, type ModelCatalogue } from '@kit';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { computerTarget, type Computer, type Gate, type ModelRow } from './data';
-import { messageText, scrubSecrets, type GateState } from './logic';
+import { maskId, messageText, scrubSecrets, type GateState } from './logic';
 
 type Choice = providers.Choice;
 
@@ -75,7 +75,8 @@ export function chooserComputer(computerId: string | undefined, computers: reado
   return { id: computerId, name: nameOf(computerId, computers), row };
 }
 
-const nameOf = (computerId: string, computers: readonly Computer[]): string => computers.find((c) => c.id === computerId)?.name ?? computerId;
+// A computer the list does not name yet reads by its masked id: a full id never shows.
+const nameOf = (computerId: string, computers: readonly Computer[]): string => computers.find((c) => c.id === computerId)?.name ?? maskId(computerId);
 
 export interface BotChooser {
   catalogue: ModelCatalogue;
@@ -128,9 +129,11 @@ export function labelOf(spec: string, models: readonly ModelRow[], names: ModelN
 }
 
 type Why = Extract<providers.Verdict, { ok: false }>['why'];
-type WhyKey = 'model.why.unread' | 'model.why.consent' | 'model.why.setup' | 'model.why.gone' | 'model.why.ineligible';
+type WhyKey = 'model.why.notReady' | 'model.why.consent' | 'model.why.setup' | 'model.why.gone' | 'model.why.ineligible';
 const WHY: Record<Why, WhyKey> = {
-  unread: 'model.why.unread',
+  // Unread at the moment of judging: a caller with a read to wait on waits for it; what is left is a computer with no
+  // address to read from yet.
+  unread: 'model.why.notReady',
   scope: 'model.why.consent',
   needs_consent: 'model.why.consent',
   needs_setup: 'model.why.setup',

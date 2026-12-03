@@ -18,19 +18,19 @@ On atlas ▾             │ Computer                        │ ● SG atlas ·
  VMs                   │ You can change it later in the                                                               █
                        │ Bot's Settings, under Model.                                                                 █
 Account                │                                                                                              █
- Plans & Billing       │                                                                                              █
- Referrals             │                                                                                              █
- Keys and tokens       │ ─────────────────────────────────────────────────────────────────────────────────────────────█
- API                   │ ── Permissions and access ───────────────────────────────────────────────────────────────────█
+ Plans & Billing       │ Runs on                         (•) Hoody AI models  ( ) Claude Code                         █
+ Referrals             │ The Bot thinks with its model                                                                █
+ Keys and tokens       │ from Settings, under Model.                                                                  █
+ API                   │                                                                                              █
  Notifications      26 │                                                                                              █
- Account               │ Allow everything                [■ on ]                                                      █
-                       │ On: it runs commands and edits                                                               █
- + Rent servers        │ files without asking. Change                                                                 █
- Guide                 │ it on the Bot's page.                                                                        █
- Support               │                                                                                              █
-                       │ Public link                     [□ off]                                                      █
-                       │ Off: you talk to it in the
-                       │ Hub. Add one in Link and keys.
+ Account               │                                                                                              █
+                       │ ─────────────────────────────────────────────────────────────────────────────────────────────█
+ + Rent servers        │ ── Permissions and access ───────────────────────────────────────────────────────────────────█
+ Guide                 │
+ Support               │ Allow everything                [■ on ]
+                       │ On: it runs commands and edits
+                       │ files without asking. Change
+                       │ it on the Bot's page.
                        │
                        │ ──────────────────────────────────────────────────────────────────────────────────────────────
                        │ │ ◷ The Bot may have been made

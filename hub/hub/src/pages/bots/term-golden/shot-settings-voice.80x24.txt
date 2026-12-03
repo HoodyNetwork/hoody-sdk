@@ -3,15 +3,15 @@
  ──────────────────────────────────────────────────────────────────────────────
  │ The Bot itself        ── Voice ─────────────────────────────────────────────
  │ Model                 Speaking to this Bot and hearing it answer.
- │ Behaviour             ┌────────────────────────────────────────────────────┐
- │▌Voice                 │ VOICE CHECK                                        │
- │ The helpers it        │ Voice has not been checked yet.                    │
- │ starts                └────────────────────────────────────────────────────┘
- │ Helpers               ──────────────────────────────────────────────────────
- │ Guardrails and
- │ limits                Run a check
- │ Advanced              [Check it works]
-
+ │ Runs on               ┌────────────────────────────────────────────────────┐
+ │ Behaviour             │ VOICE CHECK                                        │
+ │▌Voice                 │ Voice has not been checked yet.                    │
+ │ The helpers it        └────────────────────────────────────────────────────┘
+ │ starts                ──────────────────────────────────────────────────────
+ │ Helpers
+ │ Guardrails and        Run a check
+ │ limits                [Check it works]
+ │ Advanced
                          Choose the models and voice myself
                          The Bot uses the default voices. Press Check it works
                          to see if they are ready.

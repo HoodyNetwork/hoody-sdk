@@ -19,6 +19,8 @@ const translation = (file: string, tag: string) => read(file.replace(/strings\.e
 const SHARED: Readonly<Record<string, readonly string[]>> = {
   'pages/billing/strings.en.json': ['buy.resCpu', 'plans.hint.cores', 'plans.computersTip_', 'plans.more.free.shared', 'plans.cmp.vcpu'],
   'pages/computers/strings.en.json': ['card.vcpu', 'size.vcpu', 'server.specsVcpu'],
+  // Onboarding's paid plans (Skip the queue): the shared plans' cores row, as Billing's.
+  'pages/onboarding/strings.en.json': ['plans.cores'],
   'kit/gallery/kit3.strings.en.json': ['plan.cores'],
   'kit/gallery/table.strings.en.json': ['size_', 'col.sizeTip'],
 };
@@ -77,6 +79,8 @@ describe('cores in words: vCPU on shared hardware, physical cores on bare metal'
         for (const key of keysOf(table, spec)) {
           // A zero form without a count names no cores at all (Arabic "this server holds no computer").
           if (key.endsWith('_zero') && !String(table[key]).includes('{{count}}')) continue;
+          // A key not translated yet shows the English text, which says vCPU (checked above as 'en').
+          if (tag !== 'en' && table[key] === undefined) continue;
           if (!String(table[key]).includes('vCPU')) bad.push(`${tag} ${file} ${key}: ${table[key]}`);
         }
       }

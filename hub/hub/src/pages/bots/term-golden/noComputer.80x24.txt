@@ -15,8 +15,8 @@
  ▸ What does the warning that privacy is on mean?
  ▸ What does the Bot read in a group?
  ▸ Which model answers me, and which do the Bot's helpers use?
+ ▸ Can a Bot run on Claude Code instead of a Hoody AI model?
  ▸ What is the file that Save as HTML makes?
-
 
 
 

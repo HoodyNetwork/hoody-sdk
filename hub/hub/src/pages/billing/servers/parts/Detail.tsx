@@ -4,7 +4,8 @@
 // with what the balance says above the buy button. The title is the processor and the line under it the place and
 // the delivery (View.tsx, placeMeta); the listing's server name is not shown.
 // The buy button is a link to billing's checkout drawer; nothing is bought from here.
-import { type SpecRow, deliveryLine, specGroups, stockLeftFact, summaryStats } from './Detail.pure';
+import { type SpecRow, deliveryLine, machineLine, specGroups, stockLeftFact, summaryStats } from './Detail.pure';
+import { RaidValue } from './Raid';
 import { DetailSections } from './DetailSections';
 import { Button, DetailBody, DetailFooter, Facts, Ledger, Notice, RadioGroup, RowNote, Stack, StatStrip, SubSection, followPageLink, useGo, usePageLink, useStrings, type Fact } from '@kit';
 import { links as billing } from '../../links';
@@ -30,20 +31,21 @@ function orderFacts(t: T, l: Listing, term: Term | null): Fact[] {
   ];
 }
 
-/** A detail row as a fact: several disk groups go one per line. */
-function specFact(r: SpecRow): Fact {
+/** A detail row as a fact: several disk groups go one per line; the disk layout carries its info tip. */
+function specFact(r: SpecRow, l: Listing): Fact {
   return {
     label: r.label,
-    value:
-      typeof r.value === 'string' ? (
-        r.value
-      ) : (
-        <ul className={s.lines}>
-          {r.value.map((line, i) => (
-            <li key={i}>{line}</li>
-          ))}
-        </ul>
-      ),
+    value: r.layout ? (
+      <RaidValue layout={r.layout} server={l.name.trim() || machineLine(l)} machine={machineLine(l)} />
+    ) : typeof r.value === 'string' ? (
+      r.value
+    ) : (
+      <ul className={s.lines}>
+        {r.value.map((line, i) => (
+          <li key={i}>{line}</li>
+        ))}
+      </ul>
+    ),
   };
 }
 
@@ -65,7 +67,7 @@ export function Detail({ listing: l, term, onDays }: DetailProps) {
             <Stack gap={4}>
               {groups.map((g) => (
                 <SubSection key={g.id} title={g.title} headingStyle="eyebrow">
-                  <Facts items={g.items.map(specFact)} columns={1} layout="spec" label={g.title} />
+                  <Facts items={g.items.map((r) => specFact(r, l))} columns={1} layout="spec" label={g.title} />
                 </SubSection>
               ))}
             </Stack>

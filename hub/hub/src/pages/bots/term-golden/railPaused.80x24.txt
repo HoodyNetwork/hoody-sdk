@@ -14,7 +14,7 @@
  ‖ glad-silver-falcon: 1 Bot is paused after a sign-in change.        [Resume]█
  ─────────────────────────────────────────────────────────────────────────────█
  ▌ B bright-crimson-lynx                                              ● Idle ⋯█
-     Last active 19 days ago                                                  ▀
+     Last active 19 days ago
       · Runs the team day: triage, approvals and summaries
       · sunny-red-lemur · Acme client · Model Hoody Free
      Telegram Slack Discord  Public link

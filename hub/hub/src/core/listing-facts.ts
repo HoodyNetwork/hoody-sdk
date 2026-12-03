@@ -117,6 +117,72 @@ export function disksLine(row: Pick<FactsInput, 'disks' | 'diskSummary' | 'diskG
   return [row.diskGb === null ? '' : formatStorage(row.diskGb), ...summaryKinds(row.diskSummary)].filter(Boolean).join(' ');
 }
 
+/**
+ * How a whole machine's disks come set up, for the RAID 0 note beside its storage; null when there is no layout to tell:
+ * a virtual machine, one drive, or a drive set the row does not give whole (a group with no count, a summary part that
+ * names neither a size nor a kind). Bare metal is delivered with its disks joined as RAID 0; RAID 1 (mirrored) is set
+ * up on request. `drives` is how many drives the row lists. `pair`: exactly two drives of one group whose size is
+ * given, where a mirror keeps half the space; any other set says nothing about the space. `solid`: the drives' kinds
+ * when every one is known and is SSD or NVMe ('SSD', 'NVMe' or 'SSD/NVMe'), else null: only then does the note call
+ * them reliable SSD or NVMe drives.
+ */
+export interface DiskLayout {
+  raid: 0;
+  drives: number;
+  pair: boolean;
+  solid: 'SSD' | 'NVMe' | 'SSD/NVMe' | null;
+}
+
+const SOLID: readonly string[] = ['SSD', 'NVMe'];
+const SIZE = /(\d+(?:[.,]\d+)?)\s*(?:GB|TB|G|T)\b/i;
+
+/** A summary's parts ("2 x 1 TB NVMe + 2 x 8 TB HDD", "2x NVMe"), each with its drive count (1 when it names none),
+ *  whether it names a size, and its kinds; null when a part names neither a size nor a kind (not a drive group). */
+function summaryParts(summary: string | null): { count: number; sized: boolean; kinds: string[] }[] | null {
+  const out: { count: number; sized: boolean; kinds: string[] }[] = [];
+  // Parts split on "+", "/", ";", "and" and a comma followed by a space ("1,92 TB" keeps its decimal comma).
+  for (const raw of (summary ?? '').split(/\s*(?:\+|\/|;|,\s|\band\b)\s*/i)) {
+    const part = raw.trim();
+    if (!part) continue;
+    const m = /^(\d+)\s*[x×]/i.exec(part);
+    const size = SIZE.exec(m ? part.slice(m[0].length) : part);
+    const sized = size !== null && Number((size[1] ?? '').replace(',', '.')) > 0;
+    const kinds = summaryKinds(part);
+    // A part with no kind and no size above zero, or a size that is not a drive's ("1 TB total"), is not a drive group.
+    if ((!sized && kinds.length === 0) || /\b(?:total|usable|raw|free|backup|storage)\b/i.test(part)) return null;
+    out.push({ count: m ? Number(m[1]) : 1, sized, kinds });
+  }
+  return out;
+}
+
+export function diskLayout(row: Pick<FactsInput, 'disks' | 'diskSummary' | 'isVm'>): DiskLayout | null {
+  if (row.isVm === true) return null;
+  const groups = groupsOf(row);
+  let parts: { count: number; sized: boolean; kinds: string[] }[] | null;
+  if (groups.length > 0) {
+    // A group whose count the row does not give: how many drives there are is not known, so nothing is said.
+    if (groups.some((g) => g.count === null || !Number.isInteger(g.count) || g.count < 1)) return null;
+    // A group's own type only: the summary may name one kind for a set of mixed drives, so it never fills a type in.
+    parts = groups.map((g) => ({ count: g.count as number, sized: g.gb !== null && g.gb > 0, kinds: g.type ? [groupKind(g, row)].filter(Boolean) : [] }));
+  } else {
+    parts = summaryParts(row.diskSummary);
+  }
+  if (!parts) return null;
+  const drives = parts.reduce((n, p) => n + p.count, 0);
+  if (!Number.isFinite(drives) || drives < 2) return null;
+  const kinds = new Set(parts.flatMap((p) => p.kinds));
+  const known = parts.every((p) => p.kinds.length > 0) && [...kinds].every((k) => SOLID.includes(k));
+  const solid = !known ? null : kinds.size > 1 ? 'SSD/NVMe' : kinds.has('SSD') ? 'SSD' : 'NVMe';
+  const one = parts.length === 1 ? parts[0] : undefined;
+  return { raid: 0, drives, pair: one !== undefined && one.count === 2 && one.sized, solid };
+}
+
+/** The machine in words, for a support ticket about it: its processor, its disks and its place ("AMD Ryzen 9 5950X ·
+ *  2 × 512 GB NVMe · Falkenstein, Germany"); a part the row does not give is left out. */
+export function machineLine(row: Pick<FactsInput, 'model' | 'disks' | 'diskSummary' | 'diskGb' | 'city' | 'region' | 'country'>): string {
+  return [row.model ?? '', disksLine(row), locationLine(row)].map((x) => x.trim()).filter(Boolean).join(' · ');
+}
+
 /** The memory on one line, for a row or card: "128 GB DDR4 ECC"; the size alone when the row names no type. */
 export function ramLine(row: Pick<FactsInput, 'ramGb' | 'ramType'>): string {
   return [row.ramGb === null ? '' : formatStorage(row.ramGb), row.ramType ?? ''].filter(Boolean).join(' ');

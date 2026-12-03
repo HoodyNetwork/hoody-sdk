@@ -4,10 +4,14 @@
 import { describe, expect, it } from 'vitest';
 import * as L from '../logic';
 import { Journal } from './index';
+import askStrings from '../strings.en.json';
 
 describe('test-only seams are out of production', () => {
   it('the Journal has no lease member, and ask/logic exports no prompt builder', () => {
     expect('leases' in new Journal()).toBe(false);
-    for (const name of ['prompt', 'recipePath', 'language']) expect((L as Record<string, unknown>)[name], name).toBeUndefined();
+    for (const name of ['prompt', 'recipePath', 'language', 'publishLines', 'RECIPES']) expect((L as Record<string, unknown>)[name], name).toBeUndefined();
+  });
+  it('the Ask table keeps no line for the old connecting step (no code reads it)', () => {
+    expect(Object.hasOwn(askStrings, 'ask.connecting')).toBe(false);
   });
 });

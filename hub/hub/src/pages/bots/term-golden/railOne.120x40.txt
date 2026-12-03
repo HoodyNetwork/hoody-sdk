@@ -25,8 +25,8 @@ Account                │  ▸ What is the default Bot of a realm?
  Notifications      26 │  ▸ What does the warning that privacy is on mean?
  Account               │  ▸ What does the Bot read in a group?
                        │  ▸ Which model answers me, and which do the Bot's helpers use?
- + Rent servers        │  ▸ What is the file that Save as HTML makes?
- Guide                 │
+ + Rent servers        │  ▸ Can a Bot run on Claude Code instead of a Hoody AI model?
+ Guide                 │  ▸ What is the file that Save as HTML makes?
  Support               │
                        │
                        │

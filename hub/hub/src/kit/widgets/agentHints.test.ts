@@ -3,13 +3,16 @@ import { makeT } from '../strings';
 import { AGENT_CAN_EVERYWHERE, AGENT_HINT_CAN, AGENT_HINT_PAGES, AGENT_HINT_REACH, AGENT_HINT_STARTERS, AGENT_KINDS, AGENT_SETUPS, agentHintScope, agentHintTarget, cliCommand, mainPrompt, starterPrompt, platformHosts, platformText, setupLines, type AgentHintFacts, type AgentHintPage } from './agentHints';
 import strings from './AgentHint.strings.en.json';
 
+// A Hoody platform that serves its own api, install, sdk and hub hosts.
+const PLATFORM = 'hoody.com';
+
 describe('platformHosts', () => {
   it('hoody.com serves every host itself', () => {
     expect(platformHosts('api.hoody.com')).toEqual({ root: 'hoody.com', api: 'api.hoody.com', install: 'install.hoody.com', sdk: 'sdk.hoody.com', hub: 'hub.hoody.com' });
   });
 
-  it('hoody.com uses its own hosts, its Hub address included', () => {
-    expect(platformHosts('api.hoody.com')).toEqual({ root: 'hoody.com', api: 'api.hoody.com', install: 'install.hoody.com', sdk: 'sdk.hoody.com', hub: 'hub.hoody.com' });
+  it(`${PLATFORM} uses its own hosts, its Hub address included`, () => {
+    expect(platformHosts(`api.${PLATFORM}`)).toEqual({ root: PLATFORM, api: `api.${PLATFORM}`, install: `install.${PLATFORM}`, sdk: `sdk.${PLATFORM}`, hub: `hub.${PLATFORM}` });
   });
 
   it('a port and upper case do not change the reading', () => {
@@ -30,14 +33,14 @@ describe('platformHosts', () => {
 });
 
 describe('platformText', () => {
-  const other = platformHosts('api.hoody.com');
+  const other = platformHosts(`api.${PLATFORM}`);
 
   it('rewrites hoody.com and its api, install, sdk and hub hosts', () => {
-    expect(platformText('npx skills add https://hoody.com/SKILLS/SKILL.md', other)).toBe('npx skills add https://hoody.com/SKILLS/SKILL.md');
-    expect(platformText('curl -fsSL https://install.hoody.com | sh', other)).toBe('curl -fsSL https://install.hoody.com | sh');
-    expect(platformText("baseURL: 'https://api.hoody.com'", other)).toBe("baseURL: 'https://api.hoody.com'");
-    expect(platformText('ssh hoody.com', other)).toBe('ssh hoody.com');
-    expect(platformText('https://hub.hoody.com', other)).toBe('https://hub.hoody.com');
+    expect(platformText('npx skills add https://hoody.com/SKILLS/SKILL.md', other)).toBe(`npx skills add https://${other.root}/SKILLS/SKILL.md`);
+    expect(platformText('curl -fsSL https://install.hoody.com | sh', other)).toBe(`curl -fsSL https://${other.install} | sh`);
+    expect(platformText("baseURL: 'https://api.hoody.com'", other)).toBe(`baseURL: 'https://${other.api}'`);
+    expect(platformText('ssh hoody.com', other)).toBe(`ssh ${other.root}`);
+    expect(platformText('https://hub.hoody.com', other)).toBe(`https://${other.hub}`);
   });
 
   it('leaves docs, bots, GitHub and look-alike names alone', () => {
@@ -53,10 +56,10 @@ describe('platformText', () => {
   });
 
   it('still rewrites a host that ends a sentence or a quote', () => {
-    expect(platformText('Open hoody.com.', other)).toBe('Open hoody.com.');
-    expect(platformText('Use api.hoody.com. Then', other)).toBe('Use api.hoody.com. Then');
-    expect(platformText("'https://api.hoody.com'.", other)).toBe("'https://api.hoody.com'.");
-    expect(platformText('https://hoody.com/SKILLS/SKILL.md', other)).toBe('https://hoody.com/SKILLS/SKILL.md');
+    expect(platformText('Open hoody.com.', other)).toBe(`Open ${other.root}.`);
+    expect(platformText('Use api.hoody.com. Then', other)).toBe(`Use ${other.api}. Then`);
+    expect(platformText("'https://api.hoody.com'.", other)).toBe(`'https://${other.api}'.`);
+    expect(platformText('https://hoody.com/SKILLS/SKILL.md', other)).toBe(`https://${other.root}/SKILLS/SKILL.md`);
   });
 
   it('is the identity on hoody.com', () => {

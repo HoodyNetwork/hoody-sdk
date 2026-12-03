@@ -1,12 +1,15 @@
 // Onboarding: a new account's setup page ("Getting started"). The kit LoadScreen's tour variant draws it;
 // this view only says what the reads proved (logic.ts stageOf / stepsOf) and offers the way out. It never traps: Skip
 // is always there, and when the computer runs the one accent button opens it. Setup sends nothing; a state that needs
-// the person hands over to Home, which holds the action. The optional questions are the only writes (ask.ts).
-import { proxyDomain, useCan } from '@core';
-import { Band, CanvasPage, CHAT_SLOTS, ChatNames, LinkButton, LoadScreen, TextButton, usePageLink, useStrings, type IconName, type LoadStage, type LoadTopic, type PageLink, type TourAction, type TourChip, type TourTile } from '@kit';
+// the person hands over to Home, which holds the action. The optional questions are the only writes (ask.ts). While the
+// person waits in line for a free server, a choice under the large line offers a paid server now (Skip the queue): it
+// swaps the topics for the paid plans (planChooser.tsx), and each plan's Choose opens Billing's own checkout.
+import { isFramed, proxyDomain, useCan } from '@core';
+import { Band, Button, CanvasPage, CHAT_SLOTS, ChatNames, LinkButton, LoadScreen, SegmentedControl, TextButton, usePageLink, useStrings, type IconName, type LoadStage, type LoadTopic, type LoadTourProps, type PageLink, type TourAction, type TourChip, type TourTile } from '@kit';
 import { useEffect, useMemo, useState } from 'react';
 import { useAsking } from './ask';
 import { useAskBlock } from './askCard';
+import { links as billing } from '../billing/links';
 import { links as bots } from '../bots/links';
 import { links as computers } from '../computers/links';
 import { links as guide } from '../guide/links';
@@ -14,8 +17,10 @@ import { links as home } from '../home/links';
 import { links as keys } from '../keys/links';
 import { links as programs } from '../programs/links';
 import { links as support } from '../support/links';
-import { useOnboarding } from './data';
-import { CARDS, FIRST_GOAL_NEXT, FIRST_GOAL_TOPICS, hazardOf, nextActions, playOf, pollDelay, programsExampleHost, promoted, shownSteps, stageOf, waitNote, type CardId, type NextId, type Stage } from './logic';
+import { useOnboarding, usePlans } from './data';
+import { links as own } from './links';
+import { CARDS, FIRST_GOAL_NEXT, FIRST_GOAL_TOPICS, hazardOf, headlineOf, lowestMonthly, nextActions, planOffers, playOf, pollDelay, priceText, programsExampleHost, promoted, sellsYearly, shownSteps, skipShown, stageOf, standingOf, waitNote, yearlyFreeMonths, type CardId, type NextId, type Stage } from './logic';
+import { PlanChooser } from './planChooser';
 import strings from './strings.en.json';
 
 type Key = keyof typeof strings;
@@ -99,6 +104,8 @@ export default function OnboardingPage() {
       CARDS.map((id) => ({
         id,
         icon: CARD_ICON[id],
+        // The picture's computer acts out the topic's sentence (the kit has one scene per topic, named as the topics are).
+        scene: id,
         title: t(`card.${id}`),
         body: id === 'bots' ? <ChatNames text={t('card.bots.body', CHAT_SLOTS)} /> : t(`card.${id}.body`),
         chips: CARD_CHIPS[id].map(
@@ -134,7 +141,16 @@ export default function OnboardingPage() {
   }));
 
   const settled = stage.kind === 'ready';
-  const ask = useAskBlock(asking, { accent: !((settled || stage.kind === 'failed') && computersLink) });
+  // Skip the queue: only while the person waits in line for a free server and may buy on Billing from here (the page is
+  // served, the purchase permission held, the page not framed: as Home's waiting panel).
+  const headline = headlineOf(stage, (p) => !!(p === 'home' ? homeLink : computersLink));
+  const billingLink = usePageLink('billing');
+  const mayBuy = useCan('financial.subscriptions.purchase') && !isFramed();
+  const skip = skipShown(headline, !!billingLink && mayBuy);
+  // The choice is the accent while it shows (and the cheapest plan's Choose once the plans are open): the questions'
+  // Next is then secondary, so the screen keeps one.
+  const ask = useAskBlock(asking, { accent: !((settled || stage.kind === 'failed') && computersLink) && !skip });
+  const skipTour = useSkipTour(skip, billingLink);
 
   const note = waitNote(stage, polls);
   const helpHref = to(supportLink, support.list);
@@ -167,19 +183,28 @@ export default function OnboardingPage() {
       </>
     ) : undefined;
 
-  // The picture's computer: the row the reads proved, the step it is at, and Open once it runs.
+  // The picture's computer: the row the reads proved, the step it is at, and Open once it runs. With no row (once the
+  // first read answered) it is an example and says so: no name, and no step of the person's setup on it (the card
+  // holds those).
   const row = 'computer' in stage ? stage.computer : undefined;
   const active = steps.find((x) => x.state === 'now' || x.state === 'stuck');
   const computerHref = to(computersLink, row ? computers.item(row.handle) : computers.list);
-  const tile: TourTile = {
-    ...(row ? { name: row.name, ...(row.place ? { place: row.place } : {}) } : {}),
-    ...(settled
-      ? { status: { label: t('tour.running'), tone: 'complete' as const } }
-      : active
-        ? { status: { label: t(`step.${active.id}`), tone: active.id === hazard ? ('hazard' as const) : active.state === 'stuck' ? ('attention' as const) : ('running' as const) } }
-        : {}),
-    ...(settled && computerHref !== null ? { open: <LinkButton variant="secondary" size="sm" href={computerHref}>{t('action.open')}</LinkButton> } : {}),
-  };
+  const tile: TourTile =
+    !row && stage.kind !== 'loading'
+      ? { example: t('tour.example') }
+      : {
+          ...(row ? { name: row.name, ...(row.place ? { place: row.place } : {}) } : {}),
+          ...(settled
+            ? { status: { label: t('tour.running'), tone: 'complete' as const } }
+            : active
+              ? { status: { label: t(`step.${active.id}`), tone: active.id === hazard ? ('hazard' as const) : active.state === 'stuck' ? ('attention' as const) : ('running' as const) } }
+              : {}),
+          ...(settled && computerHref !== null ? { open: <LinkButton variant="secondary" size="sm" href={computerHref}>{t('action.open')}</LinkButton> } : {}),
+        };
+  // No computer: the large line says where the person stands (nothing to do for now and why, or the page that holds
+  // the next step) in place of the product's promise, and while they wait the topics are what they can read meanwhile.
+  // A line that names a page this load does not serve is not said: the promise stays.
+  const standing = standingOf(stage);
 
   return (
     <CanvasPage title={t('title')}>
@@ -190,12 +215,12 @@ export default function OnboardingPage() {
         stages={stages}
         stagesLabel={t('steps.label')}
         waiting={stage.kind === 'loading'}
-        itemsLabel={t('cards.label')}
+        itemsLabel={standing === 'wait' ? t('cards.label.wait') : t('cards.label')}
         notice={notice}
         ask={ask.ask}
         actions={<Actions stage={stage} computersHref={to(computersLink, stage.kind === 'ready' || stage.kind === 'stopped' || stage.kind === 'failed' || stage.kind === 'unknown' ? computers.item(stage.computer.handle) : computers.list)} homeHref={to(homeLink, home.home)} guideHref={settled ? null : to(guideLink, guide.guide)} />}
         tour={{
-          hero: t('intro.promise'),
+          hero: headline ? t(`hero.${headline}`) : t('intro.promise'),
           play: playOf(stage),
           ...(hazard ? { hazardStepId: hazard } : {}),
           topics,
@@ -208,10 +233,82 @@ export default function OnboardingPage() {
           ...(ask.answers ? { answers: ask.answers } : {}),
           playLabel: t('tour.play'),
           pauseLabel: t('tour.pause'),
+          ...skipTour,
         }}
       />
     </CanvasPage>
   );
+}
+
+/** Skip the queue: the choice under the large line, and once pressed the paid plans in the topics' place (the way back
+ *  and the Monthly | Yearly switch in their head row). The plans are read only while the choice shows. The line names
+ *  the lowest monthly price only from a plans read that answered; without one it names no price. */
+function useSkipTour(skip: boolean, billingLink: PageLink | null): Partial<Pick<LoadTourProps, 'choice' | 'panel' | 'hero'>> {
+  const t = useStrings(strings);
+  const [open, setOpen] = useState(false);
+  const [term, setTerm] = useState<'1' | '12'>('1');
+  // The wait is over (or Billing is gone): the plans close with the choice, and a later wait starts on the topics.
+  if (!skip && open) setOpen(false);
+  const plans = usePlans(skip);
+  const read = useMemo(() => (plans.data ? planOffers(plans.data) : undefined), [plans.data]);
+  if (!skip || !billingLink) return {};
+  // A read that failed counts as failed, also over plans an earlier read gave: no price in the line, no old prices or
+  // term switch to buy with in the chooser.
+  const offers = plans.isError ? undefined : read;
+  const lowest = offers ? lowestMonthly(offers) : null;
+  const yearly = !!offers && sellsYearly(offers);
+  const shownTerm = yearly && term === '12' ? 12 : 1;
+  const free = offers ? yearlyFreeMonths(offers) : null;
+  if (!open)
+    return {
+      choice: {
+        title: t('skip.title'),
+        body: lowest !== null ? t('skip.body', { price: priceText(lowest) }) : t('skip.bodyNoPrice'),
+        action: (
+          <Button variant="primary" iconEnd="arrow-right" onPress={() => setOpen(true)}>
+            {t('skip.action')}
+          </Button>
+        ),
+      },
+    };
+  return {
+    // The large line says what this place is for while the plans show; Back brings the wait's line back.
+    hero: t('plans.hero'),
+    panel: {
+      label: t('plans.label'),
+      back: { label: t('plans.back'), onPress: () => setOpen(false) },
+      // Monthly | Yearly only when some plan really sells a yearly term.
+      ...(yearly
+        ? {
+            end: (
+              <SegmentedControl<'1' | '12'>
+                label={t('plans.term')}
+                variant="pricing"
+                fit="content"
+                items={[
+                  { id: '1', label: t('plans.monthly') },
+                  { id: '12', label: t('plans.yearly'), ...(free !== null ? { badge: t('plans.yearlyFree', { count: free }) } : {}) },
+                ]}
+                value={term}
+                onChange={setTerm}
+              />
+            ),
+          }
+        : {}),
+      children: (
+        <PlanChooser
+          offers={offers}
+          pending={plans.isPending}
+          error={plans.error}
+          onRetry={() => void plans.refetch()}
+          term={shownTerm}
+          // Billing's checkout for exactly this version; closing it comes back here.
+          checkoutHref={(plan, months) => billing.checkout('buy', { plan, exact: true, term: months, from: own.page })}
+          compareHref={billing.plans}
+        />
+      ),
+    },
+  };
 }
 
 function statusOf(stage: Stage, t: ReturnType<typeof useStrings<typeof strings>>): string {

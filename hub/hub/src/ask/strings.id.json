@@ -274,7 +274,6 @@
   "ask.notRemembered": "Browser ini gagal menyimpan catatan pengiriman, jadi tidak ada yang dikirim. Pastikan browser boleh menyimpan data untuk situs ini, lalu kirim lagi.",
   "ask.checkEarlier": "Periksa dulu pengiriman sebelumnya. Browser ini sudah mencapai batas jumlah pengiriman yang belum selesai. Pesan ini tidak dikirim.",
   "ask.noResend": "Pesan ini mungkin sudah terkirim. Pesan tidak akan dikirim ulang. Cari pesan di percakapan.",
-  "ask.connecting": "Menghubungkan ke {computer}...",
   "ask.tooManyQueued": "Beberapa pesan masih menunggu agen. Tunggu sampai agen membacanya, lalu kirim lagi.",
   "ask.framed": "Panel Agen tidak dapat mengirim pesan dari dalam halaman lain.",
   "ask.signFail": "Agen ini gagal masuk. Masuk untuk agen ini di aplikasi Agent.",

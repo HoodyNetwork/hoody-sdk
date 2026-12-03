@@ -30,7 +30,9 @@ export interface InfoTipProps {
   children?: ReactNode;
   /** Term form only: the trigger's name where its visible words say too little alone ("1/5" is "1 of 5 realms in use"). */
   name?: string;
-  /** Optional one place to go, after the text: a Hub route or an absolute https address. `onPress` runs as it is followed. */
+  /** Optional one place to go, after the text: a Hub route or an absolute https address. `onPress` runs right before it
+   *  is followed in this tab (a click, a tap or Enter), never when it opens in a new tab: what it prepares for the
+   *  destination is in place before the destination renders. */
   link?: { href: string; label: string; onPress?: () => void };
 }
 
@@ -239,8 +241,19 @@ export function InfoTip({ text, subject, faq, children, name: termName, link }: 
             {text}
           </p>
           {link && (
-            <p className={s.faq}>
-              <Link href={link.href} variant="inline" onPress={link.onPress}>
+            // The link's own press fires after the browser has followed it (Enter follows on key down, the press on key
+            // up), so `onPress` runs from the click on the link itself, which every way of following it sends first. A
+            // modified click on an in-Hub link (a new tab or window) prepares nothing; a click beside the link nothing.
+            <p
+              className={s.faq}
+              onClickCapture={(e) => {
+                const onLink = e.target instanceof Element && e.target.closest('a') !== null;
+                const external = /^https?:\/\//i.test(link.href);
+                const plain = e.button === 0 && !e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey;
+                if (onLink && (external || plain)) link.onPress?.();
+              }}
+            >
+              <Link href={link.href} variant="nav">
                 {link.label}
               </Link>
             </p>

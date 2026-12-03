@@ -18,7 +18,7 @@ On atlas ▾             │  AMD Ryzen 9 5950X                                 
  VMs                   │  ( ) $690 for 365 days                                                                       █
                        │                                                                                              █
 Account                │  Rental                                                                                   $69█
-▌Plans & Billing       │  ────────────────────────────────────────────────────────────────────────────────────────────▀
+▌Plans & Billing       │  ────────────────────────────────────────────────────────────────────────────────────────────
  Referrals             │  Total first payment                                                                      $69
  Keys and tokens       │
  API                   │  Left in stock   2

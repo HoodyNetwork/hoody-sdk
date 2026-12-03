@@ -5,7 +5,7 @@ import { linkBoardAddPath } from './links';
 
 const C = '0123456789abcdef01234567';
 const P = 'fedcba9876543210fedcba98';
-const chat = { id: C, project: P, server: 'sg-sin-1' };
+const chat = { id: C, project: P, server: 'n12' };
 const port = (path?: string) => ({ computer: C, project: P, family: 'port' as const, name: 'http', n: '3000', ...(path === undefined ? {} : { path }) });
 
 describe('linkBoardAddPath, a web port with a page', () => {

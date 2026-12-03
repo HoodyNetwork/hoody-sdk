@@ -13,7 +13,7 @@
 //   realmFor(input)  the session realm. 'all' becomes the pin, Global (unpinned, unrestricted) or the one realm
 //       the login and the computer share. Several shared realms are offered, never picked; 'all' is never a
 //       session realm, and nothing here switches the agent's realm.
-//   checkText(text)  the message sent: a custom message, unchanged. The recipe ids (RECIPES) remain only to read
+//   checkText(text)  the message sent: a custom message, unchanged. The recipe ids (RECIPE_IDS) remain only to read
 //       older stored records (validRec); no recipe text is built or sent.
 //   createBody / checkStarted / turnBody / confirmBody / answerBody / cancelBody  the exact request bodies, and
 //       the binding a created session must report before anything is sent to it.
@@ -113,18 +113,11 @@ export const LANGS: Readonly<Record<string, string>> = {
   es: 'Spanish', fr: 'French', ja: 'Japanese', ko: 'Korean', no: 'Norwegian', pl: 'Polish',
   ru: 'Russian', th: 'Thai', zh: 'Simplified Chinese', zht: 'Traditional Chinese',
 };
+// The recipe ids an older stored record may name (validRec reads its `rc`). No recipe is built or sent any more: only
+// the ids are kept, so a record stored by the earlier recipe flow still reads back.
 export type RecipeId = 'dashboard' | 'hello';
-export interface Recipe { readonly id: RecipeId; readonly file: string; readonly ack: boolean; readonly name: string }
-// The default recipe publishes a snapshot of the user's real computers (display name, state,
-// size, server region) as Exec static HTML; Review requires the acknowledgement (ack) because anyone with the
-// link can read it. The greeting endpoint is the second recipe.
-export const RECIPES: Readonly<Record<RecipeId, Recipe>> = {
-  dashboard: { id: 'dashboard', file: 'dashboard', ack: true, name: 'Hub: My computers' },
-  hello: { id: 'hello', file: 'hello', ack: false, name: 'Hub: Greeting endpoint' },
-};
-function recipe(id: unknown): Recipe | null {
-  return typeof id === 'string' && own(RECIPES, id) ? RECIPES[id as RecipeId] : null;
-}
+const RECIPE_IDS: readonly RecipeId[] = ['dashboard', 'hello'];
+const isRecipeId = (id: unknown): id is RecipeId => typeof id === 'string' && (RECIPE_IDS as readonly string[]).includes(id);
 // A custom message is sent byte for byte as typed. The bound counts code points, the same unit the composer's
 // counter shows.
 export function textLength(s: string): number {
@@ -1489,7 +1482,7 @@ export function validRec(x: unknown): AskRecord | null {
   if (x.s !== null && !seg(x.s)) return null;
   if (x.t !== null && !seg(x.t)) return null;
   if (!is(KEY, x.k1) || !is(KEY, x.k2) || x.k1 === x.k2) return null;
-  if (x.rc !== 'custom' && !recipe(x.rc)) return null;
+  if (x.rc !== 'custom' && !isRecipeId(x.rc)) return null;
   if (x.rc === 'custom' ? x.n !== null : !is(NONCE, x.n)) return null;
   if (!safeInt(x.at) || !safeInt(x.q) || (x.i !== null && !is(INC, x.i)) || !(PHASES as readonly unknown[]).includes(x.ph) || typeof x.l !== 'string' || !own(LANGS, x.l)) return null;
   const r: AskRecord = {

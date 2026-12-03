@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │ New Bot                                                                              [× Close]
+ Computers             │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Files                 │                                                                                              █
+▌Bots                  │ ─────────────────────────────────────────────────────────────────────────────────────────────█
+ Board                 │ ── The Bot ──────────────────────────────────────────────────────────────────────────────────█
+ Demo                  │                                                                                              █
+ Vault                 │ Computer                        ┃ ● SG atlas · Acme client ▾                                 █
+                       │ The Bot runs here and starts                                                                 █
+On atlas ▾             │ its tasks here.                                                                              █
+ Programs              │                                                                                              █
+ Schedules             │ Name                            │ calm-olive-panda   [Suggest another name]                  █
+ Scripts               │                                                                                              █
+ Logs                  │ Model                           Hoody Free  Included                                 [Change]█
+ Tunnels               │ The model that answers you.                                                                  █
+ Notes                 │ You can change it later in the                                                               █
+ AI                    │ Bot's Settings, under Model.                                                                 █
+ VMs                   │                                                                                              █
+                       │ Runs on                         (•) Hoody AI models  ( ) Claude Code                         █
+Account                │ The agent on atlas is too old                                                                █
+ Plans & Billing       │ to run a Bot on Claude Code.                                                                 █
+ Referrals             │ Update the agent to choose                                                                   █
+ Keys and tokens       │ this.                                                                                        █
+ API                   │                                                                                              █
+ Notifications      26 │                                                                                              █
+ Account               │                                                                                              █
+                       │ ─────────────────────────────────────────────────────────────────────────────────────────────█
+ + Rent servers        │ ── Permissions and access ───────────────────────────────────────────────────────────────────█
+ Guide                 │                                                                                              █
+ Support               │ Allow everything                [■ on ]                                                      █
+                       │ On: it runs commands and edits                                                               █
+                       │ files without asking. Change                                                                 █
+                       │ it on the Bot's page.                                                                        █
+                       │
+                       │ Public link                     [□ off]
+                       │ Off: you talk to it in the
+                       │ Hub. Add one in Link and keys.
+                       │ ──────────────────────────────────────────────────────────────────────────────────────────────
+                       │                                                                          [Cancel]  Create Bot
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

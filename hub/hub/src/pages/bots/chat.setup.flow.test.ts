@@ -56,7 +56,7 @@ describe('setupSteps', () => {
     expect(setupSteps(base({ kind: 'slack' })).map((x) => x.id)).toEqual(['token', 'owner', 'group', 'home']);
   });
   it('an approved group and a home chat are done', () => {
-    const s = setupSteps(base({ chatRows: [{ kind: 'group', state: 'approved' }] as unknown as Channel['chatRows'], homeChat: { id: 'h' } as unknown as Channel['homeChat'] }));
+    const s = setupSteps(base({ chatRows: [{ id: 'h', kind: 'group', state: 'approved' }] as unknown as Channel['chatRows'], homeChat: 'h' }));
     expect(s.filter((x) => x.state === 'done').map((x) => x.id)).toEqual(['token', 'owner', 'group', 'home']);
   });
 });
@@ -72,5 +72,5 @@ describe('nextStep', () => {
   it('opens limited privacy before the optional steps', () => expect(nextStep(setupSteps(base({ notes: [{ code: PRIVACY_NOTE, field: 'group_mode' }] as Channel['notes'] })))).toBe('privacy'));
   it('with privacy unknown, opens the first optional step (a group), never the unknown one', () => expect(nextStep(setupSteps(base()))).toBe('group'));
   it('all done: opens nothing', () =>
-    expect(nextStep(setupSteps(base({ kind: 'slack', chatRows: [{ kind: 'group', state: 'approved' }] as unknown as Channel['chatRows'], homeChat: { id: 'h' } as unknown as Channel['homeChat'] })))).toBeNull());
+    expect(nextStep(setupSteps(base({ kind: 'slack', chatRows: [{ id: 'h', kind: 'group', state: 'approved' }] as unknown as Channel['chatRows'], homeChat: 'h' })))).toBeNull());
 });

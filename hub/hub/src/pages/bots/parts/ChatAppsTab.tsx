@@ -47,7 +47,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { badgeCount, nextStep, setupSteps, waitingOf, type Waiting } from '../chatFlow';
 import { adoptDemo, beginIssue, clearCode, settlePress, useCodeMayHaveChanged, useHeldCode } from '../codes';
 import { NAME_MAX, effectiveOf, tooLong } from '../chatSettings';
-import { heldAttempt, freshOwnerIds, ownerCodeOff, ownerless, useChannelSetup } from '../data';
+import { heldAttempt, freshOwnerIds, homeFree, ownerCodeOff, ownerless, useChannelSetup } from '../data';
 import type { BotView, Change, Channel, ChannelChange, ChannelKind, ChannelSettings, ChannelVars } from '../data';
 import strings from '../strings.en.json';
 import { dialogOutcome } from './Bits';
@@ -679,7 +679,8 @@ function ChannelDrawer({ bot, channel, channelCount, start, startStep, onCreated
                     const press = beginPress();
                     ownersAtIssue.current = new Set(ownersSeen.current);
                     setCodeUsed(false);
-                    void change.run({ channelId: channel.id, action: 'ownerCode', ticket }).then((r) => {
+                    // While no home chat is in force, the owner's direct message becomes it when they use the code; an existing home never moves.
+                    void change.run({ channelId: channel.id, action: 'ownerCode', ticket, makeHome: homeFree(channel) }).then((r) => {
                       if (r.outcome !== 'done' && r.outcome !== 'pending') settlePress(bot.uid, channel.id);
                       if (r.outcome === 'not_sent') refuseFor(press)({ kind: 'issue', code: r.code });
                       if (r.outcome !== 'done') return;

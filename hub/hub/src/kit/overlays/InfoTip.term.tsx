@@ -13,6 +13,7 @@ import { focusInk } from '../../term/prim/FocusInk';
 import { isValidElement, useEffect, useRef, useState, type ReactNode } from 'react';
 import type * as Web from './InfoTip';
 import { FaqLink } from '../layouts/Faq';
+import { Link } from '../controls/Link';
 import { useStrings } from '../strings';
 import strings from './InfoTip.strings.en.json';
 import { Box, Pressable, Text, type Focusable } from '../../term/prim';
@@ -35,7 +36,7 @@ type Mode = 'glance' | 'pinned';
 /** The shown InfoTip, if any: showing another hides it. */
 let current: { hide: () => void } | null = null;
 
-export const InfoTip: typeof Web.InfoTip = ({ text, subject, faq, children }) => {
+export const InfoTip: typeof Web.InfoTip = ({ text, subject, faq, children, link }) => {
   const t = useStrings(strings);
   const [mode, setMode] = useState<Mode | null>(null);
   const [hover, setHover] = useState(false);
@@ -55,10 +56,12 @@ export const InfoTip: typeof Web.InfoTip = ({ text, subject, faq, children }) =>
   };
   useEffect(() => () => { if (current === self.current) current = null; }, []);
   const shown = mode ?? (hover ? 'glance' : null);
-  const width = Math.min(TIP_COLS, Math.max(text.length, faq ? faq.label.length : 0) + 4);
+  const width = Math.min(TIP_COLS, Math.max(text.length, faq ? faq.label.length : 0, link ? link.label.length : 0) + 4);
   const body = (
     <>
       <Text>{text}</Text>
+      {/* The web's one place to go: the terminal Link runs `onPress`, then follows it. */}
+      {link ? <Box dir="row"><Link href={link.href} {...(link.onPress ? { onPress: link.onPress } : {})}>{link.label}</Link></Box> : null}
       {faq ? <Box dir="row"><FaqLink item={faq.item}>{faq.label}</FaqLink></Box> : null}
     </>
   );

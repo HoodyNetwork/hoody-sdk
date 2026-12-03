@@ -7,7 +7,7 @@ import { act, fireEvent, renderPage, screen, waitFor, within } from '@app/testin
 import { afterEach, describe, expect, it } from 'vitest';
 import type { SetupState } from '@core';
 import { inRealm, rereadAll, rowOf, staleRead } from './data';
-import { CARDS, CARD_BUDGET, FIRST_GOAL_NEXT, FIRST_GOAL_TOPICS, NEXT, NEXT_PAGE, hazardOf, nextActions, FAST_MS, FAST_POLLS, SLOW_MS, SLOW_POLLS, firstName, phaseOf, pickRow, playOf, pollDelay, programsExampleHost, promoted, shownSteps, stageOf, stepsOf, waitNote, waits, workOf, type Reads, type Row, type Stage } from './logic';
+import { CARDS, CARD_BUDGET, FIRST_GOAL_NEXT, FIRST_GOAL_TOPICS, NEXT, NEXT_PAGE, hazardOf, nextActions, FAST_MS, FAST_POLLS, SLOW_MS, SLOW_POLLS, firstName, phaseOf, pickRow, playOf, pollDelay, programsExampleHost, promoted, shownSteps, stageOf, standingOf, headlineOf, stepsOf, waitNote, waits, workOf, type Block, type Reads, type Row, type Stage } from './logic';
 import { resetFixtureServer } from './fixtures';
 import page from './page';
 import strings from './strings.en.json';
@@ -178,6 +178,37 @@ describe('logic: what a read proves', () => {
     expect(playOf({ kind: 'making', computer: row('making') })).toBe('setup');
     expect(playOf({ kind: 'ready', computer: row('running') })).toBe('ready');
     for (const s of [{ kind: 'failed', computer: row('failed') }, { kind: 'blocked', why: 'capacity' }, { kind: 'unread' }, { kind: 'stopped', computer: row('stopped') }] as Stage[]) expect(playOf(s)).toBe('halted');
+  });
+
+  it('standingOf: no computer and nothing asked of the person is a wait; a block on the person points at Home; any other stage neither', () => {
+    const wait: Block[] = ['waiting', 'review', 'held', 'emailChange', 'checkWaiting', 'checkPassed', 'checkReview'];
+    const home: Block[] = ['invite', 'capacity', 'mailbox', 'reviewDenied', 'expired', 'reinstalled', 'unclaimed', 'checkRequired', 'checkAhead', 'checkPhone', 'checkRefused'];
+    for (const why of wait) expect(standingOf({ kind: 'blocked', why }), why).toBe('wait');
+    for (const why of home) expect(standingOf({ kind: 'blocked', why }), why).toBe('home');
+    const others: Stage[] = [{ kind: 'loading' }, { kind: 'unread' }, { kind: 'looking' }, { kind: 'reserved' }, { kind: 'shared' }, { kind: 'elsewhere' }, { kind: 'making', computer: row('making') }, { kind: 'ready', computer: row('running') }, { kind: 'stopped', computer: row('stopped') }, { kind: 'failed', computer: row('failed') }, { kind: 'unknown', computer: row('other') }];
+    for (const s of others) expect(standingOf(s), s.kind).toBeNull();
+  });
+
+  it('headlineOf: in line, under review, not claimable yet, or the page that holds the next step; never a page this load does not serve', () => {
+    const all = () => true;
+    const blocked = (why: Block): Stage => ({ kind: 'blocked', why });
+    for (const why of ['waiting', 'checkWaiting', 'checkPassed'] as const) expect(headlineOf(blocked(why), all), why).toBe('queue');
+    for (const why of ['review', 'checkReview'] as const) expect(headlineOf(blocked(why), all), why).toBe('review');
+    for (const why of ['held', 'emailChange'] as const) expect(headlineOf(blocked(why), all), why).toBe('later');
+    for (const why of ['invite', 'capacity', 'mailbox', 'checkRequired'] as const) expect(headlineOf(blocked(why), all), why).toBe('home');
+    // A refused check is a decision, not a step: no headline reads as one (the card says it).
+    expect(headlineOf(blocked('checkRefused'), all)).toBeNull();
+    expect(headlineOf({ kind: 'reserved' }, all)).toBe('computers');
+    // Home or Computers not served: no line points at them (the promise stays); a wait needs no page.
+    expect(headlineOf(blocked('invite'), (p) => p !== 'home')).toBeNull();
+    expect(headlineOf({ kind: 'reserved' }, (p) => p !== 'computers')).toBeNull();
+    expect(headlineOf(blocked('checkWaiting'), () => false)).toBe('queue');
+    for (const s of [{ kind: 'loading' }, { kind: 'looking' }, { kind: 'elsewhere' }, { kind: 'ready', computer: row('running') }, { kind: 'failed', computer: row('failed') }] as Stage[]) expect(headlineOf(s, all), s.kind).toBeNull();
+  });
+
+  it('playOf: waiting for a free server with nothing to do plays the topics; a block on the person pauses them', () => {
+    for (const why of ['waiting', 'checkWaiting', 'checkPassed', 'checkReview', 'review', 'held', 'emailChange'] as const) expect(playOf({ kind: 'blocked', why }), why).toBe('setup');
+    for (const why of ['invite', 'capacity', 'checkRequired', 'checkPhone', 'checkRefused', 'mailbox', 'unclaimed'] as const) expect(playOf({ kind: 'blocked', why }), why).toBe('halted');
   });
 
   it('shownSteps: once the page stopped reading on its own, the step under way waits for the person', () => {
@@ -452,12 +483,76 @@ describe('rendered', () => {
     await find(strings['now.blocked.capacity']);
     expect(within(plate()).getByText('Step 2 of 4')).toBeTruthy();
     expect(document.querySelector('[data-step="server"] [data-tour-hazard]')).toBeTruthy();
-    expect(document.querySelector('[data-tone="hazard"]')?.textContent).toContain(strings['step.server']);
+    // No computer: the picture's computer is an example and carries no step of the person's setup (the card has it).
+    expect(document.querySelector('[data-tour-example]')?.textContent).toContain(strings['tour.example']);
+    expect(document.querySelector('[data-tone]')).toBeNull();
+    // Home holds the next step: the large line says so in place of the promise.
+    expect(screen.getByText(strings['hero.home'])).toBeTruthy();
+    expect(screen.queryByText(strings['intro.promise'])).toBeNull();
     expect(inPlate(strings['action.home'])).toBeTruthy();
     expect(inPlate(strings['action.guide'])).toBeTruthy();
     // No link is the accent: the question's Next is the screen's one accent here, as while setup runs.
     expect(document.querySelectorAll('a[data-variant="primary"]').length).toBe(0);
     expect(primaries().length).toBeLessThanOrEqual(1);
+  });
+
+  it('check waiting, no computer: the large line says nothing is needed, the topics are for while they wait and play, the picture\'s computer is an example', async () => {
+    await renderPage(page, { state: 'checkWaiting', realm: 'all' });
+    await find(strings['now.blocked.checkWaiting']);
+    expect(screen.getByText(strings['hero.queue'])).toBeTruthy();
+    expect(screen.queryByText(strings['intro.promise'])).toBeNull();
+    expect(screen.getByRole('tablist', { name: strings['cards.label.wait'] })).toBeTruthy();
+    const example = document.querySelector('[data-tour-example]');
+    expect(example?.textContent).toContain(strings['tour.example']);
+    // No step of the person's setup sits on the example, and no name.
+    expect(document.querySelector('[data-tone]')).toBeNull();
+    expect(within(example as HTMLElement).queryByText('atlas')).toBeNull();
+    // Nothing waits on the person: the topics play on their own (Pause is offered), and nothing is a hazard.
+    await waitFor(() => expect(screen.getByRole('button', { name: strings['tour.pause'] })).toBeTruthy());
+    expect(document.querySelectorAll('[data-tour-hazard]').length).toBe(0);
+  });
+
+  const answerRowsShown = async () => {
+    const answers = await waitFor(() => {
+      const el = document.querySelector('[data-load-answers]');
+      if (!el?.querySelector('dt')) throw new Error('no answer rows yet');
+      return el as HTMLElement;
+    }, { timeout: 10000 });
+    return [...answers.querySelectorAll('dt')].map((dt) => [dt.textContent, dt.nextElementSibling?.textContent]);
+  };
+
+  it('check waiting, every question answered: "Your answers" shows each one, its short name and its picks (question 1 with two)', async () => {
+    await renderPage(page, { state: 'checkWaiting', realm: 'all' });
+    expect(await answerRowsShown()).toEqual([
+      [strings['q.first_goal.v1.short'], `${strings['q.first_goal.v1.o.ai_agents']}, ${strings['q.first_goal.v1.o.files']}`],
+      [strings['q.main_users.v1.short'], strings['q.main_users.v1.o.team']],
+      [strings['q.found_via.v1.short'], strings['q.found_via.v1.o.github']],
+      [strings['q.ai_access.v1.short'], `${strings['q.ai_access.v1.o.claude_sub']}, ${strings['q.ai_access.v1.o.cursor']}`],
+    ]);
+    expect(screen.getByRole('button', { name: strings['ask.edit'] })).toBeTruthy();
+  });
+
+  it('on the list, two answered and two skipped: the answers show, each skip is a quiet Skipped row; the large line says nothing is needed', async () => {
+    await renderPage(page, { state: 'waitingMixed', realm: 'all' });
+    await find(strings['now.blocked.waiting']);
+    expect(await answerRowsShown()).toEqual([
+      [strings['q.first_goal.v1.short'], strings['q.first_goal.v1.o.host_app']],
+      [strings['q.main_users.v1.short'], strings['ask.rowSkipped']],
+      [strings['q.found_via.v1.short'], strings['q.found_via.v1.o.friend']],
+      [strings['q.ai_access.v1.short'], strings['ask.rowSkipped']],
+    ]);
+    expect(screen.getByText(strings['hero.queue'])).toBeTruthy();
+  });
+
+  it('ready, unchanged: the promise is the large line, the topics keep their label, the picture is the computer itself', async () => {
+    await renderPage(page);
+    await find(strings['now.ready'].replace('{{name}}', 'atlas'));
+    expect(screen.getByText(strings['intro.promise'])).toBeTruthy();
+    expect(screen.queryByText(strings['hero.queue'])).toBeNull();
+    expect(screen.queryByText(strings['hero.home'])).toBeNull();
+    expect(screen.getByRole('tablist', { name: strings['cards.label'] })).toBeTruthy();
+    expect(document.querySelector('[data-tour-example]')).toBeNull();
+    expect(document.querySelector('[data-tone="complete"]')?.textContent).toContain(strings['tour.running']);
   });
 
   it('reserved: the server step is done only because the status read says so', async () => {
@@ -466,6 +561,8 @@ describe('rendered', () => {
     expect(screen.getByRole('progressbar').getAttribute('aria-valuenow')).toBe('2');
     // No claim that the computer is on its way: Computers is where to add one, Home the way on.
     expect(screen.queryByText(/on its way/i)).toBeNull();
+    expect(screen.getByText(strings['hero.computers'])).toBeTruthy();
+    expect(document.querySelector('[data-tour-example]')).toBeTruthy();
     expect(link(strings['action.computers'])).toBeTruthy();
     expect(link(strings['action.home'])).toBeTruthy();
   });
@@ -520,6 +617,18 @@ describe('rendered', () => {
     expect(screen.getByRole('button', { name: strings['tour.play'] })).toBeTruthy();
   });
 
+  it('waiting with no computer: each topic\'s picture acts out its own sentence (the scene named as the topic), one at a time', async () => {
+    await renderPage(page, { state: 'waitingMixed', realm: 'all' });
+    await find(strings['now.blocked.waiting']);
+    const stage = document.querySelector('[data-tour-stage]') as HTMLElement;
+    for (const id of CARDS) {
+      fireEvent.click(within(screen.getByRole('tablist')).getByRole('tab', { name: strings[`card.${id}`] }));
+      const shown = [...stage.querySelectorAll('[data-tour-scene]')];
+      expect(shown.map((x) => x.getAttribute('data-tour-scene'))).toEqual([id]);
+      expect(shown[0]!.parentElement!.closest('[aria-hidden="true"]')).toBeTruthy();
+    }
+  });
+
   it('still (Performance mode): nothing plays and nothing moves; the eight tabs still work', async () => {
     await renderPage(page, { state: 'making' });
     await find(strings['now.making'].replace('{{name}}', 'atlas'));
@@ -535,5 +644,8 @@ describe('rendered', () => {
     expect(tabs).toHaveLength(8);
     fireEvent.click(tabs[2]!);
     expect(within(screen.getByRole('tabpanel')).getByRole('heading', { name: strings['card.files'] })).toBeTruthy();
+    // The topic's scene stays drawn, still: its end frame.
+    expect(document.querySelector('[data-tour-stage]')?.getAttribute('data-tour-playing')).toBe('off');
+    expect(document.querySelector('[data-tour-stage] [data-tour-scene]')?.getAttribute('data-tour-scene')).toBe('files');
   });
 });

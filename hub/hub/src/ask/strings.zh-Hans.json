@@ -274,7 +274,6 @@
   "ask.notRemembered": "此浏览器无法保存本次发送的记录，未发送任何内容。确认浏览器允许此网站存储数据，然后重新发送。",
   "ask.checkEarlier": "先检查之前发送的消息。此浏览器保存的未完成发送记录已达上限，这条消息未发送。",
   "ask.noResend": "这条消息可能已送达。系统不会再次发送，到对话中查找。",
-  "ask.connecting": "正在连接 {computer}……",
   "ask.tooManyQueued": "还有多条消息等待智能体读取。等它读取后再重新发送。",
   "ask.framed": "智能体面板嵌入其他页面时无法发送消息。",
   "ask.signFail": "无法让此智能体登录。到 Hoody Agent 应用中登录。",

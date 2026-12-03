@@ -12,8 +12,8 @@
 // Cards rotate on their own only while nobody uses them: hover, focus inside the card, Previous / Next and the Pause
 // button all stop it (Previous / Next and Pause for good, until Play). While they rotate the card is not announced;
 // once a person steps through them each card is read out (aria-live polite).
-import { Fragment, useEffect, useId, useRef, useState, useSyncExternalStore, type CSSProperties, type FocusEvent, type ReactNode } from 'react';
-import { IconButton, cx } from '../controls/Button';
+import { Fragment, useEffect, useId, useRef, useState, useSyncExternalStore, type CSSProperties, type FocusEvent, type ReactNode, type RefObject } from 'react';
+import { Button, IconButton, cx } from '../controls/Button';
 import { SR_ONLY } from '../controls/SrOnly';
 import { Icon, type IconName } from '../icons';
 import { Heading, HeadingBelow } from '../layouts/anatomy/Heading';
@@ -57,10 +57,38 @@ export interface LoadTourProps {
   statusActions?: ReactNode;
   /** The question block before the page's buttons (while setup runs); otherwise after them. */
   askFirst?: boolean;
-  /** The folded question block: one label, one line and Edit. Shown in place of `ask`. */
-  answers?: { label: string; value: string; edit?: ReactNode };
+  /** The folded question block: one label, Edit, and either one row per answered question (`rows`: its short name and
+   *  what was answered; `quiet` draws a skip muted) or, without rows, one line (`value`). Shown in place of `ask`. */
+  answers?: { label: string; value: string; rows?: readonly { label: string; value: string; quiet?: boolean }[]; edit?: ReactNode };
   playLabel: string;
   pauseLabel: string;
+  /** A choice beside the wait, right under the hero line (a phone shows it before the card): a short title, one line and
+   *  its one button (the page's accent). The page passes it only while the choice applies. */
+  choice?: TourChoice;
+  /** Drawn in the place of What next and the learning topics while the page passes it (what the person opened from
+   *  `choice`): a head row with the way back, the panel's caption and an end control, then the page's content. The topics
+   *  come back when the page drops it. Opening it moves the focus to its way back; closing it, to the choice's button. */
+  panel?: TourPanel;
+}
+
+/** The tour's choice beside the wait (LoadTourProps `choice`). */
+export interface TourChoice {
+  title: string;
+  /** One line under the title. */
+  body: string;
+  /** Its one button. */
+  action: ReactNode;
+}
+
+/** What the tour shows in the topics' place (LoadTourProps `panel`). */
+export interface TourPanel {
+  /** The panel's caption, at the start of its head row; also its accessible name. */
+  label: string;
+  /** The way back to the topics: a button at the head row's start. */
+  back: { label: string; onPress: () => void };
+  /** At the head row's end: one control (a SegmentedControl). */
+  end?: ReactNode;
+  children: ReactNode;
 }
 
 /** done: finished. now: under way (one at most reads well). next: not started. stuck: it cannot go on by itself. */
@@ -295,7 +323,18 @@ function TourScreen({ title, intro, status, stages, stagesLabel, itemsLabel, not
         <span className={ts.answersLabel}>{tour.answers.label}</span>
         {tour.answers.edit}
       </div>
-      <p className={ts.answersValue}>{tour.answers.value}</p>
+      {tour.answers.rows && tour.answers.rows.length > 0 ? (
+        <dl className={ts.answersList}>
+          {tour.answers.rows.map((row) => (
+            <div key={row.label} className={ts.answersRow}>
+              <dt className={ts.answersKey}>{row.label}</dt>
+              <dd className={cx(ts.answersValue, row.quiet && ts.answersQuiet)}>{row.value}</dd>
+            </div>
+          ))}
+        </dl>
+      ) : (
+        <p className={ts.answersValue}>{tour.answers.value}</p>
+      )}
     </div>
   ) : ask ? (
     <HeadingBelow level={2}>
@@ -303,87 +342,163 @@ function TourScreen({ title, intro, status, stages, stagesLabel, itemsLabel, not
     </HeadingBelow>
   ) : null;
   const buttons = actions ? <div className={cx(ts.actions, tour.askFirst && askSlot && ts.actionsAfter)}>{actions}</div> : null;
+  // The focus follows the panel: to its way back when it opens, to the choice's button when it closes (the button the
+  // person pressed to open it is gone while it shows). Closed by the page with no choice left (the wait ended while the
+  // focus was in it), the focus would fall to the document: it goes to the large line instead. Only on a change, never
+  // when the screen first draws.
+  const panelOpen = !!tour.panel;
+  const shown = useRef(panelOpen);
+  const backRef = useRef<HTMLButtonElement>(null);
+  const choiceRef = useRef<HTMLDivElement>(null);
+  const heroRef = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    if (shown.current === panelOpen) return;
+    shown.current = panelOpen;
+    if (panelOpen) {
+      backRef.current?.focus();
+      return;
+    }
+    const opener = choiceRef.current?.querySelector<HTMLElement>('a[href], button:not([disabled])');
+    if (opener) opener.focus();
+    else if (!document.activeElement || document.activeElement === document.body) heroRef.current?.focus();
+  }, [panelOpen]);
+
+  // The card and the topics column. While the page's panel shows, the panel comes first in reading order and, in one
+  // column, on screen (right under the large line); beside each other the grid keeps them where they are. Keyed, so
+  // the swap moves them and keeps their state.
+  const sideCol = (
+    <div key="side" className={ts.side}>
+      <CutFrame className={ts.plateFrame} innerClassName={ts.plate} cut={24} data-tour-plate="">
+        <div className={ts.head}>
+          <div className={ts.title}>
+            <Heading>{title}</Heading>
+          </div>
+          <span className={ts.caption}>{caption}</span>
+        </div>
+        <div className={ts.tally} aria-hidden="true">
+          <OnYellowMark className={ts.tallyMark} />
+          <span className={ts.count}>{tp('count', { done: <span className={ts.countDone}>{formatNumber(done)}</span>, total: formatNumber(total) })}</span>
+        </div>
+        <div className={ts.progress}>
+          <div className={ts.bar} style={{ '--load-steps': String(Math.max(1, total)) } as CSSProperties} role="progressbar" aria-label={stagesLabel} aria-valuemin={0} aria-valuemax={total} aria-valuenow={done} aria-valuetext={caption}>
+            {stages.map((step) => {
+              const kind = kindOf(step);
+              return (
+                <span
+                  key={step.id}
+                  className={cx(ts.seg, kind === 'done' && ts.segDone, kind === 'now' && ts.segNow, kind === 'now' && ts.runningStripe, kind === 'hazard' && ts.segHazard, kind === 'hazard' && ts.hazardStripe, kind === 'attention' && ts.segAttention)}
+                  data-tour-hazard={kind === 'hazard' ? '' : undefined}
+                />
+              );
+            })}
+          </div>
+          <ol className={ts.steps} aria-label={stagesLabel}>
+            {stages.map((step) => {
+              const kind = kindOf(step);
+              return (
+                <li key={step.id} className={cx(ts.step, kind === 'next' && ts.stepNext)} data-step={step.id} data-state={step.state}>
+                  <span className={ts.stepMark} aria-hidden="true">
+                    {kind === 'done' && <Icon name="check" size="sm" />}
+                    {kind === 'attention' && <Icon name="warn" size="sm" />}
+                    {kind === 'now' && <span className={cx(ts.square, ts.squareNow)} />}
+                    {kind === 'hazard' && <span className={cx(ts.square, ts.hazardStripe)} data-tour-hazard="" />}
+                    {kind === 'next' && <span className={cx(ts.square, ts.squareNext)} />}
+                  </span>
+                  <span>
+                    {step.label}
+                    <span className={SR_ONLY}> ({t(`state.${step.state}`)})</span>
+                  </span>
+                </li>
+              );
+            })}
+          </ol>
+        </div>
+        <p className={ts.summary} role="status" aria-live="polite" aria-atomic="true">
+          {status}
+        </p>
+        {tour.statusActions && <div className={ts.statusActions}>{tour.statusActions}</div>}
+        {notice && <div className={s.notice}>{notice}</div>}
+        {/* Keyed, so a move between before and after the buttons reorders the two and keeps focus in either. */}
+        {(tour.askFirst ? (['ask', 'buttons'] as const) : (['buttons', 'ask'] as const)).map((slot) => (
+          <Fragment key={slot}>{slot === 'ask' ? askSlot : buttons}</Fragment>
+        ))}
+      </CutFrame>
+    </div>
+  );
+  const mainCol = (
+    <div key="main" className={ts.main}>
+      {tour.panel && <PanelBlock panel={tour.panel} backRef={backRef} />}
+      <div className={ts.tourBody} hidden={!!tour.panel}>
+        {tour.next && tour.next.actions.length > 0 && (
+          <HeadingBelow level={2}>
+            <TourNext title={tour.next.title} label={tour.next.label} actions={tour.next.actions} still={still} />
+          </HeadingBelow>
+        )}
+        {itemsLabel && (
+          <span className={ts.caption2} aria-hidden="true">
+            {itemsLabel}
+          </span>
+        )}
+        {/* Still while hidden: the topics do not move on behind the panel, so Back finds the topic left (stopped; Play goes on). */}
+        <TourLearn label={itemsLabel ?? title} topics={tour.topics} order={tour.playOrder} playKey={tour.playKey} play={tour.play} still={still || panelOpen} tile={tour.tile} playLabel={tour.playLabel} pauseLabel={tour.pauseLabel} />
+      </div>
+    </div>
+  );
 
   return (
     <div className={cx(ts.screen, className)} data-load-screen={complete ? 'done' : stuck ? 'stuck' : idle ? 'idle' : 'busy'} data-load-tour="">
       <div className={ts.scroll} data-tour-scroll="">
-        <div className={ts.column}>
+        <div className={cx(ts.column, panelOpen && ts.columnPanel)}>
           <div className={ts.intro}>
             {intro && <p className={ts.greeting}>{intro}</p>}
-            <p className={ts.hero}>{tour.hero}</p>
+            <p ref={heroRef} className={ts.hero} tabIndex={-1}>
+              {tour.hero}
+            </p>
+            {tour.choice && <ChoiceStrip choice={tour.choice} innerRef={choiceRef} />}
           </div>
-          <div className={ts.side}>
-            <CutFrame className={ts.plateFrame} innerClassName={ts.plate} cut={24} data-tour-plate="">
-              <div className={ts.head}>
-                <div className={ts.title}>
-                  <Heading>{title}</Heading>
-                </div>
-                <span className={ts.caption}>{caption}</span>
-              </div>
-              <div className={ts.tally} aria-hidden="true">
-                <OnYellowMark className={ts.tallyMark} />
-                <span className={ts.count}>{tp('count', { done: <span className={ts.countDone}>{formatNumber(done)}</span>, total: formatNumber(total) })}</span>
-              </div>
-              <div className={ts.progress}>
-                <div className={ts.bar} style={{ '--load-steps': String(Math.max(1, total)) } as CSSProperties} role="progressbar" aria-label={stagesLabel} aria-valuemin={0} aria-valuemax={total} aria-valuenow={done} aria-valuetext={caption}>
-                  {stages.map((step) => {
-                    const kind = kindOf(step);
-                    return (
-                      <span
-                        key={step.id}
-                        className={cx(ts.seg, kind === 'done' && ts.segDone, kind === 'now' && ts.segNow, kind === 'now' && ts.runningStripe, kind === 'hazard' && ts.segHazard, kind === 'hazard' && ts.hazardStripe, kind === 'attention' && ts.segAttention)}
-                        data-tour-hazard={kind === 'hazard' ? '' : undefined}
-                      />
-                    );
-                  })}
-                </div>
-                <ol className={ts.steps} aria-label={stagesLabel}>
-                  {stages.map((step) => {
-                    const kind = kindOf(step);
-                    return (
-                      <li key={step.id} className={cx(ts.step, kind === 'next' && ts.stepNext)} data-step={step.id} data-state={step.state}>
-                        <span className={ts.stepMark} aria-hidden="true">
-                          {kind === 'done' && <Icon name="check" size="sm" />}
-                          {kind === 'attention' && <Icon name="warn" size="sm" />}
-                          {kind === 'now' && <span className={cx(ts.square, ts.squareNow)} />}
-                          {kind === 'hazard' && <span className={cx(ts.square, ts.hazardStripe)} data-tour-hazard="" />}
-                          {kind === 'next' && <span className={cx(ts.square, ts.squareNext)} />}
-                        </span>
-                        <span>
-                          {step.label}
-                          <span className={SR_ONLY}> ({t(`state.${step.state}`)})</span>
-                        </span>
-                      </li>
-                    );
-                  })}
-                </ol>
-              </div>
-              <p className={ts.summary} role="status" aria-live="polite" aria-atomic="true">
-                {status}
-              </p>
-              {tour.statusActions && <div className={ts.statusActions}>{tour.statusActions}</div>}
-              {notice && <div className={s.notice}>{notice}</div>}
-              {/* Keyed, so a move between before and after the buttons reorders the two and keeps focus in either. */}
-              {(tour.askFirst ? (['ask', 'buttons'] as const) : (['buttons', 'ask'] as const)).map((slot) => (
-                <Fragment key={slot}>{slot === 'ask' ? askSlot : buttons}</Fragment>
-              ))}
-            </CutFrame>
-          </div>
-          <div className={ts.main}>
-            {tour.next && tour.next.actions.length > 0 && (
-              <HeadingBelow level={2}>
-                <TourNext title={tour.next.title} label={tour.next.label} actions={tour.next.actions} still={still} />
-              </HeadingBelow>
-            )}
-            {itemsLabel && (
-              <span className={ts.caption2} aria-hidden="true">
-                {itemsLabel}
-              </span>
-            )}
-            <TourLearn label={itemsLabel ?? title} topics={tour.topics} order={tour.playOrder} playKey={tour.playKey} play={tour.play} still={still} tile={tour.tile} playLabel={tour.playLabel} pauseLabel={tour.pauseLabel} />
-          </div>
+          {panelOpen ? [mainCol, sideCol] : [sideCol, mainCol]}
         </div>
       </div>
+    </div>
+  );
+}
+
+/** The tour's choice beside the wait: a framed strip under the hero, its title (a heading at the screen title's level:
+ *  it comes before the card in reading order) and line at the start, its one button at the end (under them in a narrow frame, the whole width). */
+function ChoiceStrip({ choice, innerRef }: { choice: TourChoice; innerRef: RefObject<HTMLDivElement | null> }) {
+  const id = useId();
+  return (
+    <CutFrame className={ts.choiceFrame} innerClassName={ts.choice} cut={16} role="group" aria-labelledby={id} data-tour-choice="">
+      <div ref={innerRef} className={ts.choiceRow}>
+        <div className={ts.choiceText}>
+          <div className={ts.choiceTitle}>
+            <Heading id={id}>{choice.title}</Heading>
+          </div>
+          <p className={ts.choiceBody}>{choice.body}</p>
+        </div>
+        <div className={ts.choiceAction}>{choice.action}</div>
+      </div>
+    </CutFrame>
+  );
+}
+
+/** What the tour shows in the topics' place: the head row (the way back, the caption, the end control) over a rule,
+ *  then the page's content. A group named by its caption. */
+function PanelBlock({ panel, backRef }: { panel: TourPanel; backRef: RefObject<HTMLButtonElement | null> }) {
+  return (
+    <div className={ts.tourPanel} role="group" aria-label={panel.label} data-tour-panel="">
+      <div className={ts.panelHead}>
+        <Button ref={backRef} variant="secondary" size="sm" icon="arrow-left" chip={false} onPress={panel.back.onPress}>
+          {panel.back.label}
+        </Button>
+        <span className={ts.panelLabel} aria-hidden="true">
+          {panel.label}
+        </span>
+        {panel.end && <div className={ts.panelEnd}>{panel.end}</div>}
+      </div>
+      <HeadingBelow level={2}>
+        <div className={ts.panelBody}>{panel.children}</div>
+      </HeadingBelow>
     </div>
   );
 }

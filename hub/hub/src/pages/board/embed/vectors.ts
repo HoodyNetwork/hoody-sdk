@@ -17,7 +17,7 @@ export interface VectorInput {
 
 export interface KitCase { readonly view: string; readonly param: string | null }
 
-export const VECTOR_TARGET = { id: 'c0ffee', project_id: 'p1a2b3', server_name: 'sg-sin-1' };
+export const VECTOR_TARGET = { id: 'c0ffee', project_id: 'p1a2b3', server_name: 'n12' };
 export const VECTOR_DOMAIN = 'computers.hoody.com';
 const HEX24A = '0123456789abcdef01234567', HEX24B = 'fedcba9876543210fedcba98';
 
@@ -140,8 +140,8 @@ export function vectorInputs(cat: Catalog, cases: readonly KitCase[]): VectorInp
     const max = svc?.index?.max ?? 1;
     const base = companions(cat, k.defaultView ?? '', null);
     for (const [label, index] of [['2', 2], ['max', max], ['over', max + 1], ['zero', 0], ['frac', 2.5]] as const) push({ id: 'index:' + kit + ':' + label, kit, index, ...base });
-    push({ id: 'index:' + kit + ':long', kit, index: Math.min(max, 10000), ...base, target: { id: HEX24A, project_id: HEX24B, server_name: 'sg-sin-1' } });
-    push({ id: 'index:' + kit + ':9999', kit, index: Math.min(max, 9999), ...base, target: { id: HEX24A, project_id: HEX24B, server_name: 'sg-sin-1' } });
+    push({ id: 'index:' + kit + ':long', kit, index: Math.min(max, 10000), ...base, target: { id: HEX24A, project_id: HEX24B, server_name: 'n12' } });
+    push({ id: 'index:' + kit + ':9999', kit, index: Math.min(max, 9999), ...base, target: { id: HEX24A, project_id: HEX24B, server_name: 'n12' } });
     push({ id: 'view:' + kit + ':unknown', kit, view: 'zz-nope' });
     for (const name of Object.keys(k.refused)) {
       push({ id: 'refused:' + kit + ':' + name, kit, ...base, params: { ...base.params, [name]: 'x' } });

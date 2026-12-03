@@ -49,7 +49,7 @@ describe('Connect over SSH links', () => {
 
 describe('tileHostFits: whether the Board can give a terminal or display tile an address', () => {
   const P24 = 'fedcba9876543210fedcba98', C24 = '0123456789abcdef01234567';
-  const at = { id: C24, project_id: P24, server_name: 'sg-sin-1' };
+  const at = { id: C24, project_id: P24, server_name: 'n12' };
   beforeEach(() => { page.domain = 'computers.hoody.com'; });
   it('real 24-character ids: terminal 15001 (the short t- host), terminal 9999 and display 15001 fit', () => {
     expect(tileHostFits('terminal', 15001, at)).toBe(true);
@@ -68,7 +68,7 @@ describe('tileHostFits: whether the Board can give a terminal or display tile an
 
 describe('boardAddPath: one tile put on the Board from another page (Apps: Put on Board)', () => {
   const C = '0123456789abcdef01234567';
-  const at = { project: { id: 'fedcba9876543210fedcba98' }, container: { id: C, server_name: 'sg-sin-1' } };
+  const at = { project: { id: 'fedcba9876543210fedcba98' }, container: { id: C, server_name: 'n12' } };
   const q = (href: string) => Object.fromEntries(new URL(href, 'https://hub.test').searchParams);
   it('a terminal, a display or a web port, named by the computer\'s id; read back as the same tile', () => {
     expect(boardAddPath(at, { kind: 'terminal', session: 3 })).toBe(`/board?add=terminal-3&cid=${C}`);
@@ -106,7 +106,7 @@ describe('boardAddPath: one tile put on the Board from another page (Apps: Put o
 
 describe('Add links for every tile program (Add to Board from any page)', () => {
   const C = '0123456789abcdef01234567';
-  const at = { project: { id: 'fedcba9876543210fedcba98' }, container: { id: C, server_name: 'sg-sin-1' } };
+  const at = { project: { id: 'fedcba9876543210fedcba98' }, container: { id: C, server_name: 'n12' } };
   const q = (href: string) => Object.fromEntries(new URL(href, 'https://hub.test').searchParams);
   const offered = TILE_PROGRAMS.filter((p) => startView(CATALOG, p) !== undefined);
   it('every program the picker offers: its session is linked and read back as the same tile', () => {
@@ -155,7 +155,7 @@ describe('Add links for every tile program (Add to Board from any page)', () => 
 
 describe('Add link for a new terminal (Computers "New terminal" opens on the Board)', () => {
   const C = '0123456789abcdef01234567';
-  const at = { project: { id: 'fedcba9876543210fedcba98' }, container: { id: C, server_name: 'sg-sin-1' } };
+  const at = { project: { id: 'fedcba9876543210fedcba98' }, container: { id: C, server_name: 'n12' } };
   const q = (href: string) => Object.fromEntries(new URL(href, 'https://hub.test').searchParams);
   it('names no number: the Board picks the next free one when it takes the link', () => {
     expect(boardAddPath(at, { kind: 'terminal', session: 'new' })).toBe(`/board?add=terminal-new&cid=${C}`);

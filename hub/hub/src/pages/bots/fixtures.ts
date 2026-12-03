@@ -3,7 +3,8 @@
 // (waiting for approval or an answer, gate recovery, working, paused, link and key states,
 // chat app states) all build on one base dataset; each state changes only what it names.
 import { answers, lifecycleFixtures, providers, reply, worldColours, type FixtureRequest, type FixtureRule, agent } from '@core';
-import { defineFixtures } from '@app/fixtures';
+import { defineFixtures, type StateOpen } from '@app/fixtures';
+import { channelFailure, NO_HOME_ROW } from './channelLog';
 import type {
   AudioModel,
   BotLink,
@@ -224,6 +225,8 @@ function viewOf(r: BotRow, over: Partial<BotView> = {}): BotView {
     realtimeMaxItems: 200,
     speech: { enabled: false, ready: null, why: null, config: null },
     workers: { known: true, backend: 'llm', allowed: ['llm'], agent: '', model: '' },
+    // A view that names no backend: Hoody's own loop (data.ts leadOf).
+    lead: { backend: 'llm', delegatedModel: '', sessionBackend: null },
     caps: { botExpect: true, botGateHttp: true, botTurnCancel: true },
     attention: [],
     createdAt: ago(60 * 24 * 12),
@@ -395,6 +398,36 @@ const logs: Record<string, LogPage> = {
   [first.key]: { rows: logRows(14), live: 'up_to_date', hasOlder: true, archiveRows: 340 },
   [second.key]: { rows: logRows(5), live: 'up_to_date', hasOlder: false, archiveRows: 0 },
 };
+// A Bot on Claude Code: its log as the agent writes it, with a compaction note and turns that stopped on Claude Code codes (the
+// [error] row's error_code, capability bot_row_error_code; the sentence is the agent's, kept under Advanced details).
+const claudeError = (code: string, cause: string, next: string, seq: number, at: number): LogRow => ({
+  seq,
+  kind: 'error',
+  text: `[error] The Bot's turn stopped on an error (${cause}), so what you asked was not carried out; anything it did earlier in this turn (an answered gate, a message to a delegate) may have gone through: check before repeating it. ${next}`,
+  at: ago(at),
+  raw: null,
+  delegateTitle: null,
+  sessionId: 'sess-chief',
+  sender: null,
+  errorCode: code,
+});
+const claudeRows: LogRow[] = [
+  // An earlier conversation on Hoody AI models whose turn failed on a provider's sign-in: the same code (auth), not Claude Code's.
+  { seq: 398, kind: 'error', text: "[error] The Bot's turn stopped on an error (the model provider refused the Bot's key), so what you asked was not carried out; anything it did earlier in this turn (an answered gate, a message to a delegate) may have gone through: check before repeating it. Add a working key for the provider, then send it again.", at: ago(60), raw: null, delegateTitle: null, sessionId: 'sess-before', sender: null, errorCode: 'auth' },
+  { seq: 400, kind: 'user', text: 'Can you check why the last deploy of the shop failed?', at: ago(40), raw: null, delegateTitle: null, sessionId: null, sender: null },
+  { seq: 401, kind: 'bot', text: 'I read the deploy log: the build step ran out of memory. I suggest raising the limit to 2 GB.', at: ago(39), raw: null, delegateTitle: null, sessionId: 'sess-chief', sender: null },
+  { seq: 402, kind: 'compaction', text: "[compaction] Claude Code compacted the Bot's conversation on its own during this turn, not at the agent's compaction limit. The Bot keeps working; its identity card and guardrails ride its next message if the session lost them.", at: ago(30), raw: null, delegateTitle: null, sessionId: 'sess-chief', sender: null },
+  { seq: 403, kind: 'user', text: 'Do that, but ask me before restarting anything.', at: ago(20), raw: null, delegateTitle: null, sessionId: null, sender: null },
+  claudeError('auth', 'Claude Code is not logged in on the machine that runs it', 'Log Claude Code in on the computer that runs it (claude auth login there), then send it again.', 404, 19),
+  claudeError(
+    'prompt_replace_unavailable',
+    "Claude Code there offers no option the agent can use to give it the Bot's own system prompt, so the turn was not started",
+    `Claude Code on that computer failed the Bot's check prompt_replace_unavailable: update Claude Code (or the Hoody agent) on that computer, or switch the Bot to Hoody's own loop (PATCH /api/v1/agent/bots/chief with backend "llm", then POST /api/v1/agent/bots/chief/reset), then send it again.`,
+    405,
+    10,
+  ),
+];
+
 // The archive: Chief has two pages (the newest, then the one before message 101), Support has none.
 const archived = (from: number, count: number): LogRow[] => logRows(count).map((r, i) => ({ ...r, seq: from + i }));
 const archives: Record<string, LogPage> = {
@@ -486,6 +519,9 @@ const base = {
   rules: providerRules,
   helperAgents: { data: helperAgents },
   claudeSet: { data: claudeSet },
+  claudeOn: { data: claudeSet },
+  // Every computer's agent lists bot_backend (a current agent); runsOld is one that does not.
+  leadCap: { data: true },
   audioTts: { data: audioModels },
   audioStt: { data: audioModels },
   audioVoices: { data: voices },
@@ -552,6 +588,26 @@ const noRunningState = {
  *  newBotKeyLost, newBotNameTaken: createBotFlow (data.ts) never returns keylost or nametaken (its live twins are keyunknown and
  *    exists); kept for the drawer's two texts. */
 export const FIXTURE_ONLY_STATES = ['needsKey', 'needsKeyChatsPausedBot', 'noExpect', 'newBotKeyLost', 'newBotNameTaken'] as const;
+
+/** Where the terminal page gate draws a state that is seen on a Bot's page, not on the list (StateOpen): the home chat states in
+ *  the chat app's drawer, the [channel] log row in the Bot's Activity. */
+export const stateOpens: Readonly<Record<string, StateOpen>> = {
+  channelHomeAuto: { path: `?sel=${first.key}&tab=apps&app=ch-tg` },
+  channelHomeMissing: { path: `?sel=${first.key}&tab=apps&app=ch-tg` },
+  channelHomeMissingOne: { path: `?sel=${first.key}&tab=apps&app=ch-tg` },
+  logChannel: { path: `?sel=${first.key}` },
+};
+
+/** The agent's [channel] rows for logChannel, parsed as logOf parses them (its failure rows through channelLog). */
+const channelRows: LogRow[] = [
+  '[channel] Support chat: Ana paired',
+  NO_HOME_ROW,
+  "[channel] An update was not sent on a chat channel: its home chat can no longer receive it. Check the chat app's home chat.",
+  "[channel] An update was not sent on a chat channel: it was queued, then wake_replies was turned off in the chat app's settings.",
+].map((text, i) => {
+  const failed = channelFailure('channel', text);
+  return { seq: 200 + i, kind: failed ? ('channel' as const) : ('note' as const), text: failed?.text ?? text, at: ago(4 - i), raw: null, delegateTitle: null, sessionId: null, sender: null, ...(failed?.say ? { say: failed.say } : {}) };
+});
 
 export default defineFixtures({
   default: 'many',
@@ -668,6 +724,23 @@ export default defineFixtures({
       allowedAgents: ['research', 'writer'],
     }),
     workersOld: withFirst({ workers: { known: false, backend: 'llm', allowed: ['llm'], agent: '', model: '' } }),
+    // Runs on: a Bot whose conversation runs on Claude Code (haiku), with its log; one saved back to Hoody AI models whose conversation
+    // still runs on Claude Code (the switch waits for a restart); a computer whose agent is too old to offer the choice.
+    runsClaude: {
+      ...withFirst({ lead: { backend: 'acp', delegatedModel: 'haiku', sessionBackend: 'acp' }, sessionId: 'sess-chief', sessionModel: 'haiku', turnRunning: false, turnId: null, gate: null }),
+      log: { data: { ...logs, [first.key]: { rows: claudeRows, live: 'up_to_date' as const, hasOlder: false, archiveRows: 0 } } },
+    },
+    runsWaiting: withFirst({ lead: { backend: 'llm', delegatedModel: 'haiku', sessionBackend: 'acp' }, sessionId: 'sess-chief', sessionModel: 'haiku', turnRunning: false, turnId: null, gate: null }),
+    runsOld: { ...withFirst({ turnRunning: false, turnId: null, gate: null, sessionModel: null }), leadCap: { data: false } },
+    // A model-only save while the Claude Code conversation runs haiku: sonnet waits for a restart (header and Details say both).
+    runsModelNext: withFirst({ lead: { backend: 'acp', delegatedModel: 'sonnet', sessionBackend: 'acp' }, sessionId: 'sess-chief', sessionModel: 'haiku', turnRunning: false, turnId: null, gate: null }),
+    // A view whose Runs on the Hub cannot read (data.ts leadOf undefined): the header says it can't tell, never Hoody AI models.
+    runsUnread: (() => {
+      const v = viewOf(first, { turnRunning: false, turnId: null, gate: null, sessionModel: null });
+      delete (v as Partial<BotView>).lead;
+      return { ...base, ...listFor(v), view: { data: { ...views, [first.key]: v } } };
+    })(),
+    runsRefused: { ...withFirst({ lead: { backend: 'acp', delegatedModel: 'haiku', sessionBackend: null }, turnRunning: false, turnId: null, gate: null, sessionModel: null }), saveSettings: { outcome: 'failed' as const, code: 'model_unavailable' } },
     workersRefused: { ...withFirst({ workers: { known: true, backend: 'llm', allowed: ['llm'], agent: '', model: '' } }), saveSettings: { outcome: 'failed' as const, code: 'model_unavailable' } },
     // The first Bot's conversation in markdown.
     markdown: { ...withFirst({ gate: null, attention: [] }), log: { data: { ...logs, [first.key]: { rows: markdownRows, live: 'up_to_date' as const, hasOlder: false, archiveRows: 0 } } } },
@@ -692,6 +765,16 @@ export default defineFixtures({
     // The computer's agent is slow to answer: the chooser waits, then shows the real list.
     modelsSlow: { ...base, rules: providerRulesFor(models, 20000) },
     modelsSoon: { ...base, rules: providerRulesFor(models, 3000) },
+    // The computer's agent is not answering yet (a computer just made): its model reads fail with a gateway error after a
+    // moment, so New Bot's Create says the check failed (Try again, Use it anyway), never "checking".
+    modelsDown: {
+      ...base,
+      rules: [
+        reply(providers.providerRoutes.version, answers.ok({ api_version: '1', supported: ['1'], available: ['1'], pinned_realm: null })),
+        reply(providers.providerRoutes.providers, answers.pending5xx(502, 1500)),
+        reply(providers.providerRoutes.models, answers.pending5xx(502, 1500)),
+      ],
+    },
     models7k: (() => {
       const m = models7kRules();
       return { ...base, rules: m.rules, models: { data: m.data } };
@@ -798,5 +881,17 @@ export default defineFixtures({
     channelPrivacyUnknown: { ...base, channels: { data: { [first.key]: { channels: channelList.map((c) => (c.id === 'ch-tg' ? { ...c, notes: [] } : c)) } } } },
     // Mentions only off while Telegram privacy is on: Telegram still passes only commands and replies.
     channelMentionAllPrivacy: { ...base, channels: { data: { [first.key]: { channels: channelList.map((c) => (c.id === 'ch-tg' ? { ...c, view: settingsView({ gate_deciders: 'named', push_events: ['report', 'gate'], mention_only: false }, 'cht-support') } : c)) } } } },
+    // The home chat (agent home rule): Ana is the only person and her direct message the only chat, nobody chose a home, so the
+    // agent names it as the automatic home (home source owner_dm, note home_chat_default).
+    channelHomeAuto: { ...base, channels: { data: { [first.key]: { channels: channelList.map((c) => (c.id === 'ch-tg' ? { ...c, homeChat: null, people: 1, chats: 1, principals: c.principals.slice(0, 1), chatRows: c.chatRows.filter((x) => x.id === 'cht-ana'), view: settingsView({ gate_deciders: 'named', push_events: ['report', 'gate'] }), notes: [{ code: 'home_chat_default', field: 'home_chat' }], home: { chatId: 'cht-ana', platformChat: '5151001', kind: 'dm' as const, source: 'owner_dm' as const } } : c)) } } } },
+    // Nobody chose a home and the app has three people and a group: updates are not sent (note home_chat_missing), and one was
+    // dropped (last_error no_home_chat). Two chats may be the home: the hint opens Settings.
+    channelHomeMissing: { ...base, channels: { data: { [first.key]: { channels: channelList.map((c) => (c.id === 'ch-tg' ? { ...c, homeChat: null, view: settingsView({ gate_deciders: 'named', push_events: ['report', 'gate'] }), notes: [{ code: 'home_chat_missing', field: 'home_chat' }], lastError: { code: 'no_home_chat', at: ago(4) } } : c)) } } } },
+    // The same with one chat that may be the home (Ana's direct message; Ben pairs later): the hint makes it the home.
+    channelHomeMissingOne: { ...base, channels: { data: { [first.key]: { channels: channelList.map((c) => (c.id === 'ch-tg' ? { ...c, homeChat: null, people: 2, chats: 1, principals: c.principals.slice(0, 2), chatRows: c.chatRows.filter((x) => x.id === 'cht-ana'), view: settingsView({ gate_deciders: 'named', push_events: ['report', 'gate'] }), notes: [{ code: 'home_chat_missing', field: 'home_chat' }] } : c)) } } } },
+    // The Bot's log with the chat app's rows as the agent writes them (kind channel, "[channel] " tag), read the way the page
+    // reads them (channelLog): an audit row stays a note as written; the no-home and the home-gone drops are failure rows, in
+    // the page's words; an update stopped by a setting after it was queued is a calm failure row.
+    logChannel: { ...base, ...quiet, log: { data: { ...logs, [first.key]: { rows: [...(logs[first.key] as LogPage).rows, ...channelRows], live: 'up_to_date' as const, hasOlder: true, archiveRows: 340 } } } },
   },
 });

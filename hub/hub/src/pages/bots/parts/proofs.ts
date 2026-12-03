@@ -1,8 +1,9 @@
 // Read-back judges for the Bots page's changes: for each change, which fresh read proves it was applied, and what stays
-// unknown. Pure functions only: nothing here reads the network, the clock or a store. The page's held changes use the `stopDelegate`
-// and `botAction` entries (data.ts PROVES); the other entries are read-back rules no press of the page uses.
+// unknown. Pure functions only: nothing here reads the network, the clock or a store. Every entry is wired: data.ts PROVES and
+// IDENTITIES use `saveSettings`, `botAction`, `mintKey`, `keyChange` and `stopDelegate`. The page's other held changes judge their
+// read-back in data.ts PROVES alone (or not at all: a warned Dismiss frees them); an entry no press uses is not kept here.
 //
-// Each change has one entry (BOT_PROOFS[key], the key is the first argument of data.ts `useChange`). An entry is split the
+// Each wired change has one entry (BOT_PROOFS[key], the key is the first argument of data.ts `useChange`). An entry is split the
 // way the shared hold hook takes it (defineChecker(read, validate, judge)):
 //   validate(answers, identity) -> parsed | null   null = malformed, empty, or about another Bot, link, key or computer.
 //   judge(identity, parsed)     -> 'applied' | undefined   only ever runs on a validated answer.
@@ -16,18 +17,17 @@
 //   - It judges only answers it validated. An answer about another Bot, link, key or computer, or one that does not carry
 //     the identity it is judged by, is unknown. A Bot is identified by its view's own id and uid, a link and a key by their
 //     own ids, a delegate by its own session id. Where an answer cannot echo the Bot or computer it is about (a log, an
-//     archive, a chat-app list, a computer's Bot list), the read is made for that one Bot or computer and the selector's
+//     archive, a computer's Bot list), the read is made for that one Bot or computer and the selector's
 //     `ok` marker is required (true only when the raw answer was well formed); for a Bot that is also confirmed by a view
 //     of the same refresh with the press's uid. That is request-path provenance: it is not an echo, and the migration must
 //     keep one refresh per proof (see WIRING).
-//   - The selectors' defaults (a missing field read as false, 0, 'strict', true, 'idle', 'telegram') would manufacture
+//   - The selectors' defaults (a missing field read as false, 0, 'strict', true, 'idle') would manufacture
 //     facts, so a judge never reads a selected value the raw answer did not carry: the selectors add `ok` (view, log,
-//     archive, channels, computer lists) or a typed null (see WIRING), and the link index is built from the raw answer.
+//     archive, computer lists) or a typed null (see WIRING), and the link index is built from the raw answer.
 //   - 'applied' means the intended state holds now and sending the change again would be pointless or impossible: the
-//     target is gone, or the target state is unique to the change (one live key name per link, one link per Bot, one
-//     running turn). A change that is only "a value that differs from the one the press saw" (a new session id after a
-//     reset, a new rotation time, a new channel of a kind) is NOT tied to this send, since another writer produces the same
-//     read: those presses are kind 'none'.
+//     target is gone, or the target state is unique to the change (one live key name per link). A change that is only "a
+//     value that differs from the one the press saw" (a new session id after a reset) is NOT tied to this send, since
+//     another writer produces the same read: those presses are kind 'none'.
 //   - 'not_applied' is never returned. No Bots route has a key-based receipt, so no read can prove that a request did not
 //     arrive; "nothing changed yet" stays unknown and only a warned Dismiss frees it.
 //   - Absence is a proof only from a read that says it is whole (`hasMore` false, `suspended` 0, `complete`). Presence needs
@@ -41,8 +41,6 @@
 //   - view: `ok: rawViewOk(raw)` and `sessionId: raw.session_id` (null when absent). The view also needs `pending_gate`
 //     present (null, or a gate with a gate id and generation): a gate the select hides reads as no gate.
 //   - log: `ok: rawLogOk(raw)`; today a malformed answer becomes `hasOlder: false`.
-//   - channels: `ok: rawChannelsOk(raw)`, `complete` (`meta.total` <= the rows read) and each channel's `enabled` from the
-//     raw `effective.enabled.value` (a missing one is not "on"; rawChannelsOk then fails).
 //   - delegates (done for stopDelegate: data.ts delegateOf): each delegate adds `idle: rawDelegateIdle(raw)`: true only for an open delegate with no open gate whose
 //     session reported an `idle` step. A missing, `gate`, `model` or `tool` step is not idle (today they read idle).
 //   - delegates, the open read: the Work tab's list asks `state=open&limit=0` (data.ts: every open task, one answer, never closed
@@ -54,17 +52,17 @@
 //   - linkIndex: GET /bot-urls (first page, limit 100) answered as `toLinkIndex(raw.bot_urls, raw.next_cursor)`, built from
 //     the raw array, never from the Bot-keyed `link` map (that map keeps one link per Bot key and drops the rest).
 //   - archive: a new read (GET /bots/:id/archive?limit=1) answering `{ [botKey]: { ok: rawArchiveOk(raw), rows, more } }`.
-//   - presses put their baseline into the vars: `uid` for every Bot action, gate, turn and link create and repoint (the
-//     Bot's own uid), `logSeq` (newest row shown) for forget, `suspended` for resume, `knownKeyIds` for mintKey,
-//     `revision` for settings and guardrails, `turnId` for stopTurn. A press without its baseline judges nothing.
+//   - presses put their baseline into the vars: `uid` for every Bot action and settings save (the Bot's own uid), `logSeq`
+//     (newest row shown) for forget, `suspended` for resume, `knownKeyIds` for mintKey, `revision` for settings. A press
+//     without its baseline judges nothing.
 import { stringOrEmpty as str } from '@core';
-import { botIdFromName, parseBotKey } from '../logic';
+import { parseBotKey } from '../logic';
 
 export type Verdict = 'applied' | 'not_applied' | undefined;
 export type Answers = readonly (readonly unknown[])[];
 type Rec = Record<string, unknown>;
 
-export type BotChangeKey = 'loadOlder' | 'createBot' | 'saveSettings' | 'saveGuardrails' | 'decideGate' | 'stopTurn' | 'botAction' | 'createLink' | 'patchLink' | 'panic' | 'repoint' | 'mintKey' | 'rotateKey' | 'keyChange' | 'stopDelegate' | 'channelChange' | 'channelsPause' | 'keyRevokeAll' | 'sendMessage';
+export type BotChangeKey = 'saveSettings' | 'botAction' | 'mintKey' | 'keyChange' | 'stopDelegate';
 
 export interface BotProof {
   readonly reads: readonly string[];
@@ -72,12 +70,10 @@ export interface BotProof {
   readonly proofBy: 'state' | 'none';
   /** The answer of this change carries a secret shown once: keep it out of anything shown or logged. */
   readonly secretAnswer: boolean;
-  /** The entity only (Bot, link, key, computer, gate). Never a field value or the action of a patch. */
+  /** The entity only (Bot, link, key, computer). Never a field value or the action of a patch. */
   lockKey(vars: Rec): Rec;
   /** What the hold records: non-secret facts the judge needs. Typed text is a digest. */
   identity(vars: Rec): Rec;
-  /** A shared resource this change acts on besides its own entity (the Bot's one running turn), or undefined. */
-  serializeOn?(vars: Rec): Rec | undefined;
   /** Whether a read can confirm this press at all ('none': Check cannot confirm it, only Dismiss frees it). */
   kind(identity: unknown): 'state' | 'none';
   validate(answers: Answers, identity: unknown): unknown;
@@ -187,15 +183,6 @@ export function rawArchiveOk(raw: unknown): boolean {
   return isObj(raw) && Array.isArray(raw.items) && typeof raw.has_more === 'boolean';
 }
 
-/** A chat app list (GET /bots/:id/channels): every channel has an id and a boolean `effective.enabled.value`; `meta.total` is a count. */
-export function rawChannelsOk(raw: unknown): boolean {
-  if (!isObj(raw) || !Array.isArray(raw.items) || !isObj(raw.meta) || !isCount(raw.meta.total)) return false;
-  return raw.items.every((c) => {
-    if (!isObj(c) || typeof c.id !== 'string' || c.id === '' || !isObj(c.effective) || !isObj(c.effective.enabled)) return false;
-    return typeof c.effective.enabled.value === 'boolean';
-  });
-}
-
 /** One delegate row (GET /bots/:id/delegates): true only when it is open, has no open gate, and its session reported an idle step. */
 export function rawDelegateIdle(raw: unknown): boolean {
   return isObj(raw) && raw.state === 'open' && Array.isArray(raw.open_gates) && raw.open_gates.length === 0 && isObj(raw.current_step) && raw.current_step.kind === 'idle';
@@ -226,6 +213,8 @@ interface ViewFacts {
   sessionId: string | null;
   /** The worker policy of the view; null when the view carries none (an agent that does not report it proves nothing about it). */
   workers: { backend: string; allowed: string[]; agent: string; model: string } | null;
+  /** What the Bot's own conversation runs on (backend, delegated_model); null when the view carries none this Hub can read. */
+  lead: { backend: string; delegatedModel: string } | null;
 }
 
 /** A view the select marked well formed (`ok`) and whose own fields are of the right type; anything else is no view. */
@@ -254,7 +243,14 @@ function viewOf(v: unknown): ViewFacts | null {
     turnId: optStr(v.turnId),
     sessionId: optStr(v.sessionId),
     workers: workersFacts(v.workers),
+    lead: leadFacts(v.lead),
   };
+}
+
+/** The Runs on setting of a view when it is a well formed one (data.ts leadOf: llm or acp, and a model string). */
+function leadFacts(l: unknown): ViewFacts['lead'] {
+  if (!isObj(l) || (l.backend !== 'llm' && l.backend !== 'acp') || typeof l.delegatedModel !== 'string') return null;
+  return { backend: l.backend, delegatedModel: l.delegatedModel };
 }
 
 /** The worker policy of a view when it is a known, well formed one. */
@@ -438,22 +434,6 @@ function pickArchive(answers: Answers, i: number, botKey: string): { rows: numbe
   return null;
 }
 
-/** The chat apps read: `{ [botKey]: { ok, channels, complete } }`. A channel of a malformed shape makes the answer no list. */
-interface ChannelFacts {
-  id: string;
-  enabled: boolean;
-}
-function pickChannels(answers: Answers, i: number, botKey: string): { channels: ChannelFacts[]; complete: boolean } | null {
-  for (const a of answersOf(answers, i)) {
-    if (!isObj(a)) continue;
-    const p = a[botKey];
-    if (!isObj(p) || p.ok !== true || !Array.isArray(p.channels) || typeof p.complete !== 'boolean') continue;
-    if (!p.channels.every((c) => isObj(c) && typeof c.id === 'string' && c.id !== '' && typeof c.enabled === 'boolean')) continue;
-    return { channels: (p.channels as Rec[]).map((c) => ({ id: c.id as string, enabled: c.enabled as boolean })), complete: p.complete };
-  }
-  return null;
-}
-
 /** Closed tasks one `delegatesClosedProof` read brings, and the most pages it reads (a Bot with more closed tasks than that may leave a stop-with-close unproven, never wrongly proved). */
 export const CLOSED_PROOF_PAGE = 500;
 export const CLOSED_PROOF_MAX_PAGES = 20;
@@ -504,7 +484,6 @@ interface Spec<I extends Rec, P> {
   secretAnswer: boolean;
   lockKey(vars: Rec): Rec;
   identity(vars: Rec): I;
-  serializeOn?(vars: Rec): Rec | undefined;
   kind?(identity: I): 'state' | 'none';
   validate(answers: Answers, identity: I): P | null;
   judge(identity: I, parsed: P): Verdict;
@@ -545,7 +524,6 @@ function entry<I extends Rec, P>(s: Spec<I, P>): BotProof {
     secretAnswer: s.secretAnswer,
     lockKey: s.lockKey,
     identity: s.identity,
-    ...(s.serializeOn ? { serializeOn: s.serializeOn } : {}),
     kind,
     validate,
     judge,
@@ -555,33 +533,6 @@ function entry<I extends Rec, P>(s: Spec<I, P>): BotProof {
     },
   };
 }
-
-const turnOf = (v: Rec): Rec => ({ resource: 'bot-turn', botKey: str(v.botKey) });
-
-/** A GET that loads older messages: it changes nothing, so any fresh, well formed log answer of that Bot frees it. */
-const loadOlder = entry<{ botKey: string }, true>({
-  reads: ['log'],
-  secretAnswer: false,
-  lockKey: (v) => ({ botKey: str(v.botKey) }),
-  identity: (v) => ({ botKey: str(v.botKey) }),
-  validate: (answers, i) => (i.botKey !== '' && pickLog(answers, 0, i.botKey) ? true : null),
-  judge: () => 'applied',
-});
-
-/**
- * Create a Bot. Applied: the computer's list (that computer's own, well formed answer) has a Bot with the id the name makes
- * and the same name: the name is taken, so creating it again could only fail. Unknown: no such Bot, a list of another
- * computer. This does not say this press made it, and the link and key steps of the flow are not judged here (the flow
- * reports them); the answer carries a secret when it gives the Bot a first key.
- */
-const createBot = entry<{ computerId: string; id: string; name: string }, ListFacts>({
-  reads: ['computerBots'],
-  secretAnswer: true,
-  lockKey: (v) => ({ computerId: str(v.computerId) }),
-  identity: (v) => ({ computerId: str(v.computerId), id: botIdFromName(str(v.name)), name: textKey(v.name) }),
-  validate: (answers, i) => (i.computerId && i.id && i.name ? pickList(answers, 0, i.computerId) : null),
-  judge: (i, l) => (l.rows.some((r) => r.id === i.id && r.computerId === i.computerId && textKey(r.name) === i.name) ? 'applied' : undefined),
-});
 
 interface SettingsIdentity extends Rec {
   botKey: string;
@@ -600,6 +551,8 @@ interface SettingsIdentity extends Rec {
   workerAllowed: string | null;
   workerAgent: string | null;
   workerModel: string | null;
+  leadBackend: string | null;
+  leadModel: string | null;
 }
 const rulesKey = (lines: readonly string[]): string => digest(lines.map((l) => l.trim()).filter((l) => l !== '').join('\n'));
 
@@ -633,10 +586,12 @@ const saveSettings = entry<SettingsIdentity, ViewFacts>({
       workerAllowed: has('allowed_worker_backends') ? setKey(strs(patch.allowed_worker_backends)) : null,
       workerAgent: has('worker_delegated_agent') ? str(patch.worker_delegated_agent).trim() : null,
       workerModel: has('worker_delegated_model') ? str(patch.worker_delegated_model).trim() : null,
+      leadBackend: has('backend') ? str(patch.backend).trim() : null,
+      leadModel: has('delegated_model') ? str(patch.delegated_model).trim() : null,
     };
   },
   validate: (answers, i) => {
-    const touched = [i.name, i.role, i.instructions, i.model, i.yolo, i.guardrailCheck, i.allowedComputers, i.allowedAgents, i.rules, i.workerBackend, i.workerAllowed, i.workerAgent, i.workerModel].some((x) => x !== null && x !== undefined);
+    const touched = [i.name, i.role, i.instructions, i.model, i.yolo, i.guardrailCheck, i.allowedComputers, i.allowedAgents, i.rules, i.workerBackend, i.workerAllowed, i.workerAgent, i.workerModel, i.leadBackend, i.leadModel].some((x) => x !== null && x !== undefined);
     return touched && typeof i.revision === 'number' ? pickView(answers, 0, i.botKey, i.uid) : null;
   },
   judge: (i, v) => {
@@ -659,44 +614,15 @@ const saveSettings = entry<SettingsIdentity, ViewFacts>({
       if (i.workerAgent !== null && w.agent !== i.workerAgent) return undefined;
       if (i.workerModel !== null && w.model !== i.workerModel) return undefined;
     }
+    // Runs on is read back as the view shows it (backend and delegated_model, absent = llm and none). A view this Hub cannot read proves nothing.
+    if (i.leadBackend !== null || i.leadModel !== null) {
+      const l = v.lead;
+      if (!l) return undefined;
+      if (i.leadBackend !== null && l.backend !== i.leadBackend) return undefined;
+      if (i.leadModel !== null && l.delegatedModel !== i.leadModel) return undefined;
+    }
     return 'applied';
   },
-});
-
-/**
- * Decide a gate. Applied: the Bot's view (its own id and the press's uid) no longer shows that gate (id and generation):
- * nothing is left to answer, whoever ended it. Unknown: the same gate still parked, no view of this Bot, a view of another
- * Bot or uid, a press without its uid. It acts on the Bot's one running turn, so it serializes with stopTurn.
- */
-const decideGate = entry<{ botKey: string; uid: string; gate: string; generation: number | null }, ViewFacts>({
-  reads: ['view'],
-  secretAnswer: false,
-  lockKey: (v) => {
-    const g = isObj(v.gate) ? v.gate : null;
-    return { gate: g ? str(g.id) : '', generation: g && typeof g.generation === 'number' ? g.generation : 0, botKey: str(v.botKey) };
-  },
-  serializeOn: turnOf,
-  identity: (v) => {
-    const g = isObj(v.gate) ? v.gate : null;
-    return { ...idOf(v), gate: g ? str(g.id) : '', generation: g && typeof g.generation === 'number' ? g.generation : null };
-  },
-  validate: (answers, i) => (i.gate !== '' && typeof i.generation === 'number' ? pickView(answers, 0, i.botKey, i.uid) : null),
-  judge: (i, v) => (v.gate && v.gate.id === i.gate && v.gate.generation === i.generation ? undefined : 'applied'),
-});
-
-/**
- * Stop a turn. Applied: the Bot's view (its own id and the press's uid) shows no running turn, or a running turn with a
- * different id: the turn the press named is over. Unknown: that turn still running, a running turn that names no id, a press
- * that named no turn or no uid. It acts on the Bot's one running turn (serializes with decideGate).
- */
-const stopTurn = entry<{ botKey: string; uid: string; turnId: string | null }, ViewFacts>({
-  reads: ['view'],
-  secretAnswer: false,
-  lockKey: (v) => ({ botKey: str(v.botKey) }),
-  serializeOn: turnOf,
-  identity: (v) => ({ ...idOf(v), turnId: optStr(v.turnId) }),
-  validate: (answers, i) => (typeof i.turnId === 'string' ? pickView(answers, 0, i.botKey, i.uid) : null),
-  judge: (i, v) => (!v.turnRunning || (v.turnId !== null && v.turnId !== i.turnId) ? 'applied' : undefined),
 });
 
 type ActionName = 'reset' | 'forget' | 'purge' | 'delete' | 'resume' | 'deleteLink';
@@ -808,74 +734,6 @@ const botAction = entry<ActionIdentity, ActionParsed>({
   },
 });
 
-/**
- * Give a Bot a link. A Bot has one live link (the agent refuses a second), so a link under that Bot's uid means a second
- * press could only fail. Applied: the Bot URL index has a link under that Bot key whose Bot uid is the press's. Unknown: no
- * link yet (a second press cannot be told from the first, so that stays a warned dismissal), a link of another uid.
- */
-const createLink = entry<{ botKey: string; uid: string; label: string; cors: boolean }, LinkIndex>({
-  reads: ['linkIndex'],
-  secretAnswer: false,
-  lockKey: (v) => ({ botKey: str(v.botKey) }),
-  identity: (v) => ({ ...idOf(v), label: textKey(v.label), cors: v.cors === true }),
-  validate: (answers, i) => (i.botKey && i.uid ? pickLinks(answers, 0) : null),
-  judge: (i, idx) => (idx.links.some((l) => l.botKey === i.botKey && l.botUid === i.uid) ? 'applied' : undefined),
-});
-
-/**
- * Change a link. Applied: that link (by id, in the index) shows every field the press set: owner switch, CORS, each limit.
- * Unknown: the link not in the index, any field different, a press that set nothing.
- */
-const patchLink = entry<{ linkId: string; enabled: boolean | null; cors: boolean | null; limits: Record<string, number> | null }, LinkFacts>({
-  reads: ['linkIndex'],
-  secretAnswer: false,
-  lockKey: (v) => ({ linkId: str(v.linkId) }),
-  identity: (v) => ({
-    linkId: str(v.linkId),
-    enabled: typeof v.enabled === 'boolean' ? v.enabled : null,
-    cors: typeof v.cors === 'boolean' ? v.cors : null,
-    limits: isObj(v.limits) ? Object.fromEntries(Object.entries(v.limits).filter((e): e is [string, number] => typeof e[1] === 'number')) : null,
-  }),
-  validate: (answers, i) => {
-    if (!i.linkId || (i.enabled === null && i.cors === null && (!i.limits || Object.keys(i.limits).length === 0))) return null;
-    return pickLinks(answers, 0)?.links.find((x) => x.id === i.linkId) ?? null;
-  },
-  judge: (i, l) => {
-    if (typeof i.enabled === 'boolean' && l.ownerEnabled !== i.enabled) return undefined;
-    if (typeof i.cors === 'boolean' && l.cors !== i.cors) return undefined;
-    if (i.limits) for (const [k, n] of Object.entries(i.limits)) if (l.limits[k] !== n) return undefined;
-    return 'applied';
-  },
-});
-
-/** Panic. Applied: that link is off and its live key list is known and empty. Unknown: anything else. */
-const panic = entry<{ linkId: string }, LinkFacts>({
-  reads: ['linkIndex'],
-  secretAnswer: false,
-  lockKey: (v) => ({ linkId: str(v.linkId) }),
-  identity: (v) => ({ linkId: str(v.linkId) }),
-  validate: (answers, i) => (i.linkId ? (pickLinks(answers, 0)?.links.find((x) => x.id === i.linkId) ?? null) : null),
-  judge: (_i, l) => (l.keysKnown && l.keys.length === 0 && !l.ownerEnabled ? 'applied' : undefined),
-});
-
-/**
- * Repoint a link to a Bot. Applied: that link id (globally unique) is now listed under the target Bot key, with the target
- * Bot's uid the press carried. Unknown: the link under another Bot or another uid of the same key, a press without the
- * target's uid.
- */
-const repoint = entry<{ linkId: string; targetKey: string; uid: string }, LinkIndex>({
-  reads: ['linkIndex'],
-  secretAnswer: false,
-  lockKey: (v) => ({ linkId: str(v.linkId) }),
-  identity: (v) => {
-    const p = parseBotKey(str(v.botKey));
-    const to = str(v.computerId);
-    return { linkId: str(v.linkId), targetKey: p && to ? `${to}~${p.realm}~${p.id}` : '', uid: str(v.uid) };
-  },
-  validate: (answers, i) => (i.linkId && i.targetKey && i.uid ? pickLinks(answers, 0) : null),
-  judge: (i, idx) => (idx.links.some((l) => l.id === i.linkId && l.botKey === i.targetKey && l.botUid === i.uid) ? 'applied' : undefined),
-});
-
 interface KeyFields {
   /** Name, allowlist and notes the press set; undefined when an edit left the field alone (not sent, not compared). */
   name: string | undefined;
@@ -922,36 +780,6 @@ const mintKey = entry<{ linkId: string; fields: KeyFields | null; known: string[
     const known = new Set(i.known as string[]);
     return l.keys.some((k) => !known.has(k.id) && keyMatches(k, i.fields as KeyFields)) ? 'applied' : undefined;
   },
-});
-
-/**
- * Rotate a key. kind 'none': a new rotation time is what any rotation leaves, and another rotation would issue another
- * secret and end the one in use, so no read ties the change to this send. The new secret is lost with the answer.
- */
-const rotateKey = entry<{ linkId: string; keyId: string }, never>({
-  reads: [],
-  proofBy: 'none',
-  secretAnswer: true,
-  lockKey: (v) => ({ linkId: str(v.linkId), keyId: str(v.keyId) }),
-  identity: (v) => ({ linkId: str(v.linkId), keyId: str(v.keyId) }),
-  kind: () => 'none',
-  validate: () => null,
-  judge: () => undefined,
-});
-
-/**
- * A message about a task, sent to the Bot. kind 'none': the agent writes the log row at acceptance, but a lost answer leaves this page without the
- * message id, and the same words may have been sent before, so no row can be tied to this send. The lock is per task, ids only (never the text).
- */
-const sendMessage = entry<{ botKey: string; sessionId: string }, never>({
-  reads: [],
-  proofBy: 'none',
-  secretAnswer: false,
-  lockKey: (v) => ({ botKey: str(v.botKey), sessionId: str(v.sessionId) }),
-  identity: (v) => ({ botKey: str(v.botKey), sessionId: str(v.sessionId) }),
-  kind: () => 'none',
-  validate: () => null,
-  judge: () => undefined,
 });
 
 /**
@@ -1015,94 +843,11 @@ const stopDelegate = entry<{ botKey: string; sessionId: string; close: boolean }
   },
 });
 
-/**
- * Chat app changes, by action.
- *   enable/disable  applied: the channel (its id is its own identity) is listed and is on / off.
- *   remove          applied: the Bot's channel list is whole and the channel is not in it; the view must show the same
- *                   uid (a channel list does not echo its Bot).
- *   create:<kind>   kind 'none': a new channel of that kind with that label is what any create leaves; another writer's
- *                   gives the same read and nothing in it carries the credentials this press sent.
- *   credentials, ownerCode: nothing readable changes (a replaced token, a code shown once): kind 'none', always unknown.
- *   rename, homeSet, homeClear, chatApprove, chatMute, chatForget, personAdd, personEdit, personRemove, invite, webhookRemove,
- *   settings, chatSettings, botSettings: kind 'none'. A read after the change shows the result, but not that this press made it
- *   (another writer's change reads the same), so only Check again's re-read and a dismiss free a lost answer; nothing is resent.
- */
-const channelChange = entry<{ botKey: string; uid: string; action: string; channelId: string }, { channels: ChannelFacts[]; complete: boolean }>({
-  reads: ['channels', 'view'],
-  secretAnswer: true,
-  lockKey: (v) => ({ botKey: str(v.botKey), channelId: str(v.channelId) }),
-  identity: (v) => ({ ...idOf(v), action: str(v.action), channelId: str(v.channelId) }),
-  kind: (i) => (['enable', 'disable', 'remove'].includes(str(i.action)) ? 'state' : 'none'),
-  validate: (answers, i) => {
-    if (!i.botKey || !i.channelId) return null;
-    if (i.action === 'remove' && !pickView(answers, 1, i.botKey, i.uid)) return null;
-    return pickChannels(answers, 0, i.botKey);
-  },
-  judge: (i, c) => {
-    if (i.action === 'enable' || i.action === 'disable') {
-      const x = c.channels.find((y) => y.id === i.channelId);
-      return x && x.enabled === (i.action === 'enable') ? 'applied' : undefined;
-    }
-    return c.complete && !c.channels.some((y) => y.id === i.channelId) ? 'applied' : undefined;
-  },
-});
-
-/**
- * Pause all / Resume all chat apps. Applied: the Bot's channel settings read (its `ok` marker: the answer carried the
- * effective pause state) shows the state the press wanted, and the view of the same refresh shows the uid the press carried
- * (a Bot made again under the same name is another Bot). The Bot-level setting is unique to the change: a second writer
- * wanting the same state leaves the same read, and sending it again would be pointless. One lock for pause and resume alike.
- */
-const channelsPause = entry<{ botKey: string; uid: string; paused: boolean }, { paused: boolean }>({
-  reads: ['channelSettings', 'channels', 'view'],
-  secretAnswer: false,
-  lockKey: (v) => ({ botKey: str(v.botKey) }),
-  identity: (v) => ({ botKey: str(v.botKey), uid: str(v.uid), paused: v.paused === true }),
-  validate: (answers, i) => {
-    if (!i.botKey || !pickView(answers, 2, i.botKey, i.uid)) return null;
-    for (const a of answersOf(answers, 0)) {
-      const p = isObj(a) ? a[i.botKey] : undefined;
-      if (isObj(p) && p.ok === true && typeof p.paused === 'boolean') return { paused: p.paused };
-    }
-    return null;
-  },
-  judge: (i, s) => (s.paused === i.paused ? 'applied' : undefined),
-});
-
-/**
- * Revoke every key of a link. Applied: the link (its own id) is listed whole with its keys known and none left. A key minted
- * since reads as a key and stays unknown; a link not listed (one page) or with an unknown key list proves nothing.
- */
-const keyRevokeAll = entry<{ linkId: string }, LinkFacts>({
-  reads: ['linkIndex'],
-  secretAnswer: false,
-  lockKey: (v) => ({ linkId: str(v.linkId) }),
-  identity: (v) => ({ linkId: str(v.linkId) }),
-  validate: (answers, i) => (i.linkId ? (pickLinks(answers, 0)?.links.find((x) => x.id === i.linkId) ?? null) : null),
-  judge: (_i, l) => (l.keysKnown && l.keys.length === 0 ? 'applied' : undefined),
-});
-
-/** One table of the entries, by the change's key (data.ts `useChange` first argument). `saveGuardrails` is `saveSettings` with rules. */
+/** One table of the entries, by the change's key (data.ts `useChange` first argument). Each one is wired in data.ts. */
 export const BOT_PROOFS: { readonly [K in BotChangeKey]: BotProof } = {
-  loadOlder,
-  createBot,
   saveSettings,
-  saveGuardrails: saveSettings,
-  decideGate,
-  stopTurn,
   botAction,
-  createLink,
-  patchLink,
-  panic,
-  repoint,
   mintKey,
-  rotateKey,
   keyChange,
   stopDelegate,
-  channelChange,
-  channelsPause,
-  keyRevokeAll,
-  sendMessage,
 };
-
-export const proofFor = (key: string): BotProof | undefined => (Object.prototype.hasOwnProperty.call(BOT_PROOFS, key) ? BOT_PROOFS[key as BotChangeKey] : undefined);

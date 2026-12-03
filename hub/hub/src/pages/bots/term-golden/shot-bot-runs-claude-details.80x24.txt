@@ -1,0 +1,24 @@
+ ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ Bots                                                     [Use with your agent]
+ ‹ Bots  Esc
+   repeating it.
+   19 days ago
+   ▸ Advanced details
+
+   ✗ Something failed
+   Claude Code on the Bot's computer can't take the Bot's own instructions,
+   so the turn did not start. Update Claude Code (or the Hoody agent) on the
+   Bot's computer, or switch the Bot to Hoody AI models in Settings, under
+   Runs on, and restart its conversation. Then send it again. Anything it
+   did earlier in this turn may have gone through: check before repeating
+   it.
+   19 days ago
+   ▸ Advanced details
+
+   ┌───────────────────────────────────────────────────────────────────────┐
+   │ Message the Bot                                                       │
+   └───────────────────────────────────────────────────────────────────────┘  █
+                                  Write a message first.  [⇗ Talk]  [Send ↵]  █
+                                                                              █
+                                                                              █
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

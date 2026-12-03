@@ -6,7 +6,7 @@
 import { type ReactNode } from 'react';
 import { CHAT_SLOTS, ChatNames, CodeLine, Facts, StepList, Tag, Track, TrackStep, Verdict, VerdictMark, Why, useStrings, type StepListGroup } from '@kit';
 import { botAddress, groupMode, nextStep, pairingMinutes, setupSteps, type SetupStep, type SetupStepId } from '../chatFlow';
-import type { Channel } from '../data';
+import { homeInForce, type Channel } from '../data';
 import { pageFaq } from '../faq';
 import strings from '../strings.en.json';
 import { ownerName } from './chatOwner';
@@ -16,11 +16,12 @@ type T = ReturnType<typeof useStrings<typeof strings>>;
 
 /** The sentence of the Verdict: the first thing that is wrong, its wrong part marked; nothing marked when all is well. The
  *  sentence is plain JSX around the mark (its start, the mark, its end), so the anatomy rule reads every word of it. */
-/** The home chat as the person knows it: the title of the chat the setting names, else its name in the app; a chat
- *  that is not among the app's chats keeps the setting's own value. */
+/** The home chat in force (homeInForce; the step is done only while there is one) as the person knows it: its title, else its
+ *  name in the app. */
 const homeChatName = (c: Channel, untitled: string): string => {
-  const row = c.chatRows.find((x) => x.id === c.homeChat);
-  return row ? row.title || row.platformChat || untitled : (c.homeChat ?? '');
+  const id = homeInForce(c)?.chatId;
+  const row = c.chatRows.find((x) => x.id === id);
+  return row ? row.title || row.platformChat || untitled : (id ?? '');
 };
 
 function verdictLine(t: T, c: Channel, steps: readonly SetupStep[]): ReactNode {
@@ -45,6 +46,7 @@ function verdictLine(t: T, c: Channel, steps: readonly SetupStep[]): ReactNode {
     );
   if (has('owner', 'blocking')) return marked(t('setup.verdict.owner'), t('setup.mark.owner'), 'warn');
   if (has('privacy', 'limited')) return marked(t('setup.verdict.privacy'), t('setup.mark.privacy'), 'warn');
+  if (has('home', 'limited')) return marked(t('setup.verdict.home'), t('setup.mark.home'), 'warn');
   return t('setup.verdict.ok');
 }
 
@@ -199,9 +201,9 @@ export function SetupTrack({ channel, owner, token, tokenPrimary, webhookPrimary
         );
       case 'home':
         return x.state === 'done' ? (
-          <TrackStep key={x.id} id={x.id} state={x.state} tone={x.tone} optional={x.optional} name={name(x)} result={t('setup.result.home', { chat: homeChatName(channel, t('chan.chat.noTitle')) })} />
+          <TrackStep key={x.id} id={x.id} state={x.state} tone={x.tone} optional={x.optional} name={name(x)} result={t(homeInForce(channel)?.auto ? 'setup.result.homeAuto' : 'setup.result.home', { chat: homeChatName(channel, t('chan.chat.noTitle')) })} />
         ) : (
-          <TrackStep key={x.id} id={x.id} state={x.state} tone={x.tone} optional={x.optional} name={name(x)} why={t('setup.why.home')} foot={{ primary: chatsButton }} />
+          <TrackStep key={x.id} id={x.id} state={x.state} tone={x.tone} optional={x.optional} name={name(x)} why={t(x.segment === 'limited' ? 'setup.why.homeMissing' : 'setup.why.home')} foot={{ primary: chatsButton }} />
         );
     }
   };

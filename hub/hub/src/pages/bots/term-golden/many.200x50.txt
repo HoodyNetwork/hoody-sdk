@@ -41,8 +41,8 @@ Account                │      … Working on it now · Answers questions abou
                        │  1–20 of 23 ‹ ›                                                                                                                                                              █
                        │                                                                                                                                                                              █
                        │                                                                                                                                                                              █
-                       │  Questions                                                                                                                                                                   █
-                       │  ▸ What is a Bot, and where does it run?                                                                                                                                     ▀
+                       │  Questions                                                                                                                                                                   ▀
+                       │  ▸ What is a Bot, and where does it run?
                        │  ▸ What is the default Bot of a realm?
                        │  ▸ What is a link, and what do keys do?
                        │  ▸ What do Other websites (CORS) and the call limits mean?

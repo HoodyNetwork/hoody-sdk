@@ -282,7 +282,6 @@
   "ask.notRemembered": "Ce navigateur n’a pas pu conserver une trace de cet envoi. Rien n’a été envoyé. Vérifiez qu’il peut stocker les données de ce site, puis renvoyez le message.",
   "ask.checkEarlier": "Vérifiez d’abord les envois précédents. Le navigateur a atteint sa limite d’envois en cours. Ce message n’a pas été envoyé.",
   "ask.noResend": "L’agent a peut-être reçu le message. Ce message ne sera pas renvoyé. Recherchez-le dans la conversation.",
-  "ask.connecting": "Connexion à {computer}…",
   "ask.tooManyQueued": "Plusieurs messages sont encore en attente. Attendez que l’agent les lise, puis renvoyez votre message.",
   "ask.framed": "Le panneau Agent ne peut pas envoyer de messages lorsqu’il est intégré à une autre page.",
   "ask.signFail": "Impossible de connecter cet agent. Connectez-le depuis Hoody Agent.",

@@ -5,15 +5,15 @@
 ▌Bots                  │
  Board                 │ │ The Bot itself        ── Guardrails and limits ─────────────────────────────────────────────
  Demo                  │ │ Model                 Limits on the work this Bot and its new tasks may do. They aren't
- Vault                 │ │ Behaviour             instructions to the Bot.
-                       │ │ Voice                 ──────────────────────────────────────────────────────────────────────
-On atlas ▾             │ │ The helpers it
- Programs              │ │ starts                Rules                           │ Never delete data without asking.
- Schedules             │ │ Helpers               One rule per line. Tasks          Stay inside the shop repository.
- Scripts               │ │▌Guardrails and        already running keep the
- Logs                  │ │ limits                limits they started with.
- Tunnels               │ │ Advanced
- Notes                 │                         Check
+ Vault                 │ │ Runs on               instructions to the Bot.
+                       │ │ Behaviour             ──────────────────────────────────────────────────────────────────────
+On atlas ▾             │ │ Voice
+ Programs              │ │ The helpers it        Rules                           │ Never delete data without asking.
+ Schedules             │ │ starts                One rule per line. Tasks          Stay inside the shop repository.
+ Scripts               │ │ Helpers               already running keep the
+ Logs                  │ │▌Guardrails and        limits they started with.
+ Tunnels               │ │ limits
+ Notes                 │ │ Advanced              Check
  AI                    │                         Work that may break a rule is refused, and so is work that can't be
  VMs                   │                         checked.
                        │                         (•) Strict (recommended)  ( ) Lenient  ( ) Off

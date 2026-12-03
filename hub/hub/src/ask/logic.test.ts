@@ -42,9 +42,12 @@ describe('identifiers come from caller-supplied random bytes', () => {
 
 // ── recipes (older stored records) and the custom message ─────────────────────
 describe('the recipe ids of older stored records, and the custom message', () => {
-  test('only the dashboard needs the publication acknowledgement', () => {
-    expect(L.RECIPES.dashboard.ack).toBe(true);
-    expect(L.RECIPES.hello.ack).toBe(false);
+  test('a stored record reads back with either older recipe id or custom; any other id is no record', () => {
+    const rec = (o: any = {}) => ({ p: 'p1', c: 'c-77', r: R1, s: 's-1', t: 'T1', k1: L.newKey(bytes(16)), k2: L.newKey(bytes(16, (i) => i + 1)), rc: 'dashboard', n: 'k3x9q2m7ab', at: 1760000000000, i: 'i1', q: 12, ph: 'working', l: 'de', ...o });
+    expect(L.validRec(rec())?.rc).toBe('dashboard');
+    expect(L.validRec(rec({ rc: 'hello' }))?.rc).toBe('hello');
+    expect(L.validRec(rec({ rc: 'custom', n: null }))?.rc).toBe('custom');
+    for (const rc of ['other', 'constructor', 'toString', '__proto__', '', 'Dashboard', 5, null, undefined]) expect(L.validRec(rec({ rc })), String(rc)).toBeNull();
   });
   test('a custom message: non-blank, at most 4000 code points, otherwise unchanged', () => {
     expect(L.checkText('  ')).toBe('EMPTY');

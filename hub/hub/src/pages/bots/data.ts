@@ -12,11 +12,12 @@ import { readBotMessage } from '@ask/io';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { botSettingsBody, channelSettingsBody, chatSettingsBody, type SettingsView } from './chatSettings';
 import { zoneOfApiHost } from './botZone';
+import { channelFailure, type ChannelRowSay } from './channelLog';
 import { beginIssue, clearCode, offerCode } from './codes';
 import { MINT_LOCKED, botIdFromName, botKey, parseBotKey, zoneOfLinks, zoneOfUrl } from './logic';
 import { LABEL_WORDS, botModelLabel, specLabel } from './models.logic';
 import { startLogWaker } from './logstream';
-import { BOT_PROOFS, CLOSED_PROOF_PAGE, closedPagesFor, isBotKeyId, rawDelegateIdle, rawListOk, uniqueKeyIds, type KeyFacts } from './parts/proofs';
+import { BOT_PROOFS, CLOSED_PROOF_PAGE, closedPagesFor, isBotKeyId, rawDelegateIdle, rawListOk, rawViewOk, uniqueKeyIds, type KeyFacts } from './parts/proofs';
 
 // ── types ───────────────────────────────────────────────────────────────────────────
 
@@ -149,6 +150,11 @@ export interface BotView {
   speechUsage?: SpeechUsage | null;
   /** Which helpers the Bot hands work to (the agent's effective values); `known` is false for an agent that does not report them. */
   workers: Workers;
+  /** What the Bot's own conversation runs on (agent capability bot_backend). Absent when the view carries a value this Hub cannot
+   *  read (never guessed); a view that names nothing is a Bot on Hoody's own loop. */
+  lead?: Lead;
+  /** The view read only: the raw view carried every field a read-back proof reads (parts/proofs.ts rawViewOk). */
+  ok?: boolean;
   /** Capabilities the agent has: identity-checked actions need botExpect. */
   caps: { botExpect: boolean; botGateHttp: boolean; botTurnCancel: boolean };
   /** An attention line, by row. */
@@ -157,6 +163,22 @@ export interface BotView {
 }
 
 export type WorkerBackend = 'llm' | 'acp';
+
+/** What a Bot's own conversation runs on: llm is Hoody's own loop on the Bot's model, acp is Claude Code on the Bot's computer. */
+export type LeadBackend = 'llm' | 'acp';
+/** What a computer's agent says about bot_backend: true can, false too old, undefined not answered yet, null a failed read. */
+export type LeadCap = boolean | null | undefined;
+export const LEAD_BACKENDS: readonly LeadBackend[] = ['llm', 'acp'];
+
+/** The view's backend, delegated_model and session_backend. Both settings apply from the Bot's next conversation (a reset). */
+export interface Lead {
+  /** What its next conversation runs on (backend; absent = llm). */
+  backend: LeadBackend;
+  /** The Claude model of a Claude Code conversation ('' = the computer's configured Claude Code model, else Claude Code's own default). */
+  delegatedModel: string;
+  /** acp while the Bot's current conversation runs on Claude Code; null for a conversation on Hoody AI models, or none. */
+  sessionBackend: 'acp' | null;
+}
 
 /** A thinking setting the agent takes for a routing tier ('' sends none: the agent's or the model's own). */
 export const ROUTE_THINKING = ['', 'off', 'on', 'low', 'medium', 'high', 'xhigh', 'max'] as const;
@@ -311,7 +333,7 @@ export interface Delegate {
   idle?: boolean;
 }
 
-export type LogKind = 'user' | 'bot' | 'note' | 'report' | 'gone' | 'provider' | 'error' | 'stop';
+export type LogKind = 'user' | 'bot' | 'note' | 'report' | 'gone' | 'provider' | 'error' | 'stop' | 'compaction' | 'channel';
 
 export interface LogRow {
   seq: number;
@@ -330,6 +352,11 @@ export interface LogRow {
   voice?: LogVoice | null;
   /** The messages the turn this row ends answered (message_ids: on the Bot's reply and its turn's [error], [provider], [limit] rows); absent on every other row. */
   messageIds?: readonly string[];
+  /** The typed code of a failed turn's [error] row (`error_code`, capability bot_row_error_code); absent on every other row and
+   *  from an older agent. The page words a Claude Code code itself (logic.ts claudeFailOf) and keeps the agent's sentence under Advanced. */
+  errorCode?: string;
+  /** A chat app's failure row (kind `channel`) whose words the page knows: said in the page's words (channelLog). */
+  say?: ChannelRowSay;
 }
 
 /** Where a spoken message came in (the agent's botVoiceMeta.origin); 'unknown' for a door this Hub does not name yet. */
@@ -382,6 +409,8 @@ export interface ChatRow {
   notes?: readonly { code: string; field: string }[];
   /** A Telegram group only: whether the bot reads every message there (privacy off, or it is an admin of the group); absent when unknown. */
   canRead?: boolean;
+  /** The person (principal id) whose direct message or group request this chat is, as the agent recorded it; absent when it names none. */
+  requestedBy?: string;
 }
 
 export interface Channel {
@@ -407,7 +436,29 @@ export interface Channel {
   notes: readonly { code: string; field: string }[];
   /** Who the Bot is on the chat app, as the agent last read it (absent until it has): its @username (Telegram, Discord), the Discord invite link. */
   identity?: { name: string; username: string; inviteUrl: string };
+  /** The home chat in force, as the agent computes it at each read (homeOf): the one `home_chat` names, or the owner's direct
+   *  message while nobody chose one (`owner_dm`). Absent when there is none, and on an agent that does not say. */
+  home?: ChannelHome;
+  /** The read named a home this page could not trust (malformed, or contradicting the rest of the read): no home is claimed,
+   *  not even the one the setting names. */
+  homeUnclear?: true;
+  /** The app's last error, code and time only (its message is the agent's English, never shown). Absent when none. */
+  lastError?: { code: string; at: string };
 }
+
+/** Where the app's updates go (wake replies, push_events, mirror_other_doors): its chat id here and in the app, its kind, and
+ *  why it is the home (`home_chat`: the setting names it; `owner_dm`: the automatic home, the only person's direct message). */
+export interface ChannelHome {
+  chatId: string;
+  platformChat: string;
+  kind: 'dm' | 'group';
+  source: 'home_chat' | 'owner_dm';
+}
+
+/** The note the agent attaches while updates that need a home chat are on and there is none: they are not sent. */
+export const HOME_MISSING_NOTE = 'home_chat_missing';
+/** The last_error code of an update the app dropped because it had no home chat. */
+export const NO_HOME_ERROR = 'no_home_chat';
 
 /** What a person's add or edit sends: only the fields that are set go on the wire. */
 export interface PersonInput {
@@ -424,6 +475,21 @@ export interface InviteInput {
   rights: readonly Right[];
   owner: boolean;
   makeHome: boolean;
+}
+
+/** No home chat is set, and the agent names no automatic one: the owner code then asks to make the owner's direct message the
+ *  home (make_home). A set home, even one that is gone, is never moved (the agent also fills home_chat at redemption only
+ *  while it is still unset). Not the same as no home in force (homeInForce). */
+export const homeFree = (c: Pick<Channel, 'homeChat' | 'home'>): boolean => c.homeChat === null && c.home === undefined;
+
+/** The home chat in force, as far as the read tells: the agent's `home` (automatic for `owner_dm`); none while the agent says
+ *  there is none (home_chat_missing) or named one this page could not trust; else, on an agent that does not say, the chat
+ *  the setting names while the app still has it. null: no home in force. */
+export function homeInForce(c: Pick<Channel, 'home' | 'homeUnclear' | 'homeChat' | 'notes' | 'chatRows'>): { chatId: string; auto: boolean } | null {
+  if (c.home) return { chatId: c.home.chatId, auto: c.home.source === 'owner_dm' };
+  if (c.homeUnclear || c.notes.some((n) => n.code === HOME_MISSING_NOTE)) return null;
+  const id = c.homeChat;
+  return id !== null && c.chatRows.some((x) => x.id === id) ? { chatId: id, auto: false } : null;
 }
 
 /** Every chat app change: which app, which action, and the action's own fields (ids and wanted states; secrets only in the token fields). */
@@ -444,6 +510,8 @@ export interface ChannelVars {
   invite?: InviteInput;
   /** Approving a group: the person was told everyone in it can read the Bot's replies there. */
   acknowledgeGroup?: boolean;
+  /** The owner code: make the owner's direct message the home chat when they use it (set only while no home is in force, homeFree). */
+  makeHome?: boolean;
   /** Create only, Telegram: remove the bot's webhook if it has one. */
   deleteWebhook?: boolean;
   /** settings and chatSettings: {name: value, or null to use the default}. Names and typed values only; never a secret. */
@@ -496,7 +564,8 @@ export interface ModelRow {
 }
 
 export interface NewBotResult {
-  state: 'done' | 'botunknown' | 'linkmaybe' | 'nolink' | 'keylost' | 'nokey' | 'keylocked' | 'keyunknown' | 'nametaken' | 'exists' | 'stale';
+  /** `runsignored`: the Bot is made, but the agent's answer does not hold the Claude Code choice sent (an agent that ignores the field). */
+  state: 'done' | 'botunknown' | 'linkmaybe' | 'nolink' | 'keylost' | 'nokey' | 'keylocked' | 'keyunknown' | 'nametaken' | 'exists' | 'stale' | 'runsignored';
   botKey: string | null;
   link: BotLink | null;
   /** Shown once through SecretField, then dropped. */
@@ -549,7 +618,7 @@ export const ROUTES = {
     path: '/bots',
     scope: 'agent',
     realm: 'bot',
-    body: ['id', 'name', 'role', 'instructions', 'model', 'guardrails', 'allowed_computers', 'allowed_agents', 'yolo', 'guardrail_check'],
+    body: ['id', 'name', 'role', 'instructions', 'model', 'guardrails', 'allowed_computers', 'allowed_agents', 'yolo', 'guardrail_check', 'backend', 'delegated_model'],
   }),
   patch: defineRoute({
     method: 'PATCH',
@@ -557,7 +626,7 @@ export const ROUTES = {
     scope: 'agent',
     realm: 'bot',
     query: EXPR,
-    body: ['name', 'role', 'instructions', 'model', 'allowed_computers', 'allowed_agents', 'yolo', 'guardrail_check', 'async', 'wait_seconds', 'mcp_hints', 'routing', 'realtime_max_items', 'speech', 'worker_backend', 'allowed_worker_backends', 'worker_delegated_agent', 'worker_delegated_model', 'worker_model', 'worker_thinking', 'worker_delegated_effort'],
+    body: ['name', 'role', 'instructions', 'model', 'allowed_computers', 'allowed_agents', 'yolo', 'guardrail_check', 'async', 'wait_seconds', 'mcp_hints', 'routing', 'realtime_max_items', 'speech', 'worker_backend', 'allowed_worker_backends', 'worker_delegated_agent', 'worker_delegated_model', 'worker_model', 'worker_thinking', 'worker_delegated_effort', 'backend', 'delegated_model'],
   }),
   remove: defineRoute({ method: 'DELETE', path: '/bots/:id', scope: 'agent', realm: 'bot', query: EXP }),
   guardrails: defineRoute({ method: 'PUT', path: '/bots/:id/guardrails', scope: 'agent', realm: 'bot', query: EXPR, body: ['guardrails'] }),
@@ -845,6 +914,38 @@ const VOICE_CAP_NAMES = {
 export type VoiceCaps = { readonly [K in keyof typeof VOICE_CAP_NAMES]: boolean | undefined };
 export const VOICE_CAPS_UNKNOWN: VoiceCaps = Object.freeze({ check: undefined, logVoice: undefined, refuseFrame: undefined, playLead: undefined, textKey: undefined, stopSpeech: undefined, speechUsage: undefined, checkLimits: undefined });
 
+/**
+ * A GET /acp/agents answer as the Bots page reads Claude Code on a computer (Runs on, Helpers): an envelope that is not the
+ * agent's success shape (core acpRows: status ok, one `report.agents` list of named rows) is unknown, never "not installed" nor
+ * "installed"; a claude row the agent marks `installed: false` (and not ready) is absent, not "on the computer but not set up".
+ */
+export function claudeHereOf(raw: unknown): agent.ClaudeSet {
+  const set = agent.claudeSetOf({ ok: true, body: raw });
+  const rows = agent.acpRows(raw);
+  // The models the agent's routes take (its `claude_code`) stay offered; only what the rows say about Claude Code is not known.
+  if (!rows) return { ...set, state: 'unknown' };
+  const row = rows.find((r) => r.name === 'claude');
+  return row && row.installed === false && set.state !== 'ready' ? { ...set, state: 'absent' } : set;
+}
+
+/** A /version answer → whether its agent runs a Bot's own conversation on Claude Code (capability bot_backend, supported and
+ *  available). An answer without a capability list is no answer (it throws, so the read fails and stays unknown). So is a
+ *  bot_backend row this Hub cannot read (supported or available not a boolean) and two bot_backend rows that disagree: the
+ *  agent lists each capability once with both flags, so anything else is never read as "too old" nor as "can". */
+export function leadCapOf(raw: unknown): boolean {
+  const caps = obj(raw)?.capabilities;
+  if (!Array.isArray(caps)) throw new Error('no capabilities');
+  const seen = new Set<boolean>();
+  for (const c of caps.slice(0, 512)) {
+    const x = obj(c);
+    if (x === undefined || x.name !== 'bot_backend') continue;
+    if (typeof x.supported !== 'boolean' || typeof x.available !== 'boolean') throw new Error('bot_backend unreadable');
+    seen.add(x.supported && x.available);
+  }
+  if (seen.size > 1) throw new Error('bot_backend listed twice, differently');
+  return seen.has(true);
+}
+
 /** A /version answer → the voice flags. An answer without a capability list is no answer (it throws, so the read fails and stays unknown). */
 export function voiceCapsOf(raw: unknown): VoiceCaps {
   const caps = obj(raw)?.capabilities;
@@ -876,6 +977,22 @@ export function workersOf(b: Raw): Workers {
   const out: Workers = { known: true, backend: backend as WorkerBackend, allowed: BACKENDS.filter((x) => allowed.includes(x)), agent: str(b?.worker_delegated_agent), model: str(b?.worker_delegated_model) };
   const options = workerOptionsOf(b);
   return options ? { ...out, options } : out;
+}
+
+/**
+ * The Bot's own backend of a Bot read (capability bot_backend): backend and delegated_model appear only when set, session_backend
+ * only while the current conversation runs on Claude Code. A value outside that contract (another backend, a non-string model, a
+ * session_backend that is not acp, or one with no current conversation) is unreadable: undefined, never a guess.
+ */
+export function leadOf(b: Raw): Lead | undefined {
+  const backend = b?.backend;
+  const model = b?.delegated_model;
+  const session = b?.session_backend;
+  // null is "not set" (the body's clear), as an absent key is.
+  if (backend !== undefined && backend !== null && !LEAD_BACKENDS.includes(backend as LeadBackend)) return undefined;
+  if (model !== undefined && model !== null && typeof model !== 'string') return undefined;
+  if (session !== undefined && (session !== 'acp' || typeof b?.session_id !== 'string' || b.session_id === '')) return undefined;
+  return { backend: backend === 'acp' ? 'acp' : 'llm', delegatedModel: typeof model === 'string' ? model.trim() : '', sessionBackend: session === 'acp' ? 'acp' : null };
 }
 
 /** The helper options of a Bot read: all three reported as the agent's vocabulary, else none (absent, or a value this Hub does not know). */
@@ -931,6 +1048,7 @@ export function viewOf(b: Raw, key: string): BotView {
     speech: { enabled: str(sp?.tts_model) !== '' || str(sp?.stt_model) !== '', ready: null, why: null, config: speechConfigOf(sp) },
     speechUsage: speechUsageOf(b?.speech_usage),
     workers: workersOf(b),
+    ...(leadOf(b) ? { lead: leadOf(b) } : {}),
     caps: { botExpect: true, botGateHttp: true, botTurnCancel: true },
     attention: [
       // A refused sign-in is said before a missing owner: it stops the app, a missing owner only waits.
@@ -943,7 +1061,7 @@ export function viewOf(b: Raw, key: string): BotView {
   };
 }
 
-const LOG_KINDS: Record<string, LogKind> = { report: 'report', gone: 'gone', provider: 'provider', error: 'error', stop: 'stop' };
+const LOG_KINDS: Record<string, LogKind> = { report: 'report', gone: 'gone', provider: 'provider', error: 'error', stop: 'stop', compaction: 'compaction' };
 
 export function logOf(raw: unknown): LogPage {
   const o = obj(raw);
@@ -951,11 +1069,14 @@ export function logOf(raw: unknown): LogPage {
     rows: items(raw).map((r) => {
       const role = str(r?.role);
       // A stop written in the owner's name is a user row with the runtime kind `stop`: it is a runtime line, not a message anyone sent.
-      const kind: LogKind = role === 'user' ? (str(r?.kind) === 'stop' ? 'stop' : 'user') : role === 'bot' ? 'bot' : (LOG_KINDS[str(r?.kind)] ?? 'note');
+      const failed = role === 'user' || role === 'bot' ? null : channelFailure(str(r?.kind), str(r?.text));
+      const kind: LogKind = failed !== null ? 'channel' : role === 'user' ? (str(r?.kind) === 'stop' ? 'stop' : 'user') : role === 'bot' ? 'bot' : (LOG_KINDS[str(r?.kind)] ?? 'note');
       const sd = obj(r?.sender);
       const sender = kind === 'user' && sd ? { via: str(sd.via), who: str(sd.who) || str(sd.name) } : null;
       const ids = arr(r?.message_ids).filter((x): x is string => typeof x === 'string' && x !== '');
-      return { seq: num(r?.seq), kind, text: str(r?.text), at: str(r?.at), raw: null, delegateTitle: str(r?.delegate_title) || null, sessionId: str(r?.session_id) || null, sender, voice: kind === 'user' ? logVoiceOf(r?.voice) : null, ...(ids.length > 0 ? { messageIds: ids } : {}) };
+      const text = failed?.text ?? str(r?.text);
+      const code = kind === 'error' && typeof r?.error_code === 'string' && /^[a-z0-9_]{1,64}$/.test(r.error_code) ? r.error_code : '';
+      return { seq: num(r?.seq), kind, text, at: str(r?.at), raw: null, delegateTitle: str(r?.delegate_title) || null, sessionId: str(r?.session_id) || null, sender, voice: kind === 'user' ? logVoiceOf(r?.voice) : null, ...(ids.length > 0 ? { messageIds: ids } : {}), ...(code ? { errorCode: code } : {}), ...(failed?.say ? { say: failed.say } : {}) };
     }),
     live: 'up_to_date',
     hasOlder: o?.has_more === true,
@@ -1015,7 +1136,45 @@ export function channelOf(c: Raw): Channel {
     view,
     notes,
     ...(identityOf(obj(c?.identity)) ?? {}),
+    ...homeOf(c, notes),
+    ...lastErrorOf(obj(c?.last_error)),
   };
+}
+
+const HOME_SOURCES = new Set(['home_chat', 'owner_dm']);
+
+/** The app's `home` as the agent states it: every field read and checked, else no home. A home that contradicts the rest of
+ *  the read (the setting names another chat or none for `home_chat`, names one for `owner_dm`; a home_chat_missing note
+ *  beside it; a chat the list does not hold, or holds as another kind, another platform chat, or, for `owner_dm`, not
+ *  approved, as the agent's own rule needs) is unclear: no home is claimed at all (homeInForce), not even the setting's. */
+function homeOf(c: Record<string, unknown> | undefined, notes: readonly { code: string }[]): { home: ChannelHome } | { homeUnclear: true } | Record<string, never> {
+  if (c?.home === undefined) return {};
+  const home = homeRead(c, notes);
+  return home ? { home } : { homeUnclear: true };
+}
+
+function homeRead(c: Record<string, unknown>, notes: readonly { code: string }[]): ChannelHome | null {
+  const h = obj(c.home);
+  if (!h) return null;
+  const chatId = h.chat_id;
+  const platformChat = h.platform_chat;
+  const kind = h.kind;
+  const source = h.source;
+  if (typeof chatId !== 'string' || chatId === '' || typeof platformChat !== 'string' || platformChat === '' || (kind !== 'dm' && kind !== 'group') || typeof source !== 'string' || !HOME_SOURCES.has(source)) return null;
+  const set = obj(obj(c.effective)?.home_chat)?.value;
+  const named = typeof set === 'string' && set !== '' ? set : null;
+  if (source === 'home_chat' ? named !== chatId : named !== null) return null;
+  if (notes.some((n) => n.code === HOME_MISSING_NOTE)) return null;
+  const row = arr(c.chats).map(obj).find((x) => str(x?.id) === chatId);
+  if (row === undefined || str(row?.kind) !== kind || str(row?.platform_chat) !== platformChat) return null;
+  if (source === 'owner_dm' && (kind !== 'dm' || str(row?.state) !== 'approved')) return null;
+  return { chatId, platformChat, kind, source: source as ChannelHome['source'] };
+}
+
+/** The app's last_error: its code and time, both strings, the code not empty; anything else is no error. */
+function lastErrorOf(e: Record<string, unknown> | undefined): { lastError: NonNullable<Channel['lastError']> } | Record<string, never> {
+  if (!e || typeof e.code !== 'string' || e.code === '' || (e.at !== undefined && typeof e.at !== 'string')) return {};
+  return { lastError: { code: e.code, at: typeof e.at === 'string' ? e.at : '' } };
 }
 
 /** A create answer states the app the add flow then opens on Setup: its id, a kind and state the Hub knows, the owner flag,
@@ -1118,7 +1277,8 @@ function chatOf(c: Raw, app: SettingsView, kind: string, appNotes: readonly { co
     if (back) notes.push({ code: held, field: name });
   }
   const row: ChatRow = { id: str(c?.id), platformChat: str(c?.platform_chat), kind: c?.kind === 'group' ? 'group' : 'dm', title: str(c?.title), state: str(c?.state), view: { settings: own, effective }, notes };
-  return typeof c?.can_read === 'boolean' ? { ...row, canRead: c.can_read } : row;
+  const by = str(c?.requested_by);
+  return { ...row, ...(typeof c?.can_read === 'boolean' ? { canRead: c.can_read } : {}), ...(by !== '' ? { requestedBy: by } : {}) };
 }
 
 export const keyOf = (k: Raw): LinkKey => ({
@@ -1345,7 +1505,8 @@ const source = coreSource(
       view: {
         route: ROUTES.get,
         input: (p: ViewParam) => botCall(viewKey(p)),
-        select: (raw, p: ViewParam) => ({ [viewKey(p)]: viewOf(obj(raw), viewKey(p)) }),
+        // `ok`: the raw view carried every field a read-back proof reads (parts/proofs.ts rawViewOk, WIRING).
+        select: (raw, p: ViewParam) => ({ [viewKey(p)]: { ...viewOf(obj(raw), viewKey(p)), ok: rawViewOk(raw) } }),
         refetchMs: 8000,
       },
       // The tile's runtime mark of one computer (useTileBotView). Every tile of the computer shares the query;
@@ -1365,7 +1526,7 @@ const source = coreSource(
       },
       // Settings > Helpers: the realm's agents (the AI helper's model, and the agents a task may name) and Claude Code's models.
       helperAgents: { route: ROUTES.agents, input: (key: string) => botScope(key), select: helperAgentsOf, refetchMs: 300000 },
-      claudeSet: { route: ROUTES.acp, input: (key: string) => botScope(key), select: (raw): agent.ClaudeSet => agent.claudeSetOf({ ok: true, body: raw }), refetchMs: 300000 },
+      claudeSet: { route: ROUTES.acp, input: (key: string) => botScope(key), select: claudeHereOf, refetchMs: 300000 },
       // The speech models the Bot's agent offers for one capability, and the voices of one model.
       audioTts: { route: ROUTES.audioModels, input: (key: string) => ({ ...botScope(key), query: { capability: 'tts' } }), select: audioModelsOf, refetchMs: 300000 },
       audioStt: { route: ROUTES.audioModels, input: (key: string) => ({ ...botScope(key), query: { capability: 'stt' } }), select: audioModelsOf, refetchMs: 300000 },
@@ -1378,6 +1539,16 @@ const source = coreSource(
       // One press of "Check it works": it reads nothing the person did not ask for and bills nothing; `n` makes every press its own read.
       // What the Bot's agent can do for voice (GET /version on its computer; realm none). A failed read stays unknown.
       voiceCaps: { route: versionRoute, input: (key: string) => ({ target: botCall(key).target }), select: voiceCapsOf, refetchMs: 300000 },
+      // Whether a computer's agent can run a Bot's own conversation on Claude Code (GET /version, capability bot_backend). Read per
+      // computer, so New Bot asks it before any Bot exists there. A failed read stays unknown.
+      leadCap: { route: versionRoute, input: (computerId: string) => ({ target: computerTarget(computerId) }), select: leadCapOf, refetchMs: 300000 },
+      // Claude Code on a computer, in the realm a new Bot goes in (New Bot's Runs on; a Bot's own settings read claudeSet).
+      claudeOn: {
+        route: ROUTES.acp,
+        input: (p: { computerId: string; realm: string | null }) => ({ target: computerTarget(p.computerId), ...(p.realm ? { realm: p.realm } : {}) }),
+        select: claudeHereOf,
+        refetchMs: 300000,
+      },
       voiceCheck: {
         route: ROUTES.voiceCheck,
         input: (p: { key: string; n: number }) => botCall(p.key),
@@ -2025,7 +2196,18 @@ export const IDENTITIES: Readonly<Record<string, (v: Record<string, unknown>) =>
   // key ids the press saw (parts/proofs.ts keyChange, mintKey).
   keyChange: (v) => BOT_PROOFS.keyChange.identity(v),
   mintKey: (v) => BOT_PROOFS.mintKey.identity(v),
+  // A settings save: its lock key (holdView tells the Auto-approve pill's save by it) and, under `proof`, what the save sent
+  // (parts/proofs.ts saveSettings: the Bot's uid, the revision its press saw, the fields' values or digests).
+  saveSettings: (v) => ({ ...(LOCK_KEYS.saveSettings as (x: Record<string, unknown>) => Record<string, unknown>)(v), proof: BOT_PROOFS.saveSettings.identity(v) }),
 };
+
+/** A Runs on save (Settings > Runs on: backend and delegated_model only) as its held identity records it; null for any other save. */
+function runsOnlyProof(identity: unknown): Record<string, unknown> | null {
+  const p = obj(obj(identity)?.proof);
+  if (!p || (p.leadBackend === null && p.leadModel === null)) return null;
+  const others = ['name', 'role', 'instructions', 'model', 'yolo', 'guardrailCheck', 'allowedComputers', 'allowedAgents', 'rules', 'workerBackend', 'workerAllowed', 'workerAgent', 'workerModel'];
+  return others.every((k) => p[k] === null) ? p : null;
+}
 
 /** The 'link' read-back answers ({ [botKey]: BotLink | null }) as the link index the key proofs read (parts/proofs.ts
  *  LinkIndex): every link listed, never  (one link's read is no whole list). A malformed link is left out. */
@@ -2136,6 +2318,13 @@ export const PROVES: Readonly<Record<string, (identity: unknown, answers: readon
   // listed in the wanted state, gone from a known key list, or a new key the press did not see with the fields it set.
   keyChange: (identity, answers) => (BOT_PROOFS.keyChange.proves(identity, [[linkIndexOf(answers[0] ?? [])]]) === 'applied' ? 'applied' : undefined),
   mintKey: (identity, answers) => (BOT_PROOFS.mintKey.proves(identity, [[linkIndexOf(answers[0] ?? [])]]) === 'applied' ? 'applied' : undefined),
+  // A Runs on save stuck as unknown is applied once a fresh view of the same Bot (its id and the press's uid, a raw view that
+  // carried every field: `ok`) shows the backend and model it sent at a revision above the one its press saw (parts/proofs.ts
+  // saveSettings). The other sections' saves have no read wired here: a warned Dismiss frees them.
+  saveSettings: (identity, answers) => {
+    const p = runsOnlyProof(identity);
+    return p && BOT_PROOFS.saveSettings.proves(p, [answers[0] ?? []]) === 'applied' ? 'applied' : undefined;
+  },
   // A gate decision stuck as unknown is applied once the Bot's view no longer shows that gate.
   decideGate: (identity, answers) => {
     const id = identity as { gate?: string; generation?: number; botKey?: string } | null;
@@ -2402,6 +2591,9 @@ export interface SettingsPatch {
   worker_delegated_effort?: WorkerEffort;
   /** Routing (Settings > Helpers): the whole setting, sent as one; off sends the mode alone. */
   routing?: { mode: RoutingSet['mode']; light?: RouteTier; heavy?: RouteTier };
+  /** Settings > Runs on: what the Bot's own conversation runs on, and Claude Code's model there ('' clears it). Both apply from the next conversation. */
+  backend?: LeadBackend;
+  delegated_model?: string;
 }
 
 export interface NewBotVars {
@@ -2414,6 +2606,9 @@ export interface NewBotVars {
   label: string;
   /** Auto-approve for its helpers: a new Bot starts On. */
   yolo: boolean;
+  /** Runs on Claude Code (agent capability bot_backend), with its Claude model ('' = the default). Absent: Hoody's own loop, and
+   *  the create body is the one it always was (no backend key). */
+  claude?: { model: string };
 }
 
 /** What a step's failure means for the flow: it may have been applied (never sent again) or it was not. */
@@ -2436,11 +2631,14 @@ export async function createBotFlow(v: NewBotVars): Promise<NewBotResult> {
   const ctx = capture();
   const id = botIdFromName(v.name);
   const into = newBotRealm(ctx.realm);
-  const raw = await api(ROUTES.create, { ctx, target: computerTarget(v.computerId), ...(into ? { realm: into } : {}), body: { id, name: v.name, instructions: v.instructions, model: v.model, yolo: v.yolo } });
+  const raw = await api(ROUTES.create, { ctx, target: computerTarget(v.computerId), ...(into ? { realm: into } : {}), body: { id, name: v.name, instructions: v.instructions, model: v.model, yolo: v.yolo, ...(v.claude ? { backend: 'acp', ...(v.claude.model.trim() !== '' ? { delegated_model: v.claude.model.trim() } : {}) } : {}) } });
   const bot = asObj(raw);
   const realm = str(bot?.realm);
   const key = botKey(v.computerId, realm, id);
   const done = (state: NewBotResult['state'], link: BotLink | null = null, secret: string | null = null): NewBotResult => ({ state, botKey: key, link, secret });
+  // A Bot asked for on Claude Code is that only when the answer says so: an agent that dropped the field (older than the capability
+  // read said) made a Bot on Hoody AI models. The flow stops there (no link, no key for a Bot the owner did not ask for) and says it.
+  if (v.claude && !leadKept(bot, { backend: 'acp', delegated_model: v.claude.model.trim() })) return done('runsignored');
   if (!v.withLink) return done('done');
   let link: BotLink;
   try {
@@ -2482,17 +2680,37 @@ export const useCreateBot = (computerId: string | undefined) =>
 export interface SavedSettings {
   /** The revision the PATCH answered with: the Bot's revision after this write. */
   revision?: number;
+  /** The PATCH sent Runs on fields (backend, delegated_model) and its answer does not hold them: an agent that ignored them. */
+  leadIgnored?: true;
+}
+
+/**
+ * Whether a Bot answer (create or PATCH: the Bot's view) holds the Runs on fields a body sent: backend (absent = llm) and
+ * delegated_model (absent = none). An answer without them from an agent that dropped the fields reads llm, so a Claude Code
+ * choice it did not keep is never reported as saved.
+ */
+export function leadKept(raw: Raw, sent: Pick<SettingsPatch, 'backend' | 'delegated_model'>): boolean {
+  const l = leadOf(raw);
+  if (!l) return false;
+  if (sent.backend !== undefined && l.backend !== sent.backend) return false;
+  if (sent.delegated_model !== undefined && l.delegatedModel !== sent.delegated_model.trim()) return false;
+  return true;
+}
+
+/** A settings PATCH: the revision it answered, and whether its answer dropped the Runs on fields it sent (exported for its tests). */
+export async function saveSettingsSend(v: BotCtx & { patch: SettingsPatch }): Promise<SavedSettings> {
+  const raw = await api(ROUTES.patch, { ...botCall(v.botKey), query: botQuery(v), body: v.patch });
+  const revision = num(asObj(raw)?.revision) || undefined;
+  const sentLead = v.patch.backend !== undefined || v.patch.delegated_model !== undefined;
+  const ignored = sentLead && !leadKept(asObj(raw), { ...(v.patch.backend !== undefined ? { backend: v.patch.backend } : {}), ...(v.patch.delegated_model !== undefined ? { delegated_model: v.patch.delegated_model } : {}) });
+  return { ...(revision !== undefined ? { revision } : {}), ...(ignored ? { leadIgnored: true as const } : {}) };
 }
 
 /** `slot`: a save shown on its own (the Auto-approve pill: 'auto'), apart from the Settings drawer's (changeId). */
 export const useSaveSettings = (c: BotCtx, slot?: string) =>
   useChange<SavedSettings, { patch: SettingsPatch; uid?: string; revision?: number }>(
     'saveSettings',
-    async (v: BotCtx & { patch: SettingsPatch }): Promise<SavedSettings> => {
-      const raw = await api(ROUTES.patch, { ...botCall(v.botKey), query: botQuery(v), body: v.patch });
-      const revision = num(asObj(raw)?.revision) || undefined;
-      return revision !== undefined ? { revision } : {};
-    },
+    saveSettingsSend,
     ['view', 'bots', 'computerBots'],
     { ...c, ...(slot ? { slot } : {}) },
   );
@@ -2640,6 +2858,23 @@ export function useAudioModels(key: string | undefined, capability: 'tts' | 'stt
 export function useVoices(key: string | undefined, model: string) {
   const q = source.useQuery<Voice[], { key: string; model: string }>('audioVoices', { key: key ?? '', model }, { enabled: model !== '' && on(key).enabled });
   return { ...q, voices: model !== '' ? q.data : undefined };
+}
+
+const onComputer = (id: string | undefined) => ({ enabled: id !== undefined && id !== '' && (fixtureModeActive() || targets.has(id)) });
+
+/** Whether the computer's agent runs a Bot's own conversation on Claude Code: undefined until its /version answers and while the
+ *  computer has no address, null after a failed read (never false for "not known"); false only when the agent lists no bot_backend.
+ *  `retry` asks the read again (the words for a failed check offer it). */
+export function useLeadCap(computerId: string | undefined): { cap: LeadCap; retry: () => void } {
+  const { enabled } = onComputer(computerId);
+  const q = source.useQuery<boolean, string>('leadCap', computerId ?? '', { enabled });
+  const cap: LeadCap = !enabled ? undefined : q.isError ? null : q.data === undefined ? undefined : q.data;
+  return { cap, retry: () => void q.refetch() };
+}
+
+/** Claude Code on a computer, in a realm (null: the context's): New Bot's Runs on, read only while that choice shows. */
+export function useClaudeOn(computerId: string | undefined, realm: string | null, enabled: boolean) {
+  return source.useQuery<agent.ClaudeSet, { computerId: string; realm: string | null }>('claudeOn', { computerId: computerId ?? '', realm }, { enabled: enabled && onComputer(computerId).enabled });
 }
 
 let checkSeq = 0;
@@ -3301,7 +3536,7 @@ export async function channelChangeCall(v: ChannelVars & { botKey: string }, ide
   else if (v.action === 'personEdit' && v.target && person) await api(ROUTES.personPatch, { ...b, params: who, body: { rights: person.rights, name: person.name, lang: person.lang, owner: person.owner } });
   else if (v.action === 'personRemove' && v.target) await api(ROUTES.personDelete, { ...b, params: who });
   else if (v.action === 'ownerCode' || v.action === 'invite') {
-    const inv = v.action === 'invite' ? v.invite : { rights: RIGHTS, owner: true, makeHome: false };
+    const inv = v.action === 'invite' ? v.invite : { rights: RIGHTS, owner: true, makeHome: v.makeHome === true };
     if (!inv) return undefined;
     // The request number was taken when the button was pressed, so an answer that arrives after a later issue (or a cancel, or the
     // drawer closing, even one admitted after that) is dropped instead of replacing a newer code.

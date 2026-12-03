@@ -5,8 +5,9 @@
 // full, or the room left); every block is the one Section kind (AnatomySection, as Server control is); the loose
 // fallback lines became Facts rows, a Section note or a Section state.
 import { commerceRules, listingRules, useCan } from '@core';
-import { hubLocale, AnatomySection, Button, Drawer, Facts, Link, Meter, NotifyHint, formatStorage, StatusPill, UpgradeLink, useStrings, Verdict, VerdictMark, type Fact, type SectionState } from '@kit';
+import { hubLocale, usePageLink, AnatomySection, Button, Drawer, Facts, InfoTip, Link, Meter, NotifyHint, formatStorage, StatusPill, UpgradeLink, useStrings, Verdict, VerdictMark, type Fact, type SectionState } from '@kit';
 import { links as billingLinks } from '../../billing/links';
+import { links as support, putPrefill } from '../../support/links';
 import { coresText, cpuKind, handleOf, nextRenewalFact, pctText, renewsLine, scheduledTerm, serverFull, subOf, subView, unpaidSince } from '../logic';
 import { links } from '../links';
 import pageStrings from '../strings.en.json';
@@ -124,6 +125,26 @@ export function ServerDetailDrawer({ server, rentalId, computers, subs, isOpen, 
   );
 }
 
+/** The Disks row's value on a whole machine with two drives or more: the disks, then the info tip about RAID 0 (the SSD
+ *  and NVMe sentence only when every drive is one, the halved space only for a pair) with a link to a new support ticket
+ *  that asks for RAID 1 for this server. The ticket's words travel in Support's in-memory slot, never in the address. */
+function RaidNote({ t, layout, server, machine, disks }: { t: T; layout: listingRules.DiskLayout; server: string; machine: string; disks: string }) {
+  const supportLink = usePageLink('support');
+  const { solid: kinds, pair } = layout;
+  const tip = kinds ? t(pair ? 'sd.raid.tip.solid.pair' : 'sd.raid.tip.solid', { kinds }) : t(pair ? 'sd.raid.tip.pair' : 'sd.raid.tip');
+  const ticket = { category: 'servers', subject: t('sd.raid.ticket.subject', { server }), body: t('sd.raid.ticket.body', { server, machine }).trim() };
+  return (
+    <>
+      {disks}
+      <InfoTip
+        text={tip}
+        subject={t('sd.raid.subject')}
+        {...(supportLink ? { link: { href: support.newTicket, label: t('sd.raid.ask'), onPress: () => putPrefill(ticket) } } : {})}
+      />
+    </>
+  );
+}
+
 export function ServerDetailBody({ server, rentalId, computers, subs }: Pick<ServerDetailProps, 'server' | 'rentalId' | 'computers' | 'subs'>) {
   const t = useStrings(strings);
   const out = useOut();
@@ -155,6 +176,11 @@ export function ServerDetailBody({ server, rentalId, computers, subs }: Pick<Ser
   // The disks in the Hub's units, in the Market's disk words, from the disk groups. Without groups, the API's summary
   // as given: the one opaque fallback (the Market's listing facts do the same), never rewritten.
   const diskLine = f ? (f.disks.length ? listingRules.disksLine({ disks: f.disks, diskSummary: f.diskSummary || null, diskGb: f.diskGb }) : f.diskSummary) : '';
+  // A whole machine of the account's (never free, never a slice) with two drives or more comes with RAID 0: the Disks row
+  // carries the info tip that says so and links to a ticket for RAID 1. Not "RAID 0" as this server's fact: a server
+  // set up again on request may differ, and no read says which. Only on a current rental (active or on hold): an ended
+  // one is not set up again.
+  const layout = f && !f.free && f.isVm === false && (f.status === 'active' || f.status === 'hold') ? listingRules.diskLayout({ disks: f.disks, diskSummary: f.diskSummary || null, isVm: f.isVm }) : null;
   // Shared hardware counts vCPUs, a whole machine (the facts say not a slice) its own dedicated cores; a kind nothing
   // says keeps the plain cores.
   const hwKind = free ? 'shared' : cpuKind(f?.isVm === true ? 'subserver' : f?.isVm === false ? 'metal' : server.kind);
@@ -185,7 +211,7 @@ export function ServerDetailBody({ server, rentalId, computers, subs }: Pick<Ser
     ...(f && f.isVm !== null ? [{ label: t('sd.kind'), value: f.isVm ? t('sd.kindSlice') : t('sd.kindMetal') }] : []),
     ...(f?.model ? [{ label: t('sd.model'), value: f.model }] : []),
     ...(hardware.length ? [{ label: t('sd.hardware'), value: hardware.join(' · ') }] : []),
-    ...(diskLine ? [{ label: t('sd.disks'), value: diskLine }] : []),
+    ...(diskLine ? [{ label: t('sd.disks'), value: layout ? <RaidNote t={t} layout={layout} disks={diskLine} server={server.name} machine={[f?.cpuModel, diskLine, place].filter(Boolean).join(' · ')} /> : diskLine }] : []),
     ...(f?.cpuModel
       ? [
           {

@@ -69,6 +69,32 @@ async function openSignup() {
   await waitFor(() => { expect(screen.getByRole('button', { name: /^Create account$/ })).not.toBeDisabled(); });
 }
 
+describe('the Hoody bar: on sign-in, never on sign-up', () => {
+  it('sign-in shows it; Sign up and its states after Create account show none; back on Sign in it returns', async () => {
+    const run = drivenRun();
+    await openSignIn();
+    expect(screen.getByRole('contentinfo')).toBeInTheDocument();
+    await pressTab('sign-up');
+    await waitFor(() => { expect(screen.getByRole('button', { name: /^Create account$/ })).not.toBeDisabled(); });
+    expect(screen.queryByRole('contentinfo')).toBeNull();
+    expect(document.querySelector('footer')).toBeNull();
+    type(/^Email address/, 'new@example.test');
+    type(/^Password/, GOOD);
+    type(/^Confirm password/, GOOD);
+    await press(/^Create account$/);
+    expect(m.start).toHaveBeenCalledTimes(1);
+    await run.emit({ kind: 'sending' });
+    expect(screen.queryByRole('contentinfo')).toBeNull();
+    await run.end({ kind: 'sent' });
+    expect(screen.queryByRole('contentinfo')).toBeNull();
+    cleanup();
+    await openSignup();
+    expect(screen.queryByRole('contentinfo')).toBeNull();
+    await pressTab('sign-in');
+    await waitFor(() => { expect(screen.getByRole('contentinfo')).toBeInTheDocument(); });
+  });
+});
+
 describe('sign-up: the strength meter', () => {
   it('at rest: the track alone and "Minimum 12 characters"; then one to four segments with the level word', async () => {
     await openSignup();

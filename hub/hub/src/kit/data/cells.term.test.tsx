@@ -1,7 +1,8 @@
 import { expect, test } from 'bun:test';
 import { drawTest } from '../../term/prim/testing';
 import { CellLines, MarkCell, ProgressCell, UnknownCell, checkAgainAction, progressWords } from './cells';
-import { Box, Text, setColourTier } from '../../term/prim';
+import { Box, FocusRoot, Text, setColourTier } from '../../term/prim';
+import { OverlayHost } from '../../term/prim/Overlay';
 import { semanticsOf, type SemNode } from '../../term/prim/semantics';
 import { Tag } from './Display';
 
@@ -90,4 +91,17 @@ test('a Tag around elements (realm swatch + name) is tinted end to end, pads and
       if (x >= from && x <= to) expect([x, s.bg.toInts().slice(0, 3)]).toEqual([x, [0x20, 0x20, 0x23]]);
     }
   }
+});
+
+test('CellLines: a tip makes the first line an InfoTip term; the sentence shows on focus, never before', async () => {
+  const text = 'Disk speed: up to 400 MiB/s';
+  const t = await drawTest(<FocusRoot><OverlayHost><CellLines tip={{ text, subject: 'Disk' }}>{'60 GB'}</CellLines></OverlayHost></FocusRoot>, { width: 50, height: 8 });
+  let f = await t.settle();
+  expect(f).toContain('60 GB');
+  expect(f).not.toContain(text);
+  t.mockInput.pressTab();
+  await new Promise((r) => setTimeout(r, 15));
+  f = await t.settle();
+  expect(f).toContain(text);
+  t.renderer.destroy();
 });

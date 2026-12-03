@@ -15,12 +15,16 @@ export const BOT_URL_ZONE = 'hoody.bot';
 /** The platform an API host is assumed to belong to when it names none (the SDK's DEFAULT_PLATFORM_DOMAIN). */
 export const DEFAULT_PLATFORM_DOMAIN = 'hoody.com';
 
+/** The platform this build is made for. Unless it is the production platform, it gets its Bot zone
+ *  written relative to its name. */
+export const BUILD_PLATFORM_DOMAIN = 'hoody.com';
+
 const REALM_API_PREFIX = /^[a-f0-9]{24}\.api\./i;
 
 /** The Bot zone of a platform domain, or undefined when the platform has none. */
 export function botZoneFor(platform: unknown): string | undefined {
   if (platform === 'hoody.com') return BOT_URL_ZONE;
-  if (platform === 'hoody.com') return 'bots.' + platform;
+  if (platform === BUILD_PLATFORM_DOMAIN) return 'bots.' + platform;
   return undefined;
 }
 

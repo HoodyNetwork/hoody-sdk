@@ -1,0 +1,23 @@
+ Settings for Chief                                                   [× Close]
+ Model, behaviour, guardrails and voice.
+ ──────────────────────────────────────────────────────────────────────────────
+ │ The Bot itself        ── Model ───────────────────────── [Helpers' models] ─
+ │▌Model                 The model the Bot itself answers you with. Helpers it
+ │ Runs on               starts don't use it.
+ │ Behaviour             Checking models…
+ │ Voice
+ │ The helpers it        │ / Search models and providers
+ │ starts
+ │ Helpers               ▌( ) Agent's default
+ │ Guardrails and             Uses the agent's configured model, also when tha…
+ │ limits                 (•) Hoody Free Current · Recommended · Checking
+ │ Advanced
+                         ◷ Loading…
+                         ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
+                         ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
+                         ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
+                         i …
+                            Checking which models atlas can run. Your choice is
+                           saved as soon as that's done.
+
+                         ▸ Do the Bot's helpers use this model?

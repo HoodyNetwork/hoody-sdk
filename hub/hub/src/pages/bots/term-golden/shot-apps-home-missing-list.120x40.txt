@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  Bots                                                                    [Use with your agent]
+ Computers             │
+ Files                 │  ‹ Bots  Esc
+▌Bots                  │  Chief  ● Waiting for you                                          [■ Stop] [Bot settings] [⋯]
+ Board                 │    SG atlas    Hoody Free  · Allow everything is off +2
+ Demo                  │
+ Vault                 │    ┌─ ! Needs you ─────────────────────────────────────────────────────────────────────────┐
+                       │    │  Allow this action?  Use a tool                                                       │
+On atlas ▾             │    │                                                                                       │
+ Programs              │    │ Run a command that changes files in the shop repository: npm install && npm run build │
+ Schedules             │    │ Applies to this call only.                                                            │
+ Scripts               │    │ [Deny n]  [Allow once y]  Add a reason                                                │
+ Logs                  │    └───────────────────────────────────────────────────────────────────────────────────────┘
+ Tunnels               │    A check-in rule asks you before the Bot goes on.
+ Notes                 │
+ AI                    │   Activity   Link and keys   Chat apps 2 waiting   Work 2 open
+ VMs                   │  ───────────────────────────━━━━━━━━━━━━━━━━━━━━━─────────────────────────────────────────────
+                       │
+Account                │    ── At a glance ──────────────────────────────────────────────────────────────────────────
+ Plans & Billing       │    Apps             3                            People           4
+ Referrals             │    Waiting for you  2                            Chats            3
+ Keys and tokens       │
+ API                   │
+ Notifications      26 │
+ Account               │    ── Chat apps ───────────────────────────────────── [‖ Pause all]  + Add a chat app  [⋯] ─
+                       │    Let people talk to this Bot from the chat apps they already use.
+ + Rent servers        │      App                 Kind        State        Needs you
+ Guide                 │      Support chat        Telegram    ● Running    No home chat        [Choose a home chat] ⋯
+ Support               │      Team workspace      Slack       ● No owner   No owner yet                [Owner code] ⋯
+                       │      Community server    Discord     ● Paused     Nothing                         [Manage] ⋯
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

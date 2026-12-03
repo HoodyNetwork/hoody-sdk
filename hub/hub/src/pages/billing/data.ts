@@ -301,6 +301,10 @@ export interface Listing {
   facts: readonly listingRules.ListingFact[];
   /** Delivered right after payment (the stock rail): the review carries the instant-delivery promise. */
   instant: boolean;
+  /** How the disks come set up (core's diskLayout): What you get adds "RAID 0" and its tip; null or absent: nothing. */
+  layout?: listingRules.DiskLayout | null;
+  /** The machine in words (core's machineLine), for the RAID 1 ticket. */
+  machine?: string;
 }
 
 export const useSubs = () => source.useQuery<SubsRead>('subs');
@@ -1235,6 +1239,8 @@ export function useListingLive(kind?: 'rent' | 'reserve' | null, id?: string | n
         terms: row.data.days.map((d) => Number(d)).filter((n) => Number.isFinite(n)),
         facts: listingRules.listingFacts(row.data),
         instant: listingRules.isInstant(row.data),
+        layout: listingRules.diskLayout(row.data),
+        machine: listingRules.machineLine(row.data),
       }
     : row.data === null && !row.isPending
       ? null

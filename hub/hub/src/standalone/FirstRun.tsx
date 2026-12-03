@@ -263,7 +263,7 @@ export function FirstRun({ start, onSignedIn = reload }: { start: FirstRunStart;
     reload();
   };
 
-  const card = (title: string, body: ReactNode, focusTitle = true, more: Pick<CardProps, 'lead' | 'tabs' | 'base' | 'or' | 'foot' | 'language'> = {}) => (
+  const card = (title: string, body: ReactNode, focusTitle = true, more: Pick<CardProps, 'lead' | 'tabs' | 'base' | 'or' | 'foot' | 'language' | 'bar'> = {}) => (
     <Card title={title} choice={choice} focusTitle={focusTitle} {...more}>
       {body}
     </Card>
@@ -405,6 +405,8 @@ export function FirstRun({ start, onSignedIn = reload }: { start: FirstRunStart;
     or: pw.others ? providers.length > 0 : pw.baseHasProviders === true,
     foot: noSignup ? undefined : pw.foot,
     language: true,
+    // Sign-up has no Hoody bar, at any width (sign-in keeps it).
+    bar: pw.signUp !== true,
   });
 }
 

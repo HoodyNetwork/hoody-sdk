@@ -6,7 +6,8 @@
 //   server    the account has its server: a computer row exists, or the free-tier status says its server is claimed
 //   computer  a computer row exists in the list
 //   running   that row's status is "running"
-import type { SetupState } from '@core';
+import { commerceRules, type SetupState } from '@core';
+import { hubDir } from '@kit/pure';
 
 /** A computer row's status in the list answer, parsed: anything this page does not know is 'other', never a guess. */
 export type Phase = 'running' | 'making' | 'stopped' | 'failed' | 'other';
@@ -203,12 +204,43 @@ export function hazardOf(stage: Stage): StepId | undefined {
   return undefined;
 }
 
-/** How the learning topics play: not before the first read (checking), on their own while setup runs, and paused once it
- *  is ready or stopped (ready plays again on Play). */
+/** Where a person with no computer stands while setup is blocked: 'wait' when nothing is asked of them (no step is
+ *  stuck: they wait for their free server and are told when it moves), 'home' when Home holds their next step. null in
+ *  every other stage (a computer row, a read under way or failed, a session or realm that shows none). */
+export type Standing = 'wait' | 'home';
+
+export function standingOf(stage: Stage): Standing | null {
+  if (stage.kind !== 'blocked') return null;
+  return stepsOf(stage).some((x) => x.state === 'stuck') ? 'home' : 'wait';
+}
+
+/** The large line on the left while there is no computer, by where the person stands: waiting for a free server
+ *  ('queue'), its review pending ('review'), on hold or not claimable yet ('later'), the next step on Home ('home') or,
+ *  with a reserved server and no computer, on Computers ('computers'). null: the product's promise stays (a computer
+ *  row, a read under way or failed, a session or realm that shows none, and a refused check: the card says the
+ *  decision, and no headline should read as a step to take). */
+export type Headline = 'queue' | 'review' | 'later' | 'home' | 'computers';
+
+export function headlineOf(stage: Stage, served: (page: 'home' | 'computers') => boolean): Headline | null {
+  // A line that sends the person to a page this load does not serve is not said.
+  if (stage.kind === 'reserved') return served('computers') ? 'computers' : null;
+  if (stage.kind === 'blocked' && stage.why === 'checkRefused') return null;
+  const standing = standingOf(stage);
+  if (standing === 'home') return served('home') ? 'home' : null;
+  if (standing === null) return null;
+  const why = stage.kind === 'blocked' ? stage.why : null;
+  if (why === 'review' || why === 'checkReview') return 'review';
+  if (why === 'held' || why === 'emailChange') return 'later';
+  return 'queue';
+}
+
+/** How the learning topics play: not before the first read (checking), on their own while setup runs or the person
+ *  waits for a free server with nothing to do (the topics are what they can read meanwhile), and paused once it is
+ *  ready or stopped on something the person must do (ready plays again on Play). */
 export function playOf(stage: Stage): 'checking' | 'setup' | 'halted' | 'ready' {
   if (stage.kind === 'loading') return 'checking';
   if (stage.kind === 'ready') return 'ready';
-  return waits(stage) ? 'setup' : 'halted';
+  return waits(stage) || standingOf(stage) === 'wait' ? 'setup' : 'halted';
 }
 
 /** Reads again every 5 s for 3 minutes, then every 30 s for 30 more, then stops and offers Check again. */
@@ -306,4 +338,138 @@ export function programsExampleHost(configured: string): string | undefined {
   const label = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
   if (domain.length > 253 || labels.length < 2 || labels.some((x) => !label.test(x))) return undefined;
   return `*.${domain}`;
+}
+
+// ── Skip the queue: the paid plans beside the wait ────────────────────────────────────────────────────────────────
+
+/** The choice to start a paid server now shows only while the person waits in line for a free server (the `queue`
+ *  headline) and this session may buy there: this load serves Billing, where the purchase is made, the session holds
+ *  the purchase permission and the page is not framed (as Home's waiting panel: a checkout that would be refused is
+ *  left out). Never under review, on hold, at a step Home
+ *  holds, with a reserved server or a computer, nor before the setup read answered. */
+export function skipShown(headline: Headline | null, mayBuy: boolean): boolean {
+  return headline === 'queue' && mayBuy;
+}
+
+/** One billing term of a plan as the plans read parses it (core's parsePlanBillingTerms). */
+type Term = commerceRules.BillingTerm;
+
+/** A paid plan as the chooser shows it: what the plans read says, nothing worked out beyond its own figures. */
+export interface PlanOffer {
+  /** The plan version id: the checkout link names exactly this version. */
+  id: string;
+  /** The catalogue's title; empty when the read gives none (the view names it "Paid server"). */
+  title: string;
+  /** The monthly list price, in cents (above zero): the "was" beside a longer term's lower figure. */
+  listCents: number;
+  /** The monthly price where the plan is sold monthly (the monthly term's charge, or the list price of a plan the read
+   *  lists no terms for: an older catalogue, billed monthly); null when it is sold only on longer terms. */
+  monthlyCents: number | null;
+  /** The plan's terms on sale, shortest first (the API's own figures); empty for an older catalogue (monthly). */
+  terms: Term[];
+  /** The yearly term when the plan sells one. */
+  yearly: Term | null;
+  /** The facts the card lists, from core's planFacts (a field the read leaves out is left out). */
+  facts: { computers?: number; cores?: number; ram?: number; disk?: number };
+}
+
+const textOf = (v: unknown, max: number): string => (typeof v === 'string' ? v.trim().slice(0, max) : '');
+
+/**
+ * The plans on sale, cheapest first (the catalogue's own order between equal prices): core's validPlan (an id, a family,
+ * a price above zero), each version once, and only a version whose id names it alone in the read (no other entry has it
+ * as id or family), so the checkout opens exactly the card's plan (Billing's rule for its columns' links). The free
+ * plan is not on sale (a price of zero) and never shows. A plan sold only on longer terms is offered on its own
+ * shortest term (shownTerm); the line's "from ... a month" counts only plans sold monthly.
+ */
+export function planOffers(raw: unknown): PlanOffer[] {
+  if (!Array.isArray(raw)) return [];
+  const list = raw as unknown[];
+  const named = (id: string) => list.filter((p) => !!p && typeof p === 'object' && ((p as { id?: unknown }).id === id || (p as { family_id?: unknown }).family_id === id));
+  const offers: (PlanOffer & { sort: number })[] = [];
+  for (const p of list) {
+    if (!commerceRules.validPlan(p)) continue;
+    const own = named(p.id);
+    if (own.length !== 1 || own[0] !== p) continue;
+    const r = p as Record<string, unknown>;
+    const text = r.text && typeof r.text === 'object' ? (r.text as Record<string, unknown>) : {};
+    const terms = Array.isArray(r.terms) ? (r.terms as Term[]) : [];
+    const monthly = terms.find((x) => x.termMonths === 1);
+    const facts: PlanOffer['facts'] = {};
+    for (const f of commerceRules.planFacts(p)) if (f.id === 'computers' || f.id === 'cores' || f.id === 'ram' || f.id === 'disk') facts[f.id] = f.value;
+    offers.push({
+      id: p.id,
+      title: textOf(text.title, 120) || textOf(text.type_label, 120),
+      listCents: p.price_cents_per_month,
+      monthlyCents: monthly ? monthly.chargeCents : terms.length === 0 ? p.price_cents_per_month : null,
+      terms,
+      yearly: terms.find((x) => x.termMonths === 12) ?? null,
+      facts,
+      sort: typeof r.sort_order === 'number' && Number.isFinite(r.sort_order) ? r.sort_order : 0,
+    });
+  }
+  const first = (o: PlanOffer) => shownTerm(o, 1).perMonth;
+  return offers.sort((a, b) => first(a) - first(b) || a.sort - b.sort).map(({ sort: _sort, ...o }) => o);
+}
+
+/** The lowest monthly price among the plans sold monthly, in cents; null when none is (the sentence then names no
+ *  price: "a month" is said only of a plan really billed monthly). */
+export function lowestMonthly(offers: readonly PlanOffer[]): number | null {
+  const monthly = offers.map((o) => o.monthlyCents).filter((c): c is number => c !== null);
+  return monthly.length ? Math.min(...monthly) : null;
+}
+
+/** What one card shows for the term picked (Billing's cardTerm): that term where the plan sells it, else the plan's own
+ *  shortest term (`fallback`, its checkout opening on that term); `only` when that is the one term it sells. An older
+ *  catalogue's plan (no terms) is monthly at its list price. */
+export interface ShownTerm {
+  months: number;
+  perMonth: number;
+  charge: number;
+  savings: number;
+  freeMonths: number;
+  fallback: boolean;
+  only: boolean;
+}
+export function shownTerm(o: PlanOffer, picked: 1 | 12): ShownTerm {
+  const own = o.terms.find((x) => x.termMonths === picked);
+  const t = own ?? o.terms[0];
+  if (!t) return { months: 1, perMonth: o.listCents, charge: o.listCents, savings: 0, freeMonths: 0, fallback: picked !== 1, only: true };
+  return { months: t.termMonths, perMonth: t.effectiveCentsPerMonth, charge: t.chargeCents, savings: t.savingsCents, freeMonths: t.freeMonths, fallback: !own, only: !own && o.terms.length === 1 };
+}
+
+/** What a card shows a month on the term picked (shownTerm's per-month figure). */
+export function shownMonthly(o: PlanOffer, term: 1 | 12): number {
+  return shownTerm(o, term).perMonth;
+}
+
+/** The cards in the order the term picked shows them: cheapest a month first (so "Lowest price" and the one accent sit
+ *  on the first card on either term), the monthly order between equal figures. */
+export function rankOffers(offers: readonly PlanOffer[], term: 1 | 12): PlanOffer[] {
+  return offers
+    .map((o, i) => ({ o, i, c: shownMonthly(o, term) }))
+    .sort((a, b) => a.c - b.c || a.i - b.i)
+    .map((x) => x.o);
+}
+
+/** The Monthly | Yearly choice is offered only when the plans really sell both: some plan monthly and some yearly. */
+export function sellsYearly(offers: readonly PlanOffer[]): boolean {
+  return offers.some((o) => o.yearly !== null) && offers.some((o) => o.monthlyCents !== null);
+}
+
+/** The yearly term's offer when every plan on sale sells it with the same months free, two or more (the switch's badge,
+ *  "2 months free"; its sentence has no singular form); else null. */
+export function yearlyFreeMonths(offers: readonly PlanOffer[]): number | null {
+  const sold = offers.map((o) => o.yearly).filter((x): x is Term => x !== null);
+  const first = sold[0];
+  if (!first || first.freeMonths < 2 || first.discountPercent > 0) return null;
+  return sold.length === offers.length && sold.every((x) => x.freeMonths === first.freeMonths && x.discountPercent === 0) ? first.freeMonths : null;
+}
+
+/** An amount in cents as a card shows it: whole dollars drop ".00" ("$12", "$24.16"); in a right-to-left language the
+ *  amount is one left-to-right run (as Billing shows it). Not an amount: a dash. */
+export function priceText(cents: number, keepCents = false): string {
+  const exact = commerceRules.centsText(cents);
+  const shown = !keepCents && exact.endsWith('.00') ? exact.slice(0, -3) : exact;
+  return hubDir() === 'rtl' && shown !== '—' ? `\u2066${shown}\u2069` : shown;
 }

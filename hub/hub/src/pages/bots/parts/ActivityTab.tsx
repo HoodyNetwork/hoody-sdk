@@ -6,8 +6,9 @@
 import { Band, Checkbox, Disclosure, EmptyState, ErrorState, Facts, Icon, ItemList, JumpToNewest, Link, NeedsBar, Prose, SettingGroup, SettingRow, Skeleton, Spinner, StatusPill, SubSection, TextButton, Tooltip, formatRelative, useSearchParam, useStrings, type GateEntry } from '@kit';
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type MutableRefObject, type ReactNode } from 'react';
 import { useBotModelLabel, type BotRow, type BotView, type BotLink, type Delegate, type LogPage, type LogRow } from '../data';
-import { isTaskUpdate, messageText, plainLine, scrubSecrets, senderLine, voiceMarkParts, type RowPlace, type SettingsSection } from '../logic';
+import { claudeFailOf, claudeSessionOf, isTaskUpdate, leadModelNow, leadModelWaiting, leadNow, leadWaiting, messageText, plainLine, scrubSecrets, senderLine, voiceMarkParts, type RowPlace, type SettingsSection } from '../logic';
 import strings from '../strings.en.json';
+import { ownChoice } from '../channelLog';
 import { atEnd, bringTopIntoView, isScrollOf, keepRowInPlace, noteSeen, observeLogResize, onAnyScroll, rowTopIn, scrollerOf, SHOW_GAP, toEnd, visibleOf } from './activityScroll';
 import { ChatBoxProvider, type ChatBoxHandle } from './chatBox';
 import { notesInDock } from './paneLayout';
@@ -22,6 +23,11 @@ const RUNTIME_TONE: Record<LogRow['kind'], '' | 'warn' | 'bad'> = {
   stop: 'warn',
   provider: 'warn',
   error: 'bad',
+  // Claude Code compacted the Bot's conversation on its own: a quiet note, never a failure.
+  compaction: '',
+  // A chat app's update or reply that was not sent (channelLog: only its failure rows have this kind; an update the owner
+  // stopped by a setting is calm, ownChoice).
+  channel: 'warn',
 };
 
 type T = ReturnType<typeof useStrings<typeof strings>>;
@@ -53,14 +59,27 @@ function placeText(t: T, p: RowPlace): string {
   return p.runs ? t('log.place.split', { session, runs: plainLine(scrubSecrets(p.runs), 60) }) : t('log.place.elsewhere', { session });
 }
 
-function RuntimeRow({ row, place }: { row: LogRow; place?: RowPlaceView | null }) {
+/** `claudeSession`: the Bot's current conversation when it runs on Claude Code (claudeSessionOf), else null: a row of it whose
+ *  error_code a native turn shares (auth, context_overflow, rate_limit) is Claude Code's. */
+function RuntimeRow({ row, place, claudeSession }: { row: LogRow; place?: RowPlaceView | null; claudeSession?: string | null }) {
   const t = useStrings(strings);
-  const tone = RUNTIME_TONE[row.kind];
+  const fail = row.kind === 'error' ? claudeFailOf(row.errorCode, Boolean(claudeSession) && row.sessionId === claudeSession) : null;
+  const tone = row.kind === 'channel' && ownChoice(row.say) ? '' : RUNTIME_TONE[row.kind];
   const named = row.delegateTitle || place?.title;
   const title = named ? plainLine(scrubSecrets(named), 80) : null;
   const href = place?.href;
+  const own = fail
+    ? // A lost process or connection: its next step already says to check what the prompt did (log.claude.next.checkFirst).
+      [t(`log.claude.cause.${fail.code}`), t(`log.claude.next.${fail.next}`), ...(fail.next === 'checkFirst' ? [] : [t('log.claude.done')])].join(' ')
+    : row.kind === 'compaction'
+      ? t('log.compaction')
+      : null;
+  const raw = own !== null ? row.text : row.raw;
+  // A chat app's failure row the page knows is said in its words (channelLog); any other row as the agent wrote it.
+  // A setting the row names is said by its label in Settings (set.n.*), never by its key.
+  const said = row.say ? t(row.say.key, 'setting' in row.say ? { setting: t(`set.n.${row.say.setting}`) } : undefined) : plainLine(scrubSecrets(row.text), 300);
   return (
-    <li className={`${s.runtime} ${tone === 'warn' ? s.runtimeWarn : ''} ${tone === 'bad' ? s.runtimeBad : ''}`} data-seq={row.seq}>
+    <li className={`${s.runtime} ${tone === 'warn' ? s.runtimeWarn : ''} ${tone === 'bad' ? s.runtimeBad : ''}`} data-seq={row.seq} data-tone={tone || undefined}>
       {/* The tone on the Icon itself: a colour inherited from the row (the web's CSS) does not reach a terminal glyph. */}
       <Icon name={tone === 'bad' ? 'error' : tone === 'warn' ? 'warn' : 'info'} size="sm" className={s.runtimeIcon} {...(tone === 'bad' ? { tone: 'danger' as const } : tone === 'warn' ? { tone: 'warn' as const } : {})} />
       <span className={s.runtimeKind}>
@@ -76,12 +95,13 @@ function RuntimeRow({ row, place }: { row: LogRow; place?: RowPlaceView | null }
         )}
         {place ? ` · ${placeText(t, place)}` : ''}
       </span>
-      <span className={s.runtimeText}>{plainLine(scrubSecrets(row.text), 300)}</span>
+      {/* A row the page has its own words for (a Claude Code turn's cause and next step, a compaction note, a chat app's failure row) says them, and keeps the agent's sentence under Advanced. */}
+      <span className={s.runtimeText}>{own ?? said}</span>
       <span className={s.time}>{formatRelative(row.at)}</span>
-      {row.raw && (
+      {raw && (
         <div className={s.runtimeRaw}>
           <Disclosure heading={false} title={t('ui.advanced')}>
-            <code className={s.mono}>{plainLine(scrubSecrets(row.raw), 300)}</code>
+            <code className={s.mono}>{plainLine(scrubSecrets(raw), 300)}</code>
           </Disclosure>
         </div>
       )}
@@ -91,6 +111,24 @@ function RuntimeRow({ row, place }: { row: LogRow; place?: RowPlaceView | null }
 
 function summaryLine(t: T, section: SettingsSection, bot: BotView, modelLabel: string): string {
   switch (section) {
+    case 'runs': {
+      if (!bot.lead) return t('about.runs.unknown');
+      const next = leadWaiting(bot);
+      const now = leadNow(bot);
+      if (next !== null && now !== null) return t(`about.runs.switching.${next}`);
+      // What runs now is the current conversation's (its reported model); a saved model waiting for a restart is said beside it.
+      const modelNext = leadModelWaiting(bot);
+      const def = t('runs.tag.default');
+      if (modelNext !== null) return t('about.runs.switchingModel', { now: leadModelNow(bot) || def, next: modelNext || def });
+      if (bot.lead.backend !== 'acp') return t('runs.on.llm');
+      // A Claude Code conversation that has not reported its model: unknown, never the saved one. With no conversation, the saved
+      // model is the one the next conversation takes.
+      if (now === 'acp') {
+        const model = leadModelNow(bot);
+        return model === null ? t('about.runs.acpNoModel') : t('about.runs.acp', { model: model || def });
+      }
+      return t('about.runs.acp', { model: bot.lead.delegatedModel || def });
+    }
     case 'model':
       return bot.provider.ready === 'needs_key' ? t('about.model.needsKey', { model: modelLabel, provider: bot.provider.label }) : modelLabel;
     case 'behaviour':
@@ -106,7 +144,7 @@ function summaryLine(t: T, section: SettingsSection, bot: BotView, modelLabel: s
   }
 }
 
-const SECTION_ROWS: readonly SettingsSection[] = ['model', 'behaviour', 'workers', 'guardrails', 'voice', 'advanced'];
+const SECTION_ROWS: readonly SettingsSection[] = ['model', 'runs', 'behaviour', 'workers', 'guardrails', 'voice', 'advanced'];
 
 interface RailProps {
   bot: BotView;
@@ -224,7 +262,7 @@ function voiceMarkText(t: T, voice: NonNullable<LogRow['voice']>): string {
 }
 
 /** One row of a log: a message bubble, or a runtime line (the Activity log and the archive draw rows the same way). */
-export function LogItem({ row: r, place }: { row: LogRow; place?: RowPlaceView | null }) {
+export function LogItem({ row: r, place, claudeSession }: { row: LogRow; place?: RowPlaceView | null; claudeSession?: string | null }) {
   const t = useStrings(strings);
   return r.kind === 'user' || r.kind === 'bot' ? (
     <li className={`${s.bubble} ${r.kind === 'user' ? s.bubbleUser : s.bubbleBot}`} dir="auto" data-seq={r.seq}>
@@ -233,7 +271,7 @@ export function LogItem({ row: r, place }: { row: LogRow; place?: RowPlaceView |
       <span className={s.time}>{r.kind === 'user' && r.voice ? `${voiceMarkText(t, r.voice)} · ` : ''}{formatRelative(r.at)}</span>
     </li>
   ) : (
-    <RuntimeRow row={r} place={place} />
+    <RuntimeRow row={r} place={place} claudeSession={claudeSession} />
   );
 }
 
@@ -324,6 +362,7 @@ export function ActivityTab({ page, loading, error, errorDetail, onRetry, onLoad
       )}
       <ActivityLog
         {...log}
+        claudeSession={claudeSessionOf(rail.bot)}
         hideTasks={tasks === 'hide'}
         onHideTasks={(v) => setTasks(v ? 'hide' : undefined, { replace: true })}
         tail={tail}
@@ -382,7 +421,7 @@ interface FollowProps {
   revealRef?: MutableRefObject<((el: HTMLElement | null) => void) | null>;
 }
 
-export function ActivityLog({ page, loading, error, errorDetail, onRetry, onLoadOlder, loadingOlder, olderFailed, hideTasks, onHideTasks, onOpenArchive, composer, tail, placeOf, working, card, lagBand = true, onBehind, onCardSeen, jumpRef, chatBox, showCardRef, revealRef }: LogProps & FollowProps & { hideTasks: boolean; onHideTasks: (hide: boolean) => void; composer?: ReactNode; tail?: string | null; placeOf?: (row: LogRow) => RowPlaceView | null }) {
+export function ActivityLog({ page, loading, error, errorDetail, onRetry, onLoadOlder, loadingOlder, olderFailed, hideTasks, onHideTasks, onOpenArchive, composer, tail, placeOf, working, card, lagBand = true, onBehind, onCardSeen, jumpRef, chatBox, showCardRef, revealRef, claudeSession = null }: LogProps & FollowProps & { hideTasks: boolean; onHideTasks: (hide: boolean) => void; composer?: ReactNode; tail?: string | null; placeOf?: (row: LogRow) => RowPlaceView | null; /** The Bot's current Claude Code conversation (logic.ts claudeSessionOf), for the words of its rows. */ claudeSession?: string | null }) {
   const t = useStrings(strings);
   const colRef = useRef<HTMLDivElement>(null);
   const cardRef = useRef<HTMLDivElement>(null);
@@ -617,7 +656,7 @@ export function ActivityLog({ page, loading, error, errorDetail, onRetry, onLoad
             )}
             <ol className={s.log} aria-label={t('activity.title')}>
               {(shown ?? []).map((r) => (
-                <LogItem key={r.seq} row={r} place={placeOf?.(r)} />
+                <LogItem key={r.seq} row={r} place={placeOf?.(r)} claudeSession={claudeSession} />
               ))}
             </ol>
           </>

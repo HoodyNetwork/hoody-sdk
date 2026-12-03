@@ -1,0 +1,24 @@
+ Settings for Chief                                                   [× Close]
+ Model, behaviour, guardrails and voice.
+ ──────────────────────────────────────────────────────────────────────────────
+ │ The Bot itself        ── Runs on ──────────────────────────────────────────█
+ │ Model                 What the Bot's own conversation runs on. A change    █
+ │▌Runs on               applies when its conversation restarts.              █
+ │ Behaviour             ─────────────────────────────────────────────────────█
+ │ Voice                                                                      █
+ │ The helpers it        Runs on                                              █
+ │ starts                The Bot's conversation runs in Claude Code on atlas, █
+ │ Helpers               with the Bot's own instructions and tools. Thinking  █
+ │ Guardrails and        is off.                                              █
+ │ limits                ( ) Hoody AI models  (•) Claude Code                 █
+ │ Advanced                                                                   █
+                         Claude model                                         █
+                         The model Claude Code uses for this Bot. An alias    █
+                         such as sonnet takes the newest of its family.       █
+                         │ Claude Sonnet 5.5 ▾                                █
+                                                                              █
+                         ✗ The agent did not take this change. Check the
+                           choices and try again.
+                         i Claude Code must be installed and logged in on
+ ──────────────────────────────────────────────────────────────────────────────
+ ✗ Didn't go through                                  [Discard] [Cancel]  Save

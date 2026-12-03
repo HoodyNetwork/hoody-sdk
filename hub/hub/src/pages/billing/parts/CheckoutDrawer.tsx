@@ -85,6 +85,8 @@ import { LOC_RADIO_MAX } from './locationPicker';
 import { TermField } from './TermField';
 import { MoneyHandoff, moneyInWebHub } from './moneyHandoff';
 import strings from '../strings.en.json';
+import { RaidValue } from '../servers/parts/Raid';
+import serverStrings from '../servers/strings.en.json';
 import s from './parts.module.css';
 
 const KINDS = new Set<string>(['buy', 'pay', 'upgrade', 'rent', 'reserve']);
@@ -1228,25 +1230,30 @@ function LocationField({
  * asterisk with the promise footnote; a pre-order never carries it.
  */
 function WhatYouGet({ t, listing }: { t: T; listing: Listing }) {
+  const st = useStrings(serverStrings);
+  const items = listing.facts.map((f) => ({
+    label: f.label,
+    value:
+      typeof f.value === 'string' ? (
+        listingRules.factText(f.value)
+      ) : (
+        <ul className={s.factLines}>
+          {f.value.map((line, i) => (
+            <li key={i}>{line}</li>
+          ))}
+        </ul>
+      ),
+  }));
+  // How the disks come set up ("RAID 0" and its tip), right after the disks, for a whole machine with two drives or more.
+  const { layout } = listing;
+  if (layout) {
+    const at = listing.facts.findIndex((f) => f.key === 'disks');
+    items.splice(at < 0 ? items.length : at + 1, 0, { label: st('row.layout'), value: <RaidValue layout={layout} server={listing.name.trim() || listing.machine || ''} machine={listing.machine ?? ''} /> });
+  }
   return (
     <section className={s.whatYouGet} aria-label={t('co.whatYouGet')}>
       <h4 className={s.whatYouGetTitle}>{t('co.whatYouGet')}</h4>
-      <Facts
-        columns={1}
-        items={listing.facts.map((f) => ({
-          label: f.label,
-          value:
-            typeof f.value === 'string' ? (
-              listingRules.factText(f.value)
-            ) : (
-              <ul className={s.factLines}>
-                {f.value.map((line, i) => (
-                  <li key={i}>{line}</li>
-                ))}
-              </ul>
-            ),
-        }))}
-      />
+      <Facts columns={1} items={items} />
       {listing.instant && <p className={`${s.muted} ${s.small}`}>{listingRules.instantPromise.footnote}</p>}
     </section>
   );

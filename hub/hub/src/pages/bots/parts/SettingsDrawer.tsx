@@ -4,15 +4,16 @@
 // ("May not have saved" asks to check, never to resend blindly). Each section's fields are kit
 // setting groups: a row per field, its help (and what the field still needs) beside its name.
 // Model is the kit chooser on the Bot's own computer: a pick is judged against the newest evidence
-// and saves at once on this form's fence; the Agent's default saves ''. A trip to the AI page carries the text fields
+// and saves at once on this form's fence; the Agent's default saves ''. A pick made while the Bot's computer's models are
+// still being read waits for that read and is judged and saved by itself once it settles (another pick replaces it). A trip to the AI page carries the text fields
 // and the fence's revision; on return they seed the form (same Bot and uid only), so a Bot changed meanwhile shows the
 // stale band.
 import { type Handoff, providers } from '@core';
-import { AnatomySection, Band, ComputerMark, ConfirmDialog, Facts, FormFooter, ModelChooser, Outcome, OutcomeBanner, PickerPanel, type PickerItem, SegmentedControl, SettingGroup, SettingRow, Switch, TextButton, TextField, useGo, usePageLink, useStrings, Why } from '@kit';
+import { AnatomySection, Band, Button, ComputerMark, ConfirmDialog, Facts, FormFooter, ModelChooser, Outcome, OutcomeBanner, PickerPanel, type PickerItem, SegmentedControl, SettingGroup, SettingRow, Spinner, Switch, TextButton, TextField, useGo, usePageLink, useStrings, Why } from '@kit';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { links as aiLinks } from '../../ai/links';
-import { heldAttempt, routingSetOf, useClaudeSet, useHelperAgents, type BotView, type Change, type Computer, type GuardrailsResult, type ModelRow, type SavedSettings, type SettingsPatch, type Workers } from '../data';
-import { agentsDirty, helpersOf, maskId, parseBotKey, routingBody, routingDirty, routingFormOf, routingProblem, routingRefusal, SETTINGS_SECTIONS, speechPatch, voiceDirty, voiceFormOf, voiceProblem, voiceRefusalKey, workersAfter, workersDirty, workersFormOf, type HelpersBase, workersPatch, workersProblem, workersRefusalKey, type SettingsSection, type VoiceForm, type WorkersForm } from '../logic';
+import { heldAttempt, routingSetOf, useClaudeSet, useHelperAgents, useLeadCap, type BotView, type Lead, type Change, type Computer, type GuardrailsResult, type ModelRow, type SavedSettings, type SettingsPatch, type Workers } from '../data';
+import { agentsDirty, helpersOf, leadAfter, leadDiffersFromNow, leadDirty, leadFormOf, leadModelNow, leadModelWaiting, leadNow, leadPatch, leadRefusalKey, leadWaiting, maskId, parseBotKey, routingBody, routingDirty, routingFormOf, routingProblem, routingRefusal, SETTINGS_SECTIONS, speechPatch, voiceDirty, voiceFormOf, voiceProblem, voiceRefusalKey, workersAfter, workersDirty, workersFormOf, type HelpersBase, workersPatch, workersProblem, workersRefusalKey, type LeadForm, type SettingsSection, type VoiceForm, type WorkersForm } from '../logic';
 import { links } from '../links';
 import { labelOf, specOf, useBotChooser, useReturnTrip, whyText } from '../model-adapters';
 import { helperOptions } from '../models.logic';
@@ -22,6 +23,7 @@ import strings from '../strings.en.json';
 import { outcomeOf } from './Bits';
 import { RoutingSettings } from './HelperModels';
 import { RailDrawer } from './RailDrawer';
+import { RunsOnSettings, runsOnProblem } from './RunsOn';
 import { VoiceSettings } from './VoiceSettings';
 import { WorkersSettings } from './WorkersSettings';
 import s from './pane.module.css';
@@ -49,8 +51,9 @@ export function useSettingsLastSaves(): readonly [SettingsLastSaves, (last: Sett
 
 const active0 = (section: SettingsSection | undefined): SettingsSection => section ?? 'model';
 
-const LABEL: Record<SettingsSection, 'model.title' | 'behaviour.title' | 'workers.title' | 'guard.title' | 'voice.title' | 'advanced.title'> = {
+const LABEL: Record<SettingsSection, 'model.title' | 'runs.title' | 'behaviour.title' | 'workers.title' | 'guard.title' | 'voice.title' | 'advanced.title'> = {
   model: 'model.title',
+  runs: 'runs.title',
   behaviour: 'behaviour.title',
   workers: 'workers.title',
   guardrails: 'guard.title',
@@ -71,10 +74,13 @@ interface Props {
    *  entry per Bot; without it the drawer keeps its own. */
   lastSave?: SettingsLastSaves | null;
   onSaveStart?: (last: SettingsLastSave) => void;
+  /** Restart the Bot's conversation (the pane's own confirm): a Runs on change applies from the next conversation. Absent: no restart offered. */
+  onRestart?: () => void;
 }
 
 type Choice = providers.Choice;
-type Why = Extract<providers.Verdict, { ok: false }>['why'];
+/** Why a pick did not save: the judge's reason, or `lost` (the read it waited on ended with no answer to judge by). */
+type Why = Extract<providers.Verdict, { ok: false }>['why'] | 'lost';
 
 /**
  * How often the person reloaded this Bot's Settings form while the drawer stays open ([count, reload]). Reload remounts
@@ -90,7 +96,7 @@ export function useReloadCount(botId: string, open: boolean): readonly [number, 
   return [revs[botId] ?? 0, () => setRevs((r) => ({ ...r, [botId]: (r[botId] ?? 0) + 1 }))];
 }
 
-export function SettingsDrawer({ section, onSection, onClose, bot, models, computers, save, saveRules, lastSave, onSaveStart }: Props) {
+export function SettingsDrawer({ section, onSection, onClose, bot, models, computers, save, saveRules, lastSave, onSaveStart, onRestart }: Props) {
   const t = useStrings(strings);
   // A trip back from the AI page for this Bot's computer: its draft seeds the form once (same Bot and uid only).
   const restore = useReturnTrip(section === undefined ? undefined : parseBotKey(bot.key)?.computerId, 'settings', bot.key);
@@ -105,12 +111,12 @@ export function SettingsDrawer({ section, onSection, onClose, bot, models, compu
   // The form mounts when the drawer opens, so it always starts from what the Bot holds now.
   if (section === undefined) return null;
   return (
-    <SettingsForm key={`${botId}:${rev}:${restore?.id ?? ''}`} section={section} onSection={onSection} onClose={onClose} bot={bot} models={models} computers={computers} save={save} saveRules={saveRules} restore={rev === 0 ? restore : null} onReload={() => { save.reset(); saveRules.reset(); reloaded(); }} title={t('settings.title', { name: bot.name })}
+    <SettingsForm key={`${botId}:${rev}:${restore?.id ?? ''}`} section={section} onSection={onSection} onClose={onClose} bot={bot} models={models} computers={computers} save={save} saveRules={saveRules} restore={rev === 0 ? restore : null} onReload={() => { save.reset(); saveRules.reset(); reloaded(); }} title={t('settings.title', { name: bot.name })} onRestart={onRestart}
       lastSave={held?.hook ?? null} savedSection={held?.section} onSaveStart={(hook, from) => started({ bot: botId, hook, section: from })} />
   );
 }
 
-function SettingsForm({ section, onSection, onClose, bot, models, computers, save, saveRules, restore, onReload, title, lastSave, savedSection, onSaveStart }: Omit<Props, 'lastSave' | 'onSaveStart'> & { restore: Handoff | null; onReload: () => void; title: string; lastSave: LastSave | null; savedSection: SettingsSection | undefined; onSaveStart: (hook: LastSave, from: SettingsSection) => void }) {
+function SettingsForm({ section, onSection, onClose, bot, models, computers, save, saveRules, restore, onReload, title, lastSave, savedSection, onSaveStart, onRestart }: Omit<Props, 'lastSave' | 'onSaveStart'> & { restore: Handoff | null; onReload: () => void; title: string; lastSave: LastSave | null; savedSection: SettingsSection | undefined; onSaveStart: (hook: LastSave, from: SettingsSection) => void }) {
   const t = useStrings(strings);
   const { byId } = pageFaq(t);
   // A trip back seeds the text fields only for this same Bot (key and uid); its revision becomes the fence below.
@@ -122,7 +128,12 @@ function SettingsForm({ section, onSection, onClose, bot, models, computers, sav
   // The pick being saved or last saved, and why the last pick did not save (shown at the chooser).
   const [choice, setChoice] = useState<Choice | null>(null);
   const [savedAs, setSavedAs] = useState<'ready' | 'unknown' | 'inherited'>('ready');
-  const [why, setWhy] = useState<{ why: Why; spec: string } | null>(null);
+  const [why, setWhy] = useState<{ why: Why; spec: string; c: Choice } | null>(null);
+  // A pick made before the Bot's computer's models were read: it waits for a read that settles at `seq` or later, and is
+  // sent on the fence it was made on (`fence`): a Bot changed meanwhile refuses it as stale, never overwritten unseen.
+  const [pickWait, setPickWait] = useState<{ c: Choice; seq: number; fence: { uid: string; revision: number }; scope: string } | null>(null);
+  // Set at the close press, before the close commits: a waiting pick never sends after it.
+  const closing = useRef(false);
   const [yolo, setYolo] = useState(bot.yolo);
   // MCP hints: only for an agent whose read carries the setting (null: no switch, never sent).
   const [mcpHints, setMcpHints] = useState(bot.mcpHints ?? true);
@@ -154,6 +165,18 @@ function SettingsForm({ section, onSection, onClose, bot, models, computers, sav
   const [workersBase, setWorkersBase] = useState<Workers>(bot.workers);
   // The revision the baseline stands at: the Bot's when the form opened or adopted a policy, or what this form's own last save answered. A read of the Bot at an older revision is never adopted (a delayed refresh).
   const [workersRev, setWorkersRev] = useState(bot.guardrailRevision);
+  // Runs on: the form, and what it is compared with (what the Bot held when the form opened, then what this form's own save left, and a
+  // newer read of the Bot while the section has no edits). `runsSaved`: this form saved the section, so its change waits for the next conversation.
+  const [leadForm, setLeadForm] = useState<LeadForm>(() => leadFormOf(bot.lead));
+  const [leadBase, setLeadBase] = useState<Lead | undefined>(bot.lead);
+  const [runsSaved, setRunsSaved] = useState(false);
+  // This form's own save cleared Claude Code's model back to the default: no reported model says whether that differs, so the save says it applies at the restart.
+  const [runsCleared, setRunsCleared] = useState(false);
+  // The revision the Runs on baseline stands at (workersRev's rule): the Bot's when the form opened or took a read, or what this form's own
+  // save answered. A read of the Bot at an older revision (a refresh sent before the save landed) is never taken over an acknowledged save.
+  const [leadRev, setLeadRev] = useState(bot.guardrailRevision);
+  // Runs on reads Claude Code on the Bot's computer while Claude Code is chosen there (its models, and whether it can run).
+  const claudeLead = useClaudeSet(bot.key, active0(section) === 'runs' && leadForm.backend === 'acp');
   // This form's own saves still running, each until its answer has moved the fence and the baseline: a refresh carrying the save's own write can arrive first.
   const [ownSaves, setOwnSaves] = useState(0);
   const own = (p: Promise<unknown>) => {
@@ -198,7 +221,7 @@ function SettingsForm({ section, onSection, onClose, bot, models, computers, sav
   const rulesList = linesOf(rules.split('\n'));
   // Each section's edits: what that section's Save sends (submit). The drawer's close guard counts every section's (`dirty`);
   // a section's Save is offered only for its own, so an edit elsewhere never makes an untouched section's Save send.
-  const editedIn: Record<'behaviour' | 'guardrails' | 'voice' | 'workers', boolean> = {
+  const editedIn: Record<'behaviour' | 'guardrails' | 'voice' | 'workers' | 'runs', boolean> = {
     behaviour: name !== bot.name || role !== bot.role || instructions !== bot.instructions || yolo !== bot.yolo || mcpHintsEdited,
     guardrails:
       rulesList.join('\n') !== linesOf(bot.guardrails).join('\n') ||
@@ -207,8 +230,9 @@ function SettingsForm({ section, onSection, onClose, bot, models, computers, sav
       (!anyComputer && allowed.join(',') !== (bot.allowedComputers ?? []).join(',')),
     voice: voiceDirty(voiceForm, bot.speech.config),
     workers: workersDirty(workersForm, workersBase) || helpersDirty,
+    runs: leadDirty(leadForm, leadBase),
   };
-  const dirty = editedIn.behaviour || editedIn.guardrails || editedIn.voice || editedIn.workers;
+  const dirty = editedIn.behaviour || editedIn.guardrails || editedIn.voice || editedIn.workers || editedIn.runs;
   // A returned draft (a trip to the AI page and back) stands at the revision it left at, even where its text matches the Bot now: until this form's own save
   // answers, or Reload, the fence keeps that revision and a newer Bot shows Changed elsewhere, so nothing done meanwhile is overwritten unseen.
   const [draftHeld, setDraftHeld] = useState(seed !== null);
@@ -244,13 +268,36 @@ function SettingsForm({ section, onSection, onClose, bot, models, computers, sav
       setAgents(h.allowedAgents ?? []);
     }
   }, [workersRead, workersKey, helpersKey, sectionEdited, workersBase, helpersBase, workersRev, bot]);
+  // The Bot's Runs on changed under a form with no edits in that section (another writer, or the refresh after this form's own save):
+  // the form and its baseline take it. A form with edits keeps them, and its older fence makes their save a stale refusal.
+  const leadKey = JSON.stringify(bot.lead ?? null);
+  const runsEdited = leadDirty(leadForm, leadBase);
+  useEffect(() => {
+    if (runsEdited || ownSaves > 0 || bot.guardrailRevision < leadRev) return;
+    if (bot.guardrailRevision > leadRev) setLeadRev(bot.guardrailRevision);
+    if (JSON.stringify(leadBase ?? null) === leadKey) return;
+    setLeadBase(bot.lead);
+    setLeadForm(leadFormOf(bot.lead));
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- leadKey stands for bot.lead
+  }, [leadKey, runsEdited, ownSaves, bot.guardrailRevision, leadRev]);
   // A save of this form answered a revision: the Bot holds our write at that revision, and it only ever goes up.
   const follow = (revision: number | undefined) => {
     if (revision === undefined) return;
     setFence((f) => (revision > f.revision ? { ...f, revision } : f));
     setDraftHeld(false);
   };
-  const multi = active === 'behaviour' || active === 'workers' || active === 'guardrails' || active === 'voice';
+  // A Runs on save whose answer was lost and that a read-back then proved (Check again): the Bot holds the draft at the proving read's
+  // revision. The draft becomes the baseline and the fence follows that revision, so it is neither an unsaved edit nor Changed elsewhere,
+  // and the next save is fenced by the Bot's revision now. Only a draft the view holds exactly is reconciled.
+  useEffect(() => {
+    if (!save.proved || savedFrom !== 'runs' || !bot.lead || !runsEdited || leadDirty(leadForm, bot.lead)) return;
+    setLeadBase(bot.lead);
+    setLeadRev((n) => Math.max(n, bot.guardrailRevision));
+    follow(bot.guardrailRevision);
+    setRunsSaved(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- leadKey stands for bot.lead; follow only sets state
+  }, [save.proved, savedFrom, leadKey, runsEdited, bot.guardrailRevision]);
+  const multi = active === 'behaviour' || active === 'runs' || active === 'workers' || active === 'guardrails' || active === 'voice';
   const sectionDirty = multi && editedIn[active];
   const voiceBlocked = active === 'voice' && voiceProblem(voiceForm) !== undefined;
   // Behaviour sends the role and the instructions with every save: what the Bot's agent would refuse in them (too long, a
@@ -258,6 +305,9 @@ function SettingsForm({ section, onSection, onClose, bot, models, computers, sav
   const roleLong = active === 'behaviour' && roleTooLong(role);
   const instrProblem = active === 'behaviour' ? instructionsProblem(instructions) : null;
   const behaviourBlocked = roleLong || instrProblem !== null;
+  // Runs on is sent only to an agent that lists bot_backend (an older one would drop it), from a view this Hub could read.
+  const { cap: leadCap, retry: leadCapRetry } = useLeadCap(parseBotKey(bot.key)?.computerId);
+  const runsBlocked = active === 'runs' && (leadCap !== true || !bot.lead || !editable || runsOnProblem(leadForm, leadBase) !== undefined);
   const workersBlocked = active === 'workers' && (workersProblem(workersForm) !== undefined || !bot.workers.known || routingStop !== undefined || agentsStop);
   // Changed elsewhere: a save was refused as stale, or a newer revision of the Bot arrived under unsaved edits (its save could only be refused, so the
   // band with Reload shows now, not after a Save; Reload takes the Bot as it is and drops the edits). A form with no edits follows the Bot on its own.
@@ -281,7 +331,7 @@ function SettingsForm({ section, onSection, onClose, bot, models, computers, sav
   // Behaviour saves its fields; Guardrails saves the mode and computers, then the rules (two routes). A save whose PATCH went through but whose rules did not leaves the Bot at
   // the revision that PATCH answered, which the fence follows: the retry (the same PATCH again, then the rules) is based on it, so another writer's change since is a refusal.
   const submit = () => {
-    if (gone || computersBlocked || voiceBlocked || workersBlocked || behaviourBlocked || !sectionDirty) return;
+    if (gone || computersBlocked || voiceBlocked || workersBlocked || behaviourBlocked || runsBlocked || !sectionDirty) return;
     setSavedFrom(active);
     onSaveStart(active === 'guardrails' ? 'rules' : 'save', active);
     if (active === 'behaviour')
@@ -301,7 +351,29 @@ function SettingsForm({ section, onSection, onClose, bot, models, computers, sav
           }));
         }
       }));
-    else if (active === 'voice') own(save.run({ patch: { speech: speechPatch(voiceForm, bot.speech.config) }, uid: fence.uid, revision: fence.revision }).then((r) => follow(r.data?.revision)));
+    else if (active === 'runs') {
+      const sentFrom = leadForm;
+      const base = leadBase;
+      setRunsSaved(false);
+      setRunsCleared(false);
+      const sentRev = fence.revision;
+      own(save.run({ patch: leadPatch(sentFrom, base), uid: fence.uid, revision: sentRev }).then((r) => {
+        follow(r.data?.revision);
+        if (r.outcome !== 'done' || !base) return;
+        // Every PATCH moves the revision up: the Bot holds this write at the answered revision (at least one above the fence's), so a
+        // read older than that is a refresh sent before it landed and never rolls the form back.
+        setLeadRev((n) => Math.max(n, r.data?.revision ?? sentRev + 1));
+        // An answer that does not hold the fields sent (an agent that ignored them) is not a save of this choice: the form keeps the
+        // edit and says so; the next read of the Bot shows what it holds.
+        if (r.data?.leadIgnored) return;
+        // Saved: the Bot holds the choice the form stands for (from its next conversation), so the form and its baseline hold it too.
+        const after = leadAfter(sentFrom, base);
+        setLeadBase(after);
+        setLeadForm(leadFormOf(after));
+        setRunsSaved(true);
+        setRunsCleared(after.backend === 'acp' && after.delegatedModel === '' && base.delegatedModel.trim() !== '');
+      }));
+    } else if (active === 'voice') own(save.run({ patch: { speech: speechPatch(voiceForm, bot.speech.config) }, uid: fence.uid, revision: fence.revision }).then((r) => follow(r.data?.revision)));
     else
       own(
         saveRules
@@ -309,13 +381,15 @@ function SettingsForm({ section, onSection, onClose, bot, models, computers, sav
           .then((r) => follow(r.data?.revision)),
       );
   };
+  // A save the agent answered without keeping the Runs on fields it sent (an agent older than its capability read said) is no save.
+  const runsIgnored = savedFrom === 'runs' && save.outcome === 'done' && save.data?.leadIgnored === true;
   const shown: Pick<Change<unknown, never>, 'outcome' | 'code' | 'readBack'> = active === 'guardrails' && saveRules.outcome !== 'idle' ? saveRules : save;
   // The footer says the shown save's outcome, except a fence refusal (a band says it) and while a band stands; one that may have gone through always shows, with its check.
   const shownOutcome = outcomeOf(shown);
   const shownRefused = shown === saveRules ? rulesRefusal !== undefined : saveRefusal !== undefined;
   // A settled outcome belongs to the section whose Save made it (savedFrom); one that may have gone through always shows.
   const shownHere = shown === saveRules || savedFrom === active;
-  const footerOutcome = shownOutcome?.kind === 'pending' || (shownHere && !(stale || gone || shownRefused)) ? shownOutcome : undefined;
+  const footerOutcome = shownOutcome?.kind === 'pending' || (shownHere && !(stale || gone || shownRefused || (shown === save && runsIgnored))) ? shownOutcome : undefined;
   // A Behaviour save the agent refused for its instructions (400 bad_request, details.field: a tag it does not take) names them.
   const behaviourRefusal = active === 'behaviour' && savedFrom === 'behaviour' && save.outcome === 'failed' && !saveRefusal && save.code === 'bad_request' && save.details?.field === 'instructions' ? t('behaviour.refusedInstructions') : undefined;
   // A refused voice save says which setting the agent did not take (from its code and details, never its text).
@@ -324,6 +398,21 @@ function SettingsForm({ section, onSection, onClose, bot, models, computers, sav
   // A refused Helpers save says which choice the agent did not take (from its code and details, never its text).
   const routingRefused = active === 'workers' && savedFrom === 'workers' && save.outcome === 'failed' && !saveRefusal ? routingRefusal(save.code, save.details) : undefined;
   const workersRefusal = active === 'workers' && savedFrom === 'workers' && save.outcome === 'failed' && !saveRefusal && !routingRefused ? t((workersRefusalKey(save.code, save.details) ?? 'workers.refused.generic') as 'workers.refused.generic') : undefined;
+  // A refused Runs on save says which choice the agent did not take (from its code and details, never its text).
+  const runsRefusal = active === 'runs' && savedFrom === 'runs' && save.outcome === 'failed' && !saveRefusal ? t(leadRefusalKey(save.code, save.details)) : active === 'runs' && runsIgnored ? t('runs.ignored') : undefined;
+  const runsField = save.details?.field === 'delegated_model' ? ('model' as const) : save.details?.field === 'backend' ? ('backend' as const) : ('other' as const);
+  // The backend the Bot switches to when its conversation restarts (the view's word), or the Claude model it switches to (a model-only
+  // save while a Claude Code conversation runs another one it reported), else a change this form just saved that differs from what the
+  // current conversation runs (a save back to what it runs waits for nothing).
+  // All judged on the acknowledged choice (the baseline: what the Bot holds, or this form's own save before the view has caught up),
+  // with the current conversation's own fields from the view: a lagging view never offers a restart the save made needless.
+  const ack: BotView = leadBase && bot.lead ? { ...bot, lead: { ...leadBase, sessionBackend: bot.lead.sessionBackend } } : bot;
+  const waiting = leadWaiting(ack);
+  const modelWaiting = waiting === null ? leadModelWaiting(ack) : null;
+  const ownSaved = runsSaved && (save.outcome === 'done' || save.proved === true);
+  const appliesNext = waiting === null && modelWaiting === null && ownSaved && !runsIgnored && leadBase !== undefined && (leadDiffersFromNow(ack, leadBase) || (runsCleared && leadNow(ack) === 'acp'));
+  // A restart while a save is running or may have gone through could start the conversation before the choice lands: it waits for that save.
+  const restartHeld = save.running || save.outcome === 'pending' || ownSaves > 0;
   const rulesState = active === 'guardrails' && saveRules.outcome === 'done' ? saveRules.data?.rules : undefined;
 
   const botAt = parseBotKey(bot.key);
@@ -342,6 +431,7 @@ function SettingsForm({ section, onSection, onClose, bot, models, computers, sav
   const unsaved = (): string[] => [
     ...(yolo !== bot.yolo || mcpHintsEdited ? [t('behaviour.title')] : []),
     ...(voiceDirty(voiceForm, bot.speech.config) ? [t('voice.title')] : []),
+    ...(leadDirty(leadForm, leadBase) ? [t('runs.title')] : []),
     ...(workersDirty(workersForm, workersBase) || helpersDirty ? [t('workers.title')] : []),
     ...(check !== bot.guardrailCheck || anyComputer !== (bot.allowedComputers === null) || (!anyComputer && allowed.join(',') !== (bot.allowedComputers ?? []).join(',')) ? [t('guard.title')] : []),
   ];
@@ -355,12 +445,33 @@ function SettingsForm({ section, onSection, onClose, bot, models, computers, sav
           to: aiLinks.handoff,
         }
       : null;
-  /** A pick: judged against the newest evidence for the Bot's computer, then saved at once; not ok saves nothing. */
-  const pickModel = (c: Choice) => {
+  /** Wait for the Bot's computer's models (a read that settles after now; `again`: Try again, a new read), then judge the
+   *  pick `c` again and save it. */
+  // The read's scope (account, realm, the computer's address, generation): a waiting pick belongs to the one it was made in.
+  const sc = mc.catalogue.scope;
+  const scopeNow = sc ? `${sc.account}|${sc.realm}|${sc.computer}|${sc.gen}|${sc.boot}` : '';
+  const waitPick = (c: Choice, again: boolean) => {
+    setWhy(null);
+    const floor = (mc.catalogue.settledSeq ?? 0) + 1;
+    let seq = floor;
+    if (again) {
+      // Wait for the read this press asked for, not one already running (it may answer first).
+      const f = mc.catalogue.pressRetry();
+      seq = typeof f === 'number' ? Math.max(f, floor) : floor;
+    } else if (!mc.catalogue.reading) mc.catalogue.retry();
+    setPickWait({ c, seq, fence: { uid: fence.uid, revision: fence.revision }, scope: scopeNow });
+  };
+  /** A pick: judged against the newest evidence for the Bot's computer, then saved at once; not ok saves nothing. Not read
+   *  yet (and the computer has an address): the pick waits for the read; `settled`: the call the wait makes, never waits. */
+  const pickModel = (c: Choice, settled = false, on: { uid: string; revision: number } = fence) => {
     const spec = specOf(c);
-    if (gone || save.outcome === 'pending') return;
+    setPickWait(null);
+    if (gone || save.outcome === 'pending' || closing.current) return;
     const v = mc.judge(c, spec);
-    if (!v.ok) return setWhy({ why: v.why, spec });
+    if (!v.ok) {
+      if (v.why === 'unread' && mc.computer && !settled) return waitPick(c, false);
+      return setWhy({ why: v.why === 'unread' && mc.computer ? 'lost' : v.why, spec, c });
+    }
     setWhy(null);
     const was = { model, choice };
     setChoice(c);
@@ -371,7 +482,7 @@ function SettingsForm({ section, onSection, onClose, bot, models, computers, sav
     onSaveStart('save', 'model');
     setModelSaved(false);
     own(
-      save.run({ patch: { model: spec }, uid: fence.uid, revision: fence.revision }).then((r) => {
+      save.run({ patch: { model: spec }, uid: on.uid, revision: on.revision }).then((r) => {
         setModelSaved(r.outcome === 'done');
         follow(r.data?.revision);
         // A definite refusal, or nothing sent: the chooser shows the model the Bot still holds again, so picking the refused one
@@ -384,16 +495,47 @@ function SettingsForm({ section, onSection, onClose, bot, models, computers, sav
     );
   };
 
+  // A waiting pick, once its read settled: judged again and saved, while the Model section shows. A read that ended with
+  // nothing settled says so (Try again); a computer with no address says it is not ready.
+  const settledSeq = mc.catalogue.settledSeq ?? 0;
+  useEffect(() => {
+    if (!pickWait) return;
+    // Another section, a gone Bot, a close, a save whose outcome is unknown, or another computer address or account: the
+    // pick is over (nothing is sent; pick again).
+    if (active !== 'model' || gone || closing.current || save.outcome === 'pending' || pickWait.scope !== scopeNow) {
+      setPickWait(null);
+      return;
+    }
+    const c = pickWait.c;
+    if (settledSeq < pickWait.seq) {
+      if (mc.catalogue.reading && mc.computer) return;
+      setPickWait(null);
+      setWhy({ why: mc.computer ? 'lost' : 'unread', spec: specOf(c), c });
+      return;
+    }
+    pickModel(c, true, pickWait.fence);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- runs when the wait or the read moves
+  }, [pickWait, active, gone, settledSeq, mc.catalogue.reading, mc.computer, save.outcome, scopeNow]);
+  // "Not ready" lasts only while the computer has no address.
+  useEffect(() => {
+    if (why?.why === 'unread' && mc.computer) setWhy(null);
+  }, [why, mc.computer]);
+
   return (
     <RailDrawer overlayId="bots-settings-drawer" resizeKey="bots-settings"
       isOpen
-      onOpenChange={(o) => !o && onClose()}
+      onOpenChange={(o) => {
+        if (o) return;
+        closing.current = true;
+        setPickWait(null);
+        onClose();
+      }}
       title={title}
       subtitle={t('settings.desc')}
       dirty={dirty}
       sections={SETTINGS_SECTIONS.map((x) => ({ id: x, label: t(LABEL[x]) }))}
       groups={[
-        { label: t('settings.group.bot'), ids: ['model', 'behaviour', 'voice'] },
+        { label: t('settings.group.bot'), ids: ['model', 'runs', 'behaviour', 'voice'] },
         { label: t('settings.group.helpers'), ids: ['workers', 'guardrails'] },
       ]}
       active={active}
@@ -403,7 +545,7 @@ function SettingsForm({ section, onSection, onClose, bot, models, computers, sav
         multi ? (
           <FormFooter
             dirty={sectionDirty}
-            submitDisabled={gone || computersBlocked || voiceBlocked || workersBlocked || behaviourBlocked}
+            submitDisabled={gone || computersBlocked || voiceBlocked || workersBlocked || behaviourBlocked || runsBlocked}
             reason={behaviourBlocked ? t('behaviour.fix') : undefined}
             failedDetail={behaviourRefusal}
             busy={save.running || saveRules.running}
@@ -432,6 +574,14 @@ function SettingsForm({ section, onSection, onClose, bot, models, computers, sav
             title={t('model.title')}
             description={t('model.desc')}
             actions={{ secondary: [{ id: 'model-helpers', label: t('model.helpersLink'), onPress: () => onSection('workers') }] }}
+            // A Bot on Claude Code: this model answers only its side requests (Settings > Runs on holds the conversation's).
+            notices={
+              (leadNow(bot) ?? bot.lead?.backend) === 'acp' ? (
+                <Band size="table" actions={<TextButton onPress={() => onSection('runs')}>{t('model.onClaude.open')}</TextButton>}>
+                  {t('model.onClaude')}
+                </Band>
+              ) : undefined
+            }
           >
             <ModelChooser
               id="set-mc"
@@ -450,10 +600,35 @@ function SettingsForm({ section, onSection, onClose, bot, models, computers, sav
               restore={seed ? (restore ?? null) : null}
               isDisabled={save.running || gone}
             />
-            {why && (
-              <Band tone="warn" size="table" /* noDetails: the pick was judged here and not sent, so there is no rejection; the person must choose again */>
-                {whyText(t, why.why, labelOf(why.spec, models, modelNames), mc.name)}
+            {pickWait ? (
+              <Band tone="neutral" size="table" /* noDetails: nothing failed; the pick waits on the computer's model read */>
+                <Spinner /> {t('model.pickWaiting', { computer: mc.name })}
               </Band>
+            ) : (
+              why ? (
+                <Band
+                  tone="warn"
+                  size="table"
+                  /* noDetails: the pick was judged here and not sent, so there is no rejection; the person must choose again (a read that ended with no answer has none either: Try again reads again) */
+                  actions={
+                    why.why === 'lost' ? (
+                      <Button variant="secondary" size="sm" busy={mc.catalogue.retrying} onPress={() => waitPick(why.c, true)}>
+                        {t('action.tryAgain')}
+                      </Button>
+                    ) : undefined
+                  }
+                >
+                  {why.why === 'lost' ? t('model.why.lost', { computer: mc.name }) : whyText(t, why.why, labelOf(why.spec, models, modelNames), mc.name)}
+                </Band>
+              ) : (
+                // The Bot's computer has no address yet: nothing can be read; said here as what it means for this Bot.
+                botComputer &&
+                !mc.computer && (
+                  <Band tone="warn" size="table" /* noDetails: nothing was read or sent; the computer has no address yet */>
+                    {t('model.why.notReady', { computer: mc.name })}
+                  </Band>
+                )
+              )
             )}
             <div className={s.inlineOutcome}>
               {modelSaved && save.outcome === 'done' && (
@@ -469,6 +644,54 @@ function SettingsForm({ section, onSection, onClose, bot, models, computers, sav
             </div>
             <Why question={t('model.whyQ')} faq={{ item: byId.models, label: t('model.more') }}>
               {t('model.whyA')}
+            </Why>
+          </AnatomySection>
+        )}
+
+        {active === 'runs' && (
+          <AnatomySection
+            id="bot-set-runs"
+            title={t('runs.title')}
+            description={t('runs.desc')}
+            notices={
+              // One lasting line: a view the Hub cannot read, or a saved choice that waits for the Bot's next conversation (the view's
+              // word, or this form's own save), with the pane's restart as the way there.
+              !bot.lead || waiting !== null || modelWaiting !== null || appliesNext ? (
+                <Band
+                  size="table"
+                  /* noDetails: nothing failed; the line says what the view holds or what waits for the next conversation */
+                  actions={
+                    bot.lead && onRestart && editable ? (
+                      <Button variant="secondary" size="sm" onPress={onRestart} isDisabled={restartHeld}>
+                        {t('conv.reset')}
+                      </Button>
+                    ) : undefined
+                  }
+                >
+                  {!bot.lead
+                    ? t('runs.unread')
+                    : waiting !== null
+                      ? t(`runs.waiting.${waiting}`)
+                      : modelWaiting !== null
+                        ? t('runs.waiting.model', { now: leadModelNow(ack) || t('runs.tag.default'), next: modelWaiting || t('runs.tag.default') })
+                        : t('runs.appliesNext')}
+                </Band>
+              ) : undefined
+            }
+          >
+            <RunsOnSettings
+              label={t('runs.title')}
+              form={leadForm}
+              onChange={setLeadForm}
+              disabled={!editable || !bot.lead || saveBusy}
+              cap={leadCap}
+              onRetryCap={leadCapRetry}
+              claude={claudeLead.isError ? null : claudeLead.data}
+              computer={mc.name}
+              refused={runsRefusal ? { field: runsField, text: runsRefusal } : undefined}
+            />
+            <Why question={t('runs.why.q')} faq={{ item: byId.runsOn, label: t('model.more') }}>
+              {t('runs.why.a')}
             </Why>
           </AnatomySection>
         )}

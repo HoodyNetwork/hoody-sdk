@@ -282,7 +282,6 @@
   "ask.notRemembered": "Este navegador não conseguiu registrar o envio, então nada foi enviado. Verifique se ele pode guardar dados deste site e envie de novo.",
   "ask.checkEarlier": "Verifique primeiro os envios anteriores. O navegador atingiu o limite de envios pendentes que pode guardar. Esta mensagem não foi enviada.",
   "ask.noResend": "A mensagem pode ter chegado ao agente. Ela nunca é enviada uma segunda vez. Procure a mensagem na conversa.",
-  "ask.connecting": "Conectando a {computer}…",
   "ask.tooManyQueued": "Várias mensagens ainda aguardam o agente. Espere que ele as leia e envie de novo.",
   "ask.framed": "O painel Agente não pode enviar mensagens de dentro de outra página.",
   "ask.signFail": "Não foi possível conectar este agente à conta. Conecte o agente pelo app Hoody Agent.",

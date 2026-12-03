@@ -5,15 +5,15 @@
 ▌Bots                  │
  Board                 │ │ The Bot itself        ── Voice ─────────────────────────────────────────────────────────────
  Demo                  │ │ Model                 Speaking to this Bot and hearing it answer.
- Vault                 │ │ Behaviour             ┌────────────────────────────────────────────────────────────────────┐
-                       │ │▌Voice                 │ VOICE CHECK                                                        │
-On atlas ▾             │ │ The helpers it        │ Voice has not been checked yet.                                    │
- Programs              │ │ starts                └────────────────────────────────────────────────────────────────────┘
- Schedules             │ │ Helpers               ──────────────────────────────────────────────────────────────────────
- Scripts               │ │ Guardrails and
- Logs                  │ │ limits                Run a check                     [Check it works]
- Tunnels               │ │ Advanced
- Notes                 │                         Choose the models and voice     [□ off]
+ Vault                 │ │ Runs on               ┌────────────────────────────────────────────────────────────────────┐
+                       │ │ Behaviour             │ VOICE CHECK                                                        │
+On atlas ▾             │ │▌Voice                 │ Voice has not been checked yet.                                    │
+ Programs              │ │ The helpers it        └────────────────────────────────────────────────────────────────────┘
+ Schedules             │ │ starts                ──────────────────────────────────────────────────────────────────────
+ Scripts               │ │ Helpers
+ Logs                  │ │ Guardrails and        Run a check                     [Check it works]
+ Tunnels               │ │ limits
+ Notes                 │ │ Advanced              Choose the models and voice     [□ off]
  AI                    │                         myself
  VMs                   │                         The Bot uses the default
                        │                         voices. Press Check it works

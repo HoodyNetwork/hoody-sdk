@@ -1,7 +1,8 @@
 // The onboarding page's data: reads only, all through @core. The computer list (the shell's own read, one cache
-// entry) and, while that list is empty, the account's setup state. The page sends nothing: every action that changes
-// something lives on Home or Computers.
-import { computerHandle, computersPage, pickComputer, realmSetOf, useCan, useCurrentComputer, useRealms, useSetupState } from '@core';
+// entry), while that list is empty the account's setup state, and while the person waits in line for a free server
+// the plans on sale (core's plans route, the one Billing reads). The page sends nothing: every action that changes
+// something lives on Home, Computers or Billing (the purchase is Billing's checkout).
+import { commerce, commerceRules, computerHandle, computersPage, coreSource, pickComputer, realmSetOf, useCan, useCurrentComputer, useRealms, useSetupState } from '@core';
 import { maskId } from '@kit';
 import { useShellData } from '@kit/hooks';
 import { useCallback, useMemo } from 'react';
@@ -114,3 +115,32 @@ export function useOnboarding(): Onboarding {
   const staleError = kept.find((r) => r.isRefetchError && r.data !== undefined)?.error ?? null;
   return { reads, name: account ? firstName(shell.account?.name) : undefined, error, stale, staleError, reread };
 }
+
+/** The plans read's language: the Hub's, in the API's codes (as Billing asks it). */
+const planLocale = () => ({ zht: 'zh-TW', br: 'pt-BR' })[commerceRules.lang()] ?? commerceRules.lang();
+
+/** A catalogue row with its billing terms parsed at the boundary (core's parser; malformed and repeated terms dropped),
+ *  the raw list left behind. Anything that is not an object stays as it was (planOffers' validPlan drops it). */
+export function withTerms(p: unknown): unknown {
+  if (!p || typeof p !== 'object' || Array.isArray(p)) return p;
+  const { billing_terms: raw, ...rest } = p as Record<string, unknown>;
+  return { ...rest, terms: commerceRules.parsePlanBillingTerms(raw) };
+}
+
+/** The plans read's answer: its `data.plans` list, terms parsed; an answer without that list is a failed read (never
+ *  "nothing on sale" on a guess). */
+export function selectPlans(r: unknown): unknown[] {
+  const d = r && typeof r === 'object' ? (r as { data?: unknown }).data : undefined;
+  const plans = d && typeof d === 'object' ? (d as { plans?: unknown }).plans : undefined;
+  if (!Array.isArray(plans)) throw new Error('BAD_LIST');
+  return plans.map(withTerms);
+}
+
+const source = coreSource('onboarding', {
+  reads: {
+    plans: { route: commerce.commerceRoutes.plansRoute, input: () => ({ query: { locale: planLocale() } }), select: selectPlans },
+  },
+});
+
+/** The plans on sale (core's plans route, as Billing reads it). Read only while `enabled`: the choice is shown. */
+export const usePlans = (enabled: boolean) => source.useQuery<unknown[]>('plans', undefined, { enabled });

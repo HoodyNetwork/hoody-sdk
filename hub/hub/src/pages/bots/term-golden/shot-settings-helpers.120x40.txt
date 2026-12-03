@@ -5,15 +5,15 @@
 ▌Bots                  │                                                                                              █
  Board                 │ │ The Bot itself        ── Who does the work ────────────────────────────────────────────────█
  Demo                  │ │ Model                 The helpers this Bot starts to do the work, and the models they run  █
- Vault                 │ │ Behaviour             on. The Bot's own model is not passed on.                            █
-                       │ │ Voice                 ── The Bot may give work to ─────────────────────────────────────────█
-On atlas ▾             │ │ The helpers it                                                                             █
- Programs              │ │ starts                Hoody models                    [■ on ]                              █
- Schedules             │ │▌Helpers               Helpers that run on the models                                       █
- Scripts               │ │ Guardrails and        of this computer.                                                    █
- Logs                  │ │ limits                                                                                     █
- Tunnels               │ │ Advanced              Claude Code                     [■ on ]                              █
- Notes                 │                         Helpers that run in Claude                                           █
+ Vault                 │ │ Runs on               on. The Bot's own model is not passed on.                            █
+                       │ │ Behaviour             ── The Bot may give work to ─────────────────────────────────────────█
+On atlas ▾             │ │ Voice                                                                                      █
+ Programs              │ │ The helpers it        Hoody models                    [■ on ]                              █
+ Schedules             │ │ starts                Helpers that run on the models                                       █
+ Scripts               │ │▌Helpers               of this computer.                                                    █
+ Logs                  │ │ Guardrails and                                                                             █
+ Tunnels               │ │ limits                Claude Code                     [■ on ]                              █
+ Notes                 │ │ Advanced              Helpers that run in Claude                                           █
  AI                    │                         Code on this computer.                                               █
  VMs                   │                                                                                              █
                        │                         New helpers run on              (•) Hoody models  ( ) Claude Code    █

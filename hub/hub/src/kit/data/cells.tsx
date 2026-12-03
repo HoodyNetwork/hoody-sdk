@@ -2,6 +2,7 @@
 // progress in bytes, and an outcome the Hub cannot tell with its Check again. A cell holds text-slot parts only (Meter,
 // StatusPill), so Check again is the row's inline RowAction (checkAgainAction), never a button inside the cell.
 import { Children, type ReactNode } from 'react';
+import { InfoTip } from '../overlays/InfoTip';
 import { useStrings } from '../strings';
 import { Meter } from '../widgets/Widgets';
 import { StatusPill } from './Display';
@@ -35,6 +36,11 @@ export function ProgressCell({ name, ...p }: ProgressCellProps) {
 export interface CellLinesProps {
   /** The cell's parts, one line each: the name, then its sub-line (a RowNote, a Tag). Null, false and '' make no line. */
   children: ReactNode;
+  /** What the cell's value means when its words are not the whole meaning (a plan's Disk value: its disk speed): the
+   *  first line becomes an InfoTip term (its words are the trigger, dotted underline), as Tag's and StatusPill's `tip`.
+   *  `text` is the InfoTip's one or two sentences; `subject` is what it explains (the row's label, "Disk"). Write the
+   *  first line as words: the terminal draws a first line that is not words with the icon form after it. */
+  tip?: { text: string; subject: string };
 }
 
 /** A cell of stacked lines, so a name keeps its sub-line under it without a raw <br>. Each line is its own block and
@@ -42,12 +48,28 @@ export interface CellLinesProps {
  * RowNote wraps unless `cut`, and a cut one still wraps whole on keyboard focus or touch. A child component that renders
  * nothing leaves an empty line, which the CSS hides: a conditional sub-line leaves no gap. The row grows to hold the
  * lines. */
-export function CellLines({ children }: CellLinesProps) {
+export function CellLines({ children, tip }: CellLinesProps) {
+  let first = true;
   return (
     <span className={s.lines}>
       {/* Children.map keys each line by its child's own key or its position, holes included, so a conditional child that
           comes or goes never shifts the lines after it. */}
-      {Children.map(children, (c) => (c === null || c === undefined || typeof c === 'boolean' || c === '' ? null : <span className={s.line}>{c}</span>))}
+      {Children.map(children, (c) => {
+        if (c === null || c === undefined || typeof c === 'boolean' || c === '') return null;
+        const own = tip && first;
+        first = false;
+        return (
+          <span className={s.line}>
+            {own ? (
+              <InfoTip text={tip.text} subject={tip.subject}>
+                {c}
+              </InfoTip>
+            ) : (
+              c
+            )}
+          </span>
+        );
+      })}
     </span>
   );
 }

@@ -235,12 +235,12 @@ describe('the Bots side of the old picker contracts (model.picker.target / setup
     await waitFor(() => expect(W.readOn).toContain('c-cinder'));
   });
 
-  it('before the first read settles, Create says it is still checking and makes no Bot', async () => {
+  it('before the first read settles, Create waits for it (saying so) and makes no Bot meanwhile', async () => {
     W.hold = true;
     const dialog = await openNewBot();
     await waitFor(() => expect(W.readOn).toContain('c-atlas'));
     await userEvent.click(createButton(dialog));
-    expect(await within(dialog).findByText(strings['model.why.unread'])).toBeInTheDocument();
+    expect(await within(dialog).findByText(strings['newBot.model.waiting'].replace('{{computer}}', 'atlas'))).toBeInTheDocument();
     expect(creates()).toHaveLength(0);
   });
 
@@ -579,7 +579,7 @@ describe('model names around the chooser are public names', () => {
     // The form's Model row names the held model by the same word.
     expect(within(d).queryByText(/Widget/)).toBeNull();
     await userEvent.click(createButton(d));
-    expect(await within(d).findByText(`We can't tell yet if ${strings['model.anyNameMid']} runs on atlas. Use it anyway, or choose another model.`)).toBeInTheDocument();
+    expect(await within(d).findByText(`Couldn't check which models atlas can run. Try again, or use ${strings['model.anyNameMid']} anyway.`)).toBeInTheDocument();
     expect(within(d).queryByText(/Widget/)).toBeNull();
   });
 });
@@ -601,7 +601,7 @@ describe('a Hoody AI model with no name to show', () => {
     expect(within(d).queryAllByRole('option').map((o) => o.textContent ?? '').join(' ')).not.toMatch(/hoody-ai\//);
     await backToForm(d);
     await userEvent.click(createButton(d));
-    expect(await within(d).findByText(`We can't tell yet if ${strings['model.anyNameMid']} runs on atlas. Use it anyway, or choose another model.`)).toBeInTheDocument();
+    expect(await within(d).findByText(`Couldn't check which models atlas can run. Try again, or use ${strings['model.anyNameMid']} anyway.`)).toBeInTheDocument();
     expect(within(d).queryByText(/hoody-ai\//)).toBeNull();
   });
 });

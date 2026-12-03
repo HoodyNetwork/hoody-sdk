@@ -1,0 +1,24 @@
+ New Bot                                                              [× Close]
+ ──────────────────────────────────────────────────────────────────────────────
+ ─────────────────────────────────────────────────────────────────────────────█
+ ── The Bot ──────────────────────────────────────────────────────────────────█
+                                                                              █
+ Computer                        ┃ ● SG atlas · Acme client ▾                 █
+ The Bot runs here and starts                                                 █
+ its tasks here.                                                              █
+                                                                              █
+ Name                            │ calm-olive-panda   [Suggest another name]  █
+                                                                              █
+ Model                           Hoody Free  Included                 [Change]█
+ The model that answers you.                                                  █
+ You can change it later in the
+ Bot's Settings, under Model.
+
+ Runs on                         (•) Hoody AI models  ( ) Claude Code
+ The agent on atlas is too old
+ to run a Bot on Claude Code.
+ Update the agent to choose
+ this.
+
+ ──────────────────────────────────────────────────────────────────────────────
+                                                          [Cancel]  Create Bot

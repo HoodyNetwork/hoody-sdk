@@ -2,7 +2,7 @@
 // effect, never on an unchanged, malformed or foreign answer, and never returns "not applied". Pure functions, no page.
 import { describe, expect, it } from 'vitest';
 import dataSource from '../data.ts?raw';
-import { BOT_PROOFS, CLOSED_PROOF_MAX_PAGES, CLOSED_PROOF_PAGE, closedPagesFor, cleanInstructions, digest, proofFor, rawArchiveOk, rawChannelsOk, rawDelegateIdle, rawListOk, rawLogOk, rawViewOk, toLinkIndex, type Answers, type BotChangeKey, type LinkFacts } from './proofs';
+import { BOT_PROOFS, CLOSED_PROOF_MAX_PAGES, CLOSED_PROOF_PAGE, closedPagesFor, cleanInstructions, digest, rawArchiveOk, rawDelegateIdle, rawListOk, rawLogOk, rawViewOk, toLinkIndex, type Answers, type BotChangeKey, type LinkFacts } from './proofs';
 
 const KEY = 'c1~global~chief';
 const OTHER = 'c1~global~other';
@@ -29,65 +29,28 @@ const judge = (k: BotChangeKey, vars: Record<string, unknown>, answers: Answers)
 /** The superset of botAction reads, in order: computerBots, log, view, archive, linkIndex. */
 const actionReads = (over: Partial<Record<'computerBots' | 'log' | 'view' | 'archive' | 'linkIndex', readonly unknown[]>>): Answers => [over.computerBots ?? [], over.log ?? [], over.view ?? [], over.archive ?? [], over.linkIndex ?? []];
 
-describe('every change has a judge', () => {
-  it('covers every useChange key of data.ts', () => {
-    const keys: string[] = [];
-    let at = 0;
-    for (;;) {
-      at = dataSource.indexOf('useChange<', at);
-      if (at < 0) break;
-      const start = at;
-      at += 'useChange<'.length;
-      if (dataSource.slice(start - 9, start) === 'function ') continue;
-      let depth = 1;
-      let i = at;
-      for (; i < dataSource.length && depth > 0; i++) {
-        if (dataSource[i] === '<') depth++;
-        else if (dataSource[i] === '>') depth--;
-      }
-      const m = /^\(\s*'(\w+)'/.exec(dataSource.slice(i));
-      if (m) keys.push(m[1]!);
-    }
-    expect(keys.length).toBeGreaterThanOrEqual(15);
-    for (const k of keys) expect(proofFor(k), k).toBeDefined();
+describe('every entry is wired, and none is kept that no press uses', () => {
+  it('data.ts reads every entry of the table (an entry no press uses would be a second copy of a read-back rule)', () => {
+    const keys = Object.keys(BOT_PROOFS);
+    expect(keys.length).toBeGreaterThan(0);
+    for (const k of keys) expect(new RegExp(`\\bBOT_PROOFS\\.${k}\\b`).test(dataSource), k).toBe(true);
   });
-  it('declares its reads, and only rotateKey and sendMessage claim no proof at all', () => {
+  it('every entry declares its reads and can be proved by a read', () => {
     for (const [k, p] of Object.entries(BOT_PROOFS)) {
-      expect(['state', 'none']).toContain(p.proofBy);
-      if (k === 'rotateKey' || k === 'sendMessage') {
-        expect(p.proofBy).toBe('none');
-        expect(p.reads).toEqual([]);
-      } else {
-        expect(p.proofBy, k).toBe('state');
-        expect(p.reads.length, k).toBeGreaterThan(0);
-      }
+      expect(p.proofBy, k).toBe('state');
+      expect(p.reads.length, k).toBeGreaterThan(0);
     }
-    expect(proofFor('constructor')).toBeUndefined();
   });
 });
 
 describe('no judge is fooled by an answer it cannot trust', () => {
   const junk: Answers[] = [[], [[]], [[null]], [[undefined]], [[1]], [['x']], [[{}]], [[[]]], [[{ complete: 'yes', links: 'no' }]], [[{ [KEY]: 7 }]], [[{ [KEY]: { id: 'chief' } }]]];
   const vars: Record<BotChangeKey, Record<string, unknown>> = {
-    loadOlder: { botKey: KEY },
-    createBot: { name: 'Chief', computerId: 'c1' },
     saveSettings: { botKey: KEY, uid: UID, revision: 4, patch: { name: 'Chief' } },
-    saveGuardrails: { botKey: KEY, uid: UID, revision: 4, patch: { guardrail_check: 'strict' }, rules: ['no push'] },
-    decideGate: { botKey: KEY, uid: UID, gate: { id: 'g1', generation: 2 } },
-    stopTurn: { botKey: KEY, uid: UID, turnId: 't1' },
     botAction: { botKey: KEY, uid: UID, action: 'delete' },
-    createLink: { botKey: KEY, uid: UID, label: 'x' },
-    patchLink: { linkId: 'bu_1', enabled: false },
-    panic: { linkId: 'bu_1' },
-    repoint: { linkId: 'bu_1', botKey: KEY, computerId: 'c2', uid: UID },
     mintKey: { linkId: 'bu_1', name: 'ci', allowlist: [], expiresAt: null, notes: '', knownKeyIds: [] },
-    rotateKey: { linkId: 'bu_1', keyId: 'k1', rotatedAt: null },
     keyChange: { linkId: 'bu_1', keyId: 'k1', action: 'pause' },
     stopDelegate: { botKey: KEY, sessionId: 'sess', close: false },
-    channelChange: { botKey: KEY, uid: UID, action: 'enable', channelId: 'ch1' },
-    channelsPause: { botKey: KEY, uid: UID, paused: true },
-    keyRevokeAll: { linkId: 'bu_1' },
-    sendMessage: { botKey: KEY, sessionId: 'sess' },
   };
   it('junk answers are unknown for every change, and nothing throws', () => {
     for (const k of Object.keys(BOT_PROOFS) as BotChangeKey[]) {
@@ -102,43 +65,6 @@ describe('no judge is fooled by an answer it cannot trust', () => {
   it('none of the judges can return "not applied"', () => {
     const answers: Answers[] = [view(), list([row()]), idx([link({ keys: [key()] })]), [[{ [KEY]: { ok: true, rows: [], hasOlder: false } }]]];
     for (const k of Object.keys(BOT_PROOFS) as BotChangeKey[]) for (const a of answers) expect(judge(k, vars[k], a)).not.toBe('not_applied');
-  });
-});
-
-describe('loadOlder (a read)', () => {
-  const log = (key = KEY, over: Record<string, unknown> = {}): Answers => [[{ [key]: { ok: true, rows: [{ seq: 1 }], hasOlder: false, ...over } }]];
-  it('is freed by a fresh, well formed log answer of that Bot, and by nothing else', () => {
-    expect(judge('loadOlder', { botKey: KEY }, log())).toBe('applied');
-    expect(judge('loadOlder', { botKey: KEY }, [[]])).toBeUndefined();
-  });
-  it('an answer that is not a log of that Bot frees nothing: {}, another Bot, no ok marker, a row without a seq', () => {
-    expect(judge('loadOlder', { botKey: KEY }, [[{}]])).toBeUndefined();
-    expect(judge('loadOlder', { botKey: KEY }, log(OTHER))).toBeUndefined();
-    expect(judge('loadOlder', { botKey: KEY }, log(KEY, { ok: false }))).toBeUndefined();
-    expect(judge('loadOlder', { botKey: KEY }, log(KEY, { ok: undefined }))).toBeUndefined();
-    expect(judge('loadOlder', { botKey: KEY }, log(KEY, { rows: [{}] }))).toBeUndefined();
-    expect(judge('loadOlder', { botKey: KEY }, log(KEY, { hasOlder: 'no' }))).toBeUndefined();
-    expect(judge('loadOlder', { botKey: '' }, log(''))).toBeUndefined();
-  });
-});
-
-describe('createBot', () => {
-  const vars = { name: ' Chief ', computerId: 'c1', model: 'm', instructions: 'secret plan', withLink: false, label: '' };
-  it('applied: the computer\'s own list has a Bot with the id the name makes and the same name', () => {
-    expect(judge('createBot', vars, list([row()]))).toBe('applied');
-  });
-  it('unknown: another name under that id, another computer\'s list, an answer without its computer, no such Bot', () => {
-    expect(judge('createBot', vars, list([row({ name: 'Other' })]))).toBeUndefined();
-    expect(judge('createBot', vars, list([row({ computerId: 'c2' })]))).toBeUndefined();
-    expect(judge('createBot', vars, [[{ ok: true, computerId: 'c2', rows: [row()], suspended: 0, hasMore: false }]])).toBeUndefined();
-    expect(judge('createBot', vars, [[{ rows: [row()], suspended: 0, hasMore: false }]])).toBeUndefined();
-    expect(judge('createBot', vars, list([row({ id: 'other' })]))).toBeUndefined();
-    expect(judge('createBot', vars, list([]))).toBeUndefined();
-  });
-  it('the identity holds a digest of the name and none of the instructions', () => {
-    const id = JSON.stringify(BOT_PROOFS.createBot.identity(vars));
-    expect(id).not.toContain('secret plan');
-    expect(id).not.toContain('Chief');
   });
 });
 
@@ -169,7 +95,7 @@ describe('saveSettings of the Helpers section', () => {
   });
 });
 
-describe('saveSettings and saveGuardrails', () => {
+describe('saveSettings (the Guardrails section too: the PATCH and the rules)', () => {
   const press = { botKey: KEY, uid: UID, revision: 4, patch: { name: 'Chief 2', role: 'new role', instructions: 'be very brief', model: 'a/b', yolo: true, guardrail_check: 'lenient', allowed_computers: ['c2', 'c1'], allowed_agents: [] } };
   const after = { name: 'Chief 2', role: 'new role', instructions: 'be very brief', model: 'a/b', yolo: true, guardrailCheck: 'lenient', allowedComputers: ['c1', 'c2'], allowedAgents: null, guardrailRevision: 5 };
   it('applied: the Bot\'s own view shows every patched field at a newer revision (lists as sets; name, role and model trimmed as the agent keeps them)', () => {
@@ -229,49 +155,12 @@ describe('saveSettings and saveGuardrails', () => {
   });
   it('the Guardrails flow also needs the rules, and the PATCH alone is not the section', () => {
     const flow = { botKey: KEY, uid: UID, revision: 4, patch: { guardrail_check: 'lenient' }, rules: ['no push', ' no deploy ', ''] };
-    expect(judge('saveGuardrails', flow, view({ guardrailCheck: 'lenient', guardrails: ['no push', 'no deploy'], guardrailRevision: 6 }))).toBe('applied');
-    expect(judge('saveGuardrails', flow, view({ guardrailCheck: 'lenient', guardrails: ['no push'], guardrailRevision: 5 }))).toBeUndefined();
+    expect(judge('saveSettings', flow, view({ guardrailCheck: 'lenient', guardrails: ['no push', 'no deploy'], guardrailRevision: 6 }))).toBe('applied');
+    expect(judge('saveSettings', flow, view({ guardrailCheck: 'lenient', guardrails: ['no push'], guardrailRevision: 5 }))).toBeUndefined();
   });
   it('the identity keeps digests of text, never the text', () => {
     const id = JSON.stringify(BOT_PROOFS.saveSettings.identity({ ...press, rules: ['top secret rule'] }));
     for (const t of ['be very brief', 'new role', 'top secret rule']) expect(id).not.toContain(t);
-  });
-});
-
-describe('decideGate', () => {
-  const press = { botKey: KEY, uid: UID, gate: { id: 'g1', generation: 2 } };
-  it('applied: the Bot\'s view no longer shows that gate (gone, or another generation)', () => {
-    expect(judge('decideGate', press, view({ gate: null }))).toBe('applied');
-    expect(judge('decideGate', press, view({ gate: { id: 'g2', generation: 1 } }))).toBe('applied');
-    expect(judge('decideGate', press, view({ gate: { id: 'g1', generation: 3 } }))).toBe('applied');
-  });
-  it('unknown: the same gate still parked, no view of this Bot, another uid, a press without a gate or a uid', () => {
-    expect(judge('decideGate', press, view({ gate: { id: 'g1', generation: 2 } }))).toBeUndefined();
-    expect(judge('decideGate', press, view({}, OTHER))).toBeUndefined();
-    expect(judge('decideGate', press, view({ uid: 'uid-2' }))).toBeUndefined();
-    expect(judge('decideGate', { botKey: KEY, uid: UID, gate: null }, view())).toBeUndefined();
-    expect(judge('decideGate', { ...press, uid: '' }, view({ gate: null }))).toBeUndefined();
-    expect(judge('decideGate', { botKey: KEY, gate: press.gate }, view({ gate: null }))).toBeUndefined();
-  });
-});
-
-describe('stopTurn', () => {
-  const press = { botKey: KEY, uid: UID, turnId: 't1' };
-  it('applied: no running turn, or a running turn with another id', () => {
-    expect(judge('stopTurn', press, view({ turnRunning: false }))).toBe('applied');
-    expect(judge('stopTurn', press, view({ turnRunning: true, turnId: 't2' }))).toBe('applied');
-  });
-  it('unknown: that turn still running, a running turn that names no id, a press that named no turn or no uid, another uid', () => {
-    expect(judge('stopTurn', press, view({ turnRunning: true, turnId: 't1' }))).toBeUndefined();
-    expect(judge('stopTurn', press, view({ turnRunning: true, turnId: null }))).toBeUndefined();
-    expect(judge('stopTurn', { ...press, turnId: null }, view())).toBeUndefined();
-    expect(judge('stopTurn', { ...press, turnId: '' }, view())).toBeUndefined();
-    expect(judge('stopTurn', { botKey: KEY, turnId: 't1' }, view({ turnRunning: false }))).toBeUndefined();
-    expect(judge('stopTurn', press, view({ turnRunning: false, uid: 'uid-2' }))).toBeUndefined();
-  });
-  it('a view whose turn_running the select did not mark well formed is not "no running turn"', () => {
-    expect(judge('stopTurn', press, view({ ok: false, turnRunning: false }))).toBeUndefined();
-    expect(judge('stopTurn', press, view({ turnRunning: undefined }))).toBeUndefined();
   });
 });
 
@@ -359,55 +248,15 @@ describe('botAction', () => {
   });
 });
 
-describe('links', () => {
-  it('createLink: applied when the index lists a link under that Bot key with the press\'s Bot uid; unknown otherwise', () => {
-    const v = { botKey: KEY, uid: UID, label: 'x', cors: false };
-    expect(judge('createLink', v, idx([link()]))).toBe('applied');
-    expect(judge('createLink', v, idx([link({ botKey: OTHER })]))).toBeUndefined();
-    expect(judge('createLink', v, idx([]))).toBeUndefined();
-  });
-  it('createLink: a link of another Bot incarnation under the same key, or a press without its uid, proves nothing', () => {
-    const v = { botKey: KEY, uid: UID, label: 'x', cors: false };
-    expect(judge('createLink', v, idx([link({ botUid: 'uid-2' })]))).toBeUndefined();
-    expect(judge('createLink', { ...v, uid: '' }, idx([link({ botUid: '' })]))).toBeUndefined();
-    expect(judge('createLink', { ...v, uid: undefined }, idx([link()]))).toBeUndefined();
-  });
-  it('patchLink: applied when the link shows every field the press set; unknown for any difference or a missing link', () => {
-    const v = { linkId: 'bu_1', enabled: false, cors: true, limits: { key_rpm: 30 } };
-    expect(judge('patchLink', v, idx([link({ ownerEnabled: false, cors: true, limits: { key_rpm: 30, bot_rpm: 5 } })]))).toBe('applied');
-    expect(judge('patchLink', v, idx([link({ ownerEnabled: true, cors: true, limits: { key_rpm: 30 } })]))).toBeUndefined();
-    expect(judge('patchLink', v, idx([link({ ownerEnabled: false, cors: false, limits: { key_rpm: 30 } })]))).toBeUndefined();
-    expect(judge('patchLink', v, idx([link({ ownerEnabled: false, cors: true, limits: { key_rpm: 31 } })]))).toBeUndefined();
-    expect(judge('patchLink', v, idx([link({ id: 'bu_2', ownerEnabled: false, cors: true, limits: { key_rpm: 30 } })]))).toBeUndefined();
-    expect(judge('patchLink', { linkId: 'bu_1' }, idx([link()]))).toBeUndefined();
-  });
-  it('panic: applied when the link is off with a known, empty key list', () => {
-    const v = { linkId: 'bu_1' };
-    expect(judge('panic', v, idx([link({ ownerEnabled: false, keys: [] })]))).toBe('applied');
-    expect(judge('panic', v, idx([link({ ownerEnabled: false, keys: [key()] })]))).toBeUndefined();
-    expect(judge('panic', v, idx([link({ ownerEnabled: true, keys: [] })]))).toBeUndefined();
-    expect(judge('panic', v, idx([link({ ownerEnabled: false, keys: [], keysKnown: false })]))).toBeUndefined();
-  });
-  it('repoint: applied when the link id is listed under the target Bot key with the press\'s uid', () => {
-    const v = { linkId: 'bu_1', botKey: KEY, computerId: 'c2', uid: UID };
-    expect(judge('repoint', v, idx([link({ botKey: 'c2~global~chief' })]))).toBe('applied');
-    expect(judge('repoint', v, idx([link()]))).toBeUndefined();
-    expect(judge('repoint', v, idx([link({ id: 'bu_2', botKey: 'c2~global~chief' })]))).toBeUndefined();
-    expect(judge('repoint', { linkId: 'bu_1', botKey: KEY, computerId: '', uid: UID }, idx([link()]))).toBeUndefined();
-  });
-  it('repoint: another incarnation of the target Bot, or a press without the target\'s uid, proves nothing', () => {
-    const v = { linkId: 'bu_1', botKey: KEY, computerId: 'c2', uid: UID };
-    expect(judge('repoint', v, idx([link({ botKey: 'c2~global~chief', botUid: 'uid-2' })]))).toBeUndefined();
-    expect(judge('repoint', { ...v, uid: '' }, idx([link({ botKey: 'c2~global~chief' })]))).toBeUndefined();
-  });
+describe('the link index', () => {
   it('a link whose fields are of the wrong type, or a key list that is not keys, makes the whole index no answer', () => {
-    const v = { linkId: 'bu_1', enabled: false };
-    const off = link({ ownerEnabled: false });
-    expect(judge('patchLink', v, idx([off]))).toBe('applied');
-    for (const bad of [{ ownerEnabled: undefined }, { cors: 'no' }, { limits: null }, { keysKnown: undefined }, { botUid: undefined }, { keys: 'x' }, { keys: [{ id: 'k1' }] }, { keys: [key({ enabled: undefined })] }, { keysKnown: false, keys: [key()] }]) {
-      expect(judge('patchLink', v, idx([{ ...off, ...bad }])), JSON.stringify(bad)).toBeUndefined();
+    const v = { linkId: 'bu_1', keyId: 'k1', action: 'pause' };
+    const off = link({ keys: [key({ enabled: false })] });
+    expect(judge('keyChange', v, idx([off]))).toBe('applied');
+    for (const bad of [{ ownerEnabled: undefined }, { cors: 'no' }, { limits: null }, { keysKnown: undefined }, { botUid: undefined }, { keys: 'x' }, { keys: [{ id: 'k1' }] }, { keys: [key({ enabled: undefined })] }, { keysKnown: false, keys: [key({ enabled: false })] }]) {
+      expect(judge('keyChange', v, idx([{ ...off, ...bad }])), JSON.stringify(bad)).toBeUndefined();
     }
-    expect(judge('patchLink', v, idx([off, { id: 'bu_9' }]))).toBeUndefined();
+    expect(judge('keyChange', v, idx([off, { id: 'bu_9' }]))).toBeUndefined();
   });
 });
 
@@ -430,16 +279,8 @@ describe('keys', () => {
     expect(judge('mintKey', padded, idx([link({ keys: [{ ...made, notes: ' for ci ' }] })]))).toBe('applied');
     expect(judge('mintKey', { ...mint, name: ' ci' }, idx([link({ keys: [made] })]))).toBeUndefined();
   });
-  it('mintKey and rotateKey say their secret is shown once', () => {
-    expect(BOT_PROOFS.mintKey.secretAnswer && BOT_PROOFS.rotateKey.secretAnswer).toBe(true);
-  });
-  it('rotateKey: kind none: a new rotation time is what any rotation leaves (another writer\'s too), so no answer proves it', () => {
-    const v = { linkId: 'bu_1', keyId: 'k1', rotatedAt: '2026-10-01T00:00:00Z' };
-    const id = BOT_PROOFS.rotateKey.identity(v);
-    expect(BOT_PROOFS.rotateKey.kind(id)).toBe('none');
-    for (const rotatedAt of ['2026-10-24T01:00:00Z', '2026-10-01T00:00:00.000Z', null]) expect(judge('rotateKey', v, idx([link({ keys: [key({ rotatedAt })] })])), String(rotatedAt)).toBeUndefined();
-    expect(judge('rotateKey', { ...v, rotatedAt: null }, idx([link({ keys: [key({ rotatedAt: '2026-10-24T01:00:00Z' })] })]))).toBeUndefined();
-    expect(judge('rotateKey', v, idx([link({ keys: [] })]))).toBeUndefined();
+  it('mintKey says its secret is shown once', () => {
+    expect(BOT_PROOFS.mintKey.secretAnswer).toBe(true);
   });
   it('keyChange pause and resume: the key listed and off / on', () => {
     expect(judge('keyChange', { linkId: 'bu_1', keyId: 'k1', action: 'pause' }, idx([link({ keys: [key({ enabled: false })] })]))).toBe('applied');
@@ -555,55 +396,6 @@ describe('stopDelegate', () => {
   });
 });
 
-describe('channelChange', () => {
-  const chans = (channels: unknown[], complete = true): Answers => [[{ [KEY]: { ok: true, channels, complete } }]];
-  const ch = (over: Record<string, unknown> = {}) => ({ id: 'ch1', enabled: true, ...over });
-  const withView = (a: Answers, over: Record<string, unknown> = {}): Answers => [a[0]!, view(over)[0]!];
-  it('create: kind none: a new channel of that kind with that label is what any create leaves, and carries no trace of this press\'s credentials', () => {
-    const v = { botKey: KEY, uid: UID, action: 'create:telegram', label: 'team', token: 'tok-123', knownChannelIds: ['ch0'] };
-    expect(BOT_PROOFS.channelChange.kind(BOT_PROOFS.channelChange.identity(v))).toBe('none');
-    expect(judge('channelChange', v, chans([ch({ id: 'ch0' }), ch({ id: 'ch1', kind: 'telegram', label: 'team' })]))).toBeUndefined();
-    expect(judge('channelChange', { ...v, channelId: 'ch1' }, withView(chans([ch({ id: 'ch1', kind: 'telegram', label: 'team' })])))).toBeUndefined();
-  });
-  it('enable and disable: the channel listed (its id is its own identity) and on / off', () => {
-    expect(judge('channelChange', { botKey: KEY, action: 'enable', channelId: 'ch1' }, chans([ch()]))).toBe('applied');
-    expect(judge('channelChange', { botKey: KEY, action: 'enable', channelId: 'ch1' }, chans([ch({ enabled: false })]))).toBeUndefined();
-    expect(judge('channelChange', { botKey: KEY, action: 'disable', channelId: 'ch1' }, chans([ch({ enabled: false })]))).toBe('applied');
-    expect(judge('channelChange', { botKey: KEY, action: 'disable', channelId: 'ch1' }, chans([]))).toBeUndefined();
-  });
-  it('enable: a channel whose enabled is not known (the select left it null) is not enabled', () => {
-    expect(judge('channelChange', { botKey: KEY, action: 'enable', channelId: 'ch1' }, chans([ch({ enabled: null })]))).toBeUndefined();
-    expect(judge('channelChange', { botKey: KEY, action: 'enable', channelId: 'ch1' }, chans([ch({ id: '' })]))).toBeUndefined();
-  });
-  it('remove: only a complete list without the channel, with the Bot confirmed by a view of the same uid', () => {
-    const v = { botKey: KEY, uid: UID, action: 'remove', channelId: 'ch1' };
-    expect(judge('channelChange', v, withView(chans([])))).toBe('applied');
-    expect(judge('channelChange', v, withView(chans([ch()])))).toBeUndefined();
-    expect(judge('channelChange', v, withView(chans([], false)))).toBeUndefined();
-    expect(judge('channelChange', v, withView([[{ [KEY]: { ok: true, channels: [] } }]]))).toBeUndefined();
-    expect(judge('channelChange', v, withView([[{ [KEY]: { channels: [], complete: true } }]]))).toBeUndefined();
-  });
-  it('remove: an empty list proves nothing without the Bot\'s own view (a list does not echo its Bot): another Bot, another uid, no uid, no view', () => {
-    const v = { botKey: KEY, uid: UID, action: 'remove', channelId: 'ch1' };
-    expect(judge('channelChange', v, chans([]))).toBeUndefined();
-    expect(judge('channelChange', v, withView(chans([]), { uid: 'uid-2' }))).toBeUndefined();
-    expect(judge('channelChange', { ...v, uid: '' }, withView(chans([])))).toBeUndefined();
-    expect(judge('channelChange', v, [chans([])[0]!, view({}, OTHER)[0]!])).toBeUndefined();
-    expect(judge('channelChange', v, [chans([])[0]!, view({ ok: false })[0]!])).toBeUndefined();
-  });
-  it('credentials and an owner code can never be confirmed by a read', () => {
-    for (const action of ['credentials', 'ownerCode']) {
-      expect(judge('channelChange', { botKey: KEY, uid: UID, action, channelId: 'ch1' }, chans([ch()])), action).toBeUndefined();
-      expect(judge('channelChange', { botKey: KEY, uid: UID, action, channelId: 'ch1' }, chans([]))).toBeUndefined();
-    }
-  });
-  it('the identity never holds a token', () => {
-    const id = JSON.stringify(BOT_PROOFS.channelChange.identity({ botKey: KEY, action: 'credentials', channelId: 'ch1', token: 'tok-123', appToken: 'app-456' }));
-    expect(id).not.toContain('tok-123');
-    expect(id).not.toContain('app-456');
-  });
-});
-
 describe('toLinkIndex (built from the raw bot_urls array, never from the Bot-keyed map)', () => {
   const rawKey = (over: Record<string, unknown> = {}) => ({ id: 'bk_000000000000000000000001', name: 'ci', prefix: 'bk_ab', enabled: true, ipv4_allow: [], expires_at: null, notes: null, rotated_at: null, status: 'active', ...over });
   const rawLink = (over: Record<string, unknown> = {}) => ({ id: 'bu_1', label: 'x', computer_id: 'c1', bot: { realm: 'global', id: 'chief', uid: UID }, owner_enabled: true, cors: false, limits: { key_rpm: 3, bad: 'x' }, keys: [rawKey()], ...over });
@@ -644,8 +436,9 @@ describe('toLinkIndex (built from the raw bot_urls array, never from the Bot-key
     const raw = rawLink({ keys: undefined, owner_enabled: false });
     const a = toLinkIndex([raw], null);
     expect(a.links[0]).toMatchObject({ keysKnown: false, keys: [] });
-    expect(judge('panic', { linkId: 'bu_1' }, [[a]])).toBeUndefined();
-    expect(judge('panic', { linkId: 'bu_1' }, ans([rawLink({ keys: [], owner_enabled: false })], null))).toBe('applied');
+    const revoke = { linkId: 'bu_1', keyId: 'bk_000000000000000000000001', action: 'revoke' };
+    expect(judge('keyChange', revoke, [[a]])).toBeUndefined();
+    expect(judge('keyChange', revoke, ans([rawLink({ keys: [], owner_enabled: false })], null))).toBe('applied');
   });
   it('a revoked key is not live, and a missing note is the empty note', () => {
     const a = toLinkIndex([rawLink({ keys: [rawKey({ id: 'bk_000000000000000000000001', status: 'revoked' }), rawKey({ id: 'bk_000000000000000000000002', notes: 'n' })] })], null);
@@ -666,8 +459,6 @@ describe('toLinkIndex (built from the raw bot_urls array, never from the Bot-key
   it('the index it builds is what the judges accept, end to end', () => {
     const raw = rawLink({ owner_enabled: false, keys: [rawKey({ id: 'bk_000000000000000000000002', enabled: false })] });
     expect(judge('keyChange', { linkId: 'bu_1', keyId: 'bk_000000000000000000000002', action: 'pause' }, ans([raw], null))).toBe('applied');
-    expect(judge('patchLink', { linkId: 'bu_1', enabled: false }, ans([raw], 'more'))).toBe('applied');
-    expect(judge('createLink', { botKey: KEY, uid: UID }, ans([raw], 'more'))).toBe('applied');
     expect(judge('botAction', { action: 'deleteLink', botKey: KEY, linkId: 'bu_9' }, actionReads({ linkIndex: toLinkIndex([raw], 'more') as never }))).toBeUndefined();
   });
 });
@@ -692,34 +483,22 @@ interface Fx {
   other: Record<string, unknown>;
 }
 const fixtures: Fx[] = [
-  { key: 'loadOlder', vars: { botKey: KEY }, applied: [[{ [KEY]: { ok: true, rows: [], hasOlder: false } }]], unchanged: [[]], other: { botKey: OTHER } },
-  { key: 'createBot', vars: { name: 'Chief', computerId: 'c1' }, applied: list([row()]), unchanged: list([]), other: { name: 'Chief', computerId: 'c2' } },
   { key: 'saveSettings', vars: { botKey: KEY, uid: UID, revision: 4, patch: { name: 'Chief 2' } }, applied: view({ name: 'Chief 2', guardrailRevision: 5 }), unchanged: view(), other: { botKey: OTHER, uid: UID, revision: 4, patch: { name: 'Chief 2' } } },
-  { key: 'decideGate', vars: { botKey: KEY, uid: UID, gate: { id: 'g1', generation: 1 } }, applied: view({ gate: null }), unchanged: view({ gate: { id: 'g1', generation: 1 } }), other: { botKey: OTHER, uid: UID, gate: { id: 'g1', generation: 1 } } },
-  { key: 'stopTurn', vars: { botKey: KEY, uid: UID, turnId: 't1' }, applied: view(), unchanged: view({ turnRunning: true, turnId: 't1' }), other: { botKey: OTHER, uid: UID, turnId: 't1' } },
   { key: 'botAction', vars: { action: 'delete', botKey: KEY, uid: UID }, applied: list([]), unchanged: list([row()]), other: { action: 'delete', botKey: 'c2~global~chief', uid: UID } },
-  { key: 'createLink', vars: { botKey: KEY, uid: UID, label: 'x' }, applied: idx([link()]), unchanged: idx([]), other: { botKey: OTHER, uid: UID, label: 'x' } },
-  { key: 'patchLink', vars: { linkId: 'bu_1', enabled: false }, applied: idx([link({ ownerEnabled: false })]), unchanged: idx([link()]), other: { linkId: 'bu_2', enabled: false } },
-  { key: 'panic', vars: { linkId: 'bu_1' }, applied: idx([link({ ownerEnabled: false })]), unchanged: idx([link({ keys: [key()] })]), other: { linkId: 'bu_2' } },
-  { key: 'repoint', vars: { linkId: 'bu_1', botKey: KEY, computerId: 'c2', uid: UID }, applied: idx([link({ botKey: 'c2~global~chief' })]), unchanged: idx([link()]), other: { linkId: 'bu_2', botKey: KEY, computerId: 'c2', uid: UID } },
   { key: 'mintKey', vars: { linkId: 'bu_1', name: 'ci', allowlist: [], expiresAt: null, notes: '', knownKeyIds: [] }, applied: idx([link({ keys: [key({ allowlist: [], notes: '' })] })]), unchanged: idx([link()]), other: { linkId: 'bu_2', name: 'ci', allowlist: [], expiresAt: null, notes: '', knownKeyIds: [] } },
   { key: 'keyChange', vars: { linkId: 'bu_1', keyId: 'k1', action: 'pause' }, applied: idx([link({ keys: [key({ enabled: false })] })]), unchanged: idx([link({ keys: [key()] })]), other: { linkId: 'bu_1', keyId: 'k2', action: 'pause' } },
   { key: 'stopDelegate', vars: { botKey: KEY, sessionId: 'sess', close: false }, applied: [[{ [KEY]: [{ sessionId: 'sess', state: 'idle', idle: true }] }]], unchanged: [[{ [KEY]: [{ sessionId: 'sess', state: 'working', idle: false }] }]], other: { botKey: KEY, sessionId: 'sess2', close: false } },
-  { key: 'keyRevokeAll', vars: { linkId: 'bu_1' }, applied: idx([link({ keys: [] })]), unchanged: idx([link({ keys: [key()] })]), other: { linkId: 'bu_2' } },
-  { key: 'channelsPause', vars: { botKey: KEY, uid: UID, paused: true }, applied: [[{ [KEY]: { ok: true, paused: true } }], [], view()[0]!], unchanged: [[{ [KEY]: { ok: true, paused: false } }], [], view()[0]!], other: { botKey: OTHER, uid: UID, paused: true } },
-  { key: 'channelChange', vars: { botKey: KEY, uid: UID, action: 'enable', channelId: 'ch1' }, applied: [[{ [KEY]: { ok: true, complete: true, channels: [{ id: 'ch1', enabled: true }] } }]], unchanged: [[{ [KEY]: { ok: true, complete: true, channels: [{ id: 'ch1', enabled: false }] } }]], other: { botKey: KEY, uid: UID, action: 'enable', channelId: 'ch2' } },
 ];
 
 describe('every entry: applied, unchanged, another entity, malformed', () => {
-  const malformed: Answers[] = [[], [[]], [[null]], [[{}]], [['x']], [[[]]], [[{ ok: true }]], [[{ [KEY]: null }]], [[{ ok: true, rows: 'x', links: 'y', channels: 'z' }]]];
+  const malformed: Answers[] = [[], [[]], [[null]], [[{}]], [['x']], [[[]]], [[{ ok: true }]], [[{ [KEY]: null }]], [[{ ok: true, rows: 'x', links: 'y' }]]];
   for (const f of fixtures) {
     const p = BOT_PROOFS[f.key];
     it(`${f.key}: applied, and nothing else`, () => {
       const id = p.identity(f.vars);
       expect(p.proves(id, f.applied)).toBe('applied');
       expect(p.proves(id, f.unchanged), 'unchanged state').toBeUndefined();
-      if (f.key !== 'loadOlder') expect(p.proves(p.identity(f.other), f.applied), 'another entity').toBeUndefined();
-      else expect(p.proves(p.identity(f.other), f.applied), 'another Bot').toBeUndefined();
+      expect(p.proves(p.identity(f.other), f.applied), 'another entity').toBeUndefined();
       for (const m of malformed) expect(p.proves(id, m), JSON.stringify(m)).toBeUndefined();
     });
     it(`${f.key}: validate and judge are the two halves of proves`, () => {
@@ -754,14 +533,12 @@ describe('a computer list with a row that names nothing proves nothing', () => {
 });
 
 describe('an answer must say it was well formed', () => {
-  it('a list, log, channel or archive read without its ok marker judges nothing (a malformed raw answer is not an empty whole list)', () => {
+  it('a list, log or archive read without its ok marker judges nothing (a malformed raw answer is not an empty whole list)', () => {
     expect(judge('botAction', { action: 'delete', botKey: KEY, uid: UID }, [[{ computerId: 'c1', rows: [], suspended: 0, hasMore: false }]])).toBeUndefined();
     expect(judge('botAction', { action: 'delete', botKey: KEY, uid: UID }, [[{ ok: false, computerId: 'c1', rows: [], suspended: 0, hasMore: false }]])).toBeUndefined();
-    expect(judge('createBot', { name: 'Chief', computerId: 'c1' }, [[{ computerId: 'c1', rows: [row()], suspended: 0, hasMore: false }]])).toBeUndefined();
     const forget = { action: 'forget', botKey: KEY, uid: UID, logSeq: 10 };
     expect(judge('botAction', forget, actionReads({ log: [{ [KEY]: { rows: [], hasOlder: false } }], view: view()[0]! }))).toBeUndefined();
     expect(judge('botAction', { action: 'purge', botKey: KEY, uid: UID }, actionReads({ view: view()[0]!, archive: [{ [KEY]: { rows: 0, more: false } }] }))).toBeUndefined();
-    expect(judge('channelChange', { botKey: KEY, uid: UID, action: 'remove', channelId: 'ch1' }, [[{ [KEY]: { channels: [], complete: true } }], view()[0]!])).toBeUndefined();
     expect(judge('botAction', { action: 'resume', botKey: KEY, uid: UID, computerId: 'c1', suspended: 2 }, [[{ computerId: 'c1', rows: [], suspended: 0, hasMore: false }]])).toBeUndefined();
   });
 });
@@ -769,35 +546,21 @@ describe('an answer must say it was well formed', () => {
 describe('the lock is the entity, never the press\'s fields or action', () => {
   const lock = (k: BotChangeKey, vars: Record<string, unknown>) => JSON.stringify(BOT_PROOFS[k].lockKey(vars));
   it('two different patches of one link or Bot share a lock; another entity does not', () => {
-    expect(lock('patchLink', { linkId: 'bu_1', enabled: false })).toBe(lock('patchLink', { linkId: 'bu_1', cors: true, limits: { key_rpm: 1 } }));
-    expect(lock('patchLink', { linkId: 'bu_1', enabled: false })).not.toBe(lock('patchLink', { linkId: 'bu_2', enabled: false }));
     expect(lock('saveSettings', { botKey: KEY, patch: { name: 'a' } })).toBe(lock('saveSettings', { botKey: KEY, patch: { name: 'b' }, rules: ['x'] }));
-    expect(lock('saveSettings', { botKey: KEY, patch: {} })).toBe(lock('saveGuardrails', { botKey: KEY, patch: {} }));
+    expect(lock('saveSettings', { botKey: KEY, patch: { name: 'a' } })).not.toBe(lock('saveSettings', { botKey: OTHER, patch: { name: 'a' } }));
     expect(lock('keyChange', { linkId: 'bu_1', keyId: 'k1', action: 'pause' })).toBe(lock('keyChange', { linkId: 'bu_1', keyId: 'k1', action: 'revoke' }));
-    expect(lock('channelChange', { botKey: KEY, channelId: 'ch1', action: 'enable' })).toBe(lock('channelChange', { botKey: KEY, channelId: 'ch1', action: 'remove' }));
-    expect(lock('channelChange', { botKey: KEY, channelId: 'ch1', action: 'enable' })).not.toBe(lock('channelChange', { botKey: KEY, channelId: 'ch2', action: 'enable' }));
+    expect(lock('keyChange', { linkId: 'bu_1', keyId: 'k1', action: 'pause' })).not.toBe(lock('keyChange', { linkId: 'bu_1', keyId: 'k2', action: 'pause' }));
     expect(lock('mintKey', { linkId: 'bu_1', name: 'a' })).toBe(lock('mintKey', { linkId: 'bu_1', name: 'b' }));
-    expect(lock('createBot', { computerId: 'c1', name: 'a' })).toBe(lock('createBot', { computerId: 'c1', name: 'b' }));
   });
   it('a Bot action locks the Bot, the computer (resume) or the link (deleteLink), whatever the action', () => {
     expect(lock('botAction', { action: 'reset', botKey: KEY })).toBe(lock('botAction', { action: 'delete', botKey: KEY }));
     expect(lock('botAction', { action: 'resume', botKey: KEY, computerId: 'c1' })).toBe(lock('botAction', { action: 'resume', botKey: OTHER }));
     expect(lock('botAction', { action: 'deleteLink', botKey: KEY, linkId: 'bu_1' })).not.toBe(lock('botAction', { action: 'deleteLink', botKey: KEY, linkId: 'bu_2' }));
   });
-  it('the gate and the turn of one Bot share a serialize key; nothing else names one', () => {
-    const g = BOT_PROOFS.decideGate.serializeOn?.({ botKey: KEY, gate: { id: 'g1', generation: 1 } });
-    const t = BOT_PROOFS.stopTurn.serializeOn?.({ botKey: KEY, turnId: 't1' });
-    expect(g).toEqual(t);
-    expect(g).not.toEqual(BOT_PROOFS.stopTurn.serializeOn?.({ botKey: OTHER, turnId: 't1' }));
-    for (const k of Object.keys(BOT_PROOFS) as BotChangeKey[]) if (k !== 'decideGate' && k !== 'stopTurn') expect(BOT_PROOFS[k].serializeOn, k).toBeUndefined();
-  });
 });
 
 describe('changes with no sound proof are always unknown', () => {
   const sweep: Answers[] = [
-    [[{ [KEY]: { ok: true, complete: true, channels: [] } }]],
-    [[{ [KEY]: { ok: true, complete: true, channels: [{ id: 'ch1', enabled: true }] } }]],
-    [[{ [KEY]: { ok: true, complete: false, channels: [{ id: 'ch2', enabled: true }] } }]],
     view({ sessionId: 's2', guardrailRevision: 9 }), list([]), idx([link({ keys: [key({ rotatedAt: '2026-10-24T01:00:00Z' })] })]), [],
     actionReads({ view: view({ sessionId: 's2' })[0]!, log: [{ [KEY]: { ok: true, rows: [], hasOlder: false } }], archive: [{ [KEY]: { ok: true, rows: 0, more: false } }] }),
   ];
@@ -811,16 +574,10 @@ describe('changes with no sound proof are always unknown', () => {
         expect(p.proves(id, a), label).toBeUndefined();
       }
     });
-  for (const action of ['credentials', 'ownerCode', 'explode', '', 'create:telegram', 'create:slack', 'create:discord']) none('channelChange', { botKey: KEY, uid: UID, action, channelId: 'ch1', label: 'x', knownChannelIds: [], token: 'tok' }, `channel ${action || '(none)'}`);
   none('botAction', { botKey: KEY, uid: UID, action: 'reset', sessionId: 's1' }, 'reset');
   none('botAction', { botKey: KEY, uid: UID, action: 'explode' }, 'unknown Bot action');
   none('keyChange', { linkId: 'bu_1', keyId: 'k1', action: 'explode' }, 'unknown key action');
-  none('sendMessage', { botKey: KEY, sessionId: 'sess' }, 'a message to a task');
-  none('rotateKey', { linkId: 'bu_1', keyId: 'k1', rotatedAt: null }, 'rotate (null baseline)');
-  none('rotateKey', { linkId: 'bu_1', keyId: 'k1', rotatedAt: '2026-10-01T00:00:00Z' }, 'rotate (dated baseline)');
-  it('the entry-level proofBy is state for every entry but rotateKey and sendMessage (the per-press kind carries the other exceptions)', () => {
-    for (const [k, p] of Object.entries(BOT_PROOFS)) expect(p.proofBy, k).toBe(k === 'rotateKey' || k === 'sendMessage' ? 'none' : 'state');
-  });
+  none('keyChange', { linkId: 'bu_1', keyId: 'k1', action: '' }, 'key press without an action');
 });
 
 // ── the raw checks the selects run: a field the select would default must make the answer unusable ──────────
@@ -868,7 +625,7 @@ describe('rawListOk', () => {
   });
 });
 
-describe('rawLogOk, rawArchiveOk, rawChannelsOk', () => {
+describe('rawLogOk, rawArchiveOk', () => {
   it('a log tail needs its rows\' seq and has_more', () => {
     expect(rawLogOk({ items: [{ seq: 1 }], has_more: false })).toBe(true);
     expect(rawLogOk({ items: [], has_more: true })).toBe(true);
@@ -881,16 +638,6 @@ describe('rawLogOk, rawArchiveOk, rawChannelsOk', () => {
     expect(rawArchiveOk({ items: [], has_more: false })).toBe(true);
     expect(rawArchiveOk({ items: [] })).toBe(false);
     expect(rawArchiveOk({ has_more: false })).toBe(false);
-  });
-  it('a channel list needs each channel\'s id and a boolean effective enabled value, and meta.total', () => {
-    const ch = (over: Record<string, unknown> = {}) => ({ id: 'ch_1', kind: 'telegram', effective: { enabled: { value: true } }, ...over });
-    expect(rawChannelsOk({ items: [ch()], meta: { total: 1 } })).toBe(true);
-    expect(rawChannelsOk({ items: [], meta: { total: 0 } })).toBe(true);
-    expect(rawChannelsOk({ items: [ch({ effective: {} })], meta: { total: 1 } })).toBe(false);
-    expect(rawChannelsOk({ items: [ch({ effective: { enabled: {} } })], meta: { total: 1 } })).toBe(false);
-    expect(rawChannelsOk({ items: [ch({ effective: { enabled: { value: 'yes' } } })], meta: { total: 1 } })).toBe(false);
-    expect(rawChannelsOk({ items: [ch({ id: '' })], meta: { total: 1 } })).toBe(false);
-    expect(rawChannelsOk({ items: [ch()] })).toBe(false);
   });
 });
 
@@ -921,28 +668,6 @@ describe('cleanInstructions (the agent\'s cleanText, then trim)', () => {
     expect(cleanInstructions('a\ud800b')).toBe('a\ufffdb');
     expect(cleanInstructions(undefined)).toBe('');
     expect(cleanInstructions('   ')).toBe('');
-  });
-});
-
-describe('channelsPause', () => {
-  const v = { botKey: KEY, uid: UID, paused: false };
-  const reads = (settings: unknown, viewAnswer: unknown = view()[0]![0]): Answers => [[settings], [], [viewAnswer]];
-  it('an answer without the ok marker or a boolean state proves nothing, even when it reads as the wanted state', () => {
-    expect(judge('channelsPause', v, reads({ [KEY]: { ok: false, paused: false } }))).toBeUndefined();
-    expect(judge('channelsPause', v, reads({ [KEY]: { paused: false } }))).toBeUndefined();
-    expect(judge('channelsPause', v, reads({ [KEY]: { ok: true, paused: 'no' } }))).toBeUndefined();
-    expect(judge('channelsPause', v, reads({ [OTHER]: { ok: true, paused: false } }))).toBeUndefined();
-  });
-  it('a read of a replacement Bot (another uid) or without the Bot view proves nothing', () => {
-    expect(judge('channelsPause', v, reads({ [KEY]: { ok: true, paused: false } }))).toBe('applied');
-    expect(judge('channelsPause', v, reads({ [KEY]: { ok: true, paused: false } }, { [KEY]: viewOf({ uid: 'uid-2' }) }))).toBeUndefined();
-    expect(judge('channelsPause', v, [[{ [KEY]: { ok: true, paused: false } }], [], []])).toBeUndefined();
-    expect(judge('channelsPause', { botKey: KEY, paused: false }, reads({ [KEY]: { ok: true, paused: false } }))).toBeUndefined();
-  });
-  it('the lock is the Bot alone and the identity adds the Bot uid and the wanted state', () => {
-    expect(BOT_PROOFS.channelsPause.lockKey({ botKey: KEY, uid: UID, paused: true })).toEqual({ botKey: KEY });
-    expect(BOT_PROOFS.channelsPause.lockKey({ botKey: KEY, uid: UID, paused: false })).toEqual(BOT_PROOFS.channelsPause.lockKey({ botKey: KEY, uid: UID, paused: true }));
-    expect(BOT_PROOFS.channelsPause.identity({ botKey: KEY, uid: UID, paused: true, token: 'x' })).toEqual({ botKey: KEY, uid: UID, paused: true });
   });
 });
 

@@ -17,6 +17,7 @@ export const shared: SharedAllow = {
     'kit/pickers/ModelListbox.tsx': [2, 'ModelPager prev/next: the pager words, always the caller\'s t(\'page.prev\')/t(\'page.next\') (ModelBrowser)'],
     'kit/forms/Secret.tsx': [1, 'copyLabel: kit strings only'],
     'kit/controls/UpgradeLink.tsx': [1, 'near/full label: kit upgrade.near/full over each caller\'s own t() string ("Get more room"); a kit part, no data of its own'],
+    'kit/states/LoadScreen.tsx': [1, 'the tour panel\'s way back (TourPanel back.label): the caller\'s own t() string (onboarding plans.back, "Back to tour"); a kit part, no data of its own'],
     'kit/gallery/kit2.tsx': [1, 'KEY_J, a capital letter already'],
   },
   'literal.debt': {

@@ -1,12 +1,14 @@
 // Chat apps, Chats: the chats the Bot is in on one app. Approve or mute a chat, choose where the Bot's updates go (the home chat),
 // and forget a chat. Every send is a held change. Approving a group says first that everyone in it can read the Bot's replies.
-import { AnatomySection, Band, CellLines, ConfirmDialog, DataTable, Dialog, EmptyState, StatusPill, Tag, createColumnHelper, useStrings, type RowActionEntry } from '@kit';
+import { AnatomySection, Band, Button, CellLines, ConfirmDialog, DataTable, Dialog, EmptyState, RowNote, StatusPill, Tag, createColumnHelper, useStrings, type RowActionEntry } from '@kit';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type { Change, Channel, ChannelChange, ChannelVars, ChatRow } from '../data';
+import { homeInForce, ownerless, type Change, type Channel, type ChannelChange, type ChannelVars, type ChatRow } from '../data';
+import { homeCanTake, homeLack } from '../chatFlow';
 import strings from '../strings.en.json';
 import { homeChatOptions, settingRows } from '../chatSettings';
 import { dialogOutcome } from './Bits';
 import { GroupHowTo, PrivacyBand, ReadLine, RequestedLine } from './ChatFlow';
+import { homeListFields } from './HomeField';
 import { DiscardAsk, SettingsForm, draftAfterSave, draftDirty, draftSendable, emptyDraft, refusalDetail, useRefusal, withRefusal, type SettingsDraft } from './ChatSettings';
 import s from './pane.module.css';
 
@@ -18,11 +20,76 @@ type ChangeT = Change<ChannelChange, ChannelVars>;
 // The settings dialog keeps only the chat's id: what it shows is resolved from the current list, so a save that refreshes the chat is seen.
 type Dlg = { kind: 'approve'; chat: ChatRow } | { kind: 'forget'; chat: ChatRow } | { kind: 'settings'; id: string } | null;
 
-/** The app's home chat is marked under its name, in the pinned cell (a CellLines line), so no width of the table or the list
- *  drops the mark. Nothing for any other chat. */
-function HomeMark({ home }: { home: boolean }) {
+/** The app's home chat is marked under its name, in the pinned cell (CellLines lines), so no width of the table or the list
+ *  drops the mark: the short Home chat tag, and for the automatic one (the owner's direct message while nobody chose a home)
+ *  a row note that says so, which wraps where a longer tag would not be drawn (a terminal column). Nothing for any other chat. */
+function HomeMark({ home }: { home: 'set' | 'auto' | null }) {
   const t = useStrings(strings);
-  return home ? <Tag>{t('chan.chat.home')}</Tag> : null;
+  return home === null ? null : <Tag>{t('chan.chat.home')}</Tag>;
+}
+function HomeAutoLine({ home }: { home: 'set' | 'auto' | null }) {
+  const t = useStrings(strings);
+  return home === 'auto' ? <RowNote>{t('chan.chat.homeAuto')}</RowNote> : null;
+}
+
+/** The home chat in force for a row (homeInForce): the agent's, automatic or set; on an agent that does not say, the one the
+ *  setting names while the app has it; none while the agent says there is none. */
+const homeOfRow = (channel: Channel, c: ChatRow): 'set' | 'auto' | null => {
+  const h = homeInForce(channel);
+  return h?.chatId === c.id ? (h.auto ? 'auto' : 'set') : null;
+};
+
+/** While updates are not sent: the agent says there is no home chat (its note), or it recorded a drop (its last error). The
+ *  hint, with the fix. Only an approved chat can take updates, so only approved chats are offered: one, Make it the home chat,
+ *  here; several, Choose a home chat (Settings); none but one muted direct message, Unmute it first; none, the words say to
+ *  approve or unmute one (or, with no chat at all, to wait for one). A drop while a home is in force names that home and points
+ *  to what lets it receive. Nothing on an agent that says neither, and nothing before the app has an owner (the owner step is
+ *  the fix there, and its code makes the owner's direct message the home). */
+function HomeBand({ channel, busy, onMake, onUnmute, onSettings }: { channel: Channel; busy: boolean; onMake: (id: string) => void; onUnmute: (id: string) => void; onSettings?: (() => void) | undefined }) {
+  const t = useStrings(strings);
+  const lack = homeLack(channel);
+  if (lack === null || ownerless(channel)) return null;
+  if (lack === 'undelivered') {
+    const id = homeInForce(channel)?.chatId;
+    const home = channel.chatRows.find((x) => x.id === id);
+    return (
+      <Band tone="neutral" size="table" /* noDetails: the agent's last error code about the app's home chat, not a rejection of a request */>
+        {t('chan.home.undelivered', { chat: home ? chatName(home, t) : (id ?? '') })}
+      </Band>
+    );
+  }
+  // Only a chat the agent would send updates to (homeCanTake: approved, its access settings, its person's right to chat).
+  const options = homeChatOptions(channel.chatRows).filter((c) => homeCanTake(channel, c));
+  const muted = channel.chatRows.filter((c) => c.kind === 'dm' && c.state === 'muted' && homeCanTake(channel, c, true));
+  const only = options.length === 1 ? options[0] : undefined;
+  const unmute = options.length === 0 && muted.length === 1 ? muted[0] : undefined;
+  const action = only ? (
+    <Button size="sm" variant="secondary" literal isDisabled={busy} onPress={() => onMake(only.id)}>
+      {t('chan.home.makeOne', { chat: chatName(only, t) })}
+    </Button>
+  ) : unmute ? (
+    <Button size="sm" variant="secondary" literal isDisabled={busy} onPress={() => onUnmute(unmute.id)}>
+      {t('chan.home.unmute', { chat: chatName(unmute, t) })}
+    </Button>
+  ) : options.length > 1 && onSettings ? (
+    <Button size="sm" variant="secondary" isDisabled={busy} onPress={onSettings}>
+      {t('chan.home.choose')}
+    </Button>
+  ) : undefined;
+  // Approved chats that still cannot take updates: their access settings or their person's rights are the fix, not approval.
+  const barred = options.length === 0 && unmute === undefined && channel.chatRows.some((c) => c.state === 'approved');
+  const fix = channel.chatRows.length === 0 ? 'chan.home.noChats' : barred ? 'chan.home.noneEligible' : options.length === 0 ? 'chan.home.approveFirst' : action === undefined ? 'chan.home.fixMany' : null;
+  return (
+    <Band
+      // noDetails: the agent's note and last error code about the app's home chat, not a rejection of a request: there is nothing to show.
+      tone={lack === 'missing' ? 'warn' : 'neutral'}
+      size="table"
+      actions={action}
+    >
+      {t(lack === 'missing' ? 'chan.home.missing' : 'chan.home.dropped')}
+      {fix ? ` ${t(fix)}` : null}
+    </Band>
+  );
 }
 
 /** `draft` is the draft of the open chat's settings, kept by the drawer so its guard counts it. */
@@ -100,13 +167,16 @@ export function ChatsSection({ channel, change, draft, onDraft, onSetup, onSetti
         cell: (x) => (
           <CellLines>
             {chatName(x.row.original, t)}
-            <HomeMark home={channel.homeChat === x.row.original.id} />
+            <HomeMark home={homeOfRow(channel, x.row.original)} />
+            <HomeAutoLine home={homeOfRow(channel, x.row.original)} />
             <RequestedLine channel={channel} kind={x.row.original.kind} state={x.row.original.state} />
             <ReadLine channel={channel} kind={x.row.original.kind} canRead={x.row.original.canRead} />
           </CellLines>
         ),
       }),
-      colC.accessor('kind', { id: 'kind', enableSorting: false, header: t('chats.col.kind'), meta: { size: 'fit', priority: 1, fitPad: 4, listLabel: true, fitText: (c: ChatRow) => t(c.kind === 'group' ? 'chan.chat.group' : 'chan.chat.dm') }, cell: (x) => t(x.getValue() === 'group' ? 'chan.chat.group' : 'chan.chat.dm') }),
+      // The terminal's list rows draw the name cell on one line: the home mark is a line-2 field there (HomeField.term).
+      ...homeListFields((c) => homeOfRow(channel, c), { set: t('chan.chat.home'), auto: t('chan.chat.homeAutoField'), label: t('chan.chat.home') }),
+      colC.accessor('kind', { id: 'kind', enableSorting: false, header: t('chats.col.kind'), meta: { size: 'fit', priority: 1, fitPad: 4, list: 'meta', listLabel: true, fitText: (c: ChatRow) => t(c.kind === 'group' ? 'chan.chat.group' : 'chan.chat.dm') }, cell: (x) => t(x.getValue() === 'group' ? 'chan.chat.group' : 'chan.chat.dm') }),
       colC.accessor('state', {
         id: 'state',
         enableSorting: false,
@@ -146,6 +216,7 @@ export function ChatsSection({ channel, change, draft, onDraft, onSetup, onSetti
 
   return (
     <div className={s.tabBody}>
+      <HomeBand channel={channel} busy={busy} onMake={(id) => void run({ action: 'homeSet', target: id })} onUnmute={(id) => void run({ action: 'chatApprove', target: id })} onSettings={onSettings} />
       <PrivacyBand channel={channel} steps={false} onSteps={onSetup} />
       <GroupHowTo channel={channel} onSettings={onSettings} />
       <AnatomySection id="bot-chats" title={t('chan.rail.chats')} description={t('chan.chatsHelp')} state={{ kind: 'ready' }} flush={rows.length > 0}>

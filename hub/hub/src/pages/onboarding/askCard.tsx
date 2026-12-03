@@ -1,5 +1,6 @@
 // The question card of the onboarding page: one question at a time in the load screen's question block, with kit
-// choice controls, or, once they are all answered (or the computer runs), the folded answers with Edit. A single choice
+// choice controls, or, once they are all answered (or the computer runs), the folded answers with Edit: one short row
+// per question that has a stored answer or skip, so the person sees everything they told us. A single choice
 // is a radio group; several is a check group that says its limit in words. Next sends the picks and Skip a skip; both
 // show the next question at once.
 import { Button, Checkbox, CheckboxGroup, RadioGroup, hubLocale, useStrings, type LoadAsk } from '@kit';
@@ -13,24 +14,52 @@ type Key = keyof typeof strings;
 // The words of a question are looked up by its key and version: questions.ts lists only those this file holds.
 const word = (t: T, q: Question, part: string): string => t(`q.${q.key}.v${q.version}.${part}` as Key);
 
-/** The folded block: what the answers say, in one line. */
+/** One row of the folded answers: the question's short name and what is stored for it (`quiet`: a skip). */
+export interface AnswerRow {
+  label: string;
+  value: string;
+  quiet?: boolean;
+}
+
+/** The folded block: one row per question with a stored answer or skip, or (with no rows) its one line. */
 export interface AnswersLine {
   label: string;
   value: string;
+  rows?: readonly AnswerRow[];
   edit: ReactNode;
 }
 
-/** The line of the folded answers: question 1's picks when it is answered, else the first answered question's; Skipped
- *  when every question is skipped; else that the questions can still be answered. */
-export function answersValue(asking: Pick<Asking, 'questions' | 'saved'>, t: T): string {
-  const named = (q: Question) => {
-    const row = asking.saved.get(q.key);
-    return row?.state === 'answered' ? q.options.filter((o) => row.options.includes(o)).map((o) => word(t, q, `o.${o}`)) : [];
-  };
+/** Picks as one short list in the Hub's language: separated in every language (a unit list joins Chinese picks with
+ *  nothing between them), with no "and" in English. */
+export function joinPicks(picks: readonly string[], locale: string): string {
+  return new Intl.ListFormat(locale, { style: 'narrow', type: 'conjunction' }).format(picks);
+}
+
+/** A question's stored picks in its words, in the order the page shows its options; none unless it is answered. */
+function picksOf(asking: Pick<Asking, 'saved'>, q: Question, t: T): string[] {
+  const row = asking.saved.get(q.key);
+  return row?.state === 'answered' ? q.options.filter((o) => row.options.includes(o)).map((o) => word(t, q, `o.${o}`)) : [];
+}
+
+/** The folded answers' rows, in the order the questions are asked: each question with a stored row the page can name,
+ *  by its short name, with its picks or Skipped. A question with nothing stored (or picks this page has no words for)
+ *  has no row: the block never claims an answer it cannot show. null while no question is answered: then the one line
+ *  says it (answersValue). */
+export function answerRows(asking: Pick<Asking, 'questions' | 'saved'>, t: T): AnswerRow[] | null {
+  const locale = hubLocale();
+  const rows: AnswerRow[] = [];
   for (const q of asking.questions) {
-    const picks = named(q);
-    if (picks.length > 0) return new Intl.ListFormat(hubLocale(), { style: 'short', type: 'unit' }).format(picks);
+    const state = asking.saved.get(q.key)?.state;
+    const picks = picksOf(asking, q, t);
+    if (picks.length > 0) rows.push({ label: word(t, q, 'short'), value: joinPicks(picks, locale) });
+    else if (state === 'skipped') rows.push({ label: word(t, q, 'short'), value: t('ask.rowSkipped'), quiet: true });
   }
+  return rows.some((r) => !r.quiet) ? rows : null;
+}
+
+/** The one line of the folded answers when no question is answered: Skipped when every question is skipped, else that
+ *  the questions can still be answered. (Once one is answered the block shows answerRows instead.) */
+export function answersValue(asking: Pick<Asking, 'questions' | 'saved'>, t: T): string {
   // Every question the page asks is skipped (one the API does not serve is not asked, so it is not left to answer).
   const allSkipped = asking.questions.length > 0 && asking.questions.every((q) => asking.saved.get(q.key)?.state === 'skipped');
   return allSkipped ? t('ask.skipped') : t('ask.incomplete');
@@ -76,10 +105,12 @@ export function useAskBlock(asking: Asking & { total: number }, o: { accent: boo
   }, [asking.mode, q?.key]);
 
   if (asking.mode === 'summary') {
+    const rows = answerRows(asking, t);
     return {
       answers: {
         label: t('ask.summary'),
         value: answersValue(asking, t),
+        ...(rows ? { rows } : {}),
         edit: (
           <Button
             ref={editButton}

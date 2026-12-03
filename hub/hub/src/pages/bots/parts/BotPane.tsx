@@ -80,7 +80,7 @@ import { computerHandle, computerHref, hostEnv } from '@core';
 import { links as computerLinks } from '../../computers/links';
 import { useBotSource, usePageLink, useStopQuestion, type BotHome } from '@kit';
 import { chatLink } from '../../ai/links';
-import { dialogOwnOutcome, heldAfter, withOlder, parseBotKey, primaryOf, rowPlace, settingsSectionOf, statusOf, tabOf, type BotTab } from '../logic';
+import { claudeSessionOf, dialogOwnOutcome, heldAfter, leadDiffersFromNow, leadModelNow, leadModelWaiting, leadNow, leadWaiting, withOlder, parseBotKey, primaryOf, rowPlace, settingsSectionOf, statusOf, tabOf, type BotTab } from '../logic';
 import strings from '../strings.en.json';
 import { ActivityTab, bringTopIntoView, type RowPlaceView } from './ActivityTab';
 import { HeldDangerConfirm, STATUS_TONE, useComputerGoes } from './Bits';
@@ -428,6 +428,24 @@ export function BotPane({ row, botKey, computers, realms, models, listLoaded }: 
   const computerGoes = useComputerGoes();
   // A Bot that follows the AI page names the model it gives: never a blank chip.
   const modelLabel = useBotModelLabel(botKey, bot);
+  // What the Bot's conversation runs on now (Claude Code: with its model, '' for the default), and what a saved Runs on switches it to at the next conversation.
+  // A view whose Runs on the Hub cannot read says so (never a guessed Hoody AI models tag).
+  const runsUnread = bot !== undefined && bot.lead === undefined;
+  const runsNow = bot?.lead ? (leadNow(bot) ?? bot.lead.backend) : 'llm';
+  const onClaude = runsNow === 'acp';
+  // The current Claude Code conversation's model as it reported it; with no conversation, the saved one the next takes.
+  // The current Claude Code conversation's model as it reported it (null: not reported, said as Claude Code alone); with no
+  // conversation, the saved one the next conversation takes.
+  const claudeModel: string | null = bot ? (leadNow(bot) === 'acp' ? leadModelNow(bot) : (bot.lead?.delegatedModel ?? '')) : '';
+  const switchesTo = bot ? leadWaiting(bot) : null;
+  // A model-only save while a Claude Code conversation runs: the model the next conversation takes.
+  const modelNext = bot && switchesTo === null ? leadModelWaiting(bot) : null;
+  // Settings' save is running or may have gone through: a restart now could start the conversation before the choice lands.
+  const settingsBusy = save.running || save.outcome === 'pending';
+  // A restart asked for from Settings > Runs on is for the conversation it saw and a choice that waited: checked again at the
+  // confirm, so one already restarted (another conversation now) or a choice that no longer waits is not restarted for nothing.
+  const [restartFor, setRestartFor] = useState<{ sessionId: string | null } | null>(null);
+  const restartGone = restartFor !== null && bot !== undefined && ((bot.sessionId ?? null) !== restartFor.sessionId || !bot.lead || !leadDiffersFromNow(bot, bot.lead));
 
   if (viewQ.isPending || (!row && !listLoaded)) return <Skeleton variant="detail" rows={6} />;
   if (viewQ.isError) return <ErrorState title={t('bot.loadError')} error={viewQ.error} onRetry={() => void viewQ.refetch()} />;
@@ -532,7 +550,7 @@ export function BotPane({ row, botKey, computers, realms, models, listLoaded }: 
   const menu: MenuEntry[] = [
     ...settingsDetails.entries,
     ...(goes.length > 0 ? [...goes, '-' as const] : []),
-    { id: 'reset', label: t('conv.reset'), icon: 'reload', isDisabled: !canExpect, disabledReason: canExpect ? undefined : t('menu.needsUpdate'), onAction: () => setConfirm('reset') },
+    { id: 'reset', label: t('conv.reset'), icon: 'reload', isDisabled: !canExpect, disabledReason: canExpect ? undefined : t('menu.needsUpdate'), onAction: () => { setRestartFor(null); setConfirm('reset'); } },
     { id: 'forget', label: t('conv.forget'), icon: 'x', isDisabled: !canExpect, disabledReason: canExpect ? undefined : t('menu.needsUpdate'), onAction: () => setConfirm('forget') },
     { id: 'purge', label: t('conv.purge'), icon: 'trash', isDisabled: !canExpect, disabledReason: canExpect ? undefined : t('menu.needsUpdate'), onAction: () => setConfirm('purge') },
     '-',
@@ -622,7 +640,20 @@ export function BotPane({ row, botKey, computers, realms, models, listLoaded }: 
           </Tag>
         </PageLinkTo>
       )}
-      <Link href={botLinks.settings(botKey)} variant="plain"><Tag><Icon name="ai" size="sm" /> {modelLabel}</Tag></Link>
+      {runsUnread ? (
+        <Link href={botLinks.settings(botKey, 'runs')} variant="plain"><Tag><Icon name="ai" size="sm" /> {t('runs.tag.unknown')}</Tag></Link>
+      ) : onClaude ? (
+        <Link href={botLinks.settings(botKey, 'runs')} variant="plain"><Tag><Icon name="ai" size="sm" /> {claudeModel === null ? t('runs.tag.noModel') : t('runs.tag', { model: claudeModel || t('runs.tag.default') })}</Tag></Link>
+      ) : (
+        <Link href={botLinks.settings(botKey)} variant="plain"><Tag><Icon name="ai" size="sm" /> {modelLabel}</Tag></Link>
+      )}
+      {/* A saved Runs on that waits for the next conversation: what it switches to, beside what runs now. */}
+      {switchesTo && (
+        <Link href={botLinks.settings(botKey, 'runs')} variant="plain"><Tag>{t(`runs.tag.next.${switchesTo}`)}</Tag></Link>
+      )}
+      {modelNext !== null && (
+        <Link href={botLinks.settings(botKey, 'runs')} variant="plain"><Tag>{t('runs.tag.next.model', { model: modelNext || t('runs.tag.default') })}</Tag></Link>
+      )}
       <AutoApprove bot={bot} save={autoSave} />
       {(computer || realm) && (
         <Popover
@@ -824,13 +855,24 @@ export function BotPane({ row, botKey, computers, realms, models, listLoaded }: 
         saveRules={saveRules}
         lastSave={settingsLast}
         onSaveStart={setSettingsLast}
+        onRestart={
+          canExpect
+            ? () => {
+                // Checked again at the press: a save that started since the button drew holds the restart.
+                if (settingsBusy) return;
+                setRestartFor({ sessionId: bot.sessionId ?? null });
+                setSettings(undefined);
+                setConfirm('reset');
+              }
+            : undefined
+        }
       />
       <MessageTaskHost botKey={botKey} task={msgTask} onClose={closeMsg} reads={[logQ]} declines={hasGate} />
       <GiveLinkDrawer open={drawer === 'link'} onClose={closeDrawer} bot={bot} offer={offerQ.data} create={createLink} onDone={() => linkDone(botKey)} />
       <KeyDrawer open={drawer === 'key' || keyId !== undefined} onClose={closeDrawer} editing={editingKey} editId={keyId} known={linkQ.data !== undefined && (linkQ.link?.keysKnown ?? true)} linkId={linkId} mint={mint} edit={keyChange} url={linkQ.link?.url} taken={(linkQ.link?.keys ?? []).filter((k) => k.id !== keyId).map((k) => k.name)} keyIds={linkQ.link?.keysKnown ? linkQ.link.keys.map((k) => k.id) : undefined} />
       <LimitsDrawer open={drawer === 'linkset'} onClose={closeDrawer} link={linkQ.link} patch={patchLink} remove={deleteLink} />
       <RepointDrawer open={drawer === 'repoint'} onClose={closeDrawer} bot={bot} computers={computers} repoint={repoint} />
-      <ArchiveDrawer open={drawer === 'archive'} onClose={closeDrawer} botKey={botKey} name={bot.name} />
+      <ArchiveDrawer open={drawer === 'archive'} onClose={closeDrawer} botKey={botKey} name={bot.name} claudeSession={claudeSessionOf(bot)} />
 
       <ConfirmDialog
         overlayId="bots-pane-dismiss"
@@ -862,15 +904,26 @@ export function BotPane({ row, botKey, computers, realms, models, listLoaded }: 
           overlayId="bots-pane-conversation-confirm"
           key={k}
           isOpen={confirm === k}
-          onOpenChange={(o) => !o && leaveAction()}
+          onOpenChange={(o) => {
+            if (o) return;
+            setRestartFor(null);
+            leaveAction();
+          }}
           title={t(`conv.${k}.title`, { name: bot.name })}
-          body={[t(`conv.${k}.what`), t('conv.tasksKeep')].join(' ')}
+          body={k === 'reset' && restartGone ? t('runs.restartNotNeeded') : [t(`conv.${k}.what`), t('conv.tasksKeep')].join(' ')}
           confirmLabel={t(`conv.${k}`)}
-          confirmDisabled={held === k}
+          confirmDisabled={held === k || (k === 'reset' && (settingsBusy || restartGone))}
           busy={action.running}
           outcome={dialogOwnOutcome(action.outcome, acted, k)}
           onCheck={() => action.readBack()}
-          onConfirm={() => void runAction(k).then((r) => r.outcome === 'done' && setConfirm(null))}
+          onConfirm={() => {
+            if (k === 'reset' && restartGone) return;
+            void runAction(k).then((r) => {
+              if (r.outcome !== 'done') return;
+              setRestartFor(null);
+              setConfirm(null);
+            });
+          }}
         />
       ))}
       <HeldDangerConfirm

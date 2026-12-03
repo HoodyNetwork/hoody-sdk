@@ -401,6 +401,11 @@ const marketFacts = (kind: Listing['kind'], id: string): Listing['facts'] => {
   const input = SAMPLE_FACTS[`${kind === 'rent' ? 'stock' : 'offer'}:${id}`];
   return input ? listingRules.listingFacts(input) : [];
 };
+/** The same row's disk layout and machine words (the RAID 1 ticket), from the same facts input. */
+const marketDisks = (kind: Listing['kind'], id: string): Pick<Listing, 'layout' | 'machine'> => {
+  const input = SAMPLE_FACTS[`${kind === 'rent' ? 'stock' : 'offer'}:${id}`];
+  return input ? { layout: listingRules.diskLayout(input), machine: listingRules.machineLine(input) } : {};
+};
 const lst = (kind: Listing['kind'], id: string, name: string, city: string, country: string, terms: number[]): Listing => ({
   kind,
   id,
@@ -409,6 +414,7 @@ const lst = (kind: Listing['kind'], id: string, name: string, city: string, coun
   terms,
   facts: marketFacts(kind, id),
   instant: kind === 'rent',
+  ...marketDisks(kind, id),
 });
 export const listings: Listing[] = [
   lst('rent', 'mkt_sin_m', 'Singapore M', 'Singapore', 'SG', [30, 90, 180]),

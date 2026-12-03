@@ -167,6 +167,17 @@ describe('the Hoody bar', () => {
   });
 });
 
+describe('the sign-up screen has no Hoody bar (Card bar={false})', () => {
+  it('no footer, no bar links; the card and the switch stay', () => {
+    render(<Card title="Create your account" choice={null} tabs={{ current: 'sign-up', onOther: vi.fn() }} bar={false}><p>Body</p></Card>);
+    expect(screen.queryByRole('contentinfo')).toBeNull();
+    expect(screen.queryByRole('navigation', { name: 'Hoody' })).toBeNull();
+    expect(pageControls().links).toEqual([]);
+    expect(signInCard()).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Dark theme' })).toBeInTheDocument();
+  });
+});
+
 describe('the Hoody bar follows the Hoody this page signs in to', () => {
   // Expected addresses are written out here, per platform: never read from SiteBar's own table.
   const OTHER_BAR = [
@@ -208,11 +219,12 @@ describe('the old-file screen has no link\'s choice: its bar follows the stored 
     ['Docs', 'https://docs.hoody.com/'],
     ['hoody.com', 'https://hoody.com/'],
   ] as const;
+  const OTHER_API = 'https://api.hoody.com';
   afterEach(() => { document.body.innerHTML = ''; });
 
   it('a session on another Hoody deployment: that deployment\'s sites, and no choice band', async () => {
     const { mountOldFile } = await import('./OldFile');
-    await act(async () => { mountOldFile(2_000_000_000, 'https://api.hoody.com'); });
+    await act(async () => { mountOldFile(2_000_000_000, OTHER_API); });
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(strings['old.title']);
     expect(pageControls(screen.getByRole('contentinfo')).links).toEqual(OTHER_BAR);
     expect(screen.queryByRole('alert')).toBeNull();

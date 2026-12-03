@@ -110,8 +110,10 @@ export interface ModelCatalogue {
   failedAt: number | null;
   /** A new read nobody is waiting on (a return to the tab, a setup check): shows nothing. */
   retry(): void;
-  /** Try again, pressed: a new read, or one more after the running one. */
-  pressRetry(): void;
+  /** Try again, pressed: a new read, or one more after the running one. Returns the seq that read takes (every read that
+   *  starts after the press takes it or a later one), so a caller can wait for an answer read after the press; nothing
+   *  (void) when no read can start (no computer). A caller-made catalogue may return nothing. */
+  pressRetry(): number | void;
   /** The read a press asked for has not answered yet: the button's pending state. */
   retrying: boolean;
   /** Open a setup attempt once a credential step settled (key saved, sign-in done). Ends any earlier one. */
@@ -363,11 +365,14 @@ export function useModelCatalogue(target: Target | null, o: CatalogueOptions = {
   }, [vkey]);
 
   const retry = useCallback(() => readRef.current(), []);
-  const pressRetry = useCallback(() => {
+  const pressRetry = useCallback((): number | void => {
     if (!nowTarget.current || !visit.current.key || !mounted.current) return;
+    // The read this press asks for: started now, or queued behind the running one; either way it takes this seq or later.
+    const floor = seq.current + 1;
     pressNext.current = true;
     setRetrying(true);
     readRef.current();
+    return floor;
   }, []);
   useReloadOnReturn(retry, o.gapMs ?? 10_000);
   const freshRead = useCallback(() => {

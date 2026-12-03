@@ -5,15 +5,15 @@
 ▌Bots                  │
  Board                 │ │ The Bot itself        ── Model ───────────────────────────────────────── [Helpers' models] ─
  Demo                  │ │▌Model                 The model the Bot itself answers you with. Helpers it starts don't use
- Vault                 │ │ Behaviour             it.
-                       │ │ Voice                 Ready to use
-On atlas ▾             │ │ The helpers it
- Programs              │ │ starts                ┃ / gemini                                  ×
- Schedules             │ │ Helpers
- Scripts               │ │ Guardrails and        Showing 1 of 1
- Logs                  │ │ limits
- Tunnels               │ │ Advanced               Can't tell yet · 1
- Notes                 │                          ( ) Gemini 3 Pro
+ Vault                 │ │ Runs on               it.
+                       │ │ Behaviour             Ready to use
+On atlas ▾             │ │ Voice
+ Programs              │ │ The helpers it        ┃ / gemini                                  ×
+ Schedules             │ │ starts
+ Scripts               │ │ Helpers               Showing 1 of 1
+ Logs                  │ │ Guardrails and
+ Tunnels               │ │ limits                 Can't tell yet · 1
+ Notes                 │ │ Advanced               ( ) Gemini 3 Pro
  AI                    │                              Can't tell if it runs here
  VMs                   │
                        │                         ▸ Do the Bot's helpers use this model?

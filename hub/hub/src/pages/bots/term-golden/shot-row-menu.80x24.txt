@@ -13,7 +13,7 @@
    L Ledger                   │  ■  Stop reply                              │░█
      Stopped at its limit unti│─────────────────────────────────────────────│░█
       · Keeps the monthly numb│     Delete this Bot…                        │░█
-     Only here in the Hub     └─────────────────────────────────────────────┘░█
+     Only here in the Hub     └─────────────────────────────────────────────┘░▀
  ▌ S Support                                             ● Working          ⋯░
      … Working on it now                                                     ░
       · Answers questions about the shop and drafts replies                  ░

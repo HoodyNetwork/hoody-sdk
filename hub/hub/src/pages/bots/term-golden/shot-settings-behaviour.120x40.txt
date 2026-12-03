@@ -5,15 +5,15 @@
 ▌Bots                  │
  Board                 │ │ The Bot itself        ── Behaviour ─────────────────────────────────────────────────────────
  Demo                  │ │ Model                 Its name, role and standing instructions.
- Vault                 │ │▌Behaviour             ──────────────────────────────────────────────────────────────────────
-                       │ │ Voice
-On atlas ▾             │ │ The helpers it        Name                            │ Chief
- Programs              │ │ starts
- Schedules             │ │ Helpers               Role
- Scripts               │ │ Guardrails and        One line that says what it is for.
- Logs                  │ │ limits                │ Runs the team day: triage, approvals and summaries
- Tunnels               │ │ Advanced
- Notes                 │                         Instructions                    │ Be brief and kind. Ask before
+ Vault                 │ │ Runs on               ──────────────────────────────────────────────────────────────────────
+                       │ │▌Behaviour
+On atlas ▾             │ │ Voice                 Name                            │ Chief
+ Programs              │ │ The helpers it
+ Schedules             │ │ starts                Role
+ Scripts               │ │ Helpers               One line that says what it is for.
+ Logs                  │ │ Guardrails and        │ Runs the team day: triage, approvals and summaries
+ Tunnels               │ │ limits
+ Notes                 │ │ Advanced              Instructions                    │ Be brief and kind. Ask before
  AI                    │                         How it should work and talk.      anything that costs money. Never
  VMs                   │                         Guardrails are separate.          reveal keys or addresses.
                        │

@@ -28,7 +28,7 @@ Account                │    S Support                                         
  + Rent servers        │    S Scout                                                                  ● Idle         ⋯░█
  Guide                 │      Last active 19 days ago · Watches deploys and reports failures · cinder · Acme client  ░█
  Support               │       · Model gpt-5                                                                         ░█
-                       │      Telegram  Public link                                                                  ░▀
+                       │      Telegram  Public link                                                                  ░
                        │    N Notes                                                                  ● Idle         ⋯░
                        │      Last active 19 days ago · Files meeting notes where they belong · atlas · Personal     ░
                        │       · Model Hoody Free                                                                    ░
