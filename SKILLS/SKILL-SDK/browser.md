@@ -1,4 +1,4 @@
-> _**SDK skill · `browser` namespace** · ~25,763 tokens · hoody-sdk v1.0.3_
+> _**SDK skill · `browser` namespace** · ~25,763 tokens · hoody-sdk v1.0.4_
 
 # `browser` — Per-computer Chromium or Firefox instances, one per slot
 

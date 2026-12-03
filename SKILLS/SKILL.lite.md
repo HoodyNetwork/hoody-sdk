@@ -1,4 +1,4 @@
-> _**compact tier-0 skill (always-loaded by agents)** · ~5,450 tokens · hoody-sdk v1.0.3_
+> _**compact tier-0 skill (always-loaded by agents)** · ~5,450 tokens · hoody-sdk v1.0.4_
 
 # Hoody — lightweight agent skill
 

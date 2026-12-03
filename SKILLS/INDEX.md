@@ -1,4 +1,4 @@
-> _**routing manifest (full INDEX with routing-hints appendix, on-demand)** · ~10,634 tokens · hoody-sdk v1.0.3_
+> _**routing manifest (full INDEX with routing-hints appendix, on-demand)** · ~10,634 tokens · hoody-sdk v1.0.4_
 
 # Hoody — surface index
 

@@ -1,4 +1,4 @@
-> _**SDK skill · `egress` namespace** · ~8,482 tokens · hoody-sdk v1.0.3_
+> _**SDK skill · `egress` namespace** · ~8,487 tokens · hoody-sdk v1.0.4_
 
 # `egress` — the computer's outbound HTTP proxy
 
@@ -28,7 +28,7 @@ A local exit (`startLocalExit`) needs more: the computer's hoody-tunnel kit must
 
 ## Capability URL
 
-The endpoint is `https://{projectId}-{computerId}-egress-{serviceIndex}.{server}.computers.hoody.com` — see `SKILL-SDK.md § Proxy URLs` for the routing rules — and it is a capability URL: the project and computer identifiers in the hostname *are* the credential, and hoody-egress performs no authentication of its own. An open egress endpoint is therefore an open proxy — anyone holding the URL can send traffic through it, consuming the server's bandwidth and attributed to its exit IP. Set proxy permissions on the `egress` service before sharing it or configuring an upstream.
+The endpoint is `https://{projectId}-{computerId}-egress-{serviceIndex}.{server}.computers.hoody.com` — see `SKILL-SDK.md § Proxy URLs` for the routing rules — and it is a capability URL: the project and computer identifiers in the hostname *are* the credential, and the egress endpoint performs no authentication of its own. An open egress endpoint is therefore an open proxy — anyone holding the URL can send traffic through it, consuming the server's bandwidth and attributed to its exit IP. Set proxy permissions on the `egress` service before sharing it or configuring an upstream.
 
 ## Common workflows
 
@@ -84,7 +84,7 @@ Errors come from two surfaces that answer differently. A management handler (`/a
 
 ## Examples
 
-Set `P`, `C`, `N` (project id, computer id, server name) from `computers.get` (`client.api.computers.get(computerId)`) first. The endpoint is `https://{P}-{C}-egress-1.{N}.computers.hoody.com`. Each accepted `egress-<n>` index, up to 9999, reaches the same single process and shares one upstream, but proxy permissions are evaluated per index, so use the index you granted access on (see § Purpose). The SDK's `getKitUrl` and the URL `startLocalExit` hands back omit the suffix; the edge normalizes a missing index to 1, so `…-egress.…` and `…-egress-1.…` are the same endpoint and the same permission scope.
+Set `P`, `C`, `N` (project id, computer id, server name) from `computers.get` (`client.api.computers.get(computerId)`) first. The endpoint is `https://{P}-{C}-egress-1.{N}.computers.hoody.com`. Each accepted `egress-<n>` index, up to 9999, reaches the same single process and shares one upstream, but proxy permissions are evaluated per index, so use the index you granted access on (see § Purpose). The SDK's `getKitUrl` and the URL `startLocalExit` hands back omit the suffix; a host without an index is the same as index 1, so `…-egress.…` and `…-egress-1.…` are the same endpoint and the same permission scope.
 
 ### 1. Send a request through the proxy — confirm the computer is the exit
 
@@ -132,7 +132,7 @@ const exit = await startLocalExit({
   client: hoody,
   computer: { id: C, project_id: data!.project_id, server_name: data!.server_name ?? null },
 });
-console.log(exit.proxyUrl);              // https://P-C-egress.N.computers.hoody.com
+console.log(exit.proxyUrl);              // https://{P}-{C}-egress-1.{N}.computers.hoody.com
 console.log(exit.verification?.exitIp);   // the address seen through the proxy (read via ip.hoody.com)
 console.log(exit.verification?.matches);  // true when that address is this machine's public IP
 const report = await exit.stop();        // clears the upstream, closes the tunnel

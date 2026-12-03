@@ -1,4 +1,4 @@
-> _**HTTP skill · `cron` namespace** · ~9,915 tokens · hoody-sdk v1.0.3_
+> _**HTTP skill · `cron` namespace** · ~9,915 tokens · hoody-sdk v1.0.4_
 
 # `cron` — managed crontab entries per system user
 

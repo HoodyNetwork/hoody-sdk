@@ -18,18 +18,18 @@ curl -O https://hoody.com/SKILLS/HOODY_SKILLS.zip
 
 ## Start here
 
-- [`SKILL.md`](SKILL.md) — mode-blend skill (chooser + SDK/HTTP/CLI side-by-side) · ~16,405 tokens
+- [`SKILL.md`](SKILL.md) — mode-blend skill (chooser + SDK/HTTP/CLI side-by-side) · ~16,394 tokens
 - [`SKILL.lite.md`](SKILL.lite.md) — compact tier-0 skill (always-loaded by agents) · ~5,450 tokens
 - [`ONBOARDING.md`](ONBOARDING.md) — guided onboarding skill (agent-directed) · ~10,322 tokens
 
 ## One surface, in depth
 
-- [`SKILL-HTTP.md`](SKILL-HTTP.md) — HTTP skill (basic) · ~27,436 tokens
-- [`SKILL-HTTP-FULL.md`](SKILL-HTTP-FULL.md) — HTTP skill (FULL: basic + all 21 namespaces) · ~415,951 tokens
-- [`SKILL-SDK.md`](SKILL-SDK.md) — SDK skill (basic) · ~33,151 tokens
-- [`SKILL-SDK-FULL.md`](SKILL-SDK-FULL.md) — SDK skill (FULL: basic + all 21 namespaces) · ~516,055 tokens
-- [`SKILL-CLI.md`](SKILL-CLI.md) — CLI skill (basic) · ~28,667 tokens
-- [`SKILL-CLI-FULL.md`](SKILL-CLI-FULL.md) — CLI skill (FULL: basic + all 21 namespaces) · ~267,040 tokens
+- [`SKILL-HTTP.md`](SKILL-HTTP.md) — HTTP skill (basic) · ~27,362 tokens
+- [`SKILL-HTTP-FULL.md`](SKILL-HTTP-FULL.md) — HTTP skill (FULL: basic + all 21 namespaces) · ~415,945 tokens
+- [`SKILL-SDK.md`](SKILL-SDK.md) — SDK skill (basic) · ~33,086 tokens
+- [`SKILL-SDK-FULL.md`](SKILL-SDK-FULL.md) — SDK skill (FULL: basic + all 21 namespaces) · ~516,034 tokens
+- [`SKILL-CLI.md`](SKILL-CLI.md) — CLI skill (basic) · ~28,587 tokens
+- [`SKILL-CLI-FULL.md`](SKILL-CLI-FULL.md) — CLI skill (FULL: basic + all 21 namespaces) · ~266,945 tokens
 
 ## Per-namespace reference
 

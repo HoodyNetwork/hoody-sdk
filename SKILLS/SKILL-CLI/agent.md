@@ -1,4 +1,4 @@
-> _**CLI skill · `agent` namespace** · ~37,645 tokens · hoody-sdk v1.0.3_
+> _**CLI skill · `agent` namespace** · ~37,645 tokens · hoody-sdk v1.0.4_
 
 # `agent` — In-computer AI coding agent over HTTP
 

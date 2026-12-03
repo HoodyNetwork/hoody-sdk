@@ -1,4 +1,4 @@
-> _**HTTP skill · `sqlite` namespace** · ~12,718 tokens · hoody-sdk v1.0.3_
+> _**HTTP skill · `sqlite` namespace** · ~12,718 tokens · hoody-sdk v1.0.4_
 
 # `sqlite` — SQLite HTTP API
 

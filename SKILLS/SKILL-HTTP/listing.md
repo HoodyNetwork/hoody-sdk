@@ -6,15 +6,15 @@ One file per namespace for the HTTP surface. Fetch only the namespaces a task ne
 
 ## Namespaces
 
-- [`agent.md`](agent.md) — HTTP skill · `agent` namespace · ~76,188 tokens
-- [`api.md`](api.md) — HTTP skill · `api` namespace · ~43,144 tokens
+- [`agent.md`](agent.md) — HTTP skill · `agent` namespace · ~76,243 tokens
+- [`api.md`](api.md) — HTTP skill · `api` namespace · ~43,150 tokens
 - [`browser.md`](browser.md) — HTTP skill · `browser` namespace · ~26,621 tokens
 - [`code.md`](code.md) — HTTP skill · `code` namespace · ~6,385 tokens
 - [`cron.md`](cron.md) — HTTP skill · `cron` namespace · ~9,915 tokens
-- [`curl.md`](curl.md) — HTTP skill · `curl` namespace · ~10,667 tokens
+- [`curl.md`](curl.md) — HTTP skill · `curl` namespace · ~10,670 tokens
 - [`daemon.md`](daemon.md) — HTTP skill · `daemon` namespace · ~13,862 tokens
 - [`display.md`](display.md) — HTTP skill · `display` namespace · ~11,191 tokens
-- [`egress.md`](egress.md) — HTTP skill · `egress` namespace · ~6,792 tokens
+- [`egress.md`](egress.md) — HTTP skill · `egress` namespace · ~6,796 tokens
 - [`exec.md`](exec.md) — HTTP skill · `exec` namespace · ~27,132 tokens
 - [`files.md`](files.md) — HTTP skill · `files` namespace · ~44,013 tokens
 - [`notes.md`](notes.md) — HTTP skill · `notes` namespace · ~17,530 tokens

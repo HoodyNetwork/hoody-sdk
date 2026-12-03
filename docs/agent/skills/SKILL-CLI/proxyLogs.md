@@ -1,4 +1,4 @@
-> _**CLI skill · `proxyLogs` namespace** · ~5,078 tokens · hoody-sdk v1.0.3_
+> _**CLI skill · `proxyLogs` namespace** · ~5,078 tokens · hoody-sdk v1.0.4_
 
 # `proxyLogs` — Per-computer request/response/event log query, stats, and SSE tail
 

@@ -1,4 +1,4 @@
-> _**SDK skill · `tunnel` namespace** · ~7,498 tokens · hoody-sdk v1.0.3_
+> _**SDK skill · `tunnel` namespace** · ~7,498 tokens · hoody-sdk v1.0.4_
 
 # `tunnel` — reverse tunnels for HTTP/WS/TCP via computer relay
 

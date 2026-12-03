@@ -1,4 +1,4 @@
-> _**SDK skill · `curl` namespace** · ~13,020 tokens · hoody-sdk v1.0.3_
+> _**SDK skill · `curl` namespace** · ~13,023 tokens · hoody-sdk v1.0.4_
 
 # `curl` — full HTTP client gateway + REST-as-GET-URL bridge
 
@@ -47,7 +47,7 @@ Live examples (verified — replace the kit URL with your computer's):
 - Plain GET upstream: `https://{P}-{C}-curl-1.{N}.computers.hoody.com/api/v1/curl/request?url=https://httpbin.org/get`
 - HEAD upstream: `https://{P}-{C}-curl-1.{N}.computers.hoody.com/api/v1/curl/request?url=https://httpbin.org/get&method=HEAD`
 
-Combine with `proxy.aliases.create({ computer_id: C, program: 'curl', alias: 'api-bridge' })`, where `C` is the target computer's id, to give the bridge a brandable hostname like `https://api-bridge.{server_name}.computers.hoody.com/api/v1/curl/request?...` and hide the `computerId`. Without `alias` the hostname is a generated 48-character hex name.
+Combine with `proxy.aliases.create({ computer_id: C, program: 'curl', alias: 'api-bridge' })`, where `C` is the target computer's id, to give the bridge a brandable hostname like `https://api-bridge.{server_name}.computers.hoody.com/api/v1/curl/request?url={url}` and hide the `computerId`. Without `alias` the hostname is a generated 48-character hex name.
 
 `client.curl.run` **executes** the request and returns the upstream response (the `{status_code, headers, body}` envelope with `response: 'json'` for a buffered response); it does NOT just compose a URL string. The SDK has no GET method for this route: `run` always sends the POST form. When the deployment enables the kit's response cache (it is off by default), an eligible request can be answered from the cache instead. To compose a URL without firing it, build it client-side or create a proxy alias with `program: 'curl'`: an alias created with `allow_path_override: true` forwards a request that carries its own path, such as `/api/v1/curl/request?...`, as sent, while `target_path` only sets what the bare root URL serves. On a pinned alias (`allow_path_override: false`) any path other than its root and target path is refused with `404 ALIAS_PATH_PINNED`.
 
@@ -140,7 +140,7 @@ const r = await client.curl.run({
 console.log(r.data!.status_code);
 ```
 
-**Step 2 — hide the `computerId` behind a proxy alias.** Now `https://webhook-bridge.{server_name}.computers.hoody.com/api/v1/curl/request?...` becomes the public URL.
+**Step 2 — hide the `computerId` behind a proxy alias.** Now `https://webhook-bridge.{server_name}.computers.hoody.com/api/v1/curl/request?url={url}` becomes the public URL.
 
 ```typescript
 await client.api.proxy.aliases.create({

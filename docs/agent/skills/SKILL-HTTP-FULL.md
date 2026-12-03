@@ -1,4 +1,4 @@
-> _**HTTP skill (FULL: basic + all 21 namespaces)** · ~415,951 tokens · hoody-sdk v1.0.3_
+> _**HTTP skill (FULL: basic + all 21 namespaces)** · ~415,945 tokens · hoody-sdk v1.0.4_
 
 # HTTP mode — drive Hoody with curl
 
@@ -6,7 +6,7 @@ Drive Hoody with `curl` or any HTTP client. No SDK or CLI.
 
 ## What is Hoody
 
-Hoody is a remote-first computing platform: every workflow — coding, browsing, scheduling, agent runtimes, file storage, GUI desktops, HTTP services, scripts, databases, displays — runs in account-owned cloud computers reachable by URL, with zero local setup. **Thesis: everything remote, no friction.** A computer is a **full Linux box (systemd + root, just like a VM — not a Docker-style minimal sandbox)** you can spin up, fill, and use from anywhere; ports are auto-published on `https://...computers.hoody.com`; GUIs render to browser tabs; one-shot scripts mount as HTTP endpoints; databases, terminals, file watchers, full XFCE/MATE desktops, and SSH are first-class kits. Standard distro tooling works as expected — `apt install nginx && systemctl enable --now nginx`, `journalctl`, `crontab`, etc. The CLI / SDK / HTTP surfaces are three skins on the same control + computer plane — drive whichever fits your runtime.
+Hoody is a remote-first computing platform: every workflow — coding, browsing, scheduling, agent runtimes, file storage, GUI desktops, HTTP services, scripts, databases, displays — runs in account-owned cloud computers reachable by URL, with zero local setup. **Thesis: everything remote, no friction.** A computer is a **full Linux box (systemd + root, just like a VM — not a Docker-style minimal sandbox)** you can spin up, fill, and use from anywhere; ports are auto-published on `https://{projectId}-{computerId}-http-<port>.{server}.computers.hoody.com`; GUIs render to browser tabs; one-shot scripts mount as HTTP endpoints; databases, terminals, file watchers, full XFCE/MATE desktops, and SSH are first-class kits. Standard distro tooling works as expected — `apt install nginx && systemctl enable --now nginx`, `journalctl`, `crontab`, etc. The CLI / SDK / HTTP surfaces are three skins on the same control + computer plane — drive whichever fits your runtime.
 
 **Prefer a GUI?** The **Hub** is the Hoody Agent's interface: `https://hub.hoody.com` in a browser, `hoody hub` in a terminal where the terminal Hub is available (Linux; an npm install needs Node.js 26 or later), or, with nothing installed, `ssh hoody.com`: sign in from its welcome menu and the Hub opens when the account has a computer (without one, follow the action the welcome screen offers, which ends with **Open the Hub**). It talks to the same `agent` kit these skills drive programmatically (the HTTP API on the computer's `-agent-1` host, under `/api/v1/agent/`). **Every kit UI is also iframable** (`code`, `files`, `terminal`, `display`, `desktop`, `notes`, …; an exec script's response keeps the framing policy it sends) — you can compose a full HTML "operating system" out of kit iframes with no native code. Use whichever surface fits the moment.
 
@@ -80,7 +80,7 @@ Per-namespace recipes in `SKILL-HTTP/<ns>.md`: `agent api browser code cron curl
 
 `https://{projectId}-{computerId}-{kit_slug}-{n}.{server}.computers.hoody.com`
 
-- Proxy terminates TLS on `*.computers.hoody.com`, parses the hostname segments (project, computer, kit, index) and routes to that kit.
+- Each kit is reached at its own URL of this shape: the hostname names the project, the computer, the kit and its index.
 - Hoody API: global `https://api.hoody.com`.
 - Aliases (`my-api.{N}.computers.hoody.com`) are shortcuts; canonical URL is authoritative.
 
@@ -165,13 +165,13 @@ What that gives you:
 - **The same checks everywhere** — requests from inside computers go through the same `* /api/v1/computers/{id}/proxy/permissions*` checks and `* /_logs*` capture as external requests. The `* /api/v1/computers/{id}/proxy/hooks*` request hooks apply the same way, but only to services that accept hooks: `logs`, `egress` and `cdp` reject hook operations with `404`.
 - **One mental model** — the same URL works from your laptop, from another computer and from inside the computer itself. You write the same code everywhere.
 
-Practical consequence: from inside a computer, when calling its OWN kits, use the same kit URL form as anywhere else (`https://{P}-{C}-<kit>-1.{N}.computers.hoody.com/...`). The `hoody` CLI and the Hoody SDK both already do this.
+Practical consequence: from inside a computer, when calling its OWN kits, use the same kit URL form as anywhere else (`https://{P}-{C}-<kit>-1.{N}.computers.hoody.com/<path>`). The `hoody` CLI and the Hoody SDK both already do this.
 
 ### Computer ↔ computer — anyone reaches anyone (with permissions)
 
 **A process in computer X can call any kit on computer Y just by calling Y's kit URL** — same URL form, same gate stack, same logs. Examples:
 
-- An autonomous agent in computer X reads / writes files in computer Y via the `files` kit at `https://{P-of-Y}-{C-of-Y}-files-1.{N-of-Y}.computers.hoody.com/api/v1/files/...`.
+- An autonomous agent in computer X reads / writes files in computer Y via the `files` kit at `https://{P-of-Y}-{C-of-Y}-files-1.{N-of-Y}.computers.hoody.com/api/v1/files/{path}`.
 - A scheduler in X copies a file from Y's `files` kit, runs `exec` in Z, writes the result back to Y's `sqlite` kit — three computers, three kit URLs, one transparent network.
 - A monitoring computer scrapes `/metrics` from every computer in a project's fleet by listing them via `GET /api/v1/projects/{id}/computers` and hitting each one's kit URL.
 
@@ -245,30 +245,30 @@ The middle column shows the host service segment, including an instance index or
 | (any port) | `http-<port>` / `https-<port>` | `https://{P}-{C}-http-8080.{N}.computers.hoody.com` (see § User-hosted services) |
 | (none — direct shell) | `ssh` | `ssh root@{P}-{C}-ssh.{N}.computers.hoody.com` (see § SSH access) — port `22`, public-key only |
 
-### Concrete example
+### Examples
 
-For project `65f1...c8a`, computer `65f2...41e`, server `node-example-1`:
+`{projectId}`, `{computerId}` and `{server}` are the computer's `project_id`, `id` and server name:
 
 | Surface | URL |
 |---|---|
-| Files API | `https://65f1...c8a-65f2...41e-files-1.node-example-1.computers.hoody.com/api/v1/files/home/user/main.py` |
-| Exec script `render.ts` (flat) | `https://65f1...c8a-65f2...41e-exec-1.node-example-1.computers.hoody.com/render` (path) |
-| SQLite kit | `https://65f1...c8a-65f2...41e-sqlite-1.node-example-1.computers.hoody.com/api/v1/sqlite/db/...` |
-| Display 1 (X11) | `https://65f1...c8a-65f2...41e-display-1.node-example-1.computers.hoody.com/` |
-| **Full XFCE desktop** | `https://65f1...c8a-65f2...41e-desktop-1.node-example-1.computers.hoody.com/` |
-| Same, but MATE | `https://65f1...c8a-65f2...41e-desktop-1.node-example-1.computers.hoody.com/?desktop_env=mate` |
-| Terminal session 3 | `https://65f1...c8a-65f2...41e-terminal-3.node-example-1.computers.hoody.com/api/v1/terminal/...` |
-| Proxy logs | `https://65f1...c8a-65f2...41e-logs-1.node-example-1.computers.hoody.com/` |
-| Watch (file-events) | `https://65f1...c8a-65f2...41e-watch-1.node-example-1.computers.hoody.com/api/v1/watch/watchers/...` |
-| Coding agent HTTP API | `https://65f1...c8a-65f2...41e-agent-1.node-example-1.computers.hoody.com/api/v1/agent/...` |
-| User HTTP server on `:8080` | `https://65f1...c8a-65f2...41e-http-8080.node-example-1.computers.hoody.com/` |
+| Files API | `https://{projectId}-{computerId}-files-1.{server}.computers.hoody.com/api/v1/files/home/user/main.py` |
+| Exec script `render.ts` (flat) | `https://{projectId}-{computerId}-exec-1.{server}.computers.hoody.com/render` (path) |
+| SQLite kit | `https://{projectId}-{computerId}-sqlite-1.{server}.computers.hoody.com/api/v1/sqlite/db/list` |
+| Display 1 (X11) | `https://{projectId}-{computerId}-display-1.{server}.computers.hoody.com/` |
+| **Full XFCE desktop** | `https://{projectId}-{computerId}-desktop-1.{server}.computers.hoody.com/` |
+| Same, but MATE | `https://{projectId}-{computerId}-desktop-1.{server}.computers.hoody.com/?desktop_env=mate` |
+| Terminal session 3 | `https://{projectId}-{computerId}-terminal-3.{server}.computers.hoody.com/api/v1/terminal/screenshot` |
+| Proxy logs | `https://{projectId}-{computerId}-logs-1.{server}.computers.hoody.com/` |
+| Watch (file-events) | `https://{projectId}-{computerId}-watch-1.{server}.computers.hoody.com/api/v1/watch/watchers/{id}/events` |
+| Coding agent HTTP API | `https://{projectId}-{computerId}-agent-1.{server}.computers.hoody.com/api/v1/agent/agents` |
+| User HTTP server on `:8080` | `https://{projectId}-{computerId}-http-8080.{server}.computers.hoody.com/` |
 
 ### Conventions
 
 - `code`, `display` and `browser` are multi-instance — append a numeric instance: `-code-1`, `-code-2`, `-display-1`, `-display-7`, `-browser-2` (each `browser-N` is a separate browser).
-- `terminal` packs the terminal **session** id into the instance index (`terminal-3` = session 3). The proxy sets `?terminal_id=` from that hostname index and overwrites any value you send, so the hostname is authoritative: to act on session N (`/execute`, `/paste`, `/press`, `/raw`), call the `terminal-N` host. New sessions use ids 1–9999; with the default bands 1601–4500 back desktops (`desktop-N` = 1600+N), 4501–5000 back agents and are refused on a `terminal-N` host, 5001–7999 is the ephemeral pool and 8001–9999 is taken by program terminals, so pin your own in 1–1600. A session an older kit version created above 9999 cannot be reached through a kit URL: with 24-character project and computer ids, a five-digit `terminal-N` label exceeds the 63-character DNS label limit, and the shorter `t-N` form, when it reaches the proxy with an index above 9999, gets `404 SERVICE_INDEX_OUT_OF_RANGE`. `terminal-0` is the "no session" host — use it with `?ephemeral=true` so the kit allocates a fresh session instead of reusing session 1.
+- `terminal` packs the terminal **session** id into the instance index (`terminal-3` = session 3). The proxy sets `?terminal_id=` from that hostname index and overwrites any value you send, so the hostname is authoritative: to act on session N (`/execute`, `/paste`, `/press`, `/raw`), call the `terminal-N` host. New sessions use ids 1–9999; with the default bands 1601–4500 back desktops (`desktop-N` = 1600+N), 4501–5000 back agents and are refused on a `terminal-N` host, 5001–7999 is the ephemeral pool and 8001–9999 is taken by program terminals, so pin your own in 1–1600. A terminal index above 9999 is refused with `404 SERVICE_INDEX_OUT_OF_RANGE`. `terminal-0` is the "no session" host — use it with `?ephemeral=true` so the kit allocates a fresh session instead of reusing session 1.
 - `display`/`terminal` pairing depends on how the session is created. A session started through a `terminal-N` URL gets `DISPLAY=:N` automatically (the proxy injects `display=N` with `terminal_id=N`; an ephemeral session drops it). A session created with a JSON `/create` body gets `DISPLAY=:N` only when the body sends `display: ':N'`. Use the same number for both by convention — `terminal_id` N, `display` `:N`, then the `display-N` kit URL shows what that session draws.
-- `exec` serves each script at a **path** on the exec host: a file `hello.js` is reachable at `https://{P}-{C}-exec-1.{N}.computers.hoody.com/hello` (the `.js`/`.ts` extension is stripped; the path keeps the file name's case, so `MyTool.ts` is served at `/MyTool`, not `/mytool`). For public requests, the kit looks first in `scripts/default/<id>/`, then falls back through `scripts/default/`, `scripts/<id>/`, and `scripts/`. An `.exclusive` file in `scripts/default/<id>/` disables those fallbacks. Worker state is kept separately per deployment, so `exec-1` and `exec-2` have separate worker contexts. Scripts are served by path on the exec host; a `{sub}.`-prefixed host is not routed by the edge, so do not rely on the exec kit's `scripts/{sub}/` subdomain trees from a kit URL.
+- `exec` serves each script at a **path** on the exec host: a file `hello.js` is reachable at `https://{P}-{C}-exec-1.{N}.computers.hoody.com/hello` (the `.js`/`.ts` extension is stripped; the path keeps the file name's case, so `MyTool.ts` is served at `/MyTool`, not `/mytool`). For public requests, the kit looks first in `scripts/default/<id>/`, then falls back through `scripts/default/`, `scripts/<id>/`, and `scripts/`. An `.exclusive` file in `scripts/default/<id>/` disables those fallbacks. `exec-1` and `exec-2` keep separate state. Scripts are served by path on the exec host; a `{sub}.`-prefixed host does not reach the kit, so the exec kit's `scripts/{sub}/` subdomain trees cannot be used from a kit URL.
 - `notifications`: every `n-<N>` host reaches the same notifications service. The API ignores N, so name the target display in each request (`display` in the `notify` body, `{display}` in the list path). The kit's web page at `/` uses N as its default display (`n-3` opens the page for display :3), so embed `n-<N>` for display N.
 - `POST /api/v1/proxy/aliases` rejects `program: 'web'`; use `program: 'exec'` for `hoody_kit` runners. The program names to use for an alias are listed in the `program` row of the Anatomy table under §Friendly aliases below — note `logs` for the proxy-logs kit (not `proxy` or `proxyLogs`) and `run` (not `app`).
 
@@ -367,13 +367,13 @@ Examples:
 
 ```
 # Plain HTTP server on :8080 inside the computer
-https://65f1...c8a-65f2...41e-http-8080.node-example-1.computers.hoody.com
+https://{projectId}-{computerId}-http-8080.{server}.computers.hoody.com
 
 # Service that already terminates TLS on :8443
-https://65f1...c8a-65f2...41e-https-8443.node-example-1.computers.hoody.com
+https://{projectId}-{computerId}-https-8443.{server}.computers.hoody.com
 
 # WebSockets just work (use `wss://`)
-wss://65f1...c8a-65f2...41e-http-3000.node-example-1.computers.hoody.com/ws
+wss://{projectId}-{computerId}-http-3000.{server}.computers.hoody.com/ws
 ```
 
 Defaults when port omitted: `http` ⇒ port 80, `https` ⇒ port 443. Port range `1..65535`. Capability-token rules still apply — gate the URL via `* /api/v1/computers/{id}/proxy/permissions*` if you don't want it open.
@@ -384,7 +384,7 @@ A **proxy alias** is a custom hostname that points at one specific program insid
 
 ### Why use them
 
-- **Hide `computerId`**: shipping `https://my-api.{server}.computers.hoody.com` is fine; shipping `https://65f1...c8a-65f2...41e-http-8080.{server}.computers.hoody.com` leaks the computer identifier (which IS the credential of last resort). Not every program keeps it hidden: a `desktop` alias redirects the browser to the canonical `display` URL, which carries both ids. An alias is not an access rule either, and disabling or expiring it does not close the canonical URL: restrict who may open the program with `* /api/v1/computers/{id}/proxy/permissions*`.
+- **Hide `computerId`**: shipping `https://my-api.{server}.computers.hoody.com` is fine; shipping `https://{projectId}-{computerId}-http-8080.{server}.computers.hoody.com` leaks the computer identifier (which IS the credential of last resort). Not every program keeps it hidden: a `desktop` alias redirects the browser to the canonical `display` URL, which carries both ids. An alias is not an access rule either, and disabling or expiring it does not close the canonical URL: restrict who may open the program with `* /api/v1/computers/{id}/proxy/permissions*`.
 - **Brandable**: short, memorable, copy-pasteable.
 - **Retargetable within its computer**: an update can change the alias's program, port, instance index or landing path while the public URL stays the same. It cannot move the alias to another computer (the update takes no `computer_id`); for a new computer, delete the alias and create it there.
 - **Same gate stack**: layer Password / Token / JWT / IP / Hoody identity via `* /api/v1/computers/{id}/proxy/permissions*` exactly as on the canonical URL.
@@ -397,7 +397,7 @@ A **proxy alias** is a custom hostname that points at one specific program insid
 | Field | Notes |
 |---|---|
 | `computer_id` | 24-char hex id of the target computer — required. |
-| `alias` | 3-61 chars, lowercase alphanumeric **plus hyphens** (`a-z0-9-`, no leading/trailing hyphen). Omit `alias` or send `null`/`false` for a random 48-character hex name. Some names are reserved and refused with `400`, including the whole labels `computers` and `containers`, `egress` and names starting `egress-`, and names resembling canonical computer hostnames. Distinct labels such as `egressmyapp` and `computers-my-app` are allowed. Becomes `<alias>.{N}.computers.hoody.com`. Three rules, any of which answers `409 ALIAS_IN_USE`: the name must be free on the computer's physical server (across every tenant there); your own account may hold a given name only once across all servers; and a name another account deleted or renamed away from on that server stays reserved to that account for 90 days (on every server when its computer was deleted). A name you released yourself is not held against you. |
+| `alias` | 3-61 chars, lowercase alphanumeric **plus hyphens** (`a-z0-9-`, no leading/trailing hyphen). Omit `alias` or send `null`/`false` for a random 48-character hex name. Some names are reserved and refused with `400`, including the whole labels `computers` and `containers`, `egress` and names starting `egress-`, and names resembling canonical computer hostnames. Distinct labels such as `egressmyapp` and `computers-my-app` are allowed. Becomes `<alias>.{N}.computers.hoody.com`. Three rules, any of which answers `409 ALIAS_IN_USE`: the name must not already be in use on the computer's server; your own account may hold a given name only once across all servers; and a name another account deleted or renamed away from on that server stays reserved to that account for 90 days (on every server when its computer was deleted). A name you released yourself is not held against you. |
 | `program` | Which kit/protocol to route to. Names to use, protocols first and then programs, with accepted aliases in parentheses: `http`, `https`, `ssh`, `terminal` (`tty`, `ttyd`, `t`), `display` (`d`), `desktop`, `cron`, `watch` (`w`), `notifications` (`notification`, `n`), `files` (`f`), `daemon`, `code`, `agent`, `exec` (`e`), `browser` (`b`), `cdp`, `curl`, `run`, `sqlite`, `logs` (`log`, `l`), `egress`, `pipe`, `notes` (`note`), `tunnel`, `vm`. A name the API does not know, such as `cli`, `proxy` or `proxyLogs`, is refused with `400 Unknown program name`. The proxy-logs kit is `logs` (NOT `proxy` or `proxyLogs`), and `run` is NOT `app`. **`'web'` is rejected — for `hoody_kit` runners use `program: 'exec'`**. `agent` is accepted but the alias never routes: reach the agent by its kit URL. |
 | `index` | For a built-in program, the instance to route to (`terminal_id` for `terminal`, display number for `display`); defaults to `1`. For `http`/`https` it is the target port and has **no default**: give the port in `port` (preferred; it wins over `index` and over a port in the program name), as `http-<port>` (e.g. `http-8080`), or in `index`; with none of the three the create is refused with `400 PORT_REQUIRED`. |
 | `port` | Target port for `http`/`https`, an integer from 1 to 65535. The preferred way to give the port: it wins over `index` and over a port in the program name. Ignored for built-in programs, whose kit ports are fixed. |
@@ -413,7 +413,7 @@ Each row below shows the create-call fields and the resulting public URL. Issue 
 | Goal | `program` | `index` | `target_path` | `allow_path_override` | Public URL |
 |---|---|---|---|---|---|
 | HTTP API on computer port 8080 | `http` | `8080` | — | `true` | `https://myapi.{N}.computers.hoody.com/v1/users` |
-| Land on a hoody-exec script (`/render`) at the bare hostname | `exec` | — | `/render` | — | `https://tileapi.{N}.computers.hoody.com` |
+| Land on an exec script (`/render`) at the bare hostname | `exec` | — | `/render` | — | `https://tileapi.{N}.computers.hoody.com` |
 | Pipe rendezvous as drop-zone hostname | `pipe` | — | `/jobs/pending` | — | `https://upload.{N}.computers.hoody.com` |
 | App exposed through a reverse tunnel on computer port 3000, with auto-expiry | `http` | `3000` | — | `true` | `https://demo.{N}.computers.hoody.com` (`expires_at` a future ISO 8601 date-time) |
 | GUI display 1 wrapped in a brandable host | `display` | `1` | — | `true` | `https://gui.{N}.computers.hoody.com` |
@@ -429,7 +429,7 @@ Aliases inherit the computer's gate stack — gate the underlying computer (§ H
 
 - `PATCH /api/v1/proxy/aliases/{aliasId}/state` with `{"enabled":false}` disables the alias without releasing the slot — useful to revoke a leaked URL while you investigate. Disable, enable, update and delete are not instant: they usually reach the alias URL within about 30 seconds and can take longer, and until then the alias keeps its previous behavior.
 - Wildcards / multi-program aliases not supported — one alias = one `(program, index)` target.
-- Conflicts return `409 ALIAS_IN_USE` under any of the three rules: the name is taken on that physical server (by any tenant), your account already holds it on any server, or another account released it on that server within the last 90 days.
+- Conflicts return `409 ALIAS_IN_USE` under any of the three rules: the name is already in use on that server, your account already holds it on any server, or another account released it on that server within the last 90 days.
 - Custom apex domain (e.g. `api.example.com`) requires DNS CNAME + cert provisioning — not part of this surface.
 
 ## Common pitfalls
@@ -960,7 +960,7 @@ Control-plane list routes: `?page=N&limit=M`. Shared fallback: `page=1`, `limit=
 
 WHATWG `field: value` + blank line. `id:` is per-endpoint: watch and proxy-logs send monotonic ids for resuming (proxy-logs also sends some id-less frames), pipe progress sends none. `:keepalive` interval is per-kit — observed: watch SSE 10s, pipe 15s, proxy-logs 5s — ignore the heartbeat lines. Reconnect mechanism is per-endpoint: `Last-Event-ID` header (proxy-logs — a server restart drops the stream; reconnecting with the saved id answers `event: gap` (`{after, resumedFrom}`) when the retained history no longer reaches it, so treat a `gap` as lost events. An `event: reset` you do receive means discard the saved id and reconnect fresh. It also sends `event: scope-destroyed` when the computer is destroyed, after which the stream closes); `?since_id=` / `?since_timestamp=` (watch — event ids are not contiguous, so a jump in `id` is normal; it sends `event: lag` and ends the stream only when a slow reader's missed events can no longer be replayed). Curl: `--no-buffer -N`.
 
-**WebSocket** — `GET /api/v1/notifications/stream` (`GET /api/v1/notifications/stream`, e.g. `wss://...-n-1.{N}.computers.hoody.com/api/v1/notifications/stream`; kit slug is `n`, so the host segment is `n-{serviceIndex}`) is a WebSocket when the request carries `Upgrade`, otherwise SSE (which requires `displays`); a heartbeat every 15 s on SSE, and every 30 s by default on a WebSocket.
+**WebSocket** — `GET /api/v1/notifications/stream` (`GET /api/v1/notifications/stream`, e.g. `wss://{projectId}-{computerId}-n-1.{server}.computers.hoody.com/api/v1/notifications/stream`; kit slug is `n`, so the host segment is `n-{serviceIndex}`) is a WebSocket when the request carries `Upgrade`, otherwise SSE (which requires `displays`); a heartbeat every 15 s on SSE, and every 30 s by default on a WebSocket.
 
 ## Rate limits
 
@@ -1522,14 +1522,14 @@ curl -sS -X POST "$A/api/v1/bot-urls/$BU/panic" -H "Authorization: Bearer $TOKEN
   - `answer` — The answer to a question. Any member other than answer is refused 400.
 - `POST /api/v1/agent/bots/{id}/cancel` body — `{ turn_id*: string }` — The turn to stop.
   - `turn_id` — The Bot's running turn: turn_id on GET /api/v1/agent/bots/{id}. Required.
-- `POST /api/v1/agent/bots` body — `{ id: string, name: string, role: string, instructions: string, model: string, guardrails: string, allowed_computers: string[], allowed_agents: string[], yolo: bool, guardrail_check: "strict" | "lenient" | "off", async: bool, wait_seconds: int, mcp_hints: bool, routing: { mode*: "off" | "suggest" | "auto", light: object, heavy: object }|null, worker_backend: "llm" | "acp"|null, worker_delegated_agent: string|null, allowed_worker_backends: string[]|null, worker_delegated_model: string|null, worker_delegated_effort: "" | "low" | "medium" | "high" | "xhigh" | "max"|null, worker_model: string|null, worker_thinking: "" | "off" | "on" | "low" | "medium" | "high" | "xhigh" | "max"|null, speech: { tts_model: string, stt_model: string, voice: string, language: string, speed: number, stt_prompt: string, speak_wakes: bool, speak_gates: bool, limits: object }|null }` — All fields are optional.
-  - _(22 fields carry longer docs — see the spec shipped as `hoody-sdk/openapi.json` for full field semantics)_
+- `POST /api/v1/agent/bots` body — `{ id: string, name: string, role: string, instructions: string, model: string, guardrails: string, allowed_computers: string[], allowed_agents: string[], yolo: bool, guardrail_check: "strict" | "lenient" | "off", async: bool, wait_seconds: int, mcp_hints: bool, routing: { mode*: "off" | "suggest" | "auto", light: object, heavy: object }|null, worker_backend: "llm" | "acp"|null, worker_delegated_agent: string|null, allowed_worker_backends: string[]|null, worker_delegated_model: string|null, worker_delegated_effort: "" | "low" | "medium" | "high" | "xhigh" | "max"|null, worker_model: string|null, worker_thinking: "" | "off" | "on" | "low" | "medium" | "high" | "xhigh" | "max"|null, backend: "llm" | "acp"|null, delegated_model: string|null, speech: { tts_model: string, stt_model: string, voice: string, language: string, speed: number, stt_prompt: string, speak_wakes: bool, speak_gates: bool, limits: object }|null }` — All fields are optional.
+  - _(24 fields carry longer docs — see the spec shipped as `hoody-sdk/openapi.json` for full field semantics)_
 - `PUT /api/v1/agent/bots/{id}/guardrails` body — `{ guardrails*: string }`
   - `guardrails` — The new limits; empty clears them. The Bot's name, role, instructions, guardrails and dispatch limits together must fit in 16 KiB; a write that would go past that is refused 400 bad_request with details.field naming a field.
 - `POST /api/v1/agent/bots/{id}/delegates/{sid}/stop` body — `{ close: bool }` — Optional.
   - `close` — Also close the delegate's session for good. Default false.
-- `PATCH /api/v1/agent/bots/{id}` body — `{ name: string, role: string, instructions: string, model: string, allowed_computers: string[], allowed_agents: string[], yolo: bool, guardrail_check: "strict" | "lenient" | "off", async: bool, wait_seconds: int, mcp_hints: bool, routing: { mode*: "off" | "suggest" | "auto", light: object, heavy: object }|null, worker_backend: "llm" | "acp"|null, worker_delegated_agent: string|null, allowed_worker_backends: string[]|null, worker_delegated_model: string|null, worker_delegated_effort: "" | "low" | "medium" | "high" | "xhigh" | "max"|null, worker_model: string|null, worker_thinking: "" | "off" | "on" | "low" | "medium" | "high" | "xhigh" | "max"|null, realtime_max_items: int, speech: { tts_model: string, stt_model: string, voice: string, language: string, speed: number, stt_prompt: string, speak_wakes: bool, speak_gates: bool, limits: object }|null }` — The fields to change; omitted fields are kept. id, uid, realm, created, created_at and created_by are fixed at creation: naming one is refused 400 field_immutable.
-  - _(21 fields carry longer docs — see the spec shipped as `hoody-sdk/openapi.json` for full field semantics)_
+- `PATCH /api/v1/agent/bots/{id}` body — `{ name: string, role: string, instructions: string, model: string, allowed_computers: string[], allowed_agents: string[], yolo: bool, guardrail_check: "strict" | "lenient" | "off", async: bool, wait_seconds: int, mcp_hints: bool, routing: { mode*: "off" | "suggest" | "auto", light: object, heavy: object }|null, worker_backend: "llm" | "acp"|null, worker_delegated_agent: string|null, allowed_worker_backends: string[]|null, worker_delegated_model: string|null, worker_delegated_effort: "" | "low" | "medium" | "high" | "xhigh" | "max"|null, worker_model: string|null, worker_thinking: "" | "off" | "on" | "low" | "medium" | "high" | "xhigh" | "max"|null, backend: "llm" | "acp"|null, delegated_model: string|null, realtime_max_items: int, speech: { tts_model: string, stt_model: string, voice: string, language: string, speed: number, stt_prompt: string, speak_wakes: bool, speak_gates: bool, limits: object }|null }` — The fields to change; omitted fields are kept. id, uid, realm, created, created_at and created_by are fixed at creation: naming one is refused 400 field_immutable.
+  - _(23 fields carry longer docs — see the spec shipped as `hoody-sdk/openapi.json` for full field semantics)_
 - `POST /api/v1/agent/bots/{realm}/{bot}` body — `{ jsonrpc*: string, id: int | string, method*: string, params: object }` — An MCP JSON-RPC message: a POST of the Bot URL itself is its MCP door (Streamable HTTP; send Accept: application/json, text/event-stream).
   - `jsonrpc` — Always "2.0".
   - `id` — The request id. Absent on a notification.
@@ -1599,7 +1599,7 @@ curl -sS -X POST "$A/api/v1/bot-urls/$BU/panic" -H "Authorization: Bearer $TOKEN
   - `enrolment` — Options of the owner enrolment code.
 - `POST /api/v1/agent/bots/{id}/channels/{cid}/pairing` body — `{ rights: ("chat" | "control" | "gates")[], make_home: bool, owner: bool }` — Optional.
   - `rights` — What the person may do: chat, control, gates. Omitted or empty: the channel's pairing_rights; when those are empty too, the code is refused 400 bad_request. With owner true, omit rights or send an empty list.
-  - `make_home` — Make the person's direct message the channel's home chat.
+  - `make_home` — When the person redeems the code, make their direct message the channel's home chat if home_chat is not set at that moment; a home chat set before then is kept.
   - `owner` — The owner's code (all rights).
 - `PUT /api/v1/agent/bots/{id}/channels/{cid}/credentials` body — `{ token*: string, app_token: string }` — The new credentials.
   - `app_token` — Slack only: the new app-level token (xapp-). Omitted, the stored one is kept.
@@ -3233,7 +3233,7 @@ Leave `region` out for Automatic: Hoody picks a region that has room. With `regi
 - Snapshots are addressed by `name`, never by alias: `PUT /api/v1/computers/{id}/snapshots/{name}`, `DELETE /api/v1/computers/{id}/snapshots/{name}` and `PUT /api/v1/computers/{id}/snapshots/{name}/alias` take the `name` that `GET /api/v1/computers/{id}/snapshots` returns. `POST /api/v1/computers/{id}/snapshots` derives it from `alias`: it keeps only letters, digits, `_` and `-`, drops any leading `-` and `_`, cuts the result to 64 characters, then drops any trailing `-` and `_`. A derived name shorter than 2 characters is refused with 400. An alias containing control or invisible characters is refused with 400 rather than sanitized. With no alias, or one with no usable characters, the name is `snap-YYYYMMDD-HHMMSS` (UTC).
 - `POST /api/v1/computers/{id}/snapshots` needs the computer `running` or `stopped` (another status is refused with 400). The snapshot cap depends on the server the computer runs on, and `GET /api/v1/computers/{id}/snapshots` returns it as `max_snapshots` (by default 2 on a shared server and 1000 on other servers; a server can set its own); one more is refused with 400 `COMPUTER_SNAPSHOT_LIMIT` until you delete one.
 - `POST /api/v1/projects/` names the project with `alias` (required, at most 100 characters); there is no `name` field. An alias that one of your projects already uses is refused with 409.
-- Kit URL `<projectId>-<computerId>-<kit>-<n>.<server>.computers.hoody.com` (new terminal sessions use ids 1–9999; the proxy refuses any terminal index above 9999, so a session an older kit version created there cannot be reached through a kit URL): with the default proxy permissions, holding the URL is enough to use the kit. Treat it as a secret, since it also exposes the project and computer ids; restrict it with `* /api/v1/computers/{id}/proxy/permissions*` groups. A `POST /api/v1/proxy/aliases` alias gives a shorter URL without the ids, but it is not an access rule of its own: the computer's proxy permissions apply to the alias exactly as to the canonical URL (with the default permissions, anyone holding the alias can open the program), and the canonical URL keeps working.
+- Kit URL `<projectId>-<computerId>-<kit>-<n>.<server>.computers.hoody.com` (new terminal sessions use ids 1–9999; a terminal index above 9999 is refused): with the default proxy permissions, holding the URL is enough to use the kit. Treat it as a secret, since it also exposes the project and computer ids; restrict it with `* /api/v1/computers/{id}/proxy/permissions*` groups. A `POST /api/v1/proxy/aliases` alias gives a shorter URL without the ids, but it is not an access rule of its own: the computer's proxy permissions apply to the alias exactly as to the canonical URL (with the default permissions, anyone holding the alias can open the program), and the canonical URL keeps working.
 - `GET /api/v1/computers/{id}/proxy/services` lists only the services named in the computer's proxy permission rules or hooks, so a computer with no custom rules returns `services: []`; it is not a list of running kits. `POST /api/v1/proxy/aliases` takes the kit or protocol as `program` (e.g. `'exec'`, `'terminal'`, or `'http'` with `port`).
 - `GET /api/v1/wallet/invoices/` returns HTTP 200 for never-billed accounts, with an empty `data.invoices` array and pagination metadata in `data.pagination`. `GET /api/v1/ip` returns IP, user-agent, headers, referer, timestamp, auth flag, protocol, and `ip_info` — not just IP.
 - `POST /api/v1/offers/{id}/reserve` charges at once, and every reservation whose total is above zero needs `max_charge_cents`, although the body schema marks it optional. Without it the call is refused with 409 `CHARGE_CONFIRMATION_REQUIRED` (409 `SETUP_FEE_CONFIRMATION_REQUIRED` when the offer has a one-time setup fee), and a total above it is refused with 409 `CHARGE_EXCEEDS_MAX`; the error data carries `total_cents`, and nothing is charged. It also needs a caller-generated `idempotency_key`: a retry with the same key and request does not charge again and returns the original reservation (left out, with `replayed: true`, when the caller cannot read it), and a different request under that key is refused with 409 `IDEMPOTENCY_INTENT_MISMATCH`.
@@ -3374,7 +3374,7 @@ Leave `region` out for Automatic: Hoody picks a region that has room. With `regi
   - `refreshToken` — Valid refresh token from previous login/refresh
 - `POST /api/v1/auth/reset-password` body — `{ token*: string, password*: string }`
   - `token` — Password reset token from the email link
-  - `password` — New password (min 12 chars, at most 72 UTF-8 bytes, at least 3 of the 4 character classes: uppercase, lowercase, number, special)
+  - `password` — New password (min 12 chars counted as Unicode code points, at most 72 UTF-8 bytes, at least 3 of the 4 character classes: uppercase, lowercase, number, special). A password that breaks the rule answers 400 PASSWORD_POLICY and leaves the link unused.
 - `POST /api/v1/auth/signup` body — `{ email*: string, password*: string, region: string, invite_code: string, referral_code: string, referral_source: "link" | "typed", client: string, challenge: { token*: string, secret*: string }, observation: string }`
   - `email` — Email address for the new account
   - `password` — Password (min 12 chars, at most 72 UTF-8 bytes, at least 3 of the 4 character classes: uppercase, lowercase, number, special)
@@ -6136,7 +6136,7 @@ Live examples (verified — replace the kit URL with your computer's):
 - Plain GET upstream: `https://{P}-{C}-curl-1.{N}.computers.hoody.com/api/v1/curl/request?url=https://httpbin.org/get`
 - HEAD upstream: `https://{P}-{C}-curl-1.{N}.computers.hoody.com/api/v1/curl/request?url=https://httpbin.org/get&method=HEAD`
 
-Combine with `POST /api/v1/proxy/aliases` with `{ computer_id: C, program: 'curl', alias: 'api-bridge' }`, where `C` is the target computer's id, to give the bridge a brandable hostname like `https://api-bridge.{server_name}.computers.hoody.com/api/v1/curl/request?...` and hide the `computerId`. Without `alias` the hostname is a generated 48-character hex name.
+Combine with `POST /api/v1/proxy/aliases` with `{ computer_id: C, program: 'curl', alias: 'api-bridge' }`, where `C` is the target computer's id, to give the bridge a brandable hostname like `https://api-bridge.{server_name}.computers.hoody.com/api/v1/curl/request?url={url}` and hide the `computerId`. Without `alias` the hostname is a generated 48-character hex name.
 
 Every hit on `GET /api/v1/curl/request` **executes** the upstream request. When the deployment enables the kit's response cache (it is off by default), an eligible request can be answered from the cache instead. To compose a URL without firing it, build it client-side or create a proxy alias with `program: 'curl'`: an alias created with `allow_path_override: true` forwards a request that carries its own path, such as `/api/v1/curl/request?...`, as sent, while `target_path` only sets what the bare root URL serves. On a pinned alias (`allow_path_override: false`) any path other than its root and target path is refused with `404 ALIAS_PATH_PINNED`.
 
@@ -6225,7 +6225,7 @@ curl -sf -X POST "$KIT/api/v1/curl/request" \
   -d '{"url":"https://my-api/events","method":"POST","data":"{\"event\":\"X\"}","headers":{"Content-Type":"application/json"},"bearer_token":"<token>"}'
 ```
 
-**Step 2 — hide the `computerId` behind a proxy alias.** Now `https://webhook-bridge.{server_name}.computers.hoody.com/api/v1/curl/request?...` becomes the public URL.
+**Step 2 — hide the `computerId` behind a proxy alias.** Now `https://webhook-bridge.{server_name}.computers.hoody.com/api/v1/curl/request?url={url}` becomes the public URL.
 
 ```bash
 curl -sX POST "https://api.hoody.com/api/v1/proxy/aliases" \
@@ -7598,7 +7598,7 @@ A running computer with egress registered — the usual case, not something to a
 
 ## Capability URL
 
-The endpoint is `https://{projectId}-{computerId}-egress-{serviceIndex}.{server}.computers.hoody.com` — see `SKILL-HTTP.md § Proxy URLs` for the routing rules — and it is a capability URL: the project and computer identifiers in the hostname *are* the credential, and hoody-egress performs no authentication of its own. An open egress endpoint is therefore an open proxy — anyone holding the URL can send traffic through it, consuming the server's bandwidth and attributed to its exit IP. Set proxy permissions on the `egress` service before sharing it or configuring an upstream.
+The endpoint is `https://{projectId}-{computerId}-egress-{serviceIndex}.{server}.computers.hoody.com` — see `SKILL-HTTP.md § Proxy URLs` for the routing rules — and it is a capability URL: the project and computer identifiers in the hostname *are* the credential, and the egress endpoint performs no authentication of its own. An open egress endpoint is therefore an open proxy — anyone holding the URL can send traffic through it, consuming the server's bandwidth and attributed to its exit IP. Set proxy permissions on the `egress` service before sharing it or configuring an upstream.
 
 ## Common workflows
 
@@ -7653,7 +7653,7 @@ Errors come from two surfaces that answer differently. A management handler (`/a
 
 ## Examples
 
-Set `P`, `C`, `N` (project id, computer id, server name) from `GET /api/v1/computers/{id}` first. The endpoint is `https://{P}-{C}-egress-1.{N}.computers.hoody.com`. Each accepted `egress-<n>` index, up to 9999, reaches the same single process and shares one upstream, but proxy permissions are evaluated per index, so use the index you granted access on (see § Purpose). The SDK's `getKitUrl` and the URL `startLocalExit` hands back omit the suffix; the edge normalizes a missing index to 1, so `…-egress.…` and `…-egress-1.…` are the same endpoint and the same permission scope.
+Set `P`, `C`, `N` (project id, computer id, server name) from `GET /api/v1/computers/{id}` first. The endpoint is `https://{P}-{C}-egress-1.{N}.computers.hoody.com`. Each accepted `egress-<n>` index, up to 9999, reaches the same single process and shares one upstream, but proxy permissions are evaluated per index, so use the index you granted access on (see § Purpose). The SDK's `getKitUrl` and the URL `startLocalExit` hands back omit the suffix; a host without an index is the same as index 1, so `…-egress.…` and `…-egress-1.…` are the same endpoint and the same permission scope.
 
 ### 1. Send a request through the proxy — confirm the computer is the exit
 

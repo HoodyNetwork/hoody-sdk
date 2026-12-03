@@ -1,4 +1,4 @@
-> _**SDK skill · `terminal` namespace** · ~20,994 tokens · hoody-sdk v1.0.3_
+> _**SDK skill · `terminal` namespace** · ~20,994 tokens · hoody-sdk v1.0.4_
 
 # `terminal` — Persistent multiplayer PTY sessions over HTTP and WebSocket
 

@@ -1,4 +1,4 @@
-> _**SDK skill · `notes` namespace** · ~24,915 tokens · hoody-sdk v1.0.3_
+> _**SDK skill · `notes` namespace** · ~24,915 tokens · hoody-sdk v1.0.4_
 
 # `notes` — Collaborative notebooks, hierarchical nodes, documents, databases
 

@@ -1,4 +1,4 @@
-> _**HTTP skill · `vm` namespace** · ~6,150 tokens · hoody-sdk v1.0.3_
+> _**HTTP skill · `vm` namespace** · ~6,150 tokens · hoody-sdk v1.0.4_
 
 # `vm` — virtual machines inside a computer: lifecycle, media, snapshots
 

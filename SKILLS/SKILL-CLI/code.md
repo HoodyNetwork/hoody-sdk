@@ -1,4 +1,4 @@
-> _**CLI skill · `code` namespace** · ~5,973 tokens · hoody-sdk v1.0.3_
+> _**CLI skill · `code` namespace** · ~5,973 tokens · hoody-sdk v1.0.4_
 
 # `code` — VS Code in the browser, per computer
 

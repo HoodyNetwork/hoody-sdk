@@ -1,4 +1,4 @@
-> _**CLI skill · `curl` namespace** · ~9,195 tokens · hoody-sdk v1.0.3_
+> _**CLI skill · `curl` namespace** · ~9,198 tokens · hoody-sdk v1.0.4_
 
 # `curl` — full HTTP client gateway + REST-as-GET-URL bridge
 
@@ -47,7 +47,7 @@ Live examples (verified — replace the kit URL with your computer's):
 - Plain GET upstream: `https://{P}-{C}-curl-1.{N}.computers.hoody.com/api/v1/curl/request?url=https://httpbin.org/get`
 - HEAD upstream: `https://{P}-{C}-curl-1.{N}.computers.hoody.com/api/v1/curl/request?url=https://httpbin.org/get&method=HEAD`
 
-Combine with `hoody proxy aliases create --computer-id <computer_id> --program curl --alias api-bridge`, where `C` is the target computer's id, to give the bridge a brandable hostname like `https://api-bridge.{server_name}.computers.hoody.com/api/v1/curl/request?...` and hide the `computerId`. Without `alias` the hostname is a generated 48-character hex name.
+Combine with `hoody proxy aliases create --computer-id <computer_id> --program curl --alias api-bridge`, where `C` is the target computer's id, to give the bridge a brandable hostname like `https://api-bridge.{server_name}.computers.hoody.com/api/v1/curl/request?url={url}` and hide the `computerId`. Without `alias` the hostname is a generated 48-character hex name.
 
 `hoody curl run` **executes** the request and prints the response (a text body as-is; a JSON object as labelled fields on a terminal and pretty-printed JSON in a pipe; a JSON array one element per line; JSON `null` nothing; `-o json` prints any of them as one JSON document; with `--response json` that is the `{status_code, headers, body}` envelope); it does NOT just compose a URL string. The CLI has no command for the GET route: `curl run` sends the POST form. When the deployment enables the kit's response cache (it is off by default), an eligible request can be answered from the cache instead. To compose a URL without firing it, build it client-side or create a proxy alias with `program: 'curl'`: an alias created with `allow_path_override: true` forwards a request that carries its own path, such as `/api/v1/curl/request?...`, as sent, while `target_path` only sets what the bare root URL serves. On a pinned alias (`allow_path_override: false`) any path other than its root and target path is refused with `404 ALIAS_PATH_PINNED`.
 
@@ -142,7 +142,7 @@ hoody --computer "$C" curl run \
   --bearer-token "$API_TOKEN"
 ```
 
-**Step 2 — hide the `computerId` behind a proxy alias.** Now `https://webhook-bridge.{server_name}.computers.hoody.com/api/v1/curl/request?...` becomes the public URL.
+**Step 2 — hide the `computerId` behind a proxy alias.** Now `https://webhook-bridge.{server_name}.computers.hoody.com/api/v1/curl/request?url={url}` becomes the public URL.
 
 ```bash
 hoody proxy aliases create --computer-id "$C" --alias webhook-bridge \

@@ -1,4 +1,4 @@
-> _**SDK skill · `files` namespace** · ~44,050 tokens · hoody-sdk v1.0.3_
+> _**SDK skill · `files` namespace** · ~44,050 tokens · hoody-sdk v1.0.4_
 
 # `files` — computer filesystem over HTTP, with automatic Git-like change history
 

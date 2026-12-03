@@ -1,4 +1,4 @@
-> _**CLI skill · `watch` namespace** · ~5,412 tokens · hoody-sdk v1.0.3_
+> _**CLI skill · `watch` namespace** · ~5,412 tokens · hoody-sdk v1.0.4_
 
 # `watch` — Linux inotify file-change streams with replay history
 
