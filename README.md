@@ -255,7 +255,7 @@ By default a computer runs full Debian 13 Linux with systemd and `apt`.
 
 | From | Use | Start with |
 |---|---|---|
-| Browser | [Hub](#hub) | [hub.hoody.com](https://hub.hoody.com), [api.hoody.com/auth/home](https://api.hoody.com/auth/home), or `hoody-hub.html`, the whole Hub in one file in this package |
+| Browser | [Hub](#hub) | [hub.hoody.com](https://hub.hoody.com), [api.hoody.com/auth/home](https://api.hoody.com/auth/home), or `hoody-hub.html`, the whole Hub in one file in this package (usually saved as `hoody-hub-<version>.html` when you download it from the web Hub) |
 | ChatGPT, Claude, Gemini | [Hoody Skill](#hoody-for-ai-agents) | Paste `@https://hoody.com Connect to Hoody` |
 | Terminal without installation | SSH | `ssh hoody.com` |
 | Terminal | `hoody` CLI | `npm install -g hoody-sdk` |
@@ -799,7 +799,7 @@ The Hub is the app for your account: computers, Bots, apps, programs, files, sch
 | Hub | Open it | Notes |
 |---|---|---|
 | **Web** | [hub.hoody.com](https://hub.hoody.com) | Any browser. Also at `/auth/home` on the API host. |
-| **One file** | `hoody-hub.html`, at the root of this package | Open it from disk, `localhost` or any `https` address. Sign in with a password, on your Hoody's page, or with an access key. Payments open the web Hub. |
+| **One file** | `hoody-hub.html`, at the root of this package. Downloaded from the web Hub, it is usually saved as `hoody-hub-<version>.html`; its checksum line gives the exact name. | Open it from disk, `localhost` or any `https` address. Sign in with a password, on your Hoody's page, or with an access key. Payments open the web Hub. |
 | **Terminal** | `hoody hub` | Linux on x86-64 and arm64: in the standard standalone `hoody` binary (`curl -fsSL https://install.hoody.com \| sh`), or in the npm package with Node.js 26 or later. `hoody hub --demo` opens a sample account and sends nothing. |
 
 The Hub's source is in [`hub/`](./hub/). You can fork it, change it and build your own one-file Hub. [`hub/README.md`](./hub/README.md) shows how.
