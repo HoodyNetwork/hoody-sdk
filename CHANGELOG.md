@@ -4,6 +4,31 @@ All notable changes to `hoody-sdk` are documented here.
 
 Format follows [Keep a Changelog](https://keepachangelog.com/) and [Semantic Versioning](https://semver.org/).
 
+## [1.0.4] — 2026-12-03
+
+### Added
+
+- **A Bot can run on Claude Code.** `backend` on `client.agent.bots.create` and `client.agent.bots.update` (`POST /api/v1/agent/bots`, `PATCH /api/v1/agent/bots/{id}`), and `--backend` on `hoody agent bots create` and `hoody agent bots update`, picks what the Bot's own session runs on: `llm` (Hoody AI models, the default) or `acp` (Claude Code, with the Bot's own system prompt). `null` means `llm`. The Bot's details now return `backend`.
+- **Pick the Claude model of a Claude Code Bot.** `delegated_model` on the same two calls, and `--delegated-model` on the same two commands, names the Claude model of an `acp` session: an alias such as `sonnet` or a Claude model id. Left empty or `null`, the session uses the configured Claude Code model, else Claude Code's default. `model` stays the model of an `llm` session. Both settings apply from the Bot's next session, and `hoody completion` now offers both flags.
+
+### Changed
+
+- **`io` defaults to the SDK's WebSocket in Node.js.** When a call to the `io` factory or `io.Manager` exported by `hoody-sdk` creates a new connection manager and passes no options, the manager opens its WebSocket with the SDK's own `ws` dependency, as the events client does. Options you pass are used exactly as before. Browsers are unchanged.
+- **Event payload types follow the server catalog.** `notification.created` and `notification.updated` may carry `link_url` and `link_label`, each optional and a string or `null` when present, and the `changes` list of `notification.updated` can name them. In the `pool.invited`, `pool.invitation_revoked`, `pool.member.joined`, `pool.member.left` and `pool.member.role_changed` events, `member.user_id` is now `string | null`: it is `null` when you may not see that member. TypeScript code that reads it as a `string` needs a `null` check.
+- **Group help says which commands it does not list.** The help of `hoody agent headless`, `hoody agent logs`, `hoody agent changes`, `hoody agent sessions`, `hoody agent sessions turns` and `hoody agent sessions batch` said "Unlisted command"; it now says that `start` or `stream` is not in the command list and gives the command that shows its help, such as `hoody agent logs stream --help`.
+
+### Security
+
+- **`ws` 8.23.1 or later.** The SDK's `ws` dependency now requires 8.23.1, which fixes GHSA-37g9-w4hg-h9qr: a WebSocket server could exhaust the client's memory by sending pings while it stops reading.
+
+### Known issues
+
+- **`npm audit` still reports GHSA-37g9-w4hg-h9qr.** `socket.io-client` 4.8 depends on `engine.io-client` 6.6.8, which still requires `ws` 8.21, so your package manager installs a second, older `ws` under `node_modules/engine.io-client/`. A connection uses it only when it opens `engine.io-client`'s own Node.js WebSocket transport, for example through the re-exported `io` with options that keep the default transports. To remove it now, add a dependency override in your app that sets the `ws` used by `engine.io-client` to `^8.23.1`, in the form your package manager documents for overriding a nested dependency. Do not run `npm audit fix --force` for this advisory: it can propose an older major version of `engine.io-client`.
+
+### Fixed
+
+- **The agent skills write each computer URL in full.** Some examples in the SDK, HTTP and CLI skills put `...` in place of the project and computer ids or the whole host; they now give every segment, as in `https://{projectId}-{computerId}-files-1.{server}.computers.hoody.com/api/v1/files/home/user/main.py`.
+
 ## [1.0.3] — 2026-12-01
 
 [![hoody-sdk 1.0.3](https://cdn.hoody.com/assets/emails/hoody-sdk-1.0.3-1196x358.gif?source=github)](https://github.com/HoodyNetwork/hoody-sdk)
