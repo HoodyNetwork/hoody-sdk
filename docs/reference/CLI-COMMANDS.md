@@ -1,6 +1,6 @@
 # Hoody CLI — Complete Command Reference
 
-**Version:** 1.0.2
+**Version:** 1.0.4
 **Total commands:** 1184
 **Command groups:** 44
 **Top-level utility commands:** 23

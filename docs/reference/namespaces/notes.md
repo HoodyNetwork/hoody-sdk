@@ -1,6 +1,6 @@
 # `notes` — 77 methods
 
-**Version:** 1.0.2
+**Version:** 1.0.4
 **Accessor:** `client.notes`
 
 ```typescript

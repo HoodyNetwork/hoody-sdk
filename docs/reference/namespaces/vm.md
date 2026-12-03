@@ -1,6 +1,6 @@
 # `vm` — 54 methods
 
-**Version:** 1.0.2
+**Version:** 1.0.4
 **Accessor:** `client.vm`
 
 ```typescript

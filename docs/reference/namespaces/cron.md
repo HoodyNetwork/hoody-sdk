@@ -1,6 +1,6 @@
 # `cron` — 22 methods
 
-**Version:** 1.0.2
+**Version:** 1.0.4
 **Accessor:** `client.cron`
 
 ```typescript

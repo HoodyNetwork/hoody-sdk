@@ -1,6 +1,6 @@
 # Hoody SDK — Complete Method Reference
 
-**Version:** 1.0.2
+**Version:** 1.0.4
 **Total methods:** 1420
 **Namespaces:** 21
 

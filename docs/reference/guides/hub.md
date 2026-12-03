@@ -9,7 +9,7 @@ The [README](../../../README.md) has the quick start. This page covers how to ge
 | Form | How to open it | Runs on |
 |---|---|---|
 | **Web Hub** | [hub.hoody.com](https://hub.hoody.com), or `/auth/home` on your API host (`https://api.hoody.com/auth/home`) | Any current browser |
-| **One-file Hub** | Open `hoody-hub.html` from this package | Any browser, from disk, from `localhost` or from an `https` address |
+| **One-file Hub** | Open `hoody-hub.html` from this package, or the `hoody-hub-<version>.html` you download from your Hoody | Any browser, from disk, from `localhost` or from an `https` address |
 | **Terminal Hub** | `hoody hub` | Linux on x86-64 and arm64: the standalone `hoody` binary, or the npm package with Node.js 26 or later |
 
 All three use the same account API. A change you make in one shows in the others.
@@ -20,14 +20,14 @@ Open [hub.hoody.com](https://hub.hoody.com) and sign in. You can also open `/aut
 
 ## One-file Hub
 
-`hoody-hub.html` is the whole Hub in one file. It has no server of its own: it talks to your Hoody's API from wherever you open it.
+The one-file Hub is the whole Hub in one HTML file: `hoody-hub.html` in this package, `hoody-hub-<version>.html` when you download it from your Hoody. It has no server of its own: it talks to your Hoody's API from wherever you open it.
 
 ### File and checksum
 
 - **From this package.** It is at the package root, with its checksum in `hoody-hub.html.sha256`. After `npm install hoody-sdk` it is at `node_modules/hoody-sdk/hoody-hub.html`.
-- **From your Hoody.** The web Hub offers the file for download. It is served at `/auth/hoody-hub.html` on the API host.
+- **From your Hoody.** The web Hub offers the file for download. It is served at `/auth/hoody-hub.html` on the API host and usually saved as `hoody-hub-<version>.html`, named after the Hub version it holds, so each version keeps its own name. A file that does not carry its version is saved as `hoody-hub.html`. Its checksum is at `/auth/hoody-hub.html.sha256`, and its line names the file as it is saved.
 
-Check the file before you open it:
+Check the file before you open it, in the folder that holds both files:
 
 ```bash
 sha256sum -c hoody-hub.html.sha256
