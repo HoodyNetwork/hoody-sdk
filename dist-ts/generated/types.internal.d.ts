@@ -656,6 +656,7 @@ export interface AgentPromptStreamEvents {
         spend_cap_usd?: number;
         spent_usd?: number;
         resume_run_id?: string;
+        out_of_turn?: boolean;
     };
     /** A parked confirm/question gate was resolved (possibly by another attached client). */
     "event.gate_resolved": {
@@ -1539,6 +1540,7 @@ export interface AgentPromptStreamFrames {
                 spend_cap_usd?: number;
                 spent_usd?: number;
                 resume_run_id?: string;
+                out_of_turn?: boolean;
             };
         };
     };

@@ -28,6 +28,9 @@ export declare function isValidBotLabel(label: unknown): label is string;
  * included), no trailing dot, at most 200 bytes.
  */
 export declare function isValidBotZone(zone: unknown): zone is string;
+/** The platform this build is made for. Unless it is the production platform, it gets its Bot zone
+ *  written relative to its name. */
+export declare const BUILD_PLATFORM_DOMAIN = "hoody.com";
 /**
  * The Bot zone of a platform domain, or undefined when the platform has
  * none. Kept as a first-match chain, production first, with the second zone written

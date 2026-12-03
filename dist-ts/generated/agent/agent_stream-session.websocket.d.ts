@@ -449,6 +449,8 @@ export interface UnknownServerMessage {
     spent_usd?: number;
     /** With code resume_superseded (a workflow run's resume was refused after it was accepted, because a newer run of the same original run started a step): the run to resume instead. Omitted otherwise. */
     resume_run_id?: string;
+    /** true on an error that is not the running turn's failure and does not end it: a background workflow that could not start, command outcomes that could not be recorded, a refused live model, effort or agent change, MCP servers not started. The turn, if one runs, goes on; its own failure comes with event.agent_done. Omitted otherwise. */
+    out_of_turn?: boolean;
     /** Which kind of gate was resolved. */
     kind?: 'confirm' | 'question';
     /** The agent's own number for this question, for diagnostics. Answer with the frame envelope's gate ref, not this. */

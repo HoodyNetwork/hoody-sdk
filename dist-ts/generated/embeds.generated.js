@@ -860,6 +860,10 @@ export const EMBEDS_CATALOG = {
                 "browser.display"
             ],
             "refused": {
+                "configure": {
+                    "class": "excluded",
+                    "reasonCode": "not-supported"
+                },
                 "display": {
                     "class": "forced",
                     "reasonCode": "forced",

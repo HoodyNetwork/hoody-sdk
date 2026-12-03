@@ -1285,6 +1285,10 @@ export declare const EMBEDS_CATALOG: {
             readonly ui: "app";
             readonly views: readonly ["browser.status", "browser.display"];
             readonly refused: {
+                readonly configure: {
+                    readonly class: "excluded";
+                    readonly reasonCode: "not-supported";
+                };
                 readonly display: {
                     readonly class: "forced";
                     readonly reasonCode: "forced";

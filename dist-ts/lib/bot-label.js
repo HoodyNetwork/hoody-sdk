@@ -68,6 +68,9 @@ export function isValidBotZone(zone) {
     const last = parts[parts.length - 1];
     return /[a-z]/.test(last) && !/^0x[0-9a-f]*$/.test(last);
 }
+/** The platform this build is made for. Unless it is the production platform, it gets its Bot zone
+ *  written relative to its name. */
+export const BUILD_PLATFORM_DOMAIN = 'hoody.com';
 /**
  * The Bot zone of a platform domain, or undefined when the platform has
  * none. Kept as a first-match chain, production first, with the second zone written
@@ -76,7 +79,7 @@ export function isValidBotZone(zone) {
 export function botZoneFor(platform) {
     if (platform === 'hoody.com')
         return BOT_URL_ZONE;
-    if (platform === 'hoody.com')
+    if (platform === BUILD_PLATFORM_DOMAIN)
         return 'bots.' + platform;
     return undefined;
 }

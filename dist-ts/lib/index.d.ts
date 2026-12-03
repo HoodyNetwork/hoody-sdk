@@ -51,7 +51,7 @@
  */
 export { EventsClient } from './events-client.js';
 export { EventsManager } from './events-manager.js';
-export { io } from 'socket.io-client';
+export { io } from './socketio-node-transport.js';
 export { TerminalClient } from './terminal-client.js';
 export type { TerminalClientOptions, TerminalPreferences, ShellType, ConnectionState, ITerminalWebSocketOptions, } from './terminal-client.js';
 export { isWebSocketUpgradeRefusedError, isWebSocketUpgradeFailedError, isWebSocketCredentialNotSentError, } from './websocket-errors.js';

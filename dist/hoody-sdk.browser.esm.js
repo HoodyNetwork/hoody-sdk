@@ -1,5 +1,5 @@
 /**
- * Hoody SDK v1.0.3
+ * Hoody SDK v1.0.4
  * Browser Build (ESM) - Complete Mono-File
  * Includes: SDK + Socket.IO Client
  * @license Apache-2.0
@@ -158154,7 +158154,7 @@ var BotsServiceBase = class {
   /**
    * Change a Bot&#x27;s settings.
    *
-   * Changes the fields the body names. name, role and instructions are announced to the Bot before its next message. id, uid, realm, created, created_at and created_by never change: a body that names one is refused 400 field_immutable and nothing changes. yolo applies at once to every open delegate. allowed_computers, allowed_agents, routing and the worker settings apply to the next delegate the Bot opens. guardrail_check applies to the Bot's next dispatch or delegate message. async and wait_seconds apply to the next answer of the Bot's OpenAI, Anthropic and MCP URLs, and mcp_hints to the next request to its MCP URL, with no reset. model applies to the Bot's next session: the running session keeps its model until POST /api/v1/agent/bots/{id}/reset starts a new one. Guardrails are changed with PUT /api/v1/agent/bots/{id}/guardrails. A Bot lives in one realm: global (not tied to a realm: its delegates see every computer of the account) or a realm id. X-Hoody-Realm (or ?realm=) names the realm; omitted, the agent's current realm. A realm this login does not serve, or a Bot id the realm does not hold, answers 404 not_found. "all" is accepted only as ?realm=all on GET /api/v1/agent/bots and POST /api/v1/agent/bots/resume; anywhere else it is 400 bad_request. An agent pinned to one realm refuses any other realm, and "all", with 400 realm_scope_unsupported. The cwd, config-dir and computer headers are refused with 400 realm_scope_unsupported.
+   * Changes the fields the body names. name, role and instructions are announced to the Bot before its next message. id, uid, realm, created, created_at and created_by never change: a body that names one is refused 400 field_immutable and nothing changes. yolo applies at once to every open delegate. allowed_computers, allowed_agents, routing and the worker settings apply to the next delegate the Bot opens. guardrail_check applies to the Bot's next dispatch or delegate message. async and wait_seconds apply to the next answer of the Bot's OpenAI, Anthropic and MCP URLs, and mcp_hints to the next request to its MCP URL, with no reset. model, backend and delegated_model apply to the Bot's next session (see model_applies in the response): the running session keeps them until POST /api/v1/agent/bots/{id}/reset starts a new one. The side requests of the Bot's compatible endpoints use a new model right away. Guardrails are changed with PUT /api/v1/agent/bots/{id}/guardrails. A Bot lives in one realm: global (not tied to a realm: its delegates see every computer of the account) or a realm id. X-Hoody-Realm (or ?realm=) names the realm; omitted, the agent's current realm. A realm this login does not serve, or a Bot id the realm does not hold, answers 404 not_found. "all" is accepted only as ?realm=all on GET /api/v1/agent/bots and POST /api/v1/agent/bots/resume; anywhere else it is 400 bad_request. An agent pinned to one realm refuses any other realm, and "all", with 400 realm_scope_unsupported. The cwd, config-dir and computer headers are refused with 400 realm_scope_unsupported.
    */
   async update(id, data, options, _templateVars) {
     const { expect_uid, expect_revision, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
@@ -160014,7 +160014,7 @@ var BotsServiceBase = class {
   /**
    * Give a Bot a new session.
    *
-   * Moves the log to the archive and starts a new session for the Bot (with its current model). Its delegates stay its own; messages not yet posted are posted to the new session, and a message the old session already took is not sent again (the log says so). The old session is not closed. A 503 means the reset could not be confirmed: the log or session may already have changed, and retrying performs another reset. A Bot lives in one realm: global (not tied to a realm: its delegates see every computer of the account) or a realm id. X-Hoody-Realm (or ?realm=) names the realm; omitted, the agent's current realm. A realm this login does not serve, or a Bot id the realm does not hold, answers 404 not_found. "all" is accepted only as ?realm=all on GET /api/v1/agent/bots and POST /api/v1/agent/bots/resume; anywhere else it is 400 bad_request. An agent pinned to one realm refuses any other realm, and "all", with 400 realm_scope_unsupported. The cwd, config-dir and computer headers are refused with 400 realm_scope_unsupported.
+   * Moves the log to the archive and starts a new session for the Bot (with its current model, backend and delegated_model). Its delegates stay its own; messages not yet posted are posted to the new session, and a message the old session already took is not sent again (the log says so). The old session is not closed. A 503 means the reset could not be confirmed: the log or session may already have changed, and retrying performs another reset. A Bot lives in one realm: global (not tied to a realm: its delegates see every computer of the account) or a realm id. X-Hoody-Realm (or ?realm=) names the realm; omitted, the agent's current realm. A realm this login does not serve, or a Bot id the realm does not hold, answers 404 not_found. "all" is accepted only as ?realm=all on GET /api/v1/agent/bots and POST /api/v1/agent/bots/resume; anywhere else it is 400 bad_request. An agent pinned to one realm refuses any other realm, and "all", with 400 realm_scope_unsupported. The cwd, config-dir and computer headers are refused with 400 realm_scope_unsupported.
    */
   async reset(id, options, _templateVars) {
     const { expect_uid, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
@@ -207424,7 +207424,7 @@ var HeadlessService = class extends HeadlessServiceBase {
 };
 
 // generated/version.ts
-var SDK_VERSION = "1.0.3";
+var SDK_VERSION = "1.0.4";
 
 // lib/http-wire.ts
 var RETRY_SAFE_CODES2 = ["FILE_PATH_BUSY", "PATH_BUSY"];
@@ -213028,7 +213028,6 @@ var _HoodyClient = class _HoodyClient {
    *
    * Examples:
    * - api.hoody.com -> computers.hoody.com
-   * - api.hoody.com -> computers.hoody.com
    * - {realm}.api.hoody.com -> computers.hoody.com
    * - localhost -> localhost (a kit host is a subdomain of it)
    *
@@ -213141,7 +213140,6 @@ var _HoodyClient = class _HoodyClient {
    * Derive IP-check domain from configured baseURL.
    *
    * Examples:
-   * - api.hoody.com -> ip.hoody.com
    * - api.hoody.com -> ip.hoody.com
    * - {realm}.api.hoody.com -> ip.hoody.com
    */
@@ -229453,9 +229451,10 @@ function isValidBotZone(zone) {
   const last = parts2[parts2.length - 1];
   return /[a-z]/.test(last) && !/^0x[0-9a-f]*$/.test(last);
 }
+var BUILD_PLATFORM_DOMAIN = "hoody.com";
 function botZoneFor(platform) {
   if (platform === "hoody.com") return BOT_URL_ZONE;
-  if (platform === "hoody.com") return "bots." + platform;
+  if (platform === BUILD_PLATFORM_DOMAIN) return "bots." + platform;
   return void 0;
 }
 function botUrlZones(platform = DEFAULT_PLATFORM_DOMAIN) {
@@ -235214,6 +235213,10 @@ var EMBEDS_CATALOG = {
         "browser.display"
       ],
       "refused": {
+        "configure": {
+          "class": "excluded",
+          "reasonCode": "not-supported"
+        },
         "display": {
           "class": "forced",
           "reasonCode": "forced",

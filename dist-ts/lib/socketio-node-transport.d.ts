@@ -13,6 +13,7 @@
  * names, so neither `ws` nor engine.io's Node transport reaches a browser.
  */
 import { NodeWebSocket } from 'engine.io-client';
+import { io as socketIoLookup } from 'socket.io-client';
 type WsOptions = Record<string, any>;
 /** engine.io's Node WebSocket transport, opened with the SDK's `ws` and its receive caps. */
 export declare class SdkNodeWebSocket extends NodeWebSocket {
@@ -29,4 +30,26 @@ export declare class SdkNodeWebSocket extends NodeWebSocket {
  * websocket only.
  */
 export declare function normalizeEventsTransports(transports: unknown): unknown[];
+/**
+ * The options the exported `io` and `io.Manager` hand to socket.io-client.
+ * With no options argument at all, a new options object with engine.io's
+ * default order (polling, websocket, webtransport) and the SDK's websocket
+ * class. Options the caller passes are handed on as they are, never read,
+ * copied or wrapped here, exactly as socket.io-client's own `io` receives them.
+ */
+export declare function withSdkIoTransports(opts: unknown): unknown;
+/**
+ * socket.io-client's `io` factory for Node, Bun and Deno, as the package entry
+ * exports it. Same signature and the same `io.Manager`, `io.Socket`, `io.io`
+ * and `io.connect`; the only difference is the default websocket transport,
+ * `SdkNodeWebSocket` instead of engine.io-client's own, so the socket is built
+ * by the `ws` the SDK resolves (in Node.js and Deno the SDK's own copy, with
+ * its receive caps) rather than the copy engine.io-client resolves for
+ * itself, when it is called without options. Options the caller passes are
+ * used exactly as given.
+ * Managers are shared with socket.io-client's own `io()` per origin, as
+ * before: the options of the call that created a shared Manager decide its
+ * transports.
+ */
+export declare const io: typeof socketIoLookup;
 export {};

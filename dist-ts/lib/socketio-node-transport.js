@@ -13,6 +13,7 @@
  * names, so neither `ws` nor engine.io's Node transport reaches a browser.
  */
 import { NodeWebSocket, NodeXHR, WebTransport } from 'engine.io-client';
+import { io as socketIoLookup, Manager, Socket } from 'socket.io-client';
 import { WebSocket as SdkWebSocket } from 'ws';
 import { SDK_WS_CAPS } from './kit-ws-auth.js';
 /** engine.io's Node WebSocket transport, opened with the SDK's `ws` and its receive caps. */
@@ -62,3 +63,54 @@ export function normalizeEventsTransports(transports) {
             + 'use "websocket", "polling", "webtransport" or a transport class');
     });
 }
+/**
+ * The options the exported `io` and `io.Manager` hand to socket.io-client.
+ * With no options argument at all, a new options object with engine.io's
+ * default order (polling, websocket, webtransport) and the SDK's websocket
+ * class. Options the caller passes are handed on as they are, never read,
+ * copied or wrapped here, exactly as socket.io-client's own `io` receives them.
+ */
+export function withSdkIoTransports(opts) {
+    if (opts === undefined)
+        return { transports: [NodeXHR, SdkNodeWebSocket, WebTransport] };
+    return opts;
+}
+/** socket.io-client's `Manager`, opened with the SDK's websocket class unless the caller passed options. */
+class SdkIoManager extends Manager {
+    constructor(uri, opts) {
+        // socket.io-client's own argument shapes: `(opts)` or `(uri, opts)`.
+        if (uri && typeof uri === 'object') {
+            opts = uri;
+            uri = undefined;
+        }
+        super(uri, withSdkIoTransports(opts));
+    }
+}
+/** socket.io-client's `io(uri?, opts?)`, with the SDK's websocket class unless the caller passed options. */
+function sdkIoLookup(uri, opts) {
+    // socket.io-client's own argument shapes: `(opts)` or `(uri, opts)`.
+    if (typeof uri === 'object') {
+        opts = uri;
+        uri = undefined;
+    }
+    return socketIoLookup(uri, withSdkIoTransports(opts));
+}
+/**
+ * socket.io-client's `io` factory for Node, Bun and Deno, as the package entry
+ * exports it. Same signature and the same `io.Manager`, `io.Socket`, `io.io`
+ * and `io.connect`; the only difference is the default websocket transport,
+ * `SdkNodeWebSocket` instead of engine.io-client's own, so the socket is built
+ * by the `ws` the SDK resolves (in Node.js and Deno the SDK's own copy, with
+ * its receive caps) rather than the copy engine.io-client resolves for
+ * itself, when it is called without options. Options the caller passes are
+ * used exactly as given.
+ * Managers are shared with socket.io-client's own `io()` per origin, as
+ * before: the options of the call that created a shared Manager decide its
+ * transports.
+ */
+export const io = Object.assign(sdkIoLookup, {
+    Manager: SdkIoManager,
+    Socket,
+    io: sdkIoLookup,
+    connect: sdkIoLookup,
+});

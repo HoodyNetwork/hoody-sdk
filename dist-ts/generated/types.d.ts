@@ -9883,11 +9883,7 @@ export interface ApiAuthResetPasswordRequest {
      * @maxLength 64
      */
     token: string;
-    /**
-     * New password (min 12 chars, at most 72 UTF-8 bytes, at least 3 of the 4 character classes: uppercase, lowercase, number, special)
-     * @minLength 12
-     * @maxLength 128
-     */
+    /** New password (min 12 chars counted as Unicode code points, at most 72 UTF-8 bytes, at least 3 of the 4 character classes: uppercase, lowercase, number, special). A password that breaks the rule answers 400 PASSWORD_POLICY and leaves the link unused. */
     password: string;
 }
 export interface ApiAuthResetPasswordResponse {
@@ -25795,6 +25791,9 @@ export interface AgentBotsListResponse {
             session_id: string;
             model: string;
             session_model?: string;
+            backend?: "llm" | "acp";
+            delegated_model?: string;
+            session_backend?: "acp";
             guardrails: string;
             allowed_computers: string[];
             allowed_agents: string[];
@@ -25914,7 +25913,7 @@ export interface AgentBotsCreateRequest {
      * @maxLength 4000
      */
     instructions?: string;
-    /** The model the Bot's session runs. Omit it for the bot agent's own model. A model no session could start with is refused 422 model_unavailable. */
+    /** The model the Bot's session runs on Hoody (backend llm), also used for the side requests of its compatible endpoints on either backend. Omit it for the bot agent's own model. A Claude Code session (backend acp) runs delegated_model instead. A model no session could start with is refused 422 model_unavailable. */
     model?: string;
     /** Limits that apply to the Bot and to every delegate it opens. The Bot's name, role, instructions, guardrails and dispatch limits together must fit in 16 KiB; a write that would go past that is refused 400 bad_request with details.field naming a field. */
     guardrails?: string;
@@ -25962,6 +25961,10 @@ export interface AgentBotsCreateRequest {
     worker_model?: string | null;
     /** The thinking of worker_model: off, on, or an effort (low, medium, high, xhigh, max). Empty or null: the model's default. Needs worker_model, and a value the model cannot take is refused 400 naming the field; clearing worker_model clears it. */
     worker_thinking?: "" | "off" | "on" | "low" | "medium" | "high" | "xhigh" | "max" | null;
+    /** What the Bot's own session runs on: llm (Hoody, the default) or acp (Claude Code, with the Bot's own system prompt and thinking requested off: Claude Code can still think on some turns, never in the reply). null: llm. Applies from the Bot's next session. */
+    backend?: "llm" | "acp" | null;
+    /** The Claude model of an acp session, an alias such as sonnet or a Claude model id. Empty or null: the configured Claude Code model, else Claude Code's default. Applies from the Bot's next session. */
+    delegated_model?: string | null;
     /** Speech settings for spoken messages and spoken replies. Omitted: none. An unknown model, one without the needed capability, or one the model catalogue marks unavailable is refused 422 model_unavailable naming the field; a missing key or relay is not checked here (GET /api/v1/agent/bots/{id}/voice/check reports whether the speech settings are ready). A voice, language, speed, prompt or limit the models cannot take is refused 400 bad_request. */
     speech?: {
         tts_model?: string;
@@ -25995,6 +25998,9 @@ export interface AgentBotsCreateResponse {
         session_id: string;
         model: string;
         session_model?: string;
+        backend?: "llm" | "acp";
+        delegated_model?: string;
+        session_backend?: "acp";
         guardrails: string;
         allowed_computers: string[];
         allowed_agents: string[];
@@ -26114,6 +26120,9 @@ export interface AgentBotsGetResponse {
         session_id: string;
         model: string;
         session_model?: string;
+        backend?: "llm" | "acp";
+        delegated_model?: string;
+        session_backend?: "acp";
         guardrails: string;
         allowed_computers: string[];
         allowed_agents: string[];
@@ -26243,7 +26252,7 @@ export interface AgentBotsUpdateRequest {
      * @maxLength 4000
      */
     instructions?: string;
-    /** The model of the Bot's next session, started by POST /api/v1/agent/bots/{id}/reset; the running session keeps its model. Empty for the bot agent's own model. A model no session could start with is refused 422 model_unavailable and nothing changes. */
+    /** The model of the Bot's next session on Hoody (backend llm), started by POST /api/v1/agent/bots/{id}/reset; the running session keeps its model. The side requests of its compatible endpoints use it right away, on either backend. A Claude Code session (backend acp) runs delegated_model instead. Empty for the bot agent's own model. A model no session could start with is refused 422 model_unavailable and nothing changes. */
     model?: string;
     /** Computers delegates may run on. Empty means any. */
     allowed_computers?: string[];
@@ -26289,6 +26298,10 @@ export interface AgentBotsUpdateRequest {
     worker_model?: string | null;
     /** The thinking of worker_model: off, on, or an effort (low, medium, high, xhigh, max). Empty or null: the model's default. Needs worker_model, and a value the model cannot take is refused 400 naming the field; clearing worker_model clears it. */
     worker_thinking?: "" | "off" | "on" | "low" | "medium" | "high" | "xhigh" | "max" | null;
+    /** What the Bot's own session runs on: llm (Hoody, the default) or acp (Claude Code, with the Bot's own system prompt and thinking requested off: Claude Code can still think on some turns, never in the reply). null: llm. Applies from the Bot's next session. */
+    backend?: "llm" | "acp" | null;
+    /** The Claude model of an acp session, an alias such as sonnet or a Claude model id. Empty or null: the configured Claude Code model, else Claude Code's default. Applies from the Bot's next session. */
+    delegated_model?: string | null;
     /** How many Realtime user items the Bot may record, from the larger of 1 and the number already recorded (realtime_items.used) to 16777216; 1048576 until changed. A lower value, null or anything but a whole number is refused 400 bad_request with details.field realtime_max_items, and nothing changes. A new value applies to the next item. */
     realtime_max_items?: number;
     /** Speech settings. The object replaces the Bot's speech settings whole; null removes them. A refused value changes nothing. An unknown model, one without the needed capability, or one the model catalogue marks unavailable is refused 422 model_unavailable naming the field; a missing key or relay is not checked here (GET /api/v1/agent/bots/{id}/voice/check reports whether the speech settings are ready). A voice, language, speed, prompt or limit the models cannot take is refused 400 bad_request. */
@@ -26324,6 +26337,9 @@ export interface AgentBotsUpdateResponse {
         session_id: string;
         model: string;
         session_model?: string;
+        backend?: "llm" | "acp";
+        delegated_model?: string;
+        session_backend?: "acp";
         guardrails: string;
         allowed_computers: string[];
         allowed_agents: string[];
@@ -26439,8 +26455,9 @@ export interface AgentBotsGetArchiveResponse {
                 via?: string;
             };
             schema_version?: number;
-            kind?: "budget" | "channel" | "error" | "gate" | "gone" | "limit" | "not_sent" | "note" | "provider" | "realtime" | "report" | "reset" | "route" | "stop" | "waiter";
+            kind?: "budget" | "channel" | "compaction" | "error" | "gate" | "gone" | "limit" | "not_sent" | "note" | "provider" | "realtime" | "report" | "reset" | "route" | "stop" | "waiter";
             fail_kind?: "auth" | "bad_tool_args" | "content_filter" | "context_overflow" | "max_tokens" | "model" | "network" | "no_credentials" | "other" | "pause_turn" | "provider" | "provider_incomplete_response" | "quota_wait" | "rate_limit" | "refusal" | "report_outcome_loop" | "spend_cap" | "timeout" | "unconfigured" | "unexpected_stop";
+            error_code?: string;
             delegate_title?: string;
             voice?: {
                 origin: "rest" | "mcp" | "ws" | "realtime" | "twilio";
@@ -26845,6 +26862,12 @@ export interface AgentBotsChannelsListResponse {
                 message?: string;
                 at?: string;
             };
+            home?: {
+                chat_id: string;
+                platform_chat: string;
+                kind: "dm" | "group";
+                source: "home_chat" | "owner_dm";
+            };
             last_gap?: {
                 from: string;
                 to: string;
@@ -27188,6 +27211,12 @@ export interface AgentBotsChannelsCreateResponse {
             message?: string;
             at?: string;
         };
+        home?: {
+            chat_id: string;
+            platform_chat: string;
+            kind: "dm" | "group";
+            source: "home_chat" | "owner_dm";
+        };
         last_gap?: {
             from: string;
             to: string;
@@ -27474,6 +27503,12 @@ export interface AgentBotsChannelsGetResponse {
             code?: string;
             message?: string;
             at?: string;
+        };
+        home?: {
+            chat_id: string;
+            platform_chat: string;
+            kind: "dm" | "group";
+            source: "home_chat" | "owner_dm";
         };
         last_gap?: {
             from: string;
@@ -27807,6 +27842,12 @@ export interface AgentBotsChannelsUpdateResponse {
             message?: string;
             at?: string;
         };
+        home?: {
+            chat_id: string;
+            platform_chat: string;
+            kind: "dm" | "group";
+            source: "home_chat" | "owner_dm";
+        };
         last_gap?: {
             from: string;
             to: string;
@@ -27895,7 +27936,7 @@ export interface AgentBotsChannelsSetCredentialsResponse {
 export interface AgentBotsChannelsCreatePairingRequest {
     /** What the person may do: chat, control, gates. Omitted or empty: the channel's pairing_rights; when those are empty too, the code is refused 400 bad_request. With owner true, omit rights or send an empty list. */
     rights?: ("chat" | "control" | "gates")[];
-    /** Make the person's direct message the channel's home chat. */
+    /** When the person redeems the code, make their direct message the channel's home chat if home_chat is not set at that moment; a home chat set before then is kept. */
     make_home?: boolean;
     /** The owner's code (all rights). */
     owner?: boolean;
@@ -28155,6 +28196,9 @@ export interface AgentBotsSetGuardrailsResponse {
         session_id: string;
         model: string;
         session_model?: string;
+        backend?: "llm" | "acp";
+        delegated_model?: string;
+        session_backend?: "acp";
         guardrails: string;
         allowed_computers: string[];
         allowed_agents: string[];
@@ -28269,8 +28313,9 @@ export interface AgentBotsGetLogsResponse {
                 via?: string;
             };
             schema_version?: number;
-            kind?: "budget" | "channel" | "error" | "gate" | "gone" | "limit" | "not_sent" | "note" | "provider" | "realtime" | "report" | "reset" | "route" | "stop" | "waiter";
+            kind?: "budget" | "channel" | "compaction" | "error" | "gate" | "gone" | "limit" | "not_sent" | "note" | "provider" | "realtime" | "report" | "reset" | "route" | "stop" | "waiter";
             fail_kind?: "auth" | "bad_tool_args" | "content_filter" | "context_overflow" | "max_tokens" | "model" | "network" | "no_credentials" | "other" | "pause_turn" | "provider" | "provider_incomplete_response" | "quota_wait" | "rate_limit" | "refusal" | "report_outcome_loop" | "spend_cap" | "timeout" | "unconfigured" | "unexpected_stop";
+            error_code?: string;
             delegate_title?: string;
             voice?: {
                 origin: "rest" | "mcp" | "ws" | "realtime" | "twilio";
@@ -43014,6 +43059,9 @@ export interface AgentBotsStreamLogsEvents {
         session_id?: string;
         model?: string;
         session_model?: string;
+        backend?: "llm" | "acp";
+        delegated_model?: string;
+        session_backend?: "acp";
         guardrails?: string;
         allowed_computers?: string[];
         allowed_agents?: string[];
@@ -43121,8 +43169,9 @@ export interface AgentBotsStreamLogsEvents {
             via?: string;
         };
         schema_version?: number;
-        kind?: "budget" | "channel" | "error" | "gate" | "gone" | "limit" | "not_sent" | "note" | "provider" | "realtime" | "report" | "reset" | "route" | "stop" | "waiter";
+        kind?: "budget" | "channel" | "compaction" | "error" | "gate" | "gone" | "limit" | "not_sent" | "note" | "provider" | "realtime" | "report" | "reset" | "route" | "stop" | "waiter";
         fail_kind?: "auth" | "bad_tool_args" | "content_filter" | "context_overflow" | "max_tokens" | "model" | "network" | "no_credentials" | "other" | "pause_turn" | "provider" | "provider_incomplete_response" | "quota_wait" | "rate_limit" | "refusal" | "report_outcome_loop" | "spend_cap" | "timeout" | "unconfigured" | "unexpected_stop";
+        error_code?: string;
         delegate_title?: string;
         voice?: {
             origin: "rest" | "mcp" | "ws" | "realtime" | "twilio";
@@ -43581,6 +43630,7 @@ export interface AgentSessionsConnectEvents {
         spend_cap_usd?: number;
         spent_usd?: number;
         resume_run_id?: string;
+        out_of_turn?: boolean;
     };
     /** A parked confirm/question gate was resolved (possibly by another attached client). */
     "event.gate_resolved": {
@@ -44387,6 +44437,7 @@ export interface AgentSessionsStreamManyEvents {
                 spend_cap_usd?: number;
                 spent_usd?: number;
                 resume_run_id?: string;
+                out_of_turn?: boolean;
             };
         };
     };
@@ -45826,6 +45877,9 @@ export interface AgentBotsStreamLogsFrames {
         session_id?: string;
         model?: string;
         session_model?: string;
+        backend?: "llm" | "acp";
+        delegated_model?: string;
+        session_backend?: "acp";
         guardrails?: string;
         allowed_computers?: string[];
         allowed_agents?: string[];
@@ -45933,8 +45987,9 @@ export interface AgentBotsStreamLogsFrames {
             via?: string;
         };
         schema_version?: number;
-        kind?: "budget" | "channel" | "error" | "gate" | "gone" | "limit" | "not_sent" | "note" | "provider" | "realtime" | "report" | "reset" | "route" | "stop" | "waiter";
+        kind?: "budget" | "channel" | "compaction" | "error" | "gate" | "gone" | "limit" | "not_sent" | "note" | "provider" | "realtime" | "report" | "reset" | "route" | "stop" | "waiter";
         fail_kind?: "auth" | "bad_tool_args" | "content_filter" | "context_overflow" | "max_tokens" | "model" | "network" | "no_credentials" | "other" | "pause_turn" | "provider" | "provider_incomplete_response" | "quota_wait" | "rate_limit" | "refusal" | "report_outcome_loop" | "spend_cap" | "timeout" | "unconfigured" | "unexpected_stop";
+        error_code?: string;
         delegate_title?: string;
         voice?: {
             origin: "rest" | "mcp" | "ws" | "realtime" | "twilio";
@@ -46471,6 +46526,7 @@ export interface AgentSessionsStreamFrames {
                 spend_cap_usd?: number;
                 spent_usd?: number;
                 resume_run_id?: string;
+                out_of_turn?: boolean;
             };
         };
     };
@@ -48186,6 +48242,7 @@ export interface AgentSessionsStreamManyFrames {
                 spend_cap_usd?: number;
                 spent_usd?: number;
                 resume_run_id?: string;
+                out_of_turn?: boolean;
             };
         };
     };
@@ -49725,7 +49782,7 @@ export type ApiAuthEmailSendVerificationErrorCode = "RATE_LIMIT_EXCEEDED";
 /** The error codes api_forgotPassword documents (x-error-codes); see isApiErrorCode. */
 export type ApiAuthRecoverPasswordErrorCode = "RATE_LIMIT_EXCEEDED";
 /** The error codes api_resetPassword documents (x-error-codes); see isApiErrorCode. */
-export type ApiAuthResetPasswordErrorCode = "RATE_LIMIT_EXCEEDED";
+export type ApiAuthResetPasswordErrorCode = "PASSWORD_POLICY" | "RATE_LIMIT_EXCEEDED";
 /** The error codes api_confirmEmailChange documents (x-error-codes); see isApiErrorCode. */
 export type ApiAuthEmailConfirmChangeErrorCode = "EMAIL_CHANGE_LINK_INVALID" | "ACCOUNT_CHANGED" | "EMAIL_IN_USE" | "FREE_TIER_MAILBOX_ALREADY_USED" | "RATE_LIMIT_EXCEEDED";
 /** The error codes api_revertEmailChange documents (x-error-codes); see isApiErrorCode. */

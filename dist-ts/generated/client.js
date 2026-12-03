@@ -2569,7 +2569,6 @@ export class HoodyClient {
      *
      * Examples:
      * - api.hoody.com -> computers.hoody.com
-     * - api.hoody.com -> computers.hoody.com
      * - {realm}.api.hoody.com -> computers.hoody.com
      * - localhost -> localhost (a kit host is a subdomain of it)
      *
@@ -2707,7 +2706,6 @@ export class HoodyClient {
      * Derive IP-check domain from configured baseURL.
      *
      * Examples:
-     * - api.hoody.com -> ip.hoody.com
      * - api.hoody.com -> ip.hoody.com
      * - {realm}.api.hoody.com -> ip.hoody.com
      */
