@@ -1,6 +1,6 @@
 {
   "name": "hoody-sdk",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "description": "Official Hoody Platform SDK - unified access to all Hoody APIs",
   "license": "Apache-2.0",
   "author": "Hoody Pte Ltd",
@@ -232,7 +232,7 @@
     "socket.io-client": "^4.8.3",
     "tweetnacl": "^1.0.3",
     "undici": "^8.12.2",
-    "ws": "^8.21.1"
+    "ws": "^8.23.1"
   },
   "publishConfig": {
     "access": "public",
