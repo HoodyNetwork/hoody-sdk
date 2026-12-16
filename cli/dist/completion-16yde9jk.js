@@ -1,0 +1,1 @@
+var e=JSON.parse('{"completion":{"a":[["shell","Shell type: bash, zsh, or fish"]],"d":"Generate shell completion scripts","u":"[options] <shell>","x":[["hoody completion bash","Print the bash script to stdout to inspect it before installing"]]}}');export{e as ENTRIES};
