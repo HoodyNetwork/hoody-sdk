@@ -3,10 +3,10 @@
   "operations": {
     "acceptPoolInvitation": {
       "op": "acceptPoolInvitation",
-      "command": "hoody pools invitations accept <id>",
+      "command": "hoody pools invitations accept <invitation>",
       "args": [
         {
-          "name": "id",
+          "name": "invitation",
           "from": "path.id"
         }
       ],
@@ -121,6 +121,25 @@
       },
       "kind": "bytes"
     },
+    "activateMailAccount": {
+      "op": "activateMailAccount",
+      "command": "hoody mail account activate",
+      "args": [],
+      "scope": "account",
+      "http": {
+        "method": "POST",
+        "path": "/api/v1/mail/account/activate",
+        "base": "api"
+      },
+      "category": "action",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "item"
+    },
     "addComputerProxyHook": {
       "op": "addComputerProxyHook",
       "command": "hoody computers proxy hooks create <service> --if-match <if-match> --script-path <script-path> --computer <computer> --match-method <match-method> --realm <realm>",
@@ -182,6 +201,101 @@
         "kind": "sync"
       },
       "kind": "receipt"
+    },
+    "addMailDomain": {
+      "op": "addMailDomain",
+      "command": "hoody mail domains add --name <name>",
+      "args": [],
+      "scope": "account",
+      "http": {
+        "method": "POST",
+        "path": "/api/v1/mail/domains",
+        "base": "api"
+      },
+      "category": "write",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "item"
+    },
+    "addMailForwardDestination": {
+      "op": "addMailForwardDestination",
+      "command": "hoody mail forwarding destinations add --address <address>",
+      "args": [],
+      "scope": "account",
+      "http": {
+        "method": "POST",
+        "path": "/api/v1/mail/forwarding/destinations",
+        "base": "api"
+      },
+      "category": "write",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "item"
+    },
+    "addMailOptout": {
+      "op": "addMailOptout",
+      "command": "hoody mail optouts add --mailbox-id <mailbox-id> --address <address> --realm <realm>",
+      "args": [],
+      "scope": "realm",
+      "http": {
+        "method": "POST",
+        "path": "/api/v1/mail/mailboxes/{id}/optouts",
+        "base": "api"
+      },
+      "category": "write",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "item"
+    },
+    "addMailPgpKey": {
+      "op": "addMailPgpKey",
+      "command": "hoody mail pgpkeys add --address-id <address-id> --armored <armored> --realm <realm>",
+      "args": [],
+      "scope": "realm",
+      "http": {
+        "method": "POST",
+        "path": "/api/v1/mail/pgp-keys",
+        "base": "api"
+      },
+      "category": "write",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "item"
+    },
+    "addMailSenderRule": {
+      "op": "addMailSenderRule",
+      "command": "hoody mail senderrules add --list <list> --match <match> --value <value> --realm <realm>",
+      "args": [],
+      "scope": "realm",
+      "http": {
+        "method": "POST",
+        "path": "/api/v1/mail/sender-rules",
+        "base": "api"
+      },
+      "category": "write",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "item"
     },
     "addProgram": {
       "op": "addProgram",
@@ -933,7 +1047,8 @@
       "outcome": {
         "kind": "async"
       },
-      "kind": "item"
+      "kind": "item",
+      "hidden": true
     },
     "agent_createHeadlessRun#stream": {
       "op": "agent_createHeadlessRun#stream",
@@ -952,7 +1067,8 @@
       "outcome": {
         "kind": "sync"
       },
-      "kind": "stream"
+      "kind": "stream",
+      "hidden": true
     },
     "agent_createLoop": {
       "op": "agent_createLoop",
@@ -1191,6 +1307,25 @@
       "http": {
         "method": "DELETE",
         "path": "/api/v1/agent/bots/{id}/channels/{cid}/principals/{pid}",
+        "base": "kit"
+      },
+      "category": "destructive",
+      "confirm": {
+        "level": "yes-no"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "item"
+    },
+    "agent_deleteBotFile": {
+      "op": "agent_deleteBotFile",
+      "command": "hoody agent bots files delete --id <id> --file-id <file-id> -c <computer>",
+      "args": [],
+      "scope": "computer",
+      "http": {
+        "method": "DELETE",
+        "path": "/api/v1/agent/bots/{id}/files/{file_id}",
         "base": "kit"
       },
       "category": "destructive",
@@ -1764,6 +1899,44 @@
       },
       "kind": "item"
     },
+    "agent_getBotFile": {
+      "op": "agent_getBotFile",
+      "command": "hoody agent bots files get --id <id> --file-id <file-id> -c <computer>",
+      "args": [],
+      "scope": "computer",
+      "http": {
+        "method": "GET",
+        "path": "/api/v1/agent/bots/{id}/files/{file_id}",
+        "base": "kit"
+      },
+      "category": "read",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "item"
+    },
+    "agent_getBotFileContent": {
+      "op": "agent_getBotFileContent",
+      "command": "hoody agent bots files download --id <id> --file-id <file-id> -c <computer>",
+      "args": [],
+      "scope": "computer",
+      "http": {
+        "method": "GET",
+        "path": "/api/v1/agent/bots/{id}/files/{file_id}/content",
+        "base": "kit"
+      },
+      "category": "read",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "bytes"
+    },
     "agent_getBotLog": {
       "op": "agent_getBotLog",
       "command": "hoody agent bots logs get --id <id> -c <computer>",
@@ -1994,7 +2167,7 @@
     },
     "agent_getModel": {
       "op": "agent_getModel",
-      "command": "hoody agent models get --spec <spec> -c <computer>",
+      "command": "hoody agent models get --model <model> -c <computer>",
       "args": [],
       "scope": "computer",
       "http": {
@@ -2146,7 +2319,7 @@
     },
     "agent_getSessionCreateKey": {
       "op": "agent_getSessionCreateKey",
-      "command": "hoody agent sessions createkeys get --key <key> -c <computer>",
+      "command": "hoody agent sessions createkeys get --idempotency-key <idempotency-key> -c <computer>",
       "args": [],
       "scope": "computer",
       "http": {
@@ -2906,7 +3079,7 @@
     },
     "agent_githubLogout": {
       "op": "agent_githubLogout",
-      "command": "hoody agent github auth logout --key <key> -c <computer>",
+      "command": "hoody agent github auth logout --account <account> -c <computer>",
       "args": [],
       "scope": "computer",
       "http": {
@@ -3058,7 +3231,7 @@
     },
     "agent_githubSetActiveAccount": {
       "op": "agent_githubSetActiveAccount",
-      "command": "hoody agent github accounts use --key <key> -c <computer>",
+      "command": "hoody agent github accounts use --account <account> -c <computer>",
       "args": [],
       "scope": "computer",
       "http": {
@@ -3387,6 +3560,25 @@
       "http": {
         "method": "GET",
         "path": "/api/v1/agent/bots/{id}/delegates",
+        "base": "kit"
+      },
+      "category": "read",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "list"
+    },
+    "agent_listBotFiles": {
+      "op": "agent_listBotFiles",
+      "command": "hoody agent bots files list --id <id> -c <computer>",
+      "args": [],
+      "scope": "computer",
+      "http": {
+        "method": "GET",
+        "path": "/api/v1/agent/bots/{id}/files",
         "base": "kit"
       },
       "category": "read",
@@ -4141,7 +4333,7 @@
     },
     "agent_postBotMessage": {
       "op": "agent_postBotMessage",
-      "command": "hoody agent bots messages send --id <id> --text <text> -c <computer>",
+      "command": "hoody agent bots messages send --id <id> -c <computer>",
       "args": [],
       "scope": "computer",
       "http": {
@@ -4194,7 +4386,8 @@
       "outcome": {
         "kind": "async"
       },
-      "kind": "item"
+      "kind": "item",
+      "hidden": true
     },
     "agent_postTodoComment": {
       "op": "agent_postTodoComment",
@@ -4327,7 +4520,8 @@
       "outcome": {
         "kind": "sync"
       },
-      "kind": "stream"
+      "kind": "stream",
+      "hidden": true
     },
     "agent_promptSync": {
       "op": "agent_promptSync",
@@ -4863,7 +5057,7 @@
     },
     "agent_retireSessionCreateKey": {
       "op": "agent_retireSessionCreateKey",
-      "command": "hoody agent sessions createkeys retire --key <key> -c <computer>",
+      "command": "hoody agent sessions createkeys retire --idempotency-key <idempotency-key> -c <computer>",
       "args": [],
       "scope": "computer",
       "http": {
@@ -5904,7 +6098,8 @@
       "outcome": {
         "kind": "sync"
       },
-      "kind": "stream"
+      "kind": "stream",
+      "hidden": true
     },
     "agent_streamCompletion": {
       "op": "agent_streamCompletion",
@@ -5942,7 +6137,8 @@
       "outcome": {
         "kind": "sync"
       },
-      "kind": "stream"
+      "kind": "stream",
+      "hidden": true
     },
     "agent_streamSession": {
       "op": "agent_streamSession",
@@ -5961,7 +6157,8 @@
       "outcome": {
         "kind": "sync"
       },
-      "kind": "stream"
+      "kind": "stream",
+      "hidden": true
     },
     "agent_streamTool": {
       "op": "agent_streamTool",
@@ -6400,6 +6597,25 @@
       },
       "kind": "item"
     },
+    "agent_uploadBotFile": {
+      "op": "agent_uploadBotFile",
+      "command": "hoody agent bots files upload --id <id> --name <name> -c <computer>",
+      "args": [],
+      "scope": "computer",
+      "http": {
+        "method": "POST",
+        "path": "/api/v1/agent/bots/{id}/files",
+        "base": "kit"
+      },
+      "category": "write",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "item"
+    },
     "agent_upsertFusion": {
       "op": "agent_upsertFusion",
       "command": "hoody agent fusions set --slug <slug> --spec-name <spec-name> --spec-method <spec-method> --spec-members <spec-members> -c <computer>",
@@ -6512,7 +6728,8 @@
       "outcome": {
         "kind": "sync"
       },
-      "kind": "stream"
+      "kind": "stream",
+      "hidden": true
     },
     "agent_withdrawSessionCommand": {
       "op": "agent_withdrawSessionCommand",
@@ -6525,25 +6742,6 @@
         "base": "kit"
       },
       "category": "write",
-      "confirm": {
-        "level": "none"
-      },
-      "outcome": {
-        "kind": "sync"
-      },
-      "kind": "item"
-    },
-    "api_issueIdentityClaim": {
-      "op": "api_issueIdentityClaim",
-      "command": "hoody auth identityclaims create --audience <audience>",
-      "args": [],
-      "scope": "account",
-      "http": {
-        "method": "POST",
-        "path": "/api/v1/users/auth/identity-claim",
-        "base": "api"
-      },
-      "category": "action",
       "confirm": {
         "level": "none"
       },
@@ -6653,6 +6851,31 @@
       },
       "kind": "receipt"
     },
+    "batchUpdateMailMessages": {
+      "op": "batchUpdateMailMessages",
+      "command": "hoody mail messages batch update --action <action> --items <items> --realm <realm>",
+      "args": [],
+      "scope": "realm",
+      "http": {
+        "method": "POST",
+        "path": "/api/v1/mail/messages/batch",
+        "base": "api"
+      },
+      "category": "write",
+      "confirm": {
+        "level": "yes-no",
+        "whenValue": {
+          "param": "action",
+          "values": [
+            "delete_forever"
+          ]
+        }
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "item"
+    },
     "browsePost": {
       "op": "browsePost",
       "command": "hoody browser navigate --url <url> -c <computer>",
@@ -6691,6 +6914,44 @@
       },
       "kind": "list"
     },
+    "browser_activateTab": {
+      "op": "browser_activateTab",
+      "command": "hoody browser tabs activate --tab-id <tab-id> -c <computer>",
+      "args": [],
+      "scope": "computer",
+      "http": {
+        "method": "POST",
+        "path": "/api/v1/browser/tab/activate",
+        "base": "kit"
+      },
+      "category": "action",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "item"
+    },
+    "browser_getEvents": {
+      "op": "browser_getEvents",
+      "command": "hoody browser events list -c <computer>",
+      "args": [],
+      "scope": "computer",
+      "http": {
+        "method": "GET",
+        "path": "/api/v1/browser/events",
+        "base": "kit"
+      },
+      "category": "read",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "list"
+    },
     "browser_getMetrics": {
       "op": "browser_getMetrics",
       "command": "hoody browser stats -c <computer>",
@@ -6699,6 +6960,30 @@
       "http": {
         "method": "GET",
         "path": "/api/v1/browser/metrics",
+        "base": "kit"
+      },
+      "category": "read",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "item"
+    },
+    "browser_getOperation": {
+      "op": "browser_getOperation",
+      "command": "hoody browser operations get <operationId> -c <computer>",
+      "args": [
+        {
+          "name": "operationId",
+          "from": "path.operationId"
+        }
+      ],
+      "scope": "computer",
+      "http": {
+        "method": "GET",
+        "path": "/api/v1/browser/operations/{operationId}",
         "base": "kit"
       },
       "category": "read",
@@ -6721,6 +7006,120 @@
         "base": "kit"
       },
       "category": "read",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "item"
+    },
+    "browser_listFrames": {
+      "op": "browser_listFrames",
+      "command": "hoody browser frames list -c <computer>",
+      "args": [],
+      "scope": "computer",
+      "http": {
+        "method": "GET",
+        "path": "/api/v1/browser/frames",
+        "base": "kit"
+      },
+      "category": "read",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "list"
+    },
+    "browser_openTab": {
+      "op": "browser_openTab",
+      "command": "hoody browser tabs open -c <computer>",
+      "args": [],
+      "scope": "computer",
+      "http": {
+        "method": "POST",
+        "path": "/api/v1/browser/tab/new",
+        "base": "kit"
+      },
+      "category": "action",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "item"
+    },
+    "browser_performActions": {
+      "op": "browser_performActions",
+      "command": "hoody browser actions run --steps <steps> -c <computer>",
+      "args": [],
+      "scope": "computer",
+      "http": {
+        "method": "POST",
+        "path": "/api/v1/browser/actions",
+        "base": "kit"
+      },
+      "category": "action",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "item"
+    },
+    "browser_restartInstancePost": {
+      "op": "browser_restartInstancePost",
+      "command": "hoody browser relaunch -c <computer>",
+      "args": [],
+      "scope": "computer",
+      "http": {
+        "method": "POST",
+        "path": "/api/v1/browser/restart",
+        "base": "kit"
+      },
+      "category": "action",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "item"
+    },
+    "browser_snapshotPost": {
+      "op": "browser_snapshotPost",
+      "command": "hoody browser snapshot scoped -c <computer>",
+      "args": [],
+      "scope": "computer",
+      "http": {
+        "method": "POST",
+        "path": "/api/v1/browser/snapshot",
+        "base": "kit"
+      },
+      "category": "read",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "item"
+    },
+    "browser_startInstancePost": {
+      "op": "browser_startInstancePost",
+      "command": "hoody browser launch -c <computer>",
+      "args": [],
+      "scope": "computer",
+      "http": {
+        "method": "POST",
+        "path": "/api/v1/browser/start",
+        "base": "kit"
+      },
+      "category": "action",
       "confirm": {
         "level": "none"
       },
@@ -6780,6 +7179,30 @@
       "category": "write",
       "confirm": {
         "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "receipt"
+    },
+    "cancelDomainTransferCodeRequest": {
+      "op": "cancelDomainTransferCodeRequest",
+      "command": "hoody domains transfercode cancel <domain>",
+      "args": [
+        {
+          "name": "domain",
+          "from": "path.domain"
+        }
+      ],
+      "scope": "account",
+      "http": {
+        "method": "DELETE",
+        "path": "/api/v1/domains/{domain}/transfer-code-request",
+        "base": "api"
+      },
+      "category": "destructive",
+      "confirm": {
+        "level": "yes-no"
       },
       "outcome": {
         "kind": "sync"
@@ -6905,12 +7328,36 @@
       },
       "kind": "receipt"
     },
-    "cancelSubserverSubscription": {
-      "op": "cancelSubserverSubscription",
-      "command": "hoody servers subscriptions cancel <id> --realm <realm>",
+    "cancelMailSend": {
+      "op": "cancelMailSend",
+      "command": "hoody mail sends cancel <send> --realm <realm>",
       "args": [
         {
-          "name": "id",
+          "name": "send",
+          "from": "path.id"
+        }
+      ],
+      "scope": "realm",
+      "http": {
+        "method": "POST",
+        "path": "/api/v1/mail/sends/{id}/cancel",
+        "base": "api"
+      },
+      "category": "action",
+      "confirm": {
+        "level": "yes-no"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "item"
+    },
+    "cancelSubserverSubscription": {
+      "op": "cancelSubserverSubscription",
+      "command": "hoody servers subscriptions cancel <subscription> --realm <realm>",
+      "args": [
+        {
+          "name": "subscription",
           "from": "path.id"
         }
       ],
@@ -7053,6 +7500,30 @@
       },
       "kind": "item"
     },
+    "checkDomainAvailability": {
+      "op": "checkDomainAvailability",
+      "command": "hoody domains check <names>",
+      "args": [
+        {
+          "name": "names",
+          "from": "query.names"
+        }
+      ],
+      "scope": "account",
+      "http": {
+        "method": "GET",
+        "path": "/api/v1/domains/check",
+        "base": "api"
+      },
+      "category": "read",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "list"
+    },
     "checkKvKeyExists": {
       "op": "checkKvKeyExists",
       "command": "hoody kv exists <key> --db <db> -c <computer>",
@@ -7077,6 +7548,113 @@
       },
       "kind": "receipt"
     },
+    "checkMailAddress": {
+      "op": "checkMailAddress",
+      "command": "hoody mail addresses check --local-part <local-part> --realm <realm>",
+      "args": [],
+      "scope": "realm",
+      "http": {
+        "method": "GET",
+        "path": "/api/v1/mail/addresses/check",
+        "base": "api"
+      },
+      "category": "read",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "item"
+    },
+    "checkMailDomain": {
+      "op": "checkMailDomain",
+      "command": "hoody mail domains check <domain>",
+      "args": [
+        {
+          "name": "domain",
+          "from": "path.id",
+          "names": "listMailDomains.name"
+        }
+      ],
+      "scope": "account",
+      "http": {
+        "method": "POST",
+        "path": "/api/v1/mail/domains/{id}/check",
+        "base": "api"
+      },
+      "category": "action",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "item"
+    },
+    "checkMailOptout": {
+      "op": "checkMailOptout",
+      "command": "hoody mail optouts check --mailbox-id <mailbox-id> --address <address> --realm <realm>",
+      "args": [],
+      "scope": "realm",
+      "http": {
+        "method": "POST",
+        "path": "/api/v1/mail/mailboxes/{id}/optouts/check",
+        "base": "api"
+      },
+      "category": "read",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "item"
+    },
+    "checkMailSubdomain": {
+      "op": "checkMailSubdomain",
+      "command": "hoody mail subdomain check --label <label>",
+      "args": [],
+      "scope": "account",
+      "http": {
+        "method": "GET",
+        "path": "/api/v1/mail/account/subdomain/check",
+        "base": "api"
+      },
+      "category": "read",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "item"
+    },
+    "checkMailboxFrom": {
+      "op": "checkMailboxFrom",
+      "command": "hoody mail mailboxes checkfrom <mailbox> --local-part <local-part> --domain-kind <domain-kind> --realm <realm>",
+      "args": [
+        {
+          "name": "mailbox",
+          "from": "path.id",
+          "names": "listMailboxes.address"
+        }
+      ],
+      "scope": "realm",
+      "http": {
+        "method": "GET",
+        "path": "/api/v1/mail/mailboxes/{id}/from-check",
+        "base": "api"
+      },
+      "category": "read",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "item"
+    },
     "checkMyReferralCode": {
       "op": "checkMyReferralCode",
       "command": "hoody referrals codes check <code>",
@@ -7093,6 +7671,31 @@
         "base": "api"
       },
       "category": "read",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "item"
+    },
+    "checkProxyAliasCustomDomain": {
+      "op": "checkProxyAliasCustomDomain",
+      "command": "hoody proxy aliases customdomains check <id> --domain <domain> --realm <realm>",
+      "args": [
+        {
+          "name": "id",
+          "from": "path.id",
+          "names": "listProxyAliases.alias"
+        }
+      ],
+      "scope": "realm",
+      "http": {
+        "method": "POST",
+        "path": "/api/v1/proxy/aliases/{id}/custom-domains/check",
+        "base": "api"
+      },
+      "category": "action",
       "confirm": {
         "level": "none"
       },
@@ -8368,7 +8971,8 @@
       "outcome": {
         "kind": "sync"
       },
-      "kind": "stream"
+      "kind": "stream",
+      "hidden": true
     },
     "connectUloztoBackend": {
       "op": "connectUloztoBackend",
@@ -8680,6 +9284,49 @@
       },
       "kind": "receipt"
     },
+    "createDomainContact": {
+      "op": "createDomainContact",
+      "command": "hoody domains contacts create --label <label> --first-name <first-name> --last-name <last-name> --email <email> --phone <phone> --address1 <address1> --city <city> --country <country>",
+      "args": [],
+      "scope": "account",
+      "http": {
+        "method": "POST",
+        "path": "/api/v1/domains/contacts",
+        "base": "api"
+      },
+      "category": "write",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "item"
+    },
+    "createDomainDnsRecord": {
+      "op": "createDomainDnsRecord",
+      "command": "hoody domains dns create <domain> --type <type> --name <name> --value <value>",
+      "args": [
+        {
+          "name": "domain",
+          "from": "path.domain"
+        }
+      ],
+      "scope": "account",
+      "http": {
+        "method": "POST",
+        "path": "/api/v1/domains/{domain}/dns/records",
+        "base": "api"
+      },
+      "category": "write",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "item"
+    },
     "createEntry": {
       "op": "createEntry",
       "command": "hoody cron entries create <user> --command <command> --schedule <schedule> -c <computer>",
@@ -8703,6 +9350,120 @@
         "kind": "sync"
       },
       "kind": "receipt"
+    },
+    "createMailAddress": {
+      "op": "createMailAddress",
+      "command": "hoody mail addresses create --mailbox-id <mailbox-id> --kind <kind> --realm <realm>",
+      "args": [],
+      "scope": "realm",
+      "http": {
+        "method": "POST",
+        "path": "/api/v1/mail/addresses",
+        "base": "api"
+      },
+      "category": "write",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "item"
+    },
+    "createMailExport": {
+      "op": "createMailExport",
+      "command": "hoody mail exports create --mailbox-id <mailbox-id> --realm <realm>",
+      "args": [],
+      "scope": "realm",
+      "http": {
+        "method": "POST",
+        "path": "/api/v1/mail/mailboxes/{id}/exports",
+        "base": "api"
+      },
+      "category": "write",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "async"
+      },
+      "kind": "item"
+    },
+    "createMailForwardRule": {
+      "op": "createMailForwardRule",
+      "command": "hoody mail forwarding rules create --source-kind <source-kind> --source-id <source-id> --destination-ids <destination-ids> --mode <mode> --filter <filter>",
+      "args": [],
+      "scope": "account",
+      "http": {
+        "method": "POST",
+        "path": "/api/v1/mail/forwarding/rules",
+        "base": "api"
+      },
+      "category": "write",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "item"
+    },
+    "createMailHook": {
+      "op": "createMailHook",
+      "command": "hoody mail hooks create --kind <kind> --target-kind <target-kind>",
+      "args": [],
+      "scope": "account",
+      "http": {
+        "method": "POST",
+        "path": "/api/v1/mail/hooks",
+        "base": "api"
+      },
+      "category": "write",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "item"
+    },
+    "createMailMessageViewLink": {
+      "op": "createMailMessageViewLink",
+      "command": "hoody mail messages viewlink create --mailbox-id <mailbox-id> --message-id <message-id> --realm <realm>",
+      "args": [],
+      "scope": "realm",
+      "http": {
+        "method": "POST",
+        "path": "/api/v1/mail/mailboxes/{id}/messages/{mid}/view",
+        "base": "api"
+      },
+      "category": "action",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "item"
+    },
+    "createMailbox": {
+      "op": "createMailbox",
+      "command": "hoody mail mailboxes create --local-part <local-part> --realm <realm>",
+      "args": [],
+      "scope": "realm",
+      "http": {
+        "method": "POST",
+        "path": "/api/v1/mail/mailboxes",
+        "base": "api"
+      },
+      "category": "write",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "item"
     },
     "createMount": {
       "op": "createMount",
@@ -9044,10 +9805,10 @@
     },
     "deleteBotUrl": {
       "op": "deleteBotUrl",
-      "command": "hoody boturls delete <bot-url> --realm <realm>",
+      "command": "hoody boturls delete <bot-url-id> --realm <realm>",
       "args": [
         {
-          "name": "bot-url",
+          "name": "bot-url-id",
           "from": "path.id"
         }
       ],
@@ -9201,6 +9962,59 @@
       },
       "kind": "receipt"
     },
+    "deleteDomainContact": {
+      "op": "deleteDomainContact",
+      "command": "hoody domains contacts delete <contact>",
+      "args": [
+        {
+          "name": "contact",
+          "from": "path.id",
+          "names": "listDomainContacts.label"
+        }
+      ],
+      "scope": "account",
+      "http": {
+        "method": "DELETE",
+        "path": "/api/v1/domains/contacts/{id}",
+        "base": "api"
+      },
+      "category": "destructive",
+      "confirm": {
+        "level": "yes-no"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "item"
+    },
+    "deleteDomainDnsRecord": {
+      "op": "deleteDomainDnsRecord",
+      "command": "hoody domains dns delete <domain> <record-id>",
+      "args": [
+        {
+          "name": "domain",
+          "from": "path.domain"
+        },
+        {
+          "name": "record-id",
+          "from": "path.recordId"
+        }
+      ],
+      "scope": "account",
+      "http": {
+        "method": "DELETE",
+        "path": "/api/v1/domains/{domain}/dns/records/{recordId}",
+        "base": "api"
+      },
+      "category": "destructive",
+      "confirm": {
+        "level": "yes-no"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "item"
+    },
     "deleteEntry": {
       "op": "deleteEntry",
       "command": "hoody cron entries delete <user> <entry> -c <computer>",
@@ -9344,6 +10158,204 @@
       },
       "kind": "receipt"
     },
+    "deleteMailAddress": {
+      "op": "deleteMailAddress",
+      "command": "hoody mail addresses delete <address> --realm <realm>",
+      "args": [
+        {
+          "name": "address",
+          "from": "path.id",
+          "names": "listMailAddresses.address"
+        }
+      ],
+      "scope": "realm",
+      "http": {
+        "method": "DELETE",
+        "path": "/api/v1/mail/addresses/{id}",
+        "base": "api"
+      },
+      "category": "destructive",
+      "confirm": {
+        "level": "yes-no"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "item"
+    },
+    "deleteMailAttachmentUpload": {
+      "op": "deleteMailAttachmentUpload",
+      "command": "hoody mail uploads delete --mailbox-id <mailbox-id> --upload-id <upload-id> --realm <realm>",
+      "args": [],
+      "scope": "realm",
+      "http": {
+        "method": "DELETE",
+        "path": "/api/v1/mail/mailboxes/{id}/attachments/{upload_id}",
+        "base": "api"
+      },
+      "category": "destructive",
+      "confirm": {
+        "level": "yes-no"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "item"
+    },
+    "deleteMailAutoReply": {
+      "op": "deleteMailAutoReply",
+      "command": "hoody mail autoreply disable --mailbox-id <mailbox-id> --realm <realm>",
+      "args": [],
+      "scope": "realm",
+      "http": {
+        "method": "DELETE",
+        "path": "/api/v1/mail/mailboxes/{id}/auto-reply",
+        "base": "api"
+      },
+      "category": "write",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "item"
+    },
+    "deleteMailExport": {
+      "op": "deleteMailExport",
+      "command": "hoody mail exports delete <export> --realm <realm>",
+      "args": [
+        {
+          "name": "export",
+          "from": "path.id"
+        }
+      ],
+      "scope": "realm",
+      "http": {
+        "method": "DELETE",
+        "path": "/api/v1/mail/exports/{id}",
+        "base": "api"
+      },
+      "category": "destructive",
+      "confirm": {
+        "level": "yes-no"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "item"
+    },
+    "deleteMailForwardRule": {
+      "op": "deleteMailForwardRule",
+      "command": "hoody mail forwarding rules delete <rule>",
+      "args": [
+        {
+          "name": "rule",
+          "from": "path.id"
+        }
+      ],
+      "scope": "account",
+      "http": {
+        "method": "DELETE",
+        "path": "/api/v1/mail/forwarding/rules/{id}",
+        "base": "api"
+      },
+      "category": "destructive",
+      "confirm": {
+        "level": "yes-no"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "item"
+    },
+    "deleteMailHook": {
+      "op": "deleteMailHook",
+      "command": "hoody mail hooks delete <hook>",
+      "args": [
+        {
+          "name": "hook",
+          "from": "path.id"
+        }
+      ],
+      "scope": "account",
+      "http": {
+        "method": "DELETE",
+        "path": "/api/v1/mail/hooks/{id}",
+        "base": "api"
+      },
+      "category": "destructive",
+      "confirm": {
+        "level": "yes-no"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "item"
+    },
+    "deleteMailMessage": {
+      "op": "deleteMailMessage",
+      "command": "hoody mail messages delete --mailbox-id <mailbox-id> --message-id <message-id> --realm <realm>",
+      "args": [],
+      "scope": "realm",
+      "http": {
+        "method": "DELETE",
+        "path": "/api/v1/mail/mailboxes/{id}/messages/{mid}",
+        "base": "api"
+      },
+      "category": "destructive",
+      "confirm": {
+        "level": "yes-no"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "item"
+    },
+    "deleteMailSubdomain": {
+      "op": "deleteMailSubdomain",
+      "command": "hoody mail subdomain delete",
+      "args": [],
+      "scope": "account",
+      "http": {
+        "method": "DELETE",
+        "path": "/api/v1/mail/account/subdomain",
+        "base": "api"
+      },
+      "category": "destructive",
+      "confirm": {
+        "level": "yes-no"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "item"
+    },
+    "deleteMailbox": {
+      "op": "deleteMailbox",
+      "command": "hoody mail mailboxes delete <mailbox> --realm <realm>",
+      "args": [
+        {
+          "name": "mailbox",
+          "from": "path.id",
+          "names": "listMailboxes.address"
+        }
+      ],
+      "scope": "realm",
+      "http": {
+        "method": "DELETE",
+        "path": "/api/v1/mail/mailboxes/{id}",
+        "base": "api"
+      },
+      "category": "destructive",
+      "confirm": {
+        "level": "yes-no"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "item"
+    },
     "deleteProject": {
       "op": "deleteProject",
       "command": "hoody projects delete <project> --realm <realm>",
@@ -9393,7 +10405,8 @@
       "args": [
         {
           "name": "alias",
-          "from": "path.id"
+          "from": "path.id",
+          "names": "listProxyAliases.alias"
         }
       ],
       "scope": "realm",
@@ -9631,10 +10644,10 @@
     },
     "deliverPendingUpload": {
       "op": "deliverPendingUpload",
-      "command": "hoody files uploads deliver <id> -c <computer>",
+      "command": "hoody files uploads deliver <upload> -c <computer>",
       "args": [
         {
-          "name": "id",
+          "name": "upload",
           "from": "path.id"
         }
       ],
@@ -9655,7 +10668,7 @@
     },
     "disable2fa": {
       "op": "disable2fa",
-      "command": "hoody auth 2fa disable --password <password> --code <code>",
+      "command": "hoody auth 2fa disable --code <code>",
       "args": [],
       "scope": "account",
       "http": {
@@ -9674,10 +10687,10 @@
     },
     "disableProgram": {
       "op": "disableProgram",
-      "command": "hoody daemon programs disable <id> -c <computer>",
+      "command": "hoody daemon programs disable <program> -c <computer>",
       "args": [
         {
-          "name": "id",
+          "name": "program",
           "from": "path.id",
           "names": "listPrograms.name"
         }
@@ -10590,12 +11603,74 @@
       },
       "kind": "item"
     },
-    "downloadPendingUploadFile": {
-      "op": "downloadPendingUploadFile",
-      "command": "hoody files uploads download <id> -c <computer>",
+    "downloadMailAttachment": {
+      "op": "downloadMailAttachment",
+      "command": "hoody mail messages attachments download --mailbox-id <mailbox-id> --message-id <message-id> --attachment-id <attachment-id> --realm <realm>",
+      "args": [],
+      "scope": "realm",
+      "http": {
+        "method": "GET",
+        "path": "/api/v1/mail/mailboxes/{id}/messages/{mid}/attachments/{aid}",
+        "base": "api"
+      },
+      "category": "read",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "bytes"
+    },
+    "downloadMailExport": {
+      "op": "downloadMailExport",
+      "command": "hoody mail exports download <export> --realm <realm>",
       "args": [
         {
-          "name": "id",
+          "name": "export",
+          "from": "path.id"
+        }
+      ],
+      "scope": "realm",
+      "http": {
+        "method": "GET",
+        "path": "/api/v1/mail/exports/{id}/download",
+        "base": "api"
+      },
+      "category": "read",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "bytes"
+    },
+    "downloadMailMessage": {
+      "op": "downloadMailMessage",
+      "command": "hoody mail messages download --mailbox-id <mailbox-id> --message-id <message-id> --realm <realm>",
+      "args": [],
+      "scope": "realm",
+      "http": {
+        "method": "GET",
+        "path": "/api/v1/mail/mailboxes/{id}/messages/{mid}/raw",
+        "base": "api"
+      },
+      "category": "read",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "bytes"
+    },
+    "downloadPendingUploadFile": {
+      "op": "downloadPendingUploadFile",
+      "command": "hoody files uploads download <upload> -c <computer>",
+      "args": [
+        {
+          "name": "upload",
           "from": "path.id"
         }
       ],
@@ -10616,10 +11691,10 @@
     },
     "downloadUserInvoicePdf": {
       "op": "downloadUserInvoicePdf",
-      "command": "hoody wallet invoices download <id>",
+      "command": "hoody wallet invoices download <invoice>",
       "args": [
         {
-          "name": "id",
+          "name": "invoice",
           "from": "path.id"
         }
       ],
@@ -10769,12 +11844,31 @@
       },
       "kind": "item"
     },
+    "emptyMailTrash": {
+      "op": "emptyMailTrash",
+      "command": "hoody mail trash clear --mailbox-id <mailbox-id> --realm <realm>",
+      "args": [],
+      "scope": "realm",
+      "http": {
+        "method": "POST",
+        "path": "/api/v1/mail/mailboxes/{id}/trash/empty",
+        "base": "api"
+      },
+      "category": "destructive",
+      "confirm": {
+        "level": "yes-no"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "item"
+    },
     "enableProgram": {
       "op": "enableProgram",
-      "command": "hoody daemon programs enable <id> -c <computer>",
+      "command": "hoody daemon programs enable <program> -c <computer>",
       "args": [
         {
-          "name": "id",
+          "name": "program",
           "from": "path.id",
           "names": "listPrograms.name"
         }
@@ -11032,6 +12126,30 @@
       },
       "kind": "item"
     },
+    "exportDomainDnsZone": {
+      "op": "exportDomainDnsZone",
+      "command": "hoody domains dns export <domain>",
+      "args": [
+        {
+          "name": "domain",
+          "from": "path.domain"
+        }
+      ],
+      "scope": "account",
+      "http": {
+        "method": "GET",
+        "path": "/api/v1/domains/{domain}/dns/export",
+        "base": "api"
+      },
+      "category": "read",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "bytes"
+    },
     "exportPdf": {
       "op": "exportPdf",
       "command": "hoody browser pdf export -c <computer>",
@@ -11170,6 +12288,25 @@
       },
       "kind": "item"
     },
+    "findMailSendByKey": {
+      "op": "findMailSendByKey",
+      "command": "hoody mail sends keys get --key <key> --mailbox-id <mailbox-id> --realm <realm>",
+      "args": [],
+      "scope": "realm",
+      "http": {
+        "method": "GET",
+        "path": "/api/v1/mail/mailboxes/{id}/sends/by-key",
+        "base": "api"
+      },
+      "category": "read",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "item"
+    },
     "flushJournal": {
       "op": "flushJournal",
       "command": "hoody files journal flush -c <computer>",
@@ -11207,6 +12344,25 @@
         "kind": "sync"
       },
       "kind": "receipt"
+    },
+    "forwardMailMessage": {
+      "op": "forwardMailMessage",
+      "command": "hoody mail messages forward --mailbox-id <mailbox-id> --message-id <message-id> --realm <realm>",
+      "args": [],
+      "scope": "realm",
+      "http": {
+        "method": "POST",
+        "path": "/api/v1/mail/mailboxes/{id}/messages/{mid}/forward",
+        "base": "api"
+      },
+      "category": "action",
+      "confirm": {
+        "level": "yes-no"
+      },
+      "outcome": {
+        "kind": "async"
+      },
+      "kind": "item"
     },
     "freezeProcess": {
       "op": "freezeProcess",
@@ -11544,10 +12700,10 @@
     },
     "getBotUrl": {
       "op": "getBotUrl",
-      "command": "hoody boturls get <bot-url> --realm <realm>",
+      "command": "hoody boturls get <bot-url-id> --realm <realm>",
       "args": [
         {
-          "name": "bot-url",
+          "name": "bot-url-id",
           "from": "path.id"
         }
       ],
@@ -12159,6 +13315,318 @@
       },
       "kind": "item"
     },
+    "getDomain": {
+      "op": "getDomain",
+      "command": "hoody domains get <domain>",
+      "args": [
+        {
+          "name": "domain",
+          "from": "path.domain"
+        }
+      ],
+      "scope": "account",
+      "http": {
+        "method": "GET",
+        "path": "/api/v1/domains/{domain}",
+        "base": "api"
+      },
+      "category": "read",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "item"
+    },
+    "getDomain#dnstypes": {
+      "op": "getDomain#dnstypes",
+      "command": "hoody domains dns types <domain>",
+      "args": [
+        {
+          "name": "domain",
+          "from": "path.domain"
+        }
+      ],
+      "scope": "account",
+      "http": {
+        "method": "GET",
+        "path": "/api/v1/domains/{domain}",
+        "base": "api"
+      },
+      "category": "read",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "value"
+    },
+    "getDomain#transfercode": {
+      "op": "getDomain#transfercode",
+      "command": "hoody domains transfercode status <domain>",
+      "args": [
+        {
+          "name": "domain",
+          "from": "path.domain"
+        }
+      ],
+      "scope": "account",
+      "http": {
+        "method": "GET",
+        "path": "/api/v1/domains/{domain}",
+        "base": "api"
+      },
+      "category": "read",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "item"
+    },
+    "getDomainAuthCode": {
+      "op": "getDomainAuthCode",
+      "command": "hoody domains authcode get <domain>",
+      "args": [
+        {
+          "name": "domain",
+          "from": "path.domain"
+        }
+      ],
+      "scope": "account",
+      "http": {
+        "method": "POST",
+        "path": "/api/v1/domains/{domain}/auth-code",
+        "base": "api"
+      },
+      "category": "read",
+      "confirm": {
+        "level": "yes-no"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "value"
+    },
+    "getDomainContact": {
+      "op": "getDomainContact",
+      "command": "hoody domains contacts get <contact>",
+      "args": [
+        {
+          "name": "contact",
+          "from": "path.id",
+          "names": "listDomainContacts.label"
+        }
+      ],
+      "scope": "account",
+      "http": {
+        "method": "GET",
+        "path": "/api/v1/domains/contacts/{id}",
+        "base": "api"
+      },
+      "category": "read",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "item"
+    },
+    "getDomainDnsRecord": {
+      "op": "getDomainDnsRecord",
+      "command": "hoody domains dns get <domain> <record-id>",
+      "args": [
+        {
+          "name": "domain",
+          "from": "path.domain"
+        },
+        {
+          "name": "record-id",
+          "from": "path.recordId"
+        }
+      ],
+      "scope": "account",
+      "http": {
+        "method": "GET",
+        "path": "/api/v1/domains/{domain}/dns/records/{recordId}",
+        "base": "api"
+      },
+      "category": "read",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "item"
+    },
+    "getDomainDnsStatus": {
+      "op": "getDomainDnsStatus",
+      "command": "hoody domains dns status <domain>",
+      "args": [
+        {
+          "name": "domain",
+          "from": "path.domain"
+        }
+      ],
+      "scope": "account",
+      "http": {
+        "method": "GET",
+        "path": "/api/v1/domains/{domain}/dns",
+        "base": "api"
+      },
+      "category": "read",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "item"
+    },
+    "getDomainLimits": {
+      "op": "getDomainLimits",
+      "command": "hoody domains limits get",
+      "args": [],
+      "scope": "account",
+      "http": {
+        "method": "GET",
+        "path": "/api/v1/domains/limits",
+        "base": "api"
+      },
+      "category": "read",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "item"
+    },
+    "getDomainNameservers": {
+      "op": "getDomainNameservers",
+      "command": "hoody domains nameservers get <domain>",
+      "args": [
+        {
+          "name": "domain",
+          "from": "path.domain"
+        }
+      ],
+      "scope": "account",
+      "http": {
+        "method": "GET",
+        "path": "/api/v1/domains/{domain}/nameservers",
+        "base": "api"
+      },
+      "category": "read",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "item"
+    },
+    "getDomainOrder": {
+      "op": "getDomainOrder",
+      "command": "hoody domains orders get <order>",
+      "args": [
+        {
+          "name": "order",
+          "from": "path.id"
+        }
+      ],
+      "scope": "account",
+      "http": {
+        "method": "GET",
+        "path": "/api/v1/domains/orders/{id}",
+        "base": "api"
+      },
+      "category": "read",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "item"
+    },
+    "getDomainRegistrant": {
+      "op": "getDomainRegistrant",
+      "command": "hoody domains registrant get <domain>",
+      "args": [
+        {
+          "name": "domain",
+          "from": "path.domain"
+        }
+      ],
+      "scope": "account",
+      "http": {
+        "method": "GET",
+        "path": "/api/v1/domains/{domain}/registrant",
+        "base": "api"
+      },
+      "category": "read",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "item"
+    },
+    "getDomainTld": {
+      "op": "getDomainTld",
+      "command": "hoody domains tlds get <tld>",
+      "args": [
+        {
+          "name": "tld",
+          "from": "path.tld"
+        }
+      ],
+      "scope": "account",
+      "http": {
+        "method": "GET",
+        "path": "/api/v1/domains/tlds/{tld}",
+        "base": "api"
+      },
+      "category": "read",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "item"
+    },
+    "getDomainVerification": {
+      "op": "getDomainVerification",
+      "command": "hoody domains verification get <domain>",
+      "args": [
+        {
+          "name": "domain",
+          "from": "path.domain"
+        }
+      ],
+      "scope": "account",
+      "http": {
+        "method": "GET",
+        "path": "/api/v1/domains/{domain}/verification",
+        "base": "api"
+      },
+      "category": "read",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "item"
+    },
     "getDownloadHistory": {
       "op": "getDownloadHistory",
       "command": "hoody files downloads history list -c <computer>",
@@ -12701,14 +14169,14 @@
       },
       "kind": "value"
     },
-    "getLogStats": {
-      "op": "getLogStats",
-      "command": "hoody proxy logs stats -c <computer>",
+    "getMagicCommentsSchema": {
+      "op": "getMagicCommentsSchema",
+      "command": "hoody exec magiccomments schema get -c <computer>",
       "args": [],
       "scope": "computer",
       "http": {
         "method": "GET",
-        "path": "/_logs/stats",
+        "path": "/api/v1/exec/magic-comments/schema",
         "base": "kit"
       },
       "category": "read",
@@ -12720,15 +14188,270 @@
       },
       "kind": "item"
     },
-    "getMagicCommentsSchema": {
-      "op": "getMagicCommentsSchema",
-      "command": "hoody exec magiccomments schema get -c <computer>",
+    "getMailAccount": {
+      "op": "getMailAccount",
+      "command": "hoody mail account get",
       "args": [],
-      "scope": "computer",
+      "scope": "account",
       "http": {
         "method": "GET",
-        "path": "/api/v1/exec/magic-comments/schema",
-        "base": "kit"
+        "path": "/api/v1/mail/account",
+        "base": "api"
+      },
+      "category": "read",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "item"
+    },
+    "getMailAiFilter": {
+      "op": "getMailAiFilter",
+      "command": "hoody mail aifilter get --mailbox-id <mailbox-id> --realm <realm>",
+      "args": [],
+      "scope": "realm",
+      "http": {
+        "method": "GET",
+        "path": "/api/v1/mail/mailboxes/{id}/ai-filter",
+        "base": "api"
+      },
+      "category": "read",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "item"
+    },
+    "getMailAutoReply": {
+      "op": "getMailAutoReply",
+      "command": "hoody mail autoreply get --mailbox-id <mailbox-id> --realm <realm>",
+      "args": [],
+      "scope": "realm",
+      "http": {
+        "method": "GET",
+        "path": "/api/v1/mail/mailboxes/{id}/auto-reply",
+        "base": "api"
+      },
+      "category": "read",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "item"
+    },
+    "getMailDomain": {
+      "op": "getMailDomain",
+      "command": "hoody mail domains get <domain> --realm <realm>",
+      "args": [
+        {
+          "name": "domain",
+          "from": "path.id",
+          "names": "listMailDomains.name"
+        }
+      ],
+      "scope": "realm",
+      "http": {
+        "method": "GET",
+        "path": "/api/v1/mail/domains/{id}",
+        "base": "api"
+      },
+      "category": "read",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "item"
+    },
+    "getMailExport": {
+      "op": "getMailExport",
+      "command": "hoody mail exports get <export> --realm <realm>",
+      "args": [
+        {
+          "name": "export",
+          "from": "path.id"
+        }
+      ],
+      "scope": "realm",
+      "http": {
+        "method": "GET",
+        "path": "/api/v1/mail/exports/{id}",
+        "base": "api"
+      },
+      "category": "read",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "item"
+    },
+    "getMailHook": {
+      "op": "getMailHook",
+      "command": "hoody mail hooks get <hook>",
+      "args": [
+        {
+          "name": "hook",
+          "from": "path.id"
+        }
+      ],
+      "scope": "account",
+      "http": {
+        "method": "GET",
+        "path": "/api/v1/mail/hooks/{id}",
+        "base": "api"
+      },
+      "category": "read",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "item"
+    },
+    "getMailMessage": {
+      "op": "getMailMessage",
+      "command": "hoody mail messages get --mailbox-id <mailbox-id> --message-id <message-id> --realm <realm>",
+      "args": [],
+      "scope": "realm",
+      "http": {
+        "method": "GET",
+        "path": "/api/v1/mail/mailboxes/{id}/messages/{mid}",
+        "base": "api"
+      },
+      "category": "read",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "item"
+    },
+    "getMailRequest": {
+      "op": "getMailRequest",
+      "command": "hoody mail requests get --route <route> --key <key> --realm <realm>",
+      "args": [],
+      "scope": "realm",
+      "http": {
+        "method": "GET",
+        "path": "/api/v1/mail/requests",
+        "base": "api"
+      },
+      "category": "read",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "item"
+    },
+    "getMailSend": {
+      "op": "getMailSend",
+      "command": "hoody mail sends get <send> --realm <realm>",
+      "args": [
+        {
+          "name": "send",
+          "from": "path.id"
+        }
+      ],
+      "scope": "realm",
+      "http": {
+        "method": "GET",
+        "path": "/api/v1/mail/sends/{id}",
+        "base": "api"
+      },
+      "category": "read",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "list"
+    },
+    "getMailSummary": {
+      "op": "getMailSummary",
+      "command": "hoody mail summary get --realm <realm>",
+      "args": [],
+      "scope": "realm",
+      "http": {
+        "method": "GET",
+        "path": "/api/v1/mail/summary",
+        "base": "api"
+      },
+      "category": "read",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "list"
+    },
+    "getMailThread": {
+      "op": "getMailThread",
+      "command": "hoody mail threads get --mailbox-id <mailbox-id> --thread-id <thread-id> --realm <realm>",
+      "args": [],
+      "scope": "realm",
+      "http": {
+        "method": "GET",
+        "path": "/api/v1/mail/mailboxes/{id}/threads/{tid}",
+        "base": "api"
+      },
+      "category": "read",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "list"
+    },
+    "getMailUsage": {
+      "op": "getMailUsage",
+      "command": "hoody mail usage get --realm <realm>",
+      "args": [],
+      "scope": "realm",
+      "http": {
+        "method": "GET",
+        "path": "/api/v1/mail/usage",
+        "base": "api"
+      },
+      "category": "read",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "item"
+    },
+    "getMailbox": {
+      "op": "getMailbox",
+      "command": "hoody mail mailboxes get <mailbox> --realm <realm>",
+      "args": [
+        {
+          "name": "mailbox",
+          "from": "path.id",
+          "names": "listMailboxes.address"
+        }
+      ],
+      "scope": "realm",
+      "http": {
+        "method": "GET",
+        "path": "/api/v1/mail/mailboxes/{id}",
+        "base": "api"
       },
       "category": "read",
       "confirm": {
@@ -12932,10 +14655,10 @@
     },
     "getNotifications": {
       "op": "getNotifications",
-      "command": "hoody notifications list <display> -c <computer>",
+      "command": "hoody notifications list <display-id> -c <computer>",
       "args": [
         {
-          "name": "display",
+          "name": "display-id",
           "from": "path.display"
         }
       ],
@@ -13256,10 +14979,10 @@
     },
     "getProjectStats": {
       "op": "getProjectStats",
-      "command": "hoody projects stats <project> --realm <realm>",
+      "command": "hoody projects stats <computer> --realm <realm>",
       "args": [
         {
-          "name": "project",
+          "name": "computer",
           "from": "path.id"
         }
       ],
@@ -13284,7 +15007,8 @@
       "args": [
         {
           "name": "alias",
-          "from": "path.id"
+          "from": "path.id",
+          "names": "listProxyAliases.alias"
         }
       ],
       "scope": "realm",
@@ -13366,10 +15090,10 @@
     },
     "getQuickStartStatus": {
       "op": "getQuickStartStatus",
-      "command": "hoody daemon ephemeralprograms status <id> -c <computer>",
+      "command": "hoody daemon ephemeralprograms status <program> -c <computer>",
       "args": [
         {
-          "name": "id",
+          "name": "program",
           "from": "path.id",
           "names": "listQuickStart.name"
         }
@@ -14519,6 +16243,25 @@
       },
       "kind": "receipt"
     },
+    "issueIdentityClaim": {
+      "op": "issueIdentityClaim",
+      "command": "hoody auth identityclaims create --audience <audience>",
+      "args": [],
+      "scope": "account",
+      "http": {
+        "method": "POST",
+        "path": "/api/v1/users/auth/identity-claim",
+        "base": "api"
+      },
+      "category": "action",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "item"
+    },
     "joinReferralProgram": {
       "op": "joinReferralProgram",
       "command": "hoody referrals join",
@@ -15004,6 +16747,25 @@
       },
       "kind": "list"
     },
+    "listDefaultComputerCandidates": {
+      "op": "listDefaultComputerCandidates",
+      "command": "hoody computers default candidates list",
+      "args": [],
+      "scope": "account",
+      "http": {
+        "method": "GET",
+        "path": "/api/v1/computers/default-candidates",
+        "base": "api"
+      },
+      "category": "read",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "list"
+    },
     "listDisplayScreenshots": {
       "op": "listDisplayScreenshots",
       "command": "hoody display screenshots list -c <computer>",
@@ -15032,6 +16794,106 @@
         "method": "GET",
         "path": "/api/v1/display/windows",
         "base": "kit"
+      },
+      "category": "read",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "list"
+    },
+    "listDomainContacts": {
+      "op": "listDomainContacts",
+      "command": "hoody domains contacts list",
+      "args": [],
+      "scope": "account",
+      "http": {
+        "method": "GET",
+        "path": "/api/v1/domains/contacts",
+        "base": "api"
+      },
+      "category": "read",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "list"
+    },
+    "listDomainDnsRecords": {
+      "op": "listDomainDnsRecords",
+      "command": "hoody domains dns list <domain>",
+      "args": [
+        {
+          "name": "domain",
+          "from": "path.domain"
+        }
+      ],
+      "scope": "account",
+      "http": {
+        "method": "GET",
+        "path": "/api/v1/domains/{domain}/dns/records",
+        "base": "api"
+      },
+      "category": "read",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "list"
+    },
+    "listDomainOrders": {
+      "op": "listDomainOrders",
+      "command": "hoody domains orders list",
+      "args": [],
+      "scope": "account",
+      "http": {
+        "method": "GET",
+        "path": "/api/v1/domains/orders",
+        "base": "api"
+      },
+      "category": "read",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "list"
+    },
+    "listDomainTlds": {
+      "op": "listDomainTlds",
+      "command": "hoody domains tlds list",
+      "args": [],
+      "scope": "account",
+      "http": {
+        "method": "GET",
+        "path": "/api/v1/domains/tlds",
+        "base": "api"
+      },
+      "category": "read",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "list"
+    },
+    "listDomains": {
+      "op": "listDomains",
+      "command": "hoody domains list",
+      "args": [],
+      "scope": "account",
+      "http": {
+        "method": "GET",
+        "path": "/api/v1/domains",
+        "base": "api"
       },
       "category": "read",
       "confirm": {
@@ -15188,6 +17050,353 @@
       "http": {
         "method": "GET",
         "path": "/api/v1/users/auth/sessions",
+        "base": "api"
+      },
+      "category": "read",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "list"
+    },
+    "listMailAddresses": {
+      "op": "listMailAddresses",
+      "command": "hoody mail addresses list --realm <realm>",
+      "args": [],
+      "scope": "realm",
+      "http": {
+        "method": "GET",
+        "path": "/api/v1/mail/addresses",
+        "base": "api"
+      },
+      "category": "read",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "list"
+    },
+    "listMailAttachmentUploads": {
+      "op": "listMailAttachmentUploads",
+      "command": "hoody mail uploads list --mailbox-id <mailbox-id> --realm <realm>",
+      "args": [],
+      "scope": "realm",
+      "http": {
+        "method": "GET",
+        "path": "/api/v1/mail/mailboxes/{id}/attachments",
+        "base": "api"
+      },
+      "category": "read",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "list"
+    },
+    "listMailDomains": {
+      "op": "listMailDomains",
+      "command": "hoody mail domains list --realm <realm>",
+      "args": [],
+      "scope": "realm",
+      "http": {
+        "method": "GET",
+        "path": "/api/v1/mail/domains",
+        "base": "api"
+      },
+      "category": "read",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "list"
+    },
+    "listMailExports": {
+      "op": "listMailExports",
+      "command": "hoody mail exports list --mailbox-id <mailbox-id> --realm <realm>",
+      "args": [],
+      "scope": "realm",
+      "http": {
+        "method": "GET",
+        "path": "/api/v1/mail/mailboxes/{id}/exports",
+        "base": "api"
+      },
+      "category": "read",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "list"
+    },
+    "listMailForwardDestinations": {
+      "op": "listMailForwardDestinations",
+      "command": "hoody mail forwarding destinations list",
+      "args": [],
+      "scope": "account",
+      "http": {
+        "method": "GET",
+        "path": "/api/v1/mail/forwarding/destinations",
+        "base": "api"
+      },
+      "category": "read",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "list"
+    },
+    "listMailForwardRules": {
+      "op": "listMailForwardRules",
+      "command": "hoody mail forwarding rules list",
+      "args": [],
+      "scope": "account",
+      "http": {
+        "method": "GET",
+        "path": "/api/v1/mail/forwarding/rules",
+        "base": "api"
+      },
+      "category": "read",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "list"
+    },
+    "listMailHookDeliveries": {
+      "op": "listMailHookDeliveries",
+      "command": "hoody mail hooks deliveries list <id>",
+      "args": [
+        {
+          "name": "id",
+          "from": "path.id"
+        }
+      ],
+      "scope": "account",
+      "http": {
+        "method": "GET",
+        "path": "/api/v1/mail/hooks/{id}/deliveries",
+        "base": "api"
+      },
+      "category": "read",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "list"
+    },
+    "listMailHooks": {
+      "op": "listMailHooks",
+      "command": "hoody mail hooks list",
+      "args": [],
+      "scope": "account",
+      "http": {
+        "method": "GET",
+        "path": "/api/v1/mail/hooks",
+        "base": "api"
+      },
+      "category": "read",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "list"
+    },
+    "listMailMessages": {
+      "op": "listMailMessages",
+      "command": "hoody mail messages list --realm <realm>",
+      "args": [],
+      "scope": "realm",
+      "http": {
+        "method": "GET",
+        "path": "/api/v1/mail/messages",
+        "base": "api"
+      },
+      "category": "read",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "list"
+    },
+    "listMailOptouts": {
+      "op": "listMailOptouts",
+      "command": "hoody mail optouts list --mailbox-id <mailbox-id> --realm <realm>",
+      "args": [],
+      "scope": "realm",
+      "http": {
+        "method": "GET",
+        "path": "/api/v1/mail/mailboxes/{id}/optouts",
+        "base": "api"
+      },
+      "category": "read",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "list"
+    },
+    "listMailPgpKeys": {
+      "op": "listMailPgpKeys",
+      "command": "hoody mail pgpkeys list --mailbox-id <mailbox-id> --realm <realm>",
+      "args": [],
+      "scope": "realm",
+      "http": {
+        "method": "GET",
+        "path": "/api/v1/mail/pgp-keys",
+        "base": "api"
+      },
+      "category": "read",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "list"
+    },
+    "listMailPlans": {
+      "op": "listMailPlans",
+      "command": "hoody mail plans list",
+      "args": [],
+      "scope": "account",
+      "http": {
+        "method": "GET",
+        "path": "/api/v1/mail/plans",
+        "base": "api"
+      },
+      "category": "read",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "item"
+    },
+    "listMailPlatformDomains": {
+      "op": "listMailPlatformDomains",
+      "command": "hoody mail domains offered list --realm <realm>",
+      "args": [],
+      "scope": "realm",
+      "http": {
+        "method": "GET",
+        "path": "/api/v1/mail/platform-domains",
+        "base": "api"
+      },
+      "category": "read",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "list"
+    },
+    "listMailSenderRules": {
+      "op": "listMailSenderRules",
+      "command": "hoody mail senderrules list --realm <realm>",
+      "args": [],
+      "scope": "realm",
+      "http": {
+        "method": "GET",
+        "path": "/api/v1/mail/sender-rules",
+        "base": "api"
+      },
+      "category": "read",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "list"
+    },
+    "listMailSends": {
+      "op": "listMailSends",
+      "command": "hoody mail sends list --realm <realm>",
+      "args": [],
+      "scope": "realm",
+      "http": {
+        "method": "GET",
+        "path": "/api/v1/mail/sends",
+        "base": "api"
+      },
+      "category": "read",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "list"
+    },
+    "listMailTags": {
+      "op": "listMailTags",
+      "command": "hoody mail tags list --mailbox-id <mailbox-id> --realm <realm>",
+      "args": [],
+      "scope": "realm",
+      "http": {
+        "method": "GET",
+        "path": "/api/v1/mail/tags",
+        "base": "api"
+      },
+      "category": "read",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "list"
+    },
+    "listMailThreads": {
+      "op": "listMailThreads",
+      "command": "hoody mail threads list --realm <realm>",
+      "args": [],
+      "scope": "realm",
+      "http": {
+        "method": "GET",
+        "path": "/api/v1/mail/threads",
+        "base": "api"
+      },
+      "category": "read",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "list"
+    },
+    "listMailboxes": {
+      "op": "listMailboxes",
+      "command": "hoody mail mailboxes list --realm <realm>",
+      "args": [],
+      "scope": "realm",
+      "http": {
+        "method": "GET",
+        "path": "/api/v1/mail/mailboxes",
         "base": "api"
       },
       "category": "read",
@@ -15364,6 +17573,31 @@
       "http": {
         "method": "GET",
         "path": "/api/v1/projects/",
+        "base": "api"
+      },
+      "category": "read",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "list"
+    },
+    "listProxyAliasCustomDomains": {
+      "op": "listProxyAliasCustomDomains",
+      "command": "hoody proxy aliases customdomains list <id> --realm <realm>",
+      "args": [
+        {
+          "name": "id",
+          "from": "path.id",
+          "names": "listProxyAliases.alias"
+        }
+      ],
+      "scope": "realm",
+      "http": {
+        "method": "GET",
+        "path": "/api/v1/proxy/aliases/{id}/custom-domains",
         "base": "api"
       },
       "category": "read",
@@ -15629,7 +17863,7 @@
     },
     "listSubserverRegions": {
       "op": "listSubserverRegions",
-      "command": "hoody servers plans regions <plan-id>",
+      "command": "hoody servers plans regions list <plan-id>",
       "args": [
         {
           "name": "plan-id",
@@ -17567,10 +19801,10 @@
     },
     "panicBotUrl": {
       "op": "panicBotUrl",
-      "command": "hoody boturls panic <bot-url> --realm <realm>",
+      "command": "hoody boturls panic <bot-url-id> --realm <realm>",
       "args": [
         {
-          "name": "bot-url",
+          "name": "bot-url-id",
           "from": "path.id"
         }
       ],
@@ -17663,10 +19897,10 @@
     },
     "paySubserverSubscription": {
       "op": "paySubserverSubscription",
-      "command": "hoody servers subscriptions pay <id> --idempotency-key <idempotency-key> --realm <realm>",
+      "command": "hoody servers subscriptions pay <subscription> --idempotency-key <idempotency-key> --realm <realm>",
       "args": [
         {
-          "name": "id",
+          "name": "subscription",
           "from": "path.id"
         }
       ],
@@ -17687,7 +19921,7 @@
     },
     "performAction": {
       "op": "performAction",
-      "command": "hoody browser act --action <action> --target-ref <target-ref> -c <computer>",
+      "command": "hoody browser act --action <action> -c <computer>",
       "args": [],
       "scope": "computer",
       "http": {
@@ -17875,6 +20109,30 @@
         "kind": "sync"
       },
       "kind": "bytes"
+    },
+    "pointDomain": {
+      "op": "pointDomain",
+      "command": "hoody domains point <domain> --computer-id <computer-id>",
+      "args": [
+        {
+          "name": "domain",
+          "from": "path.domain"
+        }
+      ],
+      "scope": "account",
+      "http": {
+        "method": "POST",
+        "path": "/api/v1/domains/{domain}/point",
+        "base": "api"
+      },
+      "category": "write",
+      "confirm": {
+        "level": "yes-no"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "item"
     },
     "popKvArray": {
       "op": "popKvArray",
@@ -18111,6 +20369,25 @@
       },
       "kind": "bytes"
     },
+    "proxyLogs_getLogStats": {
+      "op": "proxyLogs_getLogStats",
+      "command": "hoody proxy logs stats -c <computer>",
+      "args": [],
+      "scope": "computer",
+      "http": {
+        "method": "GET",
+        "path": "/_logs/stats",
+        "base": "kit"
+      },
+      "category": "read",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "item"
+    },
     "proxyLogs_listLogs": {
       "op": "proxyLogs_listLogs",
       "command": "hoody proxy logs list -c <computer>",
@@ -18194,7 +20471,7 @@
     },
     "pushKvArray": {
       "op": "pushKvArray",
-      "command": "hoody kv arrays push <key> --db <db> --body <body> -c <computer>",
+      "command": "hoody kv arrays push <key> --db <db> --value <value> -c <computer>",
       "args": [
         {
           "name": "key",
@@ -18302,6 +20579,30 @@
       },
       "kind": "receipt"
     },
+    "quoteDomain": {
+      "op": "quoteDomain",
+      "command": "hoody domains quote <name>",
+      "args": [
+        {
+          "name": "name",
+          "from": "query.name"
+        }
+      ],
+      "scope": "account",
+      "http": {
+        "method": "GET",
+        "path": "/api/v1/domains/quote",
+        "base": "api"
+      },
+      "category": "read",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "item"
+    },
     "quoteSubserverPurchase": {
       "op": "quoteSubserverPurchase",
       "command": "hoody servers plans quote <plan-id>",
@@ -18328,10 +20629,10 @@
     },
     "quoteSubserverSubscriptionChange": {
       "op": "quoteSubserverSubscriptionChange",
-      "command": "hoody servers subscriptions quote <id> --action <action> --realm <realm>",
+      "command": "hoody servers subscriptions quote <subscription> --action <action> --realm <realm>",
       "args": [
         {
-          "name": "id",
+          "name": "subscription",
           "from": "path.id"
         }
       ],
@@ -18591,7 +20892,7 @@
     },
     "regenerateBackupCodes": {
       "op": "regenerateBackupCodes",
-      "command": "hoody auth 2fa backupcodes rotate --password <password> --code <code>",
+      "command": "hoody auth 2fa backupcodes rotate --code <code>",
       "args": [],
       "scope": "account",
       "http": {
@@ -18608,12 +20909,52 @@
       },
       "kind": "receipt"
     },
-    "rejectPoolInvitation": {
-      "op": "rejectPoolInvitation",
-      "command": "hoody pools invitations reject <id>",
+    "registerDomain": {
+      "op": "registerDomain",
+      "command": "hoody domains register <name> --idempotency-key <idempotency-key>",
       "args": [
         {
-          "name": "id",
+          "name": "name",
+          "from": "body.name"
+        }
+      ],
+      "scope": "account",
+      "http": {
+        "method": "POST",
+        "path": "/api/v1/domains",
+        "base": "api"
+      },
+      "category": "write",
+      "confirm": {
+        "level": "yes-no"
+      },
+      "outcome": {
+        "kind": "async",
+        "await": {
+          "event": "domain.order.completed",
+          "match": "order.id",
+          "id_path": "order.id",
+          "terminal": {
+            "path": "order.status",
+            "done": [
+              "completed"
+            ],
+            "failed": [
+              "failed"
+            ]
+          },
+          "replay": "replayed",
+          "permission": "domains.read"
+        }
+      },
+      "kind": "receipt"
+    },
+    "rejectPoolInvitation": {
+      "op": "rejectPoolInvitation",
+      "command": "hoody pools invitations reject <invitation>",
+      "args": [
+        {
+          "name": "invitation",
           "from": "path.id"
         }
       ],
@@ -18860,6 +21201,123 @@
       },
       "kind": "receipt"
     },
+    "removeMailDomain": {
+      "op": "removeMailDomain",
+      "command": "hoody mail domains remove <domain>",
+      "args": [
+        {
+          "name": "domain",
+          "from": "path.id",
+          "names": "listMailDomains.name"
+        }
+      ],
+      "scope": "account",
+      "http": {
+        "method": "DELETE",
+        "path": "/api/v1/mail/domains/{id}",
+        "base": "api"
+      },
+      "category": "destructive",
+      "confirm": {
+        "level": "yes-no"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "item"
+    },
+    "removeMailForwardDestination": {
+      "op": "removeMailForwardDestination",
+      "command": "hoody mail forwarding destinations remove <destination>",
+      "args": [
+        {
+          "name": "destination",
+          "from": "path.id",
+          "names": "listMailForwardDestinations.address"
+        }
+      ],
+      "scope": "account",
+      "http": {
+        "method": "DELETE",
+        "path": "/api/v1/mail/forwarding/destinations/{id}",
+        "base": "api"
+      },
+      "category": "destructive",
+      "confirm": {
+        "level": "yes-no"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "item"
+    },
+    "removeMailOptout": {
+      "op": "removeMailOptout",
+      "command": "hoody mail optouts remove --mailbox-id <mailbox-id> --optout-id <optout-id> --realm <realm>",
+      "args": [],
+      "scope": "realm",
+      "http": {
+        "method": "DELETE",
+        "path": "/api/v1/mail/mailboxes/{id}/optouts/{oid}",
+        "base": "api"
+      },
+      "category": "destructive",
+      "confirm": {
+        "level": "yes-no"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "item"
+    },
+    "removeMailPgpKey": {
+      "op": "removeMailPgpKey",
+      "command": "hoody mail pgpkeys remove <pgpkey> --realm <realm>",
+      "args": [
+        {
+          "name": "pgpkey",
+          "from": "path.id"
+        }
+      ],
+      "scope": "realm",
+      "http": {
+        "method": "DELETE",
+        "path": "/api/v1/mail/pgp-keys/{id}",
+        "base": "api"
+      },
+      "category": "destructive",
+      "confirm": {
+        "level": "yes-no"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "item"
+    },
+    "removeMailSenderRule": {
+      "op": "removeMailSenderRule",
+      "command": "hoody mail senderrules remove <senderrule> --realm <realm>",
+      "args": [
+        {
+          "name": "senderrule",
+          "from": "path.id"
+        }
+      ],
+      "scope": "realm",
+      "http": {
+        "method": "DELETE",
+        "path": "/api/v1/mail/sender-rules/{id}",
+        "base": "api"
+      },
+      "category": "destructive",
+      "confirm": {
+        "level": "yes-no"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "item"
+    },
     "removePoolMember": {
       "op": "removePoolMember",
       "command": "hoody pools members remove <id> <user-id>",
@@ -19042,6 +21500,46 @@
       },
       "kind": "receipt"
     },
+    "renewDomain": {
+      "op": "renewDomain",
+      "command": "hoody domains renew <domain> --expected-expires-at <expected-expires-at> --idempotency-key <idempotency-key>",
+      "args": [
+        {
+          "name": "domain",
+          "from": "path.domain"
+        }
+      ],
+      "scope": "account",
+      "http": {
+        "method": "POST",
+        "path": "/api/v1/domains/{domain}/renew",
+        "base": "api"
+      },
+      "category": "write",
+      "confirm": {
+        "level": "yes-no"
+      },
+      "outcome": {
+        "kind": "async",
+        "await": {
+          "event": "domain.order.completed",
+          "match": "order.id",
+          "id_path": "order.id",
+          "terminal": {
+            "path": "order.status",
+            "done": [
+              "completed"
+            ],
+            "failed": [
+              "failed"
+            ]
+          },
+          "replay": "replayed",
+          "permission": "domains.read"
+        }
+      },
+      "kind": "receipt"
+    },
     "rentServer": {
       "op": "rentServer",
       "command": "hoody servers rent <server> --rental-days <rental-days> --realm <realm>",
@@ -19080,6 +21578,30 @@
       "category": "write",
       "confirm": {
         "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "receipt"
+    },
+    "replaceDomainDnsRecordsPatch": {
+      "op": "replaceDomainDnsRecordsPatch",
+      "command": "hoody domains dns set <domain> --if-match <if-match> --records <records>",
+      "args": [
+        {
+          "name": "domain",
+          "from": "path.domain"
+        }
+      ],
+      "scope": "account",
+      "http": {
+        "method": "PUT",
+        "path": "/api/v1/domains/{domain}/dns/records",
+        "base": "api"
+      },
+      "category": "write",
+      "confirm": {
+        "level": "yes-no"
       },
       "outcome": {
         "kind": "sync"
@@ -19129,12 +21651,31 @@
       },
       "kind": "item"
     },
+    "replyToMailMessage": {
+      "op": "replyToMailMessage",
+      "command": "hoody mail messages reply --mailbox-id <mailbox-id> --message-id <message-id> --text <text> --realm <realm>",
+      "args": [],
+      "scope": "realm",
+      "http": {
+        "method": "POST",
+        "path": "/api/v1/mail/mailboxes/{id}/messages/{mid}/reply",
+        "base": "api"
+      },
+      "category": "action",
+      "confirm": {
+        "level": "yes-no"
+      },
+      "outcome": {
+        "kind": "async"
+      },
+      "kind": "item"
+    },
     "repointBotUrl": {
       "op": "repointBotUrl",
-      "command": "hoody boturls repoint <bot-url> --computer-id <computer-id> --bot-realm <bot-realm> --bot-id <bot-id> --bot-uid <bot-uid> --realm <realm>",
+      "command": "hoody boturls repoint <bot-url-id> --computer-id <computer-id> --bot-realm <bot-realm> --bot-id <bot-id> --bot-uid <bot-uid> --realm <realm>",
       "args": [
         {
-          "name": "bot-url",
+          "name": "bot-url-id",
           "from": "path.id"
         }
       ],
@@ -19152,6 +21693,49 @@
         "kind": "sync"
       },
       "kind": "item"
+    },
+    "reportMailMessage": {
+      "op": "reportMailMessage",
+      "command": "hoody mail messages report --mailbox-id <mailbox-id> --message-id <message-id> --kind <kind> --realm <realm>",
+      "args": [],
+      "scope": "realm",
+      "http": {
+        "method": "POST",
+        "path": "/api/v1/mail/mailboxes/{id}/messages/{mid}/report",
+        "base": "api"
+      },
+      "category": "action",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "item"
+    },
+    "requestDomainTransferCode": {
+      "op": "requestDomainTransferCode",
+      "command": "hoody domains transfercode request <domain>",
+      "args": [
+        {
+          "name": "domain",
+          "from": "path.domain"
+        }
+      ],
+      "scope": "account",
+      "http": {
+        "method": "POST",
+        "path": "/api/v1/domains/{domain}/transfer-code-request",
+        "base": "api"
+      },
+      "category": "write",
+      "confirm": {
+        "level": "yes-no"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "receipt"
     },
     "requestEmailChange": {
       "op": "requestEmailChange",
@@ -19171,6 +21755,30 @@
         "kind": "async"
       },
       "kind": "receipt"
+    },
+    "resendMailForwardConfirmation": {
+      "op": "resendMailForwardConfirmation",
+      "command": "hoody mail forwarding destinations confirmation resend <id>",
+      "args": [
+        {
+          "name": "id",
+          "from": "path.id"
+        }
+      ],
+      "scope": "account",
+      "http": {
+        "method": "POST",
+        "path": "/api/v1/mail/forwarding/destinations/{id}/resend-confirmation",
+        "base": "api"
+      },
+      "category": "action",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "item"
     },
     "resendVerification": {
       "op": "resendVerification",
@@ -19193,10 +21801,10 @@
     },
     "reserveServerOffer": {
       "op": "reserveServerOffer",
-      "command": "hoody servers offers reserve <id> --days <days> --idempotency-key <idempotency-key>",
+      "command": "hoody servers offers reserve <offer> --days <days> --idempotency-key <idempotency-key>",
       "args": [
         {
-          "name": "id",
+          "name": "offer",
           "from": "path.id"
         }
       ],
@@ -19236,7 +21844,7 @@
     },
     "resetPassword": {
       "op": "resetPassword",
-      "command": "hoody auth password reset --link-token <link-token> --password <password>",
+      "command": "hoody auth password reset --link-token <link-token>",
       "args": [],
       "scope": "account",
       "http": {
@@ -19353,6 +21961,75 @@
       },
       "kind": "receipt"
     },
+    "restoreMailMessage": {
+      "op": "restoreMailMessage",
+      "command": "hoody mail messages restore --mailbox-id <mailbox-id> --message-id <message-id> --realm <realm>",
+      "args": [],
+      "scope": "realm",
+      "http": {
+        "method": "POST",
+        "path": "/api/v1/mail/mailboxes/{id}/messages/{mid}/restore",
+        "base": "api"
+      },
+      "category": "action",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "item"
+    },
+    "restoreMailbox": {
+      "op": "restoreMailbox",
+      "command": "hoody mail mailboxes restore <mailbox> --realm <realm>",
+      "args": [
+        {
+          "name": "mailbox",
+          "from": "path.id",
+          "names": "listMailboxes.address"
+        }
+      ],
+      "scope": "realm",
+      "http": {
+        "method": "POST",
+        "path": "/api/v1/mail/mailboxes/{id}/restore",
+        "base": "api"
+      },
+      "category": "action",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "item"
+    },
+    "resumeMailForwardDestination": {
+      "op": "resumeMailForwardDestination",
+      "command": "hoody mail forwarding destinations resume <destination>",
+      "args": [
+        {
+          "name": "destination",
+          "from": "path.id",
+          "names": "listMailForwardDestinations.address"
+        }
+      ],
+      "scope": "account",
+      "http": {
+        "method": "POST",
+        "path": "/api/v1/mail/forwarding/destinations/{id}/resume",
+        "base": "api"
+      },
+      "category": "action",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "item"
+    },
     "retrySetup": {
       "op": "retrySetup",
       "command": "hoody users setup retry",
@@ -19442,6 +22119,25 @@
         "kind": "sync"
       },
       "kind": "item"
+    },
+    "revokeCurrentAuthToken": {
+      "op": "revokeCurrentAuthToken",
+      "command": "hoody auth tokens revoke",
+      "args": [],
+      "scope": "account",
+      "http": {
+        "method": "DELETE",
+        "path": "/api/v1/auth/tokens/me",
+        "base": "api"
+      },
+      "category": "destructive",
+      "confirm": {
+        "level": "yes-no"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "receipt"
     },
     "revokeLoginSession": {
       "op": "revokeLoginSession",
@@ -19568,6 +22264,30 @@
         "base": "api"
       },
       "category": "write",
+      "confirm": {
+        "level": "yes-no"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "item"
+    },
+    "rotateMailHookSecret": {
+      "op": "rotateMailHookSecret",
+      "command": "hoody mail hooks secret rotate <id>",
+      "args": [
+        {
+          "name": "id",
+          "from": "path.id"
+        }
+      ],
+      "scope": "account",
+      "http": {
+        "method": "POST",
+        "path": "/api/v1/mail/hooks/{id}/rotate-secret",
+        "base": "api"
+      },
+      "category": "action",
       "confirm": {
         "level": "yes-no"
       },
@@ -20283,6 +23003,49 @@
       },
       "kind": "item"
     },
+    "sendDomainVerification": {
+      "op": "sendDomainVerification",
+      "command": "hoody domains verification send <domain>",
+      "args": [
+        {
+          "name": "domain",
+          "from": "path.domain"
+        }
+      ],
+      "scope": "account",
+      "http": {
+        "method": "POST",
+        "path": "/api/v1/domains/{domain}/verification/send",
+        "base": "api"
+      },
+      "category": "action",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "receipt"
+    },
+    "sendMail": {
+      "op": "sendMail",
+      "command": "hoody mail send --mailbox-id <mailbox-id> --subject <subject> --text <text> --realm <realm>",
+      "args": [],
+      "scope": "realm",
+      "http": {
+        "method": "POST",
+        "path": "/api/v1/mail/mailboxes/{id}/send",
+        "base": "api"
+      },
+      "category": "action",
+      "confirm": {
+        "level": "yes-no"
+      },
+      "outcome": {
+        "kind": "async"
+      },
+      "kind": "item"
+    },
     "sendProcessSignal": {
       "op": "sendProcessSignal",
       "command": "hoody terminal processes signal -c <computer>",
@@ -20569,6 +23332,56 @@
       },
       "kind": "receipt"
     },
+    "setDefaultComputer": {
+      "op": "setDefaultComputer",
+      "command": "hoody computers default set <default-computer>",
+      "args": [
+        {
+          "name": "default-computer",
+          "from": "path.id",
+          "names": "listComputers.name"
+        }
+      ],
+      "scope": "account",
+      "http": {
+        "method": "POST",
+        "path": "/api/v1/computers/{id}/make-default",
+        "base": "api"
+      },
+      "category": "write",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "receipt"
+    },
+    "setDefaultDomainContact": {
+      "op": "setDefaultDomainContact",
+      "command": "hoody domains contacts default set <contact>",
+      "args": [
+        {
+          "name": "contact",
+          "from": "path.id",
+          "names": "listDomainContacts.label"
+        }
+      ],
+      "scope": "account",
+      "http": {
+        "method": "POST",
+        "path": "/api/v1/domains/contacts/{id}/make-default",
+        "base": "api"
+      },
+      "category": "write",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "item"
+    },
     "setDisplayClipboard": {
       "op": "setDisplayClipboard",
       "command": "hoody display clipboard set --text <text> -c <computer>",
@@ -20582,6 +23395,198 @@
       "category": "write",
       "confirm": {
         "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "receipt"
+    },
+    "setDomainAutoRenewPatch": {
+      "op": "setDomainAutoRenewPatch",
+      "command": "hoody domains autorenew enable <domain>",
+      "args": [
+        {
+          "name": "domain",
+          "from": "path.domain"
+        }
+      ],
+      "scope": "account",
+      "http": {
+        "method": "PUT",
+        "path": "/api/v1/domains/{domain}/auto-renew",
+        "base": "api"
+      },
+      "category": "destructive",
+      "confirm": {
+        "level": "yes-no"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "receipt"
+    },
+    "setDomainAutoRenewPatch#disable": {
+      "op": "setDomainAutoRenewPatch#disable",
+      "command": "hoody domains autorenew disable <domain>",
+      "args": [
+        {
+          "name": "domain",
+          "from": "path.domain"
+        }
+      ],
+      "scope": "account",
+      "http": {
+        "method": "PUT",
+        "path": "/api/v1/domains/{domain}/auto-renew",
+        "base": "api"
+      },
+      "category": "destructive",
+      "confirm": {
+        "level": "yes-no"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "item"
+    },
+    "setDomainNameserversPatch": {
+      "op": "setDomainNameserversPatch",
+      "command": "hoody domains nameservers set <domain>",
+      "args": [
+        {
+          "name": "domain",
+          "from": "path.domain"
+        }
+      ],
+      "scope": "account",
+      "http": {
+        "method": "PUT",
+        "path": "/api/v1/domains/{domain}/nameservers",
+        "base": "api"
+      },
+      "category": "write",
+      "confirm": {
+        "level": "yes-no"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "item"
+    },
+    "setDomainNameserversPatch#hoody": {
+      "op": "setDomainNameserversPatch#hoody",
+      "command": "hoody domains nameservers set <domain> --hoody",
+      "args": [
+        {
+          "name": "domain",
+          "from": "path.domain"
+        }
+      ],
+      "scope": "account",
+      "http": {
+        "method": "PUT",
+        "path": "/api/v1/domains/{domain}/nameservers",
+        "base": "api"
+      },
+      "category": "write",
+      "confirm": {
+        "level": "yes-no"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "item"
+    },
+    "setDomainTransferLockPatch": {
+      "op": "setDomainTransferLockPatch",
+      "command": "hoody domains transferlock enable <domain>",
+      "args": [
+        {
+          "name": "domain",
+          "from": "path.domain"
+        }
+      ],
+      "scope": "account",
+      "http": {
+        "method": "PUT",
+        "path": "/api/v1/domains/{domain}/transfer-lock",
+        "base": "api"
+      },
+      "category": "write",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "receipt"
+    },
+    "setDomainTransferLockPatch#disable": {
+      "op": "setDomainTransferLockPatch#disable",
+      "command": "hoody domains transferlock disable <domain>",
+      "args": [
+        {
+          "name": "domain",
+          "from": "path.domain"
+        }
+      ],
+      "scope": "account",
+      "http": {
+        "method": "PUT",
+        "path": "/api/v1/domains/{domain}/transfer-lock",
+        "base": "api"
+      },
+      "category": "destructive",
+      "confirm": {
+        "level": "yes-no"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "receipt"
+    },
+    "setDomainWhoisPrivacyPatch": {
+      "op": "setDomainWhoisPrivacyPatch",
+      "command": "hoody domains whoisprivacy enable <domain>",
+      "args": [
+        {
+          "name": "domain",
+          "from": "path.domain"
+        }
+      ],
+      "scope": "account",
+      "http": {
+        "method": "PUT",
+        "path": "/api/v1/domains/{domain}/whois-privacy",
+        "base": "api"
+      },
+      "category": "write",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "receipt"
+    },
+    "setDomainWhoisPrivacyPatch#disable": {
+      "op": "setDomainWhoisPrivacyPatch#disable",
+      "command": "hoody domains whoisprivacy disable <domain>",
+      "args": [
+        {
+          "name": "domain",
+          "from": "path.domain"
+        }
+      ],
+      "scope": "account",
+      "http": {
+        "method": "PUT",
+        "path": "/api/v1/domains/{domain}/whois-privacy",
+        "base": "api"
+      },
+      "category": "destructive",
+      "confirm": {
+        "level": "yes-no"
       },
       "outcome": {
         "kind": "sync"
@@ -20611,6 +23616,63 @@
         "kind": "sync"
       },
       "kind": "receipt"
+    },
+    "setMailAiFilterPatch": {
+      "op": "setMailAiFilterPatch",
+      "command": "hoody mail aifilter set --mailbox-id <mailbox-id> --realm <realm>",
+      "args": [],
+      "scope": "realm",
+      "http": {
+        "method": "PUT",
+        "path": "/api/v1/mail/mailboxes/{id}/ai-filter",
+        "base": "api"
+      },
+      "category": "write",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "item"
+    },
+    "setMailAutoReplyPatch": {
+      "op": "setMailAutoReplyPatch",
+      "command": "hoody mail autoreply set --mailbox-id <mailbox-id> --enabled --subject <subject> --body-text <body-text> --realm <realm>",
+      "args": [],
+      "scope": "realm",
+      "http": {
+        "method": "PUT",
+        "path": "/api/v1/mail/mailboxes/{id}/auto-reply",
+        "base": "api"
+      },
+      "category": "write",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "item"
+    },
+    "setMailSubdomainPatch": {
+      "op": "setMailSubdomainPatch",
+      "command": "hoody mail subdomain set --label <label>",
+      "args": [],
+      "scope": "account",
+      "http": {
+        "method": "PUT",
+        "path": "/api/v1/mail/account/subdomain",
+        "base": "api"
+      },
+      "category": "write",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "item"
     },
     "setProjectGroupPermission": {
       "op": "setProjectGroupPermission",
@@ -20738,11 +23800,12 @@
     },
     "setProxyAliasState": {
       "op": "setProxyAliasState",
-      "command": "hoody proxy aliases enable <id> --realm <realm>",
+      "command": "hoody proxy aliases enable <alias> --realm <realm>",
       "args": [
         {
-          "name": "id",
-          "from": "path.id"
+          "name": "alias",
+          "from": "path.id",
+          "names": "listProxyAliases.alias"
         }
       ],
       "scope": "realm",
@@ -20762,11 +23825,12 @@
     },
     "setProxyAliasState#disable": {
       "op": "setProxyAliasState#disable",
-      "command": "hoody proxy aliases disable <id> --realm <realm>",
+      "command": "hoody proxy aliases disable <alias> --realm <realm>",
       "args": [
         {
-          "name": "id",
-          "from": "path.id"
+          "name": "alias",
+          "from": "path.id",
+          "names": "listProxyAliases.alias"
         }
       ],
       "scope": "realm",
@@ -20818,7 +23882,7 @@
         "path": "/api/v1/subserver-subscriptions/{id}/auto-renew",
         "base": "api"
       },
-      "category": "destructive",
+      "category": "write",
       "confirm": {
         "level": "yes-no"
       },
@@ -20958,7 +24022,7 @@
     },
     "setup2fa": {
       "op": "setup2fa",
-      "command": "hoody auth 2fa setup start --password <password>",
+      "command": "hoody auth 2fa setup start",
       "args": [],
       "scope": "account",
       "http": {
@@ -21033,6 +24097,25 @@
       },
       "kind": "stream"
     },
+    "stageMailAttachment": {
+      "op": "stageMailAttachment",
+      "command": "hoody mail uploads create --filename <filename> --mailbox-id <mailbox-id> --realm <realm>",
+      "args": [],
+      "scope": "realm",
+      "http": {
+        "method": "POST",
+        "path": "/api/v1/mail/mailboxes/{id}/attachments",
+        "base": "api"
+      },
+      "category": "write",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "item"
+    },
     "startComputerNetwork": {
       "op": "startComputerNetwork",
       "command": "hoody network start --computer <computer> --realm <realm>",
@@ -21073,10 +24156,10 @@
     },
     "startProgram": {
       "op": "startProgram",
-      "command": "hoody daemon programs start <id> -c <computer>",
+      "command": "hoody daemon programs start <program> -c <computer>",
       "args": [
         {
-          "name": "id",
+          "name": "program",
           "from": "path.id",
           "names": "listPrograms.name"
         }
@@ -21184,10 +24267,10 @@
     },
     "stopPendingUpload": {
       "op": "stopPendingUpload",
-      "command": "hoody files uploads stop <id> -c <computer>",
+      "command": "hoody files uploads stop <upload> -c <computer>",
       "args": [
         {
-          "name": "id",
+          "name": "upload",
           "from": "path.id"
         }
       ],
@@ -21208,10 +24291,10 @@
     },
     "stopProgram": {
       "op": "stopProgram",
-      "command": "hoody daemon programs stop <id> -c <computer>",
+      "command": "hoody daemon programs stop <program> -c <computer>",
       "args": [
         {
-          "name": "id",
+          "name": "program",
           "from": "path.id",
           "names": "listPrograms.name"
         }
@@ -21233,10 +24316,10 @@
     },
     "stopQuickStart": {
       "op": "stopQuickStart",
-      "command": "hoody daemon ephemeralprograms stop <id> -c <computer>",
+      "command": "hoody daemon ephemeralprograms stop <program> -c <computer>",
       "args": [
         {
-          "name": "id",
+          "name": "program",
           "from": "path.id",
           "names": "listQuickStart.name"
         }
@@ -21255,6 +24338,25 @@
         "kind": "sync"
       },
       "kind": "receipt"
+    },
+    "streamDisplayWindowEvents": {
+      "op": "streamDisplayWindowEvents",
+      "command": "hoody display windows stream -c <computer>",
+      "args": [],
+      "scope": "computer",
+      "http": {
+        "method": "GET",
+        "path": "/api/v1/display/events",
+        "base": "kit"
+      },
+      "category": "read",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "stream"
     },
     "streamKvChanges": {
       "op": "streamKvChanges",
@@ -21388,10 +24490,10 @@
     },
     "testBackendConnection": {
       "op": "testBackendConnection",
-      "command": "hoody files backends test <id> -c <computer>",
+      "command": "hoody files backends test <backend> -c <computer>",
       "args": [
         {
-          "name": "id",
+          "name": "backend",
           "from": "path.id"
         }
       ],
@@ -21407,6 +24509,49 @@
       },
       "outcome": {
         "kind": "sync"
+      },
+      "kind": "item"
+    },
+    "testMailAiFilter": {
+      "op": "testMailAiFilter",
+      "command": "hoody mail aifilter test --mailbox-id <mailbox-id> --message-id <message-id> --realm <realm>",
+      "args": [],
+      "scope": "realm",
+      "http": {
+        "method": "POST",
+        "path": "/api/v1/mail/mailboxes/{id}/ai-filter/test",
+        "base": "api"
+      },
+      "category": "action",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "item"
+    },
+    "testMailHook": {
+      "op": "testMailHook",
+      "command": "hoody mail hooks test <hook>",
+      "args": [
+        {
+          "name": "hook",
+          "from": "path.id"
+        }
+      ],
+      "scope": "account",
+      "http": {
+        "method": "POST",
+        "path": "/api/v1/mail/hooks/{id}/test",
+        "base": "api"
+      },
+      "category": "action",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "async"
       },
       "kind": "item"
     },
@@ -21816,6 +24961,30 @@
       },
       "kind": "receipt"
     },
+    "unpointDomain": {
+      "op": "unpointDomain",
+      "command": "hoody domains unpoint <domain>",
+      "args": [
+        {
+          "name": "domain",
+          "from": "path.domain"
+        }
+      ],
+      "scope": "account",
+      "http": {
+        "method": "POST",
+        "path": "/api/v1/domains/{domain}/unpoint",
+        "base": "api"
+      },
+      "category": "destructive",
+      "confirm": {
+        "level": "yes-no"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "item"
+    },
     "updateAuthTokenPatch": {
       "op": "updateAuthTokenPatch",
       "command": "hoody auth tokens update <token> --realm <realm>",
@@ -21866,10 +25035,10 @@
     },
     "updateBotUrl": {
       "op": "updateBotUrl",
-      "command": "hoody boturls update <bot-url> --realm <realm>",
+      "command": "hoody boturls update <bot-url-id> --realm <realm>",
       "args": [
         {
-          "name": "bot-url",
+          "name": "bot-url-id",
           "from": "path.id"
         }
       ],
@@ -22107,6 +25276,91 @@
       },
       "kind": "receipt"
     },
+    "updateDomainContact": {
+      "op": "updateDomainContact",
+      "command": "hoody domains contacts update <contact>",
+      "args": [
+        {
+          "name": "contact",
+          "from": "path.id",
+          "names": "listDomainContacts.label"
+        }
+      ],
+      "scope": "account",
+      "http": {
+        "method": "PATCH",
+        "path": "/api/v1/domains/contacts/{id}",
+        "base": "api"
+      },
+      "category": "write",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "item"
+    },
+    "updateDomainDnsRecord": {
+      "op": "updateDomainDnsRecord",
+      "command": "hoody domains dns update <domain> <record-id>",
+      "args": [
+        {
+          "name": "domain",
+          "from": "path.domain"
+        },
+        {
+          "name": "record-id",
+          "from": "path.recordId"
+        }
+      ],
+      "scope": "account",
+      "http": {
+        "method": "PATCH",
+        "path": "/api/v1/domains/{domain}/dns/records/{recordId}",
+        "base": "api"
+      },
+      "category": "write",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "item"
+    },
+    "updateDomainRegistrant": {
+      "op": "updateDomainRegistrant",
+      "command": "hoody domains registrant update <domain>",
+      "args": [
+        {
+          "name": "domain",
+          "from": "path.domain"
+        }
+      ],
+      "scope": "account",
+      "http": {
+        "method": "PATCH",
+        "path": "/api/v1/domains/{domain}/registrant",
+        "base": "api"
+      },
+      "category": "write",
+      "confirm": {
+        "level": "yes-no",
+        "when": [
+          "contact-id",
+          "contact-first-name",
+          "contact-last-name",
+          "contact-organization",
+          "contact-email",
+          "registration-mode"
+        ]
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "receipt"
+    },
     "updateEntry": {
       "op": "updateEntry",
       "command": "hoody cron entries update <user> <entry> -c <computer>",
@@ -22158,6 +25412,191 @@
         "kind": "sync"
       },
       "kind": "receipt"
+    },
+    "updateMailAccount": {
+      "op": "updateMailAccount",
+      "command": "hoody mail account update",
+      "args": [],
+      "scope": "account",
+      "http": {
+        "method": "PATCH",
+        "path": "/api/v1/mail/account",
+        "base": "api"
+      },
+      "category": "write",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "item"
+    },
+    "updateMailAddress": {
+      "op": "updateMailAddress",
+      "command": "hoody mail addresses update <address> --realm <realm>",
+      "args": [
+        {
+          "name": "address",
+          "from": "path.id",
+          "names": "listMailAddresses.address"
+        }
+      ],
+      "scope": "realm",
+      "http": {
+        "method": "PATCH",
+        "path": "/api/v1/mail/addresses/{id}",
+        "base": "api"
+      },
+      "category": "write",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "item"
+    },
+    "updateMailDomain": {
+      "op": "updateMailDomain",
+      "command": "hoody mail domains update <domain>",
+      "args": [
+        {
+          "name": "domain",
+          "from": "path.id",
+          "names": "listMailDomains.name"
+        }
+      ],
+      "scope": "account",
+      "http": {
+        "method": "PATCH",
+        "path": "/api/v1/mail/domains/{id}",
+        "base": "api"
+      },
+      "category": "write",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "item"
+    },
+    "updateMailForwardRule": {
+      "op": "updateMailForwardRule",
+      "command": "hoody mail forwarding rules update <rule>",
+      "args": [
+        {
+          "name": "rule",
+          "from": "path.id"
+        }
+      ],
+      "scope": "account",
+      "http": {
+        "method": "PATCH",
+        "path": "/api/v1/mail/forwarding/rules/{id}",
+        "base": "api"
+      },
+      "category": "write",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "item"
+    },
+    "updateMailHook": {
+      "op": "updateMailHook",
+      "command": "hoody mail hooks update <hook>",
+      "args": [
+        {
+          "name": "hook",
+          "from": "path.id"
+        }
+      ],
+      "scope": "account",
+      "http": {
+        "method": "PATCH",
+        "path": "/api/v1/mail/hooks/{id}",
+        "base": "api"
+      },
+      "category": "write",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "item"
+    },
+    "updateMailMessage": {
+      "op": "updateMailMessage",
+      "command": "hoody mail messages update --mailbox-id <mailbox-id> --message-id <message-id> --realm <realm>",
+      "args": [],
+      "scope": "realm",
+      "http": {
+        "method": "PATCH",
+        "path": "/api/v1/mail/mailboxes/{id}/messages/{mid}",
+        "base": "api"
+      },
+      "category": "write",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "item"
+    },
+    "updateMailPgpKey": {
+      "op": "updateMailPgpKey",
+      "command": "hoody mail pgpkeys update <pgpkey> --wkd-published --realm <realm>",
+      "args": [
+        {
+          "name": "pgpkey",
+          "from": "path.id"
+        }
+      ],
+      "scope": "realm",
+      "http": {
+        "method": "PATCH",
+        "path": "/api/v1/mail/pgp-keys/{id}",
+        "base": "api"
+      },
+      "category": "write",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "item"
+    },
+    "updateMailbox": {
+      "op": "updateMailbox",
+      "command": "hoody mail mailboxes update <mailbox> --realm <realm>",
+      "args": [
+        {
+          "name": "mailbox",
+          "from": "path.id",
+          "names": "listMailboxes.address"
+        }
+      ],
+      "scope": "realm",
+      "http": {
+        "method": "PATCH",
+        "path": "/api/v1/mail/mailboxes/{id}",
+        "base": "api"
+      },
+      "category": "write",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "item"
     },
     "updateMount": {
       "op": "updateMount",
@@ -22233,7 +25672,7 @@
     },
     "updateProjectPatch": {
       "op": "updateProjectPatch",
-      "command": "hoody projects update <project> --alias <alias> --realm <realm>",
+      "command": "hoody projects update <project> --realm <realm>",
       "args": [
         {
           "name": "project",
@@ -22342,7 +25781,8 @@
       "args": [
         {
           "name": "alias",
-          "from": "path.id"
+          "from": "path.id",
+          "names": "listProxyAliases.alias"
         }
       ],
       "scope": "realm",
@@ -22484,10 +25924,10 @@
     },
     "upgradeSubserverSubscription": {
       "op": "upgradeSubserverSubscription",
-      "command": "hoody servers subscriptions upgrade <id> --plan-id <plan-id> --idempotency-key <idempotency-key> --realm <realm>",
+      "command": "hoody servers subscriptions upgrade <subscription> --plan-id <plan-id> --idempotency-key <idempotency-key> --realm <realm>",
       "args": [
         {
-          "name": "id",
+          "name": "subscription",
           "from": "path.id"
         }
       ],
@@ -24018,6 +27458,25 @@
         "base": "kit"
       },
       "category": "action",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "item"
+    },
+    "waitForMailCode": {
+      "op": "waitForMailCode",
+      "command": "hoody mail codes latest get --mailbox-id <mailbox-id> --realm <realm>",
+      "args": [],
+      "scope": "realm",
+      "http": {
+        "method": "GET",
+        "path": "/api/v1/mail/mailboxes/{id}/latest-code",
+        "base": "api"
+      },
+      "category": "read",
       "confirm": {
         "level": "none"
       },

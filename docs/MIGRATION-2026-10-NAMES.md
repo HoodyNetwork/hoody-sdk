@@ -1,15 +1,18 @@
 # Migration: CLI and SDK names (2026-10)
 
-Every CLI command and SDK method follows one vocabulary. Old names are gone: there are no aliases and no deprecation
-shims. A script or program written against an old name fails until you replace it with the name in the tables below.
+Every CLI command and SDK method follows one vocabulary. The names changed up to 1.0.1 are gone: there are no aliases and
+no deprecation shims for them, and a script or program written against one fails until you replace it with the name in
+the tables below. From 1.0.6 on, an old spelling is deprecated instead: it keeps working and prints a warning.
 Three old names are the exception. They are still read, each as its `computer` name: the config key `container`,
 `hoody local lock reveal --field container`, and the `HOODY_CONTAINER` and `HOODY_CONTAINER_ID` environment variables.
 
-The names changed in three steps. Read the step you are coming from and every step after it:
+The names changed in four steps. Read the step you are coming from and every step after it:
 
+- **[1.0.6: deprecated flags and commands](#106-deprecated-flags-and-commands)**: new spellings for CLI flags, commands and
+  SDK names that still broke the rules. The old spellings keep working and print a warning.
 - **[Naming freeze before the stable release](#naming-freeze-before-the-stable-release)** (in 1.0.1): the last pass over
   every public name, under the rules in [The rules, in short](#the-rules-in-short). CLI commands, group aliases and flags,
-  SDK accessors, hand-written members, option keys and exported type names. After it no public name changes.
+  SDK accessors, hand-written members, option keys and exported type names. After it a name changes only in a later step listed here.
 - **[1.0.1: computer naming](#101-computer-naming)**: every `container` you type or read became `computer`.
 - **1.0.0-beta.15**: the vocabulary itself. The CLI table lists 612 old commands, 33 of them removed; the SDK table lists
   955 old accessors, 27 of them removed. Every other row gives the new name. Where a row gives several, the old name was
@@ -19,10 +22,57 @@ The names changed in three steps. Read the step you are coming from and every st
   column already gives the final name, after the naming freeze, except that a `container` in them is the 1.0.0-beta.15
   spelling: read it as `computer` (see [1.0.1](#101-computer-naming)).
 
+## 1.0.6: deprecated flags and commands
+
+Version 1.0.6 gives the CLI flags and commands below a new spelling. Nothing is removed: an old spelling keeps working and prints one warning line that names the new one. Move your scripts to the new spellings.
+
+| Command | Old | New |
+|---|---|---|
+| `hoody agent bots update`, `hoody agent bots guardrails set` | `--expect-revision` | `--expected-revision` |
+| `hoody agent github accounts use`, `hoody agent github auth logout` | `--key` | `--account` |
+| `hoody agent models get` | `--spec` | `--model` |
+| `hoody agent sessions createkeys get`, `hoody agent sessions createkeys retire` | `--key` | `--idempotency-key` |
+| `hoody browser start`, `hoody browser restart`, `hoody daemon programs create`, `hoody daemon programs update`, `hoody daemon ephemeralprograms start`, `hoody terminal commands run`, `hoody terminal sessions create`, `hoody vm create`, `hoody vm update` | `--display` | `--display-id` |
+| `hoody db transactions run`, `hoody db readonly query`, `hoody kv list`, `hoody kv get`, `hoody kv entry get` | `--history` | `--query-history` |
+| `hoody kv arrays push` | `--body` | `--value` |
+| `hoody notes notebooks export` | `--comments` | `--include-comments` |
+| `hoody notes records list` | `--count` | `--limit` |
+| `hoody proxy logs list` | `--last` | `--tail` |
+| `hoody proxy logs list`, `hoody proxy logs stats` | `--bot-url` | `--bot-url-id` |
+| `hoody servers commands run` | `--confirmation-token` | leave it out: it has no effect, because the API never checked it. When the command answers `requires_confirmation`, ask the user yourself |
+| `hoody storage shares list`, `hoody storage incoming list` | `-c`, `--computer` | leave it out: these list every computer of the account. For one computer use `hoody storage computers shares list -c <computer>` or `hoody storage computers incoming list -c <computer>` |
+
+| Old command | New command |
+|---|---|
+| `hoody servers plans regions` | `hoody servers plans regions list` |
+| `hoody terminal sessions connect` | `hoody shell --terminal-id <id>` (the old command runs it) |
+| `hoody auth waitlist join`, `hoody auth waitlist update` | join the waitlist on the Hoody website |
+
+In the SDK (the old names keep working and print a warning):
+
+| Old | New |
+|---|---|
+| `client.files.extractions.listByDirectory()` | `client.files.extractions.list()` (the same list) |
+| `client.api.auth.tokens.listAll()`, `listIterator()` | `client.api.auth.tokens.list()` (every token) |
+| option `history` on `sqlite.kv.list()`, `kv.get()`, `kv.getEntry()`, `kv.read()`, `sql.runTransaction()`, `sql.queryReadOnly()` | `queryHistory` |
+| options `computerId`, `projectId` on `proxyLogs.list()`, `proxyLogs.stream()` | leave them out: the logs are those of the computer the client is bound to (`withComputer`) |
+
+**Hoody Email.** Mail is new in 1.0.6, so no released name changed. If you tried a preview build, these names changed.
+CLI: `hoody mail usage get`, `mail summary get`, `mail domains offered list`, `mail sends keys get`,
+`mail messages batch update`, `mail messages viewlink create`, `mail messages attachments download`, `mail trash clear`,
+`mail autoreply disable`, `mail codes latest get`, `mail hooks deliveries list`, `mail hooks secret rotate`,
+`mail forwarding destinations confirmation resend`, `mail uploads create` and `delete` (were `attachments stage` and
+`unstage`), `mail pgpkeys ...` (was `pgp`), `mail senderrules ...` (was `senders`). Flags that take an id end in `-id`
+(`--mailbox-id`, `--message-id`, `--upload-id`, `--upload-ids`, `--mailbox-ids`), `mail mailboxes checkfrom` takes the
+mailbox id as an argument, `--domain` is `--domain-kind`, `--with-mailboxes` is `--delete-mailboxes` and `--q` is
+`--query`. SDK: `mail.getUsage()`, `mail.getSummary()`, `mail.domains.listOffered()`, `mail.sends.getByKey()`,
+`mail.messages.updateMany()`, `mail.messages.createViewLink()`, `mail.trash.clear()`, `mail.autoReply.disable()`,
+`mail.codes.getLatest()` and `mail.hooks.listDeliveries()`.
+
 ## Naming freeze before the stable release
 
 Before the stable release every public name was checked against one set of rules ([The rules, in short](#the-rules-in-short)),
-and every name that broke a rule changed. After the stable release no public name changes. As in the earlier steps there are
+and every name that broke a rule changed. After the stable release a name changes only in a later step listed at the top of this page. As in the earlier steps there are
 no aliases:
 
 - An old CLI command, group alias or flag exits with code 2 and a message that names what to type instead.
@@ -362,8 +412,8 @@ command words, without a flag:
 | `hoody auth email change undo` | `--token` | `--link-token` |
 | `hoody auth email verify` | `--token` | `--link-token` |
 | `hoody auth password reset` | `--token` | `--link-token` |
-| `hoody auth tokens realms add` | `--realm-id` | positional: `hoody auth tokens realms add <realm-id>` |
-| `hoody auth tokens realms remove` | `--realm-id` | positional: `hoody auth tokens realms remove <realm-id>` |
+| `hoody auth tokens realms add` | `--realm-id` | positional: `hoody auth tokens realms add <id> <realm-id>` |
+| `hoody auth tokens realms remove` | `--realm-id` | positional: `hoody auth tokens realms remove <id> <realm-id>` |
 | `hoody browser restart` | `--no-viewport` | removed: use `--viewport null` |
 | `hoody browser restart` | `--remote-debugging-port` | removed: the API ignores this value |
 | `hoody browser screenshots capture` | `--quality` | `--jpeg-quality` |
@@ -387,7 +437,8 @@ command words, without a flag:
 | `hoody computers proxy groups permissions set` | `--group-name` | positional: `hoody computers proxy groups permissions set <group-name> <program>` |
 | `hoody computers proxy groups permissions set` | `--program` | positional: `hoody computers proxy groups permissions set <group-name> <program>` |
 | `hoody computers proxy groups token set` | `--group-name` | positional: `hoody computers proxy groups token set <group-name>` |
-| `hoody computers update` | `--environment-vars` | `--env` |
+| `hoody computers update` | `--env` | removed: use `hoody computers env update` (add or change), `env set` (one variable) or `env delete` (remove one) |
+| `hoody computers update` | `--environment-vars` | removed: use `hoody computers env update` (add or change), `env set` (one variable) or `env delete` (remove one) |
 | `hoody cron runs list` | `--key` | `--idempotency-key` |
 | `hoody curl jobs stream` | `--last-event-id` | removed: resume with `--since` |
 | `hoody daemon ephemeralprograms start` | `--directory` | `--cwd` |
@@ -944,8 +995,8 @@ their method. Request, response and event type names follow the final method nam
 | `client.api.users.requestEmailChange` | `client.api.auth.email.startChange` |
 | `client.api.wallet.createCryptoInvoice` | `client.api.wallet.payments.createCryptoInvoice` |
 | `client.api.wallet.createInvoice` | `client.api.wallet.invoices.create` |
-| `client.api.wallet.createPaymentMethod` | `client.api.wallet.payments.createMethod` |
-| `client.api.wallet.deletePaymentMethod` | `client.api.wallet.payments.deleteMethod` |
+| `client.api.wallet.createPaymentMethod` | removed (saved payment methods are no longer offered) |
+| `client.api.wallet.deletePaymentMethod` | removed (saved payment methods are no longer offered) |
 | `client.api.wallet.downloadInvoice` | `client.api.wallet.invoices.download` |
 | `client.api.wallet.getBalance` | `client.api.wallet.getGeneralBalance` |
 | `client.api.wallet.getCredits` | `client.api.wallet.credits.get` |
@@ -953,14 +1004,14 @@ their method. Request, response and event type names follow the final method nam
 | `client.api.wallet.getGithubBonus` | `client.api.wallet.getGithubBonusStatus` |
 | `client.api.wallet.getInvoice` | `client.api.wallet.invoices.get` |
 | `client.api.wallet.getPaymentAvailability` | `client.api.wallet.payments.getAvailability` |
-| `client.api.wallet.getPaymentMethod` | `client.api.wallet.payments.getMethod` |
+| `client.api.wallet.getPaymentMethod` | removed (saved payment methods are no longer offered) |
 | `client.api.wallet.listCreditFees` | `client.api.wallet.credits.listFees` |
 | `client.api.wallet.listCryptoPaymentIntents` | `client.api.wallet.payments.listCryptoIntents` |
 | `client.api.wallet.listInvoices` | `client.api.wallet.invoices.list` |
-| `client.api.wallet.listPaymentMethods` | `client.api.wallet.payments.listMethods` |
-| `client.api.wallet.setDefaultPaymentMethod` | `client.api.wallet.payments.setDefaultMethod` |
+| `client.api.wallet.listPaymentMethods` | removed (saved payment methods are no longer offered) |
+| `client.api.wallet.setDefaultPaymentMethod` | removed (saved payment methods are no longer offered) |
 | `client.api.wallet.transferToCredits` | `client.api.wallet.credits.transfer` |
-| `client.api.wallet.updatePaymentMethod` | `client.api.wallet.payments.updateMethod` |
+| `client.api.wallet.updatePaymentMethod` | removed (saved payment methods are no longer offered) |
 | `client.daemon.programs.listStatus` | `client.daemon.programs.listStatuses` |
 | `client.daemon.programs.setBoot` | `client.daemon.programs.enableBoot` / `client.daemon.programs.disableBoot` |
 | `client.exec.packages.createManifest` | `client.exec.packages.manifest.create` |
@@ -1155,7 +1206,6 @@ now throw a `ValidationError` that says what they need:
 | `agent.sessions.turns.start({ followSession })` without `stream: true` | `agent.sessions.turns.start: followSession needs stream: true` |
 | `display.screenshots.capture({ metadata: true })` with `base64`, `region` or `cursor` | `display.screenshots.capture: base64 needs metadata left out or false` (and so on for each option) |
 | `display.screenshots.getLatest({ metadata: true, base64 })` | `display.screenshots.getLatest: base64 needs metadata left out or false` |
-| `pipe.getStatus(path, { headersOnly: true, transfer })` | `pipe.getStatus: transfer needs headersOnly left out or false` |
 
 The old spellings `policy` and `XHoodyGatePolicy` on `agent.sessions.turns.start()` without `stream: true` throw
 `RetiredOptionError`: `agent.sessions.turns.start: option "policy" was renamed to "gatePolicy". Pass gatePolicy instead.
@@ -1301,7 +1351,7 @@ rules every public name follows since the naming freeze:
 25. **N25 Exported names.** Every exported name built for one operation is `<Ns><Service><Method>` plus its kind (`Request`, `Response`, `ErrorCode`, `Events`, `Frames`, `WebSocket`), taken from the public method; an operation with no public method exports nothing. A schema type keeps the spec name, acronyms included (`KVEntry`); a name the merge invents (a number, a package prefix) is not public. A type of a hand-written member follows the member's words (`RunOpenWaitOptions` for `run.wait()`).
 26. **N26 Hand-written members.** A hand-written public method follows the generated verb table (`get`, `list`, `stream`, `connect`, `signal`, `start`/`stop`) and keeps another word only for a platform protocol (`on`, `close`, `destroy`, `toJSON`, and `kill` of a `ChildProcess`-shaped stream: `TerminalShell.kill`), an HTTP method, the product verb the CLI uses for the same action (`ask`, `chat`, `expose`, `pull`, `mount`, `share`, `shell`), or a synchronous accessor named for what it returns (`exec.remote(url)`). A synchronous local read is a method: `get<X>()` for a value, `is<X>()` for a boolean (`ShareHandle.getState()`, `TerminalShell.isConnected()`). A method that replaces a getter never has the getter's name; a getter already spelled `isX`/`getX` takes the word of the class's own verb pair.
 27. **N27 SDK = CLI.** The SDK path and the CLI command of one operation use the same nouns and verb, apart from these documented classes: the fused CLI spelling of an SDK compound; `2fa`/`twoFactor`; `db`/`kv` for `sqlite.sql`/`sqlite.kv` and `db` for `sqlite.databases`/`history`; the `<ns>.kit` service, which the CLI omits; a service noun the CLI group implies (`vm.vms`, `watch.watchers`, `browser.instances` and `page`, `support.tickets`); `By<Owner>` qualifiers (the CLI says the owner as a path noun, a prefix or a presence merge); default variants (`Public`) and variant flags (`--all`, `--others`, `--force`, `--stream`, `--push`, `--metadata`, `--double`, `--relative`, `--mine`, `--preview`) for SDK suffixes, options or sibling methods; presence merges; an omitted CLI id for SDK `All`; the SSE `stream` command of a socket `connect`; nouns folded by the depth cap; CLI-only commands for operations with no SDK method.
-28. **N28 Exceptions that stay.** `db`/`kv` (D5), `upsert` for the two create-or-merge operations (D6), `proxyLogs`/`proxy logs`, the one `toggle` (N5), `whoami` (N16), `exportStream` (N8), `markAllRead` (N11), the all-flag ids of `agent` and `notes` (N19), `TerminalShell.kill` (N26).
+28. **N28 Exceptions that stay.** `db`/`kv` (D5), `upsert` for the two create-or-merge operations (D6), `proxyLogs`/`proxy logs`, the one `toggle` (N5), `whoami` (N16), `exportStream` (N8), `markAllRead` (N11), the all-flag ids of `agent` and `notes` (N19), `TerminalShell.kill` (N26), and two shipped noun pairs kept until a breaking release: `vm.snapshots.export` (singular) beside `api.mail.exports` (plural), and `api.images.getIcon` beside the `notifications.icons` service.
 
 ## Decisions that shaped the tables
 
@@ -2716,7 +2766,7 @@ Pagination helpers (`listAll`, `listIterator`) moved with their base method and 
 | `client.api.users.markOnboardingMilestone` | `client.api.users.completeOnboardingMilestone` |  |
 | `client.api.users.redeemInviteCode` | `client.api.users.redeemInvite` |  |
 | `client.api.utilities.getIpInfo` | `client.api.ip.get` |  |
-| `client.api.wallet.addPaymentMethod` | `client.api.wallet.payments.createMethod` |  |
+| `client.api.wallet.addPaymentMethod` | removed | Saved payment methods are no longer offered. |
 | `client.api.wallet.downloadInvoicePdf` | `client.api.wallet.invoices.download` |  |
 | `client.api.wallet.generateInvoice` | `client.api.wallet.invoices.create` |  |
 | `client.api.wallet.getAggregateBalances` | `client.api.wallet.getBalances` |  |
@@ -2943,7 +2993,7 @@ Pagination helpers (`listAll`, `listIterator`) moved with their base method and 
 | `client.files.archives.downloadAsZip` | `client.files.zip` |  |
 | `client.files.archives.extractFile` | `client.files.archives.extractMember` |  |
 | `client.files.archives.getHistory` | `client.files.extractions.listHistory` |  |
-| `client.files.archives.listActive` | `client.files.extractions.listByDirectory` |  |
+| `client.files.archives.listActive` | `client.files.extractions.list` |  |
 | `client.files.archives.listGlobal` | `client.files.extractions.list` |  |
 | `client.files.archives.viewFile` | `client.files.archives.readMember` |  |
 | `client.files.authentication.checkAuth` | `client.files.whoami` |  |
