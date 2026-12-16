@@ -1,4 +1,4 @@
-> _**HTTP skill · `sqlite` namespace** · ~12,718 tokens · hoody-sdk v1.0.4_
+> _**HTTP skill · `sqlite` namespace** · ~13,727 tokens · hoody-sdk v1.0.6_
 
 # `sqlite` — SQLite HTTP API
 
@@ -24,12 +24,7 @@ Blobs → `files`, supervisors → `daemon`, notebooks → `notes`, control-plan
 
 → See `SKILL-HTTP.md § Proxy URLs`.
 
-**Reaching a service you host on a computer port** (any port, any namespace):
-
-- `https://{projectId}-{computerId}-http-<port>.{server}.computers.hoody.com` — proxy speaks HTTP to `<port>` on the computer's network address. Bind `0.0.0.0:<port>`, which always works; a loopback-only listener is also reached on default computers.
-- `https://{projectId}-{computerId}-https-<port>.{server}.computers.hoody.com` — proxy speaks HTTPS to `<port>` on the computer's network address (target needs TLS, bound to `0.0.0.0:<port>` too).
-
-Edge is always `https://`. No alias, firewall edit, or proxy registration needed; capability-token gates still apply.
+A service you host on a computer port (any port, any namespace) is reached at `https://{projectId}-{computerId}-http-<port>.{server}.computers.hoody.com`, or `-https-<port>` when the service itself serves TLS: no alias, firewall edit or proxy registration needed; capability-token gates still apply. Bind `0.0.0.0:<port>`, which always works; a loopback-only listener is also reached on default computers.
 
 ## Common workflows
 
@@ -43,11 +38,11 @@ Edge is always `https://`. No alias, firewall edit, or proxy registration needed
 - `GET /api/v1/sqlite/kv/{key}` — `path`, `at_timestamp`. `HEAD /api/v1/sqlite/kv/{key}` takes `db`, plus optional `table` and `timeout`; `DELETE /api/v1/sqlite/kv/{key}` takes `db`/`table`/`history` (`history`, default true, records the deleted value; `false` records only that a delete happened) plus `create_db_if_missing` (alias `auto_create`) and `timeout`.
 - `POST /api/v1/sqlite/kv/{key}/incr` / `POST /api/v1/sqlite/kv/{key}/decr` / `POST /api/v1/sqlite/kv/{key}/push` / `POST /api/v1/sqlite/kv/{key}/pop` / `POST /api/v1/sqlite/kv/{key}/remove` — atomic, `path`-aware (`path` is a JSON path inside the value, such as `.user.tags`). The push body is any JSON value, appended as one element; the remove body is `{"value": <any>}` (matches by value), or pass the `index` query parameter instead. 
 
-### Time-travel (needs `history: true`)
+### Time-travel (needs recorded history, the default)
 
 - `GET /api/v1/sqlite/kv/{key}/history` (default 50, max 1000); `GET /api/v1/sqlite/kv/{key}/snapshot` at `op_number`.
 - `GET /api/v1/sqlite/kv/snapshot` / `GET /api/v1/sqlite/kv/diff` — Unix `timestamp` in seconds (milliseconds are rejected as "in the future") / diff.
-- `POST /api/v1/sqlite/kv/{key}/rollback` last N; `POST /api/v1/sqlite/kv/rollback`: `dry_run` (query) then `confirm: 'yes'` (query — NOT body field). The body is optional: omit it for a full-table rollback, or send `{"keys":[...]}` / `{"exclude_keys":[...]}` to scope it.
+- `POST /api/v1/sqlite/kv/{key}/rollback` last N, guarded by what the history read showed: send the newest `op_number` of `GET /api/v1/sqlite/kv/{key}/history` as `expected_head` (query), or its `preview_token` (query) when that is not null; both may be sent. Without either the rollback is refused with 428 (`PRECONDITION_REQUIRED`) and nothing changes, unless `force=true`. A 412 means the guard is stale: the key was written, or its history changed (a database restore or history reset included), after that read, or, for `expected_head`, the key has no history left (`current_head` null): read the history again. `expected_head` alone compares only the newest number, and numbers are reused after a rollback, so a history rolled back and rewritten up to the same number passes it; `preview_token` catches that. A key that never had history answers 404. `POST /api/v1/sqlite/kv/rollback`: `dry_run=true` (query) first; its answer carries `preview_token`. Then the real run: `confirm=yes` (query — NOT body field) with that `preview_token` in the body and the same `to_timestamp`, `keys` and `exclude_keys`. Without the token the run is refused with 428 unless `force=true`. Send `{"keys":[...]}` / `{"exclude_keys":[...]}` in the body to scope it; leave them out for a full-table rollback. A 412 means the run would now differ from the preview (a covered key was written since, another `to_timestamp`, `keys` or `exclude_keys`, or a value expired): preview again.
 
 ### Bulk + shareable
 
@@ -61,8 +56,8 @@ Edge is always `https://`. No alias, firewall edit, or proxy registration needed
 - Path resolution: bare names auto-resolve under `/hoody/databases/` (with `.db` appended if no extension). Leading `./` and `.\` prefixes are stripped, so `./app` and `.\app` are the same bare name (`/hoody/databases/app.db`). A leading `~` is expanded to the service user's home directory before the path checks. Any relative path that still contains `/` or `\` after that (e.g. `data/app.db`, `./dir/app.db`) is **rejected**, NOT auto-absoluted; absolute paths (e.g. `/hoody/databases/app.db`, an expanded `~/...` included) are treated as absolute. Absolute paths outside `/hoody/databases` are refused unless the deployment allows any absolute database path. A database filename must be a regular file: a symlink at the filename itself is rejected. Symlinked parent directories are resolved to their real path. `:memory:` databases are rejected.
 - Directory mode takes an absolute directory path, a `~/...` path expanded to the service user's home directory included. Any other relative path (`sub/dir`) is refused with `directory-mode: invalid path input: path must be absolute`; a bare database name (`app`) is not treated as a directory and is opened as a database instead.
 - Tx items: `statement` or alias `sql`. `POST /api/v1/sqlite/db` caps: 10k items, 100k rows/`valuesBatch`, 1M total rows. `values` and `valuesBatch` are mutually exclusive on a single item; `"query"` items cannot use `valuesBatch`.
-- **GET `/query` rejects mutations**: INSERT/UPDATE/DELETE, `RETURNING` on writes, multi-statement (semicolons), any PRAGMA, VACUUM, ATTACH/DETACH — only a single statement leading with SELECT, or a WITH that contains no write keyword, is accepted. Use `POST /api/v1/sqlite/db` with `statement:` items for writes.
-- **SELECT result-row cap is 10 000** (responses set `truncated: true` when more than 10 000 rows matched) on both transaction `"query"` items and GET `/query`; further rows silently truncated. Paginate explicitly for larger result sets.
+- **GET `/query` rejects mutations**: INSERT/UPDATE/DELETE, `RETURNING` on writes, any PRAGMA, VACUUM, ATTACH/DETACH, and any SQL that contains a `;` (a trailing one, or one inside a string literal, included: send `SELECT 1`, not `SELECT 1;`) — only a single statement leading with SELECT, or a WITH that contains no write keyword, is accepted. Use `POST /api/v1/sqlite/db` with `statement:` items for writes.
+- **SELECT result-row cap is 10 000** (responses set `truncated: true` when more than 10 000 rows matched) on both transaction `"query"` items and GET `/query`; the rows past the cap are not returned. Paginate explicitly (`LIMIT`/`OFFSET`) for larger result sets.
 - **`PUT /api/v1/sqlite/kv/{key}` body is any JSON value** (object, array, string, number, boolean, null), stored verbatim. **`POST /api/v1/sqlite/kv/batch/set` differs:** each item's `value` is a string, so JSON-encode objects yourself.
 - Time-travel **history is opt-out, not opt-in**: write handlers default `history: true`. Pass `history: false` to record only that the write happened, not what it wrote — but later reads show the gap: `GET /api/v1/sqlite/kv/{key}/history` lists an `UNRECORDED` entry, `GET /api/v1/sqlite/kv/{key}/snapshot` at it and timestamp reads that need it answer `409 TIME_TRAVEL_CHAIN_GAP`, and the table reads (`GET /api/v1/sqlite/kv/snapshot`, `GET /api/v1/sqlite/kv/diff`, `GET /api/v1/sqlite/kv` with `at_timestamp`) leave such keys out and list them in `gap_keys` (`has_gaps: true`). `candidate_truncated: true` means the key scan stopped at its cap, so keys may be missing without a gap. Per-key history reconstruction is capped at 50 000 ops.
 - Over HTTP, `auto_create` is an alias of `create_db_if_missing`; sending both with different values is refused with `conflicting flags`. The CLI has only `--create-db-if-missing`.
@@ -89,7 +84,7 @@ Edge is always `https://`. No alias, firewall edit, or proxy registration needed
 
 ## Examples
 
-Each step has a copy-pasteable code block in the mode you're reading (curl for HTTP, `hoody` for CLI, TypeScript for SDK). Set `P`, `C`, `N` (project id, computer id, server name) from `GET /api/v1/computers/{id}` first, then choose a `DB` path. Bare names (`./mydb`) auto-resolve under `/hoody/databases/`; absolute paths outside that tree are refused unless the deployment allows any absolute database path.
+Set `P`, `C`, `N` (project id, computer id, server name) from `GET /api/v1/computers/{id}` first, then choose a `DB` path. Bare names (`./mydb`) auto-resolve under `/hoody/databases/`; absolute paths outside that tree are refused unless the deployment allows any absolute database path.
 
 **Two SQL field names:** in a transaction item, use the `"query":"..."` key for SELECT (returns `resultSet`/`resultHeaders`) and the `"statement":"..."` key for DDL/DML (returns `rowsUpdated`, or rows when the SQL produces columns, such as a write with `RETURNING`). The `"sql"` alias maps to `"statement"`, not `"query"`.
 
@@ -234,7 +229,7 @@ curl -sf "$KIT/api/v1/sqlite/kv/profile?db=$DBQ"
 
 ### 6. Time-travel — record three states of a feature flag, roll back two
 
-**Goal:** undo the last two writes on a key without losing earlier history. Requires `history=true` on every write you want to be reversible.
+**Goal:** undo the last two writes on a key without losing earlier history. Every write you want to be reversible must record history, which is the default (`history=true`); the steps below spell it out.
 
 **Step 1 — three sequential states** with history recording.
 
@@ -248,13 +243,16 @@ done
 **Step 2 — inspect history** (`GET /api/v1/sqlite/kv/{key}/history` returns newest first; each entry has `op_number` and `operation` — `operation.raw_old_value` / `operation.raw_new_value` carry the value bytes in base64 for every content type, JSON included).
 
 ```bash
-curl -sf "$KIT/api/v1/sqlite/kv/feature-flags/history?db=$DBQ&limit=10" | jq '.operations | map({op_number, op: .operation.op})'
+H=$(curl -sf "$KIT/api/v1/sqlite/kv/feature-flags/history?db=$DBQ&limit=10")
+jq '.operations | map({op_number, op: .operation.op})' <<<"$H"
 ```
 
-**Step 3 — roll back the last two ops** so `feature-flags` returns to `{chat:false,voice:false}`. Only the chosen key is affected.
+**Step 3 — roll back the last two ops** so `feature-flags` returns to `{chat:false,voice:false}`. Only the chosen key is affected. The rollback carries what the Step 2 read showed: its newest `op_number` as `expected_head`, and its `preview_token` when that is not null. If the key was written after that read, the rollback is refused with 412 and nothing changes: read and inspect the history again. `expected_head` alone compares only the newest number: a history rolled back and rewritten up to the same number passes it. The `preview_token` also catches that; when the read showed it as null, read a key in the table, then read and inspect the history again to get one. A rollback with neither guard is refused with 428.
 
 ```bash
-curl -sf -X POST "$KIT/api/v1/sqlite/kv/feature-flags/rollback?db=$DBQ&steps=2"
+HEAD=$(jq -r '.operations[0].op_number' <<<"$H")
+TOKEN=$(jq -r '.preview_token // empty | @uri' <<<"$H")
+curl -sf -X POST "$KIT/api/v1/sqlite/kv/feature-flags/rollback?db=$DBQ&steps=2&expected_head=$HEAD${TOKEN:+&preview_token=$TOKEN}"
 curl -sf "$KIT/api/v1/sqlite/kv/feature-flags?db=$DBQ"
 # → {"chat":false,"voice":false}
 ```
@@ -445,7 +443,7 @@ curl -sf -X DELETE "$KIT/api/v1/sqlite/db?db=$(jq -rn --arg s "$DB" '$s|@uri')"
 | `GET /api/v1/sqlite/kv` | List keys | `?db*` `?table` `?prefix` `?limit` `?offset` `?after` `?at_timestamp` `H:X-Hoody-History` `?timeout` |
 | `GET /api/v1/sqlite/changes` | List the changes of a KV table | `?db*` `?table` `?since` `?prefix` `?limit` `?wait` `?include_values` `?timeout` |
 | `GET /api/v1/sqlite/kv/{key}/history` | Get key operation history | `?db*` `?table` `?limit` `?timeout` |
-| `POST /api/v1/sqlite/kv/{key}/rollback` | Rollback key operations | `?db*` `?table` `?steps` `H:Idempotency-Key` `?create_db_if_missing` `?timeout` |
+| `POST /api/v1/sqlite/kv/{key}/rollback` | Rollback key operations | `?db*` `?table` `?steps` `?expected_head` `?preview_token` `?force` `H:Idempotency-Key` `?create_db_if_missing` `?timeout` |
 | `PUT /api/v1/sqlite/kv/{key}` | Set value for key | `?db*` `?table` `?path` `?ttl` `?if_match` `?history` `?create_db_if_missing` `H:If-Match` `H:If-None-Match` `H:Idempotency-Key` `?timeout` `body*:application/json,application/octet-stream,text/plain` |
 | `POST /api/v1/sqlite/kv/batch/set` | Batch set multiple keys | `?db*` `?table` `?history` `H:Idempotency-Key` `?create_db_if_missing` `?timeout` `body*:sqlite_main.kvBatchSetRequest` |
 | `POST /api/v1/sqlite/kv/{key}/expire` | Set a key's TTL | `?db*` `?table` `?ttl*` `?history` `H:If-Match` `H:Idempotency-Key` `?create_db_if_missing` `?timeout` |
@@ -481,10 +479,13 @@ curl -sf -X DELETE "$KIT/api/v1/sqlite/db?db=$(jq -rn --arg s "$DB" '$s|@uri')"
 - `include_values` — Attach the value to set/ttl events when it is still current, not expired and at most 256 KiB (otherwise value_omitted says why) _(on `GET /api/v1/sqlite/changes`)_
 - `limit` — Maximum number of operations to return (0 → default 50, clamped to maximum 1000) _(on `GET /api/v1/sqlite/kv/{key}/history`)_
 - `steps` — Number of operations to undo, 1 to 50000
+- `expected_head` — The op_number the caller saw as the key's newest history operation (GET /kv/{key}/history). When the newest operation is another one by the time the rollback runs, or the key has no history left, nothing is changed and the answer is 412 with the newest op_number in current_head (null when there is none). Op numbers are reused once a rollback removes the newest operations, so on its own this does not detect a rollback followed by the same number of new writes; preview_token does
+- `preview_token` — The preview_token of the key's history (GET /kv/{key}/history). When the key was written, or its history changed, after that read, nothing is changed and the answer is 412. It can be combined with expected_head
+- `force` — true runs the rollback without expected_head or preview_token, undoing whatever the newest operations are when it runs, including writes made after the caller's last read. Without it, a rollback that carries neither is refused with 428. A guard sent with force=true is still checked. Send it at most once
 - `path` — JSON path for nested value update _(on `PUT /api/v1/sqlite/kv/{key}`)_
 - `ttl` — Time-to-live in seconds (SQLite mode only; a non-zero ttl against a directory-mode store is rejected with 400) _(on `PUT /api/v1/sqlite/kv/{key}`)_
 - `if_match` — Compare-and-swap: write only if the key's current value equals this. Against a JSON value it is read as one JSON value and compared as a value: any spacing and key order, numbers as written (1 and 1.0 differ). Text that is not valid JSON is the string with that text, so v1 matches the stored string v1; a string whose text is itself JSON (such as 5 or true) is sent JSON-quoted. Against a text or binary value it compares byte for byte. SQLite mode only; rejected with 400 against a directory-mode store. Cannot be combined with an If-Match or If-None-Match header (400)
-- `If-None-Match` — Set to * to write only if the key does not exist yet. _(on `PUT /api/v1/sqlite/kv/{key}`)_
+- `If-None-Match` — Set to * to write only if the key does not exist yet (an expired key does not exist). Also honoured by a directory-mode store: the write is refused when the key's directory already holds a value file, and never replaces one, even one created by a concurrent KV writer. Any other value is refused with 400. _(on `PUT /api/v1/sqlite/kv/{key}`)_
 - `ttl` — Seconds from now until the key expires; at least 1 _(on `POST /api/v1/sqlite/kv/{key}/expire`)_
 - `since` — Cursor to continue after; Last-Event-ID wins when both are sent _(on `GET /api/v1/sqlite/changes/stream`)_
 - `include_values` — Attach small current values to set/ttl events (see GET /api/v1/sqlite/changes) _(on `GET /api/v1/sqlite/changes/stream`)_
@@ -520,7 +521,7 @@ curl -sf -X DELETE "$KIT/api/v1/sqlite/db?db=$(jq -rn --arg s "$DB" '$s|@uri')"
 |--------|---------|--------|
 | `GET /api/v1/sqlite/kv/diff` | Compare table snapshots | `?db*` `?table` `?from*` `?to*` `?keys` `?timeout` |
 | `GET /api/v1/sqlite/kv/snapshot` | Get table snapshot at timestamp | `?db*` `?table` `?timestamp*` `?limit` `?prefix` `?timeout` |
-| `POST /api/v1/sqlite/kv/rollback` | Rollback entire table | `?db*` `?table` `?to_timestamp*` `?dry_run` `?confirm` `H:Idempotency-Key` `?create_db_if_missing` `?timeout` `body:sqlite_main.kvTableRollbackRequest` |
+| `POST /api/v1/sqlite/kv/rollback` | Rollback entire table | `?db*` `?table` `?to_timestamp*` `?dry_run` `?confirm` `?force` `H:Idempotency-Key` `?create_db_if_missing` `?timeout` `body:sqlite_main.kvTableRollbackRequest` |
 
 **Param notes:**
 
@@ -533,6 +534,7 @@ curl -sf -X DELETE "$KIT/api/v1/sqlite/db?db=$(jq -rn --arg s "$DB" '$s|@uri')"
 - `to_timestamp` — Target timestamp (Unix seconds), at least 1 and not in the future
 - `dry_run` — Preview changes without applying
 - `confirm` — Must be 'yes' to execute actual rollback
+- `force` — true runs a real rollback without the preview_token of a dry run, rolling back whatever the covered keys hold when it runs, including writes made after any preview. Without it, a real run that carries no preview_token is refused with 428. A preview_token sent with force=true is still checked. A dry run never needs it. Send it at most once
 
 ### `sql` (2) — Shareable read-only queries executed from a GET URL
 
@@ -556,15 +558,17 @@ curl -sf -X DELETE "$KIT/api/v1/sqlite/db?db=$(jq -rn --arg s "$DB" '$s|@uri')"
   - `keys` — Keys to delete. 1-100 entries; no entry may be empty or whitespace-only. Send keys or items, not both.
 - `sqlite_main.kvBatchGetRequest` — `{ keys*: string[] }`
 - `sqlite_main.kvBatchSetRequest` — `{ items*: sqlite_main.kvBatchSetItem[] }`
-- `sqlite_main.request` — `{ resultFormat: string, transaction*: sqlite_main.requestItem[] }`
+- `sqlite_main.request` — `{ blobFormat: string, resultFormat: string, transaction*: sqlite_main.requestItem[] }`
+  - `blobFormat` — How BLOB values in result rows are written: "object" (any case) writes each BLOB as an object {"value_base64": "<standard base64>"}, so it cannot be mistaken for TEXT; any other value, or none, writes it as a plain base64 string. NULL stays null in both.
 - `sqlite_main.maintenanceRequest` — `{ dest_path: string, op*: "wal_checkpoint_truncate" | "vacuum_into" | "quick_check" | "reset_changes" | "restore", src_path: string }`
   - `dest_path` — Destination file for vacuum_into. Required for that operation and ignored by the others. Jailed like the db parameter, and it must not already exist.
   - `src_path` — Source file for restore: an existing SQLite database, such as a vacuum_into copy. Required for that operation and ignored by the others. Jailed like the db parameter, and it must not be the database itself. It is only read.
 - `sqlite_main.kvRemoveRequest` — `{ value: any }`
   - `value` — Remove the first element equal to this value. Any JSON value; an explicit null removes the first null element, which is not the same as leaving value out. Ignored when the index parameter is set. Without index, value is required.
-- `sqlite_main.kvTableRollbackRequest` — `{ exclude_keys: string[], keys: string[] }`
+- `sqlite_main.kvTableRollbackRequest` — `{ exclude_keys: string[], keys: string[], preview_token: string }`
   - `exclude_keys` — Keys to leave untouched. Applied after keys. At most 10000 entries; more is rejected with 413.
   - `keys` — Keys to roll back. Omit or leave empty to roll back the whole table. At most 10000 entries; more is rejected with 413.
+  - `preview_token` — The preview_token of an earlier dry run, with the same to_timestamp, keys and exclude_keys. … A real run without it is refused with 428 unless force=true is sent. null or an empty string is a 400.
 - `sqlite_main.kvBatchDeleteItem` — `{ if_match: string, key*: string }`
   - `if_match` — Delete this key only if its current ETag is one of these (a comma-separated list of strong entity-tags, as in the If-Match header), or "*" for "the key exists". Checked for every item before any key is deleted; one failure fails the whole batch with 412.
   - `key` — Key to delete. Must not be empty or whitespace-only.

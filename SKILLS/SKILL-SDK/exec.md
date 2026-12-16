@@ -1,4 +1,4 @@
-> _**SDK skill · `exec` namespace** · ~30,864 tokens · hoody-sdk v1.0.4_
+> _**SDK skill · `exec` namespace** · ~30,637 tokens · hoody-sdk v1.0.6_
 
 # `exec` — micro-services: any script or API as an instant HTTP endpoint
 
@@ -8,7 +8,7 @@
 
 **Routes only auto-mount for `.ts` / `.js` files.** Bare `.sh` / `.py` files dropped in the scripts dir are NOT exposed as HTTP — wrap them by writing a thin `.ts` handler that shells out via `Bun.$`. From a `.ts` handler you can run anything on `$PATH` (curl, ffmpeg, Python, native binaries) in one line.
 
-To give a script a **public** address: create an alias with `proxy.aliases.create` (`client.api.proxy.aliases.create`) (`computer_id`, `program: 'exec'`, and `target_path: '/<your-script>'` as the landing page) and you get back `https://<alias>.{server_name}.computers.hoody.com` with no `computerId` in the URL. With the default `allow_path_override: true` the alias points at the WHOLE exec kit, not at one script: `target_path` only answers a request with no path, and every other path is forwarded as sent. That includes the kit's own management API under `/api/v1/exec/` (`scripts.write`, `scripts.delete`, …), so anyone holding the link may be able to write and run code in the computer. Set `allow_path_override: false` to serve only the script: it is served at the alias root AND at `/<your-script>`, while any other path (sub-paths, assets and the management API under `/api/v1/exec/` included) is refused with `404 ALIAS_PATH_PINNED`, and the visitor's method, body and query keys the target does not set still reach the script. Either way, before sharing the alias, gate it with `computers.proxy.*` (`client.api.computers.proxy`) (a password, token, JWT or IP group, plus a `default` policy that denies what the group does not allow), exactly as for any kit URL.
+To give a script a **public** address: create an alias with `proxy.aliases.create` (`client.api.proxy.aliases.create`) (`computer_id`, `program: 'exec'`, and `target_path: '/<your-script>'` as the landing page) and you get back `https://<alias>.{server_name}.computers.hoody.com` with no `computerId` in the URL. An exec alias that leaves `allow_path_override` out is pinned to the script: it is served at the alias root AND at `/<your-script>`, while any other path (sub-paths, assets and the management API under `/api/v1/exec/` included) is refused with `404 ALIAS_PATH_PINNED`, and the visitor's method, body and query keys the target does not set still reach the script. Set `allow_path_override: true` only when callers need other paths: the alias then points at the WHOLE exec kit, not at one script. `target_path` only answers a request with no path, and every other script path is forwarded as sent. The kit's own management API under `/api/v1/exec/` (`scripts.write`, `scripts.delete`, …) is refused on such an open alias with `404 ALIAS_PATH_PROGRAM_API`; to expose one management endpoint (for example `/api/v1/exec/health` for an uptime check), make a pinned alias with that endpoint as `target_path`. The default applies when the alias is created; an existing alias keeps the value it was stored with, so check `allow_path_override` in the alias list before sharing an old link. Either way, before sharing the alias, gate it with `computers.proxy.*` (`client.api.computers.proxy`) (a password, token, JWT or IP group, plus a `default` policy that denies what the group does not allow), exactly as for any kit URL.
 
 **Trust model — read carefully.** Scripts run inside the computer with full computer privileges. They are NOT a sandbox for untrusted user code. Anyone who can invoke a script can do everything the script can do (read files, hit other kits, spawn processes). Use them for *your* APIs / cron logic / webhooks / ETL — don't expose them as an arbitrary code-execution surface to anonymous internet users without thinking through the gate stack first.
 
@@ -38,20 +38,15 @@ To give a script a **public** address: create an alias with `proxy.aliases.creat
 
 → See `SKILL-SDK.md § Proxy URLs`.
 
-**Reaching a service you host on a computer port** (any port, any namespace):
-
-- `https://{projectId}-{computerId}-http-<port>.{server}.computers.hoody.com` — proxy speaks HTTP to `<port>` on the computer's network address. Bind `0.0.0.0:<port>`, which always works; a loopback-only listener is also reached on default computers.
-- `https://{projectId}-{computerId}-https-<port>.{server}.computers.hoody.com` — proxy speaks HTTPS to `<port>` on the computer's network address (target needs TLS, bound to `0.0.0.0:<port>` too).
-
-Edge is always `https://`. No alias, firewall edit, or proxy registration needed; capability-token gates still apply.
+A service you host on a computer port (any port, any namespace) is reached at `https://{projectId}-{computerId}-http-<port>.{server}.computers.hoody.com`, or `-https-<port>` when the service itself serves TLS: no alias, firewall edit or proxy registration needed; capability-token gates still apply. Bind `0.0.0.0:<port>`, which always works; a loopback-only listener is also reached on default computers.
 
 ## Common workflows
 
 ### 1. Write, validate, invoke
 
-1. `scripts.write` — `path`, `content`, `createDirs:true`, `validate:true` (default); 400 + `validation` on fail.
+1. `scripts.write` — `path`, `content`, `createDirs:true`, `validate:true` (default); on fail 400 with the report in `details.validation`.
 2. `scripts.read` — confirm bytes.
-3. `POST {EXEC_BASE_URL}/<path-without-extension>` — body parsed, return auto-serialised, output streamed.
+3. `client.exec.run('<path-without-extension>', { method: 'POST', body })` — body parsed, return auto-serialised, output streamed.
 4. `scripts.list` — verify.
 
 ### 2. Pin deps, iterate
@@ -72,10 +67,9 @@ Edge is always `https://`. No alias, firewall edit, or proxy registration needed
 - **Direct execution / top-level `return` is the canonical script shape**; `req`, `res`, `metadata`, `shared`, `console`, `require` and `hoody` (a hoody-sdk client scoped to the computer the script runs on) are auto-injected. `module.exports = handler` and many `export default` forms are accepted as compatibility inputs. A script may instead export one function per HTTP method (`export async function GET(request)`, `POST`, …; the first argument is a Web `Request`): `HEAD` falls back to `GET`, `OPTIONS` is answered automatically, and any other method without an export answers 405 with `Allow`. The pattern-normaliser never rewrites the stored file; it rewrites the code at load time on every request, independent of `validate`.
 - **Reads redact secrets.** `scripts.read` replaces the values of `// @token` and `// @ai-key` lines with `[REDACTED]`. Writing that content back keeps the stored secret for each placeholder; a placeholder with no stored secret to restore is refused.
 - **`req.rawBody` holds the request bytes as received** (a Buffer), next to the parsed `req.body`, whenever the kit parses the body for you. Verify webhook signatures against `req.rawBody`; re-serialising `req.body` does not reproduce the sender's bytes. A script that declares `// @rawBody` (or `// @rawBody true`) gets neither field: `req` stays the raw request stream, so read and hash that stream yourself. `// @rawBody false` keeps normal parsing, so `req.body` and `req.rawBody` are set as usual. These three lines are the only accepted forms: with any other text after `// @rawBody` the line is ignored and the body is parsed. `GET` and `HEAD` bodies are never read.
-- Prefer top-level code with auto-injected `req`/`res` (or just `return …` from the script body); use `module.exports = handler` only as a compatibility style.
 - `scripts.delete` needs literal `confirm=true` (the CLI sends it for you and asks for confirmation instead; pass `-y` when no one is at the terminal).
 - `scripts.write` defaults `createDirs:true`, `validate:true`. `.md`/`.yaml`/`.env`/any other non-`.ts`/`.js`/`.json` extension skip; `.json` JSON.parse; only `.ts`/`.js` full pipeline.
-- Invocation = bare path (`POST /greeting`), NOT `/api/v1/exec/...`.
+- Invocation = bare path (`POST /greeting`), NOT `/api/v1/exec/...`. From the SDK use `client.exec.run('greeting', { method: 'POST', body, query, headers })` (`method` defaults to `GET`) rather than a hand-built URL: it resolves the kit URL, goes through the client's transport (`kitAuth`, `ApiError`) and returns the script's own body as `.data`.
 - Proxy-alias uses `program: 'exec'`; `computers.proxy.listServices` returning `[]` is normal (it lists only services named in proxy permission rules or hooks).
 - `schedules.run` and `schedules.listHistory` scope a relative `scriptPath` by the kit URL you call, like `scripts.write`: through the `exec-1` kit URL, `tick.js` means `default/1/tick.js` (the `scriptRel` of `schedules.list`), and a path that already starts with `default/1/` is kept as is. An absolute `scriptPath` is used as given (history converts it to the root-relative form); a script at the scripts root, outside any deployment folder, is reachable from a deployment URL only by its absolute path.
 - `scripts.write`/`delete` accept optional `execId` + `subdomain`; query wins.
@@ -96,7 +90,8 @@ Edge is always `https://`. No alias, firewall edit, or proxy registration needed
 
 ## Common errors
 
-- `400 Script validation failed` — fix or `validate:false`.
+- **Error body.** A management API error (`/api/v1/exec/…`) is `{error, code, details, timestamp}`: `error` is the message quoted on this page, the top-level `code` only restates the status (`ERROR_400`, `ERROR_409`), and a named code (`INVALID_PATH`, `REVISION_MISMATCH`, …) is `details.code`, beside that refusal's other fields (`details.validation`, `details.path`). So `ApiError.code` is `ERROR_<status>`: read the named code from `err.response.details.code`.
+- `400 Script validation failed` — the report is `details.validation`; fix it, or skip the checks with `validate:false`.
 - `400 confirm=true parameter required for safety`.
 - `403 Path is excluded from access` — some segment of the path is a reserved directory name: `node_modules`, `.git`, `.hoody-cache`, `_sdk` or `_hoody`. The check is per segment and applies at any depth, so `api/node_modules/x.ts` is refused as surely as `node_modules/x.ts`.
 - `400 Invalid JSON` on `.json` — `validate:false` bypasses.
@@ -107,12 +102,12 @@ Edge is always `https://`. No alias, firewall edit, or proxy registration needed
 
 ## Examples
 
-Each step has a copy-pasteable code block in the mode you're reading (curl for HTTP, `hoody` for CLI, TypeScript for SDK). Set `P`, `C`, `N` (project id, computer id, server name) from `computers.get` (`client.api.computers.get(computerId)`) first.
+Set `P`, `C`, `N` (project id, computer id, server name) from `computers.get` (`client.api.computers.get(computerId)`) first.
 
 Two facts to keep in mind across every example:
 
-- **Script invocation is bare path** — `POST /<basename-without-extension>`, NOT `/api/v1/exec/...`. Writing `echo.js` exposes `POST https://{P}-{C}-exec-1.{N}.computers.hoody.com/echo`.
-- **Canonical shape: top-level code with auto-injected `req`/`res`/`metadata`/`shared`/`console`/`require`/`hoody` and `return …`.** `module.exports = (req, res) => res.json(...)` is also accepted (compatibility style, normalised at load time on every request regardless of `validate`). `req.query` does NOT exist on the raw request object — read query/route params from the auto-injected `metadata.query` (or `metadata.parameters`) instead.
+- **Script invocation is bare path** — writing `echo.js` exposes `https://{P}-{C}-exec-1.{N}.computers.hoody.com/echo`, NOT `/api/v1/exec/...`.
+- **`req.query` does NOT exist on the raw request object** — read query/route params from the auto-injected `metadata.query` (or `metadata.parameters`). The canonical script shape is the first bullet of Quirks.
 
 ### 1. One-line echo handler — write, invoke, read back
 
@@ -130,14 +125,9 @@ await client.exec.scripts.write({
 **Step 2 — invoke `POST /echo`** (bare path, NOT `/api/v1/exec/echo`). Body is auto-parsed; `res.json(value)` sends `value` as the JSON response body.
 
 ```typescript
-// Under the default allow policy, the kit URL is sufficient: no Authorization header.
-// When proxy permissions protect the kit, add the credential required by its authentication group.
-const r = await fetch(`https://${P}-${C}-exec-1.${N}.computers.hoody.com/echo`, {
-  method: 'POST',
-  headers: { 'Content-Type': 'application/json' },
-  body: JSON.stringify({ hello: 'world' }),
-});
-console.log(await r.json());
+// exec.run resolves the kit URL and uses the client's transport (a kitAuth credential applies, a refusal is an ApiError).
+const r = await client.exec.run('echo', { method: 'POST', body: { hello: 'world' } });
+console.log(r.data);   // the script's own body: { ok: true, body: { hello: 'world' } }
 ```
 
 **Step 3 — read it back.** `scripts.read` returns the stored content (with `@token` / `@ai-key` values shown as `[REDACTED]`, see Quirks) + parsed `magicComments` + metadata.
@@ -208,7 +198,7 @@ console.log(r.data!.missing);
 await client.exec.modules.install({ modules: ['left-pad'] });
 ```
 
-**Step 3 — declare it.** `modules.install` skips npm when a usable copy already resolves, so it does not always add a declaration, and `packages.pin` pins only what `dependencies` declares. Read the manifest; when it has no `left-pad` entry, add a range for it.
+**Step 3 — declare it.** `modules.install` skips npm when a usable copy already resolves, so it does not always add a declaration, and `packages.pin` pins only what `dependencies` declares. Read the manifest; when it has no `left-pad` entry, add a range for it. A `404 package.json not found` on the read (and on the update or pin) means no install has created the manifest yet: create it with `packages.manifest.create` first.
 
 ```typescript
 const m = await client.exec.packages.manifest.get();
@@ -237,7 +227,7 @@ const m = await client.exec.magicComments.validate({ code });
 console.log(v.data!.valid, m.data!.magicComments);
 ```
 
-If `valid:true`, ship it via `scripts.write` (default `validate:true` re-runs the checks server-side). If `valid:false`, the `results.{syntax,typescript,dependencies}` slots tell you which checker rejected it. Magic comments never make a script invalid: a directive whose value cannot be used is reported in `results.magicCommentWarnings` (or `warnings` from `magicComments.validate`) while `valid` stays `true`, so read those warnings separately. Most unusable values leave an earlier valid value or the default in effect, but an invalid `@enabled` value is treated as `false` and disables the script. The two paths differ on one point: `scripts.validate` counts a `require()`d module that is not installed yet as a failure, while `scripts.write` only warns about it and the runtime installs it on first execution. A `valid:false` whose only failing slot is `dependencies` can be written for the runtime to install when `results.dependencies.invalidModules` is empty, so the failure is only missing packages. A versioned import specifier such as `require('lodash@4')` is listed in `invalidModules` and refused at runtime: declare the version in the scripts-root `package.json` (`packages.manifest.update` with `dependencies`), install a copy that satisfies it (`packages.install`), optionally replace the range with the installed exact version (`packages.pin`), and import the bare package name (Example 4).
+If `valid:true`, ship it via `scripts.write` (default `validate:true` re-runs the checks server-side). If `valid:false`, the `results.{syntax,typescript,dependencies}` slots tell you which checker rejected it. Magic comments never make a script invalid: a directive whose value cannot be used is reported in `results.magicCommentWarnings` (or `warnings` from `magicComments.validate`) while `valid` stays `true`, so read those warnings separately. Most unusable values leave an earlier valid value or the default in effect, but an invalid `@enabled` value is treated as `false` and disables the script. The two paths differ on one point: `scripts.validate` counts a `require()`d module that is not installed yet as a failure, while `scripts.write` only warns about it and the runtime installs it on first execution. So read `publishable` to decide: it is `true` when `scripts.write` would accept the code, and `blocking` lists what it would refuse (`[{type, message}]`, empty when publishable). A versioned import specifier such as `require('lodash@4')` is listed in `results.dependencies.invalidModules` and refused at runtime (the write itself accepts it, so `publishable` stays `true`): declare the version in the scripts-root `package.json` (`packages.manifest.update` with `dependencies`), install a copy that satisfies it (`packages.install`), optionally replace the range with the installed exact version (`packages.pin`), and import the bare package name (Example 4).
 
 ### 6. Auto-publish OpenAPI for your scripts
 
@@ -361,7 +351,7 @@ const hist = await client.exec.schedules.listHistory({ limit: 5 });
 
 ### 11. Use the built-in AI — zero setup (no key, no import)
 
-**Goal:** call an LLM from a script with **zero AI boilerplate**. Every endpoint has, as script-scoped bindings enabled by default (`// @ai false` turns them off; not on `globalThis`), `ai` (`ai.generate` / `ai.stream` / `ai.object`), plus `openai`, `model`, `generateText`, `streamText`, `generateObject` — already wired to **Hoody AI** (`https://ai.hoody.com/api/v1`). You never import anything, set a base URL, or pass an API key — the key defaults to `computer-<hash>`. Default model is **`hoody-ai/hoody-free`** (the kit's `--ai-default-model`). Override per-script with `// @ai-model <provider/model>`; what a model costs is up to the AI service, not exec. Set a default system prompt with a sibling `summarize.system.md`.
+**Goal:** call an LLM from a script with **zero AI boilerplate**: `ai` and the other built-in bindings are already in scope, wired to Hoody AI with the default model `hoody-ai/hoody-free`. The two built-in AI bullets in Quirks list the bindings, the `// @ai-*` overrides and the `summarize.system.md` system prompt.
 
 **Step 1 — write the script. The only "AI" line is `ai.generate(...)`.** (Read query params from `metadata.query`, not `req.query`.)
 
@@ -385,11 +375,11 @@ https://{P}-{C}-exec-1.{N}.computers.hoody.com/summarize?q=Hoody+is+a+remote-fir
 # → {"summary":"..."}
 ```
 
-For structured output use `(await ai.object({ schema, prompt })).object` (Zod), and to stream just `return (await ai.stream(prompt)).textStream`. The system prompt in `summarize.system.md` is the default for `ai.generate` / `ai.stream` / `ai.object` with no code; do not read the file yourself (the raw `generateText` and friends need an explicit `system`).
+Structured output (`ai.object` takes a Zod `schema`) and streaming are in "How the built-in AI is called" in Quirks.
 
 ### 12. WebSocket endpoint — rooms with broadcast, plus HTTP on the same path
 
-**Goal:** a chat room per URL (`/rooms/red`, `/rooms/blue`): every text message goes to everyone in that room, sender included, and a plain HTTP request to the same path posts into the room. A WebSocket script never handles the upgrade itself: it declares `// @websocket` and `// @mode worker` (without both the socket is closed with `4400`) and assigns handlers on the injected `ws`.
+**Goal:** a chat room per URL (`/rooms/red`, `/rooms/blue`): every text message goes to everyone in that room, sender included, and a plain HTTP request to the same path posts into the room. The rules behind it are in "WebSocket scripts register handlers" in Quirks.
 
 **Step 1 — write `rooms/[room].js`** with `scripts.write` as in example 1, path `rooms/[room].js`:
 
@@ -412,7 +402,7 @@ if (req.method === 'POST') ws.broadcast(JSON.stringify({ room, text: req.body.te
 return { room, sockets: ws.connections.size };
 ```
 
-**Step 2 — connect.** Top-level variables of the script are shared by every socket of the room; anything an HTTP request must share with the socket handlers goes in `shared`. `socket.send(data)` and `ws.broadcast(data, exceptSocket?)` send a plain object or an array as JSON text; strings, Buffers, typed arrays and `ArrayBuffer` values go out as given.
+**Step 2 — connect.** Top-level variables of the script are shared by every socket of the room; anything an HTTP request must share with the socket handlers goes in `shared`.
 
 ```javascript
 const sock = new WebSocket(`wss://${P}-${C}-exec-1.${N}.computers.hoody.com/rooms/red`);
@@ -423,7 +413,7 @@ sock.onmessage = (e) => console.log(JSON.parse(e.data));   // → {"room":"red",
 
 ### 13. Middleware — guard a directory with `pre.js`, wrap answers with `post.js`
 
-**Goal:** every script in `admin/` requires `X-Admin-Key`, and every answer is wrapped in an envelope. `pre.js` / `post.js` act on HTTP requests and `@schedule` fires of the scripts of their OWN directory only: `admin/reports/x.js` is not guarded until `admin/reports/` gets its own `pre.js`, and `admin/pre.js` also guards the `@websocket` scripts in `admin/` (once per connection, before the handshake).
+**Goal:** every script in `admin/` requires `X-Admin-Key`, and every answer is wrapped in an envelope. What they cover (their OWN directory only, `@schedule` fires and WebSocket handshakes included) is in "`pre.js` / `post.js` are per directory" in Quirks.
 
 **Step 1 — write the three files and the key** with `scripts.write` (example 1): `admin/pre.js`, `admin/post.js`, `admin/users.js`, and `admin/_default.env` (its values show up in `process.env` of every script in `admin/`).
 
@@ -463,7 +453,7 @@ GET https://{P}-{C}-exec-1.{N}.computers.hoody.com/admin/users  without the head
 
 ### 14. File upload — `multipart/form-data` and `req.files`
 
-**Goal:** accept a form with a `title` field and a `document` file. Text fields are in `req.body`; files are only in `req.files`, one `{ fieldName, filename, type, size, data }` entry per file (`data` is a Buffer; `type` is the MIME type the runtime reports, which may differ from the part's declared Content-Type and can come from the filename; empty files and repeated field names each get an entry).
+**Goal:** accept a form with a `title` field and a `document` file. Text fields are in `req.body`; files are only in `req.files`, one `{ fieldName, filename, type, size, data }` entry per file ("Request body" in Quirks says what `data` and `type` hold).
 
 **Step 1 — write `upload.js`** with `scripts.write` (example 1):
 
@@ -474,20 +464,21 @@ if (!doc) { res.status(400); return { error: 'document missing' }; }
 return { title: req.body.title, filename: doc.filename, type: doc.type, size: doc.size, text: doc.data.toString('utf8') };
 ```
 
-**Step 2 — post a form.** Submit a `multipart/form-data` request to the script's `/upload` URL (`https://{P}-{C}-exec-1.{N}.computers.hoody.com/upload`) with the text field `title=notes` and a file field named `document`. Uploading `a.txt` containing the five bytes `hello` returns `title: "notes"`, `filename: "a.txt"`, `size: 5` and `text: "hello"`; `type` is the MIME type reported by the runtime (`text/plain;charset=utf-8` on Bun 1.4.2).
+**Step 2 — post a form.** Submit a `multipart/form-data` request to the script's `/upload` URL (`https://{P}-{C}-exec-1.{N}.computers.hoody.com/upload`) with the text field `title=notes` and a file field named `document`. Uploading `a.txt` containing the five bytes `hello` returns `title: "notes"`, `filename: "a.txt"`, `size: 5` and `text: "hello"`, plus the runtime-reported `type`.
 
 ## Reference
 
 **Accessor:** `client.exec`  |  **Import:** `import * as exec from 'hoody-sdk/exec'`
 
-Every `…Response` type here, and `ApiResponse<T>`, is the envelope `{ statusCode: number; message: string; data: T }`: read the payload from `.data`. Signatures list only the operation's own parameters. Kit methods also take `_templateVars` — `{ projectId?, computerId?, serviceIndex?, serverName? }` (`server` is the older spelling of `serverName`, which wins when both are set), which retargets the call — as a positional argument these signatures omit, and the per-call transport options `signal`, `timeoutMs`, `retries`, `retryDelayMs`, `retryOnStatuses`, `rawResponse`, `responseType`, `authRetry`, `middlewareContext`, `headers` (extra request headers for this call; `Authorization`, `X-Hoody-Client-ID` and `X-Hoody-Client-Name` are set by the client and are refused with a `TypeError` before the call is sent: configure the token on the client, a kit credential as `kitAuth` on `withComputer()` or the client config (`middlewareContext.kitAuth` replaces the client's `kitAuth` for one call), and use another client for another identity), `cache` (ignored here: only an `api` GET is cached, never a GET to a kit host), `responseIsFinal` (`true`: never sent again once it may have reached the server), `keyedInProgressWait` (`false`: a 409 IDEMPOTENCY_REQUEST_IN_PROGRESS is the answer, not asked again), `redactBodyKeys` (body keys whose values an ApiError shows as [REDACTED]) and `maxResponseBytes` (a response body over this many bytes is refused with code RESPONSE_TOO_LARGE, and reading stops) (no `_realm`: that one is control-plane only). When the signature shows an options object (`options?: object` is one that takes the transport options only), the transport options go inside it and `_templateVars` is the argument right after it. When it does not, `_templateVars` is the next argument and the transport options an object after that — so pass `undefined` for the target you are not overriding: `method(…, undefined, { timeoutMs: 5000 })`. A signature that shows `_templateVars` itself keeps the argument order it displays. A `wsOptions` argument (WebSocket methods only) accepts just `reconnect`, `connectTimeoutMs` and `transport`; the other transport options (`timeoutMs`, `signal`, …) stay in the request options the signature shows, never in `wsOptions`.
+Every `…Response` type here, and `ApiResponse<T>`, is the envelope `{ statusCode: number; message: string; data: T }`: read the payload from `.data`. Signatures list only the operation's own parameters. Kit methods also take `_templateVars` — `{ projectId?, computerId?, serviceIndex?, serverName? }` (`server` is the older spelling of `serverName`, which wins when both are set), which retargets the call — as a positional argument these signatures omit, and the per-call transport options `signal`, `timeoutMs`, `retries`, `retryDelayMs`, `retryOnStatuses`, `rawResponse`, `responseType`, `authRetry`, `middlewareContext`, `headers` (extra request headers for this call; `Authorization`, `X-Hoody-Client-ID` and `X-Hoody-Client-Name` are set by the client and are refused with a `TypeError` before the call is sent: configure the token on the client, a kit credential as `kitAuth` on `withComputer()` or the client config (`middlewareContext.kitAuth` replaces the client's `kitAuth` for one call), and use another client for another identity), `cache` (ignored here: only an `api` GET is cached, never a GET to a kit host), `responseIsFinal` (`true`: never sent again once it may have reached the server), `keyedInProgressWait` (`false`: a 409 IDEMPOTENCY_REQUEST_IN_PROGRESS is the answer, not asked again), `redactBodyKeys` (body keys whose values an ApiError shows as [REDACTED]) and `maxResponseBytes` (a response body over this many bytes is refused with code RESPONSE_TOO_LARGE, and reading stops) (no `_realm`: that one is control-plane only). When the signature shows an options object (`options?: object` is one that takes the transport options only), the transport options go inside it and `_templateVars` is the argument right after it. When it does not, `_templateVars` is the next argument and the transport options an object after that — so pass `undefined` for the target you are not overriding: `method(…, undefined, { timeoutMs: 5000 })`. A signature that shows `_templateVars` itself keeps the argument order it displays.
 
-**Reading a method.** A method that shows no **Returns:** returns the response type named after it, the words after `client.` joined in PascalCase plus `Response`: `client.exec.cache.clear()` returns `Promise<ExecCacheClearResponse>`. `data` is the request body; it has a row only where the row says more than the signature.
+**Reading a method.** The signature gives each parameter's type and optionality (`name?:` is optional). Tables omit undescribed parameters unless a row adds wire spelling or requiredness information. `data` is the request body. Where a **Body:** line is shown, `field*` marks a required field. A method that shows no **Returns:** returns the response type named after it, the words after `client.` joined in PascalCase plus `Response`: `client.exec.cache.clear()` returns `Promise<ExecCacheClearResponse>`. `Item<R>` in a pagination helper's Returns is shorthand on this page, not an exported type: the element type of the item array the helper reads from response `R`, at the path the same line names. A pagination helper written `xAll(/* the arguments of x */)` takes exactly the arguments of `x`, described under `x`.
 
 **Services** (the ones the notes and examples above call most come first):
 
 - `client.exec.scripts`: delete, getStats, getSummary, getTree, getUsage, list, listDeleted, listHistory, listStats, move, read, readVersion, restore, validate, validateDependencies, validateReturnType, validateSyntax, validateTypes, write, listFiles, readFile, writeFile, deleteFile
-- `client.exec.logs`: clear, get, list, listExecutions, search, stream
+- `client.exec`: run, listCallableScripts, call, remote
+- `client.exec.logs`: clear, get, list, listExecutions, listExecutionsAll, listExecutionsIterator, search, stream
 - `client.exec.openapi`: generate, get, getSchema, listScripts, merge, validateSchema
 - `client.exec.schedules`: list, listHistory, reload, run
 - `client.exec.kit`: getHealth, getMetrics, getStats, getStatus, listRequests, restart
@@ -497,7 +488,6 @@ Every `…Response` type here, and `ApiResponse<T>`, is the envelope `{ statusCo
 - `client.exec.packages`: compare, install, pin
 - `client.exec.cache`: clear
 - `client.exec.env`: listKeys, updateKeys
-- `client.exec`: run, listCallableScripts, call, remote
 - `client.exec.namespaces`: list
 - `client.exec.ops`: settle
 - `client.exec.routes`: list, resolve, test
@@ -507,12 +497,12 @@ Every `…Response` type here, and `ApiResponse<T>`, is the envelope `{ statusCo
 - `client.exec.templates`: create, delete, generate, list, preview, update
 - `client.exec.tests`: delete, list, set
 
-**Shared parameters.** A parameter row that repeats is printed once. When a signature shows a parameter that the method's own table does not list, its row is in the table below: same type, wire location, required mark and description. A row in a method's own table always describes that method. An SDK helper (marked as one) has no table and takes nothing from these lists.
+**Shared parameters.** A parameter row that repeats is printed once. When a signature shows a parameter with a row that the method's own table does not list, its row is in the table below: same wire location and description. A row in a method's own table always describes that method. An SDK helper (marked as one) has no table and takes nothing from these lists.
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `execId` | `string` | query | No | Optional execution scope. When provided, relative paths resolve under default/{execId}/ unless subdomain is also set. Query value takes precedence over body. Lowercase alphanumeric, no hyphens: the `-exec-` part of a hostname cannot carry one, so a hyphenated execId names a tree no request could route to and is rejected with 400. |
-| `subdomain` | `string` | query | No | Optional subdomain namespace used with execId for path resolution. |
+| Parameter | In | Description |
+|---|---|---|
+| `execId` | query | Optional execution scope. When provided, relative paths resolve under default/{execId}/ unless subdomain is also set. Query value takes precedence over body. Lowercase alphanumeric, no hyphens: the `-exec-` part of a hostname cannot carry one, so a hyphenated execId names a tree no request could route to and is rejected with 400. |
+| `subdomain` | query | Optional subdomain namespace used with execId for path resolution. |
 
 ### `client.exec.scripts` (25) — Script CRUD (read/write/move/delete), metadata and live traffic counters
 
@@ -522,15 +512,15 @@ Every `…Response` type here, and `ApiResponse<T>`, is the envelope `{ statusCo
 client.exec.scripts.delete(options: { path: string; confirm: "true"; keepCopy?: boolean; ifRevision?: string; opId?: string; expectRoute?: string; note?: string; execId?: string; subdomain?: string })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `path` | `string` | query | Yes | Script path relative to the scripts directory, for example `api/users.js`. Under the call's scope (`execId` / `exec_id` / `subdomain`, else the Host's `[<subdomain>.]…-exec-<execId>`) it is read as `<subdomain\|default>/<execId>/<path>` unless it already starts with that prefix. Leading slashes are dropped (a path inside the scripts directory is made relative to it), so an absolute computer path such as `/home/user/file.txt` names a file under the scripts directory, not on the computer. |
-| `confirm` | `"true"` | query | Yes | Safety confirmation; must be the literal `true` or the request is rejected with 400. `confirm=false` is refused too: the check is for the literal value, not for truthiness. |
-| `keepCopy` | `boolean` | query | No | When true, keep a copy in Recently deleted (scripts/history/deleted) that scripts/restore can put back. Needs a regular file. |
-| `ifRevision` | `string` | query | No | Delete only this revision (from scripts/read). A different current revision is 409 `REVISION_MISMATCH`, nothing deleted. |
-| `opId` | `string` | query | No | Journals the change under this id (16-64 letters, digits, `_` or `-`). Resending the identical request with the same id after it finished answers the stored outcome without changing anything again. Reusing the id for a different request is 409 `OP_ID_REUSED`; an operation not yet finished answers 409 `OP_IN_PROGRESS` or `OP_OUTCOME_UNKNOWN`, and one ops/settle settled as never received answers 409 `OP_FENCED`. ops/settle tells what became of it when the answer was lost. |
-| `expectRoute` | `string` | query | No | JSON text of `{"route": "/path", "answeredBy": "<script path relative to the scripts root>" \| null}`: refuse the delete (409 `ROUTE_EFFECT_CHANGED`, nothing done) unless, after it, the route is answered by `answeredBy`. route/resolve with `omit` previews it. |
-| `note` | `string` | query | No | A short note (one line, at most 120 printable characters). It is validated but not saved with the retained copy. |
+| Parameter | In | Description |
+|---|---|---|
+| `path` | query | Script path relative to the scripts directory, for example `api/users.js`. Under the call's scope (`execId` / `exec_id` / `subdomain`, else the Host's `[<subdomain>.]…-exec-<execId>`) it is read as `<subdomain\|default>/<execId>/<path>` unless it already starts with that prefix. Leading slashes are dropped (a path inside the scripts directory is made relative to it), so an absolute computer path such as `/home/user/file.txt` names a file under the scripts directory, not on the computer. |
+| `confirm` | query | Safety confirmation; must be the literal `true` or the request is rejected with 400. `confirm=false` is refused too: the check is for the literal value, not for truthiness. |
+| `keepCopy` | query | When true, keep a copy in Recently deleted (scripts/history/deleted) that scripts/restore can put back. Needs a regular file. |
+| `ifRevision` | query | Delete only this revision (from scripts/read). A different current revision is 409 `REVISION_MISMATCH`, nothing deleted. |
+| `opId` | query | Journals the change under this id (16-64 letters, digits, `_` or `-`). Resending the identical request with the same id after it finished answers the stored outcome without changing anything again. Reusing the id for a different request is 409 `OP_ID_REUSED`; an operation not yet finished answers 409 `OP_IN_PROGRESS` or `OP_OUTCOME_UNKNOWN`, and one ops/settle settled as never received answers 409 `OP_FENCED`. ops/settle tells what became of it when the answer was lost. |
+| `expectRoute` | query | JSON text of `{"route": "/path", "answeredBy": "<script path relative to the scripts root>" \| null}`: refuse the delete (409 `ROUTE_EFFECT_CHANGED`, nothing done) unless, after it, the route is answered by `answeredBy`. route/resolve with `omit` previews it. |
+| `note` | query | A short note (one line, at most 120 printable characters). It is validated but not saved with the retained copy. |
 
 **HTTP:** `DELETE /api/v1/exec/scripts/delete`
 **CLI:** `hoody exec scripts delete <path>`
@@ -570,6 +560,7 @@ client.exec.scripts.getTree(data?: ExecScriptsGetTreeRequest, options?: { execId
 
 **Body:** `{ baseDir: string="", maxDepth: int=10, includeMetadata: bool=false, execId: string, exec_id: string, subdomain: string }`
 
+- `baseDir` — … A directory that does not exist is 404 (the scope's own root before its first script is an empty tree), a file is 400 `NOT_A_DIRECTORY`, and an excluded directory such as `node_modules` is 403. …
 - `execId` — Optional execution scope in request body. Query execId/exec_id takes precedence when both are provided. Lowercase alphanumeric, no hyphens: the `-exec-` part of a hostname cannot carry one, so a hyphenated execId names a tree no request could route to and is rejected with 400.
 - `exec_id` — Alias for execId (snake_case). Lowercase alphanumeric, no hyphens: the `-exec-` part of a hostname cannot carry one, so a hyphenated execId names a tree no request could route to and is rejected with 400.
 
@@ -584,9 +575,9 @@ client.exec.scripts.getTree(data?: ExecScriptsGetTreeRequest, options?: { execId
 client.exec.scripts.getUsage(options: { scriptPath: string; execId?: string; subdomain?: string })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `scriptPath` | `string` | query | Yes | The script to report on, scoped like scripts/read: under the call's execId / subdomain unless it already starts with that prefix. |
+| Parameter | In | Description |
+|---|---|---|
+| `scriptPath` | query | The script to report on, scoped like scripts/read: under the call's execId / subdomain unless it already starts with that prefix. |
 
 **HTTP:** `GET /api/v1/exec/monitor/script-usage`
 
@@ -598,20 +589,20 @@ client.exec.scripts.getUsage(options: { scriptPath: string; execId?: string; sub
 client.exec.scripts.list(options?: { dir?: string; filter?: string; metadata?: string; label?: string; tags?: string; mode?: string; enabled?: string; websocket?: string; remote?: "any" | "none" | "messages" | "call" | "eval"; recursive?: string; include_comments?: string; exhaustive?: boolean; execId?: string; subdomain?: string })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `dir` | `string` | query | No | Dir query parameter |
-| `filter` | `string` | query | No | Filter query parameter |
-| `metadata` | `string` | query | No | Set `true` to include each entry's size, creation time and modification time (as `metadata`). Any non-empty value turns it on, `false` included. |
-| `label` | `string` | query | No | Label query parameter |
-| `tags` | `string` | query | No | Tags query parameter |
-| `mode` | `string` | query | No | Mode query parameter |
-| `enabled` | `string` | query | No | Enabled query parameter |
-| `websocket` | `string` | query | No | Websocket query parameter |
-| `remote` | `"any" \| "none" \| "messages" \| "call" \| "eval"` | query | No | Keep only scripts by their remote operations: `any` (at least one of `@remote-messages`, `@remote-call`, `@remote-eval` is on), `none` (all off), or `messages` / `call` / `eval` (that one is on). Lists recursively and adds each script's `magicComments` and `remote` summary, like the other filters. Any other value is refused with 400. |
-| `recursive` | `string` | query | No | Recursive query parameter |
-| `include_comments` | `string` | query | No | Include_comments query parameter |
-| `exhaustive` | `boolean` | query | No | When true, list every entry below `dir` recursively with its `type` (file, directory, symlink, fifo, socket, block-device, character-device, unknown), in `entries` instead of `scripts`. Nothing is hidden (dot-files, node_modules, .git, .hoody-cache, _sdk, _hoody) and no symlink is followed. Combine only with `dir`, `execId`, `exec_id` and `subdomain` (other options are refused with 400). The answer is complete or an error, never partial: more than 10000 entries is 422 with `details.code` `TOO_MANY_ENTRIES`; a name or link target that is not valid UTF-8 is 422 with `details.code` `NAME_NOT_UTF8` (`details.parent`, and the raw name as `details.nameHex`); an entry or directory that disappears or is replaced during the scan, or a directory whose dev, inode, mtime or ctime changed after it was read (checked once the scan is done), restarts it, and a tree still changing after 3 restarts is 409 with `details.code` `TREE_CHANGED`. This is best effort, for a tree nobody mutates concurrently: a change undone within one timestamp tick, or on a filesystem without fine timestamps, can go unseen. |
+| Parameter | In | Description |
+|---|---|---|
+| `dir` | query | Directory to list, relative to the scripts directory and read under the call's scope (`execId` / `exec_id` / `subdomain`, else the Host's), like scripts/read paths. Omitted or empty lists the scope's root, the whole scripts directory when the call has no scope. A directory that does not exist is 404, except the scope's own root before its first script, which lists as empty unless `exhaustive` is true (then it is 404 too). A file is 400 `NOT_A_DIRECTORY`, and an excluded directory such as `node_modules` is 403. |
+| `filter` | query | File-name pattern, default `*` (every file). `*` matches any run of characters and `{a,b}` either alternative (`*.{js,ts}`); every other character, `?` included, matches itself. It is matched against each file's name, never against directories, which a listing that is not recursive always shows. An unusable pattern is 400. |
+| `metadata` | query | Set `true` to include each entry's size, creation time and modification time (as `metadata`). Any non-empty value turns it on, `false` included. |
+| `label` | query | Keep only the scripts whose `@label` magic comment is exactly this value. Like every filter, it lists recursively and adds each script's `magicComments`; filters combine (all must match). Empty is no filter. |
+| `tags` | query | Keep only the scripts whose `@tags` magic comment lists this one tag (exact match). Empty is no filter. |
+| `mode` | query | Keep only the scripts whose `@mode` magic comment is exactly this value, such as `worker` or `serverless`. Empty is no filter. |
+| `enabled` | query | Keep only the enabled scripts (`true`) or only the disabled ones (any other non-empty value). A script without `@enabled` counts as enabled. Empty is no filter. |
+| `websocket` | query | `true` keeps only the scripts with `@websocket` on. Any other non-empty value filters nothing but still lists recursively with magic comments. |
+| `remote` | query | Keep only scripts by their remote operations: `any` (at least one of `@remote-messages`, `@remote-call`, `@remote-eval` is on), `none` (all off), or `messages` / `call` / `eval` (that one is on). Lists recursively and adds each script's `magicComments` and `remote` summary, like the other filters. Any other value is refused with 400. |
+| `recursive` | query | Only the literal `true` lists every file below `dir` (files only; directories such as `node_modules` and `.git` are skipped). Any other value lists `dir` itself, its files and directories. A filter (`label`, `tags`, `mode`, `enabled`, `websocket`, `remote`) lists recursively whatever this says. |
+| `include_comments` | query | Only the literal `true` adds each script's `magicComments` (and `remote` for a script that can take remote operations); a filter adds them too. The first 30 lines of each file are read for them. |
+| `exhaustive` | query | When true, list every entry below `dir` recursively with its `type` (file, directory, symlink, fifo, socket, block-device, character-device, unknown), in `entries` instead of `scripts`. Nothing is hidden (dot-files, node_modules, .git, .hoody-cache, _sdk, _hoody) and no symlink is followed. Combine only with `dir`, `execId`, `exec_id` and `subdomain` (other options are refused with 400). The answer is complete or an error, never partial: more than 10000 entries is 422 with `details.code` `TOO_MANY_ENTRIES`; a name or link target that is not valid UTF-8 is 422 with `details.code` `NAME_NOT_UTF8` (`details.parent`, and the raw name as `details.nameHex`); an entry or directory that disappears or is replaced during the scan, or a directory whose dev, inode, mtime or ctime changed after it was read (checked once the scan is done), restarts it, and a tree still changing after 3 restarts is 409 with `details.code` `TREE_CHANGED`. This is best effort, for a tree nobody mutates concurrently: a change undone within one timestamp tick, or on a filesystem without fine timestamps, can go unseen. |
 
 **HTTP:** `GET /api/v1/exec/scripts/list`
 **CLI:** `hoody exec scripts list`
@@ -634,11 +625,11 @@ client.exec.scripts.listDeleted(options?: { execId?: string; subdomain?: string 
 client.exec.scripts.listHistory(options: { path: string; limit?: number; cursor?: string; execId?: string; subdomain?: string })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `path` | `string` | query | Yes | Path query parameter |
-| `limit` | `number` | query | No | Versions per page, 1 to 50. Default 20. Write it as plain digits, like 25: no `+`, no leading zeros, no spaces, no fraction (`16.0`), no exponent (`1e3`), no hex. Any other value is refused with 400. |
-| `cursor` | `string` | query | No | The `next` value of the previous page. |
+| Parameter | In | Description |
+|---|---|---|
+| `path` | query | The script whose earlier versions to list, scoped like scripts/read: under the call's execId / subdomain unless it already starts with that prefix. Required (400 `INVALID_PATH` when missing or empty); a path in an excluded directory such as `node_modules` is 403. |
+| `limit` | query | Versions per page, 1 to 50. Default 20. Write it as plain digits, like 25: no `+`, no leading zeros, no spaces, no fraction (`16.0`), no exponent (`1e3`), no hex. Any other value is refused with 400. |
+| `cursor` | query | The `next` value of the previous page. |
 
 **HTTP:** `GET /api/v1/exec/scripts/history`
 
@@ -650,10 +641,10 @@ client.exec.scripts.listHistory(options: { path: string; limit?: number; cursor?
 client.exec.scripts.listStats(options?: { limit?: number; sort?: string })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `limit` | `number` | query | No | Maximum number of scripts to return. Default 100; empty is the same as left out. A value below 1 is raised to 1 and a value above 500 is lowered to 500. Write it as plain digits, like 25: no `+`, no leading zeros, no spaces, no fraction (`16.0`), no exponent (`1e3`), no hex. Over raw HTTP any other value is refused with 400. |
-| `sort` | `string` | query | No | Sort key: `lastActivity` (default), `requests`, `errors`, `p95` or `ws_active`. `lastActivity` puts the most recent activity first; each other key sorts descending by the matching metric. Any other value is not refused: it sorts by last activity, like `lastActivity`. |
+| Parameter | In | Description |
+|---|---|---|
+| `limit` | query | Maximum number of scripts to return. Default 100; empty is the same as left out. A value below 1 is raised to 1 and a value above 500 is lowered to 500. Write it as plain digits, like 25: no `+`, no leading zeros, no spaces, no fraction (`16.0`), no exponent (`1e3`), no hex. Over raw HTTP any other value is refused with 400. |
+| `sort` | query | Sort key: `lastActivity` (default), `requests`, `errors`, `p95` or `ws_active`. `lastActivity` puts the most recent activity first; each other key sorts descending by the matching metric. Any other value is not refused: it sorts by last activity, like `lastActivity`. |
 
 **HTTP:** `GET /api/v1/exec/monitor/scripts`
 **CLI:** `hoody exec scripts stats list`
@@ -668,8 +659,7 @@ client.exec.scripts.move(data: ExecScriptsMoveRequest, options?: { execId?: stri
 
 **Body:** `{ from*: string, to*: string, overwrite: bool=false, execId: string, exec_id: string, subdomain: string }`
 
-- `execId` — Optional execution scope in request body. Query execId/exec_id takes precedence when both are provided. Lowercase alphanumeric, no hyphens: the `-exec-` part of a hostname cannot carry one, so a hyphenated execId names a tree no request could route to and is rejected with 400.
-- `exec_id` — Alias for execId (snake_case). Lowercase alphanumeric, no hyphens: the `-exec-` part of a hostname cannot carry one, so a hyphenated execId names a tree no request could route to and is rejected with 400.
+**Body fields described under `getTree`:** `execId`, `exec_id`.
 
 **HTTP:** `POST /api/v1/exec/scripts/move`
 **CLI:** `hoody exec scripts move --from <from> --to <to>`
@@ -695,10 +685,10 @@ client.exec.scripts.read(options: { path: string; execId?: string; subdomain?: s
 client.exec.scripts.readVersion(options: { path: string; version: string; execId?: string; subdomain?: string })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `path` | `string` | query | Yes | Path query parameter |
-| `version` | `string` | query | Yes | The version to read, from scripts/history or scripts/history/deleted. A version ID: `h-` (history) or `d-` (deleted copy), 1 to 12 lowercase letters or digits, `-`, then 8 hexadecimal digits, for example `h-mjuohs00-8d7c6b5a`. Use the ID the service returned. Unknown: 404 `VERSION_NOT_FOUND`. |
+| Parameter | In | Description |
+|---|---|---|
+| `path` | query | The script whose version to read (a live or a Recently deleted one), scoped like scripts/read: under the call's execId / subdomain unless it already starts with that prefix. Required (400 `INVALID_PATH` when missing or empty); a path in an excluded directory such as `node_modules` is 403. |
+| `version` | query | The version to read, from scripts/history or scripts/history/deleted. A version ID: `h-` (history) or `d-` (deleted copy), 1 to 12 lowercase letters or digits, `-`, then 8 hexadecimal digits, for example `h-mjuohs00-8d7c6b5a`. Use the ID the service returned. Unknown: 404 `VERSION_NOT_FOUND`. |
 
 **HTTP:** `GET /api/v1/exec/scripts/history/read`
 
@@ -712,12 +702,12 @@ client.exec.scripts.restore(data: ExecScriptsRestoreRequest, options?: { execId?
 
 **Body:** `{ execId: string, exec_id: string, subdomain: string, path*: string, version*: string, ifRevision*: string|null, opId: string, expectRoute: { route*: string, answeredBy*: string|null }, note: string }`
 
-- `execId` — Optional execution scope in request body. Query execId/exec_id takes precedence when both are provided. Lowercase alphanumeric, no hyphens: the `-exec-` part of a hostname cannot carry one, so a hyphenated execId names a tree no request could route to and is rejected with 400.
-- `exec_id` — Alias for execId (snake_case). Lowercase alphanumeric, no hyphens: the `-exec-` part of a hostname cannot carry one, so a hyphenated execId names a tree no request could route to and is rejected with 400.
 - `ifRevision` — Required: the file's current revision, or null when it is absent (after a delete). A different current revision is 409 `REVISION_MISMATCH`, nothing changed.
 - `opId` — … Reusing the id for a different request is 409 `OP_ID_REUSED`; an operation not yet finished answers 409 `OP_IN_PROGRESS` or `OP_OUTCOME_UNKNOWN`, and one ops/settle settled as never received answers 409 `OP_FENCED`. ops/settle tells what became of it when the answer was lost.
 - `expectRoute` — Refuse the change (409 `ROUTE_EFFECT_CHANGED`, nothing done) unless, after it, this URL path is still answered by `answeredBy`. route/resolve with `omit` previews a delete.
 - `note` — A short note kept with the version this change writes (one line, at most 120 printable characters).
+
+**Body fields described under `getTree`:** `execId`, `exec_id`.
 
 **HTTP:** `POST /api/v1/exec/scripts/restore`
 
@@ -777,7 +767,7 @@ client.exec.scripts.validateSyntax(data: ExecScriptsValidateSyntaxRequest)
 
 ---
 
-#### `validateTypes` — Validate Type Script
+#### `validateTypes` — Validate TypeScript
 
 ```typescript
 client.exec.scripts.validateTypes(data: ExecScriptsValidateTypesRequest)
@@ -785,7 +775,7 @@ client.exec.scripts.validateTypes(data: ExecScriptsValidateTypesRequest)
 
 **Body:** `{ code*: string, typecheck: bool=false }`
 
-- `typecheck` — When true, also type-check the code with the TypeScript compiler against the hoody-sdk declarations in `<scripts>/node_modules` and the script globals (`hoody`, `req`, `res`, …). Imports TypeScript cannot resolve are not reported; types from relative helper files are not checked (`any`). …
+**Body fields described under `validate`:** `typecheck`.
 
 **HTTP:** `POST /api/v1/exec/validate/typescript`
 **CLI:** `hoody exec scripts types validate --code <code>`
@@ -803,12 +793,10 @@ client.exec.scripts.write(data: ExecScriptsWriteRequest, options?: { execId?: st
 - `content` — Content. … In a `.js` / `.ts` script or a `.sdk.json` marker, a placeholder with no stored value (a new file, or no matching line) is refused with 400 and `details.code` `REDACTED_SECRET_UNRESOLVED`; the placeholder is never stored as a secret.
 - `ifNotExists` — … When true and the name already exists as anything (a file, a directory, a live or dangling symlink, which is never followed), nothing is written and the answer is 409; a symlinked ancestor directory is still 403. The existence check and the create are one atomic step, so of several concurrent creates (from any process) exactly one succeeds. …
 - `typecheck` — … Imports TypeScript cannot resolve are not reported; types from relative helper files are not checked (`any`). … Only with validation on, for a .js/.ts path: a type error refuses the write with 400 (`details.validation.typecheck.diagnostics`); a check that could not run does not.
-- `execId` — Optional execution scope in request body. Query execId/exec_id takes precedence when both are provided. Lowercase alphanumeric, no hyphens: the `-exec-` part of a hostname cannot carry one, so a hyphenated execId names a tree no request could route to and is rejected with 400.
-- `exec_id` — Alias for execId (snake_case). Lowercase alphanumeric, no hyphens: the `-exec-` part of a hostname cannot carry one, so a hyphenated execId names a tree no request could route to and is rejected with 400.
 - `ifRevision` — Write only over this revision (from scripts/read); null means create only (like `ifNotExists`). A different current revision is 409 `REVISION_MISMATCH`, nothing written. Not with `ifNotExists`.
-- `opId` — … Reusing the id for a different request is 409 `OP_ID_REUSED`; an operation not yet finished answers 409 `OP_IN_PROGRESS` or `OP_OUTCOME_UNKNOWN`, and one ops/settle settled as never received answers 409 `OP_FENCED`. ops/settle tells what became of it when the answer was lost.
-- `expectRoute` — Refuse the change (409 `ROUTE_EFFECT_CHANGED`, nothing done) unless, after it, this URL path is still answered by `answeredBy`. route/resolve with `omit` previews a delete.
-- `note` — A short note kept with the version this change writes (one line, at most 120 printable characters).
+
+**Body fields described under `getTree`:** `execId`, `exec_id`.
+**Body fields described under `restore`:** `opId`, `expectRoute`, `note`.
 
 **HTTP:** `POST /api/v1/exec/scripts/write`
 **CLI:** `hoody exec scripts write <path> --content <content>`
@@ -875,7 +863,49 @@ client.exec.scripts.deleteFile(path: string, options?: ExecDeleteFileOptions, te
 
 ---
 
-### `client.exec.logs` (6) — Script execution logs
+### `client.exec` (4) — Script execution and templates
+
+#### `run` — Run a user script with any method, a query, a body and headers, through the SDK transport (kitAuth, retries, middleware, ApiError).
+
+```typescript
+client.exec.run<TResponse = unknown>(path: string, options?: ExecScriptCallOptions)
+```
+
+**Returns:** `Promise<ApiResponse<TResponse>>`  |  **SDK helper:** added by the SDK library, not generated from an HTTP operation.
+
+---
+
+#### `listCallableScripts` — List the user scripts the connected exec computer can run by name.
+
+```typescript
+client.exec.listCallableScripts(options?: ListCallableScriptsOptions & { forceRefresh?: boolean; services?: ExecDynamicServices })
+```
+
+**Returns:** `Promise<CallableScript[]>`  |  **SDK helper:** added by the SDK library, not generated from an HTTP operation.
+
+---
+
+#### `call` — Call a user script by name, using the discovered HTTP method.
+
+```typescript
+client.exec.call<TResponse = unknown>(scriptNameOrPath: string, params?: Record<string, unknown>, options?: CallScriptOptions & { services?: ExecDynamicServices })
+```
+
+**Returns:** `Promise<ApiResponse<TResponse>>`  |  **SDK helper:** added by the SDK library, not generated from an HTTP operation.
+
+---
+
+#### `remote` — A handle on a live script's remote channel; nothing is sent until an op is called.
+
+```typescript
+client.exec.remote(urlOrPath: string, options?: ExecRemoteOptions)
+```
+
+**Returns:** `ExecRemoteConnection`  |  **SDK helper:** added by the SDK library, not generated from an HTTP operation.
+
+---
+
+### `client.exec.logs` (8) — Script execution logs
 
 #### `clear` — Clear Logs
 
@@ -883,12 +913,12 @@ client.exec.scripts.deleteFile(path: string, options?: ExecDeleteFileOptions, te
 client.exec.logs.clear(options: { confirm: "true"; file?: string; type?: "all" | "request" | "access" | "cron" | "other"; olderThanDays?: string })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `file` | `string` | query | No | File query parameter |
-| `type` | `"all" \| "request" \| "access" \| "cron" \| "other"` | query | No | Which logs to clear: `all`, `request`, `access`, `cron` or `other`. Any other value is refused with 400. |
-| `olderThanDays` | `string` | query | No | Clear only the logs last written more than this many days ago: a number, 0 or more; a fraction is part of a day (`0.5` is 12 hours). `0` clears the logs last written before now (a file stamped in the future stays). Left out or empty, no age is checked. Write it as plain digits, like 25 or 0.5: no `+`, no extra leading zeros (`007`, `00.5`), no spaces, no `.5` or `5.`, no exponent (`1e3`), no hex. Any other value is refused with 400. |
-| `confirm` | `"true"` | query | Yes | Safety confirmation; must be the literal `true` or the request is rejected with 400. |
+| Parameter | In | Description |
+|---|---|---|
+| `file` | query | Clear only this log file, as `logs/list` names it: a file at the top of the logs directory, `access/access.log` or `cron/fires.log` (or a rotated `.…` copy), or `executions/<id>/<file>` (`execution.log`, `request.log`, `response.log`, `summary.json`, `metadata.json`). Any other non-empty name, or one longer than 256 characters, is 400 `Invalid log file name`. With a name, `type` chooses nothing (it is still checked) and `olderThanDays` still applies. Left out or empty, `type` chooses the files. |
+| `type` | query | Which logs to clear: `all`, `request`, `access`, `cron` or `other`. Any other value is refused with 400. |
+| `olderThanDays` | query | Clear only the logs last written more than this many days ago: a number, 0 or more; a fraction is part of a day (`0.5` is 12 hours). `0` clears the logs last written before now (a file stamped in the future stays). Left out or empty, no age is checked. Write it as plain digits, like 25 or 0.5: no `+`, no extra leading zeros (`007`, `00.5`), no spaces, no `.5` or `5.`, no exponent (`1e3`), no hex. Any other value is refused with 400. |
+| `confirm` | query | Safety confirmation; must be the literal `true` or the request is rejected with 400. |
 
 **HTTP:** `DELETE /api/v1/exec/logs/clear`
 **CLI:** `hoody exec logs clear`
@@ -916,10 +946,10 @@ client.exec.logs.get(data: ExecLogsGetRequest)
 client.exec.logs.list(options?: { type?: "all" | "request" | "access" | "cron" | "other"; limit?: string })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `type` | `"all" \| "request" \| "access" \| "cron" \| "other"` | query | No | Which logs to list: `all`, `request` (execution files under `executions/`), `access`, `cron` or `other`. Any other value is refused with 400. |
-| `limit` | `string` | query | No | Maximum number of log files to return, newest first, with no upper bound. Only the leading integer of the value is read, so `25abc` means 25 and `2.5` means 2 (a `0x` prefix is read as hexadecimal). When omitted, or when the value has no leading number, is zero or negative, up to 100 log files are returned. No value is refused. |
+| Parameter | In | Description |
+|---|---|---|
+| `type` | query | Which logs to list: `all`, `request` (execution files under `executions/`), `access`, `cron` or `other`. Any other value is refused with 400. |
+| `limit` | query | Maximum number of log files to return, newest first, with no upper bound. Only the leading integer of the value is read, so `25abc` means 25 and `2.5` means 2 (a `0x` prefix is read as hexadecimal). When omitted, or when the value has no leading number, is zero or negative, up to 100 log files are returned. No value is refused. |
 
 **HTTP:** `GET /api/v1/exec/logs/list`
 **CLI:** `hoody exec logs list`
@@ -932,16 +962,36 @@ client.exec.logs.list(options?: { type?: "all" | "request" | "access" | "cron" |
 client.exec.logs.listExecutions(options: { scriptPath: string; status?: "all" | "failed"; since?: string; until?: string; limit?: number; before?: string; execId?: string; subdomain?: string })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `scriptPath` | `string` | query | Yes | The script whose calls to list, scoped like scripts/read: under the call's execId / subdomain unless it already starts with that prefix. |
-| `status` | `"all" \| "failed"` | query | No | `failed` lists only calls that failed. Default `all`. |
-| `since` | `string` | query | No | ISO 8601 lower bound on `receivedAt`. Optional. |
-| `until` | `string` | query | No | ISO 8601 upper bound on `receivedAt`. Optional. |
-| `limit` | `number` | query | No | Calls per page, 1 to 100. Default 50; empty is the same as left out. Write it as plain digits, like 25: no `+`, no leading zeros, no spaces, no fraction (`16.0`), no exponent (`1e3`), no hex. Any other value is refused with 400. |
-| `before` | `string` | query | No | The `next` value of the previous page. |
+| Parameter | In | Description |
+|---|---|---|
+| `scriptPath` | query | The script whose calls to list, scoped like scripts/read: under the call's execId / subdomain unless it already starts with that prefix. |
+| `status` | query | `failed` lists only calls that failed. Default `all`. |
+| `since` | query | ISO 8601 lower bound on `receivedAt`. Optional. |
+| `until` | query | ISO 8601 upper bound on `receivedAt`. Optional. |
+| `limit` | query | Calls per page, 1 to 100. Default 50; empty is the same as left out. Write it as plain digits, like 25: no `+`, no leading zeros, no spaces, no fraction (`16.0`), no exponent (`1e3`), no hex. Any other value is refused with 400. |
+| `before` | query | The `next` value of the previous page. |
 
 **HTTP:** `GET /api/v1/exec/logs/executions`
+
+---
+
+#### `listExecutionsAll` — List Script Executions (collect all pages)
+
+```typescript
+client.exec.logs.listExecutionsAll(/* the arguments of listExecutions */)
+```
+
+**Returns:** `Promise<Item<ExecLogsListExecutionsResponse>[]>` — every item of `data.executions`, pages collected from the cursor you pass, or from where `listExecutions()` starts without one (`listExecutions()` fetches one page). `listExecutionsIterator()` streams the same items instead of collecting them.  |  **HTTP:** `GET /api/v1/exec/logs/executions`
+
+---
+
+#### `listExecutionsIterator` — List Script Executions (async iterator)
+
+```typescript
+client.exec.logs.listExecutionsIterator(/* the arguments of listExecutions */)
+```
+
+**Returns:** `AsyncGenerator<Item<ExecLogsListExecutionsResponse>, void, unknown>` — one item of `data.executions` per step, the next page fetched on demand from the cursor you pass, or from where `listExecutions()` starts without one (`listExecutions()` fetches one page).  |  **HTTP:** `GET /api/v1/exec/logs/executions`
 
 ---
 
@@ -956,6 +1006,7 @@ client.exec.logs.search(data: ExecLogsSearchRequest)
 - `query` — Literal text to search for. Send `query` or `regex`; with neither the call is refused with 400 `query or regex is required`.
 - `regex` — Regular expression to search for, at most 64 characters (a longer one is refused with 400 `Invalid regex: pattern exceeds 64 chars`). Shapes that can make matching slow are refused with 400 too: a brace count above 50, nested repetition such as `(a+)+`, quantified alternation such as `(a|b)*`, and more than eight unbounded quantifiers (`*`, `+`, `{n,}`). …
 - `limit` — Most matches to return, with no maximum. … The value is read as a number and rounded down: `5.5` is 5, and a value between 0 and 1 (`0.5`) returns no match. …
+- `caseSensitive` — When true, letter case must match, for `query` and for `regex` alike. When false (the default), case is ignored.
 
 **HTTP:** `POST /api/v1/exec/logs/search`
 **CLI:** `hoody exec logs search`
@@ -968,10 +1019,10 @@ client.exec.logs.search(data: ExecLogsSearchRequest)
 client.exec.logs.stream(options: { file: string; follow?: boolean })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `file` | `string` | query | Yes | File query parameter |
-| `follow` | `boolean` | query | No | Keep the stream open and send new lines as they are written. Default `true`. Over raw HTTP the query value may also be `1` or `0`. |
+| Parameter | In | Description |
+|---|---|---|
+| `file` | query | Log file to stream, as `logs/list` names it: a file at the top of the logs directory, `access/access.log` or `cron/fires.log` (or a rotated `.…` copy), or `executions/<id>/<file>` (`execution.log`, `request.log`, `response.log`, `summary.json`, `metadata.json`). Any other non-empty name, or one longer than 256 characters, is 400 `Invalid log file name`. |
+| `follow` | query | Keep the stream open and send new lines as they are written. Default `true`. Over raw HTTP the query value may also be `1` or `0`. |
 
 **Returns:** `Promise<IEventStream>`  |  **HTTP:** `GET /api/v1/exec/logs/stream`
 **CLI:** `hoody exec logs stream --file <file>`
@@ -980,7 +1031,7 @@ client.exec.logs.stream(options: { file: string; follow?: boolean })
 
 ### `client.exec.openapi` (6) — OpenAPI spec generation and serving
 
-#### `generate` — Generate User Open A P I
+#### `generate` — Generate User OpenAPI
 
 ```typescript
 client.exec.openapi.generate(data?: ExecOpenapiGenerateRequest)
@@ -1004,13 +1055,13 @@ client.exec.openapi.generate(data?: ExecOpenapiGenerateRequest)
 client.exec.openapi.get(options?: { dir?: string; directory?: string; format?: "json" | "yaml"; subdomain?: string; execId?: string })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `dir` | `string` | query | No | Directory relative to the selected execution namespace, or already prefixed with that namespace. Default `scripts` selects the namespace root, or the scripts root when no namespace applies. Leading slashes are dropped, so an absolute filesystem path is not supported. |
-| `directory` | `string` | query | No | Alias of `dir`. Ignored when `dir` is provided. |
-| `format` | `"json" \| "yaml"` | query | No | Output format. `json` (default) or `yaml`. |
-| `subdomain` | `string` | query | No | Limit scan to scripts under this subdomain. Falls back to the Host header when omitted. |
-| `execId` | `string` | query | No | Limit scan to scripts under this execId. Falls back to the Host header when omitted. |
+| Parameter | In | Description |
+|---|---|---|
+| `dir` | query | Directory relative to the selected execution namespace, or already prefixed with that namespace. Default `scripts` selects the namespace root, or the scripts root when no namespace applies. Leading slashes are dropped, so an absolute filesystem path is not supported. |
+| `directory` | query | Alias of `dir`. Ignored when `dir` is provided. |
+| `format` | query | Output format. `json` (default) or `yaml`. |
+| `subdomain` | query | Limit scan to scripts under this subdomain. Falls back to the Host header when omitted. |
+| `execId` | query | Limit scan to scripts under this execId. Falls back to the Host header when omitted. |
 
 **HTTP:** `GET /api/v1/exec/user-openapi/spec`
 **CLI:** `hoody exec openapi get`
@@ -1023,12 +1074,12 @@ client.exec.openapi.get(options?: { dir?: string; directory?: string; format?: "
 client.exec.openapi.getSchema(options?: { file?: string; path?: string; subdomain?: string; execId?: string })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `file` | `string` | query | No | Script path relative to the selected execution namespace (the scripts root when none applies), or already prefixed with that namespace, for example `default/1/api/users.ts`. Either `file` or `path` is required. Leading slashes are dropped, so an absolute filesystem path is not supported. |
-| `path` | `string` | query | No | Alias of `file`. Either `file` or `path` must be provided. |
-| `subdomain` | `string` | query | No | Resolve `file` under this subdomain. Falls back to the Host header when omitted. |
-| `execId` | `string` | query | No | Resolve `file` under this execId. Falls back to the Host header when omitted. |
+| Parameter | In | Description |
+|---|---|---|
+| `file` | query | Script path relative to the selected execution namespace (the scripts root when none applies), or already prefixed with that namespace, for example `default/1/api/users.ts`. Either `file` or `path` is required. Leading slashes are dropped, so an absolute filesystem path is not supported. |
+| `path` | query | Alias of `file`. Either `file` or `path` must be provided. |
+| `subdomain` | query | Resolve `file` under this subdomain. Falls back to the Host header when omitted. |
+| `execId` | query | Resolve `file` under this execId. Falls back to the Host header when omitted. |
 
 **HTTP:** `GET /api/v1/exec/user-openapi/schema`
 **CLI:** `hoody exec openapi schema get`
@@ -1041,10 +1092,10 @@ client.exec.openapi.getSchema(options?: { file?: string; path?: string; subdomai
 client.exec.openapi.listScripts(options?: { directory?: string; dir?: string; subdomain?: string; execId?: string })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `directory` | `string` | query | No | Directory relative to the selected execution namespace, or already prefixed with that namespace. Default `scripts` selects the namespace root, or the scripts root when no namespace applies. Leading slashes are dropped, so an absolute filesystem path is not supported. |
-| `dir` | `string` | query | No | Alias of `directory`. Ignored when `directory` is provided. |
+| Parameter | In | Description |
+|---|---|---|
+| `directory` | query | Directory relative to the selected execution namespace, or already prefixed with that namespace. Default `scripts` selects the namespace root, or the scripts root when no namespace applies. Leading slashes are dropped, so an absolute filesystem path is not supported. |
+| `dir` | query | Alias of `directory`. Ignored when `directory` is provided. |
 
 **Parameters described under `get`:** `subdomain`, `execId`.
 
@@ -1053,7 +1104,7 @@ client.exec.openapi.listScripts(options?: { directory?: string; dir?: string; su
 
 ---
 
-#### `merge` — Merge Open A P I Specs
+#### `merge` — Merge OpenAPI Specs
 
 ```typescript
 client.exec.openapi.merge(data?: ExecOpenapiMergeRequest)
@@ -1063,8 +1114,8 @@ client.exec.openapi.merge(data?: ExecOpenapiMergeRequest)
 
 - The documents to merge: directories to generate from, documents to include, or both. Every field is optional: `null` takes the default, as does an empty string for a text field, and a value of the wrong type is refused with a 400.
 - `specs` — OpenAPI documents to merge, as objects; any other entry is refused with a 400. A document without a `paths` object contributes no paths.
-- `subdomain` — Subdomain namespace: letters, digits, dots, hyphens and underscores, not made only of dots and not a reserved directory name (`node_modules`, `.git`, `.hoody-cache`, `_sdk`, `_hoody`, in any case); it is lowercased. Surrounding whitespace is ignored. … Any other value is refused with a 400.
-- `execId` — Exec ID namespace: 1 to 64 letters or digits, with no dots, hyphens or underscores (a hostname cannot carry them); it is lowercased. Surrounding whitespace is ignored. When omitted, `null` or empty, it is taken from the Host header. Any other value is refused with a 400.
+
+**Body fields described under `generate`:** `subdomain`, `execId`.
 
 **HTTP:** `POST /api/v1/exec/user-openapi/merge`
 **CLI:** `hoody exec openapi merge`
@@ -1081,8 +1132,8 @@ client.exec.openapi.validateSchema(data: ExecOpenapiValidateSchemaRequest)
 
 - `file` — Script path relative to the scripts directory, e.g. `default/api/users.ts`. Its `.openapi.json` companion is the file validated. A non-string is refused with a 400.
 - `path` — Alias of `file`. Ignored when `file` is provided. A non-string is refused with a 400.
-- `subdomain` — Subdomain namespace: letters, digits, dots, hyphens and underscores, not made only of dots and not a reserved directory name (`node_modules`, `.git`, `.hoody-cache`, `_sdk`, `_hoody`, in any case); it is lowercased. Surrounding whitespace is ignored. … Any other value is refused with a 400.
-- `execId` — Exec ID namespace: 1 to 64 letters or digits, with no dots, hyphens or underscores (a hostname cannot carry them); it is lowercased. Surrounding whitespace is ignored. When omitted, `null` or empty, it is taken from the Host header. Any other value is refused with a 400.
+
+**Body fields described under `generate`:** `subdomain`, `execId`.
 
 **HTTP:** `POST /api/v1/exec/user-openapi/validate`
 **CLI:** `hoody exec openapi schema validate`
@@ -1108,13 +1159,13 @@ client.exec.schedules.list()
 client.exec.schedules.listHistory(options?: { scriptPath?: string; since?: string; limit?: number; includeRotated?: boolean; cursor?: string })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `scriptPath` | `string` | query | No | Filter entries to one script. An absolute path must be inside scripts-dir. A relative path is scoped like scripts/read: on a host that names an execId (`-exec-<id>`) or a subdomain, it is read as `<subdomain\|default>/<execId>/<path>` (`<subdomain>/<path>` when there is no execId) unless it already starts with that prefix; a `default.` subdomain counts as none. On any other host it is relative to scripts-dir. A path outside scripts-dir is 400. Optional. |
-| `since` | `string` | query | No | ISO 8601 lower bound on `ts`. Optional. |
-| `limit` | `number` | query | No | Max entries to return. Default 100; empty or `0` is the same as left out. A negative value is raised to 1 and a value above 1000 is lowered to 1000. Write it as plain digits, like 25: no `+`, no leading zeros, no spaces, no fraction (`16.0`), no exponent (`1e3`), no hex. Over raw HTTP any other value is refused with 400. |
-| `includeRotated` | `boolean` | query | No | When true, also scan rotated fires.log.* files (slower). |
-| `cursor` | `string` | query | No | Continuation token from a previous truncated response; resumes the backward scan where it stopped. Optional. |
+| Parameter | In | Description |
+|---|---|---|
+| `scriptPath` | query | Filter entries to one script. An absolute path must be inside scripts-dir. A relative path is scoped like scripts/read: on a host that names an execId (`-exec-<id>`) or a subdomain, it is read as `<subdomain\|default>/<execId>/<path>` (`<subdomain>/<path>` when there is no execId) unless it already starts with that prefix; a `default.` subdomain counts as none. On any other host it is relative to scripts-dir. A path outside scripts-dir is 400. Optional. |
+| `since` | query | ISO 8601 lower bound on `ts`. Optional. |
+| `limit` | query | Max entries to return. Default 100; empty or `0` is the same as left out. A negative value is raised to 1 and a value above 1000 is lowered to 1000. Write it as plain digits, like 25: no `+`, no leading zeros, no spaces, no fraction (`16.0`), no exponent (`1e3`), no hex. Over raw HTTP any other value is refused with 400. |
+| `includeRotated` | query | When true, also scan rotated fires.log.* files (slower). |
+| `cursor` | query | Continuation token from a previous truncated response; resumes the backward scan where it stopped. Optional. |
 
 **HTTP:** `GET /api/v1/exec/schedules/history`
 **CLI:** `hoody exec schedules history list`
@@ -1151,7 +1202,7 @@ client.exec.schedules.run(data: ExecSchedulesRunRequest)
 
 ---
 
-### `client.exec.kit` (6) — API
+### `client.exec.kit` (6) — Health, statistics, active requests, metrics and restart of the exec service
 
 #### `getHealth` — Health Check
 
@@ -1304,7 +1355,7 @@ client.exec.packages.manifest.update(data?: ExecPackagesManifestUpdateRequest)
 
 ---
 
-### `client.exec.magicComments` (7) — API
+### `client.exec.magicComments` (7) — Magic comments
 
 #### `get` — Read Magic Comments
 
@@ -1312,9 +1363,9 @@ client.exec.packages.manifest.update(data?: ExecPackagesManifestUpdateRequest)
 client.exec.magicComments.get(options: { path: string; execId?: string; subdomain?: string })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `path` | `string` | query | Yes | A script path resolved like scripts/read: under the call's scope first (`execId` / `exec_id` / `subdomain`, else the Host's `[<subdomain>.]…-exec-<execId>`), as `<subdomain\|default>/<execId>/<path>` unless it already starts with that prefix; when no file is there, relative to the scripts directory (so `default/1/x.ts` still works from any Host). An absolute path inside the scripts directory is read relative to it. `resolvedPath` in the answer names the file used. |
+| Parameter | In | Description |
+|---|---|---|
+| `path` | query | A script path resolved like scripts/read: under the call's scope first (`execId` / `exec_id` / `subdomain`, else the Host's `[<subdomain>.]…-exec-<execId>`), as `<subdomain\|default>/<execId>/<path>` unless it already starts with that prefix; when no file is there, relative to the scripts directory (so `default/1/x.ts` still works from any Host). An absolute path inside the scripts directory is read relative to it. `resolvedPath` in the answer names the file used. |
 
 **HTTP:** `GET /api/v1/exec/magic-comments/read`
 **CLI:** `hoody exec magiccomments get <path>`
@@ -1385,10 +1436,10 @@ client.exec.magicComments.updateMany(data: ExecMagicCommentsUpdateManyRequest)
 
 **Body:** `{ directory: string|null, execId: string|null, comments*: { enabled: bool|null, token: string|null | string[], mode: "worker" | "serverless"|null, timeout: int|null | string, log-level: "none" | "minimal" | "standard" | "full" | "debug"|null, debug: bool|null, log-request-body: bool|null | "full" | "redacted" | "off", log-response-body: bool|null | "full" | "redacted" | "off", log-max-body-size: int|null | string, log-exclude-headers: string[]|null, log-retention-days: int|null, debug-instrument: bool|null, await-promises: bool|null, concurrent: bool|null | int, cors: string|null, cors-credentials: bool|null, cors-methods: string|null, cors-headers: string|null, cors-max-age: int|null, websocket: bool|null, websocket-pre: bool|null, ai: bool|null, ai-model: string|null, ai-temperature: number|null, ai-max-tokens: int|null, ai-key: string|null, description: string|null, tags: string[]|null, label: string|null, schedule: string|null, schedule-timeout: int|null | string, remote-messages: bool|null, remote-call: bool|null, remote-eval: bool|null, remote-token: "[REDACTED]"|null | object | object[], tokens: string[]|null }, extension: string|null=".ts", recursive: bool|null=true, dry_run: bool|null=false }`
 
-- `comments` — Directives to set, keyed by directive name. … Keys that are not directives are ignored. A value that would not read back from the script as sent is refused with a 400, and so is a CORS sub-directive set in the same request as `cors: none`, which the script would ignore.
+**Body fields described under `update`:** `comments`.
 
 **HTTP:** `POST /api/v1/exec/magic-comments/bulk-update`
-**CLI:** `hoody exec magiccomments batch update`
+**CLI:** `hoody exec magiccomments batch update --comments-enabled` (or `--comments-mode <comments-mode>` or `--comments-timeout <comments-timeout>` instead of `--comments-enabled`: one of them is required)
 
 ---
 
@@ -1456,6 +1507,7 @@ client.exec.cache.clear(data: ExecCacheClearRequest)
 
 - `execId` — Exec ID of one deployment: the `<id>` of the host's `-exec-<id>` segment, for example `1`. … Any other value must be lowercase letters and digits only, and cannot be sent with a `hostname` written as `<hostname>/<execId>`; otherwise the request is refused with 400.
 - `scriptPath` — DEPRECATED: scriptPath-based clear returns HTTP 400. VM cache is keyed by hostname. Use hostname or clearAll=true instead.
+- `clearAll` — When true, act on every hostname and exec ID instead of a selector: `clearVm` and `clearState` then apply to every key, and `hostname`, `execId` and `scriptPath` are not read. When false (the default), `hostname` is required (400 otherwise).
 
 **HTTP:** `POST /api/v1/exec/cache/clear`
 **CLI:** `hoody exec cache clear`
@@ -1470,9 +1522,9 @@ client.exec.cache.clear(data: ExecCacheClearRequest)
 client.exec.env.listKeys(options: { scriptPath: string; execId?: string; subdomain?: string })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `scriptPath` | `string` | query | Yes | The script whose env chain to list, scoped like scripts/read: under the call's execId / subdomain unless it already starts with that prefix. |
+| Parameter | In | Description |
+|---|---|---|
+| `scriptPath` | query | The script whose env chain to list, scoped like scripts/read: under the call's execId / subdomain unless it already starts with that prefix. |
 
 **HTTP:** `GET /api/v1/exec/env/keys`
 
@@ -1490,48 +1542,6 @@ client.exec.env.updateKeys(data: ExecEnvUpdateKeysRequest, options?: { execId?: 
 - `opId` — … Reusing the id for a different request is 409 `OP_ID_REUSED`; an operation not yet finished answers 409 `OP_IN_PROGRESS` or `OP_OUTCOME_UNKNOWN`, and one ops/settle settled as never received answers 409 `OP_FENCED`. ops/settle tells what became of it when the answer was lost.
 
 **HTTP:** `POST /api/v1/exec/env/update`
-
----
-
-### `client.exec` (4) — Script execution and templates
-
-#### `run` — Run a user script with any method, a query, a body and headers, through the SDK transport (kitAuth, retries, middleware, ApiError).
-
-```typescript
-client.exec.run<TResponse = unknown>(path: string, options?: ExecScriptCallOptions)
-```
-
-**Returns:** `Promise<ApiResponse<TResponse>>`  |  **SDK helper:** added by the SDK library, not generated from an HTTP operation.
-
----
-
-#### `listCallableScripts` — List the user scripts the connected exec computer can run by name.
-
-```typescript
-client.exec.listCallableScripts(options?: ListCallableScriptsOptions & { forceRefresh?: boolean; services?: ExecDynamicServices })
-```
-
-**Returns:** `Promise<CallableScript[]>`  |  **SDK helper:** added by the SDK library, not generated from an HTTP operation.
-
----
-
-#### `call` — Call a user script by name, using the discovered HTTP method.
-
-```typescript
-client.exec.call<TResponse = unknown>(scriptNameOrPath: string, params?: Record<string, unknown>, options?: CallScriptOptions & { services?: ExecDynamicServices })
-```
-
-**Returns:** `Promise<ApiResponse<TResponse>>`  |  **SDK helper:** added by the SDK library, not generated from an HTTP operation.
-
----
-
-#### `remote` — A handle on a live script's remote channel; nothing is sent until an op is called.
-
-```typescript
-client.exec.remote(urlOrPath: string, options?: ExecRemoteOptions)
-```
-
-**Returns:** `ExecRemoteConnection`  |  **SDK helper:** added by the SDK library, not generated from an HTTP operation.
 
 ---
 
@@ -1603,28 +1613,28 @@ client.exec.routes.test(data: ExecRoutesTestRequest)
 **Body:** `{ paths*: string[], hostname: string|null, execId: string|null }`
 
 - `paths` — URL paths to resolve, e.g. `["/api/users", "/api/users/42"]`. A non-string entry is refused with a 400.
-- `hostname` — Hostname namespace: letters, digits, dots, hyphens and underscores, not `.` or `..` and not a reserved directory name (`node_modules`, `.git`, `.hoody-cache`, `_sdk`, `_hoody`). Surrounding whitespace is ignored. … Any other value is refused with a 400.
-- `execId` — Exec ID namespace: 1 to 64 letters or digits, with no dots, hyphens or underscores (a hostname cannot carry them). Surrounding whitespace is ignored. When omitted, `null` or empty, it is taken from the Host header. Any other value is refused with a 400.
+
+**Body fields described under `resolve`:** `hostname`, `execId`.
 
 **HTTP:** `POST /api/v1/exec/route/test`
 **CLI:** `hoody exec routes test --paths <paths>`
 
 ---
 
-### `client.exec.sdkTypes` (1) — Sdk-types
+### `client.exec.sdkTypes` (1) — SDK types
 
-#### `list` — Get Sdk Types
+#### `list` — Get SDK Types
 
 ```typescript
-client.exec.sdkTypes.list(options?: { kit?: string; q?: string; limit?: number; raw?: "true" | "false" | "1" | "0" })
+client.exec.sdkTypes.list(options?: { kit?: string; q?: string; limit?: number; raw?: boolean | "true" | "false" | "1" | "0" })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `kit` | `string` | query | No | Kit to list: a client property (`files`, `api`, `exec`, `sqlite`, …), or `client` for the client's own methods (`withComputer`, `login`, …). Any letter case. An unknown kit is a 404 with `details.kits`. |
-| `q` | `string` | query | No | Words, all of which must appear in the method's path, name or summary (any letter case). |
-| `limit` | `number` | query | No | Most methods to return, 1 to 100 (default 20). `total` counts every match. Write it as plain digits, like 25: no `+`, no leading zeros, no spaces, no fraction (`16.0`), no exponent (`1e3`), no hex. Any other value is refused with 400. |
-| `raw` | `"true" \| "false" \| "1" \| "0"` | query | No | When true, also return the `.d.ts` text of the files declaring the returned methods (`dts`, at most 256 KB). Needs `kit` or `q`. |
+| Parameter | In | Description |
+|---|---|---|
+| `kit` | query | Kit to list: a client property (`files`, `api`, `exec`, `sqlite`, …), or `client` for the client's own methods (`withComputer`, `login`, …). Any letter case. An unknown kit is a 404 with `details.kits`. |
+| `q` | query | Words, all of which must appear in the method's path, name or summary (any letter case). |
+| `limit` | query | Most methods to return, 1 to 100 (default 20). `total` counts every match. Write it as plain digits, like 25: no `+`, no leading zeros, no spaces, no fraction (`16.0`), no exponent (`1e3`), no hex. Any other value is refused with 400. |
+| `raw` | query | When true, also return the `.d.ts` text of the files declaring the returned methods (`dts`, at most 256 KB). Needs `kit` or `q`. |
 
 **HTTP:** `GET /api/v1/exec/sdk-types`
 **CLI:** `hoody exec sdktypes list`
@@ -1633,37 +1643,37 @@ client.exec.sdkTypes.list(options?: { kit?: string; q?: string; limit?: number; 
 
 ### `client.exec.sdks` (4) — Imported SDK management
 
-#### `delete` — Delete S D K
+#### `delete` — Delete SDK
 
 ```typescript
 client.exec.sdks.delete(id: string)
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `id` | `string` | path | Yes | The SDK ID: the exec ID it was imported under, for example `1`. Its directory is `default/<id>`. |
+| Parameter | In | Description |
+|---|---|---|
+| `id` | path | The SDK ID: the exec ID it was imported under, for example `1`. Its directory is `default/<id>`. |
 
 **HTTP:** `DELETE /api/v1/exec/sdk/{id}`
 **CLI:** `hoody exec sdks delete <id>`
 
 ---
 
-#### `get` — Get S D K
+#### `get` — Get SDK
 
 ```typescript
 client.exec.sdks.get(id: string)
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `id` | `string` | path | Yes | The SDK ID: the exec ID it was imported under, for example `1`. Its directory is `default/<id>`. |
+| Parameter | In | Description |
+|---|---|---|
+| `id` | path | The SDK ID: the exec ID it was imported under, for example `1`. Its directory is `default/<id>`. |
 
 **HTTP:** `GET /api/v1/exec/sdk/{id}`
 **CLI:** `hoody exec sdks get <id>`
 
 ---
 
-#### `import` — Import S D K
+#### `import` — Import SDK
 
 ```typescript
 client.exec.sdks.import(data: ExecSdksImportRequest)
@@ -1681,7 +1691,7 @@ client.exec.sdks.import(data: ExecSdksImportRequest)
 
 ---
 
-#### `list` — List S D Ks
+#### `list` — List SDKs
 
 ```typescript
 client.exec.sdks.list()
@@ -1703,6 +1713,7 @@ client.exec.store.clear(data: ExecStoreClearRequest)
 **Body:** `{ hostname: string, execId: string, path: string, clearAll: bool=false }`
 
 - `execId` — Exec ID of one deployment: the `<id>` of the host's `-exec-<id>` segment, for example `1`. … Any other value must be lowercase letters and digits only, and cannot be sent with a `hostname` written as `<hostname>/<execId>`; otherwise the request is refused with 400.
+- `clearAll` — When true, clear the shared state of every hostname and exec ID, whatever `hostname`, `execId` and `path` name. When false (the default), `hostname` is required (400 otherwise).
 
 **HTTP:** `POST /api/v1/exec/shared-state/clear`
 **CLI:** `hoody exec store clear`
@@ -1717,7 +1728,7 @@ client.exec.store.get(data: ExecStoreGetRequest)
 
 **Body:** `{ hostname*: string, execId: string, path: string }`
 
-- `execId` — Exec ID of one deployment: the `<id>` of the host's `-exec-<id>` segment, for example `1`. … Any other value must be lowercase letters and digits only, and cannot be sent with a `hostname` written as `<hostname>/<execId>`; otherwise the request is refused with 400.
+**Body fields described under `clear`:** `execId`.
 
 **HTTP:** `POST /api/v1/exec/shared-state/get`
 **CLI:** `hoody exec store get --hostname <hostname>`
@@ -1732,7 +1743,7 @@ client.exec.store.set(data: ExecStoreSetRequest)
 
 **Body:** `{ hostname*: string, execId: string, path: string, value*: any, merge: bool=false }`
 
-- `execId` — Exec ID of one deployment: the `<id>` of the host's `-exec-<id>` segment, for example `1`. … Any other value must be lowercase letters and digits only, and cannot be sent with a `hostname` written as `<hostname>/<execId>`; otherwise the request is refused with 400.
+**Body fields described under `clear`:** `execId`.
 
 **HTTP:** `POST /api/v1/exec/shared-state/set`
 **CLI:** `hoody exec store set --hostname <hostname> --value <value>`
@@ -1764,9 +1775,9 @@ client.exec.templates.create(data: ExecTemplatesCreateRequest)
 client.exec.templates.delete(name: string)
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `name` | `string` | path | Yes | Name parameter |
+| Parameter | In | Description |
+|---|---|---|
+| `name` | path | The custom template to delete, as templates/list names it: letters, digits, dots, hyphens and underscores, at most 64 characters, starting with a letter or digit and never containing `..` (400 otherwise). A built-in template cannot be deleted: its name, like any name with no custom template, is 404. |
 
 **HTTP:** `DELETE /api/v1/exec/templates/delete-custom/{name}`
 **CLI:** `hoody exec templates delete <name>`
@@ -1797,11 +1808,11 @@ client.exec.templates.generate(data: ExecTemplatesGenerateRequest, options?: { e
 client.exec.templates.list(options?: { category?: string; includeBuiltin?: boolean; includeCustom?: boolean })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `category` | `string` | query | No | Filter templates to a single metadata category (e.g. `api`, `utility`). Omit to list all categories. |
-| `includeBuiltin` | `boolean` | query | No | Include built-in templates in the result set. Default `true`. Over raw HTTP the query value may also be `1` or `0`. |
-| `includeCustom` | `boolean` | query | No | Include user-supplied templates (from `_hoody/templates/`) in the result set. Default `true`. |
+| Parameter | In | Description |
+|---|---|---|
+| `category` | query | Filter templates to a single metadata category (e.g. `api`, `utility`). Omit to list all categories. |
+| `includeBuiltin` | query | Include built-in templates in the result set. Default `true`. Over raw HTTP the query value may also be `1` or `0`. |
+| `includeCustom` | query | Include user-supplied templates (from `_hoody/templates/`) in the result set. Default `true`. |
 
 **HTTP:** `GET /api/v1/exec/templates/list`
 **CLI:** `hoody exec templates list`
@@ -1814,10 +1825,10 @@ client.exec.templates.list(options?: { category?: string; includeBuiltin?: boole
 client.exec.templates.preview(options: { name: string; variables?: string })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `name` | `string` | query | Yes | Name query parameter |
-| `variables` | `string` | query | No | Variables query parameter |
+| Parameter | In | Description |
+|---|---|---|
+| `name` | query | Template to preview: a built-in one or a custom template's (see templates/list). Required. A name that is not a built-in one must keep the custom-name rule (letters, digits, dots, hyphens and underscores, at most 64 characters, starting with a letter or digit and never containing `..`), or it is 400; a name with no template is 404. |
+| `variables` | query | JSON text of an object, such as `{"NAME":"users"}`: each value replaces the literal `{{<key>}}` placeholders in the template code. The answer's `code` has them replaced and `originalCode` is the code as stored. Text that is not valid JSON is answered with 500. Nothing is saved. |
 
 **HTTP:** `GET /api/v1/exec/templates/preview`
 **CLI:** `hoody exec templates preview <name>`
@@ -1830,11 +1841,14 @@ client.exec.templates.preview(options: { name: string; variables?: string })
 client.exec.templates.update(name: string, data?: ExecTemplatesUpdateRequest)
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `name` | `string` | path | Yes | Name parameter |
+| Parameter | In | Description |
+|---|---|---|
+| `name` | path | The custom template to change, as templates/list names it: letters, digits, dots, hyphens and underscores, at most 64 characters, starting with a letter or digit and never containing `..` (400 otherwise). A built-in template cannot be changed: its name, like any name with no custom template, is 404. |
 
 **Body:** `{ code: string, metadata: object }`
+
+- `code` — New template source, stored as sent after the template's metadata header. Omitted or null keeps the current source; a value that is not a string is refused with 400.
+- `metadata` — Metadata members to change: `category`, `description`, `version` and `author` (strings), `tags` and `params` (arrays of strings). … Omitted or null changes no member; a member of the wrong type, or a value that is not an object, is refused with 400.
 
 **HTTP:** `PUT /api/v1/exec/templates/update-custom/{name}`
 **CLI:** `hoody exec templates update <name>`
@@ -1849,11 +1863,11 @@ client.exec.templates.update(name: string, data?: ExecTemplatesUpdateRequest)
 client.exec.tests.delete(options: { scriptPath: string; ifRevision: string; opId?: string; execId?: string; subdomain?: string })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `scriptPath` | `string` | query | Yes | The script whose saved cases to remove, scoped like scripts/read: under the call's execId / subdomain unless it already starts with that prefix. |
-| `ifRevision` | `string` | query | Yes | The saved set's revision from tests/list. A different current revision is 409 `REVISION_MISMATCH`, nothing removed. |
-| `opId` | `string` | query | No | Journals the change under this id (16-64 letters, digits, `_` or `-`). Resending the identical request with the same id after it finished answers the stored outcome without changing anything again. Reusing the id for a different request is 409 `OP_ID_REUSED`; an operation not yet finished answers 409 `OP_IN_PROGRESS` or `OP_OUTCOME_UNKNOWN`, and one ops/settle settled as never received answers 409 `OP_FENCED`. ops/settle tells what became of it when the answer was lost. |
+| Parameter | In | Description |
+|---|---|---|
+| `scriptPath` | query | The script whose saved cases to remove, scoped like scripts/read: under the call's execId / subdomain unless it already starts with that prefix. |
+| `ifRevision` | query | The saved set's revision from tests/list. A different current revision is 409 `REVISION_MISMATCH`, nothing removed. |
+| `opId` | query | Journals the change under this id (16-64 letters, digits, `_` or `-`). Resending the identical request with the same id after it finished answers the stored outcome without changing anything again. Reusing the id for a different request is 409 `OP_ID_REUSED`; an operation not yet finished answers 409 `OP_IN_PROGRESS` or `OP_OUTCOME_UNKNOWN`, and one ops/settle settled as never received answers 409 `OP_FENCED`. ops/settle tells what became of it when the answer was lost. |
 
 **HTTP:** `DELETE /api/v1/exec/tests/delete`
 
@@ -1865,9 +1879,9 @@ client.exec.tests.delete(options: { scriptPath: string; ifRevision: string; opId
 client.exec.tests.list(options: { scriptPath: string; execId?: string; subdomain?: string })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `scriptPath` | `string` | query | Yes | The script whose saved cases to list, scoped like scripts/read: under the call's execId / subdomain unless it already starts with that prefix. |
+| Parameter | In | Description |
+|---|---|---|
+| `scriptPath` | query | The script whose saved cases to list, scoped like scripts/read: under the call's execId / subdomain unless it already starts with that prefix. |
 
 **HTTP:** `GET /api/v1/exec/tests/list`
 

@@ -1,4 +1,4 @@
-> _**SDK skill · `proxyLogs` namespace** · ~8,956 tokens · hoody-sdk v1.0.4_
+> _**SDK skill · `proxyLogs` namespace** · ~8,494 tokens · hoody-sdk v1.0.6_
 
 # `proxyLogs` — Per-computer request/response/event log query, stats, and SSE tail
 
@@ -25,12 +25,7 @@ App stdout/stderr → `exec`/`daemon`, file events → `watch`, user SQLite → 
 
 → See `SKILL-SDK.md § Proxy URLs`.
 
-**Reaching a service you host on a computer port** (any port, any namespace):
-
-- `https://{projectId}-{computerId}-http-<port>.{server}.computers.hoody.com` — proxy speaks HTTP to `<port>` on the computer's network address. Bind `0.0.0.0:<port>`, which always works; a loopback-only listener is also reached on default computers.
-- `https://{projectId}-{computerId}-https-<port>.{server}.computers.hoody.com` — proxy speaks HTTPS to `<port>` on the computer's network address (target needs TLS, bound to `0.0.0.0:<port>` too).
-
-Edge is always `https://`. No alias, firewall edit, or proxy registration needed; capability-token gates still apply.
+A service you host on a computer port (any port, any namespace) is reached at `https://{projectId}-{computerId}-http-<port>.{server}.computers.hoody.com`, or `-https-<port>` when the service itself serves TLS: no alias, firewall edit or proxy registration needed; capability-token gates still apply. Bind `0.0.0.0:<port>`, which always works; a loopback-only listener is also reached on default computers.
 
 ## Common workflows
 
@@ -90,7 +85,7 @@ Edge is always `https://`. No alias, firewall edit, or proxy registration needed
 
 ## Examples
 
-Each step has a copy-pasteable code block in the mode you're reading (curl for HTTP, `hoody` for CLI, TypeScript for SDK). Set `P`, `C`, `N` (project id, computer id, server name) from `computers.get` (`client.api.computers.get(computerId)`) first.
+Set `P`, `C`, `N` (project id, computer id, server name) from `computers.get` (`client.api.computers.get(computerId)`) first.
 
 `proxyLogs` is read-only (no destructive writes — clear/reset/repair are not exposed via the kit URL), so the surface is small. The 7 recipes below cover both paging modes, the stats endpoint, and SSE resume. The list endpoint filters on the server by `serviceName`, `traceId`, `level` (comma list), `excludeService` (comma list, up to 8), `kind`, `method`, `source`, `status` or a `minStatus`/`maxStatus` range (100-599, not both), `path` (a substring of the entry's URL), `botUrl` (a Bot URL id, `bu_…`) and a `sinceMs`/`untilMs` window; all apply before `last`, `limit` and `offset`. It does not filter by program, source IP (`clientIp`) or alias hostname.
 
@@ -295,20 +290,11 @@ for (const e of (r.data as any).entries) {
 
 **Accessor:** `client.proxyLogs`  |  **Import:** `import * as proxyLogs from 'hoody-sdk/proxyLogs'`
 
-Every `…Response` type here, and `ApiResponse<T>`, is the envelope `{ statusCode: number; message: string; data: T }`: read the payload from `.data`. Signatures list only the operation's own parameters. Kit methods also take `_templateVars` — `{ projectId?, computerId?, serviceIndex?, serverName? }` (`server` is the older spelling of `serverName`, which wins when both are set), which retargets the call — as a positional argument these signatures omit, and the per-call transport options `signal`, `timeoutMs`, `retries`, `retryDelayMs`, `retryOnStatuses`, `rawResponse`, `responseType`, `authRetry`, `middlewareContext`, `headers` (extra request headers for this call; `Authorization`, `X-Hoody-Client-ID` and `X-Hoody-Client-Name` are set by the client and are refused with a `TypeError` before the call is sent: configure the token on the client, a kit credential as `kitAuth` on `withComputer()` or the client config (`middlewareContext.kitAuth` replaces the client's `kitAuth` for one call), and use another client for another identity), `cache` (ignored here: only an `api` GET is cached, never a GET to a kit host), `responseIsFinal` (`true`: never sent again once it may have reached the server), `keyedInProgressWait` (`false`: a 409 IDEMPOTENCY_REQUEST_IN_PROGRESS is the answer, not asked again), `redactBodyKeys` (body keys whose values an ApiError shows as [REDACTED]) and `maxResponseBytes` (a response body over this many bytes is refused with code RESPONSE_TOO_LARGE, and reading stops) (no `_realm`: that one is control-plane only). When the signature shows an options object (`options?: object` is one that takes the transport options only), the transport options go inside it and `_templateVars` is the argument right after it. When it does not, `_templateVars` is the next argument and the transport options an object after that — so pass `undefined` for the target you are not overriding: `method(…, undefined, { timeoutMs: 5000 })`. A signature that shows `_templateVars` itself keeps the argument order it displays. A `wsOptions` argument (WebSocket methods only) accepts just `reconnect`, `connectTimeoutMs` and `transport`; the other transport options (`timeoutMs`, `signal`, …) stay in the request options the signature shows, never in `wsOptions`.
+Every `…Response` type here, and `ApiResponse<T>`, is the envelope `{ statusCode: number; message: string; data: T }`: read the payload from `.data`. Signatures list only the operation's own parameters. Kit methods also take `_templateVars` — `{ projectId?, computerId?, serviceIndex?, serverName? }` (`server` is the older spelling of `serverName`, which wins when both are set), which retargets the call — as a positional argument these signatures omit, and the per-call transport options `signal`, `timeoutMs`, `retries`, `retryDelayMs`, `retryOnStatuses`, `rawResponse`, `responseType`, `authRetry`, `middlewareContext`, `headers` (extra request headers for this call; `Authorization`, `X-Hoody-Client-ID` and `X-Hoody-Client-Name` are set by the client and are refused with a `TypeError` before the call is sent: configure the token on the client, a kit credential as `kitAuth` on `withComputer()` or the client config (`middlewareContext.kitAuth` replaces the client's `kitAuth` for one call), and use another client for another identity), `cache` (ignored here: only an `api` GET is cached, never a GET to a kit host), `responseIsFinal` (`true`: never sent again once it may have reached the server), `keyedInProgressWait` (`false`: a 409 IDEMPOTENCY_REQUEST_IN_PROGRESS is the answer, not asked again), `redactBodyKeys` (body keys whose values an ApiError shows as [REDACTED]) and `maxResponseBytes` (a response body over this many bytes is refused with code RESPONSE_TOO_LARGE, and reading stops) (no `_realm`: that one is control-plane only). When the signature shows an options object (`options?: object` is one that takes the transport options only), the transport options go inside it and `_templateVars` is the argument right after it. When it does not, `_templateVars` is the next argument and the transport options an object after that — so pass `undefined` for the target you are not overriding: `method(…, undefined, { timeoutMs: 5000 })`. A signature that shows `_templateVars` itself keeps the argument order it displays.
 
-**Reading a method.** `Item<R>` in a pagination helper's Returns is shorthand on this page, not an exported type: the element type of the item array the helper reads from response `R`, at the path the same line names. A pagination helper written `xAll(/* the arguments of x */)` takes exactly the arguments of `x`, described under `x`.
-
-**Shared parameters.** A parameter row that repeats is printed once. When a signature shows a parameter that the method's own table does not list, its row is in the "Shared parameters" table of the method's service section: same type, wire location, required mark and description. A row in a method's own table always describes that method. An SDK helper (marked as one) has no table and takes nothing from these lists.
+**Reading a method.** The signature gives each parameter's type and optionality (`name?:` is optional). Tables omit undescribed parameters unless a row adds wire spelling or requiredness information. `Item<R>` in a pagination helper's Returns is shorthand on this page, not an exported type: the element type of the item array the helper reads from response `R`, at the path the same line names. A pagination helper written `xAll(/* the arguments of x */)` takes exactly the arguments of `x`, described under `x`.
 
 ### `client.proxyLogs` (5) — logs
-
-**Shared parameters of `client.proxyLogs`:**
-
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `kind` | `"request" \| "response" \| "event"` | query | No |  |
-| `source` | `"backend" \| "edge"` | query | No |  |
 
 #### `getStats` — Get log statistics
 
@@ -316,21 +302,20 @@ Every `…Response` type here, and `ApiResponse<T>`, is the envelope `{ statusCo
 client.proxyLogs.getStats(options?: { serviceName?: string; excludeService?: string; traceId?: string; level?: string; path?: string; status?: number; minStatus?: number; maxStatus?: number; botUrl?: string; kind?: "request" | "response" | "event"; method?: string; source?: "backend" | "edge"; sinceMs?: number; untilMs?: number; bucketMs?: number })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `serviceName` | `string` | query | No | Only entries of this service. |
-| `excludeService` | `string` | query | No | Leave out the entries of these services: up to 8 service names as ONE comma-separated value (for example `bots,exec`). Entries without a service name are kept. Applied before paging. |
-| `traceId` | `string` | query | No | Only the entries with this request ID. |
-| `level` | `string` | query | No | Only entries at one of these levels: one or more of debug, info, warn and error, as ONE comma-separated value (for example `warn,error`). Applied before `limit`, `offset` and `last`. On the per-computer logs URL an unknown level, an empty item or a repeated `level` is refused with 400. |
-| `path` | `string` | query | No | Only entries whose address contains this text, matched literally (`%` and `_` are ordinary characters) and ignoring the case of A-Z. At most 200 characters, with no control characters. Applied before paging. |
-| `status` | `number` | query | No | Only entries with this HTTP status. Not allowed with `minStatus` or `maxStatus`. |
-| `minStatus` | `number` | query | No | Only entries with an HTTP status of at least this. Entries without a status never match a status range. |
-| `maxStatus` | `number` | query | No | Only entries with an HTTP status of at most this. Must not be below `minStatus`. |
-| `botUrl` | `string` | query | No | Only the Bot calls of this Bot URL (`bu_` followed by 24 lowercase hex digits). Use with `serviceName=bots`. |
-| `method` | `string` | query | No |  |
-| `sinceMs` | `number` | query | No | Only entries whose `tsMs` is at least this (Unix milliseconds). Required with `bucketMs`, where it is also the start of the first bucket. |
-| `untilMs` | `number` | query | No | Only entries whose `tsMs` is at most this (Unix milliseconds). With `bucketMs` it defaults to the time of the request. |
-| `bucketMs` | `number` | query | No | Also count the entries per bucket of this many milliseconds (at least 60000). Bucket i starts at `sinceMs + i × bucketMs`; the last bucket holds `untilMs`, so a window gives floor((untilMs − sinceMs) / bucketMs) + 1 buckets, at most 240. Every bucket is returned, empty ones included. |
+| Parameter | In | Description |
+|---|---|---|
+| `serviceName` | query | Only entries of this service. |
+| `excludeService` | query | Leave out the entries of these services: up to 8 service names as ONE comma-separated value (for example `bots,exec`). Entries without a service name are kept. Applied before paging. |
+| `traceId` | query | Only the entries with this request ID. |
+| `level` | query | Only entries at one of these levels: one or more of debug, info, warn and error, as ONE comma-separated value (for example `warn,error`). Applied before `limit`, `offset` and `last`. On the per-computer logs URL an unknown level, an empty item or a repeated `level` is refused with 400. |
+| `path` | query | Only entries whose address contains this text, matched literally (`%` and `_` are ordinary characters) and ignoring the case of A-Z. At most 200 characters, with no control characters. Applied before paging. |
+| `status` | query | Only entries with this HTTP status. Not allowed with `minStatus` or `maxStatus`. |
+| `minStatus` | query | Only entries with an HTTP status of at least this. Entries without a status never match a status range. |
+| `maxStatus` | query | Only entries with an HTTP status of at most this. Must not be below `minStatus`. |
+| `botUrl` | query | Only the Bot calls of this Bot URL (`bu_` followed by 24 lowercase hex digits). Use with `serviceName=bots`. |
+| `sinceMs` | query | Only entries whose `tsMs` is at least this (Unix milliseconds). Required with `bucketMs`, where it is also the start of the first bucket. |
+| `untilMs` | query | Only entries whose `tsMs` is at most this (Unix milliseconds). With `bucketMs` it defaults to the time of the request. |
+| `bucketMs` | query | Also count the entries per bucket of this many milliseconds (at least 60000). Bucket i starts at `sinceMs + i × bucketMs`; the last bucket holds `untilMs`, so a window gives floor((untilMs − sinceMs) / bucketMs) + 1 buckets, at most 240. Every bucket is returned, empty ones included. |
 
 **Returns:** `Promise<ProxyLogsGetStatsResponse>`  |  **HTTP:** `GET /_logs/stats`
 **CLI:** `hoody proxy logs stats`
@@ -343,23 +328,23 @@ client.proxyLogs.getStats(options?: { serviceName?: string; excludeService?: str
 client.proxyLogs.list(options?: { limit?: number; offset?: number; projectId?: string; computerId?: string; serviceName?: string; traceId?: string; level?: string; excludeService?: string; path?: string; status?: number; minStatus?: number; maxStatus?: number; botUrl?: string; includeRequestBody?: boolean; includeResponseBody?: boolean; last?: number; afterId?: number; beforeId?: number; kind?: "request" | "response" | "event"; method?: string; source?: "backend" | "edge"; sinceMs?: number; untilMs?: number })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `limit` | `number` | query | No | Page size. A value above 1000 is treated as 1000. |
-| `offset` | `number` | query | No | Entries to skip: counted from the newest match, or with `afterId` from the oldest entry after the cursor. Ignored with `last`. Not allowed with `beforeId`. |
-| `projectId` | `string` | query | No | Not needed on a computer's logs URL: the URL fixes the project and computer, and this argument cannot select another computer's logs. |
-| `computerId` | `string` | query | No | Not needed on a computer's logs URL: the URL fixes the project and computer, and this argument cannot select another computer's logs. |
-| `serviceName` | `string` | query | No | Only entries of this service (for example `exec` or `bots`). Applied before `limit`, `offset` and `last`, so `total` counts only matching entries. |
-| `traceId` | `string` | query | No | Only the entries with this request ID (`traceId`). Applied before `limit`, `offset` and `last`. |
-| `includeRequestBody` | `boolean` | query | No | Include each entry's stored request body (redacted as described above). |
-| `includeResponseBody` | `boolean` | query | No | Include each entry's stored response body (redacted as described above). |
-| `last` | `number` | query | No | Return only the newest N matching entries, oldest first, in one response: `total` is the number returned and `offset` does not apply. Takes precedence over `afterId`. To follow on, pass the `id` of the last entry as `afterId`. At most 1000: a larger value is treated as 1000. |
-| `afterId` | `number` | query | No | Return the entries whose row id (`id`) is greater than this, oldest first. `total` counts every such entry and `offset` pages through them. |
-| `beforeId` | `number` | query | No | Return the entries whose row id (`id`) is less than this, newest first: pass the `id` of the oldest entry a newest-first page showed to get the page before it. `total` counts every matching entry below the cursor. Not allowed with `afterId`, `last` or `offset`. |
-| `sinceMs` | `number` | query | No | Only entries whose `tsMs` is at least this (Unix milliseconds). |
-| `untilMs` | `number` | query | No | Only entries whose `tsMs` is at most this (Unix milliseconds). |
+| Parameter | In | Description |
+|---|---|---|
+| `limit` | query | Page size. A value above 1000 is treated as 1000. |
+| `offset` | query | Entries to skip: counted from the newest match, or with `afterId` from the oldest entry after the cursor. Ignored with `last`. Not allowed with `beforeId`. |
+| `projectId` | query | Not needed on a computer's logs URL: the URL fixes the project and computer, and this argument cannot select another computer's logs. |
+| `computerId` | query | Not needed on a computer's logs URL: the URL fixes the project and computer, and this argument cannot select another computer's logs. |
+| `serviceName` | query | Only entries of this service (for example `exec` or `bots`). Applied before `limit`, `offset` and `last`, so `total` counts only matching entries. |
+| `traceId` | query | Only the entries with this request ID (`traceId`). Applied before `limit`, `offset` and `last`. |
+| `includeRequestBody` | query | Include each entry's stored request body (redacted as described above). |
+| `includeResponseBody` | query | Include each entry's stored response body (redacted as described above). |
+| `last` | query | Return only the newest N matching entries, oldest first, in one response: `total` is the number returned and `offset` does not apply. Takes precedence over `afterId`. To follow on, pass the `id` of the last entry as `afterId`. At most 1000: a larger value is treated as 1000. |
+| `afterId` | query | Return the entries whose row id (`id`) is greater than this, oldest first. `total` counts every such entry and `offset` pages through them. |
+| `beforeId` | query | Return the entries whose row id (`id`) is less than this, newest first: pass the `id` of the oldest entry a newest-first page showed to get the page before it. `total` counts every matching entry below the cursor. Not allowed with `afterId`, `last` or `offset`. |
+| `sinceMs` | query | Only entries whose `tsMs` is at least this (Unix milliseconds). |
+| `untilMs` | query | Only entries whose `tsMs` is at most this (Unix milliseconds). |
 
-**Parameters described under `getStats`:** `excludeService`, `level`, `path`, `status`, `minStatus`, `maxStatus`, `botUrl`, `method`.
+**Parameters described under `getStats`:** `excludeService`, `level`, `path`, `status`, `minStatus`, `maxStatus`, `botUrl`.
 
 **Returns:** `Promise<ProxyLogsListResponse>`  |  **HTTP:** `GET /_logs`
 **CLI:** `hoody proxy logs list`
@@ -394,15 +379,15 @@ client.proxyLogs.listIterator(/* the arguments of list */)
 client.proxyLogs.stream(options?: { projectId?: string; computerId?: string; serviceName?: string; kind?: "request" | "response" | "event"; level?: string; excludeService?: string; source?: "backend" | "edge"; afterId?: number; lastEventId?: string })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `projectId` | `string` | query | No | Not needed on a computer's logs URL: the URL fixes the stream's project, and a value you send is discarded. |
-| `computerId` | `string` | query | No | Not needed on a computer's logs URL: the URL fixes the stream's computer, and a value you send is discarded. |
-| `serviceName` | `string` | query | No | Only entries of this service (for example `tunnel` or `bots`). |
-| `level` | `string` | query | No | Only entries at one of these levels: one or more of debug, info, warn and error, as ONE comma-separated value (for example `warn,error`). Applies to the initial batch, live frames and a resume. An unknown level, an empty item or a repeated `level` is refused with 400. |
-| `excludeService` | `string` | query | No | Leave out the entries of these services: up to 8 service names as ONE comma-separated value (for example `bots`). Entries without a service name are kept. Applies to the initial batch, live frames and a resume. |
-| `afterId` | `number` | query | No | Limits the initial batch of a fresh connection to entries whose row id (`id`) is greater than this: the same `id` that GET /_logs returns and takes as `afterId`. Live frames are unaffected. |
-| `lastEventId` | `string` | header `Last-Event-ID` | No | The numeric `id` of the last event received. On reconnect the server skips buffered entries whose `id` is at most this value. |
+| Parameter | In | Description |
+|---|---|---|
+| `projectId` | query | Not needed on a computer's logs URL: the URL fixes the stream's project, and a value you send is discarded. |
+| `computerId` | query | Not needed on a computer's logs URL: the URL fixes the stream's computer, and a value you send is discarded. |
+| `serviceName` | query | Only entries of this service (for example `tunnel` or `bots`). |
+| `level` | query | Only entries at one of these levels: one or more of debug, info, warn and error, as ONE comma-separated value (for example `warn,error`). Applies to the initial batch, live frames and a resume. An unknown level, an empty item or a repeated `level` is refused with 400. |
+| `excludeService` | query | Leave out the entries of these services: up to 8 service names as ONE comma-separated value (for example `bots`). Entries without a service name are kept. Applies to the initial batch, live frames and a resume. |
+| `afterId` | query | Limits the initial batch of a fresh connection to entries whose row id (`id`) is greater than this: the same `id` that GET /_logs returns and takes as `afterId`. Live frames are unaffected. |
+| `lastEventId` | header `Last-Event-ID` | The numeric `id` of the last event received. On reconnect the server skips buffered entries whose `id` is at most this value. |
 
 **Returns:** `Promise<IEventStream>`  |  **HTTP:** `GET /_logs/stream`
 **CLI:** `hoody proxy logs stream`

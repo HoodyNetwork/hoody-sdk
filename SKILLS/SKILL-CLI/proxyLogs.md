@@ -1,4 +1,4 @@
-> _**CLI skill · `proxyLogs` namespace** · ~5,078 tokens · hoody-sdk v1.0.4_
+> _**CLI skill · `proxyLogs` namespace** · ~4,967 tokens · hoody-sdk v1.0.6_
 
 # `proxyLogs` — Per-computer request/response/event log query, stats, and SSE tail
 
@@ -25,18 +25,13 @@ App stdout/stderr → `exec`/`daemon`, file events → `watch`, user SQLite → 
 
 → See `SKILL-CLI.md § Proxy URLs`.
 
-**Reaching a service you host on a computer port** (any port, any namespace):
-
-- `https://{projectId}-{computerId}-http-<port>.{server}.computers.hoody.com` — proxy speaks HTTP to `<port>` on the computer's network address. Bind `0.0.0.0:<port>`, which always works; a loopback-only listener is also reached on default computers.
-- `https://{projectId}-{computerId}-https-<port>.{server}.computers.hoody.com` — proxy speaks HTTPS to `<port>` on the computer's network address (target needs TLS, bound to `0.0.0.0:<port>` too).
-
-Edge is always `https://`. No alias, firewall edit, or proxy registration needed; capability-token gates still apply.
+A service you host on a computer port (any port, any namespace) is reached at `https://{projectId}-{computerId}-http-<port>.{server}.computers.hoody.com`, or `-https-<port>` when the service itself serves TLS: no alias, firewall edit or proxy registration needed; capability-token gates still apply. Bind `0.0.0.0:<port>`, which always works; a loopback-only listener is also reached on default computers.
 
 ## Common workflows
 
 ### 1. List recent
 
-- `hoody proxy logs list` with `--last N` or `--limit`+`--offset` (SNI-bound).
+- `hoody proxy logs list` with `--tail N` or `--limit`+`--offset` (SNI-bound).
 
 ### 2. Drill into 5xx
 
@@ -90,7 +85,7 @@ Edge is always `https://`. No alias, firewall edit, or proxy registration needed
 
 ## Examples
 
-Each step has a copy-pasteable code block in the mode you're reading (curl for HTTP, `hoody` for CLI, TypeScript for SDK). Set `P`, `C`, `N` (project id, computer id, server name) from `hoody computers get` first.
+Set `P`, `C`, `N` (project id, computer id, server name) from `hoody computers get` first.
 
 > **CLI note.** `hoody proxy logs list`, `hoody proxy logs stats` and `hoody proxy logs stream` target the kit's `logs` service for the computer selected with `--computer` (`{project}-{computer}-logs-1.…`), authorised by that computer's proxy permissions — no account bearer is sent. The kit-URL behaviours documented below therefore apply to the CLI form as well.
 
@@ -101,7 +96,7 @@ Each step has a copy-pasteable code block in the mode you're reading (curl for H
 **Goal:** glance at the most recent ~50 requests handled by the computer's edge proxy. Uses `last=N`, which returns the newest N entries in the usual `{entries,total,…}` envelope, ordered **oldest-first within the returned slice**. Each entry carries its row `id`: pass the last one as `afterId` (§3) to read what came after. It is the cheapest call you can make.
 
 ```bash
-hoody --computer "$C" proxy logs list --last 50 -o json \
+hoody --computer "$C" proxy logs list --tail 50 -o json \
   | jq -r '.entries[] | "\(.tsIso)  \(.kind)/\(.level)  \(.serviceName)  \(.method) \(.url) \(.status // "—")"'
 ```
 
@@ -194,9 +189,9 @@ hoody --computer "$C" proxy logs list --level warn --limit 20 \
 
 ### `hoody proxy` (3) — Global proxy routing, aliases, and logs
 
-| Command | Aliases | Category | Summary | SDK Link | Example |
-|---------|---------|----------|---------|----------|---------|
-| `hoody proxy logs list` |  | read | Query centralized logs | `proxyLogs.list` | `hoody proxy logs list --limit 200 --path /home/user/file.txt` |
-| `hoody proxy logs stats` |  | read | Get log statistics | `proxyLogs.getStats` | `hoody proxy logs stats --path /home/user/file.txt --status 100` |
-| `hoody proxy logs stream` |  | read | Live-tail logs over Server-Sent Events | `proxyLogs.stream` | `hoody proxy logs stream --kind request --source backend` |
+| Command | Category | Summary | SDK Link | Example |
+|---|---|---|---|---|
+| `hoody proxy logs list` | read | Query centralized logs | `proxyLogs.list` | `hoody proxy logs list --limit 200 --path /api/v1/` |
+| `hoody proxy logs stats` | read | Get log statistics | `proxyLogs.getStats` | `hoody proxy logs stats --path /api/v1/ --status 502` |
+| `hoody proxy logs stream` | read | Live-tail logs over Server-Sent Events | `proxyLogs.stream` | `hoody proxy logs stream --kind request --source backend` |
 

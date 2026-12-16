@@ -1,4 +1,4 @@
-> _**SDK skill · `cron` namespace** · ~12,002 tokens · hoody-sdk v1.0.4_
+> _**SDK skill · `cron` namespace** · ~10,753 tokens · hoody-sdk v1.0.6_
 
 # `cron` — managed crontab entries per system user
 
@@ -25,12 +25,7 @@ Not for: ad-hoc → `terminal`/`exec`, long-runners → `daemon`, FS triggers �
 
 → See `SKILL-SDK.md § Proxy URLs`.
 
-**Reaching a service you host on a computer port** (any port, any namespace):
-
-- `https://{projectId}-{computerId}-http-<port>.{server}.computers.hoody.com` — proxy speaks HTTP to `<port>` on the computer's network address. Bind `0.0.0.0:<port>`, which always works; a loopback-only listener is also reached on default computers.
-- `https://{projectId}-{computerId}-https-<port>.{server}.computers.hoody.com` — proxy speaks HTTPS to `<port>` on the computer's network address (target needs TLS, bound to `0.0.0.0:<port>` too).
-
-Edge is always `https://`. No alias, firewall edit, or proxy registration needed; capability-token gates still apply.
+A service you host on a computer port (any port, any namespace) is reached at `https://{projectId}-{computerId}-http-<port>.{server}.computers.hoody.com`, or `-https-<port>` when the service itself serves TLS: no alias, firewall edit or proxy registration needed; capability-token gates still apply. Bind `0.0.0.0:<port>`, which always works; a loopback-only listener is also reached on default computers.
 
 ## Common workflows
 
@@ -91,7 +86,7 @@ Error bodies are `{ code, message, details }`, except where noted.
 
 ## Examples
 
-Each step has a copy-pasteable code block in the mode you're reading (curl for HTTP, `hoody` for CLI, TypeScript for SDK). Set `P`, `C`, `N` (project id, computer id, server name) from `computers.get` (`client.api.computers.get(computerId)`) first.
+Set `P`, `C`, `N` (project id, computer id, server name) from `computers.get` (`client.api.computers.get(computerId)`) first.
 
 ### 1. Set up a nightly DB backup with trial-run dry-fire
 
@@ -118,7 +113,7 @@ await client.cron.entries.update('root', id, {
 });
 ```
 
-Wait ~70 s, then list the entry's runs (`client.cron.runs.list({ entry_id: id })`) or read the entry's `last_run` to confirm cron actually fired the job. Runs are reported only for an entry whose `run_reports` is `true`: the entry is enabled, its shell is POSIX, and its stored rule carries the current reporter's prefix. Check the field before relying on run reports. A run started with Run now is recorded whatever `run_reports` says, so confirm that cron fired from a run whose `trigger` is `timer` and that started after the trial began.
+Wait ~70 s, then list the entry's runs (`client.cron.runs.list({ entry_id: id })`) or read the entry's `last_run` to confirm cron actually fired the job. Runs are reported only for an entry whose `run_reports` is `true`: the entry is enabled, its shell is POSIX, and its stored rule carries the current reporter's prefix. Check the field before relying on run reports. A run started on demand with `client.cron.entries.run` (Run now) is recorded whatever `run_reports` says, so confirm that cron fired from a run whose `trigger` is `timer` and that started after the trial began.
 
 **Step 3 — promote back to nightly** with a clean comment.
 
@@ -359,64 +354,64 @@ await client.cron.crontabs.set('root', { crontab: next }, { ifMatch: got.etag })
 
 Every `…Response` type here, and `ApiResponse<T>`, is the envelope `{ statusCode: number; message: string; data: T }`: read the payload from `.data`. Signatures list only the operation's own parameters. Kit methods also take `_templateVars` — `{ projectId?, computerId?, serviceIndex?, serverName? }` (`server` is the older spelling of `serverName`, which wins when both are set), which retargets the call — as a positional argument these signatures omit, and the per-call transport options `signal`, `timeoutMs`, `retries`, `retryDelayMs`, `retryOnStatuses`, `rawResponse`, `responseType`, `authRetry`, `middlewareContext`, `headers` (extra request headers for this call; `Authorization`, `X-Hoody-Client-ID` and `X-Hoody-Client-Name` are set by the client and are refused with a `TypeError` before the call is sent: configure the token on the client, a kit credential as `kitAuth` on `withComputer()` or the client config (`middlewareContext.kitAuth` replaces the client's `kitAuth` for one call), and use another client for another identity), `cache` (ignored here: only an `api` GET is cached, never a GET to a kit host), `responseIsFinal` (`true`: never sent again once it may have reached the server), `keyedInProgressWait` (`false`: a 409 IDEMPOTENCY_REQUEST_IN_PROGRESS is the answer, not asked again), `redactBodyKeys` (body keys whose values an ApiError shows as [REDACTED]) and `maxResponseBytes` (a response body over this many bytes is refused with code RESPONSE_TOO_LARGE, and reading stops) (no `_realm`: that one is control-plane only). When the signature shows an options object (`options?: object` is one that takes the transport options only), the transport options go inside it and `_templateVars` is the argument right after it. When it does not, `_templateVars` is the next argument and the transport options an object after that — so pass `undefined` for the target you are not overriding: `method(…, undefined, { timeoutMs: 5000 })`. A signature that shows `_templateVars` itself keeps the argument order it displays. A `wsOptions` argument (WebSocket methods only) accepts just `reconnect`, `connectTimeoutMs` and `transport`; the other transport options (`timeoutMs`, `signal`, …) stay in the request options the signature shows, never in `wsOptions`.
 
-**Reading a method.** A method that shows no **Returns:** returns the response type named after it, the words after `client.` joined in PascalCase plus `Response`: `client.cron.crontabs.get()` returns `Promise<CronCrontabsGetResponse>`. `Item<R>` in a pagination helper's Returns is shorthand on this page, not an exported type: the element type of the item array the helper reads from response `R`, at the path the same line names. A pagination helper written `xAll(/* the arguments of x */)` takes exactly the arguments of `x`, described under `x`.
+**Reading a method.** The signature gives each parameter's type and optionality (`name?:` is optional). Tables omit undescribed parameters unless a row adds wire spelling or requiredness information. `data` is the request body. Where a **Body:** line is shown, `field*` marks a required field. A method that shows no **Returns:** returns the response type named after it, the words after `client.` joined in PascalCase plus `Response`: `client.cron.crontabs.get()` returns `Promise<CronCrontabsGetResponse>`. `Item<R>` in a pagination helper's Returns is shorthand on this page, not an exported type: the element type of the item array the helper reads from response `R`, at the path the same line names. A pagination helper whose Returns says `by page`, `by offset` or `by cursor` reads on from the page, offset or cursor you pass (without one: the first page, offset 0, or where `x` starts with no cursor), while `x` itself fetches one page. `xAll` collects every item; `xIterator` yields the same items one per step and fetches the next page on demand. A pagination helper written `xAll(/* the arguments of x */)` takes exactly the arguments of `x`, described under `x`.
 
-**Shared parameters.** A parameter row that repeats is printed once. When a signature shows a parameter that the method's own table does not list, its row is in the "Shared parameters" table of the method's service section: same type, wire location, required mark and description. A row in a method's own table always describes that method. An SDK helper (marked as one) has no table and takes nothing from these lists.
+**Shared parameters.** A parameter row that repeats is printed once. When a signature shows a parameter with a row that the method's own table does not list, its row is in the "Shared parameters" table of the method's service section: same wire location and description. A row in a method's own table always describes that method. An SDK helper (marked as one) has no table and takes nothing from these lists.
 
 ### `client.cron.entries` (12) — Managed entry CRUD
 
 **Shared parameters of `client.cron.entries`:**
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `user` | `string` | path | Yes | System username |
-| `id` | `string` | path | Yes | Managed entry id (UUID) |
+| Parameter | In | Description |
+|---|---|---|
+| `user` | path | System username |
+| `id` | path | Managed entry id (UUID) |
 
-#### `create` — Create Entry
+#### `create` — Create a managed entry
 
 ```typescript
 client.cron.entries.create(user: string, data: CronEntriesCreateRequest)
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `data` | `CronEntriesCreateRequest` | body | Yes | Shape: `CreateEntryRequest` under Body schemas. |
+| Parameter | In | Description |
+|---|---|---|
+| `data` | body | Shape: `CreateEntryRequest` under Body schemas. |
 
 **HTTP:** `POST /api/v1/cron/users/{user}/entries`
 **CLI:** `hoody cron entries create <user> --schedule <schedule> --command <command>`
 
 ---
 
-#### `delete` — Delete Entry
+#### `delete` — Delete a managed entry
 
 ```typescript
 client.cron.entries.delete(user: string, id: string, options?: { expected_revision?: string })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `expected_revision` | `string` | query | No | The entry's revision as last read: the entry is deleted only if it is still at it (412 otherwise) |
+| Parameter | In | Description |
+|---|---|---|
+| `expected_revision` | query | The entry's revision as last read: the entry is deleted only if it is still at it (412 otherwise) |
 
 **HTTP:** `DELETE /api/v1/cron/users/{user}/entries/{id}`
 **CLI:** `hoody cron entries delete <user> <id>`
 
 ---
 
-#### `describeSchedule` — Describe Schedule
+#### `describeSchedule` — Check a schedule and preview its runs
 
 ```typescript
 client.cron.entries.describeSchedule(data: CronEntriesDescribeScheduleRequest)
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `data` | `CronEntriesDescribeScheduleRequest` | body | Yes | Shape: `DescribeScheduleRequest` under Body schemas. |
+| Parameter | In | Description |
+|---|---|---|
+| `data` | body | Shape: `DescribeScheduleRequest` under Body schemas. |
 
 **HTTP:** `POST /api/v1/cron/schedule/describe`
 
 ---
 
-#### `get` — Get Entry
+#### `get` — Get a managed entry
 
 ```typescript
 client.cron.entries.get(user: string, id: string)
@@ -427,104 +422,104 @@ client.cron.entries.get(user: string, id: string)
 
 ---
 
-#### `list` — List Entries
+#### `list` — List a user's crontab entries
 
 ```typescript
 client.cron.entries.list(user: string, options?: { page?: number; limit?: number })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `page` | `number` | query | No | Page number (1-based, default 1) |
-| `limit` | `number` | query | No | Items per page (default 50, max 200) |
+| Parameter | In | Description |
+|---|---|---|
+| `page` | query | Page number (1-based, default 1) |
+| `limit` | query | Items per page (default 50, max 200) |
 
 **HTTP:** `GET /api/v1/cron/users/{user}/entries`
 **CLI:** `hoody cron entries list <user>`
 
 ---
 
-#### `listAll` — List Entries (collect all pages)
+#### `listAll` — List a user's crontab entries (collect all pages)
 
 ```typescript
 client.cron.entries.listAll(/* the arguments of list */)
 ```
 
-**Returns:** `Promise<Item<CronEntriesListResponse>[]>` — every item of `data.entries`, pages collected from the page you pass, the first by default (`list()` fetches one page). Each item is `CrontabEntryView`. `listIterator()` streams the same items instead of collecting them.  |  **HTTP:** `GET /api/v1/cron/users/{user}/entries`
+**Returns:** `Promise<Item<CronEntriesListResponse>[]>` — every item of `data.entries`, by page. Each item is `CrontabEntryView`.  |  **HTTP:** `GET /api/v1/cron/users/{user}/entries`
 **CLI:** `hoody cron entries list <user>`
 
 ---
 
-#### `listForAllUsers` — List All Entries
+#### `listForAllUsers` — List entries across users
 
 ```typescript
 client.cron.entries.listForAllUsers(options?: { user?: string; page?: number; limit?: number })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `user` | `string` | query | No | Only this user's entries |
-| `page` | `number` | query | No | Page number (1-based, default 1) |
-| `limit` | `number` | query | No | Items per page (default 50, max 200) |
+| Parameter | In | Description |
+|---|---|---|
+| `user` | query | Only this user's entries |
+| `page` | query | Page number (1-based, default 1) |
+| `limit` | query | Items per page (default 50, max 200) |
 
 **HTTP:** `GET /api/v1/cron/entries`
 
 ---
 
-#### `listForAllUsersAll` — List All Entries (collect all pages)
+#### `listForAllUsersAll` — List entries across users (collect all pages)
 
 ```typescript
 client.cron.entries.listForAllUsersAll(/* the arguments of listForAllUsers */)
 ```
 
-**Returns:** `Promise<Item<CronEntriesListForAllUsersResponse>[]>` — every item of `data.entries`, pages collected from the page you pass, the first by default (`listForAllUsers()` fetches one page). Each item is `AllEntriesItem`. `listForAllUsersIterator()` streams the same items instead of collecting them.  |  **HTTP:** `GET /api/v1/cron/entries`
+**Returns:** `Promise<Item<CronEntriesListForAllUsersResponse>[]>` — every item of `data.entries`, by page. Each item is `AllEntriesItem`.  |  **HTTP:** `GET /api/v1/cron/entries`
 
 ---
 
-#### `listForAllUsersIterator` — List All Entries (async iterator)
+#### `listForAllUsersIterator` — List entries across users (async iterator)
 
 ```typescript
 client.cron.entries.listForAllUsersIterator(/* the arguments of listForAllUsers */)
 ```
 
-**Returns:** `AsyncGenerator<Item<CronEntriesListForAllUsersResponse>, void, unknown>` — one item of `data.entries` per step, the next page fetched on demand from the page you pass, the first by default (`listForAllUsers()` fetches one page). Each item is `AllEntriesItem`.  |  **HTTP:** `GET /api/v1/cron/entries`
+**Returns:** `AsyncGenerator<Item<CronEntriesListForAllUsersResponse>, void, unknown>` — one item of `data.entries` per step, by page. Each item is `AllEntriesItem`.  |  **HTTP:** `GET /api/v1/cron/entries`
 
 ---
 
-#### `listIterator` — List Entries (async iterator)
+#### `listIterator` — List a user's crontab entries (async iterator)
 
 ```typescript
 client.cron.entries.listIterator(/* the arguments of list */)
 ```
 
-**Returns:** `AsyncGenerator<Item<CronEntriesListResponse>, void, unknown>` — one item of `data.entries` per step, the next page fetched on demand from the page you pass, the first by default (`list()` fetches one page). Each item is `CrontabEntryView`.  |  **HTTP:** `GET /api/v1/cron/users/{user}/entries`
+**Returns:** `AsyncGenerator<Item<CronEntriesListResponse>, void, unknown>` — one item of `data.entries` per step, by page. Each item is `CrontabEntryView`.  |  **HTTP:** `GET /api/v1/cron/users/{user}/entries`
 **CLI:** `hoody cron entries list <user>`
 
 ---
 
-#### `run` — Run Entry
+#### `run` — Run a managed entry now
 
 ```typescript
 client.cron.entries.run(user: string, id: string, data: CronEntriesRunRequest, options?: { idempotencyKey?: string })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `idempotencyKey` | `string` | header `Idempotency-Key` | No | A key new for this operation (1 to 255 visible ASCII characters). It is saved before the command starts: the same key and body answer the receipt of that request (200, or the same 500 when the command could not start; `state` follows the run) and never run the command again for 24 hours, and the receipt is read at GET /api/v1/cron/runs?key=. Without it, every accepted request runs the command again, so a retry cannot be told from a new request |
-| `data` | `CronEntriesRunRequest` | body | Yes | Shape: `RunEntryRequest` under Body schemas. |
+| Parameter | In | Description |
+|---|---|---|
+| `idempotencyKey` | header `Idempotency-Key` | A key new for this operation (1 to 255 visible ASCII characters). It is saved before the command starts: the same key and body answer the receipt of that request (200, or the same 500 when the command could not start; `state` follows the run) and never run the command again for 24 hours, and the receipt is read at GET /api/v1/cron/runs?key=. Without it, every accepted request runs the command again, so a retry cannot be told from a new request Omitted: a fresh key is sent, the same on every retry. |
+| `data` | body | Shape: `RunEntryRequest` under Body schemas. |
 
 **HTTP:** `POST /api/v1/cron/users/{user}/entries/{id}/run`
 
 ---
 
-#### `update` — Update Entry
+#### `update` — Update a managed entry
 
 ```typescript
 client.cron.entries.update(user: string, id: string, data: CronEntriesUpdateRequest)
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `data` | `CronEntriesUpdateRequest` | body | Yes | Shape: `UpdateEntryRequest` under Body schemas. |
+| Parameter | In | Description |
+|---|---|---|
+| `data` | body | Shape: `UpdateEntryRequest` under Body schemas. |
 
 **HTTP:** `PATCH /api/v1/cron/users/{user}/entries/{id}`
 **CLI:** `hoody cron entries update <user> <id>`
@@ -533,70 +528,70 @@ client.cron.entries.update(user: string, id: string, data: CronEntriesUpdateRequ
 
 ### `client.cron.crontabs` (5) — Raw crontab management
 
-#### `get` — Get Crontab
+#### `get` — Get a user's raw crontab
 
 ```typescript
 client.cron.crontabs.get(user: string)
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `user` | `string` | path | Yes | System username |
+| Parameter | In | Description |
+|---|---|---|
+| `user` | path | System username |
 
 **HTTP:** `GET /api/v1/cron/users/{user}/crontab`
 **CLI:** `hoody cron crontabs get <user>`
 
 ---
 
-#### `list` — List All Crontabs
+#### `list` — List users' raw crontabs
 
 ```typescript
 client.cron.crontabs.list(options?: { page?: number; limit?: number })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `page` | `number` | query | No | Page number (1-based, default 1) |
-| `limit` | `number` | query | No | Items per page (default 50, max 200) |
+| Parameter | In | Description |
+|---|---|---|
+| `page` | query | Page number (1-based, default 1) |
+| `limit` | query | Items per page (default 50, max 200) |
 
 **HTTP:** `GET /api/v1/cron/crontab`
 **CLI:** `hoody cron crontabs list`
 
 ---
 
-#### `listAll` — List All Crontabs (collect all pages)
+#### `listAll` — List users' raw crontabs (collect all pages)
 
 ```typescript
 client.cron.crontabs.listAll(/* the arguments of list */)
 ```
 
-**Returns:** `Promise<Item<CronCrontabsListResponse>[]>` — every item of `data.items`, pages collected from the page you pass, the first by default (`list()` fetches one page). Each item is `RawCrontabResponse`. `listIterator()` streams the same items instead of collecting them.  |  **HTTP:** `GET /api/v1/cron/crontab`
+**Returns:** `Promise<Item<CronCrontabsListResponse>[]>` — every item of `data.items`, by page. Each item is `RawCrontabResponse`.  |  **HTTP:** `GET /api/v1/cron/crontab`
 **CLI:** `hoody cron crontabs list`
 
 ---
 
-#### `listIterator` — List All Crontabs (async iterator)
+#### `listIterator` — List users' raw crontabs (async iterator)
 
 ```typescript
 client.cron.crontabs.listIterator(/* the arguments of list */)
 ```
 
-**Returns:** `AsyncGenerator<Item<CronCrontabsListResponse>, void, unknown>` — one item of `data.items` per step, the next page fetched on demand from the page you pass, the first by default (`list()` fetches one page). Each item is `RawCrontabResponse`.  |  **HTTP:** `GET /api/v1/cron/crontab`
+**Returns:** `AsyncGenerator<Item<CronCrontabsListResponse>, void, unknown>` — one item of `data.items` per step, by page. Each item is `RawCrontabResponse`.  |  **HTTP:** `GET /api/v1/cron/crontab`
 **CLI:** `hoody cron crontabs list`
 
 ---
 
-#### `set` — Put Crontab
+#### `set` — Replace a user's raw crontab
 
 ```typescript
 client.cron.crontabs.set(user: string, data: CronCrontabsSetRequest, options?: { ifMatch?: string })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `user` | `string` | path | Yes | System username |
-| `ifMatch` | `string` | header `If-Match` | No | Optional precondition (RFC 9110): replace the crontab only if it is still at one of these ETags, as returned by a read of it (the ETag header or the etag field of a crontab or entries read, or of the previous replace): a quoted tag, a comma-separated list of them, or `*` for any. A weak tag never matches. Otherwise 412 PRECONDITION_FAILED and nothing is written. Without it the replace is unconditional and removes entries another client added since your read. |
-| `data` | `CronCrontabsSetRequest` | body | Yes | Shape: `RawCrontabRequest` under Body schemas. |
+| Parameter | In | Description |
+|---|---|---|
+| `user` | path | System username |
+| `ifMatch` | header `If-Match` | Optional precondition (RFC 9110): replace the crontab only if it is still at one of these ETags, as returned by a read of it (the ETag header or the etag field of a crontab or entries read, or of the previous replace): a quoted tag, a comma-separated list of them, or `*` for any. A weak tag never matches. Otherwise 412 PRECONDITION_FAILED and nothing is written. Without it the replace is unconditional and removes entries another client added since your read. |
+| `data` | body | Shape: `RawCrontabRequest` under Body schemas. |
 
 **HTTP:** `PUT /api/v1/cron/users/{user}/crontab`
 **CLI:** `hoody cron crontabs set <user> --crontab <crontab>`
@@ -605,20 +600,20 @@ client.cron.crontabs.set(user: string, data: CronCrontabsSetRequest, options?: {
 
 ### `client.cron.runs` (1) — Latest runs of managed jobs
 
-#### `list` — The latest runs of managed jobs, newest first, from the reports the jobs' crontab lines send (see the event stream). The service keeps the runs still running (a scheduled job that starts while 500 runs, scheduled and Run now together, are already running still runs but is not listed; Run now has its own limit of 16 simultaneous runs by default) and, for each entry, its last 50 ended runs of the last 30 days, at most 10 000 ended runs in all, in a history file capped at 5 MiB (the oldest ended runs are dropped first). They are kept on disk, so a restart keeps them: a run still running at the restart is followed again, or recorded `lost` when its shell is gone. When the disk cannot be used, or a write fails later, runs from then on are kept in memory only and a restart loses them; runs that reached the disk before stay (`GET /api/v1/cron/info` `history_persisted` says which). Page back with `before` (the `started_at` of the last run received). Raw lines and entries in a crontab whose `SHELL` is not a POSIX shell have no scheduled runs listed; Run now runs are listed.
+#### `list` — List recent runs of managed jobs
 
 ```typescript
 client.cron.runs.list(options?: { user?: string; entry_id?: string; run_id?: string; key?: string; before?: string; limit?: number })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `user` | `string` | query | No | Only runs of this user's jobs |
-| `entry_id` | `string` | query | No | Only runs of this managed entry |
-| `run_id` | `string` | query | No | Only the run with this id |
-| `key` | `string` | query | No | Only the run started by the Run now request with this Idempotency-Key, and that request's receipt (`receipt`) |
-| `before` | `string` | query | No | Only runs that started before this RFC 3339 time: pass the started_at of the last run received for the next page |
-| `limit` | `number` | query | No | Runs to return, newest first (default 50, max 200) |
+| Parameter | In | Description |
+|---|---|---|
+| `user` | query | Only runs of this user's jobs |
+| `entry_id` | query | Only runs of this managed entry |
+| `run_id` | query | Only the run with this id |
+| `key` | query | Only the run started by the Run now request with this Idempotency-Key, and that request's receipt (`receipt`) |
+| `before` | query | Only runs that started before this RFC 3339 time: pass the started_at of the last run received for the next page |
+| `limit` | query | Runs to return, newest first (default 50, max 200) |
 
 **HTTP:** `GET /api/v1/cron/runs`
 **CLI:** `hoody cron runs list`
@@ -627,32 +622,32 @@ client.cron.runs.list(options?: { user?: string; entry_id?: string; run_id?: str
 
 ### `client.cron.events` (2) — Live events about entries, crontabs and job runs, and the latest runs
 
-#### `connect` — Live events about the crontabs of the computer's users: managed entries created, updated or deleted (`source` api, expired or external), whole crontabs replaced or edited (`crontab_changed`, sent after the entry events of that change), and runs of managed jobs (`job_started`, `job_finished`). Edits made outside this service, such as `crontab -e` or `crontab -r`, appear within about 2 seconds with `source: external`. Job events come from the crontab line of an enabled managed entry, which reports its own start and end: scheduled runs of raw lines (lines this service did not write) and of entries in a crontab whose `SHELL` is not a POSIX shell are not reported; Run now of a managed entry is always recorded and sends job events; and a job whose shell exits without reporting its end (it replaced itself with `exec`, or was killed) finishes with `outcome: lost`. Events are kept in memory only: the history used by `since_id` (the last 1024 events by default) is lost when the service restarts, and a `since_id` from before a restart answers 409 `HISTORY_GAP`. Runs are also kept on disk (GET /api/v1/cron/runs), so after a restart read them there (only the runs that reached the disk: see that operation).
+#### `connect` — Stream cron events over WebSocket
 
 ```typescript
 client.cron.events.connect(options?: { since_id?: number; user?: string; entry_id?: string; types?: string }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }, wsOptions?: { reconnect?: boolean; connectTimeoutMs?: number; transport?: 'auto' | 'ws' })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `since_id` | `number` | query | No | Replay the retained events after this event id, then go live. Without it the stream starts with the next event |
-| `user` | `string` | query | No | Only events about this user's crontab and jobs |
-| `entry_id` | `string` | query | No | Only events about this managed entry (crontab_changed when it lists the entry) |
-| `types` | `string` | query | No | Only these event types, comma-separated: entry_created, entry_updated, entry_deleted, crontab_changed, job_started, job_finished. lag and end always arrive |
+| Parameter | In | Description |
+|---|---|---|
+| `since_id` | query | Replay the retained events after this event id, then go live. Without it the stream starts with the next event |
+| `user` | query | Only events about this user's crontab and jobs |
+| `entry_id` | query | Only events about this managed entry (crontab_changed when it lists the entry) |
+| `types` | query | Only these event types, comma-separated: entry_created, entry_updated, entry_deleted, crontab_changed, job_started, job_finished. lag and end always arrive |
 
 **Returns:** `Promise<CronEventsConnectWebSocket>` — an unconnected wrapper: register handlers, then `await ws.connect()`  |  **HTTP:** `GET /api/v1/cron/events/ws`
 
 ---
 
-#### `stream` — Live events about the crontabs of the computer's users: managed entries created, updated or deleted (`source` api, expired or external), whole crontabs replaced or edited (`crontab_changed`, sent after the entry events of that change), and runs of managed jobs (`job_started`, `job_finished`). Edits made outside this service, such as `crontab -e` or `crontab -r`, appear within about 2 seconds with `source: external`. Job events come from the crontab line of an enabled managed entry, which reports its own start and end: scheduled runs of raw lines (lines this service did not write) and of entries in a crontab whose `SHELL` is not a POSIX shell are not reported; Run now of a managed entry is always recorded and sends job events; and a job whose shell exits without reporting its end (it replaced itself with `exec`, or was killed) finishes with `outcome: lost`. Events are kept in memory only: the history used by `since_id` (the last 1024 events by default) is lost when the service restarts, and a `since_id` from before a restart answers 409 `HISTORY_GAP`. Runs are also kept on disk (GET /api/v1/cron/runs), so after a restart read them there (only the runs that reached the disk: see that operation).
+#### `stream` — Stream cron events over SSE
 
 ```typescript
 client.cron.events.stream(options?: { since_id?: number; user?: string; entry_id?: string; types?: string })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `since_id` | `number` | query | No | Replay the retained events after this event id, then go live. Without it the stream starts with the next event. A browser EventSource reconnecting with its Last-Event-ID header resumes the same way |
+| Parameter | In | Description |
+|---|---|---|
+| `since_id` | query | Replay the retained events after this event id, then go live. Without it the stream starts with the next event. A browser EventSource reconnecting with its Last-Event-ID header resumes the same way |
 
 **Parameters described under `connect`:** `user`, `entry_id`, `types`.
 
@@ -663,7 +658,7 @@ client.cron.events.stream(options?: { since_id?: number; user?: string; entry_id
 
 ### `client.cron.kit` (2) — System endpoints
 
-#### `getHealth` — Health Check
+#### `getHealth` — Check service health
 
 ```typescript
 client.cron.kit.getHealth()
@@ -674,7 +669,7 @@ client.cron.kit.getHealth()
 
 ---
 
-#### `getInfo` — Get Cron Info
+#### `getInfo` — Get cron service information
 
 ```typescript
 client.cron.kit.getInfo()

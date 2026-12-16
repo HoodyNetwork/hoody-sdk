@@ -1,4 +1,4 @@
-> _**HTTP skill · `daemon` namespace** · ~13,862 tokens · hoody-sdk v1.0.4_
+> _**HTTP skill · `daemon` namespace** · ~13,907 tokens · hoody-sdk v1.0.6_
 
 # `daemon` — supervisord program lifecycle (start any program; logs kept)
 
@@ -50,12 +50,7 @@ Two flavours:
 
 → See `SKILL-HTTP.md § Proxy URLs`.
 
-**Reaching a service you host on a computer port** (any port, any namespace):
-
-- `https://{projectId}-{computerId}-http-<port>.{server}.computers.hoody.com` — proxy speaks HTTP to `<port>` on the computer's network address. Bind `0.0.0.0:<port>`, which always works; a loopback-only listener is also reached on default computers.
-- `https://{projectId}-{computerId}-https-<port>.{server}.computers.hoody.com` — proxy speaks HTTPS to `<port>` on the computer's network address (target needs TLS, bound to `0.0.0.0:<port>` too).
-
-Edge is always `https://`. No alias, firewall edit, or proxy registration needed; capability-token gates still apply.
+A service you host on a computer port (any port, any namespace) is reached at `https://{projectId}-{computerId}-http-<port>.{server}.computers.hoody.com`, or `-https-<port>` when the service itself serves TLS: no alias, firewall edit or proxy registration needed; capability-token gates still apply. Bind `0.0.0.0:<port>`, which always works; a loopback-only listener is also reached on default computers.
 
 ## Common workflows
 
@@ -91,6 +86,7 @@ Edge is always `https://`; the slug only describes the inner protocol. Gate acce
 - A `webhooks` edit must send `enabled` AND `urls` (a block without `urls` is a 400, `missing field urls`) and replaces both; `events`, `headers`, `timeout` and `retry` keep their stored values when omitted. An enabled block with an empty `urls` is a 400. Callbacks are delivered only when the deployment enables event delivery for the kit; the block is validated and stored either way.
 - Duplicate names + overlapping port ranges rejected on create AND on an update that renames the program or moves its port range (adjacent OK); an unrelated update does not re-check them, so an existing duplicate or overlap is left as it is; `port_param` requires `port_range`.
 - `command` no newlines/CR/NUL; `user` `(?i)[a-z_][a-z0-9_-]*\$?` (case-insensitive) via `id`; `*_logfile` must resolve under `/hoody/storage/hoody-daemon/logs/`.
+- `%` in `command` and in `environment` values: a lone `%` reaches the program as written (`date +%s` works), `%%` reaches it as ONE `%`, and `%(name)s` is expanded before the program starts. `%(ENV_<variable>)s`, `%(program_name)s`, `%(group_name)s`, `%(host_node_name)s`, `%(process_num)s`, `%(numprocs)s` and `%(here)s` expand; any other name, or a number conversion of a text value (`%(ENV_PORT)d`), is a 400 on create, update and quick-start (`Invalid command: %(foo)s is expansion syntax …`). Write `%%(foo)s` to pass that text literally.
 - `POST /api/v1/daemon/programs/{id}/start` on `port_range` REQUIRES `{ port }`; `POST /api/v1/daemon/programs/{id}/stop` with `{ port }` or `{ all: true }`.
 - `POST /api/v1/daemon/quick-start` returns `temporary_id` = `quick_<unix-ms>_<seq>` (e.g. `quick_1700000000000_1`); pass it unchanged to `GET /api/v1/daemon/quick-start/{id}/status`, `GET /api/v1/daemon/quick-start/{id}/logs` and `POST /api/v1/daemon/quick-start/{id}/stop`. A program can outlive its TTL by about 10 s.
 - Over HTTP and in the generated SDK methods a program is addressed by its integer `id` from `GET /api/v1/daemon/programs`, never by its name. An HTTP path value that is not an integer is refused with 404 before the daemon looks anything up; the SDK rejects a non-integer `id` with a `ValidationError` before sending a request. A numeric name in the id slot is read as an id, not looked up by name. To find the id of a named program, filter the list by name.
@@ -130,7 +126,7 @@ Edge is always `https://`; the slug only describes the inner protocol. Gate acce
 
 ## Examples
 
-Each step has a copy-pasteable code block in the mode you're reading (curl for HTTP, `hoody` for CLI, TypeScript for SDK). Set `P`, `C`, `N` (project id, computer id, server name) from `GET /api/v1/computers/{id}` first. The kit returns numeric `program.id` (not a UUID) — capture it from the `POST /api/v1/daemon/programs/add` response.
+Set `P`, `C`, `N` (project id, computer id, server name) from `GET /api/v1/computers/{id}` first. The kit returns numeric `program.id` (not a UUID) — capture it from the `POST /api/v1/daemon/programs/add` response.
 
 ### 1. Register a long-running supervised program with auto-boot
 

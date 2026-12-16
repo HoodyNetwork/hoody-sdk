@@ -1,4 +1,4 @@
-> _**HTTP skill · `api` namespace** · ~43,150 tokens · hoody-sdk v1.0.4_
+> _**HTTP skill · `api` namespace** · ~61,136 tokens · hoody-sdk v1.0.6_
 
 # `api` — Platform control plane: identity, projects, computers, billing, vault
 
@@ -12,9 +12,11 @@ Control plane outside computer kits. Owns identity (signup, login, OAuth, 2FA, a
 - Create/list/mutate/destroy projects, computers, snapshots, proxy-aliases.
 - Grant/revoke project/computer access; set proxy auth (password/token/JWT/IP).
 - Wallet, billing, rental ops.
+- Domain names: check and register them (`GET /api/v1/domains/check`, `POST /api/v1/domains`), renew, edit DNS records, point a domain at a computer (`POST /api/v1/domains/{domain}/point`). Account-wide: an auth token limited to realms is refused (403).
 - User-scoped key-value vault; values are stored as sent, so encrypt sensitive values client-side before storing them.
 - Account-wide notification/event/activity queries.
 - Share an agent Bot through a public link: create a Bot URL (`https://<label>.hoody.bot`) and named keys for the people you share it with, or shut it off (`POST /api/v1/bot-urls/{id}/panic`).
+- Hoody Email: mailboxes, aliases and throwaway addresses, reading and sending mail, waiting for a sign-in code that reached a mailbox (`GET /api/v1/mail/mailboxes/{id}/latest-code`), webhooks, forwarding.
 
 ## When NOT to use
 
@@ -26,18 +28,13 @@ Control plane outside computer kits. Owns identity (signup, login, OAuth, 2FA, a
 - Bearer token in `Authorization`. Get it from browser sign-in (`POST /api/v1/auth/device/code` + `POST /api/v1/auth/device/token`, see `SKILL-HTTP.md` § Login; 1d JWT / 7d refresh), or from `POST /api/v1/users/auth/login` when the user chooses a password login. `POST /api/v1/auth/tokens` (long-lived, scopable) is for unattended automation only. Starting and polling a browser sign-in needs no bearer token.
 - 2FA management (`POST /api/v1/users/auth/2fa/setup`, `POST /api/v1/users/auth/2fa/verify-setup`, `DELETE /api/v1/users/auth/2fa`, `POST /api/v1/users/auth/2fa/backup-codes/regenerate` and the status read) takes a login session JWT, or account-password HTTP Basic auth (which is subject to its own password and 2FA checks); a long-lived `POST /api/v1/auth/tokens` token is refused with 403 there. On top of that, the bodies differ: `POST /api/v1/users/auth/2fa/setup` needs the password; `POST /api/v1/users/auth/2fa/verify-setup` needs the OTP code; `POST /api/v1/users/auth/2fa/verify` needs the code plus the `temp_token` (in the body, or as the `Authorization: Bearer` header); `DELETE /api/v1/users/auth/2fa` needs password + OTP **or** backup code; `POST /api/v1/users/auth/2fa/backup-codes/regenerate` needs password + a **6-digit TOTP only** (`^\d{6}$` — a backup code fails schema validation with 422). Login-time `POST /api/v1/users/auth/2fa/verify` needs no session.
 - Project/computer writes: project owner or matching permission row. Creating a computer is narrower: the project owner only (a permission row alone does not authorize it), and an auth token must also have `permissions.computers.create` set to true.
-- Billing: prerequisites depend on the operation. A hosted crypto invoice (`POST /api/v1/wallet/payments/crypto/invoice`) needs only a login session (auth tokens are refused 403); server rentals and extensions spend Referral credit first, then the general wallet balance, so fund the general wallet when Referral credit does not cover the charge.
+- Billing: prerequisites depend on the operation. Adding funds (`POST /api/v1/wallet/payments/card/checkout`, `POST /api/v1/wallet/payments/crypto/invoice`, and reading their intents) needs a login session (auth tokens are refused 403); server rentals and extensions spend Referral credit first, then the general wallet balance, so fund the general wallet when Referral credit does not cover the charge.
 
 ## Capability URL
 
 → See `SKILL-HTTP.md § Proxy URLs`.
 
-**Reaching a service you host on a computer port** (any port, any namespace):
-
-- `https://{projectId}-{computerId}-http-<port>.{server}.computers.hoody.com` — proxy speaks HTTP to `<port>` on the computer's network address. Bind `0.0.0.0:<port>`, which always works; a loopback-only listener is also reached on default computers.
-- `https://{projectId}-{computerId}-https-<port>.{server}.computers.hoody.com` — proxy speaks HTTPS to `<port>` on the computer's network address (target needs TLS, bound to `0.0.0.0:<port>` too).
-
-Edge is always `https://`. No alias, firewall edit, or proxy registration needed; capability-token gates still apply.
+A service you host on a computer port (any port, any namespace) is reached at `https://{projectId}-{computerId}-http-<port>.{server}.computers.hoody.com`, or `-https-<port>` when the service itself serves TLS: no alias, firewall edit or proxy registration needed; capability-token gates still apply. Bind `0.0.0.0:<port>`, which always works; a loopback-only listener is also reached on default computers.
 
 ## Common workflows
 
@@ -63,7 +60,7 @@ Existing account: always browser sign-in first; if it fails, stalls or is refuse
 ### 3. Set up 2FA
 
 1. `POST /api/v1/users/auth/2fa/setup`
-2. `POST /api/v1/users/auth/2fa/verify-setup` (confirming signs out the other sessions and replaces the token pair of a login session's own session, so the old pair stops working; a login-session caller gets that fresh pair in the response that the SDK returns but does not adopt, and `hoody auth 2fa setup confirm` does not save it, so sign in again)
+2. `POST /api/v1/users/auth/2fa/verify-setup` (confirming signs out the other sessions and replaces the token pair of a login session's own session, so the old pair stops working; a login-session caller gets the fresh pair in the response, as `data.token` and `data.refreshToken`: use it from then on)
 3. `GET /api/v1/users/auth/2fa/status`
 4. `POST /api/v1/users/auth/2fa/backup-codes/regenerate`
 5. `PUT /api/v1/users/auth/2fa/token-gate` with `{"enabled":true}` / `PUT /api/v1/users/auth/2fa/token-gate` with `{"enabled":false, …}`
@@ -170,8 +167,7 @@ Leave `region` out for Automatic: Hoody picks a region that has room. With `regi
 - Duplicate signup returns `200` (anti-enumeration). For an unverified user a repeat signup never installs its password: with a different password it clears the stored one (the signup is contested), and the account cannot sign in until the owner clicks the verification link, which then offers a set-password step instead of a session; a fresh verification email is sent within the account's send budget. For a verified user it is a no-op. A second signup therefore cannot fix a mistyped password. Change it through `POST /api/v1/auth/forgot-password` → `POST /api/v1/auth/reset-password`. Do NOT probe with signup.
 - The `agent` kit needs **no** extra auth headers: it accepts the bare per-computer kit URL, and access is decided by the computer's proxy permission policy. Only an `exec` script can ask for more, with its own `// @token` (see the `exec` skill). The `POST /api/v1/computers/{id}/authorize` call mints an *optional* portable computer claim for offline verification by your own computer programs; no built-in kit requires it. See § Auth model.
 - Vault via auth tokens requires `vault_access === true` AND `resources.vault` on the token; else 403. JWT sessions are not gated.
-- Rate limits: login 1000/30min failures-only; signup 5/hour.
-- `POST /api/v1/computers/{id}/start`, `POST /api/v1/computers/{id}/stop`, `POST /api/v1/computers/{id}/restart`, `POST /api/v1/computers/{id}/pause` and `POST /api/v1/computers/{id}/resume` all call `POST /api/v1/computers/{id}/{operation}`: the operation is the last PATH segment, never a body field, and each method fixes it for you.  The optional body field `timeout` (seconds, at most 600): for `stop` and `restart` it is the time the computer gets to shut down cleanly before it is stopped forcibly, so the operation may run up to 420 s longer; for the other operations it caps how long the operation may run on the host.
+- `POST /api/v1/computers/{id}/start`, `POST /api/v1/computers/{id}/stop`, `POST /api/v1/computers/{id}/restart`, `POST /api/v1/computers/{id}/pause` and `POST /api/v1/computers/{id}/resume` all call `POST /api/v1/computers/{id}/{operation}`: the operation is the last PATH segment, never a body field; the sixth operation is `force-stop`, which stops the computer at once, without a clean shutdown. The optional body field `timeout` (seconds, at most 600): for `stop` and `restart` it is the time the computer gets to shut down cleanly before it is stopped forcibly, so the operation may run up to 420 s longer; for the other operations it caps how long the operation may run on the host.
 - `POST /api/v1/projects/{id}/computers` needs a `server_id` in its body, and nothing else in workflow 4 produces one: take it from `GET /api/v1/rentals` (a server you rent). A `name` that another computer in the project already uses is refused with 409 `COMPUTER_NAME_IN_USE`, whose `data.computer_id` names that computer when you can read it. `computer_image` is optional (omitted, the default image is used); name a public image from `GET /api/v1/images/public`, since `GET /api/v1/images/user` lists only images your account owns and is empty on a new account. A bare `debian` resolves to the canonical base image.
 - Snapshots are addressed by `name`, never by alias: `PUT /api/v1/computers/{id}/snapshots/{name}`, `DELETE /api/v1/computers/{id}/snapshots/{name}` and `PUT /api/v1/computers/{id}/snapshots/{name}/alias` take the `name` that `GET /api/v1/computers/{id}/snapshots` returns. `POST /api/v1/computers/{id}/snapshots` derives it from `alias`: it keeps only letters, digits, `_` and `-`, drops any leading `-` and `_`, cuts the result to 64 characters, then drops any trailing `-` and `_`. A derived name shorter than 2 characters is refused with 400. An alias containing control or invisible characters is refused with 400 rather than sanitized. With no alias, or one with no usable characters, the name is `snap-YYYYMMDD-HHMMSS` (UTC).
 - `POST /api/v1/computers/{id}/snapshots` needs the computer `running` or `stopped` (another status is refused with 400). The snapshot cap depends on the server the computer runs on, and `GET /api/v1/computers/{id}/snapshots` returns it as `max_snapshots` (by default 2 on a shared server and 1000 on other servers; a server can set its own); one more is refused with 400 `COMPUTER_SNAPSHOT_LIMIT` until you delete one.
@@ -180,7 +176,7 @@ Leave `region` out for Automatic: Hoody picks a region that has room. With `regi
 - `GET /api/v1/computers/{id}/proxy/services` lists only the services named in the computer's proxy permission rules or hooks, so a computer with no custom rules returns `services: []`; it is not a list of running kits. `POST /api/v1/proxy/aliases` takes the kit or protocol as `program` (e.g. `'exec'`, `'terminal'`, or `'http'` with `port`).
 - `GET /api/v1/wallet/invoices/` returns HTTP 200 for never-billed accounts, with an empty `data.invoices` array and pagination metadata in `data.pagination`. `GET /api/v1/ip` returns IP, user-agent, headers, referer, timestamp, auth flag, protocol, and `ip_info` — not just IP.
 - `POST /api/v1/offers/{id}/reserve` charges at once, and every reservation whose total is above zero needs `max_charge_cents`, although the body schema marks it optional. Without it the call is refused with 409 `CHARGE_CONFIRMATION_REQUIRED` (409 `SETUP_FEE_CONFIRMATION_REQUIRED` when the offer has a one-time setup fee), and a total above it is refused with 409 `CHARGE_EXCEEDS_MAX`; the error data carries `total_cents`, and nothing is charged. It also needs a caller-generated `idempotency_key`: a retry with the same key and request does not charge again and returns the original reservation (left out, with `replayed: true`, when the caller cannot read it), and a different request under that key is refused with 409 `IDEMPOTENCY_INTENT_MISMATCH`.
-- `POST /api/v1/rentals/{id}/extend` needs `expected_rental_end`: the rental's current `rental_end`, as `GET /api/v1/rentals/{id}` returns it. The extension is applied only while that still matches, so a retry that repeats the ORIGINAL `expected_rental_end` after a lost response is refused with 409 `EXTENSION_ALREADY_APPLIED` instead of charging twice. That date is the only guard (there is no idempotency key): never resend with the new `rental_end`, because that matches the rental's current end and charges again. After a lost response, read the rental again (`GET /api/v1/rentals/{id}`) and reconcile: if `rental_end` has moved, the extension was applied; only if it has not, retry with the original date. `max_charge_cents` may be omitted for a positive extension charge only when the rental's frozen renewal tiers (`renewal_pricing_frozen`) price `additional_days`, the rental was not bought at a discount, and it was not a free assignment by Hoody staff; otherwise omitting it is refused with 409 `CHARGE_CONFIRMATION_REQUIRED`, and the error data carries `total_cents`. A zero charge needs no ceiling. Sending a sufficient ceiling is always safe.
+- `POST /api/v1/rentals/{id}/extend` needs `expected_rental_end`: the rental's current `rental_end`, as `GET /api/v1/rentals/{id}` returns it. The extension is applied only while that still matches, so a retry that repeats the ORIGINAL `expected_rental_end` after a lost response is refused with 409 `EXTENSION_ALREADY_APPLIED` instead of charging twice. That date is the only guard (there is no idempotency key): never resend with the new `rental_end`, because that matches the rental's current end and charges again. After a lost response, read the rental again (`GET /api/v1/rentals/{id}`) and reconcile: if `rental_end` has moved, the extension was applied; only if it has not, retry with the original date. `max_charge_cents` may be omitted for a positive extension charge only when the rental's frozen renewal tiers (`renewal_pricing_frozen`) price `additional_days`, the rental was not bought at a discount, and a price was paid for it; otherwise omitting it is refused with 409 `CHARGE_CONFIRMATION_REQUIRED`, and the error data carries `total_cents`. A zero charge needs no ceiling. Sending a sufficient ceiling is always safe.
 - `GET /api/v1/computers/{id}/storage/incoming` is computer-scoped: its `id` is the receiving computer's id. For every incoming share across the account use `GET /api/v1/storage/incoming`.
 - `POST /api/v1/auth/verify-email` body has `token` + optional `response_mode`, `code_challenge` (required when `response_mode: 'intent'`) and `client` (analytics source channel) — there is no `email` field. With `response_mode: 'intent'` + PKCE, returns `auth_intent_token`; if 2FA is on, returns `requires_2fa: true` + `temp_token` for `POST /api/v1/users/auth/2fa/verify`.
 - KVM (`PUT /api/v1/computers/{id}/kvm`, field `kvm` on create/responses) works on dedicated (bare-metal) servers only: a computer on a free-tier server or on a paid subserver is refused with 403, and the computer must be STOPPED to toggle (409 `OPERATION_STATE_CONFLICT` otherwise). Canonical field is `kvm`; `dev_kvm` is an input-only alias (`kvm` wins; both present and disagreeing → 400). Default off.
@@ -191,7 +187,11 @@ Leave `region` out for Automatic: Hoody picks a region that has room. With `regi
 - Every Bot URL write returns `{ data, propagation }`: a change is live for callers only once `propagation.state` is `applied` on `GET /api/v1/bot-urls/{id}`, then about 11 seconds later. `POST /api/v1/bot-urls/{id}/panic` turns the URL off and revokes every key in one step, and work the Bot already started keeps running (stop it in the agent); to reopen, `PATCH /api/v1/bot-urls/{id}` with `enabled: true` and mint new keys. `status` is `active`, `disabled`, `detached` or `frozen` (a frozen URL cannot be turned on or re-pointed: `409 BOT_URL_FROZEN`); a caller holding a valid key on a URL that is not `active` gets `403 bot_disabled`; a missing, unknown or revoked key gets `401 key_invalid` first (so after `POST /api/v1/bot-urls/{id}/panic`, which revokes every key, expect `key_invalid`), and `GET /` and `GET /SKILL.md` keep answering while Bot URL serving is on (when it is switched off, a request to a Bot URL that is found and in a usable state, those two paths included, gets `403 bot_disabled`). A delete answers `{ data: { id, state: 'removed' }, propagation }`: read the propagation state from that response, because `GET /api/v1/bot-urls/{id}` on the deleted URL is a `404 BOT_URL_NOT_FOUND` from then on, and that 404 does not prove the removal has finished reaching callers. `applied` covers publication only: a newly created or re-pointed Bot URL can take a little longer before its address resolves for callers, so after minting the first key check that `GET /v1/models` with it answers before you hand it out, and retry if the name does not resolve yet.
 - Deleting a computer does not delete its Bot URL: it is detached (label, URL and keys kept, callers refused) until you `POST /api/v1/bot-urls/{id}/repoint` it at a Bot in another computer you own; deleting the project or the account removes it. While Bot URLs are unavailable on the platform (switched off, or no usable Bot zone), `POST /api/v1/bot-urls`, `GET /api/v1/bot-urls/suggest-label`, `PATCH /api/v1/bot-urls/{id}` that turns a switched-off URL on (`enabled: true`) and `POST /api/v1/bot-urls/{id}/repoint` answer `503 BOTS_DISABLED`; while the zone is missing, `url`, `test_curl`, `connect` and the key's `curl`, `curl_chat` and `curl_mcp` are `null`. Reads, settings, delete, keys and panic keep working.
 - Callers of a Bot URL are logged in the computer's proxy logs under `serviceName=bots` once the Bot URL is attached to a computer, a call refused before it is forwarded (an invalid key, say) included (path only, no bodies or keys, with the result code, and the key's id and name once a key matched; a detached URL, or a call refused before its Bot URL is found, leaves no row); read them with `proxyLogs` and find one call by its `X-Request-Id`, which is the row's `traceId`. Logging is best effort: a row can be missing after a platform fault, so a missing row does not prove that no request was made.
-- A paid subserver's region is chosen only at purchase. `region` is optional on `GET /api/v1/subserver-subscriptions/quote` and `POST /api/v1/subserver-subscriptions`; left out, Hoody picks a region that has room. The same `idempotency_key` with another `region`, or with `region` added or removed, is refused with 409 `IDEMPOTENCY_INTENT_MISMATCH`; after any refusal, retry with a new key; if an answer says the result is not known yet (a `500`), retry the unchanged request with the SAME key, never a new one. On `POST /api/v1/subserver-subscriptions/{id}/upgrade` and its quote, `region` is accepted only as a check: a value other than the subserver's own is refused with 409 `SUBSCRIPTION_REGION_FIXED`, nothing charged. In `GET /api/v1/subserver-subscriptions/regions`, a full region stays listed with `available: false`, and `available` does not count the account's paid subserver limit (the quote does).
+- A paid subserver's region is chosen only at purchase. `region` is optional on `GET /api/v1/subserver-subscriptions/quote` and `POST /api/v1/subserver-subscriptions`; left out, Hoody picks a region that has room. The same `idempotency_key` with another `region`, or with `region` added or removed, is refused with 409 `IDEMPOTENCY_INTENT_MISMATCH`. A business refusal (a full region, a reached limit) is remembered under its key: try again with a new key. To check an earlier request that may have been charged (a lost answer, a `500` saying the result is not known yet), resend it unchanged with the SAME key from the base domain or the realm it was made in; elsewhere it answers `IDEMPOTENCY_INTENT_MISMATCH` too, and a new key would buy again. On `POST /api/v1/subserver-subscriptions/{id}/upgrade` and its quote, `region` is accepted only as a check: a value other than the subserver's own is refused with 409 `SUBSCRIPTION_REGION_FIXED`, nothing charged. In `GET /api/v1/subserver-subscriptions/regions`, a full region stays listed with `available: false`, and `available` does not count the account's paid subserver limit (the quote does).
+- Hoody Email, sending: `POST /api/v1/mail/mailboxes/{id}/send` and `POST /api/v1/mail/mailboxes/{id}/messages/{mid}/forward` need at least one address in `to`, `cc` or `bcc` (400 `VALIDATION_ERROR` otherwise; the schema marks none required). The sender is `from_address_id` when given, else `from_local_part` on your mail subdomain (on your own domain with `from_domain_id`), else the mailbox's primary address; `from_domain_id` alone is not read. The answer is 202: delivery goes on afterwards, read it with `GET /api/v1/mail/sends/{id}`.
+- Hoody Email, retries: retry `POST /api/v1/mail/mailboxes/{id}/send`, `POST /api/v1/mail/mailboxes/{id}/messages/{mid}/reply` or `POST /api/v1/mail/mailboxes/{id}/messages/{mid}/forward` with the first try's Idempotency-Key (another message under the same key is 422 `IDEMPOTENCY_KEY_REUSED`). After a lost answer, `GET /api/v1/mail/mailboxes/{id}/sends/by-key` finds the send by its key (404 `NOT_FOUND`: none was accepted). A send answered `unconfirmed: true` may have gone out: do not send it again under a new key.
+- Hoody Email, addresses: on `POST /api/v1/mail/addresses` an `alias` needs `local_part`; only a `throwaway` gets a generated name. `expires_at` must be in the future (also on `PATCH /api/v1/mail/addresses/{id}`), and a primary address takes none. Each refusal is 400 `MAIL_INVALID`.
+- Hoody Email, attachments: stage a file with `POST /api/v1/mail/mailboxes/{id}/attachments`, then put its `upload_id` in `upload_ids` of `POST /api/v1/mail/mailboxes/{id}/send` or `POST /api/v1/mail/mailboxes/{id}/messages/{mid}/reply`; a staged upload lasts 24 hours. The body is the file's raw bytes as `application/octet-stream` (any other content type is 415) with a `Content-Length` (400 `VALIDATION_ERROR` without one).
 
 ## Common errors
 
@@ -200,7 +200,7 @@ Leave `region` out for Automatic: Hoody picks a region that has room. With `regi
 - 401 — Bearer missing/malformed. JWTs require the literal `Bearer ` prefix; `hdy_…` auth tokens are also accepted bare (`Authorization: hdy_…`).
 - 403 — missing permission row or `resources.*` flag.
 - 404 — missing resource OR 403 masked.
-- 409 — uniqueness (duplicate username, proxy-alias).
+- 409 — uniqueness: a project alias you already use (`DUPLICATE_ALIAS`), a computer name already used in the project (`COMPUTER_NAME_IN_USE`), a proxy alias already taken (`ALIAS_IN_USE`).
 - 428 / 412 — conditional writes. On proxy-permission, proxy-settings and proxy-hook writes, 428 means the `If-Match` header is missing and 412 means it is malformed or stale (the document changed since you read it): re-read the document (`GET /api/v1/computers/{id}/proxy/permissions` / `GET /api/v1/projects/{id}/proxy/permissions`), send its current `file:v<N>`, and retry. `PUT /api/v1/computers/{id}` and a vault PUT also answer 412 `PRECONDITION_FAILED` when a condition you supplied no longer holds: re-read the computer or key, review the intended change, and retry with its current condition. A failed vault `If-None-Match: *` means the key already exists; a failed vault `If-Match` can mean the key was deleted. None of these signal a missing payment method, email verification or 2FA.
 - 422 — request-schema validation (e.g. a backup code sent where `POST /api/v1/users/auth/2fa/backup-codes/regenerate` wants a 6-digit TOTP: the body is `{statusCode: 422, error: "Validation Error", message: "Validation failed: …"}`, with no `REQUEST_SCHEMA_INVALID` code on the wire).
 - 429 — login 1000/30min (failures only), signup 5/hour, refresh 30/30min.
@@ -214,15 +214,16 @@ Leave `region` out for Automatic: Hoody picks a region that has room. With `regi
 - `agent` — operates on computers created here; access to its kit URL follows the computer's proxy permission policy.
 - `agent` Bots — a Bot URL (`botUrls`) gives one of the agent's Bots a public address; `agent` Example 4 runs the flow, and the appendix `## Bot URLs` section is the caller reference.
 - `files` / `terminal` / `exec` / `sqlite` / `daemon` — operate on computers created here.
-- `tunnel` — relies on this namespace for proxy aliases and firewall rules.
+- `tunnel` — its URLs are gated by proxy permissions and given friendly names by proxy aliases (an exposed application: `program: 'http'` plus `port`); proxy hooks apply to the kit's admin/connect URL. A computer firewall rule that drops or rejects traffic can block it too.
 - `notifications` (kit) — in-computer desktop notifications; the account-inbox notifications/events/activity surfaces live here in the control plane.
 
 ## Reference
 
 **Param notes for every section** (a parameter named here means this wherever a row lists it, unless its own section says otherwise):
 
-- `cursor` — `next_cursor` of the previous page
-- `page` — Page number for pagination - starts from 1
+- `sort_order` — One of: `asc`, `desc`.
+- `idempotency-key` — Optional. 1 to 128 visible ASCII characters (no spaces). A repeat with the same key and the same body returns the first result instead of creating a second one; the same key with a different body is refused.
+- `q` — Search text.
 - `realm_id` — Filter by realm ID. Alternative to using realm subdomain in URL.
 
 ### `abuseNotices` (3) — Abuse Notices
@@ -232,6 +233,8 @@ Leave `region` out for Automatic: Hoody picks a region that has room. With `regi
 | `GET /api/v1/abuse-notices/{id}` | Read one notice with every message |  |
 | `GET /api/v1/abuse-notices` | List notices Hoody sent you about your servers | `?page` `?limit` |
 | `POST /api/v1/abuse-notices/{id}/messages` | Reply to a notice | `body*` |
+
+**Base host only** (403 on a realm URL): every route here.
 
 **Body shapes:**
 
@@ -255,7 +258,7 @@ Leave `region` out for Automatic: Hoody picks a region that has room. With `regi
 - `errors_only` — Show only errors (status >= 400)
 - `min_status` — Minimum status code
 - `max_status` — Maximum status code
-- `method` — Filter by HTTP method
+- `method` — Filter by HTTP method. One of: `GET`, `POST`, `PUT`, `PATCH`, `DELETE`.
 
 ### `ai` (2) — Hoody AI catalog and models
 
@@ -263,6 +266,8 @@ Leave `region` out for Automatic: Hoody picks a region that has room. With `regi
 |--------|---------|--------|
 | `GET /api/v1/users/me/free-ai-usage` | Get free AI usage for your servers |  |
 | `GET /api/v1/ai/models` | List available AI models (Hoody catalog) |  |
+
+**Base host only** (403 on a realm URL): `GET /api/v1/users/me/free-ai-usage`.
 
 ### `auth` (16) — Authentication, tokens, and 2FA
 
@@ -296,7 +301,8 @@ Leave `region` out for Automatic: Hoody picks a region that has room. With `regi
 - `ref_source` — How the referral code arrived: from a referral link, or typed by the person signing up. Defaults to link.
 - `od` — Optional id of the sign-in page that started this flow (32 lowercase hex characters). Any other value is ignored.
 - `error` — Provider-side failure code (e.g. access_denied). Present instead of `code` when the user declines.
-- `ticket` — One-shot ticket from /launch/initiate response
+- `ticket` — One-shot ticket from /launch/initiate response _(on `GET /api/v1/auth/launch/start`)_
+- `provider` — One of: `github`, `google`.
 
 **Body shapes:**
 
@@ -368,6 +374,8 @@ Leave `region` out for Automatic: Hoody picks a region that has room. With `regi
 | `POST /api/v1/auth/email-change/revert` | Undo an email address change | `body*` |
 | `POST /api/v1/auth/verify-email` | Verify email address | `body*` |
 
+**Base host only** (403 on a realm URL): `DELETE /api/v1/users/me/email-change`, `POST /api/v1/users/me/email-change`.
+
 **Body shapes:**
 
 - `POST /api/v1/auth/email-change/confirm` body — `{ token*: string }`
@@ -413,12 +421,15 @@ Leave `region` out for Automatic: Hoody picks a region that has room. With `regi
 | `DELETE /api/v1/users/auth/sessions/{id}` | End one of your sign-in sessions |  |
 | `POST /api/v1/users/auth/sessions/revoke-others` | End all your other sign-in sessions |  |
 
+**Base host only** (403 on a realm URL): every route here.
+
 **Param notes:**
 
-- `state` — Open sessions, or sessions ended in the last 180 days
+- `state` — Open sessions, or sessions ended in the last 180 days. One of: `active`, `ended`.
 - `limit` — Sessions per page
+- `cursor` — `next_cursor` of the previous page
 
-### `auth.tokens` (14) — Auth tokens: create, list, copy, delete, and their profiles, realms and templates
+### `auth.tokens` (15) — Auth tokens: create, list, copy, delete, and their profiles, realms and templates
 
 | Method | Summary | Params |
 |--------|---------|--------|
@@ -432,6 +443,7 @@ Leave `region` out for Automatic: Hoody picks a region that has room. With `regi
 | `GET /api/v1/auth/tokens` | List auth tokens |  |
 | `GET /api/v1/auth/tokens/templates` | List permission templates |  |
 | `POST /api/v1/auth/tokens/{id}/remove-realm` | Remove realm from auth token | `body*` |
+| `DELETE /api/v1/auth/tokens/me` | Revoke current auth token |  |
 | `PUT /api/v1/auth/tokens/{id}` | Update auth token | `body*` |
 | `PATCH /api/v1/auth/tokens/{id}` | Update auth token | `body*` |
 | `PUT /api/v1/auth/tokens/me/public-profile` | Update current auth token public profile | `body*` |
@@ -446,10 +458,11 @@ Leave `region` out for Automatic: Hoody picks a region that has room. With `regi
 - `POST /api/v1/auth/tokens/{id}/add-realm` body — `{ realm_id*: string, otp_code: string }`
   - `realm_id` — Realm ID to add to the token
   - `otp_code` — TOTP code (6 digits) or backup code (10 alphanumeric). Required for a signed-in session (JWT) caller when the account has 2FA enabled and its token gate is on. Create, copy and add-realm need an unused code. Remove-realm leaves a TOTP code reusable but consumes a backup code.
-- `POST /api/v1/auth/tokens/{id}/copy` body — `{ alias: string, expires_at: string|null | "today" | "tomorrow" | number, otp_code: string }`
+- `POST /api/v1/auth/tokens/{id}/copy` body — `{ alias: string, expires_at: string|null | "today" | "tomorrow" | number, otp_code: string, current_password: string }`
   - `alias` — Optional alias for the copied token. If omitted, a deterministic alias like "<source> copy" is generated.
   - `expires_at` — Optional expiration override for the copied token. If omitted, the source expiration is copied when it is still in the future; a source that has expired is refused until you pass expires_at (null for a non-expiring copy). …
-- `POST /api/v1/auth/tokens` body — `{ alias: string, public_key: string|null, public_storage: object|null, ip_whitelist: string[] | string, permission_template: "full_access" | "external_customer" | "dev_team" | "finance_team" | "read_only"|null, permissions: { computers: object, projects: object, financial: object, resources: object }, realm_ids: string[], allow_no_realm: bool, vault_access: bool, event_access: bool, deny_reauthorization: bool, expires_at: string | "today" | "tomorrow" | number, otp_code: string }`
+  - `current_password` — Your account password. Required only when the resulting token holds domains.transfer (it can move domains away) and your account has a password; with two-factor login on, otp_code is required for it too, whatever the token-gate setting. Never stored.
+- `POST /api/v1/auth/tokens` body — `{ alias: string, public_key: string|null, public_storage: object|null, ip_whitelist: string[] | string, permission_template: "full_access" | "external_customer" | "dev_team" | "finance_team" | "read_only"|null, permissions: { computers: object, projects: object, financial: object, resources: object, mail: object, domains: object }, realm_ids: string[], allow_no_realm: bool, vault_access: bool, event_access: bool, deny_reauthorization: bool, expires_at: string | "today" | "tomorrow" | number, otp_code: string, current_password: string }`
   - `alias` — User-friendly alias for the token. If not provided, a random animal name will be generated (e.g., "clever-dolphin").
   - `public_key` — Optional ED25519 public key used for client identity derivation
   - `public_storage` — Public JSON object attached to the token public_key (at most 64 KB serialized; for an account without a server it can grow to at most 4 KiB until the account has a server), or null to clear it.
@@ -464,7 +477,7 @@ Leave `region` out for Automatic: Hoody picks a region that has room. With `regi
   - `expires_at` — Token expiration: an ISO string, Unix timestamp, "today" or "tomorrow". If omitted, a token created from the account does not expire unless deny_reauthorization is true; a token created by another auth token always expires, and an omitted value gives it the latest expiry its parent may grant.
 - `POST /api/v1/auth/tokens/{id}/remove-realm` body — `{ realm_id*: string, otp_code: string }`
   - `realm_id` — Realm ID to remove from the token
-- `PUT /api/v1/auth/tokens/{id}` body — `{ alias: string, public_key: string|null, public_storage: object|null, ip_whitelist: string[] | string, permissions: { computers: object, projects: object, financial: object, resources: object }, realm_ids: string[], allow_no_realm: bool, vault_access: bool, event_access: bool, expires_at: string|null | "today" | "tomorrow" | number, is_enabled: bool, otp_code: string }`
+- `PUT /api/v1/auth/tokens/{id}` body — `{ alias: string, public_key: string|null, public_storage: object|null, ip_whitelist: string[] | string, permissions: { computers: object, projects: object, financial: object, resources: object, mail: object, domains: object }, realm_ids: string[], allow_no_realm: bool, vault_access: bool, event_access: bool, expires_at: string|null | "today" | "tomorrow" | number, is_enabled: bool, otp_code: string, current_password: string }`
   - `alias` — User-friendly alias for the token
   - `ip_whitelist` — IP whitelist for this token. Accepts an array of IPv4 addresses/CIDR ranges, a comma-separated string, or "*" wildcard. Leave it out to keep the current whitelist. At most 1000 entries, and at most 65536 characters as a string; larger values are refused with IP_WHITELIST_TOO_LARGE.
   - `permissions` — Fine-grained permissions for this token. Any missing permission path defaults to false (deny).
@@ -475,7 +488,7 @@ Leave `region` out for Automatic: Hoody picks a region that has room. With `regi
   - `expires_at` — Token expiration. Can be an ISO string, Unix timestamp, "today", "tomorrow", or null.
   - `is_enabled` — Enable or disable the token
   - `otp_code` — TOTP code (6 digits) or backup code (10 alphanumeric). For a signed-in session (JWT) caller with 2FA enabled and the token gate on, an unused code is required when the update changes permissions, realm_ids, expires_at, is_enabled, ip_whitelist, allow_no_realm, vault_access or event_access. …
-- `PATCH /api/v1/auth/tokens/{id}` body — `{ alias: string, public_key: string|null, public_storage: object|null, ip_whitelist: string[] | string, permissions: { computers: object, projects: object, financial: object, resources: object }, realm_ids: string[], allow_no_realm: bool, vault_access: bool, event_access: bool, expires_at: string|null | "today" | "tomorrow" | number, is_enabled: bool, otp_code: string }`
+- `PATCH /api/v1/auth/tokens/{id}` body — `{ alias: string, public_key: string|null, public_storage: object|null, ip_whitelist: string[] | string, permissions: { computers: object, projects: object, financial: object, resources: object, mail: object, domains: object }, realm_ids: string[], allow_no_realm: bool, vault_access: bool, event_access: bool, expires_at: string|null | "today" | "tomorrow" | number, is_enabled: bool, otp_code: string, current_password: string }`
 - `PUT /api/v1/auth/tokens/me/public-profile` body — `{ public_key: string|null, public_storage: object|null } (at least one of: public_key | public_storage required)`
 - `PATCH /api/v1/auth/tokens/me/public-profile` body — `{ public_key: string|null, public_storage: object|null } (at least one of: public_key | public_storage required)`
 
@@ -518,6 +531,38 @@ Leave `region` out for Automatic: Hoody picks a region that has room. With `regi
   - `client` — Optional client-declared source channel for analytics: web | ssh | webssh | cli | sdk | agent. Unrecognised values are recorded as "unknown"; never affects authentication.
   - `observation` — Optional observation token from the sign-in page. Evidence only: an invalid or expired one is ignored; never affects authentication.
 
+### `botPeers` (8) — Bot-to-Bot pairs: let one of your Bots ask another one
+
+| Method | Summary | Params |
+|--------|---------|--------|
+| `POST /api/v1/bot-peers/{id}/activate` | Activate a Bot pair | `body*` |
+| `POST /api/v1/bot-peers` | Allow one Bot to ask another | `body*` |
+| `DELETE /api/v1/bot-peers/{id}` | Remove a Bot pair |  |
+| `GET /api/v1/bot-peers/{id}` | Get a Bot pair |  |
+| `GET /api/v1/bot-peers` | List your Bot pairs | `?bot_uid` `?computer_id` `?limit` `?cursor` |
+| `POST /api/v1/bot-peers/{id}/pause` | Pause a Bot pair |  |
+| `POST /api/v1/bot-peers/{id}/key` | Give a Bot pair a new key | `body` |
+| `POST /api/v1/bot-peers/{id}/resume` | Resume a Bot pair | `body` |
+
+**Param notes:**
+
+- `bot_uid` — Only pairs with this Bot on either side.
+- `computer_id` — Only pairs with a Bot on this computer, on either side.
+- `limit` — Pairs per page
+- `cursor` — `next_cursor` of the previous page
+
+**Body shapes:**
+
+- `POST /api/v1/bot-peers/{id}/activate` body — `{ asker_ack*: { pair_id*: string, direction*: "ask" | "answer", bot_uid*: string, own_fingerprint*: string, peer_fingerprint*: string, key_id*: string }, answerer_ack*: { pair_id*: string, direction*: "ask" | "answer", bot_uid*: string, own_fingerprint*: string, peer_fingerprint*: string, key_id*: string }, otp_code: string }`
+  - `asker_ack` — The asking Bot's confirmation (direction "ask").
+  - `answerer_ack` — The answering Bot's confirmation (direction "answer").
+  - `otp_code` — Your current 2FA code (or a backup code). Needed when you are signed in with a login session and your account has 2FA with its API-key requirement on; a caller with an `hdy_` auth token sends none. A code that was already used is refused.
+- `POST /api/v1/bot-peers` body — `{ asker*: { computer_id*: string, realm*: string, bot_id*: string, bot_uid*: string, fingerprint*: string }, answerer*: { computer_id*: string, realm*: string, bot_id*: string, bot_uid*: string, fingerprint*: string }, otp_code: string }`
+  - `asker` — The Bot that asks, as its agent reports it (fingerprint included).
+  - `answerer` — The Bot that answers, as its agent reports it (fingerprint included).
+- `POST /api/v1/bot-peers/{id}/key` body — `{ otp_code: string }|null`
+- `POST /api/v1/bot-peers/{id}/resume` body — `{ otp_code: string }|null`
+
 ### `botUrls` (8) — Bot URLs
 
 | Method | Summary | Params |
@@ -534,6 +579,7 @@ Leave `region` out for Automatic: Hoody picks a region that has room. With `regi
 **Param notes:**
 
 - `limit` — Bot URLs per page
+- `cursor` — `next_cursor` of the previous page
 
 **Body shapes:**
 
@@ -545,9 +591,10 @@ Leave `region` out for Automatic: Hoody picks a region that has room. With `regi
   - `limits` — Request limits. key_rpm 1-600 (default 60), bot_rpm 1-3000 (120), key_concurrency 1-16 (4), bot_concurrency 1-32 (8).
 - `POST /api/v1/bot-urls/{id}/repoint` body — `{ computer_id*: string, bot*: { realm*: string, id*: string, uid*: string }, otp_code: string }`
   - `otp_code` — Your current 2FA code (or a backup code). Needed when you are signed in with a login session and your account has 2FA with its API-key requirement on; a caller with an `hdy_` auth token sends none. A code that was already used is refused.
-- `PATCH /api/v1/bot-urls/{id}` body — `{ enabled: bool, cors: bool, iframable: bool, limits: { key_rpm: int, bot_rpm: int, key_concurrency: int, bot_concurrency: int }|null, otp_code: string }`
+- `PATCH /api/v1/bot-urls/{id}` body — `{ enabled: bool, visitors_enabled: bool, cors: bool, iframable: bool, limits: { key_rpm: int, bot_rpm: int, key_concurrency: int, bot_concurrency: int }|null, otp_code: string }`
+  - `visitors_enabled` — … Turning the Link off refuses every call, including questions from paired Bots. … After a switch change, the page, /SKILL.md and preflight answers may stay cached for up to 10 s. Calls already forwarded finish (event streams up to 25 s, a running chat turn up to its limit). While Visitors is off, refused visitor calls show no visitor caller in your logs.
 
-### `botUrls.keys` (5) — Bot URLs
+### `botUrls.keys` (5) — Named keys of a Bot URL
 
 | Method | Summary | Params |
 |--------|---------|--------|
@@ -569,7 +616,7 @@ Leave `region` out for Automatic: Hoody picks a region that has room. With `regi
 - `POST /api/v1/bot-urls/{id}/keys/{keyId}/rotate` body — `{ otp_code: string }|null`
 - `PATCH /api/v1/bot-urls/{id}/keys/{keyId}` body — `{ name: string, ipv4_allow: string[], expires_at: string|null, notes: string|null, holder_note: string|null, enabled: bool, otp_code: string }`
 
-### `computers` (15) — Computer lifecycle, stats, and proxy permissions
+### `computers` (17) — Computer lifecycle, stats, and proxy permissions
 
 | Method | Summary | Params |
 |--------|---------|--------|
@@ -583,11 +630,15 @@ Leave `region` out for Automatic: Hoody picks a region that has room. With `regi
 | `GET /api/v1/computers/{id}/stats` | Get computer resource statistics |  |
 | `GET /api/v1/computers/` | Get all computers | `?page` `?limit` `?sort_by` `?sort_order` `?realm_id` `?runtime` `?include_proxy_domains` `?include_proxy_permissions` `?include_expired` `?include_deleting` |
 | `GET /api/v1/projects/{id}/computers` | Get all computers for a project | `?page` `?limit` `?sort_by` `?sort_order` `?runtime` `?include_proxy_domains` `?include_proxy_permissions` `?include_expired` `?include_deleting` |
+| `GET /api/v1/computers/default-candidates` | List the computers that can be your default |  |
 | `GET /api/v1/computers/{id}/status-logs` | Get status logs for a computer | `?page` `?limit` `?sort_by` `?sort_order` |
 | `POST /api/v1/computers/{id}/{operation}` | Manage computer | `body` |
+| `POST /api/v1/computers/{id}/make-default` | Make a computer your default |  |
 | `POST /api/v1/computers/{id}/sync` | Sync a copied computer with its source |  |
 | `PUT /api/v1/computers/{id}` | Update a computer | `H:if-match` `body*` |
 | `PATCH /api/v1/computers/{id}` | Update a computer | `H:if-match` `body*` |
+
+**Base host only** (403 on a realm URL): `GET /api/v1/computers/default-candidates`, `POST /api/v1/computers/{id}/make-default`.
 
 **Param notes:**
 
@@ -595,13 +646,21 @@ Leave `region` out for Automatic: Hoody picks a region that has room. With `regi
 - `runtime` — Include live runtime information. Accepts "true", "false", or a URL-encoded JSON string like `{"displays":true}`. An empty JSON object `{}` fetches all info. Runtime information may be up to 2 seconds old.
 - `include_proxy_domains` — Include proxy domains (aliases) for this computer. When true, adds a proxy_domains array to the computer object. _(on `GET /api/v1/computers/{id}`)_
 - `include_proxy_permissions` — Include the full proxy-permissions documents (computer-level proxy_permissions and parent-project-level project_proxy_permissions) for each computer. Returns proxy authentication group configuration including credentials. Request only when explicitly needed. Auth tokens additionally require the resources.proxy_aliases permission.
-- `limit` — Number of computers to return per page - maximum 100 items
-- `sort_by` — Field to sort computers by
-- `sort_order` — Sort direction - ascending or descending
+- `page` — Page number for pagination - starts from 1 _(on `GET /api/v1/computers/`)_
+- `limit` — Number of computers to return per page - maximum 100 items _(on `GET /api/v1/computers/`)_
+- `sort_by` — Field to sort computers by. One of: `id`, `name`, `status`, `created_at`, `updated_at`. _(on `GET /api/v1/computers/`)_
+- `sort_order` — Sort direction - ascending or descending. One of: `asc`, `desc`. _(on `GET /api/v1/computers/`)_
 - `realm_id` — Filter by realm ID. Only returns computers that belong to this realm. Alternative to using realm subdomain in URL.
 - `include_proxy_domains` — Include proxy domains (aliases) for each computer. When true, adds a proxy_domains array to each computer object. _(on `GET /api/v1/computers/`, `GET /api/v1/projects/{id}/computers`)_
 - `include_expired` — Include computers that have expired due to server termination. By default, expired computers are excluded from results.
 - `include_deleting` — Include computers currently being deleted. By default, deleting computers are excluded from results.
+- `page` — Page number, from 1. Default 1. _(on `GET /api/v1/projects/{id}/computers`, `GET /api/v1/computers/{id}/status-logs`)_
+- `limit` — Items per page, 1 to 100. Default 50. _(on `GET /api/v1/projects/{id}/computers`)_
+- `sort_by` — One of: `id`, `name`, `status`, `created_at`, `updated_at`. _(on `GET /api/v1/projects/{id}/computers`)_
+- `limit` — Items per page, 1 to 100. Default 10. _(on `GET /api/v1/computers/{id}/status-logs`)_
+- `sort_by` — One of: `transition_time`, `created_at`, `to_status`, `from_status`. _(on `GET /api/v1/computers/{id}/status-logs`)_
+- `operation` — One of: `start`, `stop`, `force-stop`, `restart`, `pause`, `resume`.
+- `id` — ID of the computer to make your default _(on `POST /api/v1/computers/{id}/make-default`)_
 - `if-match` — Save only over the settings you read: the ETag from an earlier GET or PUT of this computer. If its editable settings now differ from the ones that tag names, the answer is 412 PRECONDITION_FAILED and nothing is saved. Without it the update is unconditional.
 
 **Body shapes:**
@@ -615,7 +674,7 @@ Leave `region` out for Automatic: Hoody picks a region that has room. With `regi
   - `source_snapshot_created_at` — Copy only from the snapshot you chose: the `created_at` of `source_snapshot` as the snapshot list returned it. A name can be reused after a delete; when the snapshot now holding that name was created at another time, the answer is 412 SNAPSHOT_REPLACED and nothing is created. …
   - `copy_firewall_rules` — Set to `true` to copy the source computer's firewall rules to the copy. Defaults to `false`.
   - `copy_network_rules` — Whether to copy network rules/settings from source computer to target computer
-  - `kvm` — Grant the COPY /dev/kvm passthrough (run full VMs). The copy NEVER inherits the source's KVM grant, so this decides KVM for the copy independently, on the TARGET server. Available on rented / dedicated (bare-metal) targets ONLY (never free tier); rejected (403) otherwise. Defaults to false.
+  - `kvm` — Grant the COPY /dev/kvm passthrough (run full VMs). The copy NEVER inherits the source's KVM grant, so this decides KVM for the copy independently, on the TARGET server. Available on rented dedicated servers only; a free-tier server or a paid subserver is rejected (403). Defaults to false.
   - `dev_kvm` — Accepted alias of `kvm` on input (`kvm` wins if both are sent and they must agree).
 - `POST /api/v1/projects/{id}/computers` body — `{ server_id*: string, name: string, color: string, computer_image: string|null, ai: bool=true, environment_vars: { [key: string]: string }, ssh_public_key: string|null, comment: string|null, hoody_kit: bool=true, dev_kit: bool, kvm: bool, dev_kvm: bool, autostart: bool=true, ramdisk: bool=true, realm_ids: string[] }`
   - `name` — Name for the computer. Must be 3-100 characters, alphanumeric with hyphens and underscores. Omit or use "rand" to generate a random name.
@@ -627,12 +686,12 @@ Leave `region` out for Automatic: Hoody picks a region that has room. With `regi
   - `comment` — Optional comment for the computer (max 16000 characters)
   - `hoody_kit` — Enable all Hoody Kit features: extra package sources, a package download cache, basic and developer packages, extra shells, the Hoody daemon, sudo setup, snapd removal, web view, desktop, a default user, a web terminal, and VM tooling (about 185 MiB; running VMs additionally needs the separate kvm …
   - `dev_kit` — Enable dev_kit development tools in the computer. Defaults to true when hoody_kit is true, false when hoody_kit is false (unless explicitly set). Cannot be updated after creation.
-  - `kvm` — Enable /dev/kvm passthrough (run full VMs inside the computer) at creation. Available on rented / dedicated (bare-metal) servers ONLY (never free tier), and rejected (403) on a free server. Defaults to false. Can also be toggled later via PUT /api/v1/computers/{id}/kvm on a stopped computer.
+  - `kvm` — Enable /dev/kvm passthrough (run full VMs inside the computer) at creation. Available on rented dedicated (bare-metal) servers ONLY, and rejected (403) on a free-tier server or a paid subserver. Defaults to false. Can also be toggled later via PUT /api/v1/computers/{id}/kvm on a stopped computer.
   - `autostart` — Whether the computer should start automatically on host boot (default: true)
   - `ramdisk` — Whether to mount a ramdisk at /ramdisk in the computer (default: true). … Can store up to 50% of total host memory. …
   - `realm_ids` — Realm IDs to assign this computer to. If creating from a realm subdomain (a 24-character hex realm id, e.g., https://0123456789abcdef01234567.api.hoody.com), the subdomain realm is automatically included and merged with any explicitly provided realm_ids. …
 - `PUT /api/v1/computers/{id}/kvm` body — `{ kvm: bool, dev_kvm: bool }`
-  - `kvm` — Enable (true) or disable (false) /dev/kvm passthrough (run VMs in the computer). Rented/dedicated servers only; the computer must be stopped.
+  - `kvm` — Enable (true) or disable (false) /dev/kvm passthrough (run VMs in the computer). Rented dedicated servers only (never free-tier servers or paid subservers); the computer must be stopped.
 - `PATCH /api/v1/computers/{id}/kvm` body — `{ kvm: bool, dev_kvm: bool }`
 - `POST /api/v1/computers/{id}/{operation}` body — `{ timeout: int }|null`
   - `timeout` — For `stop` and `restart`: the time, in seconds, the computer is given to shut down cleanly; past it the computer is stopped forcibly (and, for `restart`, started again), so the operation itself may run up to 420 seconds longer. … At most 600. …
@@ -721,6 +780,7 @@ Leave `region` out for Automatic: Hoody picks a region that has room. With `regi
 **Body shapes:**
 
 - `POST /api/v1/computers/{id}/proxy/hooks/{service}` body — `{ match*: { method: string | string[], path: string, headers: object }, script*: { subdomain: string, execId: string, path*: string }, timeout: int, applies_to: { groups: string[] }, position: int }`
+  - `timeout` — How long the proxy waits for the hook script, in milliseconds. Default 500.
   - `applies_to` — Optional. Leave it out to apply the hook to every caller.
   - `position` — 0-indexed insertion position (POST only)
 - `PATCH /api/v1/computers/{id}/proxy/permissions/state` body — `{ enable_proxy*: bool|null }`
@@ -766,7 +826,210 @@ Leave `region` out for Automatic: Hoody picks a region that has room. With `regi
   - `default` — allow or deny overrides the project default; inherit uses it
 - `PATCH /api/v1/computers/{id}/proxy/settings` body — `{ enable_proxy: bool|null, default: "allow" | "deny" | "inherit" }`
 
-### `events` (6) — Events and activity logs
+### `domains` (25) — Domains: check, price and register names, renew them, read your domains and orders, edit DNS records and nameservers, point a domain at a computer, manage contacts, the owner, the owner email confirmation, WHOIS privacy, the transfer lock and the transfer code
+
+| Method | Summary | Params |
+|--------|---------|--------|
+| `DELETE /api/v1/domains/{domain}/transfer-code-request` | Cancel a transfer code request | `?request_id` |
+| `GET /api/v1/domains/check` | Check whether domain names are available | `?names*` |
+| `PUT /api/v1/domains/{domain}/auto-renew` | Turn auto-renew on or off | `body*` |
+| `PATCH /api/v1/domains/{domain}/auto-renew` | Turn auto-renew on or off | `body*` |
+| `PUT /api/v1/domains/{domain}/transfer-lock` | Turn the transfer lock on or off | `body*` |
+| `PATCH /api/v1/domains/{domain}/transfer-lock` | Turn the transfer lock on or off | `body*` |
+| `PUT /api/v1/domains/{domain}/whois-privacy` | Turn WHOIS privacy on or off | `body*` |
+| `PATCH /api/v1/domains/{domain}/whois-privacy` | Turn WHOIS privacy on or off | `body*` |
+| `GET /api/v1/domains/{domain}` | Get one domain |  |
+| `POST /api/v1/domains/{domain}/auth-code` | Get the transfer code of a domain | `body` |
+| `GET /api/v1/domains/limits` | Get your domain limits |  |
+| `GET /api/v1/domains/{domain}/nameservers` | Get the nameservers of a domain |  |
+| `GET /api/v1/domains/{domain}/registrant` | Get the owner of a domain |  |
+| `GET /api/v1/domains/{domain}/verification` | Get the owner email confirmation of a domain |  |
+| `GET /api/v1/domains` | List your domains | `?limit` `?cursor` `?status` |
+| `POST /api/v1/domains/{domain}/point` | Point a domain at a computer | `body*` |
+| `GET /api/v1/domains/quote` | Quote a registration or renewal | `?name*` `?action` `?years` `?registration_mode` |
+| `POST /api/v1/domains` | Register a domain | `body*` |
+| `POST /api/v1/domains/{domain}/renew` | Renew a domain | `body*` |
+| `POST /api/v1/domains/{domain}/transfer-code-request` | Request the transfer code of a domain | `body` |
+| `POST /api/v1/domains/{domain}/verification/send` | Send the owner email confirmation again |  |
+| `PUT /api/v1/domains/{domain}/nameservers` | Set the nameservers of a domain | `body*` |
+| `PATCH /api/v1/domains/{domain}/nameservers` | Set the nameservers of a domain | `body*` |
+| `POST /api/v1/domains/{domain}/unpoint` | Stop pointing a domain at a computer |  |
+| `PATCH /api/v1/domains/{domain}/registrant` | Change the address and phone of a domain's owner | `body*` |
+
+**Base host only** (403 on a realm URL): every route here.
+
+**Param notes:**
+
+- `request_id` — The id of the request to cancel (`transfer_out.request.id`).
+- `domain` — The domain name, for example example.com, or the id of the domain.
+- `names` — Names to check, comma-separated, for example example.com,example.dev. At most 10.
+- `limit` — Items per page.
+- `cursor` — The `next_cursor` of the page before.
+- `status` — Only domains in this status. One of: `pending`, `active`, `expired`, `redemption`, `pending_delete`, `deleted`, `failed`, `transferred_out`.
+- `name` — The domain name, for example example.com.
+- `action` — One of: `register`, `renew`.
+- `registration_mode` — Only read for action register. One of: `own_name`, `through_hoody`.
+
+**Body shapes:**
+
+- `PUT /api/v1/domains/{domain}/auto-renew` body — `{ auto_renew*: bool, renew_lead_days: int, expected_auto_renew: bool }`
+  - `auto_renew` — true: renew automatically before expiry.
+  - `renew_lead_days` — How many days before expiry the renewal is charged (7 to 120).
+  - `expected_auto_renew` — Optional: the auto-renew setting as you last read it. When it was changed elsewhere since (another session), the call answers 409 DOMAIN_AUTO_RENEW_CHANGED and changes nothing, so a lead-time edit never turns back on an auto-renew someone turned off.
+- `PATCH /api/v1/domains/{domain}/auto-renew` body — `{ auto_renew*: bool, renew_lead_days: int, expected_auto_renew: bool }`
+- `PUT /api/v1/domains/{domain}/transfer-lock` body — `{ transfer_lock*: bool }`
+  - `transfer_lock` — true: refuse transfers to another registrar. false: allow them.
+- `PATCH /api/v1/domains/{domain}/transfer-lock` body — `{ transfer_lock*: bool }`
+- `PUT /api/v1/domains/{domain}/whois-privacy` body — `{ whois_privacy*: bool }`
+  - `whois_privacy` — true: keep the owner's contact details private. false: they may be shown in public WHOIS.
+- `PATCH /api/v1/domains/{domain}/whois-privacy` body — `{ whois_privacy*: bool }`
+- `POST /api/v1/domains/{domain}/auth-code` body — `{ current_password: string, otp_code: string }|null`
+  - `current_password` — Your account password (signed-in callers whose account has one).
+  - `otp_code` — Your two-factor code or a backup code (when two-factor login is on).
+- `POST /api/v1/domains/{domain}/point` body — `{ computer_id*: string, port: int|null, program: string, target_path: string|null, host: "www"="www", apex: "redirect" | "none", replace_conflicts: bool=false, replace_record_ids: string[], records_etag: string }`
+  - `computer_id` — The computer to serve.
+  - `port` — The port on the computer. With only `port`, the program is http. null is the same as leaving it out (what the domain read gives for a program without a port).
+  - `program` — The program to serve, as for a proxy alias (for example http or https). Defaults to http. Which paths the route serves depends on the program: see `target_path`.
+  - `target_path` — The page that www.<domain>/ opens: the path on the computer that the root is sent to. For the programs exec and curl, only the root and this path itself are served and any other path is refused (404); for every other program, other paths are passed to the computer as sent, as with any proxy alias. …
+  - `host` — The name under the domain that serves the computer. Only www.
+  - `apex` — redirect: the domain itself redirects to www (only where `apex_redirect_enabled` of GET /api/v1/domains/limits is true; else DOMAIN_APEX_REDIRECT_UNAVAILABLE). none: leave the domain itself alone (www only). Left out: redirect where it is offered, else none.
+  - `replace_conflicts` — true deletes the records of your own that are in the way, whatever they are at that moment. Prefer `replace_record_ids`.
+  - `replace_record_ids` — … They are deleted only when they are exactly the records in the way now; when other records are in the way, the answer is DOMAIN_POINT_CONFLICT again (with the current list) and nothing is deleted; when nothing is in the way any more, the point goes ahead and deletes nothing. …
+  - `records_etag` — Optional, best sent with `replace_record_ids`: the etag of the DNS records you looked at (zone:v<N>, as GET /api/v1/domains/{domain}/dns gives it). …
+- `POST /api/v1/domains` body — `{ name*: string, years: int=1, registration_mode: "own_name" | "through_hoody"="own_name", contact_id: string, contact: { first_name: string, last_name: string, organization: string|null, email: string, phone: string, address1: string, address2: string|null, city: string, state: string|null, postal_code: string|null, country: string }, contact_updated_at: string, save_contact: bool=false, nameservers: string[], auto_renew: bool=true, renew_lead_days: int, accept_registration_agreement: bool, accept_license_terms: bool, acknowledge_not_escrowed: bool, whois_privacy: bool, accept_public_whois: bool, idempotency_key*: string, max_charge_cents: int }`
+  - `name` — The name to register, for example example.com.
+  - `years` — How many years (at most 3 per order unless your account allows more).
+  - `registration_mode` — own_name: you are the registrant. through_hoody is not available yet.
+  - `contact_id` — A saved contact to register with (its id, from `GET /api/v1/domains/contacts`).
+  - `contact` — The registrant's details, when not using a saved contact.
+  - `contact_updated_at` — The saved contact's `updated_at` as you reviewed it (from `GET /api/v1/domains/contacts`). If the contact was changed since, the call answers DOMAIN_CONTACT_INVALID (field `contact_updated_at`) and charges nothing.
+  - `save_contact` — Also save the `contact` details as a contact profile.
+  - `nameservers` — Your own nameservers. Absent: Hoody's (then Hoody hosts the DNS). Some extensions take fewer than 13: a longer list than the extension takes is refused with 400 (details.max says how many) before any charge.
+  - `auto_renew` — Renew automatically from the wallet before expiry.
+  - `accept_registration_agreement` — Must be true: the registrant accepts the domain registration agreement.
+  - `accept_license_terms` — For through_hoody (not available yet).
+  - `acknowledge_not_escrowed` — For through_hoody (not available yet).
+  - `whois_privacy` — WHOIS privacy for the new domain: true hides the owner's contact details at the registry service where the domain's extension allows it. Absent: the platform default (`whois_privacy_default` in the catalogue).
+  - `accept_public_whois` — Required true for an extension that offers no WHOIS privacy (its catalogue `whois_privacy` is false): you accept that the owner's contact details may be shown in public WHOIS.
+  - `idempotency_key` — A key you make for this purchase (8 to 128 letters, digits or . _ : -). Sending the same request again with the same key returns the first order and charges nothing more.
+  - `max_charge_cents` — The most you agree to pay, in cents. Without it the call answers CHARGE_CONFIRMATION_REQUIRED with the total; above it, CHARGE_EXCEEDS_MAX. Nothing is charged then.
+- `POST /api/v1/domains/{domain}/renew` body — `{ years: int=1, expected_expires_at*: string, idempotency_key*: string, max_charge_cents: int }`
+  - `years` — How many years to add.
+  - `expected_expires_at` — The domain's expiry as you last read it.
+- `POST /api/v1/domains/{domain}/transfer-code-request` body — `{ current_password: string, otp_code: string }|null`
+- `PUT /api/v1/domains/{domain}/nameservers` body — `{ mode*: "hoody" | "custom", hosts: string[] }`
+  - `mode` — hoody: Hoody's nameservers (Hoody DNS). custom: the nameservers in `hosts`.
+  - `hosts` — mode custom only: 2 to 13 nameserver host names, for example ns1.example.net (not IP addresses).
+- `PATCH /api/v1/domains/{domain}/nameservers` body — `{ mode*: "hoody" | "custom", hosts: string[] }`
+- `PATCH /api/v1/domains/{domain}/registrant` body — `{ contact_id: string, contact: { first_name: string, last_name: string, organization: string|null, email: string, phone: string, address1: string, address2: string|null, city: string, state: string|null, postal_code: string|null, country: string }, registration_mode: "own_name" | "through_hoody", opt_out_transfer_lock: bool=false, accept_registration_agreement: bool, current_password: string, otp_code: string }`
+  - `contact_id` — … When its name, organization or email differ from the owner on record, this is a change of the legal owner, which is not available yet (409 REGISTRANT_CHANGE_UNAVAILABLE); with the same owner details only the address and phone change.
+  - `contact` — The owner fields to change; the others stay as they are. A first or last name, organization or email is a change of the legal owner.
+  - `registration_mode` — own_name: you are the registrant. through_hoody is not available yet (409 REGISTRATION_MODE_UNAVAILABLE).
+  - `opt_out_transfer_lock` — A change of the legal owner normally stops the domain from moving to another registrar for 60 days. true: no such lock. … Where the registry keeps that lock in any case, true is refused (409 REGISTRANT_CHANGE_UNAVAILABLE, `data.reason` transfer_lock_opt_out) and nothing changes.
+  - `accept_registration_agreement` — Must be true with a change of the legal owner: the new owner accepts the domain registration agreement.
+  - `current_password` — Your account password (a change of the legal owner, when signed in and the account has one).
+  - `otp_code` — The two-factor code (a change of the legal owner, when signed in and two-factor login is on).
+
+### `domains.contacts` (6) — Saved contacts for registering domains
+
+| Method | Summary | Params |
+|--------|---------|--------|
+| `POST /api/v1/domains/contacts` | Save a contact | `H:idempotency-key` `body*` |
+| `DELETE /api/v1/domains/contacts/{id}` | Delete a contact |  |
+| `GET /api/v1/domains/contacts/{id}` | Get one contact |  |
+| `GET /api/v1/domains/contacts` | List your contacts |  |
+| `POST /api/v1/domains/contacts/{id}/make-default` | Make a contact the default |  |
+| `PATCH /api/v1/domains/contacts/{id}` | Change a contact | `body*` |
+
+**Base host only** (403 on a realm URL): every route here.
+
+**Param notes:**
+
+- `idempotency-key` — Makes the create safe to retry. 1 to 128 printable characters, for example a UUID; use a new key for each new contact. A retry with the same key and the same body answers the contact the first request saved.
+
+**Body shapes:**
+
+- `POST /api/v1/domains/contacts` body — `{ label*: string, is_default: bool, first_name*: string, last_name*: string, organization: string|null, email*: string, phone*: string, address1*: string, address2: string|null, city*: string, state: string|null, postal_code: string|null, country*: string }`
+  - `label` — Your name for this contact, for example "Me" or "Company". 1 to 64 characters.
+  - `is_default` — true to make this the contact a registration uses when none is named. The contact that was the default stops being it.
+  - `first_name` — First name.
+  - `last_name` — Last name.
+  - `organization` — Company or organisation, if any.
+  - `email` — Email address. Registry notices and the verification email go here.
+  - `phone` — Phone number as +<country code>.<number>, like +1.4165550123: a country code of 1 to 3 digits, a dot, then 4 to 14 digits, at most 15 digits in all. Any country's calling code is accepted; a +1 number has exactly 10 digits after the code.
+  - `address1` — Street address, up to 100 characters.
+  - `address2` — Second address line.
+  - `city` — City.
+  - `state` — State or province.
+  - `postal_code` — Postal code. Required, except in countries without postal codes, like Hong Kong.
+  - `country` — Two-letter country code (ISO 3166-1 alpha-2).
+- `PATCH /api/v1/domains/contacts/{id}` body — `{ label: string, is_default: bool, first_name: string, last_name: string, organization: string|null, email: string, phone: string, address1: string, address2: string|null, city: string, state: string|null, postal_code: string|null, country: string }`
+
+### `domains.dns` (9) — DNS records of a domain
+
+| Method | Summary | Params |
+|--------|---------|--------|
+| `POST /api/v1/domains/{domain}/dns/records` | Add a DNS record | `H:if-match` `body*` |
+| `DELETE /api/v1/domains/{domain}/dns/records/{recordId}` | Delete a DNS record | `H:if-match` |
+| `GET /api/v1/domains/{domain}/dns/export` | Export the DNS records as a zone file |  |
+| `GET /api/v1/domains/{domain}/dns/records/{recordId}` | Get one DNS record |  |
+| `GET /api/v1/domains/{domain}/dns` | Get the DNS status of a domain |  |
+| `GET /api/v1/domains/{domain}/dns/records` | List the DNS records of a domain |  |
+| `PUT /api/v1/domains/{domain}/dns/records` | Replace all DNS records | `H:if-match*` `body*` |
+| `PATCH /api/v1/domains/{domain}/dns/records` | Replace all DNS records | `H:if-match*` `body*` |
+| `PATCH /api/v1/domains/{domain}/dns/records/{recordId}` | Change a DNS record | `H:if-match` `body*` |
+
+**Base host only** (403 on a realm URL): every route here.
+
+**Param notes:**
+
+- `domain` — The domain name, for example example.com, or the id of the domain.
+- `if-match` — Optional. The etag of the records as you last read them (zone:v<N>): the change is then refused with 412 if they changed since. _(on `POST /api/v1/domains/{domain}/dns/records`, `DELETE /api/v1/domains/{domain}/dns/records/{recordId}`, `PATCH /api/v1/domains/{domain}/dns/records/{recordId}`)_
+- `if-match` — Required. The etag of the records as you last read them (zone:v<N>). The replace is refused with 412 if they changed since. _(on `PUT /api/v1/domains/{domain}/dns/records`, `PATCH /api/v1/domains/{domain}/dns/records`)_
+
+**Body shapes:**
+
+- `POST /api/v1/domains/{domain}/dns/records` body — `{ type*: string, name*: string, value*: string, priority: int, weight: int, port: int, ttl: int }`
+  - `type` — One of the domain's `dns.record_types` (Hoody DNS serves A, AAAA, CNAME, MX, SRV and TXT; some domains' DNS serves fewer).
+  - `name` — The name of the record, relative to the domain: `@` (or an empty name) for the domain itself, `www`, `*`, `_dmarc`. Never the full name.
+  - `value` — An IPv4 address (A), an IPv6 address (AAAA), a full host name (CNAME, MX, SRV), or the text (TXT: printable ASCII, at most 255 bytes unless the domain allows more, without quotation marks, apostrophes or parentheses).
+  - `priority` — MX and SRV only: within the domain's `dns.priority_min` to `dns.priority_max` (0 to 65535 on most domains, 1 to 32767 on some). Leave it out for other types.
+  - `weight` — SRV only: 0 to 65535. Leave it out for other types.
+  - `port` — SRV only: 0 to 65535. Leave it out for other types.
+  - `ttl` — … Only where the domain's `dns.ttl_editable` is true: elsewhere a TTL is refused (DNS_TTL_NOT_SUPPORTED). An existing MX record keeps its TTL: a change of its TTL alone is refused (DNS_MX_TTL_FIXED); delete it, wait until the change is published, then add it again. …
+- `PUT /api/v1/domains/{domain}/dns/records` body — `{ records*: { type*: string, name*: string, value*: string, priority: int, weight: int, port: int, ttl: int }[] }`
+  - `records` — The records the domain should have, at most 100.
+- `PATCH /api/v1/domains/{domain}/dns/records` body — `{ records*: { type*: string, name*: string, value*: string, priority: int, weight: int, port: int, ttl: int }[] }`
+- `PATCH /api/v1/domains/{domain}/dns/records/{recordId}` body — `{ type: string, name: string, value: string, priority: int, weight: int, port: int, ttl: int|null }`
+
+### `domains.orders` (2) — Your domain orders: registrations and renewals
+
+| Method | Summary | Params |
+|--------|---------|--------|
+| `GET /api/v1/domains/orders/{id}` | Get one domain order |  |
+| `GET /api/v1/domains/orders` | List your domain orders | `?limit` `?cursor` `?domain` |
+
+**Base host only** (403 on a realm URL): every route here.
+
+**Param notes:**
+
+- `domain` — Only the orders of this domain: its id, or its name (for example example.com).
+
+### `domains.tlds` (3) — The TLDs on sale and their prices
+
+| Method | Summary | Params |
+|--------|---------|--------|
+| `GET /api/v1/domains/tlds/{tld}` | Get one TLD |  |
+| `GET /api/v1/domains/tlds` | List the TLDs you can register |  |
+| `GET /api/v1/meta/domain-tlds` | List the TLDs on sale |  |
+
+**Base host only** (403 on a realm URL): `GET /api/v1/domains/tlds/{tld}`, `GET /api/v1/domains/tlds`.
+
+**Param notes:**
+
+- `tld` — The TLD, for example com (a leading dot is accepted).
+
+### `events` (6) — Account and computer events
 
 | Method | Summary | Params |
 |--------|---------|--------|
@@ -784,8 +1047,8 @@ Leave `region` out for Automatic: Hoody picks a region that has room. With `regi
 - `realm_id` — Filter by realm _(on `GET /api/v1/events/stats`)_
 - `limit` — Number of events to return (max 500)
 - `offset` — Number of events to skip
-- `sort_by` — Field to sort by
-- `sort_order` — Sort direction
+- `sort_by` — Field to sort by. One of: `created_at`, `event_type`.
+- `sort_order` — Sort direction. One of: `asc`, `desc`.
 - `event_type` — Filter by specific event type
 - `resource_type` — Filter by resource type
 - `resource_id` — Filter by specific resource ID
@@ -799,7 +1062,7 @@ Leave `region` out for Automatic: Hoody picks a region that has room. With `regi
 
 **Body shapes:**
 
-- `DELETE /api/v1/events` body — `{ event_type: "computer.creating" | "computer.running" | "computer.stopped" | "computer.failed" | "computer.deleting" | "computer.deleted" | "computer.autostart_enabled" | "computer.autostart_disabled" | "computer.renamed" | "computer.resource_updated" | "computer.ssh_key.added" | "computer.ssh_key.removed" | "computer.snapshot.created" | "computer.snapshot.deleted" | "computer.snapshot.restored" | "computer.snapshot.renamed" | "computer.display.enabled" | "computer.paused" | "computer.copying" | "computer.updated" | "computer.env.updated" | "computer.env.applied" | "computer.env.failed" | "computer.network.created" | "computer.network.updated" | "computer.network.running" | "computer.network.stopped" | "computer.network.failed" | "computer.network.deleted" | "computer.access_suspended" | "computer.access_restored" | "computer.operation.completed" | "computer.operation.failed" | "storage.share.created" | "storage.share.updated" | "storage.share.deleted" | "storage.share.enabled" | "storage.share.disabled" | "storage.share.expiring_soon" | "storage.share.expired" | "storage.share.mount_changed" | "notification.created" | "notification.read" | "notification.deleted" | "notification.updated" | "project.created" | "project.updated" | "project.deleted" | "project.permission.granted" | "project.permission.updated" | "project.permission.revoked" | "server.created" | "server.updated" | "server.enabled" | "server.disabled" | "server.health_changed" | "server.rental_expiring" | "server.deleted" | "server.rental_started" | "server.rental_extended" | "server.rental_expired" | "server.rental_terminated" | "server.rental_hold_started" | "server.rental_updated" | "server.command.completed" | "server.command.failed" | "server.reservation.created" | "server.reservation.fulfilled" | "server.reservation.refunded" | "server.offer.published" | "server.offer.updated" | "server.offer.withdrawn" | "firewall.rule.added" | "firewall.rule.removed" | "firewall.rule.updated" | "firewall.rule.enabled" | "firewall.rule.disabled" | "proxy.alias.created" | "proxy.alias.updated" | "proxy.alias.deleted" | "proxy.alias.enabled" | "proxy.alias.disabled" | "proxy.alias.expiring_soon" | "proxy.alias.expired" | "proxy.permissions.updated" | "proxy.permissions.default_changed" | "proxy.permissions.group_added" | "proxy.permissions.group_updated" | "proxy.permissions.group_removed" | "auth.token.created" | "auth.token.updated" | "auth.token.deleted" | "auth.token.enabled" | "auth.token.disabled" | "pool.member.joined" | "pool.member.left" | "pool.member.role_changed" | "pool.invited" | "pool.invitation_revoked" | "pool.created" | "pool.updated" | "pool.deleted" | "activity.logged" | "vault.key.set" | "vault.key.deleted" | "vault.cleared" | "account.updated" | "billing.balance_changed" | "billing.payment.succeeded" | "billing.payment.failed" | "billing.payment.updated" | "billing.invoice.created" | "image.library.added", resource_type: "computer" | "storage_share" | "notification" | "project" | "server" | "firewall" | "proxy_alias" | "proxy_permissions" | "auth_token" | "pool" | "activity_log" | "computer_network" | "project_permission" | "vault" | "account" | "wallet" | "payment" | "invoice" | "user_image" | "reservation" | "server_offer", resource_id: string, before_date: string, realm_id: string, all: bool }`
+- `DELETE /api/v1/events` body — `{ event_type: "computer.creating" | "computer.running" | "computer.stopped" | "computer.failed" | "computer.deleting" | "computer.deleted" | "computer.autostart_enabled" | "computer.autostart_disabled" | "computer.renamed" | "computer.resource_updated" | "computer.ssh_key.added" | "computer.ssh_key.removed" | "computer.snapshot.created" | "computer.snapshot.deleted" | "computer.snapshot.restored" | "computer.snapshot.renamed" | "computer.display.enabled" | "computer.paused" | "computer.copying" | "computer.updated" | "computer.env.updated" | "computer.env.applied" | "computer.env.failed" | "computer.network.created" | "computer.network.updated" | "computer.network.running" | "computer.network.stopped" | "computer.network.failed" | "computer.network.deleted" | "computer.access_suspended" | "computer.access_restored" | "computer.operation.completed" | "computer.operation.failed" | "storage.share.created" | "storage.share.updated" | "storage.share.deleted" | "storage.share.enabled" | "storage.share.disabled" | "storage.share.expiring_soon" | "storage.share.expired" | "storage.share.mount_changed" | "notification.created" | "notification.read" | "notification.deleted" | "notification.updated" | "project.created" | "project.updated" | "project.deleted" | "project.permission.granted" | "project.permission.updated" | "project.permission.revoked" | "server.created" | "server.updated" | "server.enabled" | "server.disabled" | "server.health_changed" | "server.rental_expiring" | "server.deleted" | "server.rental_started" | "server.rental_extended" | "server.rental_expired" | "server.rental_terminated" | "server.rental_hold_started" | "server.rental_updated" | "server.command.completed" | "server.command.failed" | "server.reservation.created" | "server.reservation.fulfilled" | "server.reservation.refunded" | "server.offer.published" | "server.offer.updated" | "server.offer.withdrawn" | "firewall.rule.added" | "firewall.rule.removed" | "firewall.rule.updated" | "firewall.rule.enabled" | "firewall.rule.disabled" | "proxy.alias.created" | "proxy.alias.updated" | "proxy.alias.deleted" | "proxy.alias.enabled" | "proxy.alias.disabled" | "proxy.alias.expiring_soon" | "proxy.alias.expired" | "proxy.permissions.updated" | "proxy.permissions.default_changed" | "proxy.permissions.group_added" | "proxy.permissions.group_updated" | "proxy.permissions.group_removed" | "auth.token.created" | "auth.token.updated" | "auth.token.deleted" | "auth.token.enabled" | "auth.token.disabled" | "pool.member.joined" | "pool.member.left" | "pool.member.role_changed" | "pool.invited" | "pool.invitation_revoked" | "pool.created" | "pool.updated" | "pool.deleted" | "activity.logged" | "vault.key.set" | "vault.key.deleted" | "vault.cleared" | "account.updated" | "billing.balance_changed" | "billing.payment.succeeded" | "billing.payment.failed" | "billing.payment.updated" | "billing.invoice.created" | "image.library.added" | "mail.received" | "mail.delivered" | "mail.deferred" | "mail.bounced" | "mail.send.blocked" | "mail.mailbox.created" | "mail.mailbox.updated" | "mail.mailbox.deleted" | "mail.export.ready" | "mail.domain.status_changed" | "mail.hook.failing" | "mail.usage.threshold" | "mail.inbound_limit_reached" | "mail.sending.suspended" | "mail.sending.restored" | "mail.forwarding.paused" | "domain.order.completed" | "domain.order.failed" | "domain.registered" | "domain.renewed" | "domain.renewal_failed" | "domain.expiring" | "domain.expired" | "domain.redemption_started" | "domain.deleted" | "domain.suspended" | "domain.unsuspended" | "domain.holds_changed" | "domain.verification.status_changed" | "domain.registrant.updated" | "domain.dns.published" | "domain.dns.failed" | "domain.auth_code.issued" | "domain.transferred_out" | "domain.transfer.updated" | "domain.transfer_code.requested" | "domain.whois_privacy.updated", resource_type: "computer" | "storage_share" | "notification" | "project" | "server" | "firewall" | "proxy_alias" | "proxy_permissions" | "auth_token" | "pool" | "activity_log" | "computer_network" | "project_permission" | "vault" | "account" | "wallet" | "payment" | "invoice" | "user_image" | "reservation" | "server_offer" | "mail_mailbox" | "mail_domain" | "mail_account" | "domain", resource_id: string, before_date: string, realm_id: string, all: bool }`
   - `event_type` — Delete all events of this type
   - `resource_type` — Delete all events for this resource type
   - `resource_id` — Delete all events for this resource
@@ -898,9 +1161,10 @@ Leave `region` out for Automatic: Hoody picks a region that has room. With `regi
 
 **Param notes:**
 
+- `page` — Page number for pagination - starts from 1
 - `limit` — Number of images to return per page - maximum 100 items
-- `sort_by` — Field to sort user images by - currently only supports creation date _(on `GET /api/v1/images/user`)_
-- `sort_order` — Sort direction - ascending or descending
+- `sort_by` — Field to sort user images by - currently only supports creation date. One of: `created_at`. _(on `GET /api/v1/images/user`)_
+- `sort_order` — Sort direction - ascending or descending. One of: `asc`, `desc`.
 - `os` — Filter images by operating system - e.g., debian (the platform currently carries debian/13 only)
 - `architecture` — Filter images by CPU architecture - e.g., amd64, arm64, armhf
 - `min_price` — Minimum price filter for paid images - 0 includes free images
@@ -908,7 +1172,7 @@ Leave `region` out for Automatic: Hoody picks a region that has room. With `regi
 - `min_rating` — Minimum average rating filter - filters images with rating >= this value (0-5 stars)
 - `max_rating` — Maximum average rating filter - filters images with rating at most this value (0-5 stars)
 - `search` — Search term matched as a substring against the image alias, image name and description
-- `sort_by` — Field to sort images by - name, date added, price, or average rating _(on `GET /api/v1/images/public`)_
+- `sort_by` — Field to sort images by - name, date added, price, or average rating. One of: `alias`, `added_date`, `price`, `rating`. _(on `GET /api/v1/images/public`)_
 
 **Body shapes:**
 
@@ -930,12 +1194,14 @@ Leave `region` out for Automatic: Hoody picks a region that has room. With `regi
 | `PUT /api/v1/notifications/{id}/read` | Mark a notification as read |  |
 | `PATCH /api/v1/notifications/{id}/read` | Mark a notification as read |  |
 
+**Base host only** (403 on a realm URL): `PUT /api/v1/notifications/{id}/bar/dismiss`, `PATCH /api/v1/notifications/{id}/bar/dismiss`, `PUT /api/v1/notifications/read-all`, `PATCH /api/v1/notifications/read-all`, `POST /api/v1/notifications/{id}/bar/seen`, `PUT /api/v1/notifications/{id}/read`, `PATCH /api/v1/notifications/{id}/read`.
+
 **Param notes:**
 
 - `page` — Page number (offset paging). Ignored when `before` is supplied.
 - `limit` — Rows per page (max 100).
-- `unread_only` — Return only notifications the user has not read. Mutually exclusive with read_only.
-- `read_only` — Return only notifications the user HAS read (the archive half of the inbox). `pagination.total` counts the same filtered set, so it can drive page numbers directly. Mutually exclusive with unread_only (sending both is a 400, not an empty page).
+- `unread_only` — Return only notifications the user has not read. Do not combine it with the filter for read notifications: sending both is a 400.
+- `read_only` — Return only notifications the user HAS read (the archive half of the inbox). `pagination.total` counts the same filtered set, so it can drive page numbers directly. Do not combine it with the filter for unread notifications: sending both is a 400, not an empty page.
 - `before` — Keyset cursor from a previous response's pagination.next_cursor ("<created_at>,<id>"). Prefer this over `page` for an inbox: offset paging duplicates or skips rows when a new notification arrives mid-read.
 - `display` — Only rows shown on this surface: bar = announcement bars (bar or both), inbox = inbox rows (inbox or both), both = rows shown in both. Omit for every live public row.
 
@@ -958,6 +1224,586 @@ Leave `region` out for Automatic: Hoody picks a region that has room. With `regi
 **Param notes:**
 
 - `ip` — Comma-separated public IPv4 addresses, at most 25
+
+### `mail` (3) — Hoody Email: mailboxes, addresses, messages, sending, webhooks, forwarding and more
+
+| Method | Summary | Params |
+|--------|---------|--------|
+| `GET /api/v1/mail/summary` | Unread counts and mail state for the Hub |  |
+| `GET /api/v1/mail/usage` | Mail limits and usage |  |
+| `POST /api/v1/mail/mailboxes/{id}/send` | Send a message | `H:idempotency-key*` `body*` |
+
+**Param notes:**
+
+- `idempotency-key` — Required. 1 to 128 visible ASCII characters (no spaces), unique per message.
+
+**Body shapes:**
+
+- `POST /api/v1/mail/mailboxes/{id}/send` body — `{ from_address_id: string, from_local_part: string, from_domain_id: string, to: string[], cc: string[], bcc: string[], subject*: string, text*: string, upload_ids: string[], include_signature: bool, list_unsubscribe: bool }`
+  - `from_address_id` — Send from this address of the mailbox. It wins over from_local_part when both are given. With neither, the message is sent from the mailbox's primary address.
+  - `from_local_part` — Send from this name (the part before the @) on your subdomain, or on from_domain_id.
+  - `from_domain_id` — Your domain for from_local_part.
+  - `to` — Email addresses. At least one address is needed in to, cc or bcc; a request with none is refused (400 VALIDATION_ERROR).
+  - `cc` — Email addresses.
+  - `bcc` — Email addresses.
+  - `subject` — Subject line.
+  - `text` — Message body, plain text.
+  - `upload_ids` — Attachments to include: upload IDs from `POST /api/v1/mail/mailboxes/{id}/attachments`.
+  - `include_signature` — Add the mailbox signature. Default: true.
+  - `list_unsubscribe` — Add a List-Unsubscribe header. It is added anyway from 10 recipients on.
+
+### `mail.account` (3) — The mail account: read, change settings, turn Hoody Email on
+
+| Method | Summary | Params |
+|--------|---------|--------|
+| `POST /api/v1/mail/account/activate` | Turn on Hoody Email for the account | `body*` |
+| `GET /api/v1/mail/account` | Get the mail account |  |
+| `PATCH /api/v1/mail/account` | Change account mail settings | `body*` |
+
+**Base host only** (403 on a realm URL): every route here.
+
+**Body shapes:**
+
+- `POST /api/v1/mail/account/activate` body — `{ subdomain_label: string, platform_domain_id: string }`
+  - `subdomain_label` — Subdomain label: 3 to 40 lowercase letters, digits and dashes.
+  - `platform_domain_id` — Platform domain the subdomain is made under.
+- `PATCH /api/v1/mail/account` body — `{ default_mailbox_id: string|null, subdomain_catch_all: bool, otp_code: string } (at least one of: default_mailbox_id | subdomain_catch_all required)`
+  - `default_mailbox_id` — The account default mailbox; null clears it.
+  - `subdomain_catch_all` — Send mail for names on your subdomain that have no address to the default mailbox.
+  - `otp_code` — Two-factor code, needed when the default mailbox (new, or the stored one when catch-all is turned on) is one shared with a project or one that belongs to realms.
+
+### `mail.addresses` (5) — Addresses: aliases and throwaway addresses
+
+| Method | Summary | Params |
+|--------|---------|--------|
+| `GET /api/v1/mail/addresses/check` | Check whether an address is available | `?local_part*` `?domain` `?platform_domain_id` `?domain_id` |
+| `POST /api/v1/mail/addresses` | Add an alias or a throwaway address | `H:idempotency-key` `body*` |
+| `DELETE /api/v1/mail/addresses/{id}` | Delete an address for good (it is never issued again) |  |
+| `GET /api/v1/mail/addresses` | List addresses | `?mailbox_id` `?kind` `?state` `?sort` `?cursor` `?limit` |
+| `PATCH /api/v1/mail/addresses/{id}` | Change an address | `body*` |
+
+**Param notes:**
+
+- `local_part` — The part before the @.
+- `domain` — Where the name lives: base = a platform domain (platform_domain_id), subdomain = your mail subdomain, custom = one of your own domains (domain_id). Default base.
+- `platform_domain_id` — Platform domain ID, for domain base.
+- `domain_id` — Your domain ID, for domain custom.
+- `mailbox_id` — Only addresses of this mailbox.
+- `kind` — Only addresses of this kind. One of: `primary`, `alias`, `throwaway`.
+- `state` — Only addresses in this state. One of: `active`, `paused`, `burned`.
+- `sort` — Sort order: by creation time. One of: `created`.
+- `cursor` — The next_cursor of the previous page.
+- `limit` — Items per page, 1 to 200.
+
+**Body shapes:**
+
+- `POST /api/v1/mail/addresses` body — `{ mailbox_id*: string, kind*: "alias" | "throwaway", local_part: string, domain: "base" | "subdomain" | "custom", platform_domain_id: string, domain_id: string, note: string, expires_at: int, otp_code: string }`
+  - `mailbox_id` — The mailbox that receives the mail.
+  - `kind` — alias or throwaway.
+  - `local_part` — The part before the @. Required for an alias (400 MAIL_INVALID without it). For a throwaway, leave it out to get a generated name.
+  - `domain` — Where the name lives: base = a platform domain (platform_domain_id), subdomain = your mail subdomain, custom = one of your own domains (domain_id). If omitted, use a base domain. …
+  - `note` — Your own note.
+  - `expires_at` — Expiry time of the address, Unix seconds, in the future.
+  - `otp_code` — Two-factor code, needed when the mailbox is shared with a project.
+- `PATCH /api/v1/mail/addresses/{id}` body — `{ note: string|null, state: "active" | "paused", expires_at: int|null, otp_code: string }`
+  - `note` — Your own note; null clears it.
+  - `state` — paused stops the address taking mail; active resumes it.
+  - `expires_at` — Expiry time of the address, Unix seconds; null for no expiry. A time must be in the future (400 MAIL_INVALID otherwise), and a primary address takes null only (400 MAIL_INVALID).
+  - `otp_code` — Two-factor code, needed to resume an address of a mailbox shared with a project, or to move its expiry later.
+
+### `mail.aiFilter` (4) — The AI filter of a mailbox
+
+| Method | Summary | Params |
+|--------|---------|--------|
+| `GET /api/v1/mail/mailboxes/{id}/ai-filter` | Read the AI filter of a mailbox |  |
+| `PUT /api/v1/mail/mailboxes/{id}/ai-filter` | Set the AI filter of a mailbox | `body*` |
+| `PATCH /api/v1/mail/mailboxes/{id}/ai-filter` | Set the AI filter of a mailbox | `body*` |
+| `POST /api/v1/mail/mailboxes/{id}/ai-filter/test` | Try the AI filter on one message (uses AI credit) | `body*` |
+
+**Body shapes:**
+
+- `PUT /api/v1/mail/mailboxes/{id}/ai-filter` body — `{ enabled_in: bool, enabled_out: bool, model: string|null, rules_in: string, rules_out: string, strict_mode: bool }`
+  - `enabled_in` — Filter incoming mail.
+  - `enabled_out` — Filter outgoing mail.
+  - `model` — AI model ID; null clears it. Left out, the saved value stays.
+  - `rules_in` — Rules for incoming mail, in plain words.
+  - `rules_out` — Blocking rules for outgoing mail, in plain words.
+  - `strict_mode` — Judge incoming mail before it is accepted.
+- `PATCH /api/v1/mail/mailboxes/{id}/ai-filter` body — `{ enabled_in: bool, enabled_out: bool, model: string|null, rules_in: string, rules_out: string, strict_mode: bool }`
+- `POST /api/v1/mail/mailboxes/{id}/ai-filter/test` body — `{ message_id*: string }`
+  - `message_id` — A message of this mailbox to test the filter on.
+
+### `mail.autoReply` (4) — The auto-reply (vacation) of a mailbox
+
+| Method | Summary | Params |
+|--------|---------|--------|
+| `DELETE /api/v1/mail/mailboxes/{id}/auto-reply` | Turn the auto-reply off |  |
+| `GET /api/v1/mail/mailboxes/{id}/auto-reply` | Read the auto-reply of a mailbox |  |
+| `PUT /api/v1/mail/mailboxes/{id}/auto-reply` | Set the auto-reply of a mailbox | `body*` |
+| `PATCH /api/v1/mail/mailboxes/{id}/auto-reply` | Set the auto-reply of a mailbox | `body*` |
+
+**Body shapes:**
+
+- `PUT /api/v1/mail/mailboxes/{id}/auto-reply` body — `{ enabled*: bool, subject*: string, body_text*: string, starts_at: string|null, ends_at: string|null, once_per_sender_days: int }`
+  - `enabled` — Turn the auto-reply on or off.
+  - `subject` — Subject of the reply.
+  - `body_text` — Text of the reply.
+  - `starts_at` — ISO 8601, between 1970-01-01T00:00:00Z and 9999-12-31T23:59:59Z.
+  - `ends_at` — ISO 8601, between 1970-01-01T00:00:00Z and 9999-12-31T23:59:59Z; after starts_at when both are set. Both times are kept in whole seconds (rounded down); an ends_at in the same second as starts_at is kept as starts_at + 1 second, the shortest window that runs. The answer shows the times as kept.
+  - `once_per_sender_days` — Reply to one sender at most once in this many days (default 7).
+- `PATCH /api/v1/mail/mailboxes/{id}/auto-reply` body — `{ enabled*: bool, subject*: string, body_text*: string, starts_at: string|null, ends_at: string|null, once_per_sender_days: int }`
+
+### `mail.codes` (1) — Sign-in codes and confirmation links that reached a mailbox
+
+| Method | Summary | Params |
+|--------|---------|--------|
+| `GET /api/v1/mail/mailboxes/{id}/latest-code` | Wait for the latest sign-in code or link | `?since` `?from` `?tag` `?wait_seconds` |
+
+**Param notes:**
+
+- `since` — Only codes that arrived at or after this time, Unix seconds.
+- `from` — Only codes from this sender.
+- `tag` — Only codes sent to this +tag of a plus address.
+- `wait_seconds` — How long to wait for a code to arrive, 0 to 30 seconds.
+
+### `mail.domains` (7) — Your own email domains (add, prove, check DNS, catch-all) and the domains Hoody offers
+
+| Method | Summary | Params |
+|--------|---------|--------|
+| `POST /api/v1/mail/domains` | Add your own email domain | `H:idempotency-key` `body*` |
+| `POST /api/v1/mail/domains/{id}/check` | Check the DNS records of a domain now |  |
+| `GET /api/v1/mail/domains/{id}` | Get one of your email domains |  |
+| `GET /api/v1/mail/domains` | List your own email domains | `?state` `?sort` `?cursor` `?limit` |
+| `GET /api/v1/mail/platform-domains` | Email domains offered to the account |  |
+| `DELETE /api/v1/mail/domains/{id}` | Remove a domain | `?with_mailboxes` `?mailbox_ids` |
+| `PATCH /api/v1/mail/domains/{id}` | Change a domain (catch-all, realms) | `body*` |
+
+**Base host only** (403 on a realm URL): `POST /api/v1/mail/domains`, `POST /api/v1/mail/domains/{id}/check`, `DELETE /api/v1/mail/domains/{id}`, `PATCH /api/v1/mail/domains/{id}`.
+
+**Param notes:**
+
+- `state` — Only domains in this state. One of: `pending_proof`, `review`, `verified`, `active`, `failing`, `lost`, `suspended`.
+- `sort` — Sort by name or by creation time. One of: `name`, `created`.
+- `cursor` — The next_cursor of the previous page.
+- `limit` — Items per page, 1 to 200.
+- `with_mailboxes` — Also retire the mailboxes whose main address is on this name. Send their ids as mailbox_ids.
+- `mailbox_ids` — With with_mailboxes: the ids of the mailboxes you confirmed, comma separated (at most 400, which fits in a URL; with more mailboxes on the name, move or delete some first). Required whenever mailboxes use the name: a missing or empty list counts as none confirmed. The request is refused (409 MAIL_DOMAIN_IN_USE, with the current list in data.mailbox_ids) when the mailboxes that would go are not exactly these.
+
+**Body shapes:**
+
+- `POST /api/v1/mail/domains` body — `{ name*: string, realm_ids: string[] }`
+  - `name` — The domain name, e.g. example.com.
+  - `realm_ids` — Realm IDs this belongs to.
+- `PATCH /api/v1/mail/domains/{id}` body — `{ catch_all_enabled: bool, catch_all_mailbox_id: string|null, realm_ids: string[], otp_code: string }`
+  - `catch_all_enabled` — Send mail for names on this domain that have no address to the catch-all mailbox.
+  - `catch_all_mailbox_id` — The catch-all mailbox; null clears it.
+  - `otp_code` — Two-factor code, needed to move the domain's realms, or when catch-all mail goes to a mailbox shared with a project or to one that belongs to realms the domain does not.
+
+### `mail.exports` (5) — Mailbox exports (mbox)
+
+| Method | Summary | Params |
+|--------|---------|--------|
+| `POST /api/v1/mail/mailboxes/{id}/exports` | Export a mailbox (mbox) | `H:idempotency-key` `body*` |
+| `DELETE /api/v1/mail/exports/{id}` | Cancel or remove an export |  |
+| `GET /api/v1/mail/exports/{id}/download` | Download an export |  |
+| `GET /api/v1/mail/exports/{id}` | Read an export |  |
+| `GET /api/v1/mail/mailboxes/{id}/exports` | List exports of a mailbox |  |
+
+**Body shapes:**
+
+- `POST /api/v1/mail/mailboxes/{id}/exports` body — `{ folder: "inbox" | "archive" | "held" | "spam" | "sent" | "trash", since: int, before: int, until: int }`
+  - `folder` — Only this folder; left out, every folder.
+  - `since` — Only mail at or after this time, Unix seconds.
+  - `before` — End of the time range, Unix seconds (the same word as the list filter).
+  - `until` — Older name of before, Unix seconds, still accepted; before wins when both are sent.
+
+### `mail.forwarding.destinations` (5) — Forwarding addresses (confirmed by a link)
+
+| Method | Summary | Params |
+|--------|---------|--------|
+| `POST /api/v1/mail/forwarding/destinations` | Add a forwarding address | `H:idempotency-key` `body*` |
+| `GET /api/v1/mail/forwarding/destinations` | List forwarding addresses |  |
+| `DELETE /api/v1/mail/forwarding/destinations/{id}` | Remove a forwarding address |  |
+| `POST /api/v1/mail/forwarding/destinations/{id}/resend-confirmation` | Send the confirmation again | `body*` |
+| `POST /api/v1/mail/forwarding/destinations/{id}/resume` | Resume a paused forwarding address | `body*` |
+
+**Base host only** (403 on a realm URL): every route here.
+
+**Body shapes:**
+
+- `POST /api/v1/mail/forwarding/destinations` body — `{ address*: string, otp_code: string }`
+  - `address` — The address to forward to. It gets a confirmation link first.
+  - `otp_code` — Your current two-factor code, when the call answers OTP_REQUIRED.
+- `POST /api/v1/mail/forwarding/destinations/{id}/resend-confirmation` body — `{ otp_code: string }`
+- `POST /api/v1/mail/forwarding/destinations/{id}/resume` body — `{ otp_code: string }`
+
+### `mail.forwarding.rules` (4) — Forwarding rules
+
+| Method | Summary | Params |
+|--------|---------|--------|
+| `POST /api/v1/mail/forwarding/rules` | Create a forwarding rule | `H:idempotency-key` `body*` |
+| `DELETE /api/v1/mail/forwarding/rules/{id}` | Delete a forwarding rule |  |
+| `GET /api/v1/mail/forwarding/rules` | List forwarding rules | `?source_kind` `?source_id` |
+| `PATCH /api/v1/mail/forwarding/rules/{id}` | Change a forwarding rule | `body*` |
+
+**Base host only** (403 on a realm URL): every route here.
+
+**Param notes:**
+
+- `source_kind` — What the rule forwards from. One of: `mailbox`, `address`, `tag`, `domain`.
+- `source_id` — Only rules from this mailbox, address or domain.
+
+**Body shapes:**
+
+- `POST /api/v1/mail/forwarding/rules` body — `{ source_kind*: "mailbox" | "address" | "tag" | "domain", source_id*: string, tag: string, destination_ids*: string[], mode*: "keep_copy" | "forward_only", filter*: "passed_checks" | "allowlist_only", otp_code: string }`
+  - `source_kind` — What the rule forwards from.
+  - `source_id` — ID of the mailbox (for mailbox and tag), address or domain the rule forwards from.
+  - `tag` — The +tag, for source_kind tag.
+  - `destination_ids` — Confirmed forwarding destination IDs.
+  - `mode` — keep_copy also keeps the mail here; forward_only does not.
+  - `filter` — Which mail is forwarded: mail that passed the checks, or only mail from allowed senders.
+  - `otp_code` — Your current two-factor code, when the call answers OTP_REQUIRED.
+- `PATCH /api/v1/mail/forwarding/rules/{id}` body — `{ state: "active" | "paused", mode: "keep_copy" | "forward_only", filter: "passed_checks" | "allowlist_only", destination_ids: string[], otp_code: string, expect_mode: "keep_copy" | "forward_only", expect_destination_ids: string[] }`
+  - `state` — paused stops the rule; active resumes it.
+  - `expect_mode` — The mode you were shown; a different stored mode answers 409 MAIL_FORWARD_RULE_CHANGED.
+  - `expect_destination_ids` — The destinations you were shown (any order); different stored ones answer 409 MAIL_FORWARD_RULE_CHANGED.
+
+### `mail.hooks` (8) — Mail webhooks (incoming and pre-send), secrets, tests and delivery log
+
+| Method | Summary | Params |
+|--------|---------|--------|
+| `POST /api/v1/mail/hooks` | Create a mail webhook (the secret is shown once) | `H:idempotency-key` `body*` |
+| `DELETE /api/v1/mail/hooks/{id}` | Delete a mail webhook |  |
+| `GET /api/v1/mail/hooks/{id}` | Read a mail webhook |  |
+| `GET /api/v1/mail/hooks` | List mail webhooks |  |
+| `GET /api/v1/mail/hooks/{id}/deliveries` | List webhook deliveries (no bodies) | `?result` `?delivery_id` `?cursor` `?limit` |
+| `POST /api/v1/mail/hooks/{id}/rotate-secret` | Rotate a webhook secret (the old one stays valid 24 h) | `H:idempotency-key` `body*` |
+| `POST /api/v1/mail/hooks/{id}/test` | Send a test delivery to a webhook |  |
+| `PATCH /api/v1/mail/hooks/{id}` | Change a mail webhook | `body*` |
+
+**Base host only** (403 on a realm URL): every route here.
+
+**Param notes:**
+
+- `result` — Only deliveries with this outcome.
+- `delivery_id` — Only this delivery.
+- `cursor` — The next_cursor of the previous page.
+- `limit` — Items per page, 1 to 100.
+
+**Body shapes:**
+
+- `POST /api/v1/mail/hooks` body — `{ kind*: "incoming" | "incoming_strict" | "presend", target_kind*: "external" | "computer", url: string, computer_id: string, port: int, path: string, mailbox_ids: string[], timeout_ms: int, on_timeout: "spam" | "tempfail", otp_code: string }`
+  - `kind` — incoming: after a message is stored; incoming_strict: before it is stored, the answer decides; presend: before a send.
+  - `target_kind` — external: an https URL; computer: a port and path on one of your computers.
+  - `url` — The https URL, for target_kind external.
+  - `computer_id` — Your computer, for target_kind computer.
+  - `port` — Port on the computer, for target_kind computer.
+  - `path` — Path on the computer, starting with /, for target_kind computer.
+  - `mailbox_ids` — Mailboxes the hook covers; left out or empty, every mailbox.
+  - `timeout_ms` — How long to wait for the answer, in milliseconds (default 5000).
+  - `on_timeout` — incoming_strict only: what happens without an answer: file in Spam, or ask the sender to retry later.
+  - `otp_code` — Your current two-factor code, when the call answers OTP_REQUIRED.
+- `POST /api/v1/mail/hooks/{id}/rotate-secret` body — `{ otp_code: string }`
+- `PATCH /api/v1/mail/hooks/{id}` body — `{ state: "active" | "paused", timeout_ms: int, on_timeout: "spam" | "tempfail", mailbox_ids: string[], target_kind: "external" | "computer", url: string, computer_id: string, port: int, path: string, otp_code: string }`
+  - `state` — paused stops calls; active resumes them.
+  - `timeout_ms` — How long to wait for the answer, in milliseconds.
+  - `mailbox_ids` — Mailboxes the hook covers.
+
+### `mail.mailboxes` (7) — Mailboxes you own or that are shared with you
+
+| Method | Summary | Params |
+|--------|---------|--------|
+| `GET /api/v1/mail/mailboxes/{id}/from-check` | Check whether this mailbox can send from a name | `?local_part*` `?domain*` `?domain_id` |
+| `POST /api/v1/mail/mailboxes` | Create a mailbox | `H:idempotency-key` `body*` |
+| `DELETE /api/v1/mail/mailboxes/{id}` | Delete a mailbox (restorable for 7 days) |  |
+| `GET /api/v1/mail/mailboxes/{id}` | Get a mailbox |  |
+| `GET /api/v1/mail/mailboxes` | List mailboxes you own or that are shared with you | `?domain_id` `?q` `?shared` `?sort` `?cursor` `?limit` |
+| `POST /api/v1/mail/mailboxes/{id}/restore` | Restore a deleted mailbox | `body` |
+| `PATCH /api/v1/mail/mailboxes/{id}` | Change a mailbox | `body*` |
+
+**Param notes:**
+
+- `local_part` — The part before the @.
+- `domain` — subdomain = your mail subdomain, custom = one of your domains (domain_id).
+- `domain_id` — Your domain ID, for domain custom. _(on `GET /api/v1/mail/mailboxes/{id}/from-check`)_
+- `domain_id` — Only mailboxes with a live address on this domain: one of your domains or a platform domain ID. _(on `GET /api/v1/mail/mailboxes`)_
+- `shared` — with_me: only mailboxes shared with you.
+- `sort` — Sort order: by creation time. One of: `created`.
+- `cursor` — The next_cursor of the previous page.
+- `limit` — Items per page, 1 to 200.
+
+**Body shapes:**
+
+- `POST /api/v1/mail/mailboxes` body — `{ local_part*: string, domain: "base" | "subdomain" | "custom", platform_domain_id: string, domain_id: string, display_name: string, realm_ids: string[] }`
+  - `domain` — Where the name lives: base = a platform domain (platform_domain_id), subdomain = your mail subdomain, custom = one of your own domains (domain_id). Default base.
+  - `platform_domain_id` — Platform domain ID, for domain base.
+  - `display_name` — Name shown as the sender.
+  - `realm_ids` — Realm IDs this belongs to.
+- `POST /api/v1/mail/mailboxes/{id}/restore` body — `{ otp_code: string }|null`
+  - `otp_code` — Two-factor code, needed when the mailbox is shared with a project.
+- `PATCH /api/v1/mail/mailboxes/{id}` body — `{ display_name: string|null, signature_text: string|null, retention_days: int | "none" | null, trash_days: int|null, plus_addressing: bool, realm_ids: string[], project_id: string|null, pgp_encrypt_fingerprint: string|null, if_revision: int, otp_code: string }`
+  - `display_name` — Name shown as the sender; null clears it.
+  - `signature_text` — Signature added to sent mail; null clears it.
+  - `retention_days` — Days to keep email (1 up to the most days your plan allows), `"none"` for no limit (plans without a limit only) or `null` for your plan's default. …
+  - `trash_days` — Days mail stays in Trash; null = the default.
+  - `plus_addressing` — Accept mail for name+tag@ addresses.
+  - `project_id` — Share the mailbox with the members of this project of yours; null stops sharing.
+  - `pgp_encrypt_fingerprint` — Not available yet: only null is accepted (it clears an old value).
+  - `if_revision` — The mailbox `revision` you were shown; a mailbox changed since answers 409 MAIL_MAILBOX_CHANGED and nothing is saved.
+  - `otp_code` — Two-factor code, needed to share the mailbox with a project, move its realms, or turn on plus addressing for a mailbox shared with a project.
+
+### `mail.messages` (11) — Messages
+
+| Method | Summary | Params |
+|--------|---------|--------|
+| `POST /api/v1/mail/mailboxes/{id}/messages/{mid}/view` | Get a one-time link that shows the message safely | `body*` |
+| `DELETE /api/v1/mail/mailboxes/{id}/messages/{mid}` | Move a message to Trash, or delete it forever from Trash | `?permanent` |
+| `GET /api/v1/mail/mailboxes/{id}/messages/{mid}/raw` | Download a message (.eml) |  |
+| `POST /api/v1/mail/mailboxes/{id}/messages/{mid}/forward` | Forward a message once (original attached) | `H:idempotency-key*` `body*` |
+| `GET /api/v1/mail/mailboxes/{id}/messages/{mid}` | Read a message | `?include` |
+| `GET /api/v1/mail/messages` | List messages | `?mailbox_id` `?folder` `?q` `?from` `?tag` `?unread` `?has_attachments` `?state` `?status` `?since` `?before` `?cursor` `?limit` |
+| `POST /api/v1/mail/mailboxes/{id}/messages/{mid}/reply` | Reply to a message | `H:idempotency-key*` `body*` |
+| `POST /api/v1/mail/mailboxes/{id}/messages/{mid}/report` | Report a message | `body*` |
+| `POST /api/v1/mail/mailboxes/{id}/messages/{mid}/restore` | Restore a message from Trash |  |
+| `PATCH /api/v1/mail/mailboxes/{id}/messages/{mid}` | Mark, flag or move a message | `body*` |
+| `POST /api/v1/mail/messages/batch` | Change many messages | `body*` |
+
+**Param notes:**
+
+- `permanent` — true: delete for good a message already in Trash (a message elsewhere is refused with 409 MAIL_MESSAGE_STATE); left out or false: move it to Trash.
+- `idempotency-key` — Required. 1 to 128 visible ASCII characters (no spaces), unique per message.
+- `include` — headers: also return the header list.
+- `mailbox_id` — Only this mailbox; left out, the list spans the mailboxes you can read.
+- `folder` — Only this folder. One of: `inbox`, `archive`, `held`, `spam`, `sent`, `trash`.
+- `from` — Only mail whose sender contains this text (any case): it is matched against the sender's address, display name and domain.
+- `tag` — Only mail sent to this +tag of a plus address.
+- `unread` — true: only unread mail; false: only read mail.
+- `has_attachments` — true: only mail with attachments; false: only mail without.
+- `state` — Delivery state of your own sends, as on `GET /api/v1/mail/sends`. One of: `submitting`, `held`, `queued`, `deferred`, `sent`, `partially_failed`, `bounced`, `blocked`, `failed`, `canceled`.
+- `status` — Older name of state, still accepted; state wins when both are sent. One of: `submitting`, `held`, `queued`, `deferred`, `sent`, `partially_failed`, `bounced`, `blocked`, `failed`, `canceled`.
+- `since` — Only mail at or after this time, Unix seconds.
+- `before` — Only mail before this time, Unix seconds.
+- `cursor` — The next_cursor of the previous page.
+- `limit` — Items per page, 1 to 100.
+
+**Body shapes:**
+
+- `POST /api/v1/mail/mailboxes/{id}/messages/{mid}/view` body — `{ images: "none" | "proxy" }`
+  - `images` — none: no remote images; proxy: remote images load through Hoody.
+- `POST /api/v1/mail/mailboxes/{id}/messages/{mid}/forward` body — `{ to: string[], cc: string[], bcc: string[], text: string, from_address_id: string }`
+  - `to` — Email addresses. At least one address is needed in to, cc or bcc; a request with none is refused (400 VALIDATION_ERROR).
+  - `cc` — Email addresses.
+  - `bcc` — Email addresses.
+  - `text` — Your note, sent with the forwarded message.
+  - `from_address_id` — Send from this address of the mailbox.
+- `POST /api/v1/mail/mailboxes/{id}/messages/{mid}/reply` body — `{ reply_all: bool, reply_to_all: bool, text*: string, upload_ids: string[], include_signature: bool, from_address_id: string, expect_from: string, expect_to: string[], expect_cc: string[] }`
+  - `reply_all` — Also reply to the other To and Cc recipients of the message, not only the sender. The mailbox's own addresses are left out. Who gets the reply in place of the sender is set by reply_to_all.
+  - `reply_to_all` — true: the reply goes to every Reply-To address of the message (the message detail's reply_to_list), and expect_to is compared with that. Default false: only the first Reply-To address (reply_to), else the From, as before.
+  - `text` — Message body, plain text.
+  - `upload_ids` — Attachments to include: upload IDs from `POST /api/v1/mail/mailboxes/{id}/attachments`.
+  - `include_signature` — Add the mailbox signature. Default: true.
+  - `expect_from` — The From the composer showed (the message detail's reply_from.address). If the reply would go out from another address, it is refused with MAIL_REPLY_FROM_CHANGED and nothing is sent.
+  - `expect_to` — The To the composer showed. … A difference is refused with MAIL_REPLY_RECIPIENTS_CHANGED, whose data carries the real To and Cc, and nothing is sent. …
+  - `expect_cc` — The Cc the composer showed; compared together with expect_to (see expect_to).
+- `POST /api/v1/mail/mailboxes/{id}/messages/{mid}/report` body — `{ kind*: "spam" | "not_spam" | "phishing" | "malware" | "other", note: string }`
+  - `kind` — What the message is.
+  - `note` — Optional words about it.
+- `PATCH /api/v1/mail/mailboxes/{id}/messages/{mid}` body — `{ read: bool, flagged: bool, folder: "inbox" | "archive" | "spam" }`
+  - `read` — Mark read (true) or unread (false).
+  - `flagged` — Set or clear the flag.
+  - `folder` — Move the message to this folder.
+- `POST /api/v1/mail/messages/batch` body — `{ action*: "read" | "unread" | "archive" | "spam" | "not_spam" | "trash" | "restore" | "delete_forever", items*: { mailbox_id*: string, message_id*: string, from_folder: "inbox" | "archive" | "held" | "spam" | "sent" | "trash" }[] }`
+  - `action` — What to do with every listed message. delete_forever cannot be undone.
+  - `items` — The messages, 1 to 500.
+
+### `mail.messages.attachments` (1) — Attachments of a received message
+
+| Method | Summary | Params |
+|--------|---------|--------|
+| `GET /api/v1/mail/mailboxes/{id}/messages/{mid}/attachments/{aid}` | Download an attachment |  |
+
+### `mail.optouts` (4) — Recipients who opted out of a mailbox
+
+| Method | Summary | Params |
+|--------|---------|--------|
+| `POST /api/v1/mail/mailboxes/{id}/optouts` | Stop sending to a recipient from this mailbox | `body*` |
+| `POST /api/v1/mail/mailboxes/{id}/optouts/check` | Check whether a recipient opted out | `body*` |
+| `GET /api/v1/mail/mailboxes/{id}/optouts` | List recipients who opted out of this mailbox | `?cursor` `?limit` |
+| `DELETE /api/v1/mail/mailboxes/{id}/optouts/{oid}` | Remove an opt-out you added |  |
+
+**Param notes:**
+
+- `cursor` — The next_cursor of the previous page.
+- `limit` — Items per page, 1 to 500.
+
+**Body shapes:**
+
+- `POST /api/v1/mail/mailboxes/{id}/optouts` body — `{ address*: string }`
+  - `address` — The recipient address.
+- `POST /api/v1/mail/mailboxes/{id}/optouts/check` body — `{ address*: string }`
+
+### `mail.pgpKeys` (4) — Public PGP keys and WKD publication
+
+| Method | Summary | Params |
+|--------|---------|--------|
+| `POST /api/v1/mail/pgp-keys` | Add a public PGP key to an address | `body*` |
+| `GET /api/v1/mail/pgp-keys` | List public PGP keys of a mailbox | `?mailbox_id*` |
+| `DELETE /api/v1/mail/pgp-keys/{id}` | Remove a public PGP key |  |
+| `PATCH /api/v1/mail/pgp-keys/{id}` | Publish or unpublish a key through WKD | `body*` |
+
+**Param notes:**
+
+- `mailbox_id` — The mailbox whose keys to list.
+
+**Body shapes:**
+
+- `POST /api/v1/mail/pgp-keys` body — `{ address_id*: string, armored*: string }`
+  - `address_id` — The address the key belongs to; the key must name it.
+  - `armored` — The public key, ASCII-armored.
+- `PATCH /api/v1/mail/pgp-keys/{id}` body — `{ wkd_published*: bool }`
+  - `wkd_published` — Publish the key through WKD (true) or take it down (false).
+
+### `mail.plans` (1) — The email limits of each plan, to compare before buying
+
+| Method | Summary | Params |
+|--------|---------|--------|
+| `GET /api/v1/mail/plans` | Email limits of each plan |  |
+
+### `mail.requests` (1) — Results of earlier creates, by Idempotency-Key
+
+| Method | Summary | Params |
+|--------|---------|--------|
+| `GET /api/v1/mail/requests` | Look up the result of an earlier create by its Idempotency-Key | `?route*` `?key*` |
+
+**Param notes:**
+
+- `route` — Which create: the operationId of the create call, one of `POST /api/v1/mail/mailboxes`, `POST /api/v1/mail/addresses`, `POST /api/v1/mail/domains`, `POST /api/v1/mail/hooks`, `POST /api/v1/mail/mailboxes/{id}/exports`, `POST /api/v1/mail/forwarding/destinations`, `POST /api/v1/mail/forwarding/rules`.
+- `key` — The Idempotency-Key the create was sent with.
+
+### `mail.senderRules` (3) — Sender block and allow rules
+
+| Method | Summary | Params |
+|--------|---------|--------|
+| `POST /api/v1/mail/sender-rules` | Add a sender block or allow rule | `body*` |
+| `GET /api/v1/mail/sender-rules` | List sender block and allow rules | `?mailbox_id` `?list` `?cursor` `?limit` |
+| `DELETE /api/v1/mail/sender-rules/{id}` | Remove a sender rule | `body` |
+
+**Param notes:**
+
+- `mailbox_id` — Rules of this mailbox; left out, only account-wide rules (base host and non-realm-limited tokens only).
+- `list` — Only block or only allow rules.
+- `cursor` — The next_cursor of the previous page.
+- `limit` — Items per page, 1 to 500.
+
+**Body shapes:**
+
+- `POST /api/v1/mail/sender-rules` body — `{ mailbox_id: string, list*: "block" | "allow", match*: "address" | "domain", value*: string, note: string, otp_code: string }`
+  - `mailbox_id` — Mailbox the rule applies to; left out, an account-wide rule (base host and non-realm-limited tokens only).
+  - `list` — block or allow mail from the sender.
+  - `match` — Whether value is a whole address or a domain.
+  - `value` — The sender address or domain.
+  - `note` — Your own note.
+  - `otp_code` — Two-factor code, needed for an allow entry while a forwarding rule that only forwards allow-listed senders covers the mailbox.
+- `DELETE /api/v1/mail/sender-rules/{id}` body — `{ otp_code: string }|null`
+  - `otp_code` — Two-factor code, needed to remove a block entry while a forwarding rule that only forwards allow-listed senders covers the mailbox and an allow entry is in scope, or a block entry of a mailbox shared with you.
+
+### `mail.sends` (4) — Sent messages and their delivery status
+
+| Method | Summary | Params |
+|--------|---------|--------|
+| `POST /api/v1/mail/sends/{id}/cancel` | Cancel a queued or deferred send |  |
+| `GET /api/v1/mail/sends/{id}` | Read a send and each recipient’s delivery status |  |
+| `GET /api/v1/mail/mailboxes/{id}/sends/by-key` | Find a send by its Idempotency-Key | `?key*` |
+| `GET /api/v1/mail/sends` | List sent messages and their delivery state | `?mailbox_id` `?state` `?cursor` `?limit` |
+
+**Param notes:**
+
+- `key` — The Idempotency-Key the send was made with.
+- `mailbox_id` — Only sends of this mailbox.
+- `state` — Only sends in this delivery state. One of: `submitting`, `held`, `queued`, `deferred`, `sent`, `partially_failed`, `bounced`, `blocked`, `failed`, `canceled`.
+- `cursor` — The next_cursor of the previous page.
+- `limit` — Items per page, 1 to 100.
+
+### `mail.subdomain` (4) — Your automatic mail subdomain
+
+| Method | Summary | Params |
+|--------|---------|--------|
+| `GET /api/v1/mail/account/subdomain/check` | Check whether a subdomain is available | `?label*` `?platform_domain_id` |
+| `DELETE /api/v1/mail/account/subdomain` | Delete the account subdomain | `?with_mailboxes` `?mailbox_ids` `?address_ids` |
+| `PUT /api/v1/mail/account/subdomain` | Claim or rename the account subdomain | `?with_mailboxes` `?mailbox_ids` `?address_ids` `body*` |
+| `PATCH /api/v1/mail/account/subdomain` | Claim or rename the account subdomain | `?with_mailboxes` `?mailbox_ids` `?address_ids` `body*` |
+
+**Base host only** (403 on a realm URL): every route here.
+
+**Param notes:**
+
+- `label` — The subdomain label to check.
+- `platform_domain_id` — Platform domain to check it under.
+- `with_mailboxes` — Also retire the mailboxes whose main address is on this name. Send their ids as mailbox_ids.
+- `mailbox_ids` — With with_mailboxes: the ids of the mailboxes you confirmed, comma separated (at most 400, which fits in a URL; with more mailboxes on the name, move or delete some first). Required whenever mailboxes use the name: a missing or empty list counts as none confirmed. The request is refused (409 MAIL_DOMAIN_IN_USE, with the current list in data.mailbox_ids) when the mailboxes that would go are not exactly these.
+- `address_ids` — The other addresses on the subdomain you were shown (aliases and throwaways; they are retired with it), comma separated (at most 400); empty = none. When sent, the request is refused (409 MAIL_DOMAIN_IN_USE, with the current list in data.address_ids) unless the addresses that would go are exactly these.
+
+**Body shapes:**
+
+- `PUT /api/v1/mail/account/subdomain` body — `{ label*: string, platform_domain_id: string, otp_code: string }`
+  - `label` — Subdomain label: 3 to 40 lowercase letters, digits and dashes.
+  - `platform_domain_id` — Platform domain the subdomain is made under.
+  - `otp_code` — Two-factor code, needed when the subdomain catch-all is on and the default mailbox is one shared with a project or one that belongs to realms.
+- `PATCH /api/v1/mail/account/subdomain` body — `{ label*: string, platform_domain_id: string, otp_code: string }`
+
+### `mail.tags` (1) — Plus-addressing tags of a mailbox
+
+| Method | Summary | Params |
+|--------|---------|--------|
+| `GET /api/v1/mail/tags` | List the plus-addressing tags of a mailbox | `?mailbox_id*` `?cursor` `?limit` |
+
+**Param notes:**
+
+- `mailbox_id` — The mailbox whose tags to list.
+- `cursor` — The next_cursor of the previous page.
+- `limit` — Tags per page.
+
+### `mail.threads` (2) — Conversations
+
+| Method | Summary | Params |
+|--------|---------|--------|
+| `GET /api/v1/mail/mailboxes/{id}/threads/{tid}` | Read a conversation | `?cursor` |
+| `GET /api/v1/mail/threads` | List conversations | `?mailbox_id` `?folder` `?q` `?from` `?tag` `?unread` `?has_attachments` `?state` `?status` `?since` `?before` `?cursor` `?limit` |
+
+**Param notes:**
+
+- `cursor` — The `next_cursor` of the previous answer, to read the messages after it. _(on `GET /api/v1/mail/mailboxes/{id}/threads/{tid}`)_
+- `mailbox_id` — Only this mailbox; left out, the list spans the mailboxes you can read.
+- `folder` — Only this folder. One of: `inbox`, `archive`, `held`, `spam`, `sent`, `trash`.
+- `from` — Only mail whose sender contains this text (any case): it is matched against the sender's address, display name and domain.
+- `tag` — Only mail sent to this +tag of a plus address.
+- `unread` — true: only unread mail; false: only read mail.
+- `has_attachments` — true: only mail with attachments; false: only mail without.
+- `state` — Delivery state of your own sends, as on `GET /api/v1/mail/sends`. One of: `submitting`, `held`, `queued`, `deferred`, `sent`, `partially_failed`, `bounced`, `blocked`, `failed`, `canceled`.
+- `status` — Older name of state, still accepted; state wins when both are sent. One of: `submitting`, `held`, `queued`, `deferred`, `sent`, `partially_failed`, `bounced`, `blocked`, `failed`, `canceled`.
+- `since` — Only mail at or after this time, Unix seconds.
+- `before` — Only mail before this time, Unix seconds.
+- `cursor` — The next_cursor of the previous page. _(on `GET /api/v1/mail/threads`)_
+- `limit` — Items per page, 1 to 100.
+
+### `mail.trash` (1) — Trash of a mailbox
+
+| Method | Summary | Params |
+|--------|---------|--------|
+| `POST /api/v1/mail/mailboxes/{id}/trash/empty` | Empty Trash |  |
+
+### `mail.uploads` (3) — Attachments staged for sending
+
+| Method | Summary | Params |
+|--------|---------|--------|
+| `POST /api/v1/mail/mailboxes/{id}/attachments` | Stage an attachment for sending | `?filename*` `?content_type` `body*:application/octet-stream` |
+| `DELETE /api/v1/mail/mailboxes/{id}/attachments/{upload_id}` | Remove a staged attachment |  |
+| `GET /api/v1/mail/mailboxes/{id}/attachments` | List the attachments staged on a mailbox |  |
+
+**Param notes:**
+
+- `filename` — The attachment's file name, as recipients will see it (at most 255 characters; recipients see at most the first 200).
+- `content_type` — The attachment's media type, e.g. `application/pdf` (at most 127 characters; one of 100 characters or more is sent as `application/octet-stream`). Default `application/octet-stream`.
 
 ### `meta` (6) — API metadata and signing keys
 
@@ -1058,8 +1904,8 @@ Leave `region` out for Automatic: Hoody picks a region that has room. With `regi
 - `include_permissions` — Include project permissions with user details in response. An auth token needs a projects.members capability (invite, remove or change_roles) to request it, as for the member list endpoint; a token limited to realms gets 403 whatever its capabilities
 - `page` — Page number (1-based)
 - `limit` — Items per page (max 100)
-- `sort_by` — Field to sort by
-- `sort_order` — Sort direction
+- `sort_by` — Field to sort by. One of: `id`, `alias`, `created_at`, `updated_at`.
+- `sort_order` — Sort direction. One of: `asc`, `desc`.
 - `realm_id` — Filter by realm ID. Only returns projects that belong to this realm. Alternative to using realm subdomain in URL.
 
 **Body shapes:**
@@ -1069,12 +1915,12 @@ Leave `region` out for Automatic: Hoody picks a region that has room. With `regi
   - `color` — HEX color code for visual organization in dashboards. Accepts 3-digit (#RGB) or 6-digit (#RRGGBB). The # prefix is auto-added if missing, and the value is auto-normalized to uppercase. If not provided, a random color is generated.
   - `max_computers` — Maximum number of computers allowed in this project. Set to null for unlimited. This quota is enforced during computer creation.
   - `realm_ids` — Realm IDs to assign this project to. If you are creating from a realm subdomain (a 24-character hex realm id, e.g., https://0123456789abcdef01234567.api.hoody.com), the subdomain realm is automatically included and merged with any explicitly provided realm_ids.
-- `PUT /api/v1/projects/{id}` body — `{ alias*: string, color: string, max_computers: int|null, realm_ids: string[] }`
+- `PUT /api/v1/projects/{id}` body — `{ alias: string, color: string, max_computers: int|null, realm_ids: string[] } (at least one of: alias | color | max_computers | realm_ids required)`
   - `alias` — … Must be unique across your projects. Checked only when it differs from the current name. Refused with 400 NAME_NOT_ALLOWED when it contains invisible or text-direction characters, mixes a look-alike script (Cyrillic, Greek, Armenian, ...) with Latin inside one word, or spells Hoody in any form, or an authority word such as admin or support with digits or look-alike letters (plain words like "Billing Service" are fine).
   - `color` — New HEX color code. Auto-normalized to uppercase with # prefix.
   - `max_computers` — Maximum number of computers allowed in this project. … A realm-restricted token may send the current value but cannot change it (the limit applies to every realm of the project).
   - `realm_ids` — Update realm membership for this project. Only the project owner can change realm_ids. A delegate who sends it, or a realm-restricted token that sends it, gets 403. When updating from a realm subdomain, that realm is preserved and merged.
-- `PATCH /api/v1/projects/{id}` body — `{ alias*: string, color: string, max_computers: int|null, realm_ids: string[] }`
+- `PATCH /api/v1/projects/{id}` body — `{ alias: string, color: string, max_computers: int|null, realm_ids: string[] } (at least one of: alias | color | max_computers | realm_ids required)`
 
 ### `projects.permissions` (5) — Project access permissions
 
@@ -1090,16 +1936,18 @@ Leave `region` out for Automatic: Hoody picks a region that has room. With `regi
 
 - `page` — Page number (1-based). Default: 1.
 - `limit` — Items per page, from 1 to 100. Default: 10.
+- `sort_by` — One of: `id`, `user_id`, `permission_level`, `created_at`, `updated_at`.
 
 **Body shapes:**
 
-- `POST /api/v1/projects/{id}/permissions` body — `{ user_id: string, username: string, permission_level*: "read" | "edit" | "delete" } (exactly one of: user_id | username required)`
+- `POST /api/v1/projects/{id}/permissions` body — `{ user_id: string, username: string, permission_level*: "read" | "edit" | "delete", otp_code: string } (exactly one of: user_id | username required)`
   - `user_id` — User ID to grant access to. Send exactly one of user_id or username.
   - `username` — Username to grant access to. Send exactly one of user_id or username.
   - `permission_level` — Access level: "read", "edit", or "delete"
-- `PUT /api/v1/projects/{id}/permissions/{permissionId}` body — `{ permission_level*: "read" | "edit" | "delete" }`
+  - `otp_code` — Your current two-factor code. Needed only when the project has a shared mailbox and your session has two-factor sign-in on.
+- `PUT /api/v1/projects/{id}/permissions/{permissionId}` body — `{ permission_level*: "read" | "edit" | "delete", otp_code: string }`
   - `permission_level` — New permission level
-- `PATCH /api/v1/projects/{id}/permissions/{permissionId}` body — `{ permission_level*: "read" | "edit" | "delete" }`
+- `PATCH /api/v1/projects/{id}/permissions/{permissionId}` body — `{ permission_level*: "read" | "edit" | "delete", otp_code: string }`
 
 ### `projects.proxy` (20) — Proxy configuration and usage
 
@@ -1192,7 +2040,7 @@ Leave `region` out for Automatic: Hoody picks a region that has room. With `regi
 
 **Body shapes:**
 
-- `POST /api/v1/proxy/aliases` body — `{ computer_id*: string, alias: string | null | false, program*: string, port: int, index: int, target_path: string|null, allow_path_override: bool=true, expires_at: string|null, enabled: bool=true }`
+- `POST /api/v1/proxy/aliases` body — `{ computer_id*: string, alias: string | null | false, program*: string, port: int, index: int, target_path: string|null, allow_path_override: bool, expires_at: string|null, enabled: bool=true }`
   - _(9 fields carry longer docs — see the spec shipped as `hoody-sdk/openapi.json` for full field semantics)_
 - `PATCH /api/v1/proxy/aliases/{id}/state` body — `{ enabled*: bool }`
   - `enabled` — Set to true to enable, false to disable
@@ -1202,9 +2050,21 @@ Leave `region` out for Automatic: Hoody picks a region that has room. With `regi
   - `port` — Target port for the "http"/"https" protocol: the port your server listens on inside the computer (e.g. program "http" + port 3000). Preferred over "index"; takes precedence over "index" and over any port embedded in the program string. Ignored for built-in Hoody programs.
   - `index` — Instance index, or target port when program is "http"/"https". Prefer the dedicated "port" field; if "port" or a port embedded in the program ("http-3000") is also supplied, that wins over this index.
   - `target_path` — Landing path served for root requests, with its own query. With allow_path_override true, requests carrying their own path are forwarded as-sent (never a prefix); with false, it is the only path served. Set to null to remove it.
-  - `allow_path_override` — When false, only the root, or target_path itself, is served, as target_path; other paths 404, and target_path's own parameters cannot be overridden. When true, a request that carries its own path is forwarded as sent.
+  - `allow_path_override` — When false, only the root, or target_path itself, is served, as target_path; other paths 404, and target_path's own parameters cannot be overridden. When true, a request that carries its own path is forwarded as sent, except the paths the proxy refuses for the program (for exec, its management API under /api/v1/exec/). … A change from exec to curl or from curl to exec keeps the stored value. null is refused (400): send true or false, or leave the field out.
   - `expires_at` — Expiration date in the future: an ISO 8601 string or a Unix timestamp in seconds or milliseconds; null removes the expiration. A date that is not in the future, or later than the year 9999, is refused with 400.
   - `enabled` — Whether the alias is enabled
+
+### `proxy.aliases.customDomains` (2) — HTTPS state of an alias's custom domains
+
+| Method | Summary | Params |
+|--------|---------|--------|
+| `POST /api/v1/proxy/aliases/{id}/custom-domains/check` | Check HTTPS of a custom domain again | `body*` |
+| `GET /api/v1/proxy/aliases/{id}/custom-domains` | List the HTTPS state of an alias's custom domains |  |
+
+**Body shapes:**
+
+- `POST /api/v1/proxy/aliases/{id}/custom-domains/check` body — `{ domain*: string }`
+  - `domain` — A custom domain of this alias (case does not matter). Any domain the API currently recognizes for this alias can be checked, also one GET /proxy/aliases/{id}/custom-domains does not list: that list shows at most 100 domains, each seen in the last 30 days.
 
 ### `realms` (1) — Platform realms
 
@@ -1241,7 +2101,7 @@ Leave `region` out for Automatic: Hoody picks a region that has room. With `regi
 - `POST /api/v1/referrals/me/codes` body — `{ code*: string }`
   - `code` — The custom code to create: 4 to 20 lowercase letters or digits, single hyphens between them.
 
-### `servers` (19) — Server rental marketplace, rentals, and remote commands
+### `servers` (22) — Server rental marketplace, rentals, and remote commands
 
 | Method | Summary | Params |
 |--------|---------|--------|
@@ -1264,18 +2124,23 @@ Leave `region` out for Automatic: Hoody picks a region that has room. With `regi
 | `GET /api/v1/servers` | List user servers (alias for /api/v1/rentals) |  |
 | `GET /api/v1/servers/{id}` | Get server details (alias for /api/v1/rentals/{id}) |  |
 | `GET /api/v1/servers/{id}/runtime` | Get live runtime info (alias for /api/v1/rentals/{id}/runtime) |  |
+| `GET /api/v1/public/servers/available` | Browse the public server listing | `?country` `?region` `?max_price_per_day` `?available_durations` `?min_cpu_cores` `?min_cpu_score` `?cpu_score_type` `?min_ram_gb` `?ram_types` `?min_total_storage_gb` `?disk_types` `?min_bandwidth_mbps` `?min_traffic_tb` `?unlimited_traffic_only` `?category` `?featured_only` `?discounted_only` `?locale` |
+| `GET /api/v1/public/offers` | Browse the public offer listing | `?discounted_only` `?locale` |
+| `GET /api/v1/marketplace/listings/{listing_id}` | Resolve a public listing |  |
+
+**Base host only** (403 on a realm URL): `GET /api/v1/rentals/{id}/runtime`, `GET /api/v1/servers/{id}/runtime`.
 
 **Param notes:**
 
 - `category` — Filter by command category _(on `GET /api/v1/servers/{serverId}/available-commands`)_
-- `risk_level` — Filter by maximum risk level
+- `risk_level` — Filter by maximum risk level. One of: `low`, `medium`, `high`, `critical`.
 - `country` — Filter by country code (e.g., US, DE)
 - `region` — Filter by region (e.g., us-east, eu-central)
 - `max_price_per_day` — Maximum price per day in USD
 - `available_durations` — A server matches when it supports at least one of these rental durations (days).
 - `min_cpu_cores` — Minimum CPU cores
 - `min_cpu_score` — Minimum CPU benchmark score
-- `cpu_score_type` — CPU benchmark type for score filtering
+- `cpu_score_type` — CPU benchmark type for score filtering. One of: `passmark`, `geekbench_single`, `geekbench_multi`.
 - `min_ram_gb` — Minimum RAM in GB
 - `ram_types` — Filter by RAM types
 - `min_total_storage_gb` — Minimum total storage in GB
@@ -1283,17 +2148,19 @@ Leave `region` out for Automatic: Hoody picks a region that has room. With `regi
 - `min_bandwidth_mbps` — Minimum network bandwidth in Mbps
 - `min_traffic_tb` — Minimum monthly traffic allowance in TB
 - `unlimited_traffic_only` — Show only servers with unlimited traffic
-- `category` — Filter by server category _(on `GET /api/v1/servers/available`)_
+- `category` — Filter by server category. One of: `compute`, `memory`, `storage`, `general`, `gpu`. _(on `GET /api/v1/servers/available`, `GET /api/v1/public/servers/available`)_
 - `featured_only` — Show only featured servers
 - `discounted_only` — Only listings with a sale running now.
 - `locale` — Language for the sale label (e.g. de, pt-BR). Wins over Accept-Language; unknown or invalid values fall back to English.
+- `limit` — Items per page, 1 to 200. Default 50.
+- `listing_id` — A `listing_id` from the public listing.
 
 **Body shapes:**
 
 - `POST /api/v1/rentals/{id}/extend` body — `{ expected_rental_end*: string, additional_days*: int, max_charge_cents: int }`
   - `expected_rental_end` — The rental's CURRENT rental_end, exactly as the API returned it. The extension is applied only if it still matches, so a retried request (a lost response, a double click) is refused with 409 EXTENSION_ALREADY_APPLIED instead of charging and extending a second time. …
   - `additional_days` — Additional days, 1 to 3650; the duration must be priced by the rental's frozen renewal tiers or the server's current pricing.
-  - `max_charge_cents` — … The extension is refused if it would cost more. For a positive charge this is REQUIRED when the rental has no frozen renewal price (409 CHARGE_CONFIRMATION_REQUIRED): without a quoted ceiling nothing bounds what the current server tiers can charge. It is also REQUIRED for a positive charge when the rental's first payment was cut by a listing discount: renewals cost the list price, never the sale price, and when the rental was a free assignment by Hoody staff: no price was accepted for it. …
+  - `max_charge_cents` — … The extension is refused if it would cost more. For a positive charge this is REQUIRED when the rental has no frozen renewal price (409 CHARGE_CONFIRMATION_REQUIRED): without a quoted ceiling nothing bounds what the current server tiers can charge. It is also REQUIRED for a positive charge when the rental's first payment was cut by a listing discount: renewals cost the list price, never the sale price, and when no price was paid for the rental. …
 - `POST /api/v1/servers/{id}/rent` body — `{ pool_id: string, rental_days*: int, max_charge_cents: int }`
   - `rental_days` — Number of days to rent (must match server pricing durations, max 3650)
   - `max_charge_cents` — … REQUIRED for every paid rental. Omitting it returns 409 CHARGE_CONFIRMATION_REQUIRED, or 409 SETUP_FEE_CONFIRMATION_REQUIRED when the server also carries a one-time fee. … If the live total exceeds this ceiling the request is rejected with 409 CHARGE_EXCEEDS_MAX and nothing is charged; re-read the server and confirm the new total. …
@@ -1322,7 +2189,7 @@ Leave `region` out for Automatic: Hoody picks a region that has room. With `regi
 **Param notes:**
 
 - `locale` — Language tag such as en, fr or pt-BR. Overrides Accept-Language. Unknown or invalid values are served as en.
-- `plan_id` — Plan version id from GET /api/v1/subserver-plans.
+- `plan_id` — Plan version id from GET /api/v1/subserver-plans. _(on `GET /api/v1/subserver-subscriptions/regions`)_
 - `region` — Region code from GET /api/v1/subserver-subscriptions/regions. Leave out to let Hoody choose.
 - `term_months` — Billing term in calendar months, one of the plan's billing_terms. Default 1 (monthly). A term the plan does not sell is refused with 409 BILLING_TERM_NOT_AVAILABLE.
 
@@ -1347,7 +2214,10 @@ Leave `region` out for Automatic: Hoody picks a region that has room. With `regi
 **Param notes:**
 
 - `locale` — Language tag for plan.title and plan.type_label, such as en, fr or pt-BR. Overrides Accept-Language. Unknown or invalid values are served as en.
+- `limit` — Items per page, 1 to 200. Default 50. _(on `GET /api/v1/subserver-subscriptions`, `GET /api/v1/subserver-subscriptions/{id}/periods`)_
+- `limit` — Items per page, 1 to 100. Default 50. _(on `GET /api/v1/subserver-subscriptions/{id}/history`)_
 - `cursor` — next_cursor of the previous page, unchanged. Leave out for the newest entries; an empty or malformed value is refused (422 INVALID_CURSOR).
+- `action` — One of: `upgrade`, `pay`, `switch`.
 - `region` — upgrade only, optional: the region you expect the subserver to be in. An upgrade never moves it: another region is refused (409).
 - `term_months` — pay: the term to pay for (default 1 month). switch: required, the term for the next renewal. Monthly is always accepted; a longer term only while the plan sells it (else 409 BILLING_TERM_NOT_AVAILABLE).
 
@@ -1386,7 +2256,7 @@ Leave `region` out for Automatic: Hoody picks a region that has room. With `regi
 
 - `name` — The snapshot's canonical name as returned by the list endpoint. For a snapshot created with an alias this is the sanitized alias (letters, digits, underscore, hyphen; leading and trailing hyphens and underscores stripped; at most 64 characters); without an alias (or when sanitization leaves nothing), a timestamped snap-YYYYMMDD-HHMMSS. At most 64 characters: letters, digits, "_" and "-", not starting with "-". _(on `DELETE /api/v1/computers/{id}/snapshots/{name}`, `PUT /api/v1/computers/{id}/snapshots/{name}`, `PATCH /api/v1/computers/{id}/snapshots/{name}`)_
 - `expected_created_at` — Act only on the snapshot you chose: its `created_at` as the snapshot list returned it (URL-encode it). A name can be reused after a delete; when the snapshot now holding this name was created at another time, the answer is 412 SNAPSHOT_REPLACED and nothing is done. Without it the snapshot is taken by name alone.
-- `request_id` — Your own id for this restore (8 to 64 letters, digits, `_` or `-`; a UUID works). It is stored with the restore receipt when the server confirms the restore, so after a lost answer a computer read tells you whether the last restore recorded is this one (`last_restore_request_id`). Not checked for uniqueness. Without it the receipt carries none.
+- `request_id` — Your own id for this restore (8 to 64 letters, digits, `_` or `-`; a UUID works), which makes the restore safe to retry for 24 hours on the same computer, from the same account. A repeat after the restore finished gets its first answer and restores nothing. While a restore for it is in progress, or its outcome is still being settled, a repeat gets 409 IDEMPOTENCY_REQUEST_IN_PROGRESS (retry after a few seconds) and never starts another one. The same request_id for another snapshot or another expected_created_at instant is refused with 422 IDEMPOTENCY_KEY_REUSED; adding or dropping expected_created_at on a repeat counts as another request too. A restore that was refused, or proven not to have run, frees the request_id. When the answer of a restore was lost, a later repeat gets 409 IDEMPOTENCY_REQUEST_IN_PROGRESS until the host's answer for it is recorded, then 200 if the host confirmed that restore, and a new restore only if the host reported it failed. If its outcome cannot be confirmed either way, a repeat gets 409 SNAPSHOT_RESTORE_OUTCOME_UNKNOWN and nothing is restored again while the request_id is held (24 hours): check the computer (`last_restore_request_id` or the snapshot state), then send the request again with a new request_id. A repeat may get 409 IDEMPOTENCY_REQUEST_IN_PROGRESS instead while another repeat is being answered, and if the host's answer is recorded later, a repeat gets that result. It is also stored with the restore receipt, so a computer read tells you whether the last restore recorded is this one (`last_restore_request_id`). Without it every request restores.
 - `name` — The snapshot's canonical name as returned by the list endpoint. For a snapshot created with an alias this is the sanitized alias (letters, digits, underscore, hyphen; leading and trailing hyphens and underscores stripped; at most 64 characters); without an alias (or when sanitization leaves nothing), a timestamped snap-YYYYMMDD-HHMMSS. At most 64 characters: letters, digits, "_", "-" and ".". _(on `PUT /api/v1/computers/{id}/snapshots/{name}/alias`, `PATCH /api/v1/computers/{id}/snapshots/{name}/alias`)_
 
 **Body shapes:**
@@ -1424,9 +2294,9 @@ Leave `region` out for Automatic: Hoody picks a region that has room. With `regi
 
 **Param notes:**
 
-- `target_type` — Filter by target type
+- `target_type` — Filter by target type. One of: `computer`, `project`.
 - `label` — Filter by label
-- `status` — Filter by status
+- `status` — Filter by status. One of: `active`, `failed`.
 - `enabled` — Filter by enabled status
 - `include_expired` — Include expired shares (default: false)
 
@@ -1456,6 +2326,8 @@ Leave `region` out for Automatic: Hoody picks a region that has room. With `regi
 |--------|---------|--------|
 | `GET /api/v1/support/limits` | Your support limits |  |
 
+**Base host only** (403 on a realm URL): every route here.
+
 ### `support.tickets` (8) — Support
 
 | Method | Summary | Params |
@@ -1469,12 +2341,15 @@ Leave `region` out for Automatic: Hoody picks a region that has room. With `regi
 | `GET /api/v1/support/tickets/changes` | Poll for ticket changes | `?since` `?limit` |
 | `POST /api/v1/support/tickets/{id}/messages` | Reply to a support ticket | `body*` |
 
+**Base host only** (403 on a realm URL): every route here.
+
 **Param notes:**
 
 - `before_seq` — Only messages older than this `seq` (pass the smallest `seq` you have). Omit for the latest page, which also marks the ticket read.
 - `limit` — Messages per page _(on `GET /api/v1/support/tickets/{id}`)_
 - `client_key` — The `client_key` your create or reply sent, exactly as sent. In a raw HTTP query string, URL-encode it (encode `+`, `&`, `#`, `%` and any non-ASCII character); the SDK and CLI encode it for you, so pass the plain key.
 - `status` — Only tickets in this status (open: waiting for support; waiting_user: support answered; closed). Omit for all.
+- `cursor` — `next_cursor` of the previous page
 - `limit` — Tickets per page _(on `GET /api/v1/support/tickets`)_
 - `since` — `next_since` of the previous call
 - `limit` — Changed tickets per call; `has_more` is true when more are waiting _(on `GET /api/v1/support/tickets/changes`)_
@@ -1500,6 +2375,8 @@ Leave `region` out for Automatic: Hoody picks a region that has room. With `regi
 | `PUT /api/v1/users/{id}` | Update user profile | `body*` |
 | `PATCH /api/v1/users/{id}` | Update user profile | `body*` |
 
+**Base host only** (403 on a realm URL): `POST /api/v1/users/me/redeem-invite`, `POST /api/v1/users/me/retry-setup`.
+
 **Param notes:**
 
 - `page` — Page number
@@ -1516,7 +2393,7 @@ Leave `region` out for Automatic: Hoody picks a region that has room. With `regi
 - `POST /api/v1/users/me/retry-setup` body — `{ region: string }`
   - `region` — Optional preferred region override
 - `PUT /api/v1/users/{id}` body — `{ alias: string, public_key: string, password: string, current_password: string, support_reply_email: bool|null, updates_email: bool|null }`
-  - `alias` — … Refused with 400 NAME_NOT_ALLOWED when it contains invisible or text-direction characters, mixes a look-alike script (Cyrillic, Greek, Armenian, ...) with Latin inside one word, or reads as Hoody or an official channel (admin, support, billing, ...) in any spelling.
+  - `alias` — … Refused with 400 NAME_NOT_ALLOWED when it contains invisible or text-direction characters, mixes a look-alike script (Cyrillic, Greek, Armenian, ...) with Latin inside one word, or reads as Hoody or an official channel (admin, support, billing, ...) in any spelling. A new display name may use letters of any script, digits, spaces and - . _ ' only: symbols (such as ^ ~ | < > & ( )) and emoji are refused (reason symbol). …
   - `public_key` — ED25519 public key (exactly 64 hexadecimal characters). Used for cryptographic identity and verification. Send an empty string to clear it.
   - `password` — New password. Must be at least 12 characters, at most 72 UTF-8 bytes, 3 of 4 character classes. Requires current_password for verification.
   - `current_password` — Current password (REQUIRED when setting new password for verification)
@@ -1564,9 +2441,13 @@ Leave `region` out for Automatic: Hoody picks a region that has room. With `regi
 | `GET /api/v1/wallet/transactions/{id}` | Get transaction by ID |  |
 | `GET /api/v1/wallet/transactions` | List transactions | `?page` `?limit` `?sort_by` `?sort_order` `?filter` |
 
+**Base host only** (403 on a realm URL): `POST /api/v1/wallet/github-bonus/claim`, `GET /api/v1/wallet/github-bonus`.
+
 **Param notes:**
 
 - `page` — Page number, starting from 1.
+- `limit` — Items per page, 1 to 100. Default 20.
+- `sort_by` — One of: `id`, `transaction_type`, `status`, `amount`, `created_at`, `updated_at`.
 - `filter` — Optional JSON object of field filters, e.g. `{"status":"completed"}` or `{"amount":{"gte":10}}`. A plain value matches exactly; an object applies operators `eq`, `ne`, `gt`, `gte`, `lt`, `lte`, `like` (case-insensitive substring; `%` and `_` in the value are wildcards) and `in` (array, at most 100 values). Fields: `transaction_type`, `status`, `amount`, `currency`, `reason`, `created_at`, `updated_at`. Any other field or operator, a value that is not a string, number, boolean or null, or a `filter` that is not a JSON object is rejected with 400.
 
 ### `wallet.credits` (3) — AI credits
@@ -1576,6 +2457,11 @@ Leave `region` out for Automatic: Hoody picks a region that has room. With `regi
 | `GET /api/v1/wallet/balances/ai` | Get AI balance (limit, usage, remaining) |  |
 | `GET /api/v1/wallet/ai-fee-history` | Get AI credit fee history | `?page` `?limit` `?sort_by` `?sort_order` |
 | `POST /api/v1/wallet/transfers` | Transfer from general balance to AI credits | `body*` |
+
+**Param notes:**
+
+- `limit` — Items per page, 1 to 100. Default 20.
+- `sort_by` — One of: `created_at`, `amount`, `transaction_id`.
 
 **Body shapes:**
 
@@ -1595,6 +2481,7 @@ Leave `region` out for Automatic: Hoody picks a region that has room. With `regi
 
 **Param notes:**
 
+- `page` — Page number for pagination - starts from 1
 - `limit` — Number of invoices to return per page - maximum 100
 - `sort_by` — Field to sort by. One of: id, invoice_number, status, amount, currency, issue_date, due_date, paid_date, created_at, updated_at, user_id, transaction_id. Unrecognised values fall back to created_at.
 - `filter` — JSON object string filtering by the sortable fields, e.g. {"status":"paid"} or {"amount":{"gte":10}}. Operators: eq, ne, gt, gte, lt, lte, like, in. Unknown fields or operators are rejected with 400.
@@ -1610,6 +2497,10 @@ Leave `region` out for Automatic: Hoody picks a region that has room. With `regi
 | `GET /api/v1/wallet/payments/crypto/intents/{id}` | Get a crypto payment intent |  |
 | `GET /api/v1/wallet/payments/card/intents` | List card payment intents | `?limit` `?offset` |
 | `GET /api/v1/wallet/payments/crypto/intents` | List crypto payment intents | `?limit` `?offset` |
+
+**Param notes:**
+
+- `limit` — Items per page, 1 to 100. Default 20.
 
 **Body shapes:**
 

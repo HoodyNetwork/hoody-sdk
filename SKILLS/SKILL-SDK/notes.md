@@ -1,4 +1,4 @@
-> _**SDK skill · `notes` namespace** · ~24,915 tokens · hoody-sdk v1.0.4_
+> _**SDK skill · `notes` namespace** · ~23,461 tokens · hoody-sdk v1.0.6_
 
 # `notes` — Collaborative notebooks, hierarchical nodes, documents, databases
 
@@ -25,12 +25,7 @@ SQL/KV → `sqlite`, computer fs → `files`, desktop notifs → `notifications`
 
 → See `SKILL-SDK.md § Proxy URLs`.
 
-**Reaching a service you host on a computer port** (any port, any namespace):
-
-- `https://{projectId}-{computerId}-http-<port>.{server}.computers.hoody.com` — proxy speaks HTTP to `<port>` on the computer's network address. Bind `0.0.0.0:<port>`, which always works; a loopback-only listener is also reached on default computers.
-- `https://{projectId}-{computerId}-https-<port>.{server}.computers.hoody.com` — proxy speaks HTTPS to `<port>` on the computer's network address (target needs TLS, bound to `0.0.0.0:<port>` too).
-
-Edge is always `https://`. No alias, firewall edit, or proxy registration needed; capability-token gates still apply.
+A service you host on a computer port (any port, any namespace) is reached at `https://{projectId}-{computerId}-http-<port>.{server}.computers.hoody.com`, or `-https-<port>` when the service itself serves TLS: no alias, firewall edit or proxy registration needed; capability-token gates still apply. Bind `0.0.0.0:<port>`, which always works; a loopback-only listener is also reached on default computers.
 
 ## Common workflows
 
@@ -75,7 +70,7 @@ Edge is always `https://`. No alias, firewall edit, or proxy registration needed
 
 ## Examples
 
-Each step has a copy-pasteable code block in the mode you're reading (curl for HTTP, `hoody` for CLI, TypeScript for SDK). Set `P`, `C`, `N` (project id, computer id, server name) from `computers.get` (`client.api.computers.get(computerId)`) first. Except for the HTML export requests, which use an export ticket and run as the ticket creator's identity, the examples send no `?username=`, Bearer token or ticket, so every call runs as the default username `user`; the notes methods take no `username` or `role` option, so without a token they run as `user`; to run them as a Notes bearer token's user, set that token as the computer client's `kitAuth` (`{ type: 'token', value: '<token>' }`), since a per-call `Authorization` header is refused with a `TypeError`; and to pick a user by name, send the HTTP requests with the same `?username=<name>` on every request.
+Set `P`, `C`, `N` (project id, computer id, server name) from `computers.get` (`client.api.computers.get(computerId)`) first. Except for the HTML export requests, which use an export ticket and run as the ticket creator's identity, the examples send no `?username=`, Bearer token or ticket, so every call runs as the default username `user`; the notes methods take no `username` or `role` option, so without a token they run as `user`; to run them as a Notes bearer token's user, set that token as the computer client's `kitAuth` (`{ type: 'token', value: '<token>' }`), since a per-call `Authorization` header is refused with a `TypeError`; and to pick a user by name, send the HTTP requests with the same `?username=<name>` on every request.
 
 ### 0. Block model cheat-sheet — types, the `attrs` key, and container nesting
 
@@ -429,7 +424,7 @@ catch { await client.notes.notebooks.update(nbId, { name: 'team-wiki-DELETED' })
 
 Every `…Response` type here, and `ApiResponse<T>`, is the envelope `{ statusCode: number; message: string; data: T }`: read the payload from `.data`. Signatures list only the operation's own parameters. Kit methods also take `_templateVars` — `{ projectId?, computerId?, serviceIndex?, serverName? }` (`server` is the older spelling of `serverName`, which wins when both are set), which retargets the call — as a positional argument these signatures omit, and the per-call transport options `signal`, `timeoutMs`, `retries`, `retryDelayMs`, `retryOnStatuses`, `rawResponse`, `responseType`, `authRetry`, `middlewareContext`, `headers` (extra request headers for this call; `Authorization`, `X-Hoody-Client-ID` and `X-Hoody-Client-Name` are set by the client and are refused with a `TypeError` before the call is sent: configure the token on the client, a kit credential as `kitAuth` on `withComputer()` or the client config (`middlewareContext.kitAuth` replaces the client's `kitAuth` for one call), and use another client for another identity), `cache` (ignored here: only an `api` GET is cached, never a GET to a kit host), `responseIsFinal` (`true`: never sent again once it may have reached the server), `keyedInProgressWait` (`false`: a 409 IDEMPOTENCY_REQUEST_IN_PROGRESS is the answer, not asked again), `redactBodyKeys` (body keys whose values an ApiError shows as [REDACTED]) and `maxResponseBytes` (a response body over this many bytes is refused with code RESPONSE_TOO_LARGE, and reading stops) (no `_realm`: that one is control-plane only). When the signature shows an options object (`options?: object` is one that takes the transport options only), the transport options go inside it and `_templateVars` is the argument right after it. When it does not, `_templateVars` is the next argument and the transport options an object after that — so pass `undefined` for the target you are not overriding: `method(…, undefined, { timeoutMs: 5000 })`. A signature that shows `_templateVars` itself keeps the argument order it displays. A `wsOptions` argument (WebSocket methods only) accepts just `reconnect`, `connectTimeoutMs` and `transport`; the other transport options (`timeoutMs`, `signal`, …) stay in the request options the signature shows, never in `wsOptions`.
 
-**Reading a method.** A method that shows no **Returns:** returns the response type named after it, the words after `client.` joined in PascalCase plus `Response`: `client.notes.avatars.upload()` returns `Promise<NotesAvatarsUploadResponse>`. `data` is the request body; it has a row only where the row says more than the signature. `Item<R>` in a pagination helper's Returns is shorthand on this page, not an exported type: the element type of the item array the helper reads from response `R`, at the path the same line names. A pagination helper written `xAll(/* the arguments of x */)` takes exactly the arguments of `x`, described under `x`.
+**Reading a method.** The signature gives each parameter's type and optionality (`name?:` is optional). Tables omit undescribed parameters unless a row adds wire spelling or requiredness information. `data` is the request body. Where a **Body:** line is shown, `field*` marks a required field. A method that shows no **Returns:** returns the response type named after it, the words after `client.` joined in PascalCase plus `Response`: `client.notes.avatars.upload()` returns `Promise<NotesAvatarsUploadResponse>`. `Item<R>` in a pagination helper's Returns is shorthand on this page, not an exported type: the element type of the item array the helper reads from response `R`, at the path the same line names. A pagination helper whose Returns says `by page`, `by offset` or `by cursor` reads on from the page, offset or cursor you pass (without one: the first page, offset 0, or where `x` starts with no cursor), while `x` itself fetches one page. `xAll` collects every item; `xIterator` yields the same items one per step and fetches the next page on demand. A pagination helper written `xAll(/* the arguments of x */)` takes exactly the arguments of `x`, described under `x`.
 
 **Services** (the ones the notes and examples above call most come first):
 
@@ -450,14 +445,7 @@ Every `…Response` type here, and `ApiResponse<T>`, is the envelope `{ statusCo
 - `client.notes.sockets`: connect, create
 - `client.notes.versions`: create, delete, get, list, listAll, listIterator, restore
 
-**Shared parameters.** A parameter row that repeats is printed once. When a signature shows a parameter that the method's own table does not list, its row is in the "Shared parameters" table of the method's service section when the name is there, else in the table below: same type, wire location, required mark and description. A row in a method's own table always describes that method. An SDK helper (marked as one) has no table and takes nothing from these lists.
-
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `notebookId` | `string` | path | Yes |  |
-| `nodeId` | `string` | path | Yes |  |
-| `limit` | `number` | query | No |  |
-| `offset` | `number` | query | No |  |
+**Shared parameters.** A parameter row that repeats is printed once. When a signature shows a parameter with a row that the method's own table does not list, its row is in the "Shared parameters" table of the method's service section: same wire location and description. A row in a method's own table always describes that method. An SDK helper (marked as one) has no table and takes nothing from these lists.
 
 ### `client.notes` (1) — Hoody Notes — notebooks, nodes, documents, comments, versions, and databases
 
@@ -476,9 +464,9 @@ client.notes.whoami()
 
 **Shared parameters of `client.notes.document`:**
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `ifMatch` | `string` | header `If-Match` | No | Optional precondition (RFC 9110): write only if the document is still at one of these ETags, as returned in the `ETag` header of a document read or write (a quoted tag, or a comma-separated list of them), or `*` for "the document exists". Otherwise the write is refused with 412 `version_conflict` and nothing changes: read the document again and retry. Without it the write is unconditional: it merges into, or replaces, whatever is stored (last writer wins). An append that repeats an `X-Idempotency-Key` it already completed is answered from the stored response without checking `If-Match` again. |
+| Parameter | In | Description |
+|---|---|---|
+| `ifMatch` | header `If-Match` | Optional precondition (RFC 9110): write only if the document is still at one of these ETags, as returned in the `ETag` header of a document read or write (a quoted tag, or a comma-separated list of them), or `*` for "the document exists". Otherwise the write is refused with 412 `version_conflict` and nothing changes: read the document again and retry. Without it the write is unconditional: it merges into, or replaces, whatever is stored (last writer wins). An append that repeats an `X-Idempotency-Key` it already completed is answered from the stored response without checking `If-Match` again. |
 
 #### `append` — Append blocks to a document
 
@@ -486,9 +474,9 @@ client.notes.whoami()
 client.notes.document.append(notebookId: string, nodeId: string, data: NotesDocumentAppendRequest, options?: { ifMatch?: string; idempotencyKey?: string })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `idempotencyKey` | `string` | header `X-Idempotency-Key` | No | Optional idempotency key (max 256 chars). Reusing the same key with an identical request body and node replays the original response; reusing it with a different body or node returns 409. |
+| Parameter | In | Description |
+|---|---|---|
+| `idempotencyKey` | header `X-Idempotency-Key` | Optional idempotency key (max 256 chars). Reusing the same key with an identical request body and node replays the original response; reusing it with a different body or node returns 409. |
 
 **Body:** `{ text*: string, type: "paragraph" | "heading1" | "heading2" | "heading3" | "codeBlock"="paragraph", attrs: object|null } | { blocks*: object[] }`
 
@@ -516,12 +504,6 @@ client.notes.document.createExportTicket(notebookId: string, nodeId: string, dat
 client.notes.document.exportBlock(notebookId: string, nodeId: string, blockId: string, options?: { bg?: string; scale?: number })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `bg` | `string` | query | No |  |
-| `scale` | `number` | query | No |  |
-| `blockId` | `string` | path | Yes |  |
-
 **Returns:** `Promise<ApiResponse<ArrayBuffer>>`  |  **HTTP:** `GET /api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/blocks/{blockId}/svg`
 **CLI:** `hoody notes document blocks export --notebook-id <notebook-id> --node-id <node-id> --block-id <block-id>`
 
@@ -534,14 +516,10 @@ client.notes.document.get(notebookId: string, nodeId: string, options: { blockId
 client.notes.document.get(notebookId: string, nodeId: string, options?: { blockIds?: string; lines?: string; output?: "json" | "md" | "html"; includeComments?: "none" | "appendix"; ticket?: string; ifNoneMatch?: string })  // → Promise<NotesDocumentGetResponse>
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `blockIds` | `string` | query | No |  |
-| `lines` | `string` | query | No |  |
-| `output` | `"md" \| "html" \| "json"` | query | form 1: Yes; form 2: No |  |
-| `includeComments` | `"none" \| "appendix"` | query | No |  |
-| `ticket` | `string` | query | No |  |
-| `ifNoneMatch` | `string` | header `If-None-Match` | No | Optional (RFC 9110): ETags of copies the caller already holds, or `*`. When the document is still at one of them the JSON output answers 304 with no body. Ignored by the Markdown and HTML outputs. |
+| Parameter | In | Description |
+|---|---|---|
+| `output` | query | Required: form 1: Yes; form 2: No. |
+| `ifNoneMatch` | header `If-None-Match` | Optional (RFC 9110): ETags of copies the caller already holds, or `*`. When the document is still at one of them the JSON output answers 304 with no body. Ignored by the Markdown and HTML outputs. |
 
 **Returns:** see each form above  |  **HTTP:** `GET /api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/document`
 **CLI:** `hoody notes document get --notebook-id <notebook-id> --node-id <node-id>`
@@ -576,22 +554,15 @@ client.notes.document.update(notebookId: string, nodeId: string, data: NotesDocu
 
 ### `client.notes.records` (8) — Records of a database node
 
-**Shared parameters of `client.notes.records`:**
-
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `databaseId` | `string` | path | Yes |  |
-| `recordId` | `string` | path | Yes |  |
-
 #### `create` — Create a database record
 
 ```typescript
 client.notes.records.create(notebookId: string, databaseId: string, data?: NotesRecordsCreateRequest, options?: { idempotencyKey?: string })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `idempotencyKey` | `string` | header `X-Idempotency-Key` | No | Optional idempotency key, at most 256 characters, such as a random UUID per request. Keys are kept per notebook and user. Repeating a request that succeeded with the same key, path and body returns the stored response instead of creating a second record. The same key with a different method, path or body returns 409. A request that failed stores nothing, so repeating it runs it again. A repeat sent while the first request is still running waits for it, up to 60 seconds, and is then handled the same way; if the first is still running then, the answer is 409. A longer key is refused with 409. |
+| Parameter | In | Description |
+|---|---|---|
+| `idempotencyKey` | header `X-Idempotency-Key` | Optional idempotency key, at most 256 characters, such as a random UUID per request. Keys are kept per notebook and user. Repeating a request that succeeded with the same key, path and body returns the stored response instead of creating a second record. The same key with a different method, path or body returns 409. A request that failed stores nothing, so repeating it runs it again. A repeat sent while the first request is still running waits for it, up to 60 seconds, and is then handled the same way; if the first is still running then, the answer is 409. A longer key is refused with 409. Omitted: a fresh key is sent, the same on every retry. |
 
 **Body:** `{ id: string, name: string="Untitled", avatar: string|null, fields: { [key: string]: object } }`
 
@@ -628,12 +599,10 @@ client.notes.records.get(notebookId: string, databaseId: string, recordId: strin
 client.notes.records.list(notebookId: string, databaseId: string, options?: { filters?: string; sorts?: string; page?: number; count?: number })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `filters` | `string` | query | No | JSON-encoded array of filters. Each is a field filter { id, type: "field", fieldId, operator, value } or a group { id, type: "group", operator: "and" \| "or", filters }. The fieldId `name` filters on the record name. A filter on a field the database does not have is ignored. |
-| `sorts` | `string` | query | No | JSON-encoded array of sorts, applied in order. Each is { id, fieldId, direction: "asc" \| "desc" }. The fieldId `name` sorts by the record name. A sort on a field the database does not have is ignored. |
-| `page` | `number` | query | No |  |
-| `count` | `number` | query | No |  |
+| Parameter | In | Description |
+|---|---|---|
+| `filters` | query | JSON-encoded array of filters. Each is a field filter { id, type: "field", fieldId, operator, value } or a group { id, type: "group", operator: "and" \| "or", filters }. The fieldId `name` filters on the record name. A filter on a field the database does not have is ignored. |
+| `sorts` | query | JSON-encoded array of sorts, applied in order. Each is { id, fieldId, direction: "asc" \| "desc" }. The fieldId `name` sorts by the record name. A sort on a field the database does not have is ignored. |
 
 **HTTP:** `GET /api/v1/notes/notebooks/{notebookId}/databases/{databaseId}/records`
 **CLI:** `hoody notes records list --notebook-id <notebook-id> --database-id <database-id>`
@@ -646,7 +615,7 @@ client.notes.records.list(notebookId: string, databaseId: string, options?: { fi
 client.notes.records.listAll(/* the arguments of list */)
 ```
 
-**Returns:** `Promise<Item<NotesRecordsListResponse>[]>` — every item of `data.records`, pages collected from the page you pass, the first by default (`list()` fetches one page). Each item is `{ [key: string]: any }`. `listIterator()` streams the same items instead of collecting them.  |  **HTTP:** `GET /api/v1/notes/notebooks/{notebookId}/databases/{databaseId}/records`
+**Returns:** `Promise<Item<NotesRecordsListResponse>[]>` — every item of `data.records`, by page. Each item is `{ [key: string]: any }`.  |  **HTTP:** `GET /api/v1/notes/notebooks/{notebookId}/databases/{databaseId}/records`
 **CLI:** `hoody notes records list --notebook-id <notebook-id> --database-id <database-id>`
 
 ---
@@ -657,7 +626,7 @@ client.notes.records.listAll(/* the arguments of list */)
 client.notes.records.listIterator(/* the arguments of list */)
 ```
 
-**Returns:** `AsyncGenerator<Item<NotesRecordsListResponse>, void, unknown>` — one item of `data.records` per step, the next page fetched on demand from the page you pass, the first by default (`list()` fetches one page). Each item is `{ [key: string]: any }`.  |  **HTTP:** `GET /api/v1/notes/notebooks/{notebookId}/databases/{databaseId}/records`
+**Returns:** `AsyncGenerator<Item<NotesRecordsListResponse>, void, unknown>` — one item of `data.records` per step, by page. Each item is `{ [key: string]: any }`.  |  **HTTP:** `GET /api/v1/notes/notebooks/{notebookId}/databases/{databaseId}/records`
 **CLI:** `hoody notes records list --notebook-id <notebook-id> --database-id <database-id>`
 
 ---
@@ -668,10 +637,9 @@ client.notes.records.listIterator(/* the arguments of list */)
 client.notes.records.search(notebookId: string, databaseId: string, options?: { q?: string; exclude?: string })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `q` | `string` | query | No | Text to find in the record name or in any field value (substring match; ASCII letters match in any case). A field value is matched as its JSON text, such as {"type":"string","value":"Q3"}, so a query can also match a field type name. Empty returns all records except those specified in `exclude`. |
-| `exclude` | `string` | query | No |  |
+| Parameter | In | Description |
+|---|---|---|
+| `q` | query | Text to find in the record name or in any field value (substring match; ASCII letters match in any case). A field value is matched as its JSON text, such as {"type":"string","value":"Q3"}, so a query can also match a field type name. Empty returns all records except those specified in `exclude`. |
 
 **HTTP:** `GET /api/v1/notes/notebooks/{notebookId}/databases/{databaseId}/records/search`
 **CLI:** `hoody notes records search --notebook-id <notebook-id> --database-id <database-id>`
@@ -699,16 +667,16 @@ client.notes.records.update(notebookId: string, databaseId: string, recordId: st
 client.notes.nodes.create(notebookId: string, data: NotesNodesCreateRequest, options?: { idempotencyKey?: string })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `idempotencyKey` | `string` | header `X-Idempotency-Key` | No | Optional idempotency key (max 256 chars), such as a random UUID per node. Reusing the same key with an identical request body replays the original response instead of creating a second node; reusing it with a different body returns 409. |
+| Parameter | In | Description |
+|---|---|---|
+| `idempotencyKey` | header `X-Idempotency-Key` | Optional idempotency key (max 256 chars), such as a random UUID per node. Reusing the same key with an identical request body replays the original response instead of creating a second node; reusing it with a different body returns 409. Omitted: a fresh key is sent, the same on every retry. |
 
 **Body:** `{ id: string, type*: string, parentId: string, attributes*: { [key: string]: any } }`
 
 - `attributes` — … Attributes that do not fit the type answer `400` with code `validation_error`, and `details` names each field.
 
 **HTTP:** `POST /api/v1/notes/notebooks/{notebookId}/nodes`
-**CLI:** `hoody notes nodes create --notebook-id <notebook-id> --type <type> --attributes <attributes>`
+**CLI:** `hoody notes nodes create --notebook-id <notebook-id> --type <type> --attributes <attributes> --parent-id <parent-id>`
 
 ---
 
@@ -740,12 +708,6 @@ client.notes.nodes.get(notebookId: string, nodeId: string)
 client.notes.nodes.list(notebookId: string, options?: { type?: string; parentId?: string; rootId?: string; limit?: number; offset?: number })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `type` | `string` | query | No |  |
-| `parentId` | `string` | query | No |  |
-| `rootId` | `string` | query | No |  |
-
 **HTTP:** `GET /api/v1/notes/notebooks/{notebookId}/nodes`
 **CLI:** `hoody notes nodes list --notebook-id <notebook-id>`
 
@@ -757,7 +719,7 @@ client.notes.nodes.list(notebookId: string, options?: { type?: string; parentId?
 client.notes.nodes.listAll(/* the arguments of list */)
 ```
 
-**Returns:** `Promise<Item<NotesNodesListResponse>[]>` — every item of `data.nodes`, pages collected from the offset you pass, 0 by default (`list()` fetches one page). `listIterator()` streams the same items instead of collecting them.  |  **HTTP:** `GET /api/v1/notes/notebooks/{notebookId}/nodes`
+**Returns:** `Promise<Item<NotesNodesListResponse>[]>` — every item of `data.nodes`, by offset.  |  **HTTP:** `GET /api/v1/notes/notebooks/{notebookId}/nodes`
 **CLI:** `hoody notes nodes list --notebook-id <notebook-id>`
 
 ---
@@ -779,7 +741,7 @@ client.notes.nodes.listChildren(notebookId: string, nodeId: string, options?: { 
 client.notes.nodes.listChildrenAll(/* the arguments of listChildren */)
 ```
 
-**Returns:** `Promise<Item<NotesNodesListChildrenResponse>[]>` — every item of `data.nodes`, pages collected from the offset you pass, 0 by default (`listChildren()` fetches one page). Each item is `{ [key: string]: any }`. `listChildrenIterator()` streams the same items instead of collecting them.  |  **HTTP:** `GET /api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/children`
+**Returns:** `Promise<Item<NotesNodesListChildrenResponse>[]>` — every item of `data.nodes`, by offset. Each item is `{ [key: string]: any }`.  |  **HTTP:** `GET /api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/children`
 **CLI:** `hoody notes nodes children list --notebook-id <notebook-id> --node-id <node-id>`
 
 ---
@@ -790,7 +752,7 @@ client.notes.nodes.listChildrenAll(/* the arguments of listChildren */)
 client.notes.nodes.listChildrenIterator(/* the arguments of listChildren */)
 ```
 
-**Returns:** `AsyncGenerator<Item<NotesNodesListChildrenResponse>, void, unknown>` — one item of `data.nodes` per step, the next page fetched on demand from the offset you pass, 0 by default (`listChildren()` fetches one page). Each item is `{ [key: string]: any }`.  |  **HTTP:** `GET /api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/children`
+**Returns:** `AsyncGenerator<Item<NotesNodesListChildrenResponse>, void, unknown>` — one item of `data.nodes` per step, by offset. Each item is `{ [key: string]: any }`.  |  **HTTP:** `GET /api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/children`
 **CLI:** `hoody notes nodes children list --notebook-id <notebook-id> --node-id <node-id>`
 
 ---
@@ -801,7 +763,7 @@ client.notes.nodes.listChildrenIterator(/* the arguments of listChildren */)
 client.notes.nodes.listIterator(/* the arguments of list */)
 ```
 
-**Returns:** `AsyncGenerator<Item<NotesNodesListResponse>, void, unknown>` — one item of `data.nodes` per step, the next page fetched on demand from the offset you pass, 0 by default (`list()` fetches one page).  |  **HTTP:** `GET /api/v1/notes/notebooks/{notebookId}/nodes`
+**Returns:** `AsyncGenerator<Item<NotesNodesListResponse>, void, unknown>` — one item of `data.nodes` per step, by offset.  |  **HTTP:** `GET /api/v1/notes/notebooks/{notebookId}/nodes`
 **CLI:** `hoody notes nodes list --notebook-id <notebook-id>`
 
 ---
@@ -822,9 +784,9 @@ client.notes.nodes.listRecent(notebookId: string, options?: { limit?: number })
 client.notes.nodes.markOpened(notebookId: string, nodeId: string, data: NotesNodesMarkOpenedRequest, options?: { idempotencyKey?: string })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `idempotencyKey` | `string` | header `X-Idempotency-Key` | No | Optional idempotency key, at most 256 characters, such as a random UUID per request. Keys are kept per notebook and user. Repeating a request that succeeded with the same key, path and body returns the stored response without recording the open again. The same key with a different method, path or body returns 409. A request that failed stores nothing, so repeating it runs it again. A repeat sent while the first request is still running waits for it, up to 60 seconds, and is then handled the same way; if the first is still running then, the answer is 409. A longer key is refused with 409. |
+| Parameter | In | Description |
+|---|---|---|
+| `idempotencyKey` | header `X-Idempotency-Key` | Optional idempotency key, at most 256 characters, such as a random UUID per request. Keys are kept per notebook and user. Repeating a request that succeeded with the same key, path and body returns the stored response without recording the open again. The same key with a different method, path or body returns 409. A request that failed stores nothing, so repeating it runs it again. A repeat sent while the first request is still running waits for it, up to 60 seconds, and is then handled the same way; if the first is still running then, the answer is 409. A longer key is refused with 409. |
 
 **Body:** `{ openedAt: string }`
 
@@ -839,9 +801,9 @@ client.notes.nodes.markOpened(notebookId: string, nodeId: string, data: NotesNod
 client.notes.nodes.markSeen(notebookId: string, nodeId: string, data: NotesNodesMarkSeenRequest, options?: { idempotencyKey?: string })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `idempotencyKey` | `string` | header `X-Idempotency-Key` | No | Optional idempotency key, at most 256 characters, such as a random UUID per request. Keys are kept per notebook and user. Repeating a request that succeeded with the same key, path and body returns the stored response without recording the view again. The same key with a different method, path or body returns 409. A request that failed stores nothing, so repeating it runs it again. A repeat sent while the first request is still running waits for it, up to 60 seconds, and is then handled the same way; if the first is still running then, the answer is 409. A longer key is refused with 409. |
+| Parameter | In | Description |
+|---|---|---|
+| `idempotencyKey` | header `X-Idempotency-Key` | Optional idempotency key, at most 256 characters, such as a random UUID per request. Keys are kept per notebook and user. Repeating a request that succeeded with the same key, path and body returns the stored response without recording the view again. The same key with a different method, path or body returns 409. A request that failed stores nothing, so repeating it runs it again. A repeat sent while the first request is still running waits for it, up to 60 seconds, and is then handled the same way; if the first is still running then, the answer is 409. A longer key is refused with 409. |
 
 **Body:** `{ seenAt: string }`
 
@@ -855,10 +817,6 @@ client.notes.nodes.markSeen(notebookId: string, nodeId: string, data: NotesNodes
 ```typescript
 client.notes.nodes.resolve(notebookId: string, alias: string)
 ```
-
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `alias` | `string` | path | Yes |  |
 
 **HTTP:** `GET /api/v1/notes/notebooks/{notebookId}/nodes/alias/{alias}`
 **CLI:** `hoody notes nodes resolve --notebook-id <notebook-id> --alias <alias>`
@@ -910,15 +868,6 @@ client.notes.notebooks.delete(notebookId: string)
 client.notes.notebooks.export(notebookId: string, options?: { nodeId?: string; format?: "md" | "html"; attachments?: "true" | "false"; comments?: "none" | "appendix"; themeMode?: "light" | "dark"; dryRun?: "true" | "false" })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `nodeId` | `string` | query | No |  |
-| `format` | `"md" \| "html"` | query | No |  |
-| `attachments` | `"true" \| "false"` | query | No |  |
-| `comments` | `"none" \| "appendix"` | query | No |  |
-| `themeMode` | `"light" \| "dark"` | query | No |  |
-| `dryRun` | `"true" \| "false"` | query | No |  |
-
 **Returns:** `Promise<ApiResponse<ArrayBuffer>>`  |  **HTTP:** `GET /api/v1/notes/notebooks/{notebookId}/export`
 **CLI:** `hoody notes notebooks export --notebook-id <notebook-id>`
 
@@ -962,7 +911,7 @@ client.notes.notebooks.update(notebookId: string, data: NotesNotebooksUpdateRequ
 #### `exportStream` — Start a ZIP export and return the raw Response (body unread).
 
 ```typescript
-client.notes.notebooks.exportStream(notebookId: string, query?: NotesExportQuery, templateVars?: TemplateVars, options?: NotesExportOptions)
+client.notes.notebooks.exportStream(notebookId: string, query?: NotesExportQuery, templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; server?: string }, options?: NotesExportOptions)
 ```
 
 **Returns:** `Promise<Response>`  |  **SDK helper:** added by the SDK library, not generated from an HTTP operation.
@@ -976,10 +925,6 @@ client.notes.notebooks.exportStream(notebookId: string, query?: NotesExportQuery
 ```typescript
 client.notes.avatars.download(avatarId: string)
 ```
-
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `avatarId` | `string` | path | Yes |  |
 
 **Returns:** `Promise<ApiResponse<ArrayBuffer>>`  |  **HTTP:** `GET /api/v1/notes/avatars/{avatarId}`
 **CLI:** `hoody notes avatars download --avatar-id <avatar-id>`
@@ -1005,9 +950,9 @@ client.notes.avatars.upload(data: Blob | ArrayBuffer | Uint8Array | ReadableStre
 client.notes.collaborators.add(notebookId: string, nodeId: string, data: NotesCollaboratorsAddRequest, options?: { idempotencyKey?: string })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `idempotencyKey` | `string` | header `X-Idempotency-Key` | No | Optional idempotency key, at most 256 characters, such as a random UUID per request. Keys are kept per notebook and user. Repeating a request that succeeded with the same key, path and body returns the stored response without adding the collaborator again. The same key with a different method, path or body returns 409. A request that failed stores nothing, so repeating it runs it again. A repeat sent while the first request is still running waits for it, up to 60 seconds, and is then handled the same way; if the first is still running then, the answer is 409. A longer key is refused with 409. |
+| Parameter | In | Description |
+|---|---|---|
+| `idempotencyKey` | header `X-Idempotency-Key` | Optional idempotency key, at most 256 characters, such as a random UUID per request. Keys are kept per notebook and user. Repeating a request that succeeded with the same key, path and body returns the stored response without adding the collaborator again. The same key with a different method, path or body returns 409. A request that failed stores nothing, so repeating it runs it again. A repeat sent while the first request is still running waits for it, up to 60 seconds, and is then handled the same way; if the first is still running then, the answer is 409. A longer key is refused with 409. Omitted: a fresh key is sent, the same on every retry. |
 
 **Body:** `{ collaboratorId*: string, role*: "admin" | "editor" | "collaborator" | "viewer" }`
 
@@ -1033,10 +978,6 @@ client.notes.collaborators.list(notebookId: string, nodeId: string)
 client.notes.collaborators.remove(notebookId: string, nodeId: string, collaboratorId: string)
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `collaboratorId` | `string` | path | Yes |  |
-
 **HTTP:** `DELETE /api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/collaborators/{collaboratorId}`
 **CLI:** `hoody notes collaborators remove --notebook-id <notebook-id> --node-id <node-id> --collaborator-id <collaborator-id>`
 
@@ -1048,10 +989,6 @@ client.notes.collaborators.remove(notebookId: string, nodeId: string, collaborat
 client.notes.collaborators.setRole(notebookId: string, nodeId: string, collaboratorId: string, data: NotesCollaboratorsSetRoleRequest)
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `collaboratorId` | `string` | path | Yes |  |
-
 **Body:** `{ role*: "admin" | "editor" | "collaborator" | "viewer" }`
 
 **HTTP:** `PATCH /api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/collaborators/{collaboratorId}`
@@ -1060,12 +997,6 @@ client.notes.collaborators.setRole(notebookId: string, nodeId: string, collabora
 ---
 
 ### `client.notes.comments` (11) — Comments on a node
-
-**Shared parameters of `client.notes.comments`:**
-
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `commentId` | `string` | path | Yes |  |
 
 #### `create` — Create a comment
 
@@ -1088,10 +1019,6 @@ client.notes.comments.create(notebookId: string, nodeId: string, data: NotesComm
 client.notes.comments.delete(notebookId: string, nodeId: string, commentId: string, options?: { expectedVersion?: number })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `expectedVersion` | `number` | query | No |  |
-
 **HTTP:** `DELETE /api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/comments/{commentId}`
 **CLI:** `hoody notes comments delete --notebook-id <notebook-id> --node-id <node-id> --comment-id <comment-id>`
 
@@ -1103,9 +1030,9 @@ client.notes.comments.delete(notebookId: string, nodeId: string, commentId: stri
 client.notes.comments.list(notebookId: string, nodeId: string, options?: { limit?: number; offset?: number; cursor?: string })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `cursor` | `string` | query | No | The nextCursor of the previous page. While cursor pagination is turned off (the default), a non-empty cursor returns 409 with code bad_request. While it is on, a non-empty cursor cannot be combined with an offset above 0; that combination or an invalid cursor returns 400 with code bad_request. |
+| Parameter | In | Description |
+|---|---|---|
+| `cursor` | query | The nextCursor of the previous page. While cursor pagination is turned off (the default), a non-empty cursor returns 409 with code bad_request. While it is on, a non-empty cursor cannot be combined with an offset above 0; that combination or an invalid cursor returns 400 with code bad_request. |
 
 **HTTP:** `GET /api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/comments`
 **CLI:** `hoody notes comments list --notebook-id <notebook-id> --node-id <node-id>`
@@ -1118,7 +1045,7 @@ client.notes.comments.list(notebookId: string, nodeId: string, options?: { limit
 client.notes.comments.listAll(/* the arguments of list */)
 ```
 
-**Returns:** `Promise<Item<NotesCommentsListResponse>[]>` — every item of `data.comments`, pages collected from the offset you pass, 0 by default (`list()` fetches one page). `listIterator()` streams the same items instead of collecting them.  |  **HTTP:** `GET /api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/comments`
+**Returns:** `Promise<Item<NotesCommentsListResponse>[]>` — every item of `data.comments`, by offset.  |  **HTTP:** `GET /api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/comments`
 **CLI:** `hoody notes comments list --notebook-id <notebook-id> --node-id <node-id>`
 
 ---
@@ -1129,9 +1056,9 @@ client.notes.comments.listAll(/* the arguments of list */)
 client.notes.comments.listAnchors(notebookId: string, nodeId: string, options?: { limit?: number; offset?: number; cursor?: string })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `cursor` | `string` | query | No | The nextCursor of the previous page. A non-empty cursor cannot be combined with an offset above 0; that combination or an invalid cursor returns 400 with code bad_request. While comment anchors are turned off (the default), the endpoint returns 409 with code bad_request whatever the cursor. |
+| Parameter | In | Description |
+|---|---|---|
+| `cursor` | query | The nextCursor of the previous page. A non-empty cursor cannot be combined with an offset above 0; that combination or an invalid cursor returns 400 with code bad_request. While comment anchors are turned off (the default), the endpoint returns 409 with code bad_request whatever the cursor. |
 
 **HTTP:** `GET /api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/comment-anchors`
 **CLI:** `hoody notes comments anchors list --notebook-id <notebook-id> --node-id <node-id>`
@@ -1144,7 +1071,7 @@ client.notes.comments.listAnchors(notebookId: string, nodeId: string, options?: 
 client.notes.comments.listAnchorsAll(/* the arguments of listAnchors */)
 ```
 
-**Returns:** `Promise<Item<NotesCommentsListAnchorsResponse>[]>` — every item of `data.anchors`, pages collected from the offset you pass, 0 by default (`listAnchors()` fetches one page). `listAnchorsIterator()` streams the same items instead of collecting them.  |  **HTTP:** `GET /api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/comment-anchors`
+**Returns:** `Promise<Item<NotesCommentsListAnchorsResponse>[]>` — every item of `data.anchors`, by offset.  |  **HTTP:** `GET /api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/comment-anchors`
 **CLI:** `hoody notes comments anchors list --notebook-id <notebook-id> --node-id <node-id>`
 
 ---
@@ -1155,7 +1082,7 @@ client.notes.comments.listAnchorsAll(/* the arguments of listAnchors */)
 client.notes.comments.listAnchorsIterator(/* the arguments of listAnchors */)
 ```
 
-**Returns:** `AsyncGenerator<Item<NotesCommentsListAnchorsResponse>, void, unknown>` — one item of `data.anchors` per step, the next page fetched on demand from the offset you pass, 0 by default (`listAnchors()` fetches one page).  |  **HTTP:** `GET /api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/comment-anchors`
+**Returns:** `AsyncGenerator<Item<NotesCommentsListAnchorsResponse>, void, unknown>` — one item of `data.anchors` per step, by offset.  |  **HTTP:** `GET /api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/comment-anchors`
 **CLI:** `hoody notes comments anchors list --notebook-id <notebook-id> --node-id <node-id>`
 
 ---
@@ -1166,7 +1093,7 @@ client.notes.comments.listAnchorsIterator(/* the arguments of listAnchors */)
 client.notes.comments.listIterator(/* the arguments of list */)
 ```
 
-**Returns:** `AsyncGenerator<Item<NotesCommentsListResponse>, void, unknown>` — one item of `data.comments` per step, the next page fetched on demand from the offset you pass, 0 by default (`list()` fetches one page).  |  **HTTP:** `GET /api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/comments`
+**Returns:** `AsyncGenerator<Item<NotesCommentsListResponse>, void, unknown>` — one item of `data.comments` per step, by offset.  |  **HTTP:** `GET /api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/comments`
 **CLI:** `hoody notes comments list --notebook-id <notebook-id> --node-id <node-id>`
 
 ---
@@ -1218,10 +1145,6 @@ client.notes.comments.update(notebookId: string, nodeId: string, commentId: stri
 client.notes.files.download(notebookId: string, fileId: string)
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `fileId` | `string` | path | Yes |  |
-
 **Returns:** `Promise<ApiResponse<ArrayBuffer>>`  |  **HTTP:** `GET /api/v1/notes/notebooks/{notebookId}/files/{fileId}`
 **CLI:** `hoody notes files download --notebook-id <notebook-id> --file-id <file-id>`
 
@@ -1244,7 +1167,7 @@ client.notes.files.list(notebookId: string, options?: { limit?: number; offset?:
 client.notes.files.listAll(/* the arguments of list */)
 ```
 
-**Returns:** `Promise<Item<NotesFilesListResponse>[]>` — every item of `data.files`, pages collected from the offset you pass, 0 by default (`list()` fetches one page). Each item is `{ id*: string, name*: string, mimeType*: string, size*: number, createdAt*: string, createdBy*: string, documentId*: string, documentName*: string|null }`. `listIterator()` streams the same items instead of collecting them.  |  **HTTP:** `GET /api/v1/notes/notebooks/{notebookId}/files`
+**Returns:** `Promise<Item<NotesFilesListResponse>[]>` — every item of `data.files`, by offset. Each item is `{ id*: string, name*: string, mimeType*: string, size*: number, createdAt*: string, createdBy*: string, documentId*: string, documentName*: string|null }`.  |  **HTTP:** `GET /api/v1/notes/notebooks/{notebookId}/files`
 **CLI:** `hoody notes files list --notebook-id <notebook-id>`
 
 ---
@@ -1255,7 +1178,7 @@ client.notes.files.listAll(/* the arguments of list */)
 client.notes.files.listIterator(/* the arguments of list */)
 ```
 
-**Returns:** `AsyncGenerator<Item<NotesFilesListResponse>, void, unknown>` — one item of `data.files` per step, the next page fetched on demand from the offset you pass, 0 by default (`list()` fetches one page). Each item is `{ id*: string, name*: string, mimeType*: string, size*: number, createdAt*: string, createdBy*: string, documentId*: string, documentName*: string|null }`.  |  **HTTP:** `GET /api/v1/notes/notebooks/{notebookId}/files`
+**Returns:** `AsyncGenerator<Item<NotesFilesListResponse>, void, unknown>` — one item of `data.files` per step, by offset. Each item is `{ id*: string, name*: string, mimeType*: string, size*: number, createdAt*: string, createdBy*: string, documentId*: string, documentName*: string|null }`.  |  **HTTP:** `GET /api/v1/notes/notebooks/{notebookId}/files`
 **CLI:** `hoody notes files list --notebook-id <notebook-id>`
 
 ---
@@ -1273,7 +1196,7 @@ client.notes.files.classify(filepath: string)
 #### `upload` — Create a file node under `parentId` and upload its bytes over TUS.
 
 ```typescript
-client.notes.files.upload(notebookId: string, data: NotesUploadData, options: NotesUploadFileOptions, templateVars?: TemplateVars)
+client.notes.files.upload(notebookId: string, data: NotesUploadData, options: NotesUploadFileOptions, templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; server?: string })
 ```
 
 **Returns:** `Promise<NotesUploadFileResult>`  |  **SDK helper:** added by the SDK library, not generated from an HTTP operation.
@@ -1283,7 +1206,7 @@ client.notes.files.upload(notebookId: string, data: NotesUploadData, options: No
 #### `resumeUpload` — Continue an interrupted upload with the same bytes, from the offset the server reports (`uploads.getOffset`).
 
 ```typescript
-client.notes.files.resumeUpload(notebookId: string, fileId: string, data: NotesUploadData, options?: NotesChunkOptions & { metadata?: Record<string, string> }, templateVars?: TemplateVars)
+client.notes.files.resumeUpload(notebookId: string, fileId: string, data: NotesUploadData, options?: NotesChunkOptions & { metadata?: Record<string, string> }, templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; server?: string })
 ```
 
 **Returns:** `Promise<NotesUploadResult>`  |  **SDK helper:** added by the SDK library, not generated from an HTTP operation.
@@ -1294,10 +1217,9 @@ client.notes.files.resumeUpload(notebookId: string, fileId: string, data: NotesU
 
 **Shared parameters of `client.notes.files.uploads`:**
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `fileId` | `string` | path | Yes |  |
-| `tusResumable` | `"1.0.0"` | header `Tus-Resumable` | Yes | TUS protocol version. Every TUS request must send `1.0.0`: a missing header is refused with 412, any other value with 400. |
+| Parameter | In | Description |
+|---|---|---|
+| `tusResumable` | header `Tus-Resumable` | TUS protocol version. Every TUS request must send `1.0.0`: a missing header is refused with 412, any other value with 400. |
 
 #### `cancel` — Abort a TUS upload
 
@@ -1315,10 +1237,10 @@ client.notes.files.uploads.cancel(notebookId: string, fileId: string, options: {
 client.notes.files.uploads.create(notebookId: string, fileId: string, options: { tusResumable: "1.0.0"; uploadLength: number; uploadMetadata?: string })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `uploadLength` | `number` | header `Upload-Length` | Yes | Total size of the file in bytes. Must equal the file node's `size` (set when the node was created), which must not exceed the notebook's maximum file size. Upload-Defer-Length is not supported. |
-| `uploadMetadata` | `string` | header `Upload-Metadata` | No | Optional TUS metadata: comma-separated `key base64(value)` pairs. |
+| Parameter | In | Description |
+|---|---|---|
+| `uploadLength` | header `Upload-Length` | Total size of the file in bytes. Must equal the file node's `size` (set when the node was created), which must not exceed the notebook's maximum file size. Upload-Defer-Length is not supported. |
+| `uploadMetadata` | header `Upload-Metadata` | Optional TUS metadata: comma-separated `key base64(value)` pairs. |
 
 **HTTP:** `POST /api/v1/notes/notebooks/{notebookId}/files/{fileId}/tus`
 
@@ -1340,9 +1262,9 @@ client.notes.files.uploads.getOffset(notebookId: string, fileId: string, options
 client.notes.files.uploads.writeChunk(notebookId: string, fileId: string, data: Blob | ArrayBuffer | Uint8Array | ReadableStream<Uint8Array> | string, options: { tusResumable: "1.0.0"; uploadOffset: number; contentType?: 'application/offset+octet-stream' })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `uploadOffset` | `number` | header `Upload-Offset` | Yes | Offset this chunk starts at: the value the HEAD check (or the previous chunk) returned. |
+| Parameter | In | Description |
+|---|---|---|
+| `uploadOffset` | header `Upload-Offset` | Offset this chunk starts at: the value the HEAD check (or the previous chunk) returned. |
 
 **HTTP:** `PATCH /api/v1/notes/notebooks/{notebookId}/files/{fileId}/tus`
 
@@ -1392,10 +1314,6 @@ client.notes.members.invite(notebookId: string, data: NotesMembersInviteRequest)
 client.notes.members.setRole(notebookId: string, userId: string, data: NotesMembersSetRoleRequest)
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `userId` | `string` | path | Yes |  |
-
 **Body:** `{ role*: "owner" | "admin" | "collaborator" | "guest" | "none" }`
 
 **HTTP:** `PATCH /api/v1/notes/notebooks/{notebookId}/users/{userId}/role`
@@ -1425,9 +1343,9 @@ client.notes.mutations.sync(notebookId: string, data: NotesMutationsSyncRequest)
 client.notes.reactions.add(notebookId: string, nodeId: string, data: NotesReactionsAddRequest, options?: { idempotencyKey?: string })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `idempotencyKey` | `string` | header `X-Idempotency-Key` | No | Optional idempotency key, at most 256 characters, such as a random UUID per request. Keys are kept per notebook and user. Repeating a request that succeeded with the same key, path and body returns the stored response without adding the reaction again. The same key with a different method, path or body returns 409. A request that failed stores nothing, so repeating it runs it again. A repeat sent while the first request is still running waits for it, up to 60 seconds, and is then handled the same way; if the first is still running then, the answer is 409. A longer key is refused with 409. |
+| Parameter | In | Description |
+|---|---|---|
+| `idempotencyKey` | header `X-Idempotency-Key` | Optional idempotency key, at most 256 characters, such as a random UUID per request. Keys are kept per notebook and user. Repeating a request that succeeded with the same key, path and body returns the stored response without adding the reaction again. The same key with a different method, path or body returns 409. A request that failed stores nothing, so repeating it runs it again. A repeat sent while the first request is still running waits for it, up to 60 seconds, and is then handled the same way; if the first is still running then, the answer is 409. A longer key is refused with 409. Omitted: a fresh key is sent, the same on every retry. |
 
 **Body:** `{ reaction*: string }`
 
@@ -1453,10 +1371,6 @@ client.notes.reactions.list(notebookId: string, nodeId: string)
 client.notes.reactions.remove(notebookId: string, nodeId: string, reaction: string)
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `reaction` | `string` | path | Yes |  |
-
 **HTTP:** `DELETE /api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/reactions/{reaction}`
 **CLI:** `hoody notes reactions remove --notebook-id <notebook-id> --node-id <node-id> --reaction <reaction>`
 
@@ -1469,10 +1383,6 @@ client.notes.reactions.remove(notebookId: string, nodeId: string, reaction: stri
 ```typescript
 client.notes.sockets.connect(socketId: string, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }, requestOptions?: object, wsOptions?: { reconnect?: boolean; connectTimeoutMs?: number; transport?: 'auto' | 'ws' })
 ```
-
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `socketId` | `string` | path | Yes |  |
 
 **Returns:** `Promise<NotesSocketsConnectWebSocket>` — an unconnected wrapper: register handlers, then `await ws.connect()`  |  **HTTP:** `GET /api/v1/notes/sockets/{socketId}`
 
@@ -1489,12 +1399,6 @@ client.notes.sockets.create()
 ---
 
 ### `client.notes.versions` (7) — Document version snapshots
-
-**Shared parameters of `client.notes.versions`:**
-
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `versionId` | `string` | path | Yes |  |
 
 #### `create` — Create a document version snapshot
 
@@ -1535,9 +1439,9 @@ client.notes.versions.get(notebookId: string, nodeId: string, versionId: string)
 client.notes.versions.list(notebookId: string, nodeId: string, options?: { limit?: number; offset?: number; beforeRevision?: number })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `beforeRevision` | `number` | query | No | Only versions with a lower revision. Pass the lowest revision you already have to get the next page: unlike offset it stays correct while versions are added or deleted. Combines with offset (normally 0). |
+| Parameter | In | Description |
+|---|---|---|
+| `beforeRevision` | query | Only versions with a lower revision. Pass the lowest revision you already have to get the next page: unlike offset it stays correct while versions are added or deleted. Combines with offset (normally 0). |
 
 **HTTP:** `GET /api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/versions`
 **CLI:** `hoody notes versions list --notebook-id <notebook-id> --node-id <node-id>`
@@ -1550,7 +1454,7 @@ client.notes.versions.list(notebookId: string, nodeId: string, options?: { limit
 client.notes.versions.listAll(/* the arguments of list */)
 ```
 
-**Returns:** `Promise<Item<NotesVersionsListResponse>[]>` — every item of `data.versions`, pages collected from the offset you pass, 0 by default (`list()` fetches one page). Each item is `{ id*: string, documentId*: string, revision*: number, createdAt*: string, createdBy*: string }`. `listIterator()` streams the same items instead of collecting them.  |  **HTTP:** `GET /api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/versions`
+**Returns:** `Promise<Item<NotesVersionsListResponse>[]>` — every item of `data.versions`, by offset. Each item is `{ id*: string, documentId*: string, revision*: number, createdAt*: string, createdBy*: string }`.  |  **HTTP:** `GET /api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/versions`
 **CLI:** `hoody notes versions list --notebook-id <notebook-id> --node-id <node-id>`
 
 ---
@@ -1561,7 +1465,7 @@ client.notes.versions.listAll(/* the arguments of list */)
 client.notes.versions.listIterator(/* the arguments of list */)
 ```
 
-**Returns:** `AsyncGenerator<Item<NotesVersionsListResponse>, void, unknown>` — one item of `data.versions` per step, the next page fetched on demand from the offset you pass, 0 by default (`list()` fetches one page). Each item is `{ id*: string, documentId*: string, revision*: number, createdAt*: string, createdBy*: string }`.  |  **HTTP:** `GET /api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/versions`
+**Returns:** `AsyncGenerator<Item<NotesVersionsListResponse>, void, unknown>` — one item of `data.versions` per step, by offset. Each item is `{ id*: string, documentId*: string, revision*: number, createdAt*: string, createdBy*: string }`.  |  **HTTP:** `GET /api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/versions`
 **CLI:** `hoody notes versions list --notebook-id <notebook-id> --node-id <node-id>`
 
 ---

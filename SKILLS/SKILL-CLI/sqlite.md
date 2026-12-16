@@ -1,4 +1,4 @@
-> _**CLI skill · `sqlite` namespace** · ~8,937 tokens · hoody-sdk v1.0.4_
+> _**CLI skill · `sqlite` namespace** · ~9,392 tokens · hoody-sdk v1.0.6_
 
 # `sqlite` — SQLite HTTP API
 
@@ -24,12 +24,7 @@ Blobs → `files`, supervisors → `daemon`, notebooks → `notes`, control-plan
 
 → See `SKILL-CLI.md § Proxy URLs`.
 
-**Reaching a service you host on a computer port** (any port, any namespace):
-
-- `https://{projectId}-{computerId}-http-<port>.{server}.computers.hoody.com` — proxy speaks HTTP to `<port>` on the computer's network address. Bind `0.0.0.0:<port>`, which always works; a loopback-only listener is also reached on default computers.
-- `https://{projectId}-{computerId}-https-<port>.{server}.computers.hoody.com` — proxy speaks HTTPS to `<port>` on the computer's network address (target needs TLS, bound to `0.0.0.0:<port>` too).
-
-Edge is always `https://`. No alias, firewall edit, or proxy registration needed; capability-token gates still apply.
+A service you host on a computer port (any port, any namespace) is reached at `https://{projectId}-{computerId}-http-<port>.{server}.computers.hoody.com`, or `-https-<port>` when the service itself serves TLS: no alias, firewall edit or proxy registration needed; capability-token gates still apply. Bind `0.0.0.0:<port>`, which always works; a loopback-only listener is also reached on default computers.
 
 ## Common workflows
 
@@ -41,13 +36,13 @@ Edge is always `https://`. No alias, firewall edit, or proxy registration needed
 
 - `hoody kv set` — `ttl`, `if_match` (CAS on the value, the `--if-value` flag; `--if-match` is the ETag header), `path`, `history`.
 - `hoody kv get` — `path`, `at_timestamp`. `hoody kv exists` takes `db`, plus optional `table` and `timeout`; `hoody kv delete` takes `db`/`table`/`history` (`history`, default true, records the deleted value; `false` records only that a delete happened) plus `create_db_if_missing` and `timeout`.
-- `hoody kv increment` / `hoody kv decrement` / `hoody kv arrays push` / `hoody kv arrays pop` / `hoody kv arrays remove` — atomic, `path`-aware (`path` is a JSON path inside the value, such as `.user.tags`). `arrays push` appends its `--body` value (any JSON value) as one element; `arrays remove` takes `--value <json>` (removes the first element equal to it) or `--index <n>` instead, and `--value` is ignored when `--index` is set. 
+- `hoody kv increment` / `hoody kv decrement` / `hoody kv arrays push` / `hoody kv arrays pop` / `hoody kv arrays remove` — atomic, `path`-aware (`path` is a JSON path inside the value, such as `.user.tags`). `arrays push` appends its `--value` value (any JSON value) as one element; `arrays remove` takes `--value <json>` (removes the first element equal to it) or `--index <n>` instead, and `--value` is ignored when `--index` is set. 
 
-### Time-travel (needs `history: true`)
+### Time-travel (needs recorded history, the default)
 
 - `hoody kv history list` (default 50, max 1000); `hoody kv snapshots get` at `op_number`.
 - `hoody kv table snapshots get` / `hoody kv table snapshots compare` — Unix `timestamp` in seconds (milliseconds are rejected as "in the future") / diff.
-- `hoody kv rollback` last N; `hoody kv table rollback`: run it with `--preview` first to see the changes without applying them, then run it without `--preview`; it asks for confirmation, and `-y` skips the question. Add `--keys` / `--exclude-keys` only when scoping.
+- `hoody kv rollback` last N, guarded by what the history read showed: pass the newest `op_number` of `hoody kv history list` as `--expected-head`, or its `preview_token` as `--preview-token` when that is not null; both may be sent. Without either the rollback is refused with 428 (`PRECONDITION_REQUIRED`) and nothing changes, unless `--force`. A 412 means the guard is stale: the key was written, or its history changed (a database restore or history reset included), after that read, or, for `expected_head`, the key has no history left (`current_head` null): read the history again. `expected_head` alone compares only the newest number, and numbers are reused after a rollback, so a history rolled back and rewritten up to the same number passes it; `preview_token` catches that. A key that never had history answers 404. `hoody kv table rollback`: run it with `--preview -o json` first to see the changes without applying them; that answer carries `preview_token` (the table view leaves it out). Then run it without `--preview`, with `--preview-token <preview_token>` and the same `--to-timestamp`, `--keys` and `--exclude-keys`; it asks for confirmation, and `-y` skips the question. Without the token the run is refused with 428 unless `--force`. Add `--keys` / `--exclude-keys` only when scoping. A 412 means the run would now differ from the preview (a covered key was written since, another `to_timestamp`, `keys` or `exclude_keys`, or a value expired): preview again.
 
 ### Bulk + shareable
 
@@ -61,8 +56,8 @@ Edge is always `https://`. No alias, firewall edit, or proxy registration needed
 - Path resolution: bare names auto-resolve under `/hoody/databases/` (with `.db` appended if no extension). Leading `./` and `.\` prefixes are stripped, so `./app` and `.\app` are the same bare name (`/hoody/databases/app.db`). A leading `~` is expanded to the service user's home directory before the path checks. Any relative path that still contains `/` or `\` after that (e.g. `data/app.db`, `./dir/app.db`) is **rejected**, NOT auto-absoluted; absolute paths (e.g. `/hoody/databases/app.db`, an expanded `~/...` included) are treated as absolute. Absolute paths outside `/hoody/databases` are refused unless the deployment allows any absolute database path. A database filename must be a regular file: a symlink at the filename itself is rejected. Symlinked parent directories are resolved to their real path. `:memory:` databases are rejected.
 - Directory mode takes an absolute directory path, a `~/...` path expanded to the service user's home directory included. Any other relative path (`sub/dir`) is refused with `directory-mode: invalid path input: path must be absolute`; a bare database name (`app`) is not treated as a directory and is opened as a database instead.
 - Tx items: `statement` or alias `sql`. `hoody db transactions run` caps: 10k items, 100k rows/`valuesBatch`, 1M total rows. `values` and `valuesBatch` are mutually exclusive on a single item; `"query"` items cannot use `valuesBatch`.
-- **GET `/query` rejects mutations**: INSERT/UPDATE/DELETE, `RETURNING` on writes, multi-statement (semicolons), any PRAGMA, VACUUM, ATTACH/DETACH — only a single statement leading with SELECT, or a WITH that contains no write keyword, is accepted. Use `hoody db transactions run` with `statement:` items for writes.
-- **SELECT result-row cap is 10 000** (responses set `truncated: true` when more than 10 000 rows matched) on both transaction `"query"` items and GET `/query`; further rows silently truncated. Paginate explicitly for larger result sets.
+- **GET `/query` rejects mutations**: INSERT/UPDATE/DELETE, `RETURNING` on writes, any PRAGMA, VACUUM, ATTACH/DETACH, and any SQL that contains a `;` (a trailing one, or one inside a string literal, included: send `SELECT 1`, not `SELECT 1;`) — only a single statement leading with SELECT, or a WITH that contains no write keyword, is accepted. Use `hoody db transactions run` with `statement:` items for writes.
+- **SELECT result-row cap is 10 000** (responses set `truncated: true` when more than 10 000 rows matched) on both transaction `"query"` items and GET `/query`; the rows past the cap are not returned. Paginate explicitly (`LIMIT`/`OFFSET`) for larger result sets.
 - **`hoody kv set` body is any JSON value** (object, array, string, number, boolean, null), stored verbatim. The CLI reads `--body` as JSON and sends it re-encoded, so whitespace and number spelling can change; text that is not JSON is stored as a JSON string. **`hoody kv batch set` differs:** each item's `value` is a string, so JSON-encode objects yourself.
 - Time-travel **history is opt-out, not opt-in**: write commands record it by default (`--history`). Pass `--no-history` to record only that the write happened, not what it wrote — but later reads show the gap: `hoody kv history list` lists an `UNRECORDED` entry, `hoody kv snapshots get` at it and timestamp reads that need it answer `409 TIME_TRAVEL_CHAIN_GAP`, and the table reads (`hoody kv table snapshots get`, `hoody kv table snapshots compare`, `hoody kv list` with `at_timestamp`) leave such keys out and list them in `gap_keys` (`has_gaps: true`). `candidate_truncated: true` means the key scan stopped at its cap, so keys may be missing without a gap. Per-key history reconstruction is capped at 50 000 ops.
 - Over HTTP, `auto_create` is an alias of `create_db_if_missing`; sending both with different values is refused with `conflicting flags`. The CLI has only `--create-db-if-missing`.
@@ -89,7 +84,7 @@ Edge is always `https://`. No alias, firewall edit, or proxy registration needed
 
 ## Examples
 
-Each step has a copy-pasteable code block in the mode you're reading (curl for HTTP, `hoody` for CLI, TypeScript for SDK). Set `P`, `C`, `N` (project id, computer id, server name) from `hoody computers get` first, then choose a `DB` path. Bare names (`./mydb`) auto-resolve under `/hoody/databases/`; absolute paths outside that tree are refused unless the deployment allows any absolute database path.
+Set `P`, `C`, `N` (project id, computer id, server name) from `hoody computers get` first, then choose a `DB` path. Bare names (`./mydb`) auto-resolve under `/hoody/databases/`; absolute paths outside that tree are refused unless the deployment allows any absolute database path.
 
 **Two SQL field names:** in a transaction item, use the `"query":"..."` key for SELECT (returns `resultSet`/`resultHeaders`) and the `"statement":"..."` key for DDL/DML (returns `rowsUpdated`, or rows when the SQL produces columns, such as a write with `RETURNING`). The `"sql"` alias maps to `"statement"`, not `"query"`.
 
@@ -223,7 +218,7 @@ hoody --computer "$C" kv set profile --db "$DB" --path prefs.theme --body '"ligh
 
 ### 6. Time-travel — record three states of a feature flag, roll back two
 
-**Goal:** undo the last two writes on a key without losing earlier history. Requires `history=true` on every write you want to be reversible.
+**Goal:** undo the last two writes on a key without losing earlier history. Every write you want to be reversible must record history, which is the default (`history=true`); the steps below spell it out.
 
 **Step 1 — three sequential states** with history recording.
 
@@ -236,13 +231,20 @@ done
 **Step 2 — inspect history** (`hoody kv history list` returns newest first; each entry has `op_number` and `operation` — `operation.raw_old_value` / `operation.raw_new_value` carry the value bytes in base64 for every content type, JSON included).
 
 ```bash
-hoody --computer "$C" kv history list feature-flags --db "$DB" --limit 10
+H=$(hoody --computer "$C" kv history list feature-flags --db "$DB" --limit 10 -o json)
+jq '.operations | map({op_number, op: .operation.op})' <<<"$H"
 ```
 
-**Step 3 — roll back the last two ops** so `feature-flags` returns to `{chat:false,voice:false}`. Only the chosen key is affected.
+**Step 3 — roll back the last two ops** so `feature-flags` returns to `{chat:false,voice:false}`. Only the chosen key is affected. The rollback carries what the Step 2 read showed: its newest `op_number` as `expected_head`, and its `preview_token` when that is not null. If the key was written after that read, the rollback is refused with 412 and nothing changes: read and inspect the history again. `expected_head` alone compares only the newest number: a history rolled back and rewritten up to the same number passes it. The `preview_token` also catches that; when the read showed it as null, read a key in the table, then read and inspect the history again to get one. A rollback with neither guard is refused with 428.
 
 ```bash
-hoody --computer "$C" kv rollback feature-flags --db "$DB" --steps 2
+HEAD=$(jq -r '.operations[0].op_number' <<<"$H")
+TOKEN=$(jq -r '.preview_token // empty' <<<"$H")
+if [ -n "$TOKEN" ]; then
+  hoody --computer "$C" kv rollback feature-flags --db "$DB" --steps 2 --expected-head "$HEAD" --preview-token "$TOKEN"
+else
+  hoody --computer "$C" kv rollback feature-flags --db "$DB" --steps 2 --expected-head "$HEAD"
+fi
 hoody --computer "$C" kv get      feature-flags --db "$DB"
 ```
 
@@ -307,7 +309,7 @@ hoody --computer "$C" kv batch get --db "$DB" --keys u:1,u:2,u:3,u:404
 **Step 3 — bulk delete.** Returns `{deleted: <count>, success: true}`. Missing keys silently no-op.
 
 ```bash
-hoody --computer "$C" kv batch delete --db "$DB" --keys u:1,u:2,u:3
+hoody --computer "$C" kv batch delete -y --db "$DB" --keys u:1,u:2,u:3
 ```
 
 ### 9. Shareable read-only SQL via base64-encoded GET
@@ -372,50 +374,50 @@ hoody --computer "$C" db delete --db "$DB" -y
 
 ### `hoody db` (13) — SQLite database operations
 
-| Command | Aliases | Category | Summary | SDK Link | Example |
-|---------|---------|----------|---------|----------|---------|
-| `hoody db cache stats` |  | read | Database connection cache snapshot | `sqlite.kit.getCacheStats` | `hoody db cache stats` |
-| `hoody db create` |  | write | Create new SQLite database | `sqlite.databases.create` | `hoody db create --db /hoody/databases/app.db --init-kv --kv-table kv_store` |
-| `hoody db delete` |  | destructive | Permanently delete a SQLite database and its -wal, -shm and -journal files | `sqlite.databases.delete` | `hoody db delete --db /hoody/databases/app.db --timeout 30 -y` |
-| `hoody db health` |  | read | Service health check | `sqlite.kit.getHealth` | `hoody db health --full` |
-| `hoody db history clear` |  | destructive | Clear query history | `sqlite.history.clear` | `hoody db history clear --db <db> --timeout 30` |
-| `hoody db history delete` |  | destructive | Delete history entry | `sqlite.history.delete` | `hoody db history delete 10 --db <db> --timeout 30 -y` |
-| `hoody db history list` |  | read | Get query history | `sqlite.history.list` | `hoody db history list --db <db> --limit 100 --offset 0` |
-| `hoody db history stats` |  | read | Get history statistics | `sqlite.history.getStats` | `hoody db history stats --db <db> --timeout 30` |
-| `hoody db list` |  | read | List the databases in a directory | `sqlite.databases.list` | `hoody db list --dir /hoody/databases --timeout 30` |
-| `hoody db maintenance run` |  | write | Run a maintenance operation on a database | `sqlite.databases.runMaintenance` | `hoody db maintenance run --db /hoody/databases/app.db --timeout 30 --dest-path /hoody/databases/backup.db --op wal_checkpoint_truncate` |
-| `hoody db open` |  | action | Open the SQLite kit studio in your browser |  | `hoody db open` |
-| `hoody db readonly query` |  | action | Execute shareable SQL query | `sqlite.sql.queryReadOnly` | `hoody db readonly query --db <db> --sql 'SELECT 1' --timeout 30` |
-| `hoody db transactions run` |  | action | Execute SQL transaction | `sqlite.sql.runTransaction` | `hoody db transactions run --db /hoody/databases/app.db --create-db-if-missing --timeout 30 --transaction @transaction.json` |
+| Command | Category | Summary | SDK Link | Example |
+|---|---|---|---|---|
+| `hoody db cache stats` | read | Database connection cache snapshot | `sqlite.kit.getCacheStats` | `hoody db cache stats` |
+| `hoody db create` | write | Create new SQLite database | `sqlite.databases.create` | `hoody db create --db /hoody/databases/app.db --init-kv --kv-table kv_store` |
+| `hoody db delete` | destructive | Permanently delete a SQLite database and its -wal, -shm and -journal files | `sqlite.databases.delete` | `hoody db delete --db /hoody/databases/app.db --timeout 30 -y` |
+| `hoody db health` | read | Service health check | `sqlite.kit.getHealth` | `hoody db health --full` |
+| `hoody db history clear` | destructive | Clear query history | `sqlite.history.clear` | `hoody db history clear --db <db> --timeout 30` |
+| `hoody db history delete` | destructive | Delete history entry | `sqlite.history.delete` | `hoody db history delete 10 --db <db> --timeout 30 -y` |
+| `hoody db history list` | read | Get query history | `sqlite.history.list` | `hoody db history list --db <db> --limit 100 --offset 0` |
+| `hoody db history stats` | read | Get history statistics | `sqlite.history.getStats` | `hoody db history stats --db <db> --timeout 30` |
+| `hoody db list` | read | List the databases in a directory | `sqlite.databases.list` | `hoody db list --dir /hoody/databases --timeout 30` |
+| `hoody db maintenance run` | write | Run a maintenance operation on a database | `sqlite.databases.runMaintenance` | `hoody db maintenance run --db /hoody/databases/app.db --timeout 30 --dest-path /hoody/databases/backup.db --op wal_checkpoint_truncate` |
+| `hoody db open` | action | Open the SQLite kit studio in your browser |  | `hoody db open` |
+| `hoody db readonly query` | action | Execute shareable SQL query | `sqlite.sql.queryReadOnly` | `hoody db readonly query --db <db> --sql 'SELECT 1' --timeout 30` |
+| `hoody db transactions run` | action | Execute SQL transaction | `sqlite.sql.runTransaction` | `hoody db transactions run --db /hoody/databases/app.db --create-db-if-missing --timeout 30 --transaction @transaction.json` |
 
 ### `hoody kv` (26) — Key-value store
 
-| Command | Aliases | Category | Summary | SDK Link | Example |
-|---------|---------|----------|---------|----------|---------|
-| `hoody kv arrays pop` |  | write | Remove from array end | `sqlite.kv.arrays.pop` | `hoody kv arrays pop <key> --db <db> --table kv_store --path .items` |
-| `hoody kv arrays push` |  | write | Append to array | `sqlite.kv.arrays.push` | `hoody kv arrays push tags --db /hoody/databases/app.db --table kv_store --path .user.achievements --body '"first-login"'` |
-| `hoody kv arrays remove` |  | destructive | Remove array element | `sqlite.kv.arrays.remove` | `hoody kv arrays remove <key> --db <db> --table kv_store --path .items --index 10 -y` |
-| `hoody kv batch delete` |  | destructive | Batch delete multiple keys | `sqlite.kv.deleteMany` | `hoody kv batch delete --db <db> --table kv_store --history --keys <keys>` |
-| `hoody kv batch get` |  | read | Batch get multiple keys | `sqlite.kv.getMany` | `hoody kv batch get --db /hoody/databases/app.db --table kv_store --timeout 30 --keys <keys>` |
-| `hoody kv batch set` |  | write | Batch set multiple keys | `sqlite.kv.setMany` | `hoody kv batch set --db <db> --table kv_store --history --items 'key=<key>'` |
-| `hoody kv changes list` |  | read | List the changes made to a KV table | `sqlite.kv.listChanges` | `hoody kv changes list --db <db> --table kv_store --since <cursor>` |
-| `hoody kv changes stream` |  | read | Stream the changes made to a KV table live | `sqlite.kv.streamChanges` | `hoody kv changes stream --db <db> --table kv_store --since <cursor>` |
-| `hoody kv decrement` |  | write | Atomic decrement | `sqlite.kv.decrement` | `hoody kv decrement <key> --db <db> --table kv_store --delta 1` |
-| `hoody kv delete` |  | destructive | Delete key | `sqlite.kv.delete` | `hoody kv delete <key> --db <db> --table kv_store --history -y` |
-| `hoody kv entry get` |  | read | Show a key's value with its metadata (content type, ETag, timestamps, expiry) | `sqlite.kv.getEntry` | `hoody kv entry get user:123 --db /hoody/databases/app.db --table kv_store --timeout 30` |
-| `hoody kv exists` |  | read | Check if key exists | `sqlite.kv.exists` | `hoody kv exists <key> --db <db> --table kv_store --timeout 30` |
-| `hoody kv get` |  | read | Get value by key | `sqlite.kv.get` | `hoody kv get user:123 --db /hoody/databases/app.db --table kv_store --at-timestamp 1698765432` |
-| `hoody kv history list` |  | read | Get key operation history | `sqlite.kv.listHistory` | `hoody kv history list <key> --db <db> --table kv_store --limit 50` |
-| `hoody kv increment` |  | write | Atomic increment | `sqlite.kv.increment` | `hoody kv increment counter --db /hoody/databases/app.db --table kv_store --delta 1` |
-| `hoody kv list` |  | read | List keys | `sqlite.kv.list` | `hoody kv list --db /hoody/databases/app.db --table kv_store --prefix user:` |
-| `hoody kv open` |  | action | Open the SQLite kit studio in your browser (key-value store: --view kvStore) |  | `hoody kv open` |
-| `hoody kv rollback` |  | write | Rollback key operations | `sqlite.kv.rollback` | `hoody kv rollback <key> --db <db> --table kv_store --steps 1` |
-| `hoody kv set` |  | write | Set value for key | `sqlite.kv.set` | `hoody kv set user:123 --db /hoody/databases/app.db --table kv_store --path .profile.theme --body '"dark"'` |
-| `hoody kv snapshots get` |  | read | Get key snapshot at operation | `sqlite.kv.getSnapshot` | `hoody kv snapshots get <key> --db <db> --table kv_store --op-number 10 --timeout 30` |
-| `hoody kv table rollback` |  | write | Rollback entire table | `sqlite.kv.table.rollback` | `hoody kv table rollback --db <db> --table kv_store --to-timestamp 1750000000 --create-db-if-missing -y` |
-| `hoody kv table rollback` |  | read | Preview a table rollback: the changes it would make, applied to nothing | `sqlite.kv.table.rollback` | `hoody kv table rollback --preview --db <db> --table kv_store --to-timestamp 1750000000 --create-db-if-missing -y` |
-| `hoody kv table snapshots compare` |  | read | Compare table snapshots | `sqlite.kv.table.compareSnapshots` | `hoody kv table snapshots compare --db <db> --table kv_store --from 1749996400 --to 1750000000 --timeout 30` |
-| `hoody kv table snapshots get` |  | read | Get table snapshot at timestamp | `sqlite.kv.table.getSnapshot` | `hoody kv table snapshots get --db <db> --table kv_store --timestamp 1750000000 --limit 100` |
-| `hoody kv ttl clear` |  | write | Remove a key's time to live so it never expires | `sqlite.kv.clearTtl` | `hoody kv ttl clear session:abc --db /hoody/databases/app.db --table kv_store --history` |
-| `hoody kv ttl set` |  | write | Set a key's time to live | `sqlite.kv.setTtl` | `hoody kv ttl set session:abc --db /hoody/databases/app.db --table kv_store --ttl 3600 --history` |
+| Command | Category | Summary | SDK Link | Example |
+|---|---|---|---|---|
+| `hoody kv arrays pop` | write | Remove from array end | `sqlite.kv.arrays.pop` | `hoody kv arrays pop <key> --db <db> --table kv_store --path .items` |
+| `hoody kv arrays push` | write | Append to array | `sqlite.kv.arrays.push` | `hoody kv arrays push tags --db /hoody/databases/app.db --table kv_store --path .user.achievements --value @value.json` |
+| `hoody kv arrays remove` | destructive | Remove array element | `sqlite.kv.arrays.remove` | `hoody kv arrays remove <key> --db <db> --table kv_store --path .items --index 10 -y` |
+| `hoody kv batch delete` | destructive | Batch delete multiple keys | `sqlite.kv.deleteMany` | `hoody kv batch delete --db <db> --table kv_store --history --keys <keys>` |
+| `hoody kv batch get` | read | Batch get multiple keys | `sqlite.kv.getMany` | `hoody kv batch get --db /hoody/databases/app.db --table kv_store --timeout 30 --keys <keys>` |
+| `hoody kv batch set` | write | Batch set multiple keys | `sqlite.kv.setMany` | `hoody kv batch set --db <db> --table kv_store --history --items 'key=<key>'` |
+| `hoody kv changes list` | read | List the changes made to a KV table | `sqlite.kv.listChanges` | `hoody kv changes list --db <db> --table kv_store --since <cursor>` |
+| `hoody kv changes stream` | read | Stream the changes made to a KV table live | `sqlite.kv.streamChanges` | `hoody kv changes stream --db <db> --table kv_store --since <cursor>` |
+| `hoody kv decrement` | write | Atomic decrement | `sqlite.kv.decrement` | `hoody kv decrement <key> --db <db> --table kv_store --delta 1` |
+| `hoody kv delete` | destructive | Delete key | `sqlite.kv.delete` | `hoody kv delete <key> --db <db> --table kv_store --history -y` |
+| `hoody kv entry get` | read | Show a key's value with its metadata (content type, ETag, timestamps, expiry) | `sqlite.kv.getEntry` | `hoody kv entry get user:123 --db /hoody/databases/app.db --table kv_store --timeout 30` |
+| `hoody kv exists` | read | Check if key exists | `sqlite.kv.exists` | `hoody kv exists <key> --db <db> --table kv_store --timeout 30` |
+| `hoody kv get` | read | Get value by key | `sqlite.kv.get` | `hoody kv get user:123 --db /hoody/databases/app.db --table kv_store --at-timestamp 1698765432` |
+| `hoody kv history list` | read | Get key operation history | `sqlite.kv.listHistory` | `hoody kv history list <key> --db <db> --table kv_store --limit 50` |
+| `hoody kv increment` | write | Atomic increment | `sqlite.kv.increment` | `hoody kv increment counter --db /hoody/databases/app.db --table kv_store --delta 1` |
+| `hoody kv list` | read | List keys | `sqlite.kv.list` | `hoody kv list --db /hoody/databases/app.db --table kv_store --prefix user:` |
+| `hoody kv open` | action | Open the SQLite kit studio in your browser (key-value store: --view kvStore) |  | `hoody kv open` |
+| `hoody kv rollback` | write | Rollback key operations | `sqlite.kv.rollback` | `hoody kv rollback <key> --db <db> --table kv_store --steps 1 --preview-token <preview_token>` |
+| `hoody kv set` | write | Set value for key | `sqlite.kv.set` | `hoody kv set user:123 --db /hoody/databases/app.db --table kv_store --path .profile.theme --body '"dark"'` |
+| `hoody kv snapshots get` | read | Get key snapshot at operation | `sqlite.kv.getSnapshot` | `hoody kv snapshots get <key> --db <db> --table kv_store --op-number 10 --timeout 30` |
+| `hoody kv table rollback` | write | Rollback entire table | `sqlite.kv.table.rollback` | `hoody kv table rollback --db <db> --table kv_store --to-timestamp 1750000000 --timeout 30 --preview-token <preview_token> -y` |
+| `hoody kv table rollback` | read | Preview a table rollback: the changes it would make, applied to nothing | `sqlite.kv.table.rollback` | `hoody kv table rollback --preview --db <db> --table kv_store --to-timestamp 1750000000 --timeout 30 -y` |
+| `hoody kv table snapshots compare` | read | Compare table snapshots | `sqlite.kv.table.compareSnapshots` | `hoody kv table snapshots compare --db <db> --table kv_store --from 1749996400 --to 1750000000 --timeout 30` |
+| `hoody kv table snapshots get` | read | Get table snapshot at timestamp | `sqlite.kv.table.getSnapshot` | `hoody kv table snapshots get --db <db> --table kv_store --timestamp 1750000000 --limit 100` |
+| `hoody kv ttl clear` | write | Remove a key's time to live so it never expires | `sqlite.kv.clearTtl` | `hoody kv ttl clear session:abc --db /hoody/databases/app.db --table kv_store --history` |
+| `hoody kv ttl set` | write | Set a key's time to live | `sqlite.kv.setTtl` | `hoody kv ttl set session:abc --db /hoody/databases/app.db --table kv_store --ttl 3600 --history` |
 

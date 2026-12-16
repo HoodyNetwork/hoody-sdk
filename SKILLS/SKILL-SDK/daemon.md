@@ -1,4 +1,4 @@
-> _**SDK skill · `daemon` namespace** · ~15,921 tokens · hoody-sdk v1.0.4_
+> _**SDK skill · `daemon` namespace** · ~15,634 tokens · hoody-sdk v1.0.6_
 
 # `daemon` — supervisord program lifecycle (start any program; logs kept)
 
@@ -50,12 +50,7 @@ Two flavours:
 
 → See `SKILL-SDK.md § Proxy URLs`.
 
-**Reaching a service you host on a computer port** (any port, any namespace):
-
-- `https://{projectId}-{computerId}-http-<port>.{server}.computers.hoody.com` — proxy speaks HTTP to `<port>` on the computer's network address. Bind `0.0.0.0:<port>`, which always works; a loopback-only listener is also reached on default computers.
-- `https://{projectId}-{computerId}-https-<port>.{server}.computers.hoody.com` — proxy speaks HTTPS to `<port>` on the computer's network address (target needs TLS, bound to `0.0.0.0:<port>` too).
-
-Edge is always `https://`. No alias, firewall edit, or proxy registration needed; capability-token gates still apply.
+A service you host on a computer port (any port, any namespace) is reached at `https://{projectId}-{computerId}-http-<port>.{server}.computers.hoody.com`, or `-https-<port>` when the service itself serves TLS: no alias, firewall edit or proxy registration needed; capability-token gates still apply. Bind `0.0.0.0:<port>`, which always works; a loopback-only listener is also reached on default computers.
 
 ## Common workflows
 
@@ -69,7 +64,7 @@ Edge is always `https://`. No alias, firewall edit, or proxy registration needed
 
 ### 3. Lazy port-range fleet
 
-- `programs.create` + `port_range: { start, end }`, `port_param`, `lazy_load: true`, `enabled: true`. `programs.list({ port: 8042, include_status: 'true' })`. `programs.start` `{ port: 8042 }`; `programs.stop` `{ port }` or `{ all: true }`.
+- `programs.create` + `port_range: { start, end }`, `port_param`, `lazy_load: true`, `enabled: true`. `programs.list({ port: 8042, include_status: true })`. `programs.start` `{ port: 8042 }`; `programs.stop` `{ port }` or `{ all: true }`.
 
 ### 4. Reach a service you just started
 
@@ -92,6 +87,7 @@ Edge is always `https://`; the slug only describes the inner protocol. Gate acce
 - Duplicate names + overlapping port ranges rejected on create AND on an update that renames the program or moves its port range (adjacent OK); an unrelated update does not re-check them, so an existing duplicate or overlap is left as it is; `port_param` requires `port_range`.
 - The program list and the quick-start list have no pagination helpers (the all-pages and iterator variants other list methods get). Neither response is paginated: call `programs.list()` and read `response.data.programs`; call `ephemeralPrograms.list()` and read `response.data.ephemeral_programs`.
 - `command` no newlines/CR/NUL; `user` `(?i)[a-z_][a-z0-9_-]*\$?` (case-insensitive) via `id`; `*_logfile` must resolve under `/hoody/storage/hoody-daemon/logs/`.
+- `%` in `command` and in `environment` values: a lone `%` reaches the program as written (`date +%s` works), `%%` reaches it as ONE `%`, and `%(name)s` is expanded before the program starts. `%(ENV_<variable>)s`, `%(program_name)s`, `%(group_name)s`, `%(host_node_name)s`, `%(process_num)s`, `%(numprocs)s` and `%(here)s` expand; any other name, or a number conversion of a text value (`%(ENV_PORT)d`), is a 400 on create, update and quick-start (`Invalid command: %(foo)s is expansion syntax …`). Write `%%(foo)s` to pass that text literally.
 - `programs.start` on `port_range` REQUIRES `{ port }`; `programs.stop` `{ port }` or `{ all: true }`.
 - `ephemeralPrograms.start` returns `temporary_id` = `quick_<unix-ms>_<seq>` (e.g. `quick_1700000000000_1`); pass it unchanged to `ephemeralPrograms.getStatus`, `ephemeralPrograms.getLogs` and `ephemeralPrograms.stop`. A program can outlive its TTL by about 10 s.
 - Over HTTP and in the generated SDK methods a program is addressed by its integer `id` from `programs.list`, never by its name. The exception is the SDK helpers `programs.getTerminalId` and `programs.connectTerminal`: their `program` is an id, `{ id }` or `{ name: 'exact-name' }`, and a name is resolved through `programs.list` (no match or several matches throws). An HTTP path value that is not an integer is refused with 404 before the daemon looks anything up; the SDK rejects a non-integer `id` with a `ValidationError` before sending a request. A numeric name in the id slot is read as an id, not looked up by name. To find the id of a named program, filter the list by name.
@@ -131,7 +127,7 @@ Edge is always `https://`; the slug only describes the inner protocol. Gate acce
 
 ## Examples
 
-Each step has a copy-pasteable code block in the mode you're reading (curl for HTTP, `hoody` for CLI, TypeScript for SDK). Set `P`, `C`, `N` (project id, computer id, server name) from `computers.get` (`client.api.computers.get(computerId)`) first. The kit returns numeric `program.id` (not a UUID) — capture it from the `programs.create` response.
+Set `P`, `C`, `N` (project id, computer id, server name) from `computers.get` (`client.api.computers.get(computerId)`) first. The kit returns numeric `program.id` (not a UUID) — capture it from the `programs.create` response.
 
 ### 1. Register a long-running supervised program with auto-boot
 
@@ -182,7 +178,7 @@ const st = await client.daemon.ephemeralPrograms.getStatus(qid);
 **Step 3 — tail logs.**
 
 ```typescript
-const lg = await client.daemon.ephemeralPrograms.getLogs(qid, { type: 'stdout', lines: 10 } as any);
+const lg = await client.daemon.ephemeralPrograms.getLogs(qid, { type: 'stdout', lines: 10 });
 ```
 
 **Step 4 — stop.** Read the logs within 10 minutes of the stop (of the finish, for a program that had already finished: the stop does not renew the window): after that `ephemeralPrograms.getLogs` normally returns 404 (the on-disk log files stay; a failed withdrawal delays the drop).
@@ -211,8 +207,8 @@ const id = added.data!.program.id;
 **Step 2 — start one specific port and read fleet-wide status.** `programs.list?port=18800&include_status=true` returns the program with a `status: { type: "port-range", running_instances, total_instances, instances: [{ port, status, … }] }` block.
 
 ```typescript
-await client.daemon.programs.start(id, { port: 18800 } as any);
-const listed = await client.daemon.programs.list({ port: 18800, include_status: 'true' } as any);
+await client.daemon.programs.start(id, { port: 18800 });
+const listed = await client.daemon.programs.list({ port: 18800, include_status: true });
 ```
 
 The instance is reachable at `https://${P}-${C}-http-18800.${N}.computers.hoody.com` — no extra alias needed (see § "Reach a service you just started").
@@ -222,7 +218,7 @@ The instance is reachable at `https://${P}-${C}-http-18800.${N}.computers.hoody.
 **Goal:** investigate why a worker keeps restarting. `programs.getLogs` returns `{ logs, type, lines, log_file }`. Read the returned `log_file` for the actual on-disk path: the default is `/hoody/storage/hoody-daemon/logs/<name>/{stdout,stderr}.log`, a port-range instance defaults to `/hoody/storage/hoody-daemon/logs/<name>/{stdout,stderr}_<port>.log`, and a configured custom log path is used as given, except for a port-range instance, which inserts `_<port>` before every `.log` in the path, and `log_file` names that same file. A custom path with no `.log` is used as given, so every instance of the range writes that one file: give a port-range program a custom path that ends in `.log` to keep its instances apart.
 
 ```typescript
-const lg = await client.daemon.programs.getLogs(id, { type: 'stderr', lines: 200 } as any);
+const lg = await client.daemon.programs.getLogs(id, { type: 'stderr', lines: 200 });
 console.log(lg.data!.logs);
 ```
 
@@ -266,7 +262,7 @@ await client.daemon.programs.reset();
 await client.daemon.programs.update(id, {
   environment: { LOG_LEVEL: 'debug', BUILD: 'examples' },
 });
-await client.daemon.programs.stop(id, {} as any);
+await client.daemon.programs.stop(id, {});
 await client.daemon.programs.start(id, { wait: false });
 ```
 
@@ -277,10 +273,10 @@ Warning: `environment` REPLACES the whole map (not per-key merge). If you have `
 **Goal:** read CPU/RSS/uptime to feed a dashboard. For a standard program, `programs.getStatus?include_stats=true` returns `{ success, status: { id, status, pid?, uptime? }, stats? }`: the resource figures are in the separate `stats` object, present only when they could be collected for a running process. A program that is not running (`backoff`, `stopped`, `fatal`, …) has no `pid`, `uptime` or `stats` (a launcher still lingering after a reported final payload exit reports `exited`; any `pid` and `uptime` the supervisor supplied remain, and `stats` is present when requested and collected); supervisord's diagnostic text is never returned as `uptime`. A port-range program answers with `instances` (each carrying its own `stats`) when no `port` is selected, plus `running_count` and `total_count`; with `port` selected it answers with the single `instance` and its `stats` instead.
 
 ```typescript
-const r = await client.daemon.programs.getStatus(id, { include_stats: 'true' } as any);
+const r = await client.daemon.programs.getStatus(id, { include_stats: true });
 ```
 
-Warning: `include_stats` is a **string** boolean (`"true"`/`"false"`) — `1`/`yes`/empty string return `400` (strict-bool query parse, see Quirks).
+Warning: pass `include_stats` as `true`/`false` (or the words `"true"`/`"false"`), never `1` or `"yes"`: the kit answers `400` to anything else (strict-bool query parse, see Quirks).
 
 ### 9. Stop one port instance OR every instance in a port-range fleet
 
@@ -289,13 +285,13 @@ Warning: `include_stats` is a **string** boolean (`"true"`/`"false"`) — `1`/`y
 **Single port** (other ports keep running):
 
 ```typescript
-await client.daemon.programs.stop(id, { port: 18800 } as any);
+await client.daemon.programs.stop(id, { port: 18800 });
 ```
 
 **Whole fleet** (`all: true`):
 
 ```typescript
-await client.daemon.programs.stop(id, { all: true } as any);
+await client.daemon.programs.stop(id, { all: true });
 ```
 
 Warning: For a port-range program, a start REQUIRES one port (`port` in the `programs.start` request, single-port only); there is no "start them all" — boot each port individually or rely on `lazy_load: true` to materialise on first proxy hit.
@@ -317,9 +313,9 @@ Warning: Trying `programs.start` while `enabled: false` answers 400 with `succes
 
 **Accessor:** `client.daemon`  |  **Import:** `import * as daemon from 'hoody-sdk/daemon'`
 
-Every `…Response` type here, and `ApiResponse<T>`, is the envelope `{ statusCode: number; message: string; data: T }`: read the payload from `.data`. Signatures list only the operation's own parameters. Kit methods also take `_templateVars` — `{ projectId?, computerId?, serviceIndex?, serverName? }` (`server` is the older spelling of `serverName`, which wins when both are set), which retargets the call — as a positional argument these signatures omit, and the per-call transport options `signal`, `timeoutMs`, `retries`, `retryDelayMs`, `retryOnStatuses`, `rawResponse`, `responseType`, `authRetry`, `middlewareContext`, `headers` (extra request headers for this call; `Authorization`, `X-Hoody-Client-ID` and `X-Hoody-Client-Name` are set by the client and are refused with a `TypeError` before the call is sent: configure the token on the client, a kit credential as `kitAuth` on `withComputer()` or the client config (`middlewareContext.kitAuth` replaces the client's `kitAuth` for one call), and use another client for another identity), `cache` (ignored here: only an `api` GET is cached, never a GET to a kit host), `responseIsFinal` (`true`: never sent again once it may have reached the server), `keyedInProgressWait` (`false`: a 409 IDEMPOTENCY_REQUEST_IN_PROGRESS is the answer, not asked again), `redactBodyKeys` (body keys whose values an ApiError shows as [REDACTED]) and `maxResponseBytes` (a response body over this many bytes is refused with code RESPONSE_TOO_LARGE, and reading stops) (no `_realm`: that one is control-plane only). When the signature shows an options object (`options?: object` is one that takes the transport options only), the transport options go inside it and `_templateVars` is the argument right after it. When it does not, `_templateVars` is the next argument and the transport options an object after that — so pass `undefined` for the target you are not overriding: `method(…, undefined, { timeoutMs: 5000 })`. A signature that shows `_templateVars` itself keeps the argument order it displays. A `wsOptions` argument (WebSocket methods only) accepts just `reconnect`, `connectTimeoutMs` and `transport`; the other transport options (`timeoutMs`, `signal`, …) stay in the request options the signature shows, never in `wsOptions`.
+Every `…Response` type here, and `ApiResponse<T>`, is the envelope `{ statusCode: number; message: string; data: T }`: read the payload from `.data`. Signatures list only the operation's own parameters. Kit methods also take `_templateVars` — `{ projectId?, computerId?, serviceIndex?, serverName? }` (`server` is the older spelling of `serverName`, which wins when both are set), which retargets the call — as a positional argument these signatures omit, and the per-call transport options `signal`, `timeoutMs`, `retries`, `retryDelayMs`, `retryOnStatuses`, `rawResponse`, `responseType`, `authRetry`, `middlewareContext`, `headers` (extra request headers for this call; `Authorization`, `X-Hoody-Client-ID` and `X-Hoody-Client-Name` are set by the client and are refused with a `TypeError` before the call is sent: configure the token on the client, a kit credential as `kitAuth` on `withComputer()` or the client config (`middlewareContext.kitAuth` replaces the client's `kitAuth` for one call), and use another client for another identity), `cache` (ignored here: only an `api` GET is cached, never a GET to a kit host), `responseIsFinal` (`true`: never sent again once it may have reached the server), `keyedInProgressWait` (`false`: a 409 IDEMPOTENCY_REQUEST_IN_PROGRESS is the answer, not asked again), `redactBodyKeys` (body keys whose values an ApiError shows as [REDACTED]) and `maxResponseBytes` (a response body over this many bytes is refused with code RESPONSE_TOO_LARGE, and reading stops) (no `_realm`: that one is control-plane only). When the signature shows an options object (`options?: object` is one that takes the transport options only), the transport options go inside it and `_templateVars` is the argument right after it. When it does not, `_templateVars` is the next argument and the transport options an object after that — so pass `undefined` for the target you are not overriding: `method(…, undefined, { timeoutMs: 5000 })`. A signature that shows `_templateVars` itself keeps the argument order it displays.
 
-**Reading a method.** A method that shows no **Returns:** returns the response type named after it, the words after `client.` joined in PascalCase plus `Response`: `client.daemon.ephemeralPrograms.getLogs()` returns `Promise<DaemonEphemeralProgramsGetLogsResponse>`. `data` is the request body; it has a row only where the row says more than the signature.
+**Reading a method.** The signature gives each parameter's type and optionality (`name?:` is optional). Tables omit undescribed parameters unless a row adds wire spelling or requiredness information. `data` is the request body. Where a **Body:** line is shown, `field*` marks a required field. A method that shows no **Returns:** returns the response type named after it, the words after `client.` joined in PascalCase plus `Response`: `client.daemon.ephemeralPrograms.getLogs()` returns `Promise<DaemonEphemeralProgramsGetLogsResponse>`.
 
 **Services** (the ones the notes and examples above call most come first):
 
@@ -327,15 +323,15 @@ Every `…Response` type here, and `ApiResponse<T>`, is the envelope `{ statusCo
 - `client.daemon.ephemeralPrograms`: getLogs, getStatus, list, start, stop
 - `client.daemon.kit`: getHealth
 
-**Shared parameters.** A parameter row that repeats is printed once. When a signature shows a parameter that the method's own table does not list, its row is in the "Shared parameters" table of the method's service section: same type, wire location, required mark and description. A row in a method's own table always describes that method. An SDK helper (marked as one) has no table and takes nothing from these lists.
+**Shared parameters.** A parameter row that repeats is printed once. When a signature shows a parameter with a row that the method's own table does not list, its row is in the "Shared parameters" table of the method's service section: same wire location and description. A row in a method's own table always describes that method. An SDK helper (marked as one) has no table and takes nothing from these lists.
 
 ### `client.daemon.programs` (22) — Long-running daemon programs (CRUD + lifecycle)
 
 **Shared parameters of `client.daemon.programs`:**
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `id` | `number` | path | Yes | Unique numeric identifier of the program. An id that is not a valid `i32` (a word, an empty segment, a number too large) is refused with a plain-text 404, on every route that takes an id, which is NOT the documented JSON 404 of the routes that have one. An id that parses but names no program is the handler's own answer, a 400 carrying the `{success: false, error: ...}` envelope, except on the routes that document a 404. The Hoody Kit programs take the lowest ids on a new computer (the terminal kit is usually 1), so the examples use 100: add your program with `id: 100` (the `complete` add example does), or use the `program.id` the add call returns. Never point a write at a Hoody Kit program's id. |
+| Parameter | In | Description |
+|---|---|---|
+| `id` | path | Unique numeric identifier of the program. An id that is not a valid `i32` (a word, an empty segment, a number too large) is refused with a plain-text 404, on every route that takes an id, which is NOT the documented JSON 404 of the routes that have one. An id that parses but names no program is the handler's own answer, a 400 carrying the `{success: false, error: ...}` envelope, except on the routes that document a 404. The Hoody Kit programs take the lowest ids on a new computer (the terminal kit is usually 1), so the examples use 100: add your program with `id: 100` (the `complete` add example does), or use the `program.id` the add call returns. Never point a write at a Hoody Kit program's id. |
 
 #### `create` — Add a new CUSTOM program
 
@@ -343,9 +339,9 @@ Every `…Response` type here, and `ApiResponse<T>`, is the envelope `{ statusCo
 client.daemon.programs.create(data: DaemonProgramsCreateRequest)
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `data` | `DaemonProgramsCreateRequest` | body | Yes | Shape: `ProgramInput` under Body schemas. |
+| Parameter | In | Description |
+|---|---|---|
+| `data` | body | Shape: `ProgramInput` under Body schemas. |
 
 **HTTP:** `POST /api/v1/daemon/programs/add`
 **CLI:** `hoody daemon programs create --name <name> --command <command> --user <user>`
@@ -426,12 +422,12 @@ client.daemon.programs.get(id: number)
 client.daemon.programs.getLogs(id: number, options?: { type?: "stdout" | "stderr"; lines?: number; port?: number })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `id` | `number` | path | Yes | Program ID |
-| `type` | `"stdout" \| "stderr"` | query | No | Log stream: stdout or stderr |
-| `lines` | `number` | query | No | Number of lines to return from the end of the file (default 100). A non-negative integer: `0` returns empty content, and the server clamps values above 10000 to 10000. |
-| `port` | `number` | query | No | Port number (required for port-range programs) |
+| Parameter | In | Description |
+|---|---|---|
+| `id` | path | Program ID |
+| `type` | query | Log stream: stdout or stderr |
+| `lines` | query | Number of lines to return from the end of the file (default 100). A non-negative integer: `0` returns empty content, and the server clamps values above 10000 to 10000. |
+| `port` | query | Port number (required for port-range programs) |
 
 **HTTP:** `GET /api/v1/daemon/programs/{id}/logs`
 **CLI:** `hoody daemon programs logs get <id>`
@@ -454,9 +450,9 @@ client.daemon.programs.getOverview()
 client.daemon.programs.getRestartReceipt(id: number, options: { key: string })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `key` | `string` | query | Yes | The restart's Idempotency-Key. |
+| Parameter | In | Description |
+|---|---|---|
+| `key` | query | The restart's Idempotency-Key. |
 
 **HTTP:** `GET /api/v1/daemon/programs/{id}/restart`
 
@@ -476,13 +472,13 @@ client.daemon.programs.getSandbox(id: number)
 #### `getStatus` — Get specific program status
 
 ```typescript
-client.daemon.programs.getStatus(id: number, options?: { port?: number; include_stats?: "true" | "false" })
+client.daemon.programs.getStatus(id: number, options?: { port?: number; include_stats?: boolean | "true" | "false" })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `port` | `number` | query | No | Filter to specific port instance (for port-range programs only) |
-| `include_stats` | `"true" \| "false"` | query | No | Include resource stats (CPU, memory, process tree) for running programs. WHERE the stats land depends on the program: a standard program gets a top-level `stats`; a port-range program gets one `stats` per instance, on the instance itself (`instance.stats`, or `instances[].stats`), never at the top level. Each carries pid, started_at, cpu_percent, memory_rss_bytes, process_count and a per-process breakdown. |
+| Parameter | In | Description |
+|---|---|---|
+| `port` | query | Filter to specific port instance (for port-range programs only) |
+| `include_stats` | query | Include resource stats (CPU, memory, process tree) for running programs. WHERE the stats land depends on the program: a standard program gets a top-level `stats`; a port-range program gets one `stats` per instance, on the instance itself (`instance.stats`, or `instances[].stats`), never at the top level. Each carries pid, started_at, cpu_percent, memory_rss_bytes, process_count and a per-process breakdown. |
 
 **HTTP:** `GET /api/v1/daemon/status/{id}`
 **CLI:** `hoody daemon programs status <id>`
@@ -492,21 +488,21 @@ client.daemon.programs.getStatus(id: number, options?: { port?: number; include_
 #### `list` — List all programs
 
 ```typescript
-client.daemon.programs.list(options?: { hoody_kit?: "true" | "false"; lazy_load?: "true" | "false"; enabled?: "true" | "false"; boot?: "true" | "false"; name?: string; port?: number; port_from?: number; port_to?: number; include_status?: "true" | "false"; include_stats?: "true" | "false" })
+client.daemon.programs.list(options?: { hoody_kit?: boolean | "true" | "false"; lazy_load?: boolean | "true" | "false"; enabled?: boolean | "true" | "false"; boot?: boolean | "true" | "false"; name?: string; port?: number; port_from?: number; port_to?: number; include_status?: boolean | "true" | "false"; include_stats?: boolean | "true" | "false" })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `hoody_kit` | `"true" \| "false"` | query | No | Filter by hoody_kit status. Use "true" for Hoody Kit programs only, "false" for user (non-kit) programs only. |
-| `lazy_load` | `"true" \| "false"` | query | No | Filter by the lazy_load field. Use "true" for lazy-loaded programs only (started on-demand), "false" for programs whose lazy_load is false. This does not tell whether a program auto-starts: filter on `boot` for that. |
-| `enabled` | `"true" \| "false"` | query | No | Filter by enabled status. Use "true" for enabled programs only, "false" for disabled programs only. |
-| `boot` | `"true" \| "false"` | query | No | Filter by boot status. Use "true" for programs that auto-start on system boot, "false" for manual-start programs. |
-| `name` | `string` | query | No | Filter by exact program name (e.g. "hoody-agent"). Lazy mode: the proxy resolves the agent BY NAME because it is a standard program with no port_range (the port filter cannot match it) and program ids are positional. Invalid names return 400. |
-| `port` | `number` | query | No | Filter programs by single port number. Returns only programs whose port_range includes this specific port. Example: ?port=8042 returns programs with ranges containing 8042. |
-| `port_from` | `number` | query | No | Filter by port range start (must be used with port_to). Returns programs whose port ranges overlap with the specified range. Uses overlap logic: program.start <= port_to AND program.end >= port_from. |
-| `port_to` | `number` | query | No | Filter by port range end (must be used with port_from). Returns programs whose port ranges overlap with the specified range. Multiple programs may be returned if their ranges overlap. |
-| `include_status` | `"true" \| "false"` | query | No | Include runtime status for each program. When true, adds a "status" field to each program showing current running state, instances, and process details. |
-| `include_stats` | `"true" \| "false"` | query | No | Include resource stats (CPU, memory, process tree) for each running program. Turns status on only when `include_status` is omitted: an explicit `include_status=false` suppresses both status and stats. Where the stats land depends on the program: a standard program gets a top-level `stats`; a port-range program gets one `stats` per running instance, on `status.instances[]`, never at the top level. Each carries pid, started_at, cpu_percent, memory_rss_bytes, process_count and a per-process breakdown. |
+| Parameter | In | Description |
+|---|---|---|
+| `hoody_kit` | query | Filter by hoody_kit status. Use "true" for Hoody Kit programs only, "false" for user (non-kit) programs only. |
+| `lazy_load` | query | Filter by the lazy_load field. Use "true" for lazy-loaded programs only (started on-demand), "false" for programs whose lazy_load is false. This does not tell whether a program auto-starts: filter on `boot` for that. |
+| `enabled` | query | Filter by enabled status. Use "true" for enabled programs only, "false" for disabled programs only. |
+| `boot` | query | Filter by boot status. Use "true" for programs that auto-start on system boot, "false" for manual-start programs. |
+| `name` | query | Filter by exact program name (e.g. "hoody-agent"). Lazy mode: the proxy resolves the agent BY NAME because it is a standard program with no port_range (the port filter cannot match it) and program ids are positional. Invalid names return 400. |
+| `port` | query | Filter programs by single port number. Returns only programs whose port_range includes this specific port. Example: ?port=8042 returns programs with ranges containing 8042. |
+| `port_from` | query | Filter by port range start (must be used with port_to). Returns programs whose port ranges overlap with the specified range. Uses overlap logic: program.start <= port_to AND program.end >= port_from. |
+| `port_to` | query | Filter by port range end (must be used with port_from). Returns programs whose port ranges overlap with the specified range. Multiple programs may be returned if their ranges overlap. |
+| `include_status` | query | Include runtime status for each program. When true, adds a "status" field to each program showing current running state, instances, and process details. |
+| `include_stats` | query | Include resource stats (CPU, memory, process tree) for each running program. Turns status on only when `include_status` is omitted: an explicit `include_status=false` suppresses both status and stats. Where the stats land depends on the program: a standard program gets a top-level `stats`; a port-range program gets one `stats` per running instance, on `status.instances[]`, never at the top level. Each carries pid, started_at, cpu_percent, memory_rss_bytes, process_count and a per-process breakdown. |
 
 **HTTP:** `GET /api/v1/daemon/programs`
 **CLI:** `hoody daemon programs list`
@@ -541,9 +537,9 @@ client.daemon.programs.reset()
 client.daemon.programs.restart(id: number, data: DaemonProgramsRestartRequest, options?: { idempotencyKey?: string })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `idempotencyKey` | `string` | header `Idempotency-Key` | No | 1 to 255 printable ASCII characters. After the request passes validation the daemon holds the key, bound to this program and body, before it restarts anything. The same key with the same program and body answers the receipt as it stands (200) and never restarts again, while the program exists; the same key with another program or body is refused (422). Receipts are kept for 24 hours, until the daemon restarts. Without a key the restart still runs, but a retry cannot be told apart from a new restart. |
+| Parameter | In | Description |
+|---|---|---|
+| `idempotencyKey` | header `Idempotency-Key` | 1 to 255 printable ASCII characters. After the request passes validation the daemon holds the key, bound to this program and body, before it restarts anything. The same key with the same program and body answers the receipt as it stands (200) and never restarts again, while the program exists; the same key with another program or body is refused (422). Receipts are kept for 24 hours, until the daemon restarts. Without a key the restart still runs, but a retry cannot be told apart from a new restart. |
 
 **Body:** `{ port: int, all: bool, wait: bool=true, timeout: int=30 }`
 
@@ -589,12 +585,13 @@ client.daemon.programs.stop(id: number, data: DaemonProgramsStopRequest)
 client.daemon.programs.streamLogs(id: number, options?: { type?: "stdout" | "stderr"; lines?: number; port?: number; offset?: number })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `lines` | `number` | query | No | Number of complete lines replayed from the end of the file before following (default 100). `0` replays nothing and only follows; values above 10000 are clamped to 10000. The replay is found in the last 10 MiB of the file. Ignored when resuming with `offset` or `Last-Event-ID`. |
-| `offset` | `number` | query | No | Resume cursor: the `id` of the last `line` event received (a byte offset just past that line). Streaming restarts at the next line and no backlog is replayed. An offset beyond the end of the current file means it was truncated or replaced since: the stream sends a `reset` event and starts from the top of the file. The cursor is a byte position, not a file identity, so a file replaced by one at least as long is not detected across a reconnect. Takes precedence over `Last-Event-ID`. |
-
-**Parameters described under `getLogs`:** `id`, `type`, `port`.
+| Parameter | In | Description |
+|---|---|---|
+| `id` | path | Program ID |
+| `type` | query | Log stream: stdout or stderr |
+| `lines` | query | Number of complete lines replayed from the end of the file before following (default 100). `0` replays nothing and only follows; values above 10000 are clamped to 10000. The replay is found in the last 10 MiB of the file. Ignored when resuming with `offset` or `Last-Event-ID`. |
+| `port` | query | Port number (required for port-range programs) |
+| `offset` | query | Resume cursor: the `id` of the last `line` event received (a byte offset just past that line). Streaming restarts at the next line and no backlog is replayed. An offset beyond the end of the current file means it was truncated or replaced since: the stream sends a `reset` event and starts from the top of the file. The cursor is a byte position, not a file identity, so a file replaced by one at least as long is not detected across a reconnect. Takes precedence over `Last-Event-ID`. |
 
 **Returns:** `Promise<IEventStream<{ CacheControl?: string; }>>`  |  **HTTP:** `GET /api/v1/daemon/programs/{id}/logs/stream`
 **CLI:** `hoody daemon programs logs stream <id>`
@@ -607,9 +604,9 @@ client.daemon.programs.streamLogs(id: number, options?: { type?: "stdout" | "std
 client.daemon.programs.update(id: number, data: DaemonProgramsUpdateRequest)
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `data` | `DaemonProgramsUpdateRequest` | body | Yes | Shape: `ProgramUpdate` under Body schemas. |
+| Parameter | In | Description |
+|---|---|---|
+| `data` | body | Shape: `ProgramUpdate` under Body schemas. |
 
 **HTTP:** `POST /api/v1/daemon/programs/edit/{id}`
 **CLI:** `hoody daemon programs update <id>`
@@ -644,11 +641,11 @@ client.daemon.programs.connectTerminal(program: DaemonProgramRef, options?: Prog
 client.daemon.ephemeralPrograms.getLogs(id: string, options?: { type?: "stdout" | "stderr"; lines?: number })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `id` | `string` | path | Yes | Ephemeral program temporary ID |
-| `type` | `"stdout" \| "stderr"` | query | No | Log stream: stdout or stderr |
-| `lines` | `number` | query | No | Number of lines to return from the end of the file (default 100). A non-negative integer: `0` returns empty content, and the server clamps values above 10000 to 10000. |
+| Parameter | In | Description |
+|---|---|---|
+| `id` | path | Ephemeral program temporary ID |
+| `type` | query | Log stream: stdout or stderr |
+| `lines` | query | Number of lines to return from the end of the file (default 100). A non-negative integer: `0` returns empty content, and the server clamps values above 10000 to 10000. |
 
 **HTTP:** `GET /api/v1/daemon/quick-start/{id}/logs`
 **CLI:** `hoody daemon ephemeralprograms logs get <id>`
@@ -661,9 +658,9 @@ client.daemon.ephemeralPrograms.getLogs(id: string, options?: { type?: "stdout" 
 client.daemon.ephemeralPrograms.getStatus(id: string)
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `id` | `string` | path | Yes | Temporary ID of the ephemeral program, as returned in `temporary_id` (`quick_<unix-ms>_<sequence>`). |
+| Parameter | In | Description |
+|---|---|---|
+| `id` | path | Temporary ID of the ephemeral program, as returned in `temporary_id` (`quick_<unix-ms>_<sequence>`). |
 
 **HTTP:** `GET /api/v1/daemon/quick-start/{id}/status`
 **CLI:** `hoody daemon ephemeralprograms status <id>`
@@ -687,9 +684,9 @@ client.daemon.ephemeralPrograms.list()
 client.daemon.ephemeralPrograms.start(data: DaemonEphemeralProgramsStartRequest)
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `data` | `DaemonEphemeralProgramsStartRequest` | body | Yes | Shape: `EphemeralProgramInput` under Body schemas. |
+| Parameter | In | Description |
+|---|---|---|
+| `data` | body | Shape: `EphemeralProgramInput` under Body schemas. |
 
 **HTTP:** `POST /api/v1/daemon/quick-start`
 **CLI:** `hoody daemon ephemeralprograms start --command <command> --user <user>`
@@ -702,9 +699,9 @@ client.daemon.ephemeralPrograms.start(data: DaemonEphemeralProgramsStartRequest)
 client.daemon.ephemeralPrograms.stop(id: string)
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `id` | `string` | path | Yes | Temporary ID of the ephemeral program, as returned in `temporary_id` (`quick_<unix-ms>_<sequence>`). |
+| Parameter | In | Description |
+|---|---|---|
+| `id` | path | Temporary ID of the ephemeral program, as returned in `temporary_id` (`quick_<unix-ms>_<sequence>`). |
 
 **HTTP:** `POST /api/v1/daemon/quick-start/{id}/stop`
 **CLI:** `hoody daemon ephemeralprograms stop <id>`

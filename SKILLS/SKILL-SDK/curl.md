@@ -1,4 +1,4 @@
-> _**SDK skill · `curl` namespace** · ~13,023 tokens · hoody-sdk v1.0.4_
+> _**SDK skill · `curl` namespace** · ~12,516 tokens · hoody-sdk v1.0.6_
 
 # `curl` — full HTTP client gateway + REST-as-GET-URL bridge
 
@@ -27,12 +27,7 @@ Not for: browser → `browser`, shell → `exec`/`terminal`, KV/SQL → `sqlite`
 
 → See `SKILL-SDK.md § Proxy URLs`.
 
-**Reaching a service you host on a computer port** (any port, any namespace):
-
-- `https://{projectId}-{computerId}-http-<port>.{server}.computers.hoody.com` — proxy speaks HTTP to `<port>` on the computer's network address. Bind `0.0.0.0:<port>`, which always works; a loopback-only listener is also reached on default computers.
-- `https://{projectId}-{computerId}-https-<port>.{server}.computers.hoody.com` — proxy speaks HTTPS to `<port>` on the computer's network address (target needs TLS, bound to `0.0.0.0:<port>` too).
-
-Edge is always `https://`. No alias, firewall edit, or proxy registration needed; capability-token gates still apply.
+A service you host on a computer port (any port, any namespace) is reached at `https://{projectId}-{computerId}-http-<port>.{server}.computers.hoody.com`, or `-https-<port>` when the service itself serves TLS: no alias, firewall edit or proxy registration needed; capability-token gates still apply. Bind `0.0.0.0:<port>`, which always works; a loopback-only listener is also reached on default computers.
 
 ## Common workflows
 
@@ -112,7 +107,7 @@ A synchronous save, the default mode, uses a storage-only UUID that is not retur
 
 ## Examples
 
-Each step has a copy-pasteable code block in the mode you're reading (curl for HTTP, `hoody` for CLI, TypeScript for SDK). Set `P`, `C`, `N` (project id, computer id, server name) from `computers.get` (`client.api.computers.get(computerId)`) first.
+Set `P`, `C`, `N` (project id, computer id, server name) from `computers.get` (`client.api.computers.get(computerId)`) first.
 
 ### 1. Webhook receiver bridge — outbound system can only fire GETs
 
@@ -411,7 +406,7 @@ await Promise.all(old.map(i => client.curl.storage.delete(i.path)));
 
 Every `…Response` type here, and `ApiResponse<T>`, is the envelope `{ statusCode: number; message: string; data: T }`: read the payload from `.data`. Signatures list only the operation's own parameters. Kit methods also take `_templateVars` — `{ projectId?, computerId?, serviceIndex?, serverName? }` (`server` is the older spelling of `serverName`, which wins when both are set), which retargets the call — as a positional argument these signatures omit, and the per-call transport options `signal`, `timeoutMs`, `retries`, `retryDelayMs`, `retryOnStatuses`, `rawResponse`, `responseType`, `authRetry`, `middlewareContext`, `headers` (extra request headers for this call; `Authorization`, `X-Hoody-Client-ID` and `X-Hoody-Client-Name` are set by the client and are refused with a `TypeError` before the call is sent: configure the token on the client, a kit credential as `kitAuth` on `withComputer()` or the client config (`middlewareContext.kitAuth` replaces the client's `kitAuth` for one call), and use another client for another identity), `cache` (ignored here: only an `api` GET is cached, never a GET to a kit host), `responseIsFinal` (`true`: never sent again once it may have reached the server), `keyedInProgressWait` (`false`: a 409 IDEMPOTENCY_REQUEST_IN_PROGRESS is the answer, not asked again), `redactBodyKeys` (body keys whose values an ApiError shows as [REDACTED]) and `maxResponseBytes` (a response body over this many bytes is refused with code RESPONSE_TOO_LARGE, and reading stops) (no `_realm`: that one is control-plane only). When the signature shows an options object (`options?: object` is one that takes the transport options only), the transport options go inside it and `_templateVars` is the argument right after it. When it does not, `_templateVars` is the next argument and the transport options an object after that — so pass `undefined` for the target you are not overriding: `method(…, undefined, { timeoutMs: 5000 })`. A signature that shows `_templateVars` itself keeps the argument order it displays. A `wsOptions` argument (WebSocket methods only) accepts just `reconnect`, `connectTimeoutMs` and `transport`; the other transport options (`timeoutMs`, `signal`, …) stay in the request options the signature shows, never in `wsOptions`.
 
-**Reading a method.** A method that shows no **Returns:** returns the response type named after it, the words after `client.` joined in PascalCase plus `Response`: `client.curl.jobs.cancel()` returns `Promise<CurlJobsCancelResponse>`. `Item<R>` in a pagination helper's Returns is shorthand on this page, not an exported type: the element type of the item array the helper reads from response `R`, at the path the same line names. A pagination helper written `xAll(/* the arguments of x */)` takes exactly the arguments of `x`, described under `x`.
+**Reading a method.** The signature gives each parameter's type and optionality (`name?:` is optional). Tables omit undescribed parameters unless a row adds wire spelling or requiredness information. `data` is the request body. Where a **Body:** line is shown, `field*` marks a required field. A method that shows no **Returns:** returns the response type named after it, the words after `client.` joined in PascalCase plus `Response`: `client.curl.jobs.cancel()` returns `Promise<CurlJobsCancelResponse>`. `Item<R>` in a pagination helper's Returns is shorthand on this page, not an exported type: the element type of the item array the helper reads from response `R`, at the path the same line names. A pagination helper whose Returns says `by page`, `by offset` or `by cursor` reads on from the page, offset or cursor you pass (without one: the first page, offset 0, or where `x` starts with no cursor), while `x` itself fetches one page. `xAll` collects every item; `xIterator` yields the same items one per step and fetches the next page on demand. A pagination helper written `xAll(/* the arguments of x */)` takes exactly the arguments of `x`, described under `x`.
 
 **Services** (the ones the notes and examples above call most come first):
 
@@ -423,12 +418,12 @@ Every `…Response` type here, and `ApiResponse<T>`, is the envelope `{ statusCo
 - `client.curl.channel`: connect
 - `client.curl.kit`: getHealth, getMetrics
 
-**Shared parameters.** A parameter row that repeats is printed once. When a signature shows a parameter that the method's own table does not list, its row is in the "Shared parameters" table of the method's service section when the name is there, else in the table below: same type, wire location, required mark and description. A row in a method's own table always describes that method. An SDK helper (marked as one) has no table and takes nothing from these lists.
+**Shared parameters.** A parameter row that repeats is printed once. When a signature shows a parameter with a row that the method's own table does not list, its row is in the "Shared parameters" table of the method's service section when the name is there, else in the table below: same wire location and description. A row in a method's own table always describes that method. An SDK helper (marked as one) has no table and takes nothing from these lists.
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `page` | `number` | query | No | 1-based page number (optional) |
-| `limit` | `number` | query | No | Items per page (optional; current handler returns all items when omitted) |
+| Parameter | In | Description |
+|---|---|---|
+| `page` | query | 1-based page number (optional) |
+| `limit` | query | Items per page (optional; current handler returns all items when omitted) |
 
 ### `client.curl` (1) — cURL execution endpoints
 
@@ -440,9 +435,9 @@ client.curl.run(data: Omit<NonNullable<CurlRunRequest> & Required<Pick<NonNullab
 client.curl.run(data: NonNullable<CurlRunRequest>, options?: object)  // → Promise<ApiResponse<unknown>>
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `data` | `Omit<NonNullable<CurlRunRequest> & Required<Pick<NonNullable<CurlRunRequest>, "mode">>, "mode"> & { mode: "async" }` | body | Yes | Shape: `CurlRequest` under Body schemas. |
+| Parameter | In | Description |
+|---|---|---|
+| `data` | body | Shape: `CurlRequest` under Body schemas. |
 
 **Returns:** see each form above  |  **HTTP:** `POST /api/v1/curl/request`
 **CLI:** `hoody curl run --url <url>`
@@ -453,9 +448,9 @@ client.curl.run(data: NonNullable<CurlRunRequest>, options?: object)  // → Pro
 
 **Shared parameters of `client.curl.jobs`:**
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `id` | `string` | path | Yes | Unique job identifier (UUID format) |
+| Parameter | In | Description |
+|---|---|---|
+| `id` | path | Unique job identifier (UUID format) |
 
 #### `cancel` — Cancel a pending or running job; the record stays. A job that has already finished is left unchanged.
 
@@ -474,11 +469,11 @@ client.curl.jobs.cancel(id: string, options?: object)
 client.curl.jobs.connect(options?: { job_id?: string; since?: number; incarnation?: string }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }, wsOptions?: { reconnect?: boolean; connectTimeoutMs?: number; transport?: 'auto' | 'ws' })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `job_id` | `string` | query | No | Optional job ID filter |
-| `since` | `number` | query | No | Resume cursor: the last `seq` (or `replay_boundary.max_seq`) received; `0` for everything still kept. The lifecycle events after it are replayed first, then a `replay_boundary` frame |
-| `incarnation` | `string` | query | No | The `incarnation` of the last control frame received; a different one means the server restarted since |
+| Parameter | In | Description |
+|---|---|---|
+| `job_id` | query | Optional job ID filter |
+| `since` | query | Resume cursor: the last `seq` (or `replay_boundary.max_seq`) received; `0` for everything still kept. The lifecycle events after it are replayed first, then a `replay_boundary` frame |
+| `incarnation` | query | The `incarnation` of the last control frame received; a different one means the server restarted since |
 
 **Returns:** `Promise<CurlJobsConnectWebSocket>` — an unconnected wrapper: register handlers, then `await ws.connect()`  |  **HTTP:** `GET /api/v1/curl/ws`
 
@@ -534,7 +529,7 @@ client.curl.jobs.list(options?: { page?: number; limit?: number })
 client.curl.jobs.listAll(/* the arguments of list */)
 ```
 
-**Returns:** `Promise<Item<CurlJobsListResponse>[]>` — every item of `data.items`, pages collected from the page you pass, the first by default (`list()` fetches one page). Each item is `JobSummary`. `listIterator()` streams the same items instead of collecting them.  |  **HTTP:** `GET /api/v1/curl/jobs`
+**Returns:** `Promise<Item<CurlJobsListResponse>[]>` — every item of `data.items`, by page. Each item is `JobSummary`.  |  **HTTP:** `GET /api/v1/curl/jobs`
 **CLI:** `hoody curl jobs list`
 
 ---
@@ -545,7 +540,7 @@ client.curl.jobs.listAll(/* the arguments of list */)
 client.curl.jobs.listIterator(/* the arguments of list */)
 ```
 
-**Returns:** `AsyncGenerator<Item<CurlJobsListResponse>, void, unknown>` — one item of `data.items` per step, the next page fetched on demand from the page you pass, the first by default (`list()` fetches one page). Each item is `JobSummary`.  |  **HTTP:** `GET /api/v1/curl/jobs`
+**Returns:** `AsyncGenerator<Item<CurlJobsListResponse>, void, unknown>` — one item of `data.items` per step, by page. Each item is `JobSummary`.  |  **HTTP:** `GET /api/v1/curl/jobs`
 **CLI:** `hoody curl jobs list`
 
 ---
@@ -556,11 +551,11 @@ client.curl.jobs.listIterator(/* the arguments of list */)
 client.curl.jobs.stream(options?: { job_id?: string; since?: number; incarnation?: string })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `job_id` | `string` | query | No | Optional job ID filter |
-| `since` | `number` | query | No | Resume cursor: the last `seq` (SSE `id:`) received; `0` for everything still kept. Wins over `Last-Event-ID` |
-| `incarnation` | `string` | query | No | The `incarnation` of the last `lagged` event received; a different one means the server restarted since |
+| Parameter | In | Description |
+|---|---|---|
+| `job_id` | query | Optional job ID filter |
+| `since` | query | Resume cursor: the last `seq` (SSE `id:`) received; `0` for everything still kept. Wins over `Last-Event-ID` |
+| `incarnation` | query | The `incarnation` of the last `lagged` event received; a different one means the server restarted since |
 
 **Returns:** `Promise<IEventStream>`  |  **HTTP:** `GET /api/v1/curl/sse`
 **CLI:** `hoody curl jobs stream`
@@ -575,10 +570,10 @@ client.curl.jobs.stream(options?: { job_id?: string; since?: number; incarnation
 client.curl.storage.delete(path: string, options?: { recursive?: boolean })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `path` | `string` | path | Yes | Relative path to a file or directory in storage |
-| `recursive` | `boolean` | query | No | `true` deletes a directory and everything in it (default false) |
+| Parameter | In | Description |
+|---|---|---|
+| `path` | path | Relative path to a file or directory in storage |
+| `recursive` | query | `true` deletes a directory and everything in it (default false) |
 
 **HTTP:** `DELETE /api/v1/curl/storage/{path}`
 **CLI:** `hoody curl storage delete <path>`
@@ -591,9 +586,9 @@ client.curl.storage.delete(path: string, options?: { recursive?: boolean })
 client.curl.storage.get(path: string)
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `path` | `string` | path | Yes | Relative path to file in storage (supports nested paths) |
+| Parameter | In | Description |
+|---|---|---|
+| `path` | path | Relative path to file in storage (supports nested paths) |
 
 **Returns:** `Promise<ApiResponse<ArrayBuffer>>`  |  **HTTP:** `GET /api/v1/curl/storage/{path}`
 **CLI:** `hoody curl storage get <path>`
@@ -617,7 +612,7 @@ client.curl.storage.list(options?: { page?: number; limit?: number })
 client.curl.storage.listAll(/* the arguments of list */)
 ```
 
-**Returns:** `Promise<Item<CurlStorageListResponse>[]>` — every item of `data.items`, pages collected from the page you pass, the first by default (`list()` fetches one page). Each item is `StorageEntry`. `listIterator()` streams the same items instead of collecting them.  |  **HTTP:** `GET /api/v1/curl/storage`
+**Returns:** `Promise<Item<CurlStorageListResponse>[]>` — every item of `data.items`, by page. Each item is `StorageEntry`.  |  **HTTP:** `GET /api/v1/curl/storage`
 **CLI:** `hoody curl storage list`
 
 ---
@@ -628,7 +623,7 @@ client.curl.storage.listAll(/* the arguments of list */)
 client.curl.storage.listIterator(/* the arguments of list */)
 ```
 
-**Returns:** `AsyncGenerator<Item<CurlStorageListResponse>, void, unknown>` — one item of `data.items` per step, the next page fetched on demand from the page you pass, the first by default (`list()` fetches one page). Each item is `StorageEntry`.  |  **HTTP:** `GET /api/v1/curl/storage`
+**Returns:** `AsyncGenerator<Item<CurlStorageListResponse>, void, unknown>` — one item of `data.items` per step, by page. Each item is `StorageEntry`.  |  **HTTP:** `GET /api/v1/curl/storage`
 **CLI:** `hoody curl storage list`
 
 ---
@@ -641,9 +636,9 @@ client.curl.storage.listIterator(/* the arguments of list */)
 client.curl.schedules.create(data: CurlSchedulesCreateRequest)
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `data` | `CurlSchedulesCreateRequest` | body | Yes | Shape: `CurlCreateScheduleRequest` under Body schemas. |
+| Parameter | In | Description |
+|---|---|---|
+| `data` | body | Shape: `CurlCreateScheduleRequest` under Body schemas. |
 
 **HTTP:** `POST /api/v1/curl/schedule`
 **CLI:** `hoody curl schedules create --cron <cron> --request-url <request-url>`
@@ -656,9 +651,9 @@ client.curl.schedules.create(data: CurlSchedulesCreateRequest)
 client.curl.schedules.delete(id: string)
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `id` | `string` | path | Yes | Unique schedule identifier |
+| Parameter | In | Description |
+|---|---|---|
+| `id` | path | Unique schedule identifier |
 
 **HTTP:** `DELETE /api/v1/curl/schedule/{id}`
 **CLI:** `hoody curl schedules delete <id>`
@@ -671,9 +666,9 @@ client.curl.schedules.delete(id: string)
 client.curl.schedules.get(id: string)
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `id` | `string` | path | Yes | Unique schedule identifier (UUID format) |
+| Parameter | In | Description |
+|---|---|---|
+| `id` | path | Unique schedule identifier (UUID format) |
 
 **HTTP:** `GET /api/v1/curl/schedule/{id}`
 **CLI:** `hoody curl schedules get <id>`
@@ -697,7 +692,7 @@ client.curl.schedules.list(options?: { page?: number; limit?: number })
 client.curl.schedules.listAll(/* the arguments of list */)
 ```
 
-**Returns:** `Promise<Item<CurlSchedulesListResponse>[]>` — every item of `data.items`, pages collected from the page you pass, the first by default (`list()` fetches one page). Each item is `ScheduledJob`. `listIterator()` streams the same items instead of collecting them.  |  **HTTP:** `GET /api/v1/curl/schedule`
+**Returns:** `Promise<Item<CurlSchedulesListResponse>[]>` — every item of `data.items`, by page. Each item is `ScheduledJob`.  |  **HTTP:** `GET /api/v1/curl/schedule`
 **CLI:** `hoody curl schedules list`
 
 ---
@@ -708,7 +703,7 @@ client.curl.schedules.listAll(/* the arguments of list */)
 client.curl.schedules.listIterator(/* the arguments of list */)
 ```
 
-**Returns:** `AsyncGenerator<Item<CurlSchedulesListResponse>, void, unknown>` — one item of `data.items` per step, the next page fetched on demand from the page you pass, the first by default (`list()` fetches one page). Each item is `ScheduledJob`.  |  **HTTP:** `GET /api/v1/curl/schedule`
+**Returns:** `AsyncGenerator<Item<CurlSchedulesListResponse>, void, unknown>` — one item of `data.items` per step, by page. Each item is `ScheduledJob`.  |  **HTTP:** `GET /api/v1/curl/schedule`
 **CLI:** `hoody curl schedules list`
 
 ---
@@ -719,10 +714,10 @@ client.curl.schedules.listIterator(/* the arguments of list */)
 client.curl.schedules.update(id: string, data: CurlSchedulesUpdateRequest)
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `id` | `string` | path | Yes | Unique schedule identifier |
-| `data` | `CurlSchedulesUpdateRequest` | body | Yes | Shape: `CurlUpdateScheduleRequest` under Body schemas. |
+| Parameter | In | Description |
+|---|---|---|
+| `id` | path | Unique schedule identifier |
+| `data` | body | Shape: `CurlUpdateScheduleRequest` under Body schemas. |
 
 **HTTP:** `PATCH /api/v1/curl/schedule/{id}`
 **CLI:** `hoody curl schedules update <id>`
@@ -737,9 +732,9 @@ client.curl.schedules.update(id: string, data: CurlSchedulesUpdateRequest)
 client.curl.sessions.delete(id: string)
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `id` | `string` | path | Yes | Session identifier to delete |
+| Parameter | In | Description |
+|---|---|---|
+| `id` | path | Session identifier to delete |
 
 **HTTP:** `DELETE /api/v1/curl/sessions/{id}`
 **CLI:** `hoody curl sessions delete <id>`
@@ -752,9 +747,9 @@ client.curl.sessions.delete(id: string)
 client.curl.sessions.get(id: string)
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `id` | `string` | path | Yes | Session identifier (caller-provided string) |
+| Parameter | In | Description |
+|---|---|---|
+| `id` | path | Session identifier (caller-provided string) |
 
 **HTTP:** `GET /api/v1/curl/sessions/{id}`
 **CLI:** `hoody curl sessions get <id>`
@@ -778,7 +773,7 @@ client.curl.sessions.list(options?: { page?: number; limit?: number })
 client.curl.sessions.listAll(/* the arguments of list */)
 ```
 
-**Returns:** `Promise<Item<CurlSessionsListResponse>[]>` — every item of `data.items`, pages collected from the page you pass, the first by default (`list()` fetches one page). Each item is `Session`. `listIterator()` streams the same items instead of collecting them.  |  **HTTP:** `GET /api/v1/curl/sessions`
+**Returns:** `Promise<Item<CurlSessionsListResponse>[]>` — every item of `data.items`, by page. Each item is `Session`.  |  **HTTP:** `GET /api/v1/curl/sessions`
 **CLI:** `hoody curl sessions list`
 
 ---
@@ -789,9 +784,9 @@ client.curl.sessions.listAll(/* the arguments of list */)
 client.curl.sessions.listCookies(id: string)
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `id` | `string` | path | Yes | Session identifier |
+| Parameter | In | Description |
+|---|---|---|
+| `id` | path | Session identifier |
 
 **HTTP:** `GET /api/v1/curl/sessions/{id}/cookies`
 **CLI:** `hoody curl sessions cookies list <id>`
@@ -804,7 +799,7 @@ client.curl.sessions.listCookies(id: string)
 client.curl.sessions.listIterator(/* the arguments of list */)
 ```
 
-**Returns:** `AsyncGenerator<Item<CurlSessionsListResponse>, void, unknown>` — one item of `data.items` per step, the next page fetched on demand from the page you pass, the first by default (`list()` fetches one page). Each item is `Session`.  |  **HTTP:** `GET /api/v1/curl/sessions`
+**Returns:** `AsyncGenerator<Item<CurlSessionsListResponse>, void, unknown>` — one item of `data.items` per step, by page. Each item is `Session`.  |  **HTTP:** `GET /api/v1/curl/sessions`
 **CLI:** `hoody curl sessions list`
 
 ---

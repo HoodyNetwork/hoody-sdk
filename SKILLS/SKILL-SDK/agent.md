@@ -1,4 +1,4 @@
-> _**SDK skill · `agent` namespace** · ~99,014 tokens · hoody-sdk v1.0.4_
+> _**SDK skill · `agent` namespace** · ~95,454 tokens · hoody-sdk v1.0.6_
 
 # `agent` — In-computer AI coding agent over HTTP
 
@@ -29,12 +29,7 @@ The `agent` kit exposes the in-computer AI agent as a typed namespace: create a 
 
 → See `SKILL-SDK.md § Proxy URLs`.
 
-**Reaching a service you host on a computer port** (any port, any namespace):
-
-- `https://{projectId}-{computerId}-http-<port>.{server}.computers.hoody.com` — proxy speaks HTTP to `<port>` on the computer's network address. Bind `0.0.0.0:<port>`, which always works; a loopback-only listener is also reached on default computers.
-- `https://{projectId}-{computerId}-https-<port>.{server}.computers.hoody.com` — proxy speaks HTTPS to `<port>` on the computer's network address (target needs TLS, bound to `0.0.0.0:<port>` too).
-
-Edge is always `https://`. No alias, firewall edit, or proxy registration needed; capability-token gates still apply.
+A service you host on a computer port (any port, any namespace) is reached at `https://{projectId}-{computerId}-http-<port>.{server}.computers.hoody.com`, or `-https-<port>` when the service itself serves TLS: no alias, firewall edit or proxy registration needed; capability-token gates still apply. Bind `0.0.0.0:<port>`, which always works; a loopback-only listener is also reached on default computers.
 
 ## Common workflows
 
@@ -48,11 +43,11 @@ Edge is always `https://`. No alias, firewall edit, or proxy registration needed
 
 ### 3. Resolve gates mid-turn
 
-While a prompt streams, the agent may pause for human input: a confirmation gate → `client.agent.gates.approve` / `client.agent.gates.deny`; an open question → `client.agent.gates.answer` (to get a helper model to DRAFT an answer for a parked question call `client.agent.gates.suggest` — it does NOT answer the gate and needs a parked lead question gate (otherwise `409 no_pending_gate`; a helper's gate does not count): it dispatches an async job (HTTP 202) whose suggestion arrives via `client.agent.jobs.getResult` and an `event.question_suggestion` on the session stream — only one assist may be in flight per session — and the real answer still goes through `gates.answer`; for unattended runs arm `client.agent.sessions.autoReply.update` (a self-driving auto-user loop that answers questions only during its own rounds, so arming it does not resolve a question an ordinary prompt already parked: answer that with `gates.answer`; it also withholds write-class actions unless you opt in with `allow_writes: true`, either on the arm call or later via `sessions.autoReply.enableWrites`)). The gate identity to echo is the ENVELOPE-level `gate {id, generation, type}` that the stream frame parking the gate carries beside `seq` / `incarnation` / `event`. The `event.confirm_request` payload also has a numeric `gate_id`, but that is the daemon's id space and is never the value to echo. The answer body for a question gate: the envelope's gate id as `gate_id` (optionally its `generation`), then **answer** (or **text**, used when **answer** is blank) for a single question; for a batch (`event.user_question` carrying `questions[]`), `answers` maps each `questions[].id` to its answer text, for example `{"gate_id":"<gate.id>","answers":{"<questions[].id>":"yes"}}`. A body with no `answer`, no `text` and no `answers` is `400 bad_request` and the question stays parked. The `question_id` on `event.user_question` is a diagnostic number, not a body field. Echoing a wrong/stale `gate_id`/`generation`, or answering when nothing is parked, returns 409 (`no_pending_gate` / `stale_gate` / `gate_already_answered` / `gate_type_mismatch`). A retry of a question answer that names the gate just resolved with the same answer (a lost 200) gets `200` with `replayed: true` and the original acknowledgement, while another answer to that gate is `409 gate_already_answered`. For `gates.approve` / `gates.deny`, a decision naming a gate that already ended is `409 gate_already_resolved` (with its recorded outcome), and one naming a gate whose decision is still being applied is `409 gate_decision_pending`: retry naming the gate to learn the outcome. On a session whose approval policy is `always` and whose approver lease was ever minted (`client.agent.sessions.approverLease.claim`, or the lease handed back by a create or attach that asserted `always`), EVERY decision — `gates.approve` / `gates.deny`, and the confirmed re-issue of a gated `sessions.tools.run` — must carry the current lease capability in the `X-Hoody-Approver-Lease` request header. (SDK: the `approverLease` option.) Without it the decision is refused `409 approver_lease_required`, a capability that does not verify is `409 approver_lease_invalid`, and an expired one is `approver_lease_expired` until a holder acquires again. Interrupt a running turn with `client.agent.sessions.turns.cancel`. Tear the session down: `client.agent.sessions.close` removes it from the live map; `sessions.delete(id)` always erases the persisted record as well (the SDK method has no keep-the-record form); to keep the record, use `sessions.close` and re-attach later with `sessions.create({ attach: id })`. To roll a session back without tearing it down, `client.agent.sessions.trim` with `{ turn_idx }` truncates conversation history to (and including) that turn index.
+While a prompt streams, the agent may pause for human input: a confirmation gate → `client.agent.gates.approve` / `client.agent.gates.deny`; an open question → `client.agent.gates.answer` (to get a helper model to DRAFT an answer for a parked question call `client.agent.gates.suggest` — it does NOT answer the gate and needs a parked lead question gate (otherwise `409 no_pending_gate`; a helper's gate does not count): it dispatches an async job (HTTP 202) whose suggestion arrives via `client.agent.jobs.getResult` and an `event.question_suggestion` on the session stream — only one assist may be in flight per session — and the real answer still goes through `gates.answer`; for unattended runs arm `client.agent.sessions.autoReply.update` (a self-driving auto-user loop that answers questions only during its own rounds, so arming it does not resolve a question an ordinary prompt already parked: answer that with `gates.answer`; it also withholds write-class actions unless you opt in with `allow_writes: true`, either on the arm call or later via `sessions.autoReply.enableWrites`)). The gate identity to echo is the ENVELOPE-level `gate {id, generation, type}` that the stream frame parking the gate carries beside `seq` / `incarnation` / `event`. The `event.confirm_request` payload also has a numeric `gate_id`, but that is the daemon's id space and is never the value to echo. The answer body for a question gate: the envelope's gate id as `gate_id` (optionally its `generation`), then **answer** (or **text**, used when **answer** is blank) for a single question; for a batch (`event.user_question` carrying `questions[]`), `answers` maps each `questions[].id` to its answer text, for example `{"gate_id":"<gate.id>","answers":{"<questions[].id>":"yes"}}`. A body with no `answer`, no `text` and no `answers` is `400 bad_request` and the question stays parked. The `question_id` on `event.user_question` is a diagnostic number, not a body field. Echoing a wrong/stale `gate_id`/`generation`, or answering when nothing is parked, returns 409 (`no_pending_gate` / `stale_gate` / `gate_already_answered` / `gate_type_mismatch`). A retry of a question answer that names the gate just resolved with the same answer (a lost 200) gets `200` with `replayed: true` and the original acknowledgement, while another answer to that gate is `409 gate_already_answered`. For `gates.approve` / `gates.deny`, a decision naming a gate that already ended is `409 gate_already_resolved` (with its recorded outcome), and one naming a gate whose decision is still being applied is `409 gate_decision_pending`: retry naming the gate to learn the outcome. On a session whose approval policy is `always` and whose approver lease was ever minted (`client.agent.sessions.approverLease.claim`, or the lease handed back by a create or attach that asserted `always`), EVERY decision — `gates.approve` / `gates.deny`, and the confirmed re-issue of a gated `sessions.tools.run` — must carry the current lease capability in the `X-Hoody-Approver-Lease` request header. (SDK: the `approverLease` option.) Without it the decision is refused `409 approver_lease_required`, a capability that does not verify is `409 approver_lease_invalid`, and an expired one is `410 approver_lease_expired` until a holder acquires again. On an `always` session a confirm decision must also carry the gate's `gate_id` and `generation` (else `400 bad_request`). Interrupt a running turn with `client.agent.sessions.turns.cancel`. Tear the session down: `client.agent.sessions.close` removes it from the live map; `sessions.delete(id)` always erases the persisted record as well (the SDK method has no keep-the-record form); to keep the record, use `sessions.close` and re-attach later with `sessions.create({ attach: id })`. To roll a session back without tearing it down, `client.agent.sessions.trim` with `{ turn_idx }` truncates conversation history to (and including) that turn index.
 
 ### 4. Pick a model / provider
 
-`client.agent.providers.list` to list the catalogued providers (and `client.agent.providers.auth.getStatus` to check that one is `ready`: a stored credential or passwordless access), `client.agent.models.list` to list the catalogued models, then `client.agent.sessions.setModel` to bind a model to a session before prompting — SYNCHRONOUS: the response reports the actual outcome ({status:'ok', model, persisted} on success; structured 409/422 errors while busy or for an unconstructable spec). For a native session, the default `scope: "agent"` switches the session and TRIES to rewrite the `model:` line of the chat agent's highest-precedence on-disk file (project before home; an embedded-only agent in a scoped realm gets a new copy in that realm's profile layer). That pin applies to later sessions resolving that file: it is per profile layer, not global. That save is best-effort, so only `persisted: true` confirms the repin — `persisted: false` means the session switched but future sessions keep the old pin. With `scope: "session"`, the switch affects only this session and leaves the agent file alone; `persisted` then says whether the session record was saved. A Claude Code (delegated) session's switch is always session-scoped, takes a Claude alias or model id, and applies from its next turn; it does not rewrite an agent file. PRECEDENCE: the agent's frontmatter `model` is the DEFAULT for a session that does not request one; an explicit model on create (`sessions.create({ model })`), or this live `sessions.setModel`, OVERRIDES that pin for the session — create is session-scoped and does not rewrite the agent, for a native session, this live switch repins the agent file it resolves with the default scope (see above). The shipped default agent ships pinned, so its pin is the out-of-the-box default until an explicit model is chosen (an explicit model together with `attach` is rejected 400, because a resumed session keeps its model; with `backend: "acp"` the model is the Claude Code model: a Claude alias such as `opus`, `sonnet` or `haiku`, or a Claude model id. Any other model is `422 model_unavailable` with `details.reason: not_claude`). Each session has further per-session knobs (all session-scoped PATCHes; while a gate is parked, `sessions.setEffort` and `sessions.setAgent` answer 200 with `deferred: true`, and the change is dropped, not queued: send it again once the turn has ended): `sessions.setEffort` (`{ effort }` — `low|medium|high|xhigh|max`, or `""` for the model default), `sessions.setVerbosity` (`{ level }` — `normal|concise|terse|minimal`), `sessions.enableHoodyEnv` / `sessions.disableHoodyEnv` (turn injection of the `HOODY_*` shell-env contract for the bash tool on or off), and `sessions.setAgent` (`{ agent }` — bind a named profile from `definitions` (`definitions.list`); `bot`, `script-writer` and `github-installer` are refused `400 bad_request` (a Bot runs `bot`, and the other two are fixed at session start: a session started on one cannot switch away)).
+`client.agent.providers.list` to list the catalogued providers (and `client.agent.providers.auth.getStatus` to check that one is `ready`: a stored credential or passwordless access), `client.agent.models.list` to list the catalogued models, then `client.agent.sessions.setModel` to bind a model to a session before prompting — SYNCHRONOUS: the response reports the actual outcome ({status:'ok', model, persisted} on success; structured 409/422 errors while busy or for an unconstructable spec). For a native session, the default `scope: "agent"` switches the session and TRIES to rewrite the `model:` line of the chat agent's highest-precedence on-disk file (project before home; an embedded-only agent in a scoped realm gets a new copy in that realm's profile layer). That pin applies to later sessions resolving that file: it is per profile layer, not global. That save is best-effort, so only `persisted: true` confirms the repin — `persisted: false` means the session switched but future sessions keep the old pin. With `scope: "session"`, the switch affects only this session and leaves the agent file alone; `persisted` then says whether the session record was saved. A Claude Code (delegated) session's switch is always session-scoped, takes a Claude alias or model id, and applies from its next turn; it does not rewrite an agent file. PRECEDENCE: the agent's frontmatter `model` is the DEFAULT for a session that does not request one; an explicit model on create (`sessions.create({ model })`), or this live `sessions.setModel`, OVERRIDES that pin for the session — create is session-scoped and does not rewrite the agent, for a native session, this live switch repins the agent file it resolves with the default scope (see above). The shipped default agent ships pinned, so its pin is the out-of-the-box default until an explicit model is chosen (an explicit model together with `attach` is rejected 400, because a resumed session keeps its model; with `backend: "acp"` the model is the Claude Code model: a Claude alias such as `opus`, `sonnet` or `haiku`, or a Claude model id. Any other model is `422 model_unavailable` with `details.reason: not_claude`). Each session has further per-session knobs (all session-scoped PATCHes; while a gate is parked, `sessions.setEffort` and `sessions.setAgent` answer 200 with `deferred: true`, and the change is dropped, not queued: send it again once the turn has ended): `sessions.setEffort` (`{ effort }` — `low|medium|high|xhigh|max`, or `""` for the model default), `sessions.setVerbosity` (`{ level }` — `normal|concise|terse|minimal`), `sessions.enableHoodyEnv` / `sessions.disableHoodyEnv` (turn injection of the `HOODY_*` shell-env contract for the bash tool on or off), and `sessions.setAgent` (`{ agent }` — bind a named profile from `definitions` (`definitions.list`); `bot`, `script-writer`, `github-installer` and `orchestrator` are refused `400 bad_request` (a Bot runs `bot`, orchestrator mode selects `orchestrator`, and the other two are fixed at session start: a session started on one cannot switch away)).
 
 To use a model from an endpoint that is not in the catalogue (anything that speaks the OpenAI Chat Completions, OpenAI Responses or Anthropic Messages API from a public HTTPS address, such as a model server you run yourself or a company gateway), add it as a **custom provider** first. `client.agent.providers.create` takes `id`, `base_url` and `models`, then `client.agent.providers.setApiKey` stores its key (a key never goes in the create body), and its models are `<model_prefix>/<model>` wherever a model is chosen: `sessions.create({ model })`, `sessions.setModel` or `definitions.setModel`. `providers.update` changes it and `providers.delete` removes it, and its stored key too when the key is the one this API stored for it (the result's `api_key_removed` says whether it did). The change applies at once, with no restart: new sessions, model switches and Jev see it, and an open session on one of its models picks it up before its next turn. `id` is 1-40 lowercase letters, digits or inner hyphens and cannot change later; `model_prefix` is the `id` unless given, and must equal it; `wire_format` is `chat_completions` (default), `responses` or `messages`, and `auth_scheme` follows it (`bearer`, or `x-api-key` for `messages`). Built-in providers refuse update and delete (`409 provider_builtin`), as does a provider defined in a project's providers file (`409 provider_not_managed`). See Examples for the full run.
 
@@ -62,26 +57,26 @@ To use a model from an endpoint that is not in the catalogue (anything that spea
 - **Memory** — `client.agent.memory.search` for hybrid recall (BM25 + vector + graph) and `memory.items.list` to enumerate by `project`; `memory.items.create` / `memory.items.update` / `memory.items.delete` to write; `memory.getGraph` for the relation graph (or `memory.items.get` to read one record by `id`). `memory.enable` / `memory.disable` are the memory capture/privacy switch — they persist `features.memory` and flip the live store — and `memory.flush` writes pending memory captures so later reads include them; none of the three is admin-gated. Memory is project-scoped (pass `project`). Memory reads and item writes accept `X-Hoody-Realm` or `?realm=` to select `global` or a realm id (in the SDK, pass `agentRealm` in the method's options); omitted, the agent's current realm is used. A realm this login does not serve returns `404 not_found`; an agent pinned to one realm refuses another with `400 realm_scope_unsupported`. If the selected realm's memory is not connected, the request returns `503 service_unavailable` with `Retry-After` and does not connect it. `memory.consolidate` is a guarded write: it needs a single-use intent from `memory.createWriteIntent`; see Common errors. `memory.search` / `memory.getGraph` also return `503 store_unavailable` while the store is still warming — retry rather than treating it as an empty result.
 - **Todos** — `client.agent.todos.list` / `todos.create` to file; then `todos.triage` (LLM inbox pass), `todos.claim` / `todos.release`, `todos.start` (dispatch a background orchestrator — returns `{job_id, session_id}`), `todos.cancel` to abort an in-flight run, and `todos.approveProposal` / `todos.denyProposal` to resolve a proposed run — approve is NOT inert: it spawns a background worker session equivalent to `todos.start` (an autonomous run that spends model budget), while `todos.denyProposal` spawns nothing — plus `todos.snooze` / `todos.archive`. To move a todo between states (`inbox`, `ready`, `blocked`, `review`, `done`, `dropped`) or edit its fields, `todos.update` applies a CAS-guarded patch / `state` transition (`in_progress` is entered only by `todos.claim` / `todos.start`; `todos.update` refuses it, and an unknown state is rejected) — read the todo's OWN `revision` with `todos.get` and pass it back (`todos.getRevision` is a change cursor filtered by realm and account visibility, NOT the per-todo CAS token; a stale value → `409 todo_conflict`); a stale revision is rejected (409). `todos.archive` is not terminal — `todos.purgeArchived` permanently and irreversibly deletes archived todos of the selected realm that were archived more than 90 days ago (and those with a missing or invalid archive time); a todo returned with `read_only: true` is kept; no confirmation gate, treat as destructive. Mind the comment split: `todos.createComment` (`/messages`, plural) only appends a comment, whereas `todos.sendMessage` (`/message`, singular) ALSO kicks an orchestrator turn — a budget-spending LLM run that returns `{job_id}` — so use the plural form for a plain note. The `job_id` returned by `todos.start`, `todos.sendMessage` and `todos.triage` completes as `succeeded` the moment the dispatch is accepted; it records the dispatch only, not the worker's outcome. Follow the todo itself (`todos.get`, its state and timeline) rather than polling that job. Note `todos.start` / `todos.triage` / `todos.approveProposal` are autonomous runs with NO confirmation gate on the RPC (reaching the RPC is itself treated as the human approval; that denial lives only on the model-facing `run_todo` *tool*), so calling them from automation silently dispatches a real LLM run — gate them in your own caller.
 - **Workflows** — `workflows.list` / `workflows.get` / `workflows.set` / `workflows.delete` / `workflows.hide` / `workflows.unhide` manage saved definitions; `sessions.startWorkflow` dispatches one onto a live session and returns a JOB, not a run (optionally seed the run with a `{ prompt }` body — input text fed to the workflow). `workflows.set` takes the whole definition as `definition`; a small definition that saves is `{"entry_point":{"id":"check"},"steps":{"check":{"type":"bash","command":"echo hello"}}}` (`steps` is a non-empty object keyed by step id; this example uses a `bash` step with a `command` and ends after that step because it has no `next_steps`) — poll `client.agent.jobs.get`, checking both `status` and `run_id`: once `run_id` populates (null during the brief dispatch window), track the run via `workflows.runs.list` / `workflows.runs.get` and stop it with `workflows.runs.cancel`; a dispatch the agent refuses (a missing required input, a blocking hook, no configured model) ends the job as failed with `run_id` still null, so read its result and the session stream: no run exists to track or cancel; feed a running workflow with `client.agent.workflows.sendMessage` (`{ text }`). Run events flow on the owning session's stream, not a per-run bus.
-- **Bots** — `client.agent.bots.create` opens a long-lived assistant that delegates work to sessions on computers; post to it with `bots.messages.send` (HTTP 202; a busy Bot queues the message) rather than prompting its session, and see Examples for the full create, message, follow, forget, delete run. Replace its limits with `bots.setGuardrails(id, { guardrails })` (empty clears them): the Bot reads them before its next message and delegates opened afterwards receive them in their first prompt, while delegates already open keep theirs. `allowed_computers` and `allowed_agents` restrict the delegates it opens next (empty means any) and `yolo: true` (default false) asks delegates to approve tool calls automatically. Check `yolo_unapplied` in `bots.get`: `pending` means a delegate has not confirmed the change yet and it is sent again; `refused` means that delegate's approval policy does not allow YOLO, so it keeps asking for approvals and the change is not sent again until `yolo` changes. `bots.streamLogs` and `bots.getLogs` carry finished rows only; for live reply text, thinking and tool calls follow the Bot's `session_id` (from `bots.get`, it changes after `bots.reset`) with `sessions.stream`, and do not answer questions on that session whose `frame_request.kind` starts with `bot.`, because the Bot runtime answers them. To stop only the Bot's running turn, call `client.agent.bots.cancelTurn(id, { turn_id })`, naming the `turn_id` that `bots.get` shows while `turn_running` is true.
+- **Bots** — `client.agent.bots.create` opens a long-lived assistant that delegates work to sessions on computers; post to it with `bots.messages.send` (HTTP 202; a busy Bot queues the message) rather than prompting its session, and see Examples for the full create, message, follow, forget, delete run. Replace its limits with `bots.setGuardrails(id, { guardrails })` (empty clears them): the Bot reads them before its next message and delegates opened afterwards receive them in their first prompt, while delegates already open keep theirs. `allowed_computers` and `allowed_agents` restrict the delegates it opens next (empty means any) and `yolo: true` (default false) asks delegates to approve tool calls automatically. `yolo_unapplied` in `bots.get` lists each open delegate whose YOLO mode does not match yet, as `{ session_id, state }`: `pending` means it has not confirmed the change yet and it is sent again; `refused` means its approval policy does not allow YOLO, so it keeps asking for approvals and the change is not sent again until `yolo` changes. `bots.streamLogs` and `bots.getLogs` carry finished rows only; for live reply text, thinking and tool calls follow the Bot's `session_id` (from `bots.get`, it changes after `bots.reset`) with `sessions.stream`, and do not answer questions on that session whose `frame_request.kind` starts with `bot.`, because the Bot runtime answers them. To stop only the Bot's running turn, call `client.agent.bots.cancelTurn(id, { turn_id })`, naming the `turn_id` that `bots.get` shows while `turn_running` is true.
 - **Share a Bot through a public URL** — a Bot URL, `https://<label>.hoody.bot`, lets a person with no Hoody account talk to one of your Bots with a named key (`hbk_…`) you hand out. It belongs to your account, not to the agent kit: `client.api.botUrls` (and `client.api.botUrls.keys`) creates and manages it, and `new BotUrlClient({ url, key })` from `hoody-sdk` is the caller side. You name the Bot by the `realm`, `id` and `uid` that `bots.get` returns. A Bot has one Bot URL at most, a deleted and recreated Bot has a new `uid` that the URL does not follow (`repoint` it), and everyone holding a key shares one conversation with the Bot. Example 4 runs the whole flow (create, key, call, rotate, panic); the `## Bot URLs` section of the appendix is the reference for the doors, the caller client and the errors.
 - **Audio / voice** — the kit speaks and listens through the speech models it lists. `client.agent.audio.listModels({ capability: 'tts' | 'stt' })` lists the text-to-speech and speech-to-text models with their formats, rates, languages and whether their provider has a key; `audio.listVoices({ model })` lists a model's voices (omit `model` for the voices of every available model except the Hoody AI relay ones, which are listed only when named). `audio.createSpeech({ input, model?, voice?, instructions?, response_format?, speed? })` speaks `input` (at most 4096 characters) and resolves to the whole audio as an `ArrayBuffer` in `data`; `audio.createSpeech(body, { stream: true })` is the same call as SSE (`speech.audio.delta` frames carrying base64 audio, then `speech.audio.done` with `usage`), for models that stream; its `response_format` is `pcm` or `mp3` (default `pcm` when the model streams PCM, otherwise `mp3`), and `wav` is refused `400`. `audio.createTranscription(form)` takes a `FormData` with one recording under `file` (wav or mp3, at most 16 MiB and 600 seconds; `model`, `language`, `prompt` and `response_format` as further fields) and resolves to `{ text }` in `data` with the default `response_format` `json` (`text`: the plain transcript; `verbose_json`: `text` plus `language`, `duration` and `segments` when the model gives them); `audio.createTranscription(form, { stream: true })` is the SSE form (`transcript.text.delta`, then `transcript.text.done` with the whole `text`), wav and mp3 only, for models with partial results. A capability the model lacks (a format, `instructions`, a `speed`) is refused `400` before any paid call; `response_format` is `mp3`, `wav` or `pcm` (16-bit little-endian mono, no header; omitted: `wav`, or `mp3` when the model gives no wav, and on a stream `pcm`, else `mp3`). Some transcription models also take webm, ogg, m4a or flac on the non-streaming call (the model's `opaque_formats`): Hoody passes those on undecoded, does not verify their duration, and bills the provider's reported duration or the model's maximum when none is reported. Every speech call is billed, a stream included, so do not replay a stream automatically; a failure before the first frame is an ordinary JSON error with its status, after it an `error` frame, and a `: ping` comment arrives every 25 s. `X-Hoody-Realm` (or `?realm=`, `agentRealm` in the options) names the realm the call is billed to; omitted, the agent's current realm. The cwd, config-dir and computer headers are refused `400 realm_scope_unsupported`.
 - **Spoken messages to a Bot** — `client.agent.bots.messages.sendAudio(id, form)` (a `FormData` with the recording under `file` and an optional `language`) transcribes one recording (wav or mp3, at most 16 MiB and 600 seconds) and queues the transcript as a message to the Bot exactly like `bots.messages.send`: `202 { message_id, state: 'posted' | 'queued' | 'dropped', turn_id?, transcript }`. `dropped` means the Bot dropped the message before posting it and never will post it (`reason` says why); that key keeps answering `dropped`, so send the recording again under a new key. Audio with no speech in it is answered `200 { no_speech: true }` and nothing is queued or billed. Send an `Idempotency-Key` (the `idempotencyKey` option) on anything you may retry: once the message is admitted, the same key with the same audio, the same `language` and the Bot's same `speech.stt_model` and `speech.stt_prompt` returns the same `message_id` without transcribing again (a replay of a finished one has no `transcript`; a retry that waited on one still running gets it), and the same key with any of those changed is `422`, even for the same recording. A transcription that failed or was refused stores nothing, so a retry with that key transcribes again; a recording with no speech in it is answered `no_speech` each time, without a transcription. At most 4 recordings per Bot are transcribed at once (`503 speech_busy` past it); a request repeating the key of one still running waits for it (`429 speech_busy` when too many wait); `409 bot_deleted` or `bot_reset` means the Bot was deleted or reset before the recording was admitted. The Bot's `speech` settings (`tts_model`, `stt_model`, `voice`, `language`, `speed`, `speak_wakes`, `speak_gates`) choose the models and voice used for its spoken messages and replies.
 - **Talk to a Bot by voice (WebSocket)** — `GET /api/v1/agent/bots/{id}/voice` upgrades to a WebSocket (request it with `Sec-WebSocket-Protocol: hoody.voice.v1`) that carries the user's speech to the Bot and the Bot's spoken replies back (`client.agent.bots.connectVoice(id, { in_rate?, out_rate?, in_format?, mode?, voice?, language?, speak?, require?, speak_wakes?, takeover? }, undefined, { reconnect?, connectTimeoutMs?, transport? })`, which offers the subprotocol itself; the last argument, `wsOptions`, sets reconnecting (default on), the connect timeout (default 30000 ms) and `transport: 'ws'`, which reads a refused upgrade's status and body (the built-in WebSocket of Node and Bun cannot): `connect()` then rejects with a `WebSocketUpgradeRefusedError` (4xx except 408/425/429; permanent) or a `WebSocketUpgradeFailedError` (other statuses), both with `status`, `code`, `serverMessage`, `details` and `retryAfterSecs` when the agent sent them, and both importable with their `is…` guards from `hoody-sdk`; `client.agent.bots.getVoiceCheck(id, { speak? })` is the readiness check and returns no socket; the socket `connectVoice` returns is NOT connected yet: register its handlers, then `await socket.connect()`; on it, `sendInputAudio(seq, audio)` sends an input frame from the PCM bytes or typed array you pass, `onOutputAudio(({ out, offset, pcm }) => …)` receives each output frame decoded, and the JSON frames have their own methods such as `pttDown()` and `onReplyFinal(…)`). `getVoiceCheck` answers 200 either way with `{ ready, speak, stt, tts, max_utterance_secs, diag_id? }`: `stt` and `tts` (`null` with `speak=false`) each carry `ok` and `model` (plus `language` or `voice`), and when `ok` is false also `code`, `reason`, `message`, `retryable` and, when known, `retry_after_secs` and `diag_id`. It follows the inference path (the Bot's own model, else the agent's `audio.stt_model` and `audio.tts_model` settings, else the Hoody AI voice relay when the audio setting `relay_default` is on; then capability, voice and language, then key), runs no inference, bills nothing and takes at most 6 s; `ready` is not a promise that the provider will answer. `require=stt`, `require=tts` or `require=stt,tts` on the voice URL runs the same check before the upgrade and refuses it `400 bad_request` when every failure is a voice or language the model does not offer, else `503 speech_unavailable`, with the check's result in `details` (messages may be shortened and the echoed model, voice and language values removed to fit the error's size limit; `details` is omitted if the reduced result still does not fit); a refused check takes nothing over; omitted, nothing is checked; `require=tts` with `speak=false` is `400`. `speak=false` gives text-only replies: no speech is made, every `reply.final` has `spoken: false`, nothing is billed for synthesis (speech-to-text still is), and the `session` frame shows `speak: false`. An agent supports `require`, `speak` and the check when `GET /api/v1/agent/version` lists the capability `bot_voice_check` with `supported` and `available` true. `mode` is fixed for the connection (default `vad`); in `ptt` mode only audio between `ptt.down` and `ptt.up` counts and other audio is dropped. One utterance is at most 60 seconds, or the speech-to-text model's limit when lower. Binary frames from the client are input audio: one byte `0x00`, a big-endian unsigned 32-bit sequence number, then 20 to 200 ms of audio in `in_format` (`pcm16` default, `pcmu`, `pcma`) at `in_rate` (8000, 16000 default, 24000 or 48000); binary frames from the agent are output audio: one byte `0x01`, a big-endian unsigned 32-bit output number, a big-endian unsigned 32-bit sample offset, then 16-bit little-endian PCM at `out_rate` (default 24000). Text frames are JSON objects with a `type`: the client sends `input.commit`, `ptt.down` / `ptt.up` (`mode=ptt`; the default `vad` lets the agent hear when the user starts and stops), `output.cancel`, `playback.mark` (with `play_lead=true`, at least every 500 ms while playing), `own_gate.decide` / `own_gate.answer`, `text` and `ping`; the agent sends `session` first, then `vad.start` / `vad.end`, `transcript.partial` / `transcript.final`, `reply.provisional` / `reply.invalidate` / `reply.final` / `reply.diverged`, `output.start` / `output.end` / `output.stop`, `cancel.result`, `gate.announced`, `own_gate.pending` / `own_gate.resolved`, `busy`, `error`, `takeover` and `pong`. A spoken message counts once the Bot's log shows it; only replies to this connection's own messages are spoken (plus the Bot's own replies with `speak_wakes`), and every reply's final text still arrives in `reply.final` (at most 64 KiB: a longer text is cut and `truncated` is true; the whole text is in the Bot's log). Voice never answers a delegate's approval or question: answer it on screen or by typing. One connection controls a Bot's voice at a time, over this route, the Realtime route or a phone call: a second is refused `409 voice_busy` unless it asks `takeover=true`, which closes the first (it receives `takeover`, close 1000). `reply.final` carries `own: true` when its turn answers a message sent on this connection, `false` when it does not, and no `own` when the connection cannot tell; `own` is about this connection only: a new connection starts at the next event, so a reconnect that misses the turn start gets no `own` on that reply (not `own: false`), and when it is absent match the reply's `turn_id` and your `message_id` in the Bot's log. A speech failure carries `error { code, reason?, message, diag_id?, retryable, retry_after_secs? }`: on `transcript.final` when it `failed` or was `rejected` `stt_suspect` (the outer `failed` value is unchanged; branch on `error.code` when present), on `reply.final` when `reason` is `tts_failed` or `tts_incomplete`, and on an `error` frame with code `service_unavailable` when the speech service failed while a gate announcement was spoken (at most once per code and reason per connection; the connection stays open; an announcement stopped for the daily speech limit, or silenced because speech output is off, sends no error frame). `message` says what happened and what to do next; `diag_id` names the failure in the agent's log. A `pcm16` frame of an odd byte length, a sequence gap, or audio faster than 1.5 times real time over 2 s counts as lost: the open utterance ends `rejected: frame_loss` and the connection stays open. The connection closes 1000 when the client closes it, after 10 minutes without a frame from the client (the Bot's output does not count; send `ping`), on takeover or when the Bot is deleted or suspended; 1001 when the Bot is stopped (as when the agent shuts down); 1002 without the subprotocol; 1008 for a malformed frame, text frames faster than 50 a second once the burst of 100 (the bucket starts full) is used up, an input frame outside 20 to 200 ms or a `playback.mark` past the audio sent; 1009 for a frame over 64 KiB; 1011 when a write fails, the agent runs out of voice memory, or on an internal error (a client that does not read gets no close frame; the connection just ends). The Bot's own approvals and questions (`own_gate.decide` / `own_gate.answer`) report their outcome in `own_gate.resolved` (`applied`, `resolved`, `stale`, `unavailable`, `not_offered`, `no_pending_gate`, `stale_gate`, `gate_cancelled` or `decision_unconfirmed`), never as an HTTP status.
 - **Talk to a Bot with an OpenAI Realtime client (WebSocket)** — `GET /api/v1/agent/bots/{id}/realtime` upgrades to a WebSocket that speaks the OpenAI Realtime protocol (GA event names), so an off-the-shelf Realtime client library talks to the Bot (`client.agent.bots.connectRealtime(id, { takeover? })`, which returns a socket that is NOT connected yet: register its handlers, then `await socket.connect()`; each client event's method takes the event's fields, as in `input_audio_bufferAppend({ audio })` with base64 audio). The client sends `session.update`, `input_audio_buffer.append` / `.commit` / `.clear`, `conversation.item.create` / `.delete` / `.retrieve` / `.truncate`, `response.create` and `response.cancel`; the agent answers with the matching server events (`session.created` first). Input audio is `audio/pcm` (24000 Hz, 16-bit little-endian, the default), `audio/pcmu` or `audio/pcma` (8000 Hz); output audio follows the session's output format. With `server_vad` the agent hears when the user starts and stops speaking and answers on its own; without turn detection the client commits and asks with `response.create`. A user item reaches the Bot once, by its id, and the Bot never forgets an id it has seen, so a client replaying its history on reconnect does not resend an old item; at the Bot's limit (`realtime_items` on the Bot) a new item is refused and the connection closed. An event that would change an item already sent (deleting, truncating or editing a user item waiting for a response) closes the connection with 1008; so do a binary or non-JSON frame, a frame over 1 MiB, control events faster than 50 a second once the burst of 100 (the bucket starts full) is used up, and input audio faster than 1.5 times real time. The same one-controller rule applies: `409 voice_busy` unless `takeover=true`. A WebSocket upgrade of the Bot's own OpenAI base URL plus `/realtime` (`…/api/v1/agent/bots/<realm>/<bot>/v1/realtime`, the `urls.openai` of `bots.get` plus `/realtime`) opens the same connection for a Realtime client that only takes a base URL, with the same `?takeover=true`.
 - **A phone call as the Bot's voice** — `GET /api/v1/agent/bots/{id}/twilio` is the WebSocket URL for Twilio's `<Connect><Stream>` instruction: one Twilio Media Stream becomes the Bot's voice controller (`client.agent.bots.connectTwilio(id, { takeover? })` returns a socket client for a relay you write, NOT connected yet: register its handlers, then `await socket.connect()`; the Media Streams frames are Twilio's, named by `event`, and each send method takes the frame's fields, as in `media({ streamSid, media: { payload } })`, so it is for a relay you write yourself). Audio is μ-law at 8000 Hz, mono; Twilio's `connected`, `start`, `media`, `mark`, `stop` and `dtmf` events are taken as Twilio documents them. What the caller says is cut into utterances by voice activity detection, each transcribed in order and posted to the Bot as the user's message; the reply comes back as 20 ms media frames with one `mark` per spoken segment, and a caller speaking over the reply stops its playback (a `clear` is sent). A `stop` event, or the call ending, drops the utterance still being spoken (never transcribed or posted); complete ones are still posted. DTMF digits are ignored, and gates are never announced or answered by voice. A second controller is refused and its stream closed with code `1008` unless the `start` event's custom parameter `takeover=true` (or `?takeover=true` on the URL) asks to take over from the open one. Access to this URL is controlled by the agent's proxy permission rules; configure one before pointing a Twilio number at it. Live Twilio accounts are not supported in this release: the route is tested against a Twilio Media Streams simulator.
-- **Agent profiles** — `client.agent.definitions.list` to enumerate named profiles; `definitions.create` / `definitions.copy` / `definitions.rename` / `definitions.delete`; `definitions.getSource` → edit → `definitions.setSource` (pass the read's `revision` as `expected_revision`: a stale one is refused `409 revision_conflict` and nothing is written; without it the save is unconditional); `definitions.setModel` / `definitions.setTools` / `definitions.toggleTool` / `definitions.setTurnLimit` / `definitions.reset`. The product-owned `bot` profile (the one a Bot runs) allows only a model pin through `definitions.setModel` (an empty model clears it); `definitions.setSource`, `definitions.setTools`, `definitions.toggleTool` and `definitions.setTurnLimit` are refused for it with `400 bad_request`, as are creating over it and renaming it, and a Bot's own `model` overrides the pin. To make a session use a profile, `client.agent.sessions.setAgent` (`{ agent }`; not `bot`, `script-writer` or `github-installer`, see step 4) — that selects, it does NOT edit the profile. Two daemon guard rails: `definitions.delete` refuses the configured default chat agent, and a shipped-default profile that has no removable override of its own (`is_error:true` — use `definitions.reset` or `definitions.setSource` instead); in a realm that holds its own saved override of a shipped profile, deleting it removes the override and the shipped version shows through again, and `definitions.reset` refuses a profile that has no shipped default (`is_error:true`).
+- **Agent profiles** — `client.agent.definitions.list` to enumerate named profiles; `definitions.create` / `definitions.copy` / `definitions.rename` / `definitions.delete`; `definitions.getSource` → edit → `definitions.setSource` (pass the read's `revision` as `expected_revision`: a stale one is refused `409 revision_conflict` and nothing is written; without it the save is unconditional); `definitions.setModel` / `definitions.setTools` / `definitions.toggleTool` / `definitions.setTurnLimit` / `definitions.reset`. The product-owned `bot` profile (the one a Bot runs) allows only a model pin through `definitions.setModel` (an empty model clears it); `definitions.setSource`, `definitions.setTools`, `definitions.toggleTool` and `definitions.setTurnLimit` are refused for it with `400 bad_request`, as are creating over it and renaming it, and a Bot's own `model` overrides the pin. To make a session use a profile, `client.agent.sessions.setAgent` (`{ agent }`; not `bot`, `script-writer`, `github-installer` or `orchestrator`, see step 4) — that selects, it does NOT edit the profile. Two daemon guard rails: `definitions.delete` refuses the configured default chat agent, and a shipped-default profile that has no removable override of its own (`is_error:true` — use `definitions.reset` or `definitions.setSource` instead); in a realm that holds its own saved override of a shipped profile, deleting it removes the override and the shipped version shows through again, and `definitions.reset` refuses a profile that has no shipped default (`is_error:true`).
 
 ### 6. Fire-and-observe, recurring prompts, and re-attach
 
 - **Fire-and-observe** — `client.agent.sessions.turns.start` with `{ text }` dispatches a turn and returns `{ job_id, session_id, turn_id }` immediately (HTTP 202) without streaming or blocking; watch completion via the `agent_done` on the session event stream (a connected `client.agent.sessions.connect` socket, or `client.agent.sessions.stream`) whose `turn_id` matches (another client's turn on the same session ends with its own `agent_done`). A cancel scoped with that `turn_id` stops only this turn. Refuses with 409 `turn_in_flight` if a turn is running, or 409 `gate_parked` if a gate is open.
 - **Observe / re-attach** — `client.agent.sessions.connect` attaches to a live session's full `event.*` stream over WebSocket, and `client.agent.sessions.stream` is the SSE form of the same route; neither falls back to the other on its own. `const socket = await client.agent.sessions.connect(id)` gives a socket client that is NOT connected yet: register handlers (`onEnvelope`, `onEnd`, `onError`), then `await socket.connect()`. Iterate the SSE form with `for await (const ev of await client.agent.sessions.stream(id))`. Either way, pass `since` (gateway int64 seq, or the `Last-Event-ID` header) to resume from the 1024-event replay ring after a disconnect (a gap past eviction yields `event: lagged {code:replay_gap}`). Each frame is `{seq, incarnation, event}`, and a session re-attached under the same id starts a new incarnation whose `seq` restarts at 1, so send `incarnation` (the one you last saw) together with `since`: a mismatch answers `replay_gap` plus the full retained ring instead of silently resuming into a different history. Over SSE the `event:` line drops the `event.` prefix (`event.agent_done` arrives as `event: agent_done`) while the JSON `data:` keeps the full name, so match ordinary event frames on the parsed payload's `event.type` (for example `event.agent_done`); control frames (`lagged`, `end`, `replay_boundary`) have no `event` key. WebSocket frames are delivered unchanged. `client.agent.sessions.replay` returns the buffered event tail of a *live* session (with `min_seq`/`max_seq`) for a one-shot catch-up (only a *live* session has this ring). `sessions.connect` does not revive a session either: on a persisted but non-live session it answers `404 not_found`, so re-attach it first (`sessions.create({ attach: id })`), then open the stream.
-- **Recurring prompts (loops)** — `client.agent.loops.create(sessionId, { prompt, interval })` (plus optional `max_runs` / `stop_when` / `max_cost_usd` / `max_wall_ms` caps) schedules a prompt to re-fire on a live session; `sessions.listLoops` / `loops.update` (pause via `{ paused: true }`) / `loops.delete` to manage, `loops.startRun` to fire one immediately. Loops are entirely session-scoped. Three rules refuse a request rather than adjusting it: `interval` has a floor of 60 seconds; at most 8 loops can be active (not paused, not ended) per daemon, so the 9th create is rejected; and each `loops.update` carries at most ONE intent (`paused`, or `expires_in`, or the budget fields `max_cost_usd` / `max_wall_ms`), so a request mixing two is rejected 400 (a body with none of them is treated as a budget update).
+- **Recurring prompts (loops)** — `client.agent.loops.create(sessionId, { prompt, interval })` (plus optional `max_runs` / `stop_when` / `max_cost_usd` / `max_wall_ms` caps) schedules a prompt to re-fire on a live session; `sessions.listLoops` / `loops.update` (pause via `{ paused: true }`) / `loops.delete` to manage, `loops.startRun` to fire one immediately. Loops are entirely session-scoped. Three rules refuse a request rather than adjusting it: `interval` has a floor of 60 seconds; at most 8 loops can be active (not paused, not ended) per daemon, so the 9th create is rejected; and each `loops.update` carries at most ONE intent (`paused`, or `expires_in`, or the budget fields `max_cost_usd` / `max_wall_ms`), so a request mixing two, or naming none, is rejected 400. A budget update replaces both ceilings: an omitted one becomes unlimited.
 
 - **Stop the realm's work** — `client.agent.stopAllWork` acts on at most 256 items per call: when the answer has `complete: false`, send its `next_cursor` back as `after`; a `complete: false` answer with no `next_cursor` (work started during the call, or items behind the cursor) is answered by calling again without `after`. Synchronous and streaming tool and headless requests end when their HTTP request closes and are not covered.
 
 ### 7. Headless one-shot run
 
-The run's shape is chosen by the request BODY, not by a header: the default (`format` `text` or `json`) is an async job — HTTP 202 `{ job_id }`, then poll `client.agent.jobs.get` and fetch the output with `client.agent.jobs.getResult` — while `format: "stream-json"` (or `stream: true`) streams the run over SSE (`start` → `result` or `error` → `end`). A failure after the acknowledgement (a timeout, `admin_unauthorized`) arrives later, in the job result or as the `error` frame, never as the HTTP status. A headless run approves every plan and every ordinary confirm, denies a `human_only` confirm and one carrying a `helper_id` (the tool call then fails), and answers every question itself (the first rich-option title, else the first plain option, else an empty answer), so treat it as arbitrary code execution. SDK: `client.agent.headless.start` without the `stream` option sends `stream: false` and accepts `format` `text` or `json` only (`stream-json` selects SSE, so `start` refuses it before anything is sent); it resolves to the 202 `{ job_id }`. With `{ stream: true }` as its second argument it sends `stream: true` and returns a Promise of an async iterable of SSE events; it sends nothing until you start iterating. Consume it with `for await (const ev of await client.agent.headless.start({ prompt }, { stream: true }))`; the `await` inside the loop head is required, because without it the loop tries to iterate the Promise itself and fails before anything is sent. If the kit answers the 202 job acknowledgement instead of a stream, the first iteration throws an `ApiError` with code `NOT_AN_EVENT_STREAM` and status 202. That error holds only the code, a fixed sentence and the status: the `{ job_id }` body reaches only the client's diagnostic callback, `onStreamDiagnostic` in the client config (`headless.start` takes no per-call callback), which receives the original error with the body on its `response` — take the id from there and poll the job.
+The run's shape is chosen by the request BODY, not by a header: the default (`format` `text` or `json`) is an async job — HTTP 202 `{ job_id }`, then poll `client.agent.jobs.get` and fetch the output with `client.agent.jobs.getResult` — while `format: "stream-json"` (or `stream: true`) streams the run over SSE (`start` → `result` or `error` → `end`). A failure after the acknowledgement (a timeout, `admin_unauthorized`) arrives later, in the job result or as the `error` frame, never as the HTTP status. A headless run approves every plan and every ordinary confirm, denies a `human_only` confirm, one carrying a `helper_id` and one a tool-call rule raised (the tool call then fails), and answers every question itself (the first rich-option title, else the first plain option, else an empty answer), so treat it as arbitrary code execution. SDK: `client.agent.headless.start` without the `stream` option sends `stream: false` and accepts `format` `text` or `json` only (`stream-json` selects SSE, so `start` refuses it before anything is sent); it resolves to the 202 `{ job_id }`. With `{ stream: true }` as its second argument it sends `stream: true` and returns a Promise of an async iterable of SSE events; it sends nothing until you start iterating. Consume it with `for await (const ev of await client.agent.headless.start({ prompt }, { stream: true }))`; the `await` inside the loop head is required, because without it the loop tries to iterate the Promise itself and fails before anything is sent. If the kit answers the 202 job acknowledgement instead of a stream, the first iteration throws an `ApiError` with code `NOT_AN_EVENT_STREAM` and status 202. That error holds only the code, a fixed sentence and the status: the `{ job_id }` body reaches only the client's diagnostic callback, `onStreamDiagnostic` in the client config (`headless.start` takes no per-call callback), which receives the original error with the body on its `response` — take the id from there and poll the job.
 
 ### 8. Configure MCP servers for a session
 
@@ -91,10 +86,9 @@ Reads first: `client.agent.mcp.list` (`{ session_id }`) returns the EFFECTIVE me
 
 - **Settings take a JSON patch, and its JSON types matter.** `client.agent.settings.update({ patch })` merges the top-level keys of `patch` into the home `settings.json`, one level deep: a key set to `null` is deleted, while the string `"null"` is stored as text, and a nested object replaces the whole stored value of its key (a dotted key such as `"a.b"` is one top-level key, not a path). Guardrail keys cannot be changed this way and answer `403 settings_key_protected`: `deny_list`, `deny_urls`, `features`, `allowed_directories`, `hooks`, `disableAllHooks`, `mcp_servers`, `tools`, `rules`, `rules_timeout_ms`, `shipped_hooks`, `exec_trust` and `audio` (so `audio.tts_model` / `audio.stt_model` are set in settings.json on the computer, not over this API). A non-null top-level `model` is refused 400: pin a model with `definitions.setModel` or `sessions.setModel`, while `{"model":null}` still deletes an old value.
 - **A chat nobody has named gets its title from the agent.** After the chat's first finished exchange, a model writes a short title into the session's `name`; `event.session_renamed` carries the new name. A name set with `client.agent.sessions.rename(id, { name })` is never replaced, and an empty name asks for a new title (at once on a live chat, after its next finished turn on a closed one). Turn titles off with the `session_titles` feature (`client.agent.settings.updateFeatures({ features: { session_titles: false } })`). The home settings key `session_title_model` (a `provider/model`) picks the model; absent, each chat uses its own (a Claude Code session uses Hoody's helper model, and a fusion chat gets no title). Daemon-managed sessions and a Bot's own sessions are not titled.
-- Bare `hoody agent` (no subcommand) is `hoody hub`: it opens the Hub, on the page the last run ended on (else Home); a computer given (an id or a name, as the argument or with `-c`) is checked first, but the Hub does not open on it. The Hub is the agent's interface; this HTTP namespace is the typed control surface beside it. The former `open` subcommand is refused (exit 2, naming `hoody hub`).
 - Use the agent reference bundled with this skill for request paths and schemas; every route lives under the single `/api/v1/agent` prefix. The kit checks no credential of its own and asks for no bearer header; access is decided by the computer's proxy permission policy. 403 `forbidden` — Refused by the Source IP Guard: Hoody Kit programs are reached through their URLs only.
 - The proxy service slug is `agent` and the kit URL host carries the index segment (`-agent-{index}`). Resolve it with `client.getKitUrl('agent', computer)` rather than hand-building it.
-- `sessions.turns.run` waits for the turn to end (or returns `{pending_gate}` the moment a turn parks on a confirm/question), but at most until the server deadline (290 seconds by default): a turn still running then answers `503 service_unavailable` with `details.turn_running: true` and keeps running (the SDK call itself times out after 30 seconds unless you pass `{ timeoutMs }`; the turn keeps running then too); prefer streamed prompting for anything non-trivial so you can observe progress and resolve gates as they arrive. (SDK note: `sessions.turns.start(id, { text }, { stream: true })` POSTs `prompt:stream` and returns a Promise of an async iterable of SSE events, so iterate `for await (const ev of await client.agent.sessions.turns.start(id, { text }, { stream: true }))`. Nothing is sent until you start iterating or read `stream.response`. The iteration ends by itself after this turn's `agent_done` or `turn_discarded`, or when the session ends; another client's `agent_done` does not end it. `const stream = await client.agent.sessions.turns.start(id, { text }, { stream: true }); const { documented } = await stream.response;` gives the turn id as `documented.XHoodyTurnId` (the `X-Hoody-Turn-Id` header; a browser sees it only if the kit exposes it over CORS). The SDK identifies the turn from that header, or from the `replay_boundary` frame's `turn_id` if the header cannot be read; if neither names a turn, it stops at the first `agent_done` after replay. Pass `followSession: true` in the options to keep reading later session events. If you stop that stream manually at your turn's end, use `documented.XHoodyTurnId`, or the `replay_boundary` payload's `turn_id` when the header is unavailable. In the latter case, buffered frames arrive BEFORE `replay_boundary`, so retain `agent_done` and `turn_discarded` frames seen before the boundary and compare them when it arrives; otherwise stop when a later one names your turn. A frame names its turn in `event.data.turn_id` or the envelope's `turn_id` (`JSON.parse(ev.raw)`). The higher-level `streamAgentPrompt` helper exported from the SDK wraps the same route and exposes `events` / `text` / `done` plus a cancel() method that aborts the turn.) For non-interactive turns where you cannot resolve gates by hand, enable the `auto_approve` gate policy to answer the lead's confirm gates (off by default; a gate raised by a helper agent waits for a person). On the blocking form (`sessions.turns.run`, route `prompt:sync`) it stays on for the dispatched turn even after the request ends (for at most 24 hours), unless its watcher falls behind and is dropped, after which later gates of that turn need a person. On the streamed form (route `prompt:stream`) it is tied to the connection, not the turn: disconnecting before the turn ends stops it, and while the stream stays open it also answers confirm gates of LATER turns on the same session, so close the stream at your turn's `agent_done`. With either form, an ordinary confirm gate is approved, a gate raised by a tool-call rule and a destructive-shape gate (cause `static_stakes`: a recursive force delete, curl piped to a shell, `sudo`, a force push) are DENIED, a `human_only` confirm gate is never answered: it waits for a person (on `prompt:sync` it comes back as `{pending_gate}` with `human_only: true`), and a session whose approval policy is `always` refuses the policy with `409 approval_policy_active` before the turn starts. SDK: `gatePolicy: 'auto_approve'` in the `sessions.turns.start` (with `stream: true`) / `sessions.turns.run` options. This only answers **confirm** gates, never questions.
+- `sessions.turns.run` blocks until the turn ends, parks on a gate or reaches the deadline (workflow 2); prefer streamed prompting for anything non-trivial so you can observe progress and resolve gates as they arrive. (SDK note: `sessions.turns.start(id, { text }, { stream: true })` POSTs `prompt:stream` and returns a Promise of an async iterable of SSE events, so iterate `for await (const ev of await client.agent.sessions.turns.start(id, { text }, { stream: true }))`. Nothing is sent until you start iterating or read `stream.response`. The iteration ends by itself after this turn's `agent_done` or `turn_discarded`, or when the session ends; another client's `agent_done` does not end it. `const stream = await client.agent.sessions.turns.start(id, { text }, { stream: true }); const { documented } = await stream.response;` gives the turn id as `documented.XHoodyTurnId` (the `X-Hoody-Turn-Id` header; a browser sees it only if the kit exposes it over CORS). The SDK identifies the turn from that header, or from the `replay_boundary` frame's `turn_id` if the header cannot be read; if neither names a turn, it stops at the first `agent_done` after replay. Pass `followSession: true` in the options to keep reading later session events. If you stop that stream manually at your turn's end, use `documented.XHoodyTurnId`, or the `replay_boundary` payload's `turn_id` when the header is unavailable. In the latter case, buffered frames arrive BEFORE `replay_boundary`, so retain `agent_done` and `turn_discarded` frames seen before the boundary and compare them when it arrives; otherwise stop when a later one names your turn. A frame names its turn in `event.data.turn_id` or the envelope's `turn_id` (`JSON.parse(ev.raw)`). The higher-level `streamAgentPrompt` helper exported from the SDK wraps the same route and exposes `events` / `text` / `done` plus a cancel() method that aborts the turn.) For non-interactive turns where you cannot resolve gates by hand, enable the `auto_approve` gate policy to answer the lead's confirm gates (off by default; a gate raised by a helper agent waits for a person). On the blocking form (`sessions.turns.run`, route `prompt:sync`) it stays on for the dispatched turn even after the request ends (for at most 24 hours), unless its watcher falls behind and is dropped, after which later gates of that turn need a person. On the streamed form (route `prompt:stream`) it is tied to the connection, not the turn: disconnecting before the turn ends stops it, and while the stream stays open it also answers confirm gates of LATER turns on the same session, so close the stream at your turn's `agent_done`. With either form, an ordinary confirm gate is approved, a gate raised by a tool-call rule and a destructive-shape gate (cause `static_stakes`: a recursive force delete, curl piped to a shell, `sudo`, a force push) are DENIED, a `human_only` confirm gate is never answered: it waits for a person (on `prompt:sync` it comes back as `{pending_gate}` with `human_only: true`), and a session whose approval policy is `always` refuses the policy with `409 approval_policy_active` before the turn starts. SDK: `gatePolicy: 'auto_approve'` in the `sessions.turns.start` (with `stream: true`) / `sessions.turns.run` options. This only answers **confirm** gates, never questions.
 - **The agent's shell has the computer user's own sudo.** The agent runs as the computer's `user`, and its bash tool can use sudo exactly as that user can without a password: with the default passwordless sudo it can `sudo apt-get install`, `sudo systemctl enable --now` a unit and so on. When `user` has no passwordless sudo (the drop-in removed, a password required), the agent's shell has none either, because there is no terminal to type a password into; a policy that allows only some commands without a password allows the same commands to the agent (with sudo's default `listpw`). While the agent's shell can sudo, a session's `dir_scope` (`home`) no longer confines its bash commands: the file tools still keep to the scope, but the shell can reach the whole computer, like the terminal kit. To take sudo away from the agent, take passwordless sudo away from `user` (`SKILL-SDK.md` § Default user); the agent keeps everything else `user` has, such as Docker through the `docker` group.
 - Every prompt/gate/cancel call is **session-scoped** — you must hold a session id from `sessions.create` first; there is no implicit default session. Hook writes are session-scoped too (the guarded writes — `hooks.upsert` / `hooks.delete` / `hooks.enable` / `hooks.disable` / `hooks.enableAll` / `hooks.disableAll` — plus `hooks.createWriteIntent`, and the side-effecting `hooks.run` / `hooks.trust`, all require a live `session_id` — `hooks.trust` clears the per-session hook-trust prompt (the execution-trust probe `hooks.list` reports), the gate that must be acknowledged before a saved hook command is allowed to fire, mirroring `skills.trust` for skills; `hooks.reload` with a `session_id` reloads only that session and returns its summary, and without one reloads every live session in the realms the caller is served) AND the config writes are nonce-guarded (`hooks.run`, `hooks.trust` and `hooks.createWriteIntent` itself need a live `session_id` but no nonce, and each call still needs its own fields): call `client.agent.hooks.createWriteIntent` (`{ session_id, op, scope }`, op ∈ upsert|delete|toggle|set_disabled|rules_set; `rules_set` is for `hooks.setRules` and needs its own matching nonce) to mint a single-use nonce, then pass that `nonce` on the matching `hooks.upsert` / `hooks.delete` / `hooks.enable` / `hooks.disable` / `hooks.enableAll` / `hooks.disableAll` — the nonce binds to that session+op+scope tuple and the write fails closed without it. Note hooks are an arbitrary-command surface: `hooks.upsert` persists a command that fires on lifecycle events, and `hooks.run` on a command hook runs a command at once: running saved hooks goes through the session's hook-trust gate, while a run that supplies an unsaved inline `command` runs it without that saved-hook trust check. Every command-hook run is refused (`approval_policy_unsatisfiable`) while the session's approval policy is `always`, and `hooks.test` of a shipped hook only evaluates its trigger without running anything. These calls carry no confirmation step of their own — the same access that authorizes any agent-kit call authorizes these too, with nothing extra — so add your own confirmation before exposing this surface to an autonomous caller.
 - **`env` and `headers` VALUES are never returned by the MCP surface; every other field comes back verbatim.** `mcp.list` reports `env_keys` / `header_keys` — key NAMES only — because a redacted value invites a client to write the placeholder back as the real secret; a write whose body carries the redaction placeholder for a credential is REFUSED rather than stored. Other fields, including `url`, `command` and `args`, are echoed verbatim in a listing (only the import preview differs: it shows each entry as it would be stored, with a missing `type` becoming `http` when `url` is set, `${env:VAR}` references translated in `env` and `headers` only (others stay as written, with a warning), an env-file setting dropped with a warning and `enabled` false, and `env` and `headers` replaced by `env_keys` and `header_keys` name lists), so a credential embedded in one of them (a token in a URL, a key on a command line) is NOT redacted: keep secrets in `env` / `headers`, and treat the rest of a listing as sensitive. To change a secret you must supply its real value; to leave one alone, omit the field — `mcp.upsert` merges FIELD BY FIELD over the existing entry of the same name, so omitted fields keep their stored value (including fields this build does not model), and `env` / `headers` merge per key (a key set to `null` is deleted, `{}` clears the map). A genuine re-point (a changed `type`, `command`, `args` or `url`) clears `env` and `headers` unless the same request re-supplies them, so send the credentials the new target needs in that write; restating the identity you read back is not a re-point. `mcp.enable` / `mcp.disable` flip only the `enabled` flag so credentials and options survive a disable. A deleted, disabled, or re-pointed server is REVOKED in every live session before the response returns, including mid-turn (a stdio child is reaped when its last holder releases). Reconnecting is awaited only for the session named in the request: check `servers[].connected`, because a failed connection still answers 200. Other live sessions reconnect in the background, best effort, and a session mid-turn adopts added tools at its next turn boundary. Import is WHOLE-BATCH — one bad entry aborts everything — it understands the hoody (`mcp_servers` list), Claude/Cursor (`mcpServers` map) and VS Code (`servers` map) dialects, and REFUSES a document carrying more than one of them rather than guessing.
@@ -108,7 +102,7 @@ Reads first: `client.agent.mcp.list` (`{ session_id }`) returns the EFFECTIVE me
 - A gate or question left unresolved stalls the turn — a streamed prompt that emitted an `event.confirm_request` (confirm gate) or `event.user_question` (question gate) will not complete until you answer it: `gates.approve` / `gates.deny` for a confirm, `gates.answer` for a question. For unattended runs, arm `sessions.autoReply.update` (a self-driving auto-user loop; it answers questions only during its own rounds, so arming it does not resolve a question an ordinary prompt already parked), or pass the `auto_approve` gate policy on the prompt — but `auto_approve` only answers **confirm** gates (approving ordinary ones, denying rule-raised and destructive-shape (`static_stakes`) ones; refused with `409 approval_policy_active` on an `always` session), never questions or a `human_only` confirm gate; either still stalls: a question until `gates.answer` answers it (the auto-reply loop answers only the questions its own rounds raise), a `human_only` gate until a person answers it.
 - `sessions.tasks.list` and `sessions.tasks.getTranscript` return their data INLINE and need no live session and no attached stream. `sessions.tasks.list` is the UNION of the live task registry and the session's PERSISTED task store (keyed by task id, live winning) — the live registry evicts completed tasks when a new one spawns, so a finished task can leave memory while its transcript is still durable, and a live-only list would hide it. `sessions.tasks.getTranscript` reads a task that reached a terminal state even for a closed session and after a daemon restart; a task still running when the daemon stops orderly is cancelled; if it does not stop within about 5 seconds shutdown tries to save its partial transcript as `cancelled` with `complete: false` (`source: "store"`); a saved row survives restarts, and one it could not save in time reads 404. A task running when the daemon is killed without that shutdown (crash, SIGKILL) leaves nothing and reads 404. Tasks never resume after a restart. Its `source` field is `"live"` or `"store"`, and `complete` reports whether the response reflects a terminal projection DURABLY COMMITTED to that store. `after_seq` is EXCLUSIVE (entries strictly after it, plus any still-open entry); OMITTING it returns the whole transcript, which is distinct from `after_seq=0`. `sessions.tasks.cancel` / `sessions.tasks.cancelAll` still act on a LIVE session and stop background tasks mid-turn (server-layer; tasks survive `sessions.turns.cancel` but are not restartable).
 - `memory.consolidate` (`POST /api/v1/agent/memory/consolidate`) is a **guarded write**: first `memory.createWriteIntent` with `{ op: "consolidate", project }`, then pass the returned `nonce` with the same `project` to `memory.consolidate`. The intent is single use, expires after a few minutes, and is bound to the store, the realm it was minted in, the op and the project, so a `wipe_project` intent or one for another project is refused. Without a valid intent the call returns `409 write_intent_invalid` and nothing is enqueued; every attempt that reaches the consolidate handler spends the intent, so such a retry needs a fresh one (a request refused earlier, such as a failed admin authorization or a 429, does not spend it). A `200` means the pass was enqueued and runs in the background, not that it finished. `503 consolidate_unavailable` means the maintenance queue is full or memory is disabled: retry shortly with a new intent. Consolidation spends model budget, so ask the user before running it.
-- `mcp.test` (`POST /api/v1/agent/mcp/probe`) is **human-only and ALWAYS fails over this namespace** — probing STARTS A PROCESS (stdio) or makes an outbound request to a caller-chosen URL (http/sse), so a machine caller may not self-approve it: with a valid session it receives `403 human_only` on every HTTP/SDK/CLI call (a missing session id is refused `400` and an unknown or closed session `404` before that check). The surface still exposes it for completeness, it simply always refuses. The deny list is still enforced on the candidate config before anything is started. Use `mcp.previewImport` for a write-free preview instead; there is no programmatic substitute for the live trial.
+- `mcp.test` (`POST /api/v1/agent/mcp/probe`) is **human-only and ALWAYS fails over this namespace** — probing STARTS A PROCESS (stdio) or makes an outbound request to a caller-chosen URL (http/sse), so a machine caller may not self-approve it: with a valid session it receives `403 human_only` on every HTTP/SDK/CLI call (a missing session id is refused `400` and an unknown or closed session `404` before that check). The deny list is still enforced on the candidate config before anything is started. To check a server from this namespace, save it with `mcp.upsert` (enabling it with `mcp.enable` if needed), then read `servers[].connected` in that reply or in `mcp.list`.
 - An MCP write needs BOTH a `nonce` and an `expect_hash` — neither is optional, and a stale hash is a CONFLICT rather than a silent overwrite. `mcp.upsert` / `mcp.delete` / `mcp.enable` / `mcp.disable` / `mcp.import` each require a fresh single-use `nonce` from `mcp.createWriteIntent` minted for that exact op and scope (one minted for a different op or scope fails closed) AND the `mcp_servers` hash you last read, from either `mcp.createWriteIntent` or `mcp.list`. A mismatch means someone else edited the layer since you read it — re-read, re-mint, retry; each nonce is good for exactly one write, so a retry always needs a new one. There is no "omit it for the first write" shortcut: writing into a settings file that does not exist yet means passing the empty-array hash.
 - `workflows.delete` removes **user** workflows and saved customizations. A built-in/**system** workflow that you never customized is refused (`is_error:true`) and re-seeds on every boot; `workflows.hide` is the only way to remove it from view. Deleting your saved customization of a system workflow succeeds and brings the shipped version back: at once in a scoped realm, at the next daemon restart otherwise.
 - Empty values on agent-profile edits mean *inherit / unrestrict*, not *clear to nothing*: `definitions.setModel` with `model: ""` removes the model line (falls back to the default model), and `definitions.setTools` with `tools: []` removes the allow-list line, which means **all tools are allowed** (NOT zero). Pass a non-empty `tools` array to set the base allow-list. `definitions.setTools` takes only `tools` and `none`; to enforce the listed tools exactly, set `strict_tools: true` in the profile's frontmatter: read it with `definitions.getSource`, add the key and write it back with `definitions.setSource`. To give the profile no tools at all, pass `tools: []` with `none: true` (writes `tools: none`); `none: true` with a non-empty list returns `400 bad_request`. A profile with `strict_tools: true` is the exception: there an empty list grants only the benign special tools, never the full set.
@@ -225,7 +219,7 @@ const { data: voices } = await client.agent.audio.listVoices({ model: model.id }
 import * as fs from 'node:fs';
 
 // data is the audio itself (an ArrayBuffer), not JSON.
-const { data: audio } = await client.agent.audio.createSpeech({ model: '<tts-model-spec>', input: 'The staging build is green.', response_format: 'mp3' });
+const { data: audio } = await client.agent.audio.createSpeech({ model: model.id, input: 'The staging build is green.', response_format: 'mp3' });
 await fs.promises.writeFile('hello.mp3', Buffer.from(audio));
 ```
 
@@ -324,12 +318,12 @@ await client.api.botUrls.panic(id);
 
 Every `…Response` type here, and `ApiResponse<T>`, is the envelope `{ statusCode: number; message: string; data: T }`: read the payload from `.data`. Signatures list only the operation's own parameters. Kit methods also take `_templateVars` — `{ projectId?, computerId?, serviceIndex?, serverName? }` (`server` is the older spelling of `serverName`, which wins when both are set), which retargets the call — as a positional argument these signatures omit, and the per-call transport options `signal`, `timeoutMs`, `retries`, `retryDelayMs`, `retryOnStatuses`, `rawResponse`, `responseType`, `authRetry`, `middlewareContext`, `headers` (extra request headers for this call; `Authorization`, `X-Hoody-Client-ID` and `X-Hoody-Client-Name` are set by the client and are refused with a `TypeError` before the call is sent: configure the token on the client, a kit credential as `kitAuth` on `withComputer()` or the client config (`middlewareContext.kitAuth` replaces the client's `kitAuth` for one call), and use another client for another identity), `cache` (ignored here: only an `api` GET is cached, never a GET to a kit host), `responseIsFinal` (`true`: never sent again once it may have reached the server), `keyedInProgressWait` (`false`: a 409 IDEMPOTENCY_REQUEST_IN_PROGRESS is the answer, not asked again), `redactBodyKeys` (body keys whose values an ApiError shows as [REDACTED]) and `maxResponseBytes` (a response body over this many bytes is refused with code RESPONSE_TOO_LARGE, and reading stops) (no `_realm`: that one is control-plane only). When the signature shows an options object (`options?: object` is one that takes the transport options only), the transport options go inside it and `_templateVars` is the argument right after it. When it does not, `_templateVars` is the next argument and the transport options an object after that — so pass `undefined` for the target you are not overriding: `method(…, undefined, { timeoutMs: 5000 })`. A signature that shows `_templateVars` itself keeps the argument order it displays. A `wsOptions` argument (WebSocket methods only) accepts just `reconnect`, `connectTimeoutMs` and `transport`; the other transport options (`timeoutMs`, `signal`, …) stay in the request options the signature shows, never in `wsOptions`.
 
-**Reading a method.** A method that shows no **Returns:** returns the response type named after it, the words after `client.` joined in PascalCase plus `Response`: `client.agent.acp.applyCredentialImport()` returns `Promise<AgentAcpApplyCredentialImportResponse>`. `data` is the request body; it has a row only where the row says more than the signature. `Item<R>` in a pagination helper's Returns is shorthand on this page, not an exported type: the element type of the item array the helper reads from response `R`, at the path the same line names. A pagination helper written `xAll(/* the arguments of x */)` takes exactly the arguments of `x`, described under `x`.
+**Reading a method.** The signature gives each parameter's type and optionality (`name?:` is optional). Tables omit undescribed parameters unless a row adds wire spelling or requiredness information. `data` is the request body. Where a **Body:** line is shown, `field*` marks a required field. A method that shows no **Returns:** returns the response type named after it, the words after `client.` joined in PascalCase plus `Response`: `client.agent.acp.applyCredentialImport()` returns `Promise<AgentAcpApplyCredentialImportResponse>`. `Item<R>` in a pagination helper's Returns is shorthand on this page, not an exported type: the element type of the item array the helper reads from response `R`, at the path the same line names. A pagination helper whose Returns says `by page`, `by offset` or `by cursor` reads on from the page, offset or cursor you pass (without one: the first page, offset 0, or where `x` starts with no cursor), while `x` itself fetches one page. `xAll` collects every item; `xIterator` yields the same items one per step and fetches the next page on demand. A pagination helper written `xAll(/* the arguments of x */)` takes exactly the arguments of `x`, described under `x`.
 
 **Services** (the ones the notes and examples above call most come first):
 
-- `client.agent.bots`: answerGate, cancelTurn, clearArchive, clearConversation, connectRealtime, connectTwilio, connectVoice, create, delete, get, getArchive, getArchiveAll, getArchiveIterator, getLogs, getLogsAll, getLogsIterator, getVoiceCheck, list, listAll, listDelegates, listDelegatesAll, listDelegatesIterator, listIterator, reset, resumeAll, setGuardrails, stopDelegate, streamLogs, update, ask, followLogs
-- `client.agent.sessions`: close, connect, create, delete, disableHoodyEnv, disableYolo, enableHoodyEnv, enableYolo, get, getCreateKey, getImage, getSnapshot, getTranscript, getUsage, getUsageAll, getUsageIterator, list, listAll, listApplicableRules, listDirectories, listIterator, listLoops, listLoopsAll, listLoopsIterator, listShells, listSlashCommands, listSlashCommandsAll, listSlashCommandsIterator, rename, replay, retireCreateKey, setAfterCompaction, setAgent, setEffort, setModel, setVerbosity, startWorkflow, stopShell, streamMany, trim, stream
+- `client.agent.sessions`: close, connect, create, delete, disableHoodyEnv, disableYolo, enableHoodyEnv, enableYolo, get, getCreateKey, getImage, getSnapshot, getTranscript, getUsage, getUsageAll, getUsageIterator, list, listAll, listApplicableRules, listDirectories, listIterator, listLoops, listLoopsAll, listLoopsIterator, listShells, listSlashCommands, listSlashCommandsAll, listSlashCommandsIterator, rename, replay, retireCreateKey, review, setAfterCompaction, setAgent, setEffort, setModel, setVerbosity, startWorkflow, stopShell, stream, streamMany, trim
+- `client.agent.bots`: answerGate, cancelTurn, clearArchive, clearConversation, connectRealtime, connectTwilio, connectVoice, create, delete, get, getArchive, getArchiveAll, getArchiveIterator, getLogs, getLogsAll, getLogsIterator, getMessaging, getVoiceCheck, list, listAll, listDelegates, listDelegatesAll, listDelegatesIterator, listIterator, reset, resumeAll, setGuardrails, setMessaging, stopDelegate, streamLogs, update, ask, followLogs
 - `client.agent.providers`: create, delete, deleteApiKey, get, list, listAll, listIterator, setApiKey, update
 - `client.agent.mcp`: createWriteIntent, delete, disable, enable, import, list, previewImport, reconnect, test, upsert
 - `client.agent.sessions.turns`: cancel, create, get, getByKey, list, retireKey, run, start
@@ -355,6 +349,8 @@ Every `…Response` type here, and `ApiResponse<T>`, is the envelope `{ statusCo
 - `client.agent.workflows`: delete, get, hide, list, listAll, listIterator, sendMessage, set, setSummary, start, unhide
 - `client.agent.acp`: applyCredentialImport, applyFileSync, disable, enable, getDefault, getStatus, previewCredentialImport, previewFileSync, setDefault, setModel, setSecret
 - `client.agent.bots.channels`: addPrincipal, cancelPairing, create, createPairing, delete, deleteChat, get, getSettings, getSetup, list, listAll, listIterator, removePrincipal, setCredentials, update, updateChat, updatePrincipal, updateSettings
+- `client.agent.bots.files`: delete, download, get, list, listAll, listIterator, upload
+- `client.agent.bots.peers`: activate, delete, get, list, set
 - `client.agent.changes`: get, stream
 - `client.agent.completions`: create
 - `client.agent.computers`: list, listAll, listIterator
@@ -377,7 +373,9 @@ Every `…Response` type here, and `ApiResponse<T>`, is the envelope `{ statusCo
 - `client.agent.scripts.templates`: get, instantiate, list
 - `client.agent.sessions.approval`: deleteRule, get, setRule, update
 - `client.agent.sessions.attachments`: claim, release, renew
+- `client.agent.sessions.autoReview`: listReports, update
 - `client.agent.sessions.commands`: get, getByKey, retireKey, send, withdraw
+- `client.agent.sessions.parallelHelpers`: update
 - `client.agent.sessions.tasks`: cancel, cancelAll, getTranscript, list
 - `client.agent.sessions.tools`: list, listAll, listIterator, listMcp, listMcpAll, listMcpIterator, run
 - `client.agent.sessions.waiters`: cancel, create, get, list
@@ -385,454 +383,23 @@ Every `…Response` type here, and `ApiResponse<T>`, is the envelope `{ statusCo
 - `client.agent.usage`: getStats, listByAccount, listByModel
 - `client.agent.workflows.runs`: cancel, get, list, listAll, listIterator, resume
 
-**Shared parameters.** A parameter row that repeats is printed once. When a signature shows a parameter that the method's own table does not list, its row is in the "Shared parameters" table of the method's service section when the name is there, else in the table below: same type, wire location, required mark and description. A row in a method's own table always describes that method. An SDK helper (marked as one) has no table and takes nothing from these lists.
-
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `id` | `string` | path | Yes | The session id. |
-| `agentRealm` | `"global" \| (string & {})` | header `X-Hoody-Realm` | No | Per-request realm selector: "global" (not tied to a realm) or a 24-hex realm id (also accepted as ?realm=). On a session route it names the realm the session is looked up in: a session in another realm, or in a realm this login does not serve, is 404 not_found. Rejected (400 realm_scope_unsupported) on active-only / no-realm routes, and for any other realm on an agent pinned to one realm. |
-| `page` | `number` | query | No | 1-based page number for pagination. |
-| `limit` | `number` | query | No | Maximum items per page (0 = no pagination). |
-| `cwd` | `string` | header `X-Hoody-Cwd` | No | Per-request working-directory scope: the .hoody project layer / record cwd / tool+workflow cwd. Required by routes that resolve a cwd (e.g. POST /api/v1/agent/todos, which also accepts a body cwd). The value must be UTF-8: other bytes (a non-ASCII path sent as Latin-1) are refused 400 bad_request. |
-| `configDir` | `string` | header `X-Hoody-Config-Dir` | No | Per-request --config-dir override selecting which on-disk .hoody install a stateless read/write resolves against. The value must be UTF-8: other bytes are refused 400 bad_request. |
-| `toolComputer` | `string` | header `X-Hoody-Computer` | No | Per-request bound remote computer (omitted = local). Rejected (400) on routes with no computer dimension. |
-| `key` | `string` | path | Yes | The key. |
-| `name` | `string` | path | Yes | The name. |
-| `approverLease` | `string` | header `X-Hoody-Approver-Lease` | No | The approver-lease capability returned by POST /api/v1/agent/sessions/{id}/approver-lease. Required on every decision (/api/v1/agent/sessions/{id}/confirm, or the confirmed re-issue of a gated tool run) on an "always" session whose lease was minted; the daemon verifies it at decision consumption. On renew/release it names the lease to act on. |
-
-### `client.agent.bots` (31) — Bots operations
-
-**Shared parameters of `client.agent.bots`:**
-
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `id` | `string` | path | Yes | The bot id. |
-| `expect_uid` | `string` | query | No | The uid of the Bot you read. When the id now names another Bot (the one you read was deleted and a new one created under the id), the request is refused 412 bot_changed and nothing changes. A Bot that is gone answers 404 not_found, as without it, and a request carrying it never creates chief. Omitted: no check. |
-
-#### `answerGate` — Answer the approval or question the Bot itself waits on.
-
-```typescript
-client.agent.bots.answerGate(id: string, data: AgentBotsAnswerGateRequest, options?: { agentRealm?: "global" | (string & {}) })
-```
-
-**Body:** `{ gate_id*: string, generation*: int, request_id: string, confirm: { approved*: bool, reason: string }, answer: { answer*: string } }`
-
-- `generation` — pending_gate.generation on GET /api/v1/agent/bots/{id}. Required, at least 1.
-- `request_id` — Optional, approvals only: your own id for this decision, at most 64 characters from A-Z, a-z, 0-9, '.', '_' and '-'. When this decision is the one the gate used, a later 409 gate_already_resolved for the gate carries it as details.request_id.
-- `confirm` — The decision on an approval. Any member other than approved and reason is refused 400.
-- `answer` — The answer to a question. Any member other than answer is refused 400.
-
-**HTTP:** `POST /api/v1/agent/bots/{id}/gate`
-
----
-
-#### `cancelTurn` — Stop the Bot's running turn, and only that turn.
-
-```typescript
-client.agent.bots.cancelTurn(id: string, data: AgentBotsCancelTurnRequest, options?: { agentRealm?: "global" | (string & {}) })
-```
-
-**Body:** `{ turn_id*: string }`
-
-- `turn_id` — The Bot's running turn: turn_id on GET /api/v1/agent/bots/{id}. Required.
-
-**HTTP:** `POST /api/v1/agent/bots/{id}/cancel`
-
----
-
-#### `clearArchive` — Delete a Bot's archive.
-
-```typescript
-client.agent.bots.clearArchive(id: string, options?: { expect_uid?: string; agentRealm?: "global" | (string & {}) })
-```
-
-**HTTP:** `POST /api/v1/agent/bots/{id}/purge`
-**CLI:** `hoody agent bots archive clear --id <id>`
-
----
-
-#### `clearConversation` — Make a Bot forget its conversation.
-
-```typescript
-client.agent.bots.clearConversation(id: string, options?: { expect_uid?: string; agentRealm?: "global" | (string & {}) })
-```
-
-**HTTP:** `POST /api/v1/agent/bots/{id}/forget`
-**CLI:** `hoody agent bots conversation clear --id <id>`
-
----
-
-#### `connectRealtime` — Talk to a Bot with an OpenAI Realtime client (WebSocket).
-
-```typescript
-client.agent.bots.connectRealtime(id: string, options?: { takeover?: boolean; agentRealm?: "global" | (string & {}) }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }, wsOptions?: { reconnect?: boolean; connectTimeoutMs?: number; transport?: 'auto' | 'ws' })
-```
-
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `takeover` | `boolean` | query | No | true: take over from the connection that controls the Bot's voice now. |
-
-**Returns:** `Promise<AgentBotsConnectRealtimeWebSocket>` — an unconnected wrapper: register handlers, then `await ws.connect()`  |  **HTTP:** `GET /api/v1/agent/bots/{id}/realtime`
-
----
-
-#### `connectTwilio` — Connect a Twilio Media Stream to a Bot (WebSocket).
-
-```typescript
-client.agent.bots.connectTwilio(id: string, options?: { takeover?: boolean; agentRealm?: "global" | (string & {}) }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }, wsOptions?: { reconnect?: boolean; connectTimeoutMs?: number; transport?: 'auto' | 'ws' })
-```
-
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `takeover` | `boolean` | query | No | true: take over from the Bot's open voice controller. |
-
-**Returns:** `Promise<AgentBotsConnectTwilioWebSocket>` — an unconnected wrapper: register handlers, then `await ws.connect()`  |  **HTTP:** `GET /api/v1/agent/bots/{id}/twilio`
-
----
-
-#### `connectVoice` — Talk to a Bot by voice (WebSocket).
-
-```typescript
-client.agent.bots.connectVoice(id: string, options?: { in_rate?: 8000 | 16000 | 24000 | 48000; out_rate?: 8000 | 16000 | 24000 | 48000; in_format?: "pcm16" | "pcmu" | "pcma"; mode?: "vad" | "ptt"; voice?: string; language?: string; speak_wakes?: boolean; takeover?: boolean; speak?: boolean; refuse?: "frame"; play_lead?: boolean; require?: string; agentRealm?: "global" | (string & {}) }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }, wsOptions?: { reconnect?: boolean; connectTimeoutMs?: number; transport?: 'auto' | 'ws' })
-```
-
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `in_rate` | `8000 \| 16000 \| 24000 \| 48000` | query | No | Input sample rate: 8000, 16000 (default), 24000 or 48000. |
-| `out_rate` | `8000 \| 16000 \| 24000 \| 48000` | query | No | Output sample rate: 8000, 16000, 24000 (default) or 48000. |
-| `in_format` | `"pcm16" \| "pcmu" \| "pcma"` | query | No | Input encoding: pcm16 (16-bit little-endian, default), pcmu or pcma. |
-| `mode` | `"vad" \| "ptt"` | query | No | vad (default): the agent detects when the user starts and stops speaking. ptt (push to talk): the client sends ptt.down and ptt.up. |
-| `voice` | `string` | query | No | The voice to speak in; omitted, the Bot's own. |
-| `language` | `string` | query | No | The language the user speaks; omitted, the Bot's own. |
-| `speak_wakes` | `boolean` | query | No | true: also speak replies the Bot gives on its own; omitted, the Bot's setting. |
-| `takeover` | `boolean` | query | No | true: take over from the connection that controls the Bot's voice now. |
-| `speak` | `boolean` | query | No | false: replies arrive as text only (reply.final); no speech is made and nothing is billed for speech synthesis. Speech-to-text still runs. Default true. |
-| `refuse` | `"frame"` | query | No | frame: when the agent refuses the connection, accept the upgrade, send one refused frame with the code, message, details and retry_after_secs of the refusal, then close with 4000 plus its HTTP status (4400, 4404, 4409, 4500 or 4503), so a client that cannot read an HTTP refusal of a WebSocket, such as a browser, learns why. Omitted: refusals are HTTP answers. |
-| `play_lead` | `boolean` | query | No | true: the agent keeps at most 8 seconds of reply audio ahead of what playback.mark says was played, and a reply whose audio waits 5 seconds with no mark moving on stops speaking (output.stop and reply.final reason no_marks, spoken unknown, or partial when whole segments were heard; the turn goes on). Send playback.mark at least every 500 ms while playing. Omitted or false: reply audio is sent as fast as the connection takes it. |
-| `require` | `string` | query | No | stt, tts or stt,tts: check those speech settings before the upgrade and refuse it when they are not ready (400 bad_request for a voice or language the model does not offer, else 503 speech_unavailable). tts needs speak=true. Omitted: no check. |
-
-**Returns:** `Promise<AgentBotsConnectVoiceWebSocket>` — an unconnected wrapper: register handlers, then `await ws.connect()`  |  **HTTP:** `GET /api/v1/agent/bots/{id}/voice`
-
----
-
-#### `create` — Create a Bot.
-
-```typescript
-client.agent.bots.create(data?: AgentBotsCreateRequest, options?: { agentRealm?: "global" | (string & {}) })
-```
-
-**Body:** `{ id: string, name: string, role: string, instructions: string, model: string, guardrails: string, allowed_computers: string[], allowed_agents: string[], yolo: bool, guardrail_check: "strict" | "lenient" | "off", async: bool, wait_seconds: int, mcp_hints: bool, routing: { mode*: "off" | "suggest" | "auto", light: object, heavy: object }|null, worker_backend: "llm" | "acp"|null, worker_delegated_agent: string|null, allowed_worker_backends: string[]|null, worker_delegated_model: string|null, worker_delegated_effort: "" | "low" | "medium" | "high" | "xhigh" | "max"|null, worker_model: string|null, worker_thinking: "" | "off" | "on" | "low" | "medium" | "high" | "xhigh" | "max"|null, backend: "llm" | "acp"|null, delegated_model: string|null, speech: { tts_model: string, stt_model: string, voice: string, language: string, speed: number, stt_prompt: string, speak_wakes: bool, speak_gates: bool, limits: object }|null }`
-
-**HTTP:** `POST /api/v1/agent/bots`
-**CLI:** `hoody agent bots create`
-
----
-
-#### `delete` — Delete a Bot.
-
-```typescript
-client.agent.bots.delete(id: string, options?: { expect_uid?: string; agentRealm?: "global" | (string & {}) })
-```
-
-**Returns:** `Promise<ApiResponse<unknown>>`  |  **HTTP:** `DELETE /api/v1/agent/bots/{id}`
-**CLI:** `hoody agent bots delete --id <id>`
-
----
-
-#### `get` — Get a Bot.
-
-```typescript
-client.agent.bots.get(id: string, options?: { agentRealm?: "global" | (string & {}) })
-```
-
-**HTTP:** `GET /api/v1/agent/bots/{id}`
-**CLI:** `hoody agent bots get --id <id>`
-
----
-
-#### `getArchive` — Read a Bot's archive.
-
-```typescript
-client.agent.bots.getArchive(id: string, options?: { since?: number; limit?: number; before?: number; tail?: boolean; agentRealm?: "global" | (string & {}) })
-```
-
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `since` | `number` | query | No | Return only rows whose seq is greater than this: the next_since of the previous page. Default 0. |
-| `limit` | `number` | query | No | At most this many rows: 100 when omitted or 0, at most 500 (a larger value reads 500). Negative or non-integer = 400. These routes page by since, not by page number: ?page is 400. |
-| `before` | `number` | query | No | Read back from the end: the newest rows whose seq is less than this, oldest first. Pass the answer's before back to read the page older than it. Not with since or tail. |
-| `tail` | `boolean` | query | No | true: the newest rows of the log, oldest first, as before would give them for the next seq the log writes. The log only (on the archive, 400). Not with since or before. |
-
-**HTTP:** `GET /api/v1/agent/bots/{id}/archive`
-**CLI:** `hoody agent bots archive get --id <id>`
-
----
-
-#### `getArchiveAll` — Read a Bot's archive. (collect all pages)
-
-```typescript
-client.agent.bots.getArchiveAll(/* the arguments of getArchive */)
-```
-
-**Returns:** `Promise<Item<AgentBotsGetArchiveResponse>[]>` — every item of `data.items`, pages collected from the cursor you pass, or from where `getArchive()` starts without one (`getArchive()` fetches one page). `getArchiveIterator()` streams the same items instead of collecting them. Pages forward with `since` only: pass neither `before` nor `tail` (the helper adds `since` from the second page on, and the service refuses both together with `since` with 400). To read backward, call `getArchive()` and pass the response's `before` into the next request.  |  **HTTP:** `GET /api/v1/agent/bots/{id}/archive`
-**CLI:** `hoody agent bots archive get --id <id>`
-
----
-
-#### `getArchiveIterator` — Read a Bot's archive. (async iterator)
-
-```typescript
-client.agent.bots.getArchiveIterator(/* the arguments of getArchive */)
-```
-
-**Returns:** `AsyncGenerator<Item<AgentBotsGetArchiveResponse>, void, unknown>` — one item of `data.items` per step, the next page fetched on demand from the cursor you pass, or from where `getArchive()` starts without one (`getArchive()` fetches one page). Pages forward with `since` only: pass neither `before` nor `tail` (the helper adds `since` from the second page on, and the service refuses both together with `since` with 400). To read backward, call `getArchive()` and pass the response's `before` into the next request.  |  **HTTP:** `GET /api/v1/agent/bots/{id}/archive`
-**CLI:** `hoody agent bots archive get --id <id>`
-
----
-
-#### `getLogs` — Read a Bot's log.
-
-```typescript
-client.agent.bots.getLogs(id: string, options?: { since?: number; limit?: number; before?: number; tail?: boolean; agentRealm?: "global" | (string & {}) })
-```
-
-**Parameters described under `getArchive`:** `since`, `limit`, `before`, `tail`.
-
-**HTTP:** `GET /api/v1/agent/bots/{id}/log`
-**CLI:** `hoody agent bots logs get --id <id>`
-
----
-
-#### `getLogsAll` — Read a Bot's log. (collect all pages)
-
-```typescript
-client.agent.bots.getLogsAll(/* the arguments of getLogs */)
-```
-
-**Returns:** `Promise<Item<AgentBotsGetLogsResponse>[]>` — every item of `data.items`, pages collected from the cursor you pass, or from where `getLogs()` starts without one (`getLogs()` fetches one page). `getLogsIterator()` streams the same items instead of collecting them. Pages forward with `since` only: pass neither `before` nor `tail` (the helper adds `since` from the second page on, and the service refuses both together with `since` with 400). To read backward, call `getLogs()` and pass the response's `before` into the next request.  |  **HTTP:** `GET /api/v1/agent/bots/{id}/log`
-**CLI:** `hoody agent bots logs get --id <id>`
-
----
-
-#### `getLogsIterator` — Read a Bot's log. (async iterator)
-
-```typescript
-client.agent.bots.getLogsIterator(/* the arguments of getLogs */)
-```
-
-**Returns:** `AsyncGenerator<Item<AgentBotsGetLogsResponse>, void, unknown>` — one item of `data.items` per step, the next page fetched on demand from the cursor you pass, or from where `getLogs()` starts without one (`getLogs()` fetches one page). Pages forward with `since` only: pass neither `before` nor `tail` (the helper adds `since` from the second page on, and the service refuses both together with `since` with 400). To read backward, call `getLogs()` and pass the response's `before` into the next request.  |  **HTTP:** `GET /api/v1/agent/bots/{id}/log`
-**CLI:** `hoody agent bots logs get --id <id>`
-
----
-
-#### `getVoiceCheck` — Check that a Bot can talk by voice.
-
-```typescript
-client.agent.bots.getVoiceCheck(id: string, options?: { in_rate?: 8000 | 16000 | 24000 | 48000; out_rate?: 8000 | 16000 | 24000 | 48000; in_format?: "pcm16" | "pcmu" | "pcma"; mode?: "vad" | "ptt"; voice?: string; language?: string; speak?: boolean; agentRealm?: "global" | (string & {}) })
-```
-
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `in_rate` | `8000 \| 16000 \| 24000 \| 48000` | query | No | Input sample rate: 8000, 16000 (default), 24000 or 48000. Checked for a valid value only (else 400 bad_request); it does not change the result. |
-| `out_rate` | `8000 \| 16000 \| 24000 \| 48000` | query | No | Output sample rate: 8000, 16000, 24000 (default) or 48000. Checked for a valid value only (else 400 bad_request); it does not change the result. |
-| `in_format` | `"pcm16" \| "pcmu" \| "pcma"` | query | No | Input encoding: pcm16 (16-bit little-endian, default), pcmu or pcma. Checked for a valid value only (else 400 bad_request); it does not change the result. |
-| `mode` | `"vad" \| "ptt"` | query | No | vad (default): the agent detects when the user starts and stops speaking. ptt (push to talk): the client sends ptt.down and ptt.up. Checked for a valid value only (else 400 bad_request); it does not change the result. |
-| `voice` | `string` | query | No | The voice to speak in; omitted, the Bot's own. |
-| `language` | `string` | query | No | The language the user speaks; omitted, the Bot's own. |
-| `speak` | `boolean` | query | No | false: check speech-to-text only, as for a voice connection opened with speak=false. Default true. |
-
-**HTTP:** `GET /api/v1/agent/bots/{id}/voice/check`
-
----
-
-#### `list` — List the Bots.
-
-```typescript
-client.agent.bots.list(options?: { agentRealm?: "global" | "all" | (string & {}); page?: number; limit?: number })
-```
-
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `agentRealm` | `"global" \| "all" \| (string & {})` | query `realm` | No | The realm to list: "global" (Bots not tied to a realm), a 24-hex realm id, or "all" for every realm this login serves, global included. Also accepted as the X-Hoody-Realm header, except "all". Omitted, the agent's current realm. |
-
-**HTTP:** `GET /api/v1/agent/bots`
-**CLI:** `hoody agent bots list`
-
----
-
-#### `listAll` — List the Bots. (collect all pages)
-
-```typescript
-client.agent.bots.listAll(/* the arguments of list */)
-```
-
-**Returns:** `Promise<Item<AgentBotsListResponse>[]>` — every item of `data.items`, pages collected from the page you pass, the first by default (`list()` fetches one page). `listIterator()` streams the same items instead of collecting them.  |  **HTTP:** `GET /api/v1/agent/bots`
-**CLI:** `hoody agent bots list`
-
----
-
-#### `listDelegates` — List a Bot's delegates.
-
-```typescript
-client.agent.bots.listDelegates(id: string, options?: { state?: "open" | "closed"; page?: number; limit?: number; agentRealm?: "global" | (string & {}) })
-```
-
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `state` | `"open" \| "closed"` | query | No | open or closed: list only the delegates in that state. Omitted: both. |
-
-**HTTP:** `GET /api/v1/agent/bots/{id}/delegates`
-**CLI:** `hoody agent bots delegates list --id <id>`
-
----
-
-#### `listDelegatesAll` — List a Bot's delegates. (collect all pages)
-
-```typescript
-client.agent.bots.listDelegatesAll(/* the arguments of listDelegates */)
-```
-
-**Returns:** `Promise<Item<AgentBotsListDelegatesResponse>[]>` — every item of `data.items`, pages collected from the page you pass, the first by default (`listDelegates()` fetches one page). `listDelegatesIterator()` streams the same items instead of collecting them.  |  **HTTP:** `GET /api/v1/agent/bots/{id}/delegates`
-**CLI:** `hoody agent bots delegates list --id <id>`
-
----
-
-#### `listDelegatesIterator` — List a Bot's delegates. (async iterator)
-
-```typescript
-client.agent.bots.listDelegatesIterator(/* the arguments of listDelegates */)
-```
-
-**Returns:** `AsyncGenerator<Item<AgentBotsListDelegatesResponse>, void, unknown>` — one item of `data.items` per step, the next page fetched on demand from the page you pass, the first by default (`listDelegates()` fetches one page).  |  **HTTP:** `GET /api/v1/agent/bots/{id}/delegates`
-**CLI:** `hoody agent bots delegates list --id <id>`
-
----
-
-#### `listIterator` — List the Bots. (async iterator)
-
-```typescript
-client.agent.bots.listIterator(/* the arguments of list */)
-```
-
-**Returns:** `AsyncGenerator<Item<AgentBotsListResponse>, void, unknown>` — one item of `data.items` per step, the next page fetched on demand from the page you pass, the first by default (`list()` fetches one page).  |  **HTTP:** `GET /api/v1/agent/bots`
-**CLI:** `hoody agent bots list`
-
----
-
-#### `reset` — Give a Bot a new session.
-
-```typescript
-client.agent.bots.reset(id: string, options?: { expect_uid?: string; agentRealm?: "global" | (string & {}) })
-```
-
-**HTTP:** `POST /api/v1/agent/bots/{id}/reset`
-**CLI:** `hoody agent bots reset --id <id>`
-
----
-
-#### `resumeAll` — Resume suspended Bots.
-
-```typescript
-client.agent.bots.resumeAll(options?: { agentRealm?: "global" | "all" | (string & {}) })
-```
-
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `agentRealm` | `"global" \| "all" \| (string & {})` | query `realm` | No | The realm whose Bots to resume: "global" (Bots not tied to a realm), a 24-hex realm id, or "all" for every realm this login serves, global included. Also accepted as the X-Hoody-Realm header, except "all". Omitted, the agent's current realm. |
-
-**HTTP:** `POST /api/v1/agent/bots/resume`
-**CLI:** `hoody agent bots resume`
-
----
-
-#### `setGuardrails` — Replace a Bot's guardrails.
-
-```typescript
-client.agent.bots.setGuardrails(id: string, data: AgentBotsSetGuardrailsRequest, options?: { expect_uid?: string; expect_revision?: number; agentRealm?: "global" | (string & {}) })
-```
-
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `expect_revision` | `number` | query | No | The revision of the Bot you read. When the Bot's settings or guardrails were written since, the request is refused 412 revision_mismatch and nothing changes. Omitted: no check. |
-
-**Body:** `{ guardrails*: string }`
-
-- `guardrails` — The new limits; empty clears them. The Bot's name, role, instructions, guardrails and dispatch limits together must fit in 16 KiB; a write that would go past that is refused 400 bad_request with details.field naming a field.
-
-**HTTP:** `PUT /api/v1/agent/bots/{id}/guardrails`
-**CLI:** `hoody agent bots guardrails set --id <id> --guardrails <guardrails>`
-
----
-
-#### `stopDelegate` — Stop one of a Bot's delegates now.
-
-```typescript
-client.agent.bots.stopDelegate(id: string, sid: string, data?: AgentBotsStopDelegateRequest, options?: { idempotencyKey?: string; agentRealm?: "global" | (string & {}) })
-```
-
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `sid` | `string` | path | Yes | The delegate id. |
-| `idempotencyKey` | `string` | header `Idempotency-Key` | No | Opaque retry key (1–255 printable ASCII, no whitespace). The same stop sent again with the same key returns its outcome; the same key with a different close is 422; a key starting with "chan:" is 400. |
-
-**Body:** `{ close: bool }`
-
-**HTTP:** `POST /api/v1/agent/bots/{id}/delegates/{sid}/stop`
-**CLI:** `hoody agent bots delegates stop --id <id> --delegate-id <delegate-id>`
-
----
-
-#### `streamLogs` — Follow a Bot's log (SSE).
-
-```typescript
-client.agent.bots.streamLogs(id: string, options?: { since?: number; agentRealm?: "global" | (string & {}) })
-```
-
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `since` | `number` | query | No | Return only rows whose seq is greater than this. Default 0. |
-
-**Returns:** `Promise<IEventStream<Record<never, string>, ITypedStreamEvent<AgentBotsStreamLogsFrames>>>`  |  **HTTP:** `GET /api/v1/agent/bots/{id}/stream`
-**CLI:** `hoody agent bots logs stream --id <id>`
-
----
-
-#### `update` — Change a Bot's settings.
-
-```typescript
-client.agent.bots.update(id: string, data?: AgentBotsUpdateRequest, options?: { expect_uid?: string; expect_revision?: number; agentRealm?: "global" | (string & {}) })
-```
-
-**Parameters described under `setGuardrails`:** `expect_revision`.
-
-**Body:** `{ name: string, role: string, instructions: string, model: string, allowed_computers: string[], allowed_agents: string[], yolo: bool, guardrail_check: "strict" | "lenient" | "off", async: bool, wait_seconds: int, mcp_hints: bool, routing: { mode*: "off" | "suggest" | "auto", light: object, heavy: object }|null, worker_backend: "llm" | "acp"|null, worker_delegated_agent: string|null, allowed_worker_backends: string[]|null, worker_delegated_model: string|null, worker_delegated_effort: "" | "low" | "medium" | "high" | "xhigh" | "max"|null, worker_model: string|null, worker_thinking: "" | "off" | "on" | "low" | "medium" | "high" | "xhigh" | "max"|null, backend: "llm" | "acp"|null, delegated_model: string|null, realtime_max_items: int, speech: { tts_model: string, stt_model: string, voice: string, language: string, speed: number, stt_prompt: string, speak_wakes: bool, speak_gates: bool, limits: object }|null }`
-
-**HTTP:** `PATCH /api/v1/agent/bots/{id}`
-**CLI:** `hoody agent bots update --id <id>`
-
----
-
-#### `ask` — Send `text` to the Bot under an Idempotency-Key and wait for its reply.
-
-```typescript
-client.agent.bots.ask(id: string, text: string, options?: BotAskOptions, templateVars?: TemplateVars)
-```
-
-**Returns:** `Promise<BotAskResult>`  |  **SDK helper:** added by the SDK library, not generated from an HTTP operation.
-
----
-
-#### `followLogs` — The Bot's log rows, live: the rows after `since`, then each new row as it is written.
-
-```typescript
-client.agent.bots.followLogs(id: string, options?: BotFollowLogsOptions, templateVars?: TemplateVars)
-```
-
-**Returns:** `AsyncIterableIterator<BotLogRow>`  |  **SDK helper:** added by the SDK library, not generated from an HTTP operation.
-
----
-
-### `client.agent.sessions` (40) — Create, drive, and tear down agent sessions
+**Shared parameters.** A parameter row that repeats is printed once. When a signature shows a parameter with a row that the method's own table does not list, its row is in the "Shared parameters" table of the method's service section when the name is there, else in the table below: same wire location and description. A row in a method's own table always describes that method. An SDK helper (marked as one) has no table and takes nothing from these lists.
+
+| Parameter | In | Description |
+|---|---|---|
+| `id` | path | The session id. |
+| `cwd` | header `X-Hoody-Cwd` | Per-request working-directory scope: the .hoody project layer / record cwd / tool+workflow cwd. Required by routes that resolve a cwd (e.g. POST /api/v1/agent/todos, which also accepts a body cwd). The value must be UTF-8: other bytes (a non-ASCII path sent as Latin-1) are refused 400 bad_request. |
+| `configDir` | header `X-Hoody-Config-Dir` | Per-request --config-dir override selecting which on-disk .hoody install a stateless read/write resolves against. The value must be UTF-8: other bytes are refused 400 bad_request. |
+| `toolComputer` | header `X-Hoody-Computer` | Per-request bound remote computer (omitted = local). Rejected (400) on routes with no computer dimension. |
+| `agentRealm` | header `X-Hoody-Realm` | Per-request realm selector: "global" (not tied to a realm) or a 24-hex realm id (also accepted as ?realm=). On a session route it names the realm the session is looked up in: a session in another realm, or in a realm this login does not serve, is 404 not_found. Rejected (400 realm_scope_unsupported) on active-only / no-realm routes, and for any other realm on an agent pinned to one realm. |
+| `key` | path | The key. |
+| `page` | query | 1-based page number for pagination. |
+| `limit` | query | Maximum items per page (0 = no pagination). |
+| `name` | path | The name. |
+| `expect_uid` | query | The uid of the Bot you read. When the id now names another Bot (the one you read was deleted and a new one created under the id), the request is refused 412 bot_changed and nothing changes. A Bot that is gone answers 404 not_found, as without it, and a request carrying it never creates chief. Omitted: no check. |
+| `approverLease` | header `X-Hoody-Approver-Lease` | The approver-lease capability returned by POST /api/v1/agent/sessions/{id}/approver-lease. Required on every decision (/api/v1/agent/sessions/{id}/confirm, or the confirmed re-issue of a gated tool run) on an "always" session whose lease was minted; the daemon verifies it at decision consumption. On renew/release it names the lease to act on. |
+
+### `client.agent.sessions` (42) — Create, drive, and tear down agent sessions
 
 #### `close` — Close the session (teardown).
 
@@ -851,10 +418,10 @@ client.agent.sessions.close(id: string, options?: { cwd?: string; configDir?: st
 client.agent.sessions.connect(id: string, options?: { since?: number; incarnation?: string; cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}) }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }, wsOptions?: { reconnect?: boolean; connectTimeoutMs?: number; transport?: 'auto' | 'ws' })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `since` | `number` | query | No | Resume from this gateway int64 seq (also accepted as the Last-Event-ID header). |
-| `incarnation` | `string` | query | No | The incarnation the since cursor belongs to (from a frame, replay_boundary, or GET /api/v1/agent/sessions/{id}). When it differs from the live session's, the cursor is treated as invalid: a replay_gap frame, then the full retained ring. |
+| Parameter | In | Description |
+|---|---|---|
+| `since` | query | Resume from this gateway int64 seq (also accepted as the Last-Event-ID header). |
+| `incarnation` | query | The incarnation the since cursor belongs to (from a frame, replay_boundary, or GET /api/v1/agent/sessions/{id}). When it differs from the live session's, the cursor is treated as invalid: a replay_gap frame, then the full retained ring. |
 
 **Returns:** `Promise<AgentSessionsConnectWebSocket>` — an unconnected wrapper: register handlers, then `await ws.connect()`  |  **HTTP:** `GET /api/v1/agent/sessions/{id}/stream`
 **CLI:** `hoody agent sessions stream --id <id>`
@@ -868,11 +435,11 @@ client.agent.sessions.connect(id: string, options?: { since?: number; incarnatio
 client.agent.sessions.create(data?: AgentSessionsCreateRequest, options?: { idempotencyKey?: string; cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}) })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `idempotencyKey` | `string` | header `Idempotency-Key` | No | Opaque retry key (1–255 printable ASCII, no whitespace). A retry with the same key after the first try started a session re-joins that session (replayed true); a first try that never started one answers 409 creation_interrupted and the key cannot create again, so use a new key. The same key with a different request body is 422. |
+| Parameter | In | Description |
+|---|---|---|
+| `idempotencyKey` | header `Idempotency-Key` | Opaque retry key (1–255 printable ASCII, no whitespace). A retry with the same key after the first try started a session re-joins that session (replayed true); a first try that never started one answers 409 creation_interrupted and the key cannot create again, so use a new key. The same key with a different request body is 422. Omitted: a fresh key is sent, the same on every retry. |
 
-**Body:** `{ realm: string, computer: string, cwd: string, config_dir: string, model: string, agent: string, tool_mode: "standard" | "orchestrator", dir_scope: "home" | "full", attach: string, fork: string, fork_turn_idx: int, backend: string, delegated_agent: string, follow_realm_backend: bool, headless: bool, approval: { mode: "" | "default" | "always", locked: bool }, expected_binding: { realm: string, computer: string, cwd: string, backend: "" | "llm" | "acp" }, prompt_blocks: { contract: bool, transcripts: bool, frequent_files: bool, hook_context: bool, memory: bool, project_instructions: bool, agent_instructions: bool, team_rules: bool, skills: bool, workflows: bool, verbosity: bool, hoody_platform: bool, hoody_exec: bool, fleet_notice: bool, environment: bool }, model_settings: { thinking: object, temperature: number, max_tokens: int, response_format: object }, helper_gates: bool, outcome_claims: bool, frame_tools: bool }`
+**Body:** `{ realm: string, computer: string, cwd: string, config_dir: string, model: string, agent: string, tool_mode: "standard" | "orchestrator", dir_scope: "home" | "full", attach: string, fork: string, fork_turn_idx: int, backend: string, delegated_agent: "" | "claude" | "antigravity", follow_realm_backend: bool, headless: bool, approval: { mode: "" | "default" | "always", locked: bool }, expected_binding: { realm: string, computer: string, cwd: string, backend: "" | "llm" | "acp" }, prompt_blocks: { contract: bool, transcripts: bool, frequent_files: bool, hook_context: bool, memory: bool, project_instructions: bool, agent_instructions: bool, team_rules: bool, skills: bool, workflows: bool, verbosity: bool, hoody_platform: bool, hoody_exec: bool, fleet_notice: bool, environment: bool }, model_settings: { thinking: object, temperature: number, max_tokens: int, response_format: object }, helper_gates: bool, outcome_claims: bool, auto_review: { enabled: bool, reviewer_model: string, verifier_model: string, max_rounds: int, min_severity: "low" | "medium" | "high" | "critical", verify: bool, max_cost_usd: number, max_wall_ms: int }, parallel_helpers: "auto" | "off", max_parallel_helpers: int, frame_tools: bool }`
 
 **HTTP:** `POST /api/v1/agent/sessions`
 **CLI:** `hoody agent sessions create`
@@ -960,7 +527,7 @@ client.agent.sessions.getCreateKey(key: string, options?: { cwd?: string; config
 ```
 
 **HTTP:** `GET /api/v1/agent/session-create-keys/{key}`
-**CLI:** `hoody agent sessions createkeys get --key <key>`
+**CLI:** `hoody agent sessions createkeys get --idempotency-key <idempotency-key>`
 
 ---
 
@@ -970,9 +537,9 @@ client.agent.sessions.getCreateKey(key: string, options?: { cwd?: string; config
 client.agent.sessions.getImage(id: string, image_id: string, options?: { cwd?: string; configDir?: string; agentRealm?: "global" | (string & {}) })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `image_id` | `string` | path | Yes | The image id. |
+| Parameter | In | Description |
+|---|---|---|
+| `image_id` | path | The image id. |
 
 **Returns:** `Promise<ApiResponse<ArrayBuffer>>`  |  **HTTP:** `GET /api/v1/agent/sessions/{id}/images/{image_id}`
 **CLI:** `hoody agent sessions images get --id <id> --image-id <image-id>`
@@ -996,9 +563,9 @@ client.agent.sessions.getSnapshot(id: string, options?: { cwd?: string; configDi
 client.agent.sessions.getTranscript(id: string, options?: { after_turn?: number; cwd?: string; configDir?: string; agentRealm?: "global" | (string & {}) })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `after_turn` | `number` | query | No | Exclusive completed-turn skip cursor: return content strictly after completed turn N (0 = full transcript; values past the end clamp; negative/non-integer = 400). |
+| Parameter | In | Description |
+|---|---|---|
+| `after_turn` | query | Exclusive completed-turn skip cursor: return content strictly after completed turn N (0 = full transcript; values past the end clamp; negative/non-integer = 400). |
 
 **HTTP:** `GET /api/v1/agent/sessions/{id}/transcript`
 **CLI:** `hoody agent sessions transcript get --id <id>`
@@ -1011,10 +578,10 @@ client.agent.sessions.getTranscript(id: string, options?: { after_turn?: number;
 client.agent.sessions.getUsage(id: string, options?: { after_id?: number; limit?: number; cwd?: string; configDir?: string; agentRealm?: "global" | (string & {}) })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `after_id` | `number` | query | No | Exclusive cursor: return rows whose id is greater than this. Omit (or 0) to start from the session's first row. Negative or non-integer = 400. |
-| `limit` | `number` | query | No | Return at most this many rows (1 to 5000, default 500). Out of range or non-integer = 400. |
+| Parameter | In | Description |
+|---|---|---|
+| `after_id` | query | Exclusive cursor: return rows whose id is greater than this. Omit (or 0) to start from the session's first row. Negative or non-integer = 400. |
+| `limit` | query | Return at most this many rows (1 to 5000, default 500). Out of range or non-integer = 400. |
 
 **HTTP:** `GET /api/v1/agent/sessions/{id}/usage`
 **CLI:** `hoody agent sessions usage get --id <id>`
@@ -1027,7 +594,7 @@ client.agent.sessions.getUsage(id: string, options?: { after_id?: number; limit?
 client.agent.sessions.getUsageAll(/* the arguments of getUsage */)
 ```
 
-**Returns:** `Promise<Item<AgentSessionsGetUsageResponse>[]>` — every item of `data.items`, pages collected from the cursor you pass, or from where `getUsage()` starts without one (`getUsage()` fetches one page). `getUsageIterator()` streams the same items instead of collecting them.  |  **HTTP:** `GET /api/v1/agent/sessions/{id}/usage`
+**Returns:** `Promise<Item<AgentSessionsGetUsageResponse>[]>` — every item of `data.items`, by cursor.  |  **HTTP:** `GET /api/v1/agent/sessions/{id}/usage`
 **CLI:** `hoody agent sessions usage get --id <id>`
 
 ---
@@ -1038,7 +605,7 @@ client.agent.sessions.getUsageAll(/* the arguments of getUsage */)
 client.agent.sessions.getUsageIterator(/* the arguments of getUsage */)
 ```
 
-**Returns:** `AsyncGenerator<Item<AgentSessionsGetUsageResponse>, void, unknown>` — one item of `data.items` per step, the next page fetched on demand from the cursor you pass, or from where `getUsage()` starts without one (`getUsage()` fetches one page).  |  **HTTP:** `GET /api/v1/agent/sessions/{id}/usage`
+**Returns:** `AsyncGenerator<Item<AgentSessionsGetUsageResponse>, void, unknown>` — one item of `data.items` per step, by cursor.  |  **HTTP:** `GET /api/v1/agent/sessions/{id}/usage`
 **CLI:** `hoody agent sessions usage get --id <id>`
 
 ---
@@ -1049,11 +616,11 @@ client.agent.sessions.getUsageIterator(/* the arguments of getUsage */)
 client.agent.sessions.list(options?: { include_system?: boolean; order?: "started" | "last_active"; agentRealm?: "global" | "all" | (string & {}); page?: number; limit?: number; cwd?: string; configDir?: string })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `include_system` | `boolean` | query | No | When true, also include daemon-owned system/resident sessions in the listing. |
-| `order` | `"started" \| "last_active"` | query | No | started (newest started first) or last_active (most recently active first). Omitted: started when limit is given, else last_active. Another value is 400 bad_request. |
-| `agentRealm` | `"global" \| "all" \| (string & {})` | query `realm` | No | The realm to list: "global" (sessions not tied to a realm), a 24-hex realm id, or "all" for every realm this login serves. Also accepted as the X-Hoody-Realm header, except "all". Omitted, the agent's current realm. |
+| Parameter | In | Description |
+|---|---|---|
+| `include_system` | query | When true, also include daemon-owned system/resident sessions in the listing. |
+| `order` | query | started (newest started first) or last_active (most recently active first). Omitted: started when limit is given, else last_active. Another value is 400 bad_request. |
+| `agentRealm` | query `realm` | The realm to list: "global" (sessions not tied to a realm), a 24-hex realm id, or "all" for every realm this login serves. Also accepted as the X-Hoody-Realm header, except "all". Omitted, the agent's current realm. |
 
 **HTTP:** `GET /api/v1/agent/sessions`
 **CLI:** `hoody agent sessions list`
@@ -1066,7 +633,7 @@ client.agent.sessions.list(options?: { include_system?: boolean; order?: "starte
 client.agent.sessions.listAll(/* the arguments of list */)
 ```
 
-**Returns:** `Promise<Item<AgentSessionsListResponse>[]>` — every item of `data.items`, pages collected from the page you pass, the first by default (`list()` fetches one page). `listIterator()` streams the same items instead of collecting them.  |  **HTTP:** `GET /api/v1/agent/sessions`
+**Returns:** `Promise<Item<AgentSessionsListResponse>[]>` — every item of `data.items`, by page.  |  **HTTP:** `GET /api/v1/agent/sessions`
 **CLI:** `hoody agent sessions list`
 
 ---
@@ -1077,10 +644,10 @@ client.agent.sessions.listAll(/* the arguments of list */)
 client.agent.sessions.listApplicableRules(id: string, options?: { agent?: string; tool?: string; cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}) })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `agent` | `string` | query | No | Agent name to ask about (default: the session's own agent). |
-| `tool` | `string` | query | No | Tool name to ask about (default: any tool). |
+| Parameter | In | Description |
+|---|---|---|
+| `agent` | query | Agent name to ask about (default: the session's own agent). |
+| `tool` | query | Tool name to ask about (default: any tool). |
 
 **HTTP:** `GET /api/v1/agent/sessions/{id}/rules/applies`
 **CLI:** `hoody agent sessions rules applicable list --id <id>`
@@ -1104,7 +671,7 @@ client.agent.sessions.listDirectories(options?: { cwd?: string; configDir?: stri
 client.agent.sessions.listIterator(/* the arguments of list */)
 ```
 
-**Returns:** `AsyncGenerator<Item<AgentSessionsListResponse>, void, unknown>` — one item of `data.items` per step, the next page fetched on demand from the page you pass, the first by default (`list()` fetches one page).  |  **HTTP:** `GET /api/v1/agent/sessions`
+**Returns:** `AsyncGenerator<Item<AgentSessionsListResponse>, void, unknown>` — one item of `data.items` per step, by page.  |  **HTTP:** `GET /api/v1/agent/sessions`
 **CLI:** `hoody agent sessions list`
 
 ---
@@ -1126,7 +693,7 @@ client.agent.sessions.listLoops(id: string, options?: { page?: number; limit?: n
 client.agent.sessions.listLoopsAll(/* the arguments of listLoops */)
 ```
 
-**Returns:** `Promise<Item<AgentSessionsListLoopsResponse>[]>` — every item of `data.items`, pages collected from the page you pass, the first by default (`listLoops()` fetches one page). `listLoopsIterator()` streams the same items instead of collecting them.  |  **HTTP:** `GET /api/v1/agent/sessions/{id}/loops`
+**Returns:** `Promise<Item<AgentSessionsListLoopsResponse>[]>` — every item of `data.items`, by page.  |  **HTTP:** `GET /api/v1/agent/sessions/{id}/loops`
 **CLI:** `hoody agent sessions loops list --id <id>`
 
 ---
@@ -1137,7 +704,7 @@ client.agent.sessions.listLoopsAll(/* the arguments of listLoops */)
 client.agent.sessions.listLoopsIterator(/* the arguments of listLoops */)
 ```
 
-**Returns:** `AsyncGenerator<Item<AgentSessionsListLoopsResponse>, void, unknown>` — one item of `data.items` per step, the next page fetched on demand from the page you pass, the first by default (`listLoops()` fetches one page).  |  **HTTP:** `GET /api/v1/agent/sessions/{id}/loops`
+**Returns:** `AsyncGenerator<Item<AgentSessionsListLoopsResponse>, void, unknown>` — one item of `data.items` per step, by page.  |  **HTTP:** `GET /api/v1/agent/sessions/{id}/loops`
 **CLI:** `hoody agent sessions loops list --id <id>`
 
 ---
@@ -1170,7 +737,7 @@ client.agent.sessions.listSlashCommands(id: string, options?: { page?: number; l
 client.agent.sessions.listSlashCommandsAll(/* the arguments of listSlashCommands */)
 ```
 
-**Returns:** `Promise<Item<AgentSessionsListSlashCommandsResponse>[]>` — every item of `data.items`, pages collected from the page you pass, the first by default (`listSlashCommands()` fetches one page). `listSlashCommandsIterator()` streams the same items instead of collecting them.  |  **HTTP:** `GET /api/v1/agent/sessions/{id}/slash-commands`
+**Returns:** `Promise<Item<AgentSessionsListSlashCommandsResponse>[]>` — every item of `data.items`, by page.  |  **HTTP:** `GET /api/v1/agent/sessions/{id}/slash-commands`
 **CLI:** `hoody agent sessions slashcommands list --id <id>`
 
 ---
@@ -1181,7 +748,7 @@ client.agent.sessions.listSlashCommandsAll(/* the arguments of listSlashCommands
 client.agent.sessions.listSlashCommandsIterator(/* the arguments of listSlashCommands */)
 ```
 
-**Returns:** `AsyncGenerator<Item<AgentSessionsListSlashCommandsResponse>, void, unknown>` — one item of `data.items` per step, the next page fetched on demand from the page you pass, the first by default (`listSlashCommands()` fetches one page).  |  **HTTP:** `GET /api/v1/agent/sessions/{id}/slash-commands`
+**Returns:** `AsyncGenerator<Item<AgentSessionsListSlashCommandsResponse>, void, unknown>` — one item of `data.items` per step, by page.  |  **HTTP:** `GET /api/v1/agent/sessions/{id}/slash-commands`
 **CLI:** `hoody agent sessions slashcommands list --id <id>`
 
 ---
@@ -1219,7 +786,23 @@ client.agent.sessions.retireCreateKey(key: string, options?: { cwd?: string; con
 ```
 
 **HTTP:** `POST /api/v1/agent/session-create-keys/{key}/retire`
-**CLI:** `hoody agent sessions createkeys retire --key <key>`
+**CLI:** `hoody agent sessions createkeys retire --idempotency-key <idempotency-key>`
+
+---
+
+#### `review` — Review the session's last turn now.
+
+```typescript
+client.agent.sessions.review(id: string, data?: AgentSessionsReviewRequest, options?: { idempotencyKey?: string; cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}) })
+```
+
+| Parameter | In | Description |
+|---|---|---|
+| `idempotencyKey` | header `Idempotency-Key` | Opaque retry key (1–255 printable ASCII, no whitespace). A request sent again with the same key answers with the task of the review the first one started (duplicate true) and starts nothing; the same key with the other report_only choice is 422. The session remembers its newest 16 keys. Omitted: a fresh key is sent, the same on every retry. |
+
+**Body:** `{ report_only: bool }`
+
+**HTTP:** `POST /api/v1/agent/sessions/{id}/review`
 
 ---
 
@@ -1304,9 +887,9 @@ client.agent.sessions.setVerbosity(id: string, data?: AgentSessionsSetVerbosityR
 client.agent.sessions.startWorkflow(id: string, name: string, data?: AgentSessionsStartWorkflowRequest, options?: { cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}) })
 ```
 
-**Body:** `{ prompt: string, inputs: { [key: string]: string } }`
+**Body:** `{ prompt: string, inputs: { [key: string]: string|null } }`
 
-- `inputs` — Optional run-time values for the workflow's DECLARED input parameters (declared name → string value; resolves to $(input.<name>) in every step). A workflow with a REQUIRED declared parameter cannot run without these. Values must be strings; a non-string value is a 400.
+- `inputs` — Optional run-time values for the workflow's DECLARED input parameters (declared name → string value; resolves to $(input.<name>) in every step). A workflow with a REQUIRED declared parameter cannot run without these. Values must be strings; a number, boolean, object or array is a 400. …
 
 **HTTP:** `POST /api/v1/agent/sessions/{id}/workflows/{name}/runs`
 **CLI:** `hoody agent sessions workflows start --id <id> --workflow <workflow>`
@@ -1319,13 +902,26 @@ client.agent.sessions.startWorkflow(id: string, name: string, data?: AgentSessio
 client.agent.sessions.stopShell(id: string, job_id: string, options?: { idempotencyKey?: string; cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}) })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `job_id` | `string` | path | Yes | The job id. |
-| `idempotencyKey` | `string` | header `Idempotency-Key` | No | Retry key, 1-255 printable ASCII without whitespace, minted once per stop: a retry with the same key answers the first call's outcome. |
+| Parameter | In | Description |
+|---|---|---|
+| `job_id` | path | The job id. |
+| `idempotencyKey` | header `Idempotency-Key` | Retry key, 1-255 printable ASCII without whitespace, minted once per stop: a retry with the same key answers the first call's outcome. Omitted: a fresh key is sent, the same on every retry. |
 
 **HTTP:** `POST /api/v1/agent/sessions/{id}/bash-jobs/{job_id}/stop`
 **CLI:** `hoody agent sessions shells stop --id <id> --shell-id <shell-id>`
+
+---
+
+#### `stream` — Attach to a session's event stream (WebSocket / SSE). (Server-Sent Events)
+
+```typescript
+client.agent.sessions.stream(id: string, options?: { since?: number; incarnation?: string; cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}) })
+```
+
+**Parameters described under `connect`:** `since`, `incarnation`.
+
+**Returns:** `Promise<IEventStream<Record<never, string>, ITypedStreamEvent<AgentSessionsStreamFrames>>>`  |  **HTTP:** `GET /api/v1/agent/sessions/{id}/stream`
+**CLI:** `hoody agent sessions stream --id <id>`
 
 ---
 
@@ -1335,11 +931,11 @@ client.agent.sessions.stopShell(id: string, job_id: string, options?: { idempote
 client.agent.sessions.streamMany(options: { ids: string; since?: string; incarnation?: string; cwd?: string; configDir?: string; agentRealm?: "global" | (string & {}) })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `ids` | `string` | query | Yes | Comma list of 1 to 32 distinct session ids. Required. |
-| `since` | `string` | query | No | Comma list of <session id>:<seq>, the last gateway seq applied per session; ids not listed start from their whole retained ring. |
-| `incarnation` | `string` | query | No | Comma list of <session id>:<incarnation>, the incarnation each since cursor belongs to; a session whose incarnation differs gets replay_gap and its full retained ring. |
+| Parameter | In | Description |
+|---|---|---|
+| `ids` | query | Comma list of 1 to 32 distinct session ids. Required. |
+| `since` | query | Comma list of <session id>:<seq>, the last gateway seq applied per session; ids not listed start from their whole retained ring. |
+| `incarnation` | query | Comma list of <session id>:<incarnation>, the incarnation each since cursor belongs to; a session whose incarnation differs gets replay_gap and its full retained ring. |
 
 **Returns:** `Promise<IEventStream<Record<never, string>, ITypedStreamEvent<AgentSessionsStreamManyFrames>>>`  |  **HTTP:** `GET /api/v1/agent/sessions:events`
 **CLI:** `hoody agent sessions batch stream --ids <ids>`
@@ -1359,13 +955,466 @@ client.agent.sessions.trim(id: string, data?: AgentSessionsTrimRequest, options?
 
 ---
 
+### `client.agent.bots` (33) — Bots operations
+
+**Shared parameters of `client.agent.bots`:**
+
+| Parameter | In | Description |
+|---|---|---|
+| `id` | path | The bot id. |
+
+#### `answerGate` — Answer the approval or question the Bot itself waits on.
+
+```typescript
+client.agent.bots.answerGate(id: string, data: AgentBotsAnswerGateRequest, options?: { agentRealm?: "global" | (string & {}) })
+```
+
+**Body:** `{ gate_id*: string, generation*: int, request_id: string, confirm: { approved*: bool, reason: string }, answer: { answer*: string } }`
+
+- `generation` — pending_gate.generation on GET /api/v1/agent/bots/{id}. Required, at least 1.
+- `request_id` — Optional, approvals only: your own id for this decision, at most 64 characters from A-Z, a-z, 0-9, '.', '_' and '-'. When this decision is the one the gate used, a later 409 gate_already_resolved for the gate carries it as details.request_id.
+- `confirm` — The decision on an approval. Any member other than approved and reason is refused 400.
+- `answer` — The answer to a question. Any member other than answer is refused 400.
+
+**HTTP:** `POST /api/v1/agent/bots/{id}/gate`
+
+---
+
+#### `cancelTurn` — Stop the Bot's running turn, and only that turn.
+
+```typescript
+client.agent.bots.cancelTurn(id: string, data: AgentBotsCancelTurnRequest, options?: { agentRealm?: "global" | (string & {}) })
+```
+
+**Body:** `{ turn_id*: string }`
+
+- `turn_id` — The Bot's running turn: turn_id on GET /api/v1/agent/bots/{id}. Required.
+
+**HTTP:** `POST /api/v1/agent/bots/{id}/cancel`
+
+---
+
+#### `clearArchive` — Delete a Bot's archive.
+
+```typescript
+client.agent.bots.clearArchive(id: string, options?: { expect_uid?: string; agentRealm?: "global" | (string & {}) })
+```
+
+**HTTP:** `POST /api/v1/agent/bots/{id}/purge`
+**CLI:** `hoody agent bots archive clear --id <id>`
+
+---
+
+#### `clearConversation` — Make a Bot forget its conversation.
+
+```typescript
+client.agent.bots.clearConversation(id: string, options?: { expect_uid?: string; agentRealm?: "global" | (string & {}) })
+```
+
+**HTTP:** `POST /api/v1/agent/bots/{id}/forget`
+**CLI:** `hoody agent bots conversation clear --id <id>`
+
+---
+
+#### `connectRealtime` — Talk to a Bot with an OpenAI Realtime client (WebSocket).
+
+```typescript
+client.agent.bots.connectRealtime(id: string, options?: { takeover?: boolean; agentRealm?: "global" | (string & {}) }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }, wsOptions?: { reconnect?: boolean; connectTimeoutMs?: number; transport?: 'auto' | 'ws' })
+```
+
+| Parameter | In | Description |
+|---|---|---|
+| `takeover` | query | true: take over from the connection that controls the Bot's voice now. |
+
+**Returns:** `Promise<AgentBotsConnectRealtimeWebSocket>` — an unconnected wrapper: register handlers, then `await ws.connect()`  |  **HTTP:** `GET /api/v1/agent/bots/{id}/realtime`
+
+---
+
+#### `connectTwilio` — Connect a Twilio Media Stream to a Bot (WebSocket).
+
+```typescript
+client.agent.bots.connectTwilio(id: string, options?: { takeover?: boolean; agentRealm?: "global" | (string & {}) }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }, wsOptions?: { reconnect?: boolean; connectTimeoutMs?: number; transport?: 'auto' | 'ws' })
+```
+
+| Parameter | In | Description |
+|---|---|---|
+| `takeover` | query | true: take over from the Bot's open voice controller. |
+
+**Returns:** `Promise<AgentBotsConnectTwilioWebSocket>` — an unconnected wrapper: register handlers, then `await ws.connect()`  |  **HTTP:** `GET /api/v1/agent/bots/{id}/twilio`
+
+---
+
+#### `connectVoice` — Talk to a Bot by voice (WebSocket).
+
+```typescript
+client.agent.bots.connectVoice(id: string, options?: { in_rate?: 8000 | 16000 | 24000 | 48000; out_rate?: 8000 | 16000 | 24000 | 48000; in_format?: "pcm16" | "pcmu" | "pcma"; mode?: "vad" | "ptt"; voice?: string; language?: string; speak_wakes?: boolean; takeover?: boolean; speak?: boolean; refuse?: "frame"; play_lead?: boolean; require?: string; agentRealm?: "global" | (string & {}) }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }, wsOptions?: { reconnect?: boolean; connectTimeoutMs?: number; transport?: 'auto' | 'ws' })
+```
+
+| Parameter | In | Description |
+|---|---|---|
+| `in_rate` | query | Input sample rate: 8000, 16000 (default), 24000 or 48000. |
+| `out_rate` | query | Output sample rate: 8000, 16000, 24000 (default) or 48000. |
+| `in_format` | query | Input encoding: pcm16 (16-bit little-endian, default), pcmu or pcma. |
+| `mode` | query | vad (default): the agent detects when the user starts and stops speaking. ptt (push to talk): the client sends ptt.down and ptt.up. |
+| `voice` | query | The voice to speak in; omitted, the Bot's own. |
+| `language` | query | The language the user speaks; omitted, the Bot's own. |
+| `speak_wakes` | query | true: also speak replies the Bot gives on its own; omitted, the Bot's setting. |
+| `takeover` | query | true: take over from the connection that controls the Bot's voice now. |
+| `speak` | query | false: replies arrive as text only (reply.final); no speech is made and nothing is billed for speech synthesis. Speech-to-text still runs. Default true. |
+| `refuse` | query | frame: when the agent refuses the connection, accept the upgrade, send one refused frame with the code, message, details and retry_after_secs of the refusal, then close with 4000 plus its HTTP status (4400, 4404, 4409, 4500 or 4503), so a client that cannot read an HTTP refusal of a WebSocket, such as a browser, learns why. Omitted: refusals are HTTP answers. |
+| `play_lead` | query | true: the agent keeps at most 8 seconds of reply audio ahead of what playback.mark says was played, and a reply whose audio waits 5 seconds with no mark moving on stops speaking (output.stop and reply.final reason no_marks, spoken unknown, or partial when whole segments were heard; the turn goes on). Send playback.mark at least every 500 ms while playing. Omitted or false: reply audio is sent as fast as the connection takes it. |
+| `require` | query | stt, tts or stt,tts: check those speech settings before the upgrade and refuse it when they are not ready (400 bad_request for a voice or language the model does not offer, else 503 speech_unavailable). tts needs speak=true. Omitted: no check. |
+
+**Returns:** `Promise<AgentBotsConnectVoiceWebSocket>` — an unconnected wrapper: register handlers, then `await ws.connect()`  |  **HTTP:** `GET /api/v1/agent/bots/{id}/voice`
+
+---
+
+#### `create` — Create a Bot.
+
+```typescript
+client.agent.bots.create(data?: AgentBotsCreateRequest, options?: { agentRealm?: "global" | (string & {}) })
+```
+
+**Body:** `{ id: string, name: string, role: string, instructions: string, model: string, guardrails: string, allowed_computers: string[], allowed_agents: string[], yolo: bool, guardrail_check: "strict" | "lenient" | "off", async: bool, wait_seconds: int, mcp_hints: bool, routing: { mode*: "off" | "suggest" | "auto", light: object, heavy: object }|null, worker_backend: "llm" | "acp"|null, worker_delegated_agent: "claude" | "antigravity"|null, allowed_worker_backends: string[]|null, worker_delegated_model: string|null, worker_delegated_effort: "" | "low" | "medium" | "high" | "xhigh" | "max"|null, worker_model: string|null, worker_thinking: "" | "off" | "on" | "low" | "medium" | "high" | "xhigh" | "max"|null, parallel_helpers: "auto" | "off"|null, max_parallel_helpers: int|null, backend: "llm" | "acp"|null, delegated_agent: "" | "claude" | "antigravity"|null, delegated_model: string|null, speech: { tts_model: string, stt_model: string, voice: string, language: string, speed: number, stt_prompt: string, speak_wakes: bool, speak_gates: bool, limits: object }|null }`
+
+**HTTP:** `POST /api/v1/agent/bots`
+**CLI:** `hoody agent bots create`
+
+---
+
+#### `delete` — Delete a Bot.
+
+```typescript
+client.agent.bots.delete(id: string, options?: { expect_uid?: string; agentRealm?: "global" | (string & {}) })
+```
+
+**Returns:** `Promise<ApiResponse<unknown>>`  |  **HTTP:** `DELETE /api/v1/agent/bots/{id}`
+**CLI:** `hoody agent bots delete --id <id>`
+
+---
+
+#### `get` — Get a Bot.
+
+```typescript
+client.agent.bots.get(id: string, options?: { agentRealm?: "global" | (string & {}) })
+```
+
+**HTTP:** `GET /api/v1/agent/bots/{id}`
+**CLI:** `hoody agent bots get --id <id>`
+
+---
+
+#### `getArchive` — Read a Bot's archive.
+
+```typescript
+client.agent.bots.getArchive(id: string, options?: { since?: number; limit?: number; before?: number; tail?: boolean; agentRealm?: "global" | (string & {}) })
+```
+
+| Parameter | In | Description |
+|---|---|---|
+| `since` | query | Return only rows whose seq is greater than this: the next_since of the previous page. Default 0. |
+| `limit` | query | At most this many rows: 100 when omitted or 0, at most 500 (a larger value reads 500). Negative or non-integer = 400. These routes page by since, not by page number: ?page is 400. |
+| `before` | query | Read back from the end: the newest rows whose seq is less than this, oldest first. Pass the answer's before back to read the page older than it. Not with since or tail. |
+| `tail` | query | true: the newest rows of the log, oldest first, as before would give them for the next seq the log writes. The log only (on the archive, 400). Not with since or before. |
+
+**HTTP:** `GET /api/v1/agent/bots/{id}/archive`
+**CLI:** `hoody agent bots archive get --id <id>`
+
+---
+
+#### `getArchiveAll` — Read a Bot's archive. (collect all pages)
+
+```typescript
+client.agent.bots.getArchiveAll(/* the arguments of getArchive */)
+```
+
+**Returns:** `Promise<Item<AgentBotsGetArchiveResponse>[]>` — every item of `data.items`, by cursor. Pages forward with `since` only: pass neither `before` nor `tail` (the helper adds `since` from the second page on, and the service refuses both together with `since` with 400). To read backward, call `getArchive()` and pass the response's `before` into the next request.  |  **HTTP:** `GET /api/v1/agent/bots/{id}/archive`
+**CLI:** `hoody agent bots archive get --id <id>`
+
+---
+
+#### `getArchiveIterator` — Read a Bot's archive. (async iterator)
+
+```typescript
+client.agent.bots.getArchiveIterator(/* the arguments of getArchive */)
+```
+
+**Returns:** `AsyncGenerator<Item<AgentBotsGetArchiveResponse>, void, unknown>` — one item of `data.items` per step, by cursor. Pages forward with `since` only: pass neither `before` nor `tail` (the helper adds `since` from the second page on, and the service refuses both together with `since` with 400). To read backward, call `getArchive()` and pass the response's `before` into the next request.  |  **HTTP:** `GET /api/v1/agent/bots/{id}/archive`
+**CLI:** `hoody agent bots archive get --id <id>`
+
+---
+
+#### `getLogs` — Read a Bot's log.
+
+```typescript
+client.agent.bots.getLogs(id: string, options?: { since?: number; limit?: number; before?: number; tail?: boolean; agentRealm?: "global" | (string & {}) })
+```
+
+**Parameters described under `getArchive`:** `since`, `limit`, `before`, `tail`.
+
+**HTTP:** `GET /api/v1/agent/bots/{id}/log`
+**CLI:** `hoody agent bots logs get --id <id>`
+
+---
+
+#### `getLogsAll` — Read a Bot's log. (collect all pages)
+
+```typescript
+client.agent.bots.getLogsAll(/* the arguments of getLogs */)
+```
+
+**Returns:** `Promise<Item<AgentBotsGetLogsResponse>[]>` — every item of `data.items`, by cursor. Pages forward with `since` only: pass neither `before` nor `tail` (the helper adds `since` from the second page on, and the service refuses both together with `since` with 400). To read backward, call `getLogs()` and pass the response's `before` into the next request.  |  **HTTP:** `GET /api/v1/agent/bots/{id}/log`
+**CLI:** `hoody agent bots logs get --id <id>`
+
+---
+
+#### `getLogsIterator` — Read a Bot's log. (async iterator)
+
+```typescript
+client.agent.bots.getLogsIterator(/* the arguments of getLogs */)
+```
+
+**Returns:** `AsyncGenerator<Item<AgentBotsGetLogsResponse>, void, unknown>` — one item of `data.items` per step, by cursor. Pages forward with `since` only: pass neither `before` nor `tail` (the helper adds `since` from the second page on, and the service refuses both together with `since` with 400). To read backward, call `getLogs()` and pass the response's `before` into the next request.  |  **HTTP:** `GET /api/v1/agent/bots/{id}/log`
+**CLI:** `hoody agent bots logs get --id <id>`
+
+---
+
+#### `getMessaging` — Read a Bot's messaging switch and public keys.
+
+```typescript
+client.agent.bots.getMessaging(id: string, options?: { expect_uid?: string; agentRealm?: "global" | (string & {}) })
+```
+
+**HTTP:** `GET /api/v1/agent/bots/{id}/messaging`
+
+---
+
+#### `getVoiceCheck` — Check that a Bot can talk by voice.
+
+```typescript
+client.agent.bots.getVoiceCheck(id: string, options?: { in_rate?: 8000 | 16000 | 24000 | 48000; out_rate?: 8000 | 16000 | 24000 | 48000; in_format?: "pcm16" | "pcmu" | "pcma"; mode?: "vad" | "ptt"; voice?: string; language?: string; speak?: boolean; agentRealm?: "global" | (string & {}) })
+```
+
+| Parameter | In | Description |
+|---|---|---|
+| `in_rate` | query | Input sample rate: 8000, 16000 (default), 24000 or 48000. Checked for a valid value only (else 400 bad_request); it does not change the result. |
+| `out_rate` | query | Output sample rate: 8000, 16000, 24000 (default) or 48000. Checked for a valid value only (else 400 bad_request); it does not change the result. |
+| `in_format` | query | Input encoding: pcm16 (16-bit little-endian, default), pcmu or pcma. Checked for a valid value only (else 400 bad_request); it does not change the result. |
+| `mode` | query | vad (default): the agent detects when the user starts and stops speaking. ptt (push to talk): the client sends ptt.down and ptt.up. Checked for a valid value only (else 400 bad_request); it does not change the result. |
+| `voice` | query | The voice to speak in; omitted, the Bot's own. |
+| `language` | query | The language the user speaks; omitted, the Bot's own. |
+| `speak` | query | false: check speech-to-text only, as for a voice connection opened with speak=false. Default true. |
+
+**HTTP:** `GET /api/v1/agent/bots/{id}/voice/check`
+
+---
+
+#### `list` — List the Bots.
+
+```typescript
+client.agent.bots.list(options?: { agentRealm?: "global" | "all" | (string & {}); page?: number; limit?: number })
+```
+
+| Parameter | In | Description |
+|---|---|---|
+| `agentRealm` | query `realm` | The realm to list: "global" (Bots not tied to a realm), a 24-hex realm id, or "all" for every realm this login serves, global included. Also accepted as the X-Hoody-Realm header, except "all". Omitted, the agent's current realm. |
+
+**HTTP:** `GET /api/v1/agent/bots`
+**CLI:** `hoody agent bots list`
+
+---
+
+#### `listAll` — List the Bots. (collect all pages)
+
+```typescript
+client.agent.bots.listAll(/* the arguments of list */)
+```
+
+**Returns:** `Promise<Item<AgentBotsListResponse>[]>` — every item of `data.items`, by page.  |  **HTTP:** `GET /api/v1/agent/bots`
+**CLI:** `hoody agent bots list`
+
+---
+
+#### `listDelegates` — List a Bot's delegates.
+
+```typescript
+client.agent.bots.listDelegates(id: string, options?: { state?: "open" | "closed"; page?: number; limit?: number; agentRealm?: "global" | (string & {}) })
+```
+
+| Parameter | In | Description |
+|---|---|---|
+| `state` | query | open or closed: list only the delegates in that state. Omitted: both. |
+
+**HTTP:** `GET /api/v1/agent/bots/{id}/delegates`
+**CLI:** `hoody agent bots delegates list --id <id>`
+
+---
+
+#### `listDelegatesAll` — List a Bot's delegates. (collect all pages)
+
+```typescript
+client.agent.bots.listDelegatesAll(/* the arguments of listDelegates */)
+```
+
+**Returns:** `Promise<Item<AgentBotsListDelegatesResponse>[]>` — every item of `data.items`, by page.  |  **HTTP:** `GET /api/v1/agent/bots/{id}/delegates`
+**CLI:** `hoody agent bots delegates list --id <id>`
+
+---
+
+#### `listDelegatesIterator` — List a Bot's delegates. (async iterator)
+
+```typescript
+client.agent.bots.listDelegatesIterator(/* the arguments of listDelegates */)
+```
+
+**Returns:** `AsyncGenerator<Item<AgentBotsListDelegatesResponse>, void, unknown>` — one item of `data.items` per step, by page.  |  **HTTP:** `GET /api/v1/agent/bots/{id}/delegates`
+**CLI:** `hoody agent bots delegates list --id <id>`
+
+---
+
+#### `listIterator` — List the Bots. (async iterator)
+
+```typescript
+client.agent.bots.listIterator(/* the arguments of list */)
+```
+
+**Returns:** `AsyncGenerator<Item<AgentBotsListResponse>, void, unknown>` — one item of `data.items` per step, by page.  |  **HTTP:** `GET /api/v1/agent/bots`
+**CLI:** `hoody agent bots list`
+
+---
+
+#### `reset` — Give a Bot a new session.
+
+```typescript
+client.agent.bots.reset(id: string, options?: { expect_uid?: string; agentRealm?: "global" | (string & {}) })
+```
+
+**HTTP:** `POST /api/v1/agent/bots/{id}/reset`
+**CLI:** `hoody agent bots reset --id <id>`
+
+---
+
+#### `resumeAll` — Resume suspended Bots.
+
+```typescript
+client.agent.bots.resumeAll(options?: { agentRealm?: "global" | "all" | (string & {}) })
+```
+
+| Parameter | In | Description |
+|---|---|---|
+| `agentRealm` | query `realm` | The realm whose Bots to resume: "global" (Bots not tied to a realm), a 24-hex realm id, or "all" for every realm this login serves, global included. Also accepted as the X-Hoody-Realm header, except "all". Omitted, the agent's current realm. |
+
+**HTTP:** `POST /api/v1/agent/bots/resume`
+**CLI:** `hoody agent bots resume`
+
+---
+
+#### `setGuardrails` — Replace a Bot's guardrails.
+
+```typescript
+client.agent.bots.setGuardrails(id: string, data: AgentBotsSetGuardrailsRequest, options?: { expect_uid?: string; expect_revision?: number; agentRealm?: "global" | (string & {}) })
+```
+
+| Parameter | In | Description |
+|---|---|---|
+| `expect_revision` | query | The revision of the Bot you read. When the Bot's settings or guardrails were written since, the request is refused 412 revision_mismatch and nothing changes. Omitted: no check. |
+
+**Body:** `{ guardrails*: string }`
+
+- `guardrails` — The new limits; empty clears them. The Bot's name, role, instructions, guardrails and dispatch limits together must fit in 16 KiB; a write that would go past that is refused 400 bad_request with details.field naming a field.
+
+**HTTP:** `PUT /api/v1/agent/bots/{id}/guardrails`
+**CLI:** `hoody agent bots guardrails set --id <id> --guardrails <guardrails>`
+
+---
+
+#### `setMessaging` — Turn a Bot's messaging on or off.
+
+```typescript
+client.agent.bots.setMessaging(id: string, data: AgentBotsSetMessagingRequest, options?: { expect_uid?: string; agentRealm?: "global" | (string & {}) })
+```
+
+**Body:** `{ enabled*: bool }`
+
+**HTTP:** `PUT /api/v1/agent/bots/{id}/messaging`
+
+---
+
+#### `stopDelegate` — Stop one of a Bot's delegates now.
+
+```typescript
+client.agent.bots.stopDelegate(id: string, sid: string, data?: AgentBotsStopDelegateRequest, options?: { idempotencyKey?: string; agentRealm?: "global" | (string & {}) })
+```
+
+| Parameter | In | Description |
+|---|---|---|
+| `sid` | path | The delegate id. |
+| `idempotencyKey` | header `Idempotency-Key` | Opaque retry key (1–255 printable ASCII, no whitespace). The same stop sent again with the same key returns its outcome; the same key with a different close is 422; a key starting with "chan:" is 400. Omitted: a fresh key is sent, the same on every retry. |
+
+**Body:** `{ close: bool }`
+
+**HTTP:** `POST /api/v1/agent/bots/{id}/delegates/{sid}/stop`
+**CLI:** `hoody agent bots delegates stop --id <id> --delegate-id <delegate-id>`
+
+---
+
+#### `streamLogs` — Follow a Bot's log (SSE).
+
+```typescript
+client.agent.bots.streamLogs(id: string, options?: { since?: number; agentRealm?: "global" | (string & {}) })
+```
+
+| Parameter | In | Description |
+|---|---|---|
+| `since` | query | Return only rows whose seq is greater than this. Default 0. |
+
+**Returns:** `Promise<IEventStream<Record<never, string>, ITypedStreamEvent<AgentBotsStreamLogsFrames>>>`  |  **HTTP:** `GET /api/v1/agent/bots/{id}/stream`
+**CLI:** `hoody agent bots logs stream --id <id>`
+
+---
+
+#### `update` — Change a Bot's settings.
+
+```typescript
+client.agent.bots.update(id: string, data?: AgentBotsUpdateRequest, options?: { expect_uid?: string; expect_revision?: number; agentRealm?: "global" | (string & {}) })
+```
+
+**Parameters described under `setGuardrails`:** `expect_revision`.
+
+**Body:** `{ name: string, role: string, instructions: string, model: string, allowed_computers: string[], allowed_agents: string[], yolo: bool, guardrail_check: "strict" | "lenient" | "off", async: bool, wait_seconds: int, mcp_hints: bool, routing: { mode*: "off" | "suggest" | "auto", light: object, heavy: object }|null, worker_backend: "llm" | "acp"|null, worker_delegated_agent: "claude" | "antigravity"|null, allowed_worker_backends: string[]|null, worker_delegated_model: string|null, worker_delegated_effort: "" | "low" | "medium" | "high" | "xhigh" | "max"|null, worker_model: string|null, worker_thinking: "" | "off" | "on" | "low" | "medium" | "high" | "xhigh" | "max"|null, parallel_helpers: "auto" | "off"|null, max_parallel_helpers: int|null, backend: "llm" | "acp"|null, delegated_agent: "" | "claude" | "antigravity"|null, delegated_model: string|null, realtime_max_items: int, speech: { tts_model: string, stt_model: string, voice: string, language: string, speed: number, stt_prompt: string, speak_wakes: bool, speak_gates: bool, limits: object }|null, files: { accept_owner: bool, allowed_kinds: ("image" | "text" | "markdown" | "csv" | "json")[], any_type_owner: bool, max_file_bytes: int, max_files_per_message: int, retention_days: int, max_disk_bytes: int, vision_fallback: "agent" | "say" } }`
+
+**HTTP:** `PATCH /api/v1/agent/bots/{id}`
+**CLI:** `hoody agent bots update --id <id>`
+
+---
+
+#### `ask` — Send `text` to the Bot under an Idempotency-Key and wait for its reply.
+
+```typescript
+client.agent.bots.ask(id: string, text: string, options?: BotAskOptions, templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string })
+```
+
+**Returns:** `Promise<BotAskResult>`  |  **SDK helper:** added by the SDK library, not generated from an HTTP operation.
+
+---
+
+#### `followLogs` — The Bot's log rows, live: the rows after `since`, then each new row as it is written.
+
+```typescript
+client.agent.bots.followLogs(id: string, options?: BotFollowLogsOptions, templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string })
+```
+
+**Returns:** `AsyncIterableIterator<BotLogRow>`  |  **SDK helper:** added by the SDK library, not generated from an HTTP operation.
+
+---
+
 ### `client.agent.providers` (9) — LLM providers: custom providers, credentials, OAuth and account pools
 
 **Shared parameters of `client.agent.providers`:**
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `id` | `string` | path | Yes | The provider id. |
+| Parameter | In | Description |
+|---|---|---|
+| `id` | path | The provider id. |
 
 #### `create` — Create a custom provider.
 
@@ -1373,14 +1422,14 @@ client.agent.sessions.trim(id: string, data?: AgentSessionsTrimRequest, options?
 client.agent.providers.create(data: AgentProvidersCreateRequest, options?: { idempotencyKey?: string })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `idempotencyKey` | `string` | header `Idempotency-Key` | No | Opaque retry key (1-255 printable ASCII, no whitespace). A retry with the same key and body answers 201 with the provider the first try created; the same key with another body is 422 idempotency_key_reused. Keys are remembered for 24 hours, until the agent restarts. |
+| Parameter | In | Description |
+|---|---|---|
+| `idempotencyKey` | header `Idempotency-Key` | Opaque retry key (1-255 printable ASCII, no whitespace). A retry with the same key and body answers 201 with the provider the first try created; the same key with another body is 422 idempotency_key_reused. Keys are remembered for 24 hours, until the agent restarts. Omitted: a fresh key is sent, the same on every retry. |
 
 **Body:** `{ id*: string, model_prefix: string, display_name: string, wire_format: "chat_completions" | "responses" | "messages", base_url*: string, auth_scheme: "bearer" | "x-api-key", headers: { [key: string]: string }, models*: { model*: string, context_window: int, output_limit: int, reasoning: bool }[] }`
 
 - `id` — The provider id: 1-40 lowercase letters, digits or inner hyphens. It cannot be changed later.
-- `model_prefix` — The prefix of the provider's model specs (acme for acme/<model>). It must equal the id; omitted, it is the id. No provider's id or prefix may already use it, and fusion is reserved.
+- `model_prefix` — The prefix of the provider's model specs (acme for acme/<model>). It must equal the id; omitted, it is the id. No provider's id or prefix may already use it, and fusion, claude-code and antigravity are reserved.
 - `base_url` — The endpoint's base URL, the part before /chat/completions, /responses or /v1/messages (e.g. https://api.acme.example/v1). base_url must be an https URL with no user name, password, query or fragment, at a public address. Create, and update when it changes base_url, refuse with 422 provider_invalid a host written as an internal address, a name that does not resolve, a name with no IPv4 address, and a name that resolves to an internal IPv4 address. The address is checked again whenever a new connection to the provider is opened, so a name whose DNS later points inside is refused then.
 - `auth_scheme` — How the stored key is sent. It follows wire_format: bearer (Authorization: Bearer <key>) with chat_completions and responses, x-api-key with messages. Omitted, it is that value; any other pairing is refused 422 provider_invalid.
 - `headers` — Static request headers sent on every request, chat_completions only, at most 16. Credential and transport headers (Authorization, x-api-key, api-key, Cookie, Host, Content-Type, Content-Length, Connection and the other hop-by-hop headers) are refused. Values must not contain ${...}. …
@@ -1440,7 +1489,7 @@ client.agent.providers.list(options?: { page?: number; limit?: number })
 client.agent.providers.listAll(/* the arguments of list */)
 ```
 
-**Returns:** `Promise<Item<AgentProvidersListResponse>[]>` — every item of `data.items`, pages collected from the page you pass, the first by default (`list()` fetches one page). `listIterator()` streams the same items instead of collecting them.  |  **HTTP:** `GET /api/v1/agent/providers`
+**Returns:** `Promise<Item<AgentProvidersListResponse>[]>` — every item of `data.items`, by page.  |  **HTTP:** `GET /api/v1/agent/providers`
 **CLI:** `hoody agent providers list`
 
 ---
@@ -1451,7 +1500,7 @@ client.agent.providers.listAll(/* the arguments of list */)
 client.agent.providers.listIterator(/* the arguments of list */)
 ```
 
-**Returns:** `AsyncGenerator<Item<AgentProvidersListResponse>, void, unknown>` — one item of `data.items` per step, the next page fetched on demand from the page you pass, the first by default (`list()` fetches one page).  |  **HTTP:** `GET /api/v1/agent/providers`
+**Returns:** `AsyncGenerator<Item<AgentProvidersListResponse>, void, unknown>` — one item of `data.items` per step, by page.  |  **HTTP:** `GET /api/v1/agent/providers`
 **CLI:** `hoody agent providers list`
 
 ---
@@ -1480,10 +1529,9 @@ client.agent.providers.update(id: string, data?: AgentProvidersUpdateRequest)
 
 **Body:** `{ display_name: string, wire_format: "chat_completions" | "responses" | "messages", base_url: string, auth_scheme: "bearer" | "x-api-key", headers: { [key: string]: string }, models: { model*: string, context_window: int, output_limit: int, reasoning: bool }[], model_prefix: string }`
 
-- `base_url` — The endpoint's base URL, the part before /chat/completions, /responses or /v1/messages (e.g. https://api.acme.example/v1). base_url must be an https URL with no user name, password, query or fragment, at a public address. Create, and update when it changes base_url, refuse with 422 provider_invalid a host written as an internal address, a name that does not resolve, a name with no IPv4 address, and a name that resolves to an internal IPv4 address. The address is checked again whenever a new connection to the provider is opened, so a name whose DNS later points inside is refused then.
-- `auth_scheme` — How the stored key is sent. It follows wire_format: bearer (Authorization: Bearer <key>) with chat_completions and responses, x-api-key with messages. Omitted, it is that value; any other pairing is refused 422 provider_invalid.
-- `headers` — Static request headers sent on every request, chat_completions only, at most 16. Credential and transport headers (Authorization, x-api-key, api-key, Cookie, Host, Content-Type, Content-Length, Connection and the other hop-by-hop headers) are refused. Values must not contain ${...}. …
 - `model_prefix` — Fixed at creation. Accepted only when equal to the current prefix; any other value is refused 400 provider_field_immutable.
+
+**Body fields described under `create`:** `base_url`, `auth_scheme`, `headers`.
 
 **HTTP:** `PATCH /api/v1/agent/providers/{id}`
 **CLI:** `hoody agent providers update --id <id>`
@@ -1583,9 +1631,9 @@ client.agent.mcp.import(data: AgentMcpImportRequest, options?: { cwd?: string; c
 client.agent.mcp.list(options: { session_id: string; cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}) })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `session_id` | `string` | query | Yes | Live session id (MCP config is resolved against the session's settings layers). |
+| Parameter | In | Description |
+|---|---|---|
+| `session_id` | query | Live session id (MCP config is resolved against the session's settings layers). |
 
 **HTTP:** `GET /api/v1/agent/mcp/servers`
 **CLI:** `hoody agent mcp list --session-id <session-id>`
@@ -1650,7 +1698,7 @@ client.agent.mcp.upsert(data: AgentMcpUpsertRequest, options?: { cwd?: string; c
 - `expect_hash` — … REQUIRED: a mismatch returns a conflict instead of overwriting a concurrent edit, and a first write into a file that does not exist yet states its expectation with the empty-array hash rather than omitting this.
 
 **HTTP:** `PUT /api/v1/agent/mcp/servers`
-**CLI:** `hoody agent mcp upsert --nonce <nonce> --expect-hash <expect-hash> --session-id <session-id> --name <name>`
+**CLI:** `hoody agent mcp upsert --nonce <nonce> --expect-hash <expect-hash> --session-id <session-id> --name <name> --server-command <server-command>` (or `--server-url <server-url>` instead of `--server-command`: one of them is required)
 
 ---
 
@@ -1658,9 +1706,9 @@ client.agent.mcp.upsert(data: AgentMcpUpsertRequest, options?: { cwd?: string; c
 
 **Shared parameters of `client.agent.sessions.turns`:**
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `gatePolicy` | `string` | header `X-Hoody-Gate-Policy` | No | Confirm-gate posture: "auto_approve" adopts the headless auto-answer posture: it approves approval cards for their one call, and denies a card a tool-call rule raised and a destructive-shape card (static_stakes: a recursive force delete, curl piped to a shell, sudo, a force push...), as a headless run refuses those (off by default; the in:query alias is ?policy=). Any other value is rejected 400. |
+| Parameter | In | Description |
+|---|---|---|
+| `gatePolicy` | header `X-Hoody-Gate-Policy` | Confirm-gate posture: "auto_approve" adopts the headless auto-answer posture: it approves approval cards for their one call, and denies a card a tool-call rule raised and a destructive-shape card (static_stakes: a recursive force delete, curl piped to a shell, sudo, a force push...), as a headless run refuses those (off by default; the in:query alias is ?policy=). Any other value is rejected 400. The auto_approve posture answers only the gates of the turn the request dispatched (on prompt:stream it also answers turns that start on the session after that turn started, while the stream is open); any other gate waits for a person. Each operation's description says what it returns. |
 
 #### `cancel` — Cancel the active turn (Esc), or one named turn.
 
@@ -1668,9 +1716,9 @@ client.agent.mcp.upsert(data: AgentMcpUpsertRequest, options?: { cwd?: string; c
 client.agent.sessions.turns.cancel(id: string, data?: AgentSessionsTurnsCancelRequest, options?: { turn_id?: string; cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}) })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `turn_id` | `string` | query | No | Cancel only this turn (alternative to the body field). |
+| Parameter | In | Description |
+|---|---|---|
+| `turn_id` | query | Cancel only this turn (alternative to the body field). |
 
 **Body:** `{ turn_id: string }`
 
@@ -1685,9 +1733,9 @@ client.agent.sessions.turns.cancel(id: string, data?: AgentSessionsTurnsCancelRe
 client.agent.sessions.turns.create(id: string, data: AgentSessionsTurnsCreateRequest, options?: { gatePolicy?: string; idempotencyKey?: string; cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}) })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `idempotencyKey` | `string` | header `Idempotency-Key` | No | Opaque retry key (1–255 printable ASCII, no whitespace). A retry with the same key returns the same receipt and never re-runs the turn; the same key with a different request body is 422. |
+| Parameter | In | Description |
+|---|---|---|
+| `idempotencyKey` | header `Idempotency-Key` | Opaque retry key (1–255 printable ASCII, no whitespace). A retry with the same key returns the same receipt and never re-runs the turn; the same key with a different request body is 422. Omitted: a fresh key is sent, the same on every retry. |
 
 **Body:** `{ text*: string, tool_mode: "standard" | "orchestrator", dir_scope: "home" | "full", attachments: { type*: "image", media_type*: string, data*: string, name: string }[] }`
 
@@ -1707,9 +1755,9 @@ client.agent.sessions.turns.create(id: string, data: AgentSessionsTurnsCreateReq
 client.agent.sessions.turns.get(id: string, turn_id: string, options?: { cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}) })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `turn_id` | `string` | path | Yes | The turn id. |
+| Parameter | In | Description |
+|---|---|---|
+| `turn_id` | path | The turn id. |
 
 **HTTP:** `GET /api/v1/agent/sessions/{id}/turns/{turn_id}`
 **CLI:** `hoody agent sessions turns get --id <id> --turn-id <turn-id>`
@@ -1733,9 +1781,9 @@ client.agent.sessions.turns.getByKey(id: string, key: string, options?: { cwd?: 
 client.agent.sessions.turns.list(id: string, options?: { limit?: number; cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}) })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `limit` | `number` | query | No | Return at most this many receipts, newest first (1–1000). A cap, not a page size: there is no next page. |
+| Parameter | In | Description |
+|---|---|---|
+| `limit` | query | Return at most this many receipts, newest first (1–1000). A cap, not a page size: there is no next page. |
 
 **HTTP:** `GET /api/v1/agent/sessions/{id}/turns`
 **CLI:** `hoody agent sessions turns list --id <id>`
@@ -1759,16 +1807,13 @@ client.agent.sessions.turns.retireKey(id: string, key: string, options?: { cwd?:
 client.agent.sessions.turns.run(id: string, data: AgentSessionsTurnsRunRequest, options?: { gatePolicy?: string; idempotencyKey?: string; cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}) })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `idempotencyKey` | `string` | header `Idempotency-Key` | No | Opaque retry key (1–255 printable ASCII, no whitespace). The turn runs at most once per key: a retry answers 200 duplicate:true with the turn's outcome (or pending_turn while it still runs) and never re-runs it; the same key with a different request body is 422. |
+| Parameter | In | Description |
+|---|---|---|
+| `idempotencyKey` | header `Idempotency-Key` | Opaque retry key (1–255 printable ASCII, no whitespace). The turn runs at most once per key: a retry answers 200 duplicate:true with the turn's outcome (or pending_turn while it still runs) and never re-runs it; the same key with a different request body is 422. |
 
 **Body:** `{ text*: string, tool_mode: "standard" | "orchestrator", dir_scope: "home" | "full", attachments: { type*: "image", media_type*: string, data*: string, name: string }[] }`
 
-- `text` — Required (may be empty only with attachments). The user message text for this turn: empty or whitespace-only text with no attachments is refused (400 empty_prompt) and no turn runs.
-- `tool_mode` — Optional tool mode: standard or orchestrator. … On a later turn, one queued before the first turn ran included, the same value is accepted and a different one is refused 400 invalid_tool_mode; any other value is refused 400 invalid_tool_mode too.
-- `dir_scope` — Optional directory-access scope: home or full. … On a later turn, one queued before the first turn ran included, the same value is accepted and a different one is refused 400 invalid_dir_scope; any other value is refused 400 invalid_dir_scope too.
-- `attachments` — … At most 4 per turn, each at most 4 MiB DECODED (~5.33 MiB of base64); the request body limit applies on top and is authoritative, so several individually-legal images can still exceed it. A violation is refused with 400 BEFORE the turn is accepted: nothing is silently dropped. `path` is not supported here: it would name a file on the CALLER's machine, so an attachment with a non-empty path refuses the whole request with 400 bad_request before a turn is accepted. If the active model cannot accept images the daemon reports that on the session stream.
+**Body fields described under `create`:** `text`, `tool_mode`, `dir_scope`, `attachments`.
 
 **HTTP:** `POST /api/v1/agent/sessions/{id}/prompt:sync`
 **CLI:** `hoody agent sessions turns run --id <id> --text <text>`
@@ -1783,19 +1828,15 @@ client.agent.sessions.turns.start(id: string, data: AgentSessionsTurnsStartReque
 client.agent.sessions.turns.start(id: string, data: AgentSessionsTurnsStartRequest, options?: { idempotencyKey?: string; cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}); stream?: boolean })  // → Promise<IEventStream<{ XHoodyTurnId?: string; }, ITypedStreamEvent<AgentSessionsTurnsStartFrames>>> | Promise<AgentSessionsTurnsStartResponse>
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `data` | `AgentSessionsTurnsStartRequest` | body | Yes |  |
-| `stream` | `boolean` | option | No | Stream the turn as server-sent events instead of answering its handle. |
+| Parameter | In | Description |
+|---|---|---|
+| `stream` | option | Stream the turn as server-sent events instead of answering its handle. |
 
 **Parameters described under `create`:** `idempotencyKey`.
 
 **Body:** `{ text*: string, tool_mode: "standard" | "orchestrator", dir_scope: "home" | "full", attachments: { type*: "image", media_type*: string, data*: string, name: string }[] }`
 
-- `text` — Required (may be empty only with attachments). The user message text for this turn: empty or whitespace-only text with no attachments is refused (400 empty_prompt) and no turn runs.
-- `tool_mode` — Optional tool mode: standard or orchestrator. … On a later turn, one queued before the first turn ran included, the same value is accepted and a different one is refused 400 invalid_tool_mode; any other value is refused 400 invalid_tool_mode too.
-- `dir_scope` — Optional directory-access scope: home or full. … On a later turn, one queued before the first turn ran included, the same value is accepted and a different one is refused 400 invalid_dir_scope; any other value is refused 400 invalid_dir_scope too.
-- `attachments` — … At most 4 per turn, each at most 4 MiB DECODED (~5.33 MiB of base64); the request body limit applies on top and is authoritative, so several individually-legal images can still exceed it. A violation is refused with 400 BEFORE the turn is accepted: nothing is silently dropped. `path` is not supported here: it would name a file on the CALLER's machine, so an attachment with a non-empty path refuses the whole request with 400 bad_request before a turn is accepted. If the active model cannot accept images the daemon reports that on the session stream.
+**Body fields described under `create`:** `text`, `tool_mode`, `dir_scope`, `attachments`.
 
 **Returns:** see each form above  |  **HTTP:** `POST /api/v1/agent/sessions/{id}/messages` (with `stream: true`: `POST /api/v1/agent/sessions/{id}/prompt:stream`)
 **CLI:** `hoody agent sessions turns start --id <id> --text <text>`
@@ -1812,10 +1853,9 @@ client.agent.audio.createSpeech(data: { model?: string; input: string; voice?: s
 client.agent.audio.createSpeech(data: { model?: string; input: string; voice?: string; instructions?: string; response_format?: "mp3" | "wav" | "pcm"; speed?: number; stream_format?: "" }, options?: { agentRealm?: "global" | (string & {}); stream?: boolean })  // → Promise<IEventStream<Record<never, string>, ITypedStreamEvent<AgentAudioCreateSpeechFrames>>> | Promise<ApiResponse<ArrayBuffer>>
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `data` | `AgentAudioCreateSpeechRequest` | body | Yes |  |
-| `stream` | `boolean` | option | No | Stream the audio as it is produced. |
+| Parameter | In | Description |
+|---|---|---|
+| `stream` | option | Stream the audio as it is produced. |
 
 **Body:** `{ model: string, input*: string, voice: string, instructions: string, response_format: "mp3" | "wav" | "pcm", speed: number, stream_format: "" }`
 
@@ -1837,10 +1877,9 @@ client.agent.audio.createTranscription(data: NonNullable<FormData>, options?: { 
 client.agent.audio.createTranscription(data: NonNullable<FormData>, options?: { agentRealm?: "global" | (string & {}); stream?: boolean })  // → Promise<IEventStream<Record<never, string>, ITypedStreamEvent<AgentAudioCreateTranscriptionFrames>>> | Promise<AgentAudioCreateTranscriptionResponse>
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `data` | `NonNullable<FormData>` | body | Yes |  |
-| `stream` | `boolean` | option | No | Stream the transcript as it is produced. |
+| Parameter | In | Description |
+|---|---|---|
+| `stream` | option | Stream the transcript as it is produced. |
 
 **Returns:** see each form above  |  **HTTP:** `POST /api/v1/agent/audio/transcriptions` (with `stream: true`: `POST /api/v1/agent/audio/transcriptions/stream`)
 
@@ -1852,9 +1891,9 @@ client.agent.audio.createTranscription(data: NonNullable<FormData>, options?: { 
 client.agent.audio.listModels(options?: { capability?: "tts" | "stt"; agentRealm?: "global" | (string & {}) })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `capability` | `"tts" \| "stt"` | query | No | Only models with this capability. |
+| Parameter | In | Description |
+|---|---|---|
+| `capability` | query | Only models with this capability. |
 
 **HTTP:** `GET /api/v1/agent/audio/models`
 **CLI:** `hoody agent audio models list`
@@ -1867,9 +1906,9 @@ client.agent.audio.listModels(options?: { capability?: "tts" | "stt"; agentRealm
 client.agent.audio.listVoices(options?: { model?: string; agentRealm?: "global" | (string & {}) })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `model` | `string` | query | No | A speech model spec. Omitted, every available text-to-speech model except the Hoody AI relay models. |
+| Parameter | In | Description |
+|---|---|---|
+| `model` | query | A speech model spec. Omitted, every available text-to-speech model except the Hoody AI relay models. |
 
 **HTTP:** `GET /api/v1/agent/audio/voices`
 **CLI:** `hoody agent audio voices list`
@@ -1925,13 +1964,7 @@ client.agent.gates.deny(id: string, data?: Omit<AgentGatesDenyRequest, "approved
 
 **Body:** `{ gate_id: string, generation: int, reason: string, persist_dirs: bool, remember: bool, superseded: bool, session_scope: bool, trust_computer: bool, request_id: string, lease_generation: int }`
 
-- `gate_id` — Echo of the parked gate id, as published on the frame that parked it (gate.id), by GET /api/v1/agent/sessions/{id} (pending_gate.id) and in 409 details. Valid only for the session in the path. Optional for compatibility, but an answer without it applies to whatever gate is parked when it arrives: a client binding an answer to a gate the user saw must send it. Ids are unique per session incarnation, so an id from before a re-attach never matches (stale/mismatch → 409). Required on a session that requires approval on every action: a confirm without it is rejected 400.
-- `generation` — Echo of the parked gate generation. It restarts when the session is re-attached, so it is not an identity on its own: send gate_id. Optional on a default-policy session; required, and non-zero, on a session that requires approval on every action.
-- `reason` — Optional, with approved false only: why the action is refused. The agent reads it in the refused call's result, flattened to one line, together with the instruction not to reach the same effect another way. At most 500 characters; sent with approved true, or longer, it is rejected 400 bad_request.
-- `superseded` — With approved false only, and no reason or session_scope: the call is declined because the user sent a new message instead of answering. … Sent with approved true, a reason or session_scope, it is rejected 400 bad_request.
-- `session_scope` — Remember this decision for the rest of the session (the Allow/Deny for session answer): with approved true the tool stops asking, with approved false it is refused without asking. Offer allow-for-session only when the gate's event.confirm_request carried offer_session_allow. Under a locked approval policy the wider grant is refused, but the one-shot decision still applies and the reply says so (session_scope_applied false, note).
-- `request_id` — Optional: the caller's own id for this decision, at most 64 characters from A-Z, a-z, 0-9, '.', '_' and '-' (anything else is 400 bad_request). When this decision is the one the gate consumed, a later 409 gate_already_resolved for the gate echoes it as details.request_id, so a caller that lost the 200 knows the recorded decision is its own.
-- `lease_generation` — … A decision carrying the lease capability (X-Hoody-Approver-Lease) is checked against the current lease whatever it sends; without one, a stale generation is refused. …
+**Body fields described under `approve`:** `gate_id`, `generation`, `reason`, `superseded`, `session_scope`, `request_id`, `lease_generation`.
 
 **Fixed by the method:** the method sets `approved: false`; do not pass `approved`.
 
@@ -1946,11 +1979,11 @@ client.agent.gates.deny(id: string, data?: Omit<AgentGatesDenyRequest, "approved
 client.agent.gates.list(options?: { include_system?: boolean; agentRealm?: "global" | "all" | (string & {}); page?: number; limit?: number; cwd?: string; configDir?: string })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `include_system` | `boolean` | query | No | When true, also list the gates of daemon-owned system/resident sessions (as GET /api/v1/agent/sessions does). |
-| `agentRealm` | `"global" \| "all" \| (string & {})` | query `realm` | No | The realm to list: "global" (gates not tied to a realm), a 24-hex realm id, or "all" for every realm this login serves. Also accepted as the X-Hoody-Realm header, except "all". Omitted, the agent's current realm. |
-| `limit` | `number` | query | No | Maximum items per page, at most 100: 0 or omitted means 100, and a larger value is served as 100 (meta.limit echoes the value used). |
+| Parameter | In | Description |
+|---|---|---|
+| `include_system` | query | When true, also list the gates of daemon-owned system/resident sessions (as GET /api/v1/agent/sessions does). |
+| `agentRealm` | query `realm` | The realm to list: "global" (gates not tied to a realm), a 24-hex realm id, or "all" for every realm this login serves. Also accepted as the X-Hoody-Realm header, except "all". Omitted, the agent's current realm. |
+| `limit` | query | Maximum items per page, at most 100: 0 or omitted means 100, and a larger value is served as 100 (meta.limit echoes the value used). |
 
 **HTTP:** `GET /api/v1/agent/gates`
 **CLI:** `hoody agent gates list`
@@ -1963,7 +1996,7 @@ client.agent.gates.list(options?: { include_system?: boolean; agentRealm?: "glob
 client.agent.gates.listAll(/* the arguments of list */)
 ```
 
-**Returns:** `Promise<Item<AgentGatesListResponse>[]>` — every item of `data.items`, pages collected from the page you pass, the first by default (`list()` fetches one page). `listIterator()` streams the same items instead of collecting them.  |  **HTTP:** `GET /api/v1/agent/gates`
+**Returns:** `Promise<Item<AgentGatesListResponse>[]>` — every item of `data.items`, by page.  |  **HTTP:** `GET /api/v1/agent/gates`
 **CLI:** `hoody agent gates list`
 
 ---
@@ -1974,7 +2007,7 @@ client.agent.gates.listAll(/* the arguments of list */)
 client.agent.gates.listIterator(/* the arguments of list */)
 ```
 
-**Returns:** `AsyncGenerator<Item<AgentGatesListResponse>, void, unknown>` — one item of `data.items` per step, the next page fetched on demand from the page you pass, the first by default (`list()` fetches one page).  |  **HTTP:** `GET /api/v1/agent/gates`
+**Returns:** `AsyncGenerator<Item<AgentGatesListResponse>, void, unknown>` — one item of `data.items` per step, by page.  |  **HTTP:** `GET /api/v1/agent/gates`
 **CLI:** `hoody agent gates list`
 
 ---
@@ -1996,9 +2029,9 @@ client.agent.gates.suggest(id: string, data?: AgentGatesSuggestRequest, options?
 
 **Shared parameters of `client.agent.jobs`:**
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `id` | `string` | path | Yes | The job id. |
+| Parameter | In | Description |
+|---|---|---|
+| `id` | path | The job id. |
 
 #### `delete` — Cancel a pending/running job, or delete a finished record.
 
@@ -2041,12 +2074,12 @@ client.agent.jobs.getResult(id: string)
 client.agent.models.get(spec: string, options?: { cwd?: string; configDir?: string })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `spec` | `string` | path | Yes | The spec. |
+| Parameter | In | Description |
+|---|---|---|
+| `spec` | path | The spec. |
 
 **HTTP:** `GET /api/v1/agent/models/{spec}`
-**CLI:** `hoody agent models get --spec <spec>`
+**CLI:** `hoody agent models get --model <model>`
 
 ---
 
@@ -2056,10 +2089,10 @@ client.agent.models.get(spec: string, options?: { cwd?: string; configDir?: stri
 client.agent.models.list(options?: { ready?: boolean; provider?: string; page?: number; limit?: number; cwd?: string; configDir?: string })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `ready` | `boolean` | query | No | When true, list only the models that can run now: the provider is ready (see GET /api/v1/agent/providers status), an OpenAI model used through the ChatGPT sign-in is one that sign-in serves, and a fusion composite appears only when every member qualifies. Any value other than true or false returns 400 bad_request. |
-| `provider` | `string` | query | No | List only this provider's models (its id). fusion lists only the fusion composites. An id that matches no provider returns an empty list. |
+| Parameter | In | Description |
+|---|---|---|
+| `ready` | query | When true, list only the models that can run now: the provider is ready (see GET /api/v1/agent/providers status), an OpenAI model used through the ChatGPT sign-in is one that sign-in serves, and a fusion composite appears only when every member qualifies. Any value other than true or false returns 400 bad_request. |
+| `provider` | query | List only this provider's models (its id). fusion lists only the fusion composites. An id that matches no provider returns an empty list. |
 
 **HTTP:** `GET /api/v1/agent/models`
 **CLI:** `hoody agent models list`
@@ -2072,7 +2105,7 @@ client.agent.models.list(options?: { ready?: boolean; provider?: string; page?: 
 client.agent.models.listAll(/* the arguments of list */)
 ```
 
-**Returns:** `Promise<Item<AgentModelsListResponse>[]>` — every item of `data.items`, pages collected from the page you pass, the first by default (`list()` fetches one page). `listIterator()` streams the same items instead of collecting them.  |  **HTTP:** `GET /api/v1/agent/models`
+**Returns:** `Promise<Item<AgentModelsListResponse>[]>` — every item of `data.items`, by page.  |  **HTTP:** `GET /api/v1/agent/models`
 **CLI:** `hoody agent models list`
 
 ---
@@ -2083,7 +2116,7 @@ client.agent.models.listAll(/* the arguments of list */)
 client.agent.models.listIterator(/* the arguments of list */)
 ```
 
-**Returns:** `AsyncGenerator<Item<AgentModelsListResponse>, void, unknown>` — one item of `data.items` per step, the next page fetched on demand from the page you pass, the first by default (`list()` fetches one page).  |  **HTTP:** `GET /api/v1/agent/models`
+**Returns:** `AsyncGenerator<Item<AgentModelsListResponse>, void, unknown>` — one item of `data.items` per step, by page.  |  **HTTP:** `GET /api/v1/agent/models`
 **CLI:** `hoody agent models list`
 
 ---
@@ -2092,9 +2125,9 @@ client.agent.models.listIterator(/* the arguments of list */)
 
 **Shared parameters of `client.agent.bots.messages`:**
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `id` | `string` | path | Yes | The bot id. |
+| Parameter | In | Description |
+|---|---|---|
+| `id` | path | The bot id. |
 
 #### `getByKey` — Read a Bot message by its idempotency key.
 
@@ -2110,19 +2143,19 @@ client.agent.bots.messages.getByKey(id: string, key: string, options?: { agentRe
 #### `send` — Post a message to a Bot.
 
 ```typescript
-client.agent.bots.messages.send(id: string, data: AgentBotsMessagesSendRequest, options?: { idempotencyKey?: string; agentRealm?: "global" | (string & {}) })
+client.agent.bots.messages.send(id: string, data?: AgentBotsMessagesSendRequest, options?: { idempotencyKey?: string; agentRealm?: "global" | (string & {}) })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `idempotencyKey` | `string` | header `Idempotency-Key` | No | Opaque retry key (1–255 printable ASCII, no whitespace). A retry with the same key and text returns the same message_id and the message's current state, and queues nothing again; the same key with a different text, or one used through another door of the Bot, is 422; a key starting with "compat:" or "chan:" is 400. A key is remembered while its message is queued and for at least 24 hours after it was accepted. |
+| Parameter | In | Description |
+|---|---|---|
+| `idempotencyKey` | header `Idempotency-Key` | Opaque retry key (1–255 printable ASCII, no whitespace). A retry with the same key and text returns the same message_id and the message's current state, and queues nothing again; the same key with a different text, or one used through another door of the Bot, is 422; a key starting with "compat:" or "chan:" is 400. A key is remembered while its message is queued and for at least 24 hours after it was accepted. Omitted: a fresh key is sent, the same on every retry. |
 
-**Body:** `{ text*: string }`
+**Body:** `{ text: string, files: { id*: string }[], attachments: { type*: "image" | "file", media_type*: string, name*: string, data*: string }[] }`
 
-- `text` — The message (at most 64 KiB).
+- `text` — The message caption, at most 64 KiB. Required when there are no files.
 
 **HTTP:** `POST /api/v1/agent/bots/{id}/messages`
-**CLI:** `hoody agent bots messages send --id <id> --text <text>`
+**CLI:** `hoody agent bots messages send --id <id> --text <text>` (or `--files <files>` or `--attachments <attachments>` instead of `--text`: one of them is required)
 
 ---
 
@@ -2132,9 +2165,9 @@ client.agent.bots.messages.send(id: string, data: AgentBotsMessagesSendRequest, 
 client.agent.bots.messages.sendAudio(id: string, data: FormData, options?: { idempotencyKey?: string; agentRealm?: "global" | (string & {}) })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `idempotencyKey` | `string` | header `Idempotency-Key` | No | Opaque retry key (1–255 printable ASCII, no whitespace). A retry with the same key and audio returns the same message_id and queues nothing again; the same key with other audio, or one used through another door of the Bot, is 422; a key starting with "compat:" or "chan:" is 400. |
+| Parameter | In | Description |
+|---|---|---|
+| `idempotencyKey` | header `Idempotency-Key` | Opaque retry key (1–255 printable ASCII, no whitespace). A retry with the same key and audio returns the same message_id and queues nothing again; the same key with other audio, or one used through another door of the Bot, is 422; a key starting with "compat:" or "chan:" is 400. Omitted: a fresh key is sent, the same on every retry. |
 
 **HTTP:** `POST /api/v1/agent/bots/{id}/messages/audio`
 
@@ -2146,14 +2179,14 @@ client.agent.bots.messages.sendAudio(id: string, data: FormData, options?: { ide
 
 ```typescript
 client.agent.headless.start(data: Omit<AgentHeadlessStartRequest, "stream"> | undefined, options: { cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}); stream: true })  // → Promise<IEventStream<Record<never, string>, ITypedStreamEvent<AgentHeadlessStartFrames>>>
-client.agent.headless.start(data?: Omit<AgentHeadlessStartRequest, "stream" | "format"> & { format?: "text" | "json" }, options?: { cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}); stream?: false })  // → FacadeJson<Promise<ApiResponse<unknown>>>
-client.agent.headless.start(data?: Omit<AgentHeadlessStartRequest, "stream" | "format"> & { format?: "text" | "json" }, options?: { cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}); stream?: boolean })  // → Promise<IEventStream<Record<never, string>, ITypedStreamEvent<AgentHeadlessStartFrames>>> | FacadeJson<Promise<ApiResponse<unknown>>>
+client.agent.headless.start(data?: Omit<AgentHeadlessStartRequest, "stream" | "format"> & { format?: "text" | "json" }, options?: { cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}); stream?: false })  // → Promise<ApiResponse<unknown>>
+client.agent.headless.start(data?: Omit<AgentHeadlessStartRequest, "stream" | "format"> & { format?: "text" | "json" }, options?: { cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}); stream?: boolean })  // → Promise<IEventStream<Record<never, string>, ITypedStreamEvent<AgentHeadlessStartFrames>>> | Promise<ApiResponse<unknown>>
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `data` | `Omit<AgentHeadlessStartRequest, "stream"> \| undefined` | body | No |  |
-| `stream` | `boolean` | option | No | Stream the run as server-sent events instead of answering its handle (202). |
+| Parameter | In | Description |
+|---|---|---|
+| `data` | body | Required: No (pass `undefined`). |
+| `stream` | option | Stream the run as server-sent events instead of answering its handle (202). |
 
 **Body:** `{ prompt: string, workflow: string, inputs: { [key: string]: string }, model: string, format: string, timeout_ms: int }`
 
@@ -2175,9 +2208,9 @@ client.agent.headless.start(data?: Omit<AgentHeadlessStartRequest, "stream" | "f
 
 **Shared parameters of `client.agent.providers.auth`:**
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `id` | `string` | path | Yes | The provider id. |
+| Parameter | In | Description |
+|---|---|---|
+| `id` | path | The provider id. |
 
 #### `getStatus` — Get a provider's auth status.
 
@@ -2245,7 +2278,7 @@ client.agent.tools.list(options?: { page?: number; limit?: number; cwd?: string;
 client.agent.tools.listAll(/* the arguments of list */)
 ```
 
-**Returns:** `Promise<Item<AgentToolsListResponse>[]>` — every item of `data.items`, pages collected from the page you pass, the first by default (`list()` fetches one page). `listIterator()` streams the same items instead of collecting them.  |  **HTTP:** `GET /api/v1/agent/tools`
+**Returns:** `Promise<Item<AgentToolsListResponse>[]>` — every item of `data.items`, by page.  |  **HTTP:** `GET /api/v1/agent/tools`
 **CLI:** `hoody agent tools list`
 
 ---
@@ -2256,7 +2289,7 @@ client.agent.tools.listAll(/* the arguments of list */)
 client.agent.tools.listIterator(/* the arguments of list */)
 ```
 
-**Returns:** `AsyncGenerator<Item<AgentToolsListResponse>, void, unknown>` — one item of `data.items` per step, the next page fetched on demand from the page you pass, the first by default (`list()` fetches one page).  |  **HTTP:** `GET /api/v1/agent/tools`
+**Returns:** `AsyncGenerator<Item<AgentToolsListResponse>, void, unknown>` — one item of `data.items` per step, by page.  |  **HTTP:** `GET /api/v1/agent/tools`
 **CLI:** `hoody agent tools list`
 
 ---
@@ -2278,7 +2311,7 @@ client.agent.tools.listReadOnly(options?: { page?: number; limit?: number; cwd?:
 client.agent.tools.listReadOnlyAll(/* the arguments of listReadOnly */)
 ```
 
-**Returns:** `Promise<Item<AgentToolsListReadOnlyResponse>[]>` — every item of `data.items`, pages collected from the page you pass, the first by default (`listReadOnly()` fetches one page). `listReadOnlyIterator()` streams the same items instead of collecting them.  |  **HTTP:** `GET /api/v1/agent/tools/read-only`
+**Returns:** `Promise<Item<AgentToolsListReadOnlyResponse>[]>` — every item of `data.items`, by page.  |  **HTTP:** `GET /api/v1/agent/tools/read-only`
 **CLI:** `hoody agent tools readonly list`
 
 ---
@@ -2289,7 +2322,7 @@ client.agent.tools.listReadOnlyAll(/* the arguments of listReadOnly */)
 client.agent.tools.listReadOnlyIterator(/* the arguments of listReadOnly */)
 ```
 
-**Returns:** `AsyncGenerator<Item<AgentToolsListReadOnlyResponse>, void, unknown>` — one item of `data.items` per step, the next page fetched on demand from the page you pass, the first by default (`listReadOnly()` fetches one page).  |  **HTTP:** `GET /api/v1/agent/tools/read-only`
+**Returns:** `AsyncGenerator<Item<AgentToolsListReadOnlyResponse>, void, unknown>` — one item of `data.items` per step, by page.  |  **HTTP:** `GET /api/v1/agent/tools/read-only`
 **CLI:** `hoody agent tools readonly list`
 
 ---
@@ -2302,14 +2335,14 @@ client.agent.tools.run(name: string, data?: AgentToolsRunRequest, options?: { co
 client.agent.tools.run(name: string, data?: AgentToolsRunRequest, options?: { confirm?: boolean; confirm_token?: string; toolMode?: string; dirScope?: string; cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}); stream?: boolean })  // → Promise<IEventStream<Record<never, string>, ITypedStreamEvent<AgentToolsRunFrames>>> | Promise<AgentToolsRunResponse>
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `confirm` | `boolean` | query | No | Query alias of the body `confirm` field: re-issue a previously-parked confirmation (pair with confirm_token). |
-| `confirm_token` | `string` | query | No | Query alias of the body `confirm_token` field: the single-use token of the parked run (see the body field). |
-| `toolMode` | `string` | header `X-Hoody-Tool-Mode` | No | Sessionless tool-mode for the ephemeral session: `standard` (the default) or `orchestrator`. Any other value is refused 400 invalid_tool_mode. Ignored on the in-session run (it inherits the session's frozen tool-mode). |
-| `dirScope` | `string` | header `X-Hoody-Dir-Scope` | No | Sessionless directory-access scope for the ephemeral session: home (the default) or full. Any other value is refused 400 invalid_dir_scope. Ignored on the in-session run (it inherits the session's frozen dir-scope). |
-| `data` | `AgentToolsRunRequest \| undefined` | body | No |  |
-| `stream` | `boolean` | option | No | Stream the tool output as server-sent events. |
+| Parameter | In | Description |
+|---|---|---|
+| `confirm` | query | Query alias of the body `confirm` field: re-issue a previously-parked confirmation (pair with confirm_token). |
+| `confirm_token` | query | Query alias of the body `confirm_token` field: the single-use token of the parked run (see the body field). |
+| `toolMode` | header `X-Hoody-Tool-Mode` | Sessionless tool-mode for the ephemeral session: `standard` (the default) or `orchestrator`. Any other value is refused 400 invalid_tool_mode. Ignored on the in-session run (it inherits the session's frozen tool-mode). |
+| `dirScope` | header `X-Hoody-Dir-Scope` | Sessionless directory-access scope for the ephemeral session: home (the default) or full. Any other value is refused 400 invalid_dir_scope. Ignored on the in-session run (it inherits the session's frozen dir-scope). |
+| `data` | body | Required: No (pass `undefined`). |
+| `stream` | option | Stream the tool output as server-sent events. |
 
 **Body:** `{ params: object, confirm: bool, confirm_token: string, allow_mutations: bool }`
 
@@ -2332,9 +2365,7 @@ client.agent.tools.start(name: string, data?: AgentToolsStartRequest, options?: 
 
 **Body:** `{ params: object, confirm: bool, confirm_token: string, allow_mutations: bool }`
 
-- `confirm` — … MUST be paired with the confirm_token of the parked run; a confirm:true with no valid token does NOT bypass the gate: the run is sent unconfirmed, so it parks again, except that a sessionless run of a non-read-only tool without allow_mutations is refused 400 tool_mutation_refused. …
-- `confirm_token` — The single-use token of the parked run: in the 409 tool_needs_confirmation details of POST /api/v1/agent/tools/{name}/run and POST /api/v1/agent/sessions/{id}/tools/{name}/run, in the polled job result of POST /api/v1/agent/tools/{name}/runAsync (whose own answer is a 202), and in the needs_confirmation frame of POST /api/v1/agent/tools/{name}/stream (whose own answer is a 200 stream). …
-- `allow_mutations` — Sessionless only: opt a non-read-only tool into running with every permission check applied (else a sessionless mutating run is refused 400 tool_mutation_refused). Set it on the first call; a confirm:true without a valid confirm_token does not stand in for it.
+**Body fields described under `run`:** `confirm`, `confirm_token`, `allow_mutations`.
 
 **HTTP:** `POST /api/v1/agent/tools/{name}/runAsync`
 **CLI:** `hoody agent tools start --name <name>`
@@ -2627,15 +2658,15 @@ client.agent.skills.enable(data: Omit<AgentSkillsEnableRequest, "disabled">, opt
 client.agent.skills.getSource(options?: { root_dir?: string; rel_dir?: string; root?: string; rel?: string; cwd?: string; configDir?: string; agentRealm?: "global" | (string & {}) })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `root_dir` | `string` | query | No | Skill root directory (identity; alias: root). |
-| `rel_dir` | `string` | query | No | Skill relative directory (identity; alias: rel). |
-| `root` | `string` | query | No | Friendly alias of root_dir (translated to root_dir server-side). |
-| `rel` | `string` | query | No | Friendly alias of rel_dir (translated to rel_dir server-side). |
+| Parameter | In | Description |
+|---|---|---|
+| `root_dir` | query | Skill root directory (identity; alias: root). |
+| `rel_dir` | query | Skill relative directory (identity; alias: rel). |
+| `root` | query | Friendly alias of root_dir (translated to root_dir server-side). |
+| `rel` | query | Friendly alias of rel_dir (translated to rel_dir server-side). |
 
 **HTTP:** `GET /api/v1/agent/skills/source`
-**CLI:** `hoody agent skills source get`
+**CLI:** `hoody agent skills source get --root-dir <root-dir> --rel-dir <rel-dir>`
 
 ---
 
@@ -2671,7 +2702,7 @@ client.agent.skills.list(options?: { page?: number; limit?: number; cwd?: string
 client.agent.skills.listAll(/* the arguments of list */)
 ```
 
-**Returns:** `Promise<Item<AgentSkillsListResponse>[]>` — every item of `data.items`, pages collected from the page you pass, the first by default (`list()` fetches one page). `listIterator()` streams the same items instead of collecting them.  |  **HTTP:** `GET /api/v1/agent/skills`
+**Returns:** `Promise<Item<AgentSkillsListResponse>[]>` — every item of `data.items`, by page.  |  **HTTP:** `GET /api/v1/agent/skills`
 **CLI:** `hoody agent skills list`
 
 ---
@@ -2682,7 +2713,7 @@ client.agent.skills.listAll(/* the arguments of list */)
 client.agent.skills.listIterator(/* the arguments of list */)
 ```
 
-**Returns:** `AsyncGenerator<Item<AgentSkillsListResponse>, void, unknown>` — one item of `data.items` per step, the next page fetched on demand from the page you pass, the first by default (`list()` fetches one page).  |  **HTTP:** `GET /api/v1/agent/skills`
+**Returns:** `AsyncGenerator<Item<AgentSkillsListResponse>, void, unknown>` — one item of `data.items` per step, by page.  |  **HTTP:** `GET /api/v1/agent/skills`
 **CLI:** `hoody agent skills list`
 
 ---
@@ -2706,9 +2737,9 @@ client.agent.skills.rename(data: AgentSkillsRenameRequest, options?: { cwd?: str
 client.agent.skills.scan(options: { source: "claude" | "codex"; cwd?: string; configDir?: string })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `source` | `"claude" \| "codex"` | query | Yes | Which tool's skills to scan. |
+| Parameter | In | Description |
+|---|---|---|
+| `source` | query | Which tool's skills to scan. |
 
 **HTTP:** `GET /api/v1/agent/skills/import/scan`
 **CLI:** `hoody agent skills scan --source <source>`
@@ -2781,7 +2812,7 @@ client.agent.definitions.copy(name: string, data: AgentDefinitionsCopyRequest, o
 client.agent.definitions.create(data: AgentDefinitionsCreateRequest, options?: { cwd?: string; configDir?: string; agentRealm?: "global" | (string & {}) })
 ```
 
-**Body:** `{ name*: string, frontmatter: { description: string, model: string, tools: string[], effort: "adaptive" | "low" | "medium" | "high" | "xhigh" | "max", max_turns: int, max_steps_per_turn: int, labels: string[], strict_tools: bool, mcp_tools: string[], skills: string[], prompt_blocks: object, ask_timeout: string | int, thinking: "enabled" | "disabled", temperature: number, response_format: "json_object", compaction: "same_prefix" | "default", compaction_max_tokens: int }, system_prompt: string }`
+**Body:** `{ name*: string, frontmatter: { description: string, model: string, tools: string[], effort: "adaptive" | "low" | "medium" | "high" | "xhigh" | "max", max_turns: int, max_steps_per_turn: int, labels: string[], strict_tools: bool, mcp_tools: string[], skills: string[], prompt_blocks: object, auto_review: object, ask_timeout: string | int, thinking: "enabled" | "disabled", temperature: number, response_format: "json_object", compaction: "same_prefix" | "default", compaction_max_tokens: int, parallel_helpers: "auto" | "off", max_parallel_helpers: int }, system_prompt: string }`
 
 - `frontmatter` — … Any other key is rejected. strict_tools is a boolean: true gives the agent EXACTLY its tools list (no skill or workflow tool is added, no MCP tool unless mcp_tools names it, and a call to any other tool is refused), and with no tools list it gets only ask_question_to_user, todo_read, todo_write …
 
@@ -2829,7 +2860,7 @@ client.agent.definitions.list(options?: { page?: number; limit?: number; cwd?: s
 client.agent.definitions.listAll(/* the arguments of list */)
 ```
 
-**Returns:** `Promise<Item<AgentDefinitionsListResponse>[]>` — every item of `data.items`, pages collected from the page you pass, the first by default (`list()` fetches one page). `listIterator()` streams the same items instead of collecting them.  |  **HTTP:** `GET /api/v1/agent/agents`
+**Returns:** `Promise<Item<AgentDefinitionsListResponse>[]>` — every item of `data.items`, by page.  |  **HTTP:** `GET /api/v1/agent/agents`
 **CLI:** `hoody agent definitions list`
 
 ---
@@ -2840,7 +2871,7 @@ client.agent.definitions.listAll(/* the arguments of list */)
 client.agent.definitions.listIterator(/* the arguments of list */)
 ```
 
-**Returns:** `AsyncGenerator<Item<AgentDefinitionsListResponse>, void, unknown>` — one item of `data.items` per step, the next page fetched on demand from the page you pass, the first by default (`list()` fetches one page).  |  **HTTP:** `GET /api/v1/agent/agents`
+**Returns:** `AsyncGenerator<Item<AgentDefinitionsListResponse>, void, unknown>` — one item of `data.items` per step, by page.  |  **HTTP:** `GET /api/v1/agent/agents`
 **CLI:** `hoody agent definitions list`
 
 ---
@@ -2945,9 +2976,9 @@ client.agent.definitions.setTurnLimit(name: string, data: AgentDefinitionsSetTur
 client.agent.definitions.toggleTool(name: string, tool: string, data?: AgentDefinitionsToggleToolRequest, options?: { cwd?: string; configDir?: string; agentRealm?: "global" | (string & {}) })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `tool` | `string` | path | Yes | The tool. |
+| Parameter | In | Description |
+|---|---|---|
+| `tool` | path | The tool. |
 
 **HTTP:** `POST /api/v1/agent/agents/{name}/tools/{tool}/toggle`
 **CLI:** `hoody agent definitions tools toggle --name <name> --tool <tool>`
@@ -2997,10 +3028,6 @@ client.agent.hooks.disable(data: Omit<AgentHooksDisableRequest, "enabled" | "eve
 client.agent.hooks.disable(data: Omit<AgentHooksDisableRequest, "disabled" | "shipped_id" | "enabled"> & Required<Pick<AgentHooksDisableRequest, "event" | "command">>, options?: { cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}) })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `data` | `Omit<AgentHooksDisableRequest, "enabled" \| "event" \| "matcher" \| "command" \| "disabled"> & Required<Pick<AgentHooksDisableRequest, "shipped_id">>` | body | Yes |  |
-
 **Body:** `{ session_id*: string, nonce*: string, scope: "user" | "project" | "local", shipped_id: string, event: "Notification" | "PostToolUse" | "PreCompact" | "PreToolUse" | "SessionEnd" | "SessionStart" | "Stop" | "SubagentStart" | "SubagentStop" | "UserPromptSubmit", matcher: string, command: string }`
 
 - `session_id` — Live session id (hooks are session-scoped). Required here: the method has no `session_id` query option.
@@ -3014,7 +3041,7 @@ client.agent.hooks.disable(data: Omit<AgentHooksDisableRequest, "disabled" | "sh
 - Otherwise: the method sets `disabled: true`; `event`, `command` are required; do not pass `disabled`, `shipped_id`, `enabled`.
 
 **HTTP:** `POST /api/v1/agent/hooks/toggle`
-**CLI:** `hoody agent hooks disable --nonce <nonce> --session-id <session-id>`
+**CLI:** `hoody agent hooks disable --nonce <nonce> --session-id <session-id> --shipped-id <shipped-id>`
 
 ---
 
@@ -3043,16 +3070,11 @@ client.agent.hooks.enable(data: Omit<AgentHooksEnableRequest, "enabled" | "event
 client.agent.hooks.enable(data: Omit<AgentHooksEnableRequest, "disabled" | "shipped_id" | "enabled"> & Required<Pick<AgentHooksEnableRequest, "event" | "command">>, options?: { cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}) })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `data` | `Omit<AgentHooksEnableRequest, "enabled" \| "event" \| "matcher" \| "command" \| "disabled"> & Required<Pick<AgentHooksEnableRequest, "shipped_id">>` | body | Yes |  |
-
 **Body:** `{ session_id*: string, nonce*: string, scope: "user" | "project" | "local", shipped_id: string, event: "Notification" | "PostToolUse" | "PreCompact" | "PreToolUse" | "SessionEnd" | "SessionStart" | "Stop" | "SubagentStart" | "SubagentStop" | "UserPromptSubmit", matcher: string, command: string }`
 
 - `session_id` — Live session id (hooks are session-scoped). Required here: the method has no `session_id` query option.
-- `scope` — Scope of the settings file to write: user, project or local. It must match the nonce's scope. A shipped-hook toggle (shipped_id) does not need it: it always writes the first settings layer.
-- `event` — Lifecycle event of the ordinary hook to toggle; required on that branch (with matcher + command).
-- `command` — Command text of the ordinary hook to toggle (exact match); required on that branch: a toggle must resolve to an existing entry.
+
+**Body fields described under `disable`:** `scope`, `event`, `command`.
 
 **Fixed by the method**, by the form of the call:
 
@@ -3060,7 +3082,7 @@ client.agent.hooks.enable(data: Omit<AgentHooksEnableRequest, "disabled" | "ship
 - Otherwise: the method sets `disabled: false`; `event`, `command` are required; do not pass `disabled`, `shipped_id`, `enabled`.
 
 **HTTP:** `POST /api/v1/agent/hooks/toggle`
-**CLI:** `hoody agent hooks enable --nonce <nonce> --session-id <session-id>`
+**CLI:** `hoody agent hooks enable --nonce <nonce> --session-id <session-id> --shipped-id <shipped-id>`
 
 ---
 
@@ -3099,9 +3121,9 @@ client.agent.hooks.getRules(options?: { cwd?: string; configDir?: string; agentR
 client.agent.hooks.list(options: { session_id: string; cwd?: string; configDir?: string; agentRealm?: "global" | (string & {}) })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `session_id` | `string` | query | Yes | Live session id (hooks are session-scoped). Without one the call is refused. |
+| Parameter | In | Description |
+|---|---|---|
+| `session_id` | query | Live session id (hooks are session-scoped). Without one the call is refused. |
 
 **HTTP:** `GET /api/v1/agent/hooks`
 **CLI:** `hoody agent hooks list --session-id <session-id>`
@@ -3170,8 +3192,8 @@ client.agent.hooks.test(data: AgentHooksTestRequest & Required<Pick<AgentHooksTe
 **Body:** `{ session_id*: string, shipped_id*: string, event: "Notification" | "PostToolUse" | "PreCompact" | "PreToolUse" | "SessionEnd" | "SessionStart" | "Stop" | "SubagentStart" | "SubagentStop" | "UserPromptSubmit", match_value: string, command: string, timeout: int, exit_code: int, payload: object }`
 
 - `session_id` — Live session id (hooks are session-scoped). Required here: the method has no `session_id` query option.
-- `event` — Lifecycle event to fire. Required on every branch except the shipped dry-run; the daemon rejects any value outside the enum.
-- `timeout` — Timeout in whole seconds for an inline `command` (positive integers only; a fractional or non-positive value is ignored rather than truncated). Hard-capped at 60s per command: a larger value, an ignored one, and a saved hook's own longer timeout are all clamped to the 60s test ceiling. A call that fires several saved hooks runs them one after another and ends after at most 120 seconds.
+
+**Body fields described under `run`:** `event`, `timeout`.
 
 **HTTP:** `POST /api/v1/agent/hooks/test`
 **CLI:** `hoody agent hooks test --session-id <session-id> --shipped-id <shipped-id>`
@@ -3213,7 +3235,7 @@ client.agent.hooks.upsert(data: AgentHooksUpsertRequest, options?: { cwd?: strin
 - `when` — Optional condition; Stop and SubagentStop hooks only (a condition on any other event is refused 400 bad_request and nothing is written). Up to 8 atoms, checked left to right over the calls the acting agent made in its current turn: `+names` means such a call happened (after the previous `+` atom's match), `-names` means none happened since. names is a tool name, `a|b` (at most 8), or `*`; Claude Code aliases such as Bash are accepted and cover their whole set of tools. … An invalid condition is refused 400 bad_request and nothing is written. …
 
 **HTTP:** `PUT /api/v1/agent/hooks`
-**CLI:** `hoody agent hooks upsert --nonce <nonce> --scope <scope> --event <event> --command <command> --session-id <session-id>`
+**CLI:** `hoody agent hooks upsert --nonce <nonce> --scope <scope> --event <event> --command <command> --session-id <session-id> --name <name> --description <description>`
 
 ---
 
@@ -3245,11 +3267,7 @@ client.agent.jev.decideForSession(id: string, data: AgentJevDecideForSessionRequ
 
 **Body:** `{ state*: string | object | (string | number | bool | object | null)[], questions*: { [key: string]: object }, model: string, timeout_ms: int, provider: object, session_id: string, trace: object, user: string, x_session_id: string }`
 
-- `provider` — Sent only when the model's provider forwards routing extras; on any other provider it is not sent and is named in the reply's `ignored_fields`. Provider routing preferences.
-- `session_id` — Sent only when the model's provider forwards routing extras; on any other provider it is not sent and is named in the reply's `ignored_fields`. Session grouping id (up to 256 characters).
-- `trace` — Sent only when the model's provider forwards routing extras; on any other provider it is not sent and is named in the reply's `ignored_fields`. Trace configuration.
-- `user` — Sent only when the model's provider forwards routing extras; on any other provider it is not sent and is named in the reply's `ignored_fields`. End-user id (up to 256 characters).
-- `x_session_id` — Sent only when the model's provider forwards routing extras; on any other provider it is not sent and is named in the reply's `ignored_fields`. Sent as the x-session-id header.
+**Body fields described under `decide`:** `provider`, `session_id`, `trace`, `user`, `x_session_id`.
 
 **HTTP:** `POST /api/v1/agent/sessions/{id}/jev/decide`
 
@@ -3307,9 +3325,9 @@ client.agent.jev.updateSettings(data?: AgentJevUpdateSettingsRequest, options?: 
 
 **Shared parameters of `client.agent.loops`:**
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `loopId` | `string` | path | Yes | The loop id. |
+| Parameter | In | Description |
+|---|---|---|
+| `loopId` | path | The loop id. |
 
 #### `create` — Create a loop.
 
@@ -3347,9 +3365,9 @@ client.agent.loops.delete(id: string, loopId: string, data?: AgentLoopsDeleteReq
 client.agent.loops.list(options?: { agentRealm?: "global" | "all" | (string & {}); page?: number; limit?: number; cwd?: string; configDir?: string })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `agentRealm` | `"global" \| "all" \| (string & {})` | query `realm` | No | The realm to list: "global" (loops not tied to a realm), a 24-hex realm id, or "all" for every realm this login serves. Also accepted as the X-Hoody-Realm header, except "all". Omitted, the agent's current realm. |
+| Parameter | In | Description |
+|---|---|---|
+| `agentRealm` | query `realm` | The realm to list: "global" (loops not tied to a realm), a 24-hex realm id, or "all" for every realm this login serves. Also accepted as the X-Hoody-Realm header, except "all". Omitted, the agent's current realm. |
 
 **HTTP:** `GET /api/v1/agent/loops`
 **CLI:** `hoody agent loops list`
@@ -3362,7 +3380,7 @@ client.agent.loops.list(options?: { agentRealm?: "global" | "all" | (string & {}
 client.agent.loops.listAll(/* the arguments of list */)
 ```
 
-**Returns:** `Promise<Item<AgentLoopsListResponse>[]>` — every item of `data.items`, pages collected from the page you pass, the first by default (`list()` fetches one page). `listIterator()` streams the same items instead of collecting them.  |  **HTTP:** `GET /api/v1/agent/loops`
+**Returns:** `Promise<Item<AgentLoopsListResponse>[]>` — every item of `data.items`, by page.  |  **HTTP:** `GET /api/v1/agent/loops`
 **CLI:** `hoody agent loops list`
 
 ---
@@ -3373,7 +3391,7 @@ client.agent.loops.listAll(/* the arguments of list */)
 client.agent.loops.listIterator(/* the arguments of list */)
 ```
 
-**Returns:** `AsyncGenerator<Item<AgentLoopsListResponse>, void, unknown>` — one item of `data.items` per step, the next page fetched on demand from the page you pass, the first by default (`list()` fetches one page).  |  **HTTP:** `GET /api/v1/agent/loops`
+**Returns:** `AsyncGenerator<Item<AgentLoopsListResponse>, void, unknown>` — one item of `data.items` per step, by page.  |  **HTTP:** `GET /api/v1/agent/loops`
 **CLI:** `hoody agent loops list`
 
 ---
@@ -3422,7 +3440,7 @@ client.agent.memory.claimDataHost(data: AgentMemoryClaimDataHostRequest, options
 - `expect_realm` — The realm this assignment is for: "global" for the global partition, or a 24-hex realm id. Required unless X-Hoody-Realm or ?realm= names the realm; refused 400 when neither does, and 400 bad_request when it names another realm than they do.
 
 **HTTP:** `PUT /api/v1/agent/memory/datahost`
-**CLI:** `hoody agent memory datahost claim --use-self`
+**CLI:** `hoody agent memory datahost claim --use-self --expect-realm <expect-realm>` (or `--agent-realm <agent-realm>` instead of `--expect-realm`: one of them is required)
 
 ---
 
@@ -3450,7 +3468,7 @@ client.agent.memory.createWriteIntent(data: AgentMemoryCreateWriteIntentRequest,
 
 **Body:** `{ op*: "wipe_project" | "consolidate", project*: string, expect_realm: string }`
 
-- `expect_realm` — Optional realm assertion: "global" or a 24-hex realm id. The request is refused when it does not name the realm the request acts in (the named realm, else the agent's active realm).
+**Body fields described under `consolidate`:** `expect_realm`.
 
 **HTTP:** `POST /api/v1/agent/memory/write-intents`
 **CLI:** `hoody agent memory writeintents create --op <op> --project <project>`
@@ -3463,13 +3481,13 @@ client.agent.memory.createWriteIntent(data: AgentMemoryCreateWriteIntentRequest,
 client.agent.memory.deleteProject(project: string, data: AgentMemoryDeleteProjectRequest, options?: { cwd?: string; configDir?: string; agentRealm?: "global" | (string & {}) })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `project` | `string` | path | Yes | The project. |
+| Parameter | In | Description |
+|---|---|---|
+| `project` | path | The project. |
 
 **Body:** `{ nonce*: string, reason: string, expect_realm: string }`
 
-- `expect_realm` — Optional realm assertion: "global" or a 24-hex realm id. The request is refused when it does not name the realm the request acts in (the named realm, else the agent's active realm).
+**Body fields described under `consolidate`:** `expect_realm`.
 
 **HTTP:** `DELETE /api/v1/agent/memory/projects/{project}`
 **CLI:** `hoody agent memory projects delete --project <project> --nonce <nonce>`
@@ -3530,12 +3548,12 @@ client.agent.memory.getDataHost(options?: { cwd?: string; configDir?: string; ag
 client.agent.memory.getGraph(options?: { project?: string; node_type?: string; limit?: number; offset?: number; cwd?: string; configDir?: string; agentRealm?: "global" | (string & {}) })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `project` | `string` | query | No | Project key whose graph to read. |
-| `node_type` | `string` | query | No | Optional node-type filter. |
-| `limit` | `number` | query | No | Maximum nodes/edges to return. |
-| `offset` | `number` | query | No | Pagination offset into the graph. |
+| Parameter | In | Description |
+|---|---|---|
+| `project` | query | Project key whose graph to read. |
+| `node_type` | query | Optional node-type filter. |
+| `limit` | query | Maximum nodes/edges to return. |
+| `offset` | query | Pagination offset into the graph. |
 
 **HTTP:** `GET /api/v1/agent/memory/graph`
 **CLI:** `hoody agent memory graph get`
@@ -3548,9 +3566,9 @@ client.agent.memory.getGraph(options?: { project?: string; node_type?: string; l
 client.agent.memory.getStatus(options?: { project?: string; cwd?: string; configDir?: string; agentRealm?: "global" | (string & {}) })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `project` | `string` | query | No | Project key to report per-project counts, embedding coverage and last-consolidation for. Omitted: only the whole-store totals are returned. |
+| Parameter | In | Description |
+|---|---|---|
+| `project` | query | Project key to report per-project counts, embedding coverage and last-consolidation for. Omitted: only the whole-store totals are returned. |
 
 **HTTP:** `GET /api/v1/agent/memory/status`
 **CLI:** `hoody agent memory status`
@@ -3574,7 +3592,7 @@ client.agent.memory.listProjects(options?: { page?: number; limit?: number; cwd?
 client.agent.memory.listProjectsAll(/* the arguments of listProjects */)
 ```
 
-**Returns:** `Promise<Item<AgentMemoryListProjectsResponse>[]>` — every item of `data.items`, pages collected from the page you pass, the first by default (`listProjects()` fetches one page). Each item is `{ key*: string, root*: string, computer: string, memories*: int, observations*: int, sessions*: int, lessons*: int, slots*: int, updated_at: string }`. `listProjectsIterator()` streams the same items instead of collecting them.  |  **HTTP:** `GET /api/v1/agent/memory/projects`
+**Returns:** `Promise<Item<AgentMemoryListProjectsResponse>[]>` — every item of `data.items`, by page. Each item is `{ key*: string, root*: string, computer: string, memories*: int, observations*: int, sessions*: int, lessons*: int, slots*: int, updated_at: string }`.  |  **HTTP:** `GET /api/v1/agent/memory/projects`
 **CLI:** `hoody agent memory projects list`
 
 ---
@@ -3585,7 +3603,7 @@ client.agent.memory.listProjectsAll(/* the arguments of listProjects */)
 client.agent.memory.listProjectsIterator(/* the arguments of listProjects */)
 ```
 
-**Returns:** `AsyncGenerator<Item<AgentMemoryListProjectsResponse>, void, unknown>` — one item of `data.items` per step, the next page fetched on demand from the page you pass, the first by default (`listProjects()` fetches one page). Each item is `{ key*: string, root*: string, computer: string, memories*: int, observations*: int, sessions*: int, lessons*: int, slots*: int, updated_at: string }`.  |  **HTTP:** `GET /api/v1/agent/memory/projects`
+**Returns:** `AsyncGenerator<Item<AgentMemoryListProjectsResponse>, void, unknown>` — one item of `data.items` per step, by page. Each item is `{ key*: string, root*: string, computer: string, memories*: int, observations*: int, sessions*: int, lessons*: int, slots*: int, updated_at: string }`.  |  **HTTP:** `GET /api/v1/agent/memory/projects`
 **CLI:** `hoody agent memory projects list`
 
 ---
@@ -3630,7 +3648,7 @@ client.agent.sessions.approverLease.release(id: string, options?: { approverLeas
 ```
 
 **HTTP:** `DELETE /api/v1/agent/sessions/{id}/approver-lease`
-**CLI:** `hoody agent sessions approverlease release --id <id>`
+**CLI:** `hoody agent sessions approverlease release --id <id> --approver-lease <approver-lease>`
 
 ---
 
@@ -3643,7 +3661,7 @@ client.agent.sessions.approverLease.renew(id: string, data?: AgentSessionsApprov
 **Body:** `{ ttl_ms: int, lease: string }`
 
 **HTTP:** `PATCH /api/v1/agent/sessions/{id}/approver-lease`
-**CLI:** `hoody agent sessions approverlease renew --id <id>`
+**CLI:** `hoody agent sessions approverlease renew --id <id> --approver-lease <approver-lease>`
 
 ---
 
@@ -3694,9 +3712,9 @@ client.agent.sessions.autoReply.update(id: string, data?: AgentSessionsAutoReply
 
 **Shared parameters of `client.agent.todos`:**
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `id` | `string` | path | Yes | The todo id. |
+| Parameter | In | Description |
+|---|---|---|
+| `id` | path | The todo id. |
 
 #### `approveProposal` — Approve a todo proposal.
 
@@ -3704,9 +3722,9 @@ client.agent.sessions.autoReply.update(id: string, data?: AgentSessionsAutoReply
 client.agent.todos.approveProposal(id: string, pid: string, data?: AgentTodosApproveProposalRequest, options?: { cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}) })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `pid` | `string` | path | Yes | The proposal id. |
+| Parameter | In | Description |
+|---|---|---|
+| `pid` | path | The proposal id. |
 
 **HTTP:** `POST /api/v1/agent/todos/{id}/proposals/{pid}/approve`
 **CLI:** `hoody agent todos proposals approve --id <id> --proposal-id <proposal-id>`
@@ -3774,7 +3792,7 @@ client.agent.todos.create(data: AgentTodosCreateRequest, options?: { cwd?: strin
 - `cwd` — The todo's working directory (labels the record's computer/path). Defaults to the X-Hoody-Cwd request-scope header when omitted; one of the two must be set.
 
 **HTTP:** `POST /api/v1/agent/todos`
-**CLI:** `hoody agent todos create --title <title>`
+**CLI:** `hoody agent todos create --title <title> --cwd <cwd>`
 
 ---
 
@@ -3797,9 +3815,9 @@ client.agent.todos.createComment(id: string, data: AgentTodosCreateCommentReques
 client.agent.todos.denyProposal(id: string, pid: string, data?: AgentTodosDenyProposalRequest, options?: { cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}) })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `pid` | `string` | path | Yes | The proposal id. |
+| Parameter | In | Description |
+|---|---|---|
+| `pid` | path | The proposal id. |
 
 **HTTP:** `POST /api/v1/agent/todos/{id}/proposals/{pid}/deny`
 **CLI:** `hoody agent todos proposals deny --id <id> --proposal-id <proposal-id>`
@@ -3834,15 +3852,15 @@ client.agent.todos.getRevision(options?: { cwd?: string; configDir?: string; age
 client.agent.todos.list(options?: { states?: ("inbox" | "ready" | "blocked" | "in_progress" | "review" | "done" | "dropped")[]; tags?: string[]; query?: string; open_only?: boolean; all?: boolean; sort?: "default" | "closed_at"; agentRealm?: "global" | "all" | (string & {}); page?: number; limit?: number; cwd?: string; configDir?: string })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `states` | `("inbox" \| "ready" \| "blocked" \| "in_progress" \| "review" \| "done" \| "dropped")[]` | query | No | Only todos in one of these states. Repeat the parameter for several (?states=ready&states=blocked). |
-| `tags` | `string[]` | query | No | Only todos carrying these tags. Repeat the parameter for several (?tags=a&tags=b). |
-| `query` | `string` | query | No | Free-text filter over title/body. |
-| `open_only` | `boolean` | query | No | When true, only open (non-terminal) todos. |
-| `all` | `boolean` | query | No | When true, include archived todos. Closed todos are listed without it. |
-| `sort` | `"default" \| "closed_at"` | query | No | List order. `default` (or omitted): open todos first, then priority, rank, number. `closed_at`: closed todos by `closed_at`, newest first; todos without a `closed_at` follow in the default order. Any other value is 400. |
-| `agentRealm` | `"global" \| "all" \| (string & {})` | query `realm` | No | The realm to list: "global" (todos not tied to a realm), a 24-hex realm id, or "all" for every realm this login serves. Also accepted as the X-Hoody-Realm header, except "all". Omitted, the agent's current realm. |
+| Parameter | In | Description |
+|---|---|---|
+| `states` | query | Only todos in one of these states. Repeat the parameter for several (?states=ready&states=blocked). |
+| `tags` | query | Only todos carrying these tags. Repeat the parameter for several (?tags=a&tags=b). |
+| `query` | query | Free-text filter over title/body. |
+| `open_only` | query | When true, only open (non-terminal) todos. |
+| `all` | query | When true, include archived todos. Closed todos are listed without it. |
+| `sort` | query | List order. `default` (or omitted): open todos first, then priority, rank, number. `closed_at`: closed todos by `closed_at`, newest first; todos without a `closed_at` follow in the default order. Any other value is 400. |
+| `agentRealm` | query `realm` | The realm to list: "global" (todos not tied to a realm), a 24-hex realm id, or "all" for every realm this login serves. Also accepted as the X-Hoody-Realm header, except "all". Omitted, the agent's current realm. |
 
 **HTTP:** `GET /api/v1/agent/todos`
 **CLI:** `hoody agent todos list`
@@ -3855,7 +3873,7 @@ client.agent.todos.list(options?: { states?: ("inbox" | "ready" | "blocked" | "i
 client.agent.todos.listAll(/* the arguments of list */)
 ```
 
-**Returns:** `Promise<Item<AgentTodosListResponse>[]>` — every item of `data.items`, pages collected from the page you pass, the first by default (`list()` fetches one page). `listIterator()` streams the same items instead of collecting them.  |  **HTTP:** `GET /api/v1/agent/todos`
+**Returns:** `Promise<Item<AgentTodosListResponse>[]>` — every item of `data.items`, by page.  |  **HTTP:** `GET /api/v1/agent/todos`
 **CLI:** `hoody agent todos list`
 
 ---
@@ -3866,7 +3884,7 @@ client.agent.todos.listAll(/* the arguments of list */)
 client.agent.todos.listIterator(/* the arguments of list */)
 ```
 
-**Returns:** `AsyncGenerator<Item<AgentTodosListResponse>, void, unknown>` — one item of `data.items` per step, the next page fetched on demand from the page you pass, the first by default (`list()` fetches one page).  |  **HTTP:** `GET /api/v1/agent/todos`
+**Returns:** `AsyncGenerator<Item<AgentTodosListResponse>, void, unknown>` — one item of `data.items` per step, by page.  |  **HTTP:** `GET /api/v1/agent/todos`
 **CLI:** `hoody agent todos list`
 
 ---
@@ -3990,9 +4008,9 @@ client.agent.workflows.delete(name: string, options?: { cwd?: string; configDir?
 client.agent.workflows.get(name: string, options?: { include_revision?: boolean; cwd?: string; configDir?: string; agentRealm?: "global" | (string & {}) })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `include_revision` | `boolean` | query | No | If "true", the tool output's first line is `revision: <opaque>`: pass that value as the PUT /api/v1/agent/workflows/{name} expected_revision to guard against concurrent edits; the JSON below it is unchanged. Strictly parsed: exactly one value, "true" or "false"; anything else (empty, "TRUE", "1", repeated) is a 400 bad_request. |
+| Parameter | In | Description |
+|---|---|---|
+| `include_revision` | query | If "true", the tool output's first line is `revision: <opaque>`: pass that value as the PUT /api/v1/agent/workflows/{name} expected_revision to guard against concurrent edits; the JSON below it is unchanged. Strictly parsed: exactly one value, "true" or "false"; anything else (empty, "TRUE", "1", repeated) is a 400 bad_request. |
 
 **HTTP:** `GET /api/v1/agent/workflows/{name}`
 **CLI:** `hoody agent workflows get --name <name>`
@@ -4029,7 +4047,7 @@ client.agent.workflows.list(options?: { page?: number; limit?: number; cwd?: str
 client.agent.workflows.listAll(/* the arguments of list */)
 ```
 
-**Returns:** `Promise<Item<AgentWorkflowsListResponse>[]>` — every item of `data.items`, pages collected from the page you pass, the first by default (`list()` fetches one page). `listIterator()` streams the same items instead of collecting them.  |  **HTTP:** `GET /api/v1/agent/workflows`
+**Returns:** `Promise<Item<AgentWorkflowsListResponse>[]>` — every item of `data.items`, by page.  |  **HTTP:** `GET /api/v1/agent/workflows`
 **CLI:** `hoody agent workflows list`
 
 ---
@@ -4040,7 +4058,7 @@ client.agent.workflows.listAll(/* the arguments of list */)
 client.agent.workflows.listIterator(/* the arguments of list */)
 ```
 
-**Returns:** `AsyncGenerator<Item<AgentWorkflowsListResponse>, void, unknown>` — one item of `data.items` per step, the next page fetched on demand from the page you pass, the first by default (`list()` fetches one page).  |  **HTTP:** `GET /api/v1/agent/workflows`
+**Returns:** `AsyncGenerator<Item<AgentWorkflowsListResponse>, void, unknown>` — one item of `data.items` per step, by page.  |  **HTTP:** `GET /api/v1/agent/workflows`
 **CLI:** `hoody agent workflows list`
 
 ---
@@ -4096,9 +4114,9 @@ client.agent.workflows.setSummary(name: string, data: AgentWorkflowsSetSummaryRe
 client.agent.workflows.start(name: string, data?: AgentWorkflowsStartRequest, options?: { cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}) })
 ```
 
-**Body:** `{ prompt: string, inputs: { [key: string]: string }, realm: string, computer: string, cwd: string, config_dir: string, model: string, agent: string, tool_mode: "standard" | "orchestrator", dir_scope: "home" | "full", headless: bool }`
+**Body:** `{ prompt: string, inputs: { [key: string]: string|null }, realm: string, computer: string, cwd: string, config_dir: string, model: string, agent: string, tool_mode: "standard" | "orchestrator", dir_scope: "home" | "full", headless: bool }`
 
-- `inputs` — Optional run-time values for the workflow's DECLARED input parameters (declared name → string value; resolves to $(input.<name>) in every step). A workflow with a REQUIRED declared parameter cannot run without these. Values must be strings; a non-string value is a 400.
+- `inputs` — Optional run-time values for the workflow's DECLARED input parameters (declared name → string value; resolves to $(input.<name>) in every step). A workflow with a REQUIRED declared parameter cannot run without these. Values must be strings; a number, boolean, object or array is a 400. …
 - `computer` — Computer to run tools on, by id or by name (frozen at start). A name is resolved once, in the session's realm, to the computer's id; one that does not name exactly one computer is 409 binding_unverifiable and nothing starts.
 - `model` — Model for this session; overrides the chat agent's pinned model for this session only. An unknown model is refused 422 unknown_model; a speech model 422 model_unavailable (details.reason speech_model).
 - `tool_mode` — Initial tool mode (frozen at start): standard (the default) or orchestrator. Any other value is refused 400 invalid_tool_mode.
@@ -4126,11 +4144,11 @@ client.agent.workflows.unhide(name: string, data?: Omit<AgentWorkflowsUnhideRequ
 
 **Shared parameters of `client.agent.acp`:**
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `agent` | `string` | path | Yes | The agent. |
+| Parameter | In | Description |
+|---|---|---|
+| `agent` | path | The agent. |
 
-#### `applyCredentialImport` — Copy Claude Code's login to another computer, as previewed.
+#### `applyCredentialImport` — Copy a delegated agent's login to another computer, as previewed.
 
 ```typescript
 client.agent.acp.applyCredentialImport(agent: string, data: AgentAcpApplyCredentialImportRequest, options?: { agentRealm?: "global" | (string & {}) })
@@ -4203,7 +4221,7 @@ client.agent.acp.getStatus(options?: { cwd?: string; configDir?: string; toolCom
 
 ---
 
-#### `previewCredentialImport` — Preview copying Claude Code's login to another computer.
+#### `previewCredentialImport` — Preview copying a delegated agent's login to another computer.
 
 ```typescript
 client.agent.acp.previewCredentialImport(agent: string, data: AgentAcpPreviewCredentialImportRequest, options?: { agentRealm?: "global" | (string & {}) })
@@ -4239,7 +4257,7 @@ client.agent.acp.previewFileSync(agent: string, data: AgentAcpPreviewFileSyncReq
 client.agent.acp.setDefault(data: AgentAcpSetDefaultRequest, options?: { agentRealm?: "global" | (string & {}) })
 ```
 
-**Body:** `{ delegated_agent*: "" | "claude" }`
+**Body:** `{ delegated_agent*: "" | "claude" | "antigravity" }`
 
 **HTTP:** `PUT /api/v1/agent/acp/default`
 
@@ -4275,10 +4293,10 @@ client.agent.acp.setSecret(agent: string, key: string, data?: AgentAcpSetSecretR
 
 **Shared parameters of `client.agent.bots.channels`:**
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `id` | `string` | path | Yes | The bot id. |
-| `cid` | `string` | path | Yes | The channel id. |
+| Parameter | In | Description |
+|---|---|---|
+| `id` | path | The bot id. |
+| `cid` | path | The channel id. |
 
 #### `addPrincipal` — Pair a person with a channel by their user id in the chat app.
 
@@ -4312,9 +4330,9 @@ client.agent.bots.channels.cancelPairing(id: string, cid: string, options?: { ag
 client.agent.bots.channels.create(id: string, data: AgentBotsChannelsCreateRequest, options?: { idempotencyKey?: string; agentRealm?: "global" | (string & {}) })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `idempotencyKey` | `string` | header `Idempotency-Key` | No | Opaque retry key (1–255 printable ASCII, no whitespace). The same create sent again with the same key returns its channel; the same key with a different body is 422. |
+| Parameter | In | Description |
+|---|---|---|
+| `idempotencyKey` | header `Idempotency-Key` | Opaque retry key (1–255 printable ASCII, no whitespace). The same create sent again with the same key returns its channel; the same key with a different body is 422. Omitted: a fresh key is sent, the same on every retry. |
 
 **Body:** `{ kind*: "discord" | "slack" | "telegram", label: string, token*: string, app_token: string, settings: { allowed_chats: string[]|null, blocked_chats: string[]|null, blocked_users: string[]|null, channel_lease: bool|null, chat_commands: ("status" | "stop" | "bind" | "unbind" | "help")[]|null, command_denied_reply: "hint" | "silent"|null, command_prefix: "!" | "." | ";" | "~" | "/"|null, connection_opens_per_hour: int|null, decide_in_groups: bool|null, default_rights: ("chat" | "control" | "gates")[]|null, delivery_expiry_hours: int|null, dm_policy: "owner" | "allowlist" | "pairing" | "open"|null, enabled: bool|null, format: "rich" | "plain"|null, gate_cards: "on" | "links" | "off"|null, gate_deciders: "none" | "owner" | "named" | "principals"|null, gate_detail: "summary" | "minimal"|null, gate_ttl_minutes: int|null, group_mode: "off" | "owner_approves" | "allowlist" | "open"|null, hide_secrets: bool|null, identify_per_day: int|null, identify_per_hour: int|null, lang: "en" | "de" | "fr" | "es" | "pt" | "it" | "ja" | "zh"|null, max_parts: int|null, max_principals: int|null, max_text_bytes: int|null, mention_only: bool|null, mirror_other_doors: bool|null, no_reply_notice: bool|null, outbound_rate: number|null, overflow_note: bool|null, pairing_code_burn_tries: int|null, pairing_rights: ("chat" | "control" | "gates")[]|null, pairing_ttl_minutes: int|null, pairing_user_burn_minutes: int|null, pairing_user_burn_tries: int|null, parse_mode: "html" | "plain"|null, part_chars: int|null, push_detail: "brief" | "full"|null, push_events: ("report" | "gate" | "gone" | "stop" | "waiter" | "limit" | "budget" | "error" | "provider" | "not_sent" | "reset")[]|null, rate_chat_per_min: int|null, rate_user_per_day: int|null, rate_user_per_hour: int|null, rate_user_per_min: int|null, reconnect_backoff_max_seconds: int|null, reply_style: "thread" | "reply" | "plain"|null, show_sender_name: bool|null, split_at: "paragraph" | "line" | "word"|null, typing: bool|null, unpaired_reply: "hint" | "silent"|null, wake_replies: bool|null }, delete_webhook: bool, enrolment: { make_home: bool } }`
 
@@ -4338,7 +4356,7 @@ client.agent.bots.channels.createPairing(id: string, cid: string, data?: AgentBo
 - `rights` — What the person may do: chat, control, gates. Omitted or empty: the channel's pairing_rights; when those are empty too, the code is refused 400 bad_request. With owner true, omit rights or send an empty list.
 
 **HTTP:** `POST /api/v1/agent/bots/{id}/channels/{cid}/pairing`
-**CLI:** `hoody agent bots channels pairing create --id <id> --channel-id <channel-id>`
+**CLI:** `hoody agent bots channels pairing create --id <id> --channel-id <channel-id> --owner`
 
 ---
 
@@ -4359,9 +4377,9 @@ client.agent.bots.channels.delete(id: string, cid: string, options?: { agentReal
 client.agent.bots.channels.deleteChat(id: string, cid: string, chat: string, options?: { agentRealm?: "global" | (string & {}) })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `chat` | `string` | path | Yes | The chat. |
+| Parameter | In | Description |
+|---|---|---|
+| `chat` | path | The chat. |
 
 **HTTP:** `DELETE /api/v1/agent/bots/{id}/channels/{cid}/chats/{chat}`
 **CLI:** `hoody agent bots channels chats delete --id <id> --channel-id <channel-id> --chat-id <chat-id>`
@@ -4396,10 +4414,10 @@ client.agent.bots.channels.getSettings(id: string, options?: { agentRealm?: "glo
 client.agent.bots.channels.getSetup(id: string, options: { kind: "discord" | "slack" | "telegram"; name?: string; agentRealm?: "global" | (string & {}) })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `kind` | `"discord" \| "slack" \| "telegram"` | query | Yes | The chat app. |
-| `name` | `string` | query | No | Optional name of the bot account to be created, echoed back. |
+| Parameter | In | Description |
+|---|---|---|
+| `kind` | query | The chat app. |
+| `name` | query | Optional name of the bot account to be created, echoed back. |
 
 **HTTP:** `GET /api/v1/agent/bots/{id}/channels/setup`
 **CLI:** `hoody agent bots channels setup get --id <id> --kind <kind>`
@@ -4412,9 +4430,9 @@ client.agent.bots.channels.getSetup(id: string, options: { kind: "discord" | "sl
 client.agent.bots.channels.list(id: string, options?: { page?: number; limit?: number; agentRealm?: "global" | (string & {}) })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `limit` | `number` | query | No | Maximum items per page, at most 8: 0 or omitted means 8, and a larger value is served as 8 (meta.limit echoes the value used). |
+| Parameter | In | Description |
+|---|---|---|
+| `limit` | query | Maximum items per page, at most 8: 0 or omitted means 8, and a larger value is served as 8 (meta.limit echoes the value used). |
 
 **HTTP:** `GET /api/v1/agent/bots/{id}/channels`
 **CLI:** `hoody agent bots channels list --id <id>`
@@ -4427,7 +4445,7 @@ client.agent.bots.channels.list(id: string, options?: { page?: number; limit?: n
 client.agent.bots.channels.listAll(/* the arguments of list */)
 ```
 
-**Returns:** `Promise<Item<AgentBotsChannelsListResponse>[]>` — every item of `data.items`, pages collected from the page you pass, the first by default (`list()` fetches one page). `listIterator()` streams the same items instead of collecting them.  |  **HTTP:** `GET /api/v1/agent/bots/{id}/channels`
+**Returns:** `Promise<Item<AgentBotsChannelsListResponse>[]>` — every item of `data.items`, by page.  |  **HTTP:** `GET /api/v1/agent/bots/{id}/channels`
 **CLI:** `hoody agent bots channels list --id <id>`
 
 ---
@@ -4438,7 +4456,7 @@ client.agent.bots.channels.listAll(/* the arguments of list */)
 client.agent.bots.channels.listIterator(/* the arguments of list */)
 ```
 
-**Returns:** `AsyncGenerator<Item<AgentBotsChannelsListResponse>, void, unknown>` — one item of `data.items` per step, the next page fetched on demand from the page you pass, the first by default (`list()` fetches one page).  |  **HTTP:** `GET /api/v1/agent/bots/{id}/channels`
+**Returns:** `AsyncGenerator<Item<AgentBotsChannelsListResponse>, void, unknown>` — one item of `data.items` per step, by page.  |  **HTTP:** `GET /api/v1/agent/bots/{id}/channels`
 **CLI:** `hoody agent bots channels list --id <id>`
 
 ---
@@ -4449,9 +4467,9 @@ client.agent.bots.channels.listIterator(/* the arguments of list */)
 client.agent.bots.channels.removePrincipal(id: string, cid: string, pid: string, options?: { agentRealm?: "global" | (string & {}) })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `pid` | `string` | path | Yes | The principal id. |
+| Parameter | In | Description |
+|---|---|---|
+| `pid` | path | The principal id. |
 
 **HTTP:** `DELETE /api/v1/agent/bots/{id}/channels/{cid}/principals/{pid}`
 **CLI:** `hoody agent bots channels principals remove --id <id> --channel-id <channel-id> --principal-id <principal-id>`
@@ -4496,9 +4514,9 @@ client.agent.bots.channels.update(id: string, cid: string, data?: AgentBotsChann
 client.agent.bots.channels.updateChat(id: string, cid: string, chat: string, data?: AgentBotsChannelsUpdateChatRequest, options?: { agentRealm?: "global" | (string & {}) })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `chat` | `string` | path | Yes | The chat. |
+| Parameter | In | Description |
+|---|---|---|
+| `chat` | path | The chat. |
 
 **Body:** `{ state: "approved" | "muted", acknowledge_group_readers: bool, settings: { format: "rich" | "plain"|null, mention_only: bool|null, rate_chat_per_min: int|null, rate_user_per_day: int|null, rate_user_per_hour: int|null, rate_user_per_min: int|null, reply_style: "thread" | "reply" | "plain"|null }, unset: ("mention_only" | "reply_style" | "format" | "rate_user_per_min" | "rate_user_per_hour" | "rate_user_per_day" | "rate_chat_per_min")[] }`
 
@@ -4516,9 +4534,9 @@ client.agent.bots.channels.updateChat(id: string, cid: string, chat: string, dat
 client.agent.bots.channels.updatePrincipal(id: string, cid: string, pid: string, data?: AgentBotsChannelsUpdatePrincipalRequest, options?: { agentRealm?: "global" | (string & {}) })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `pid` | `string` | path | Yes | The principal id. |
+| Parameter | In | Description |
+|---|---|---|
+| `pid` | path | The principal id. |
 
 **Body:** `{ rights: ("chat" | "control" | "gates")[], lang: "en" | "de" | "fr" | "es" | "pt" | "it" | "ja" | "zh"|null, name: string, owner: bool }`
 
@@ -4541,6 +4559,179 @@ client.agent.bots.channels.updateSettings(id: string, data?: AgentBotsChannelsUp
 
 **HTTP:** `PATCH /api/v1/agent/bots/{id}/channel-settings`
 **CLI:** `hoody agent bots channels settings update --id <id>`
+
+---
+
+### `client.agent.bots.files` (7) — Files a Bot works with
+
+**Shared parameters of `client.agent.bots.files`:**
+
+| Parameter | In | Description |
+|---|---|---|
+| `id` | path | The bot id. |
+| `file_id` | path | The file id. |
+
+#### `delete` — Delete a Bot file.
+
+```typescript
+client.agent.bots.files.delete(id: string, file_id: string, options?: { expect_uid?: string; agentRealm?: "global" | (string & {}) })
+```
+
+**HTTP:** `DELETE /api/v1/agent/bots/{id}/files/{file_id}`
+**CLI:** `hoody agent bots files delete --id <id> --file-id <file-id>`
+
+---
+
+#### `download` — Download a Bot file.
+
+```typescript
+client.agent.bots.files.download(id: string, file_id: string, options?: { variant?: "original" | "preview"; agentRealm?: "global" | (string & {}) })
+```
+
+| Parameter | In | Description |
+|---|---|---|
+| `variant` | query | Original by default. Preview is available for images. |
+
+**Returns:** `Promise<ApiResponse<ArrayBuffer>>`  |  **HTTP:** `GET /api/v1/agent/bots/{id}/files/{file_id}/content`
+**CLI:** `hoody agent bots files download --id <id> --file-id <file-id> --out-file <out-file>`
+
+---
+
+#### `get` — Read a Bot file's metadata.
+
+```typescript
+client.agent.bots.files.get(id: string, file_id: string, options?: { agentRealm?: "global" | (string & {}) })
+```
+
+**HTTP:** `GET /api/v1/agent/bots/{id}/files/{file_id}`
+**CLI:** `hoody agent bots files get --id <id> --file-id <file-id>`
+
+---
+
+#### `list` — List a Bot's files.
+
+```typescript
+client.agent.bots.files.list(id: string, options?: { cursor?: string; limit?: number; state?: "staged" | "bound" | "produced" | "released" | "archived" | "expired" | "deleted"; agentRealm?: "global" | (string & {}) })
+```
+
+| Parameter | In | Description |
+|---|---|---|
+| `cursor` | query | The previous page's next_cursor. |
+| `limit` | query | Page size. Defaults to 100, up to 500. |
+| `state` | query | Filter by file state. |
+
+**HTTP:** `GET /api/v1/agent/bots/{id}/files`
+**CLI:** `hoody agent bots files list --id <id>`
+
+---
+
+#### `listAll` — List a Bot's files. (collect all pages)
+
+```typescript
+client.agent.bots.files.listAll(/* the arguments of list */)
+```
+
+**Returns:** `Promise<Item<AgentBotsFilesListResponse>[]>` — every item of `data.items`, by cursor.  |  **HTTP:** `GET /api/v1/agent/bots/{id}/files`
+**CLI:** `hoody agent bots files list --id <id>`
+
+---
+
+#### `listIterator` — List a Bot's files. (async iterator)
+
+```typescript
+client.agent.bots.files.listIterator(/* the arguments of list */)
+```
+
+**Returns:** `AsyncGenerator<Item<AgentBotsFilesListResponse>, void, unknown>` — one item of `data.items` per step, by cursor.  |  **HTTP:** `GET /api/v1/agent/bots/{id}/files`
+**CLI:** `hoody agent bots files list --id <id>`
+
+---
+
+#### `upload` — Upload a file to a Bot.
+
+```typescript
+client.agent.bots.files.upload(id: string, data: Blob | ArrayBuffer | Uint8Array | ReadableStream<Uint8Array> | string, options: { name: string; idempotencyKey?: string; agentRealm?: "global" | (string & {}); contentType?: 'application/octet-stream' })
+```
+
+| Parameter | In | Description |
+|---|---|---|
+| `name` | query | File name, 1 to 255 characters. |
+| `idempotencyKey` | header `Idempotency-Key` | Opaque retry key, up to 255 printable ASCII characters. Omitted: a fresh key is sent, the same on every retry. |
+
+**HTTP:** `POST /api/v1/agent/bots/{id}/files`
+**CLI:** `hoody agent bots files upload --id <id> --name <name>`
+
+---
+
+### `client.agent.bots.peers` (5) — Peers operations
+
+**Shared parameters of `client.agent.bots.peers`:**
+
+| Parameter | In | Description |
+|---|---|---|
+| `id` | path | The bot id. |
+| `pair_id` | path | The pair id. |
+
+#### `activate` — Activate one of a Bot's peers.
+
+```typescript
+client.agent.bots.peers.activate(id: string, pair_id: string, options?: { expect_uid?: string; expect_key_id?: string; agentRealm?: "global" | (string & {}) })
+```
+
+| Parameter | In | Description |
+|---|---|---|
+| `expect_key_id` | query | The peer key id you installed (bk_ and 24 lowercase hex digits). When the contact now holds another key (it was installed again since), the request is refused 409 peer_conflict with details.reason key_changed and nothing changes. Omitted: no check. |
+
+**HTTP:** `POST /api/v1/agent/bots/{id}/peers/{pair_id}/activate`
+
+---
+
+#### `delete` — Remove one of a Bot's peers.
+
+```typescript
+client.agent.bots.peers.delete(id: string, pair_id: string, options?: { expect_uid?: string; agentRealm?: "global" | (string & {}) })
+```
+
+**Returns:** `Promise<ApiResponse<unknown>>`  |  **HTTP:** `DELETE /api/v1/agent/bots/{id}/peers/{pair_id}`
+
+---
+
+#### `get` — Read one of a Bot's peers.
+
+```typescript
+client.agent.bots.peers.get(id: string, pair_id: string, options?: { expect_uid?: string; agentRealm?: "global" | (string & {}) })
+```
+
+**HTTP:** `GET /api/v1/agent/bots/{id}/peers/{pair_id}`
+
+---
+
+#### `list` — List a Bot's peers.
+
+```typescript
+client.agent.bots.peers.list(id: string, options?: { expect_uid?: string; agentRealm?: "global" | (string & {}) })
+```
+
+**HTTP:** `GET /api/v1/agent/bots/{id}/peers`
+
+---
+
+#### `set` — Install one of a Bot's peers.
+
+```typescript
+client.agent.bots.peers.set(id: string, pair_id: string, data: AgentBotsPeersSetRequest, options?: { expect_uid?: string; expect_key_id?: string; agentRealm?: "global" | (string & {}) })
+```
+
+| Parameter | In | Description |
+|---|---|---|
+| `expect_key_id` | query | The peer key id the contact holds now (bk_ and 24 lowercase hex digits), or none when no contact of this pair is installed yet: the key you read before you asked for a new one. When the contact holds another key (another setup installed it since), the request is refused 409 peer_conflict with details.reason key_changed and nothing changes. Sending the same body again passes the check (the contact already holds its key). Omitted: no check. |
+
+**Body:** `{ direction*: "ask" | "answer", peer*: { bot_uid*: string, bot_id*: string, name*: string, kem_public*: string, sig_public*: string }, link*: object }`
+
+- `peer` — The other Bot, from its own GET /api/v1/agent/bots/{id} and GET /api/v1/agent/bots/{id}/messaging. Any other member is refused 400.
+- `link` — How the pair's questions travel: for direction ask url, key_id and key; for direction answer exposure_id and key_id. Any other member is refused 400.
+
+**HTTP:** `PUT /api/v1/agent/bots/{id}/peers/{pair_id}`
 
 ---
 
@@ -4578,10 +4769,9 @@ client.agent.completions.create(data: AgentCompletionsCreateRequest, options?: {
 client.agent.completions.create(data: AgentCompletionsCreateRequest, options?: { stream?: boolean })  // → Promise<IEventStream<Record<never, string>, ITypedStreamEvent<AgentCompletionsCreateFrames>>> | Promise<AgentCompletionsCreateResponse>
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `data` | `AgentCompletionsCreateRequest` | body | Yes |  |
-| `stream` | `boolean` | option | No | Stream the completion as server-sent events. |
+| Parameter | In | Description |
+|---|---|---|
+| `stream` | option | Stream the completion as server-sent events. |
 
 **Body:** `{ model*: string, system: string, messages*: { role*: "user" | "assistant", content*: string }[], settings: { thinking: object, temperature: number, max_tokens: int, response_format: object }, timeout_ms: int, max_tokens: int }`
 
@@ -4614,7 +4804,7 @@ client.agent.computers.list(options?: { page?: number; limit?: number; cwd?: str
 client.agent.computers.listAll(/* the arguments of list */)
 ```
 
-**Returns:** `Promise<Item<AgentComputersListResponse>[]>` — every item of `data.items`, pages collected from the page you pass, the first by default (`list()` fetches one page). Each item is `{ id: string, name: string, status: string }`. `listIterator()` streams the same items instead of collecting them.  |  **HTTP:** `GET /api/v1/agent/computers`
+**Returns:** `Promise<Item<AgentComputersListResponse>[]>` — every item of `data.items`, by page. Each item is `{ id: string, name: string, status: string }`.  |  **HTTP:** `GET /api/v1/agent/computers`
 **CLI:** `hoody agent computers list`
 
 ---
@@ -4625,7 +4815,7 @@ client.agent.computers.listAll(/* the arguments of list */)
 client.agent.computers.listIterator(/* the arguments of list */)
 ```
 
-**Returns:** `AsyncGenerator<Item<AgentComputersListResponse>, void, unknown>` — one item of `data.items` per step, the next page fetched on demand from the page you pass, the first by default (`list()` fetches one page). Each item is `{ id: string, name: string, status: string }`.  |  **HTTP:** `GET /api/v1/agent/computers`
+**Returns:** `AsyncGenerator<Item<AgentComputersListResponse>, void, unknown>` — one item of `data.items` per step, by page. Each item is `{ id: string, name: string, status: string }`.  |  **HTTP:** `GET /api/v1/agent/computers`
 **CLI:** `hoody agent computers list`
 
 ---
@@ -4649,7 +4839,7 @@ client.agent.files.list(options?: { page?: number; limit?: number; cwd?: string;
 client.agent.files.listAll(/* the arguments of list */)
 ```
 
-**Returns:** `Promise<Item<AgentFilesListResponse>[]>` — every item of `data.items`, pages collected from the page you pass, the first by default (`list()` fetches one page). `listIterator()` streams the same items instead of collecting them.  |  **HTTP:** `GET /api/v1/agent/agent-files`
+**Returns:** `Promise<Item<AgentFilesListResponse>[]>` — every item of `data.items`, by page.  |  **HTTP:** `GET /api/v1/agent/agent-files`
 **CLI:** `hoody agent files list`
 
 ---
@@ -4660,7 +4850,7 @@ client.agent.files.listAll(/* the arguments of list */)
 client.agent.files.listIterator(/* the arguments of list */)
 ```
 
-**Returns:** `AsyncGenerator<Item<AgentFilesListResponse>, void, unknown>` — one item of `data.items` per step, the next page fetched on demand from the page you pass, the first by default (`list()` fetches one page).  |  **HTTP:** `GET /api/v1/agent/agent-files`
+**Returns:** `AsyncGenerator<Item<AgentFilesListResponse>, void, unknown>` — one item of `data.items` per step, by page.  |  **HTTP:** `GET /api/v1/agent/agent-files`
 **CLI:** `hoody agent files list`
 
 ---
@@ -4673,9 +4863,9 @@ client.agent.files.listIterator(/* the arguments of list */)
 client.agent.fusions.delete(slug: string, options?: { cwd?: string; configDir?: string })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `slug` | `string` | path | Yes | The slug. |
+| Parameter | In | Description |
+|---|---|---|
+| `slug` | path | The slug. |
 
 **HTTP:** `DELETE /api/v1/agent/settings/fusion/{slug}`
 **CLI:** `hoody agent fusions delete --slug <slug>`
@@ -4688,9 +4878,9 @@ client.agent.fusions.delete(slug: string, options?: { cwd?: string; configDir?: 
 client.agent.fusions.list(options?: { include_invalid?: boolean; page?: number; limit?: number; cwd?: string; configDir?: string })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `include_invalid` | `boolean` | query | No | When true, also return composites that failed validation as a top-level `invalid` array beside `items` (each with a reason + raw-file index) so a broken composite is diagnosable. An entry with no usable slug, or a duplicate slug, cannot be deleted through this API: see the operation description. |
+| Parameter | In | Description |
+|---|---|---|
+| `include_invalid` | query | When true, also return composites that failed validation as a top-level `invalid` array beside `items` (each with a reason + raw-file index) so a broken composite is diagnosable. An entry with no usable slug, or a duplicate slug, cannot be deleted through this API: see the operation description. |
 
 **HTTP:** `GET /api/v1/agent/settings/fusion`
 **CLI:** `hoody agent fusions list`
@@ -4703,7 +4893,7 @@ client.agent.fusions.list(options?: { include_invalid?: boolean; page?: number; 
 client.agent.fusions.listAll(/* the arguments of list */)
 ```
 
-**Returns:** `Promise<Item<AgentFusionsListResponse>[]>` — every item of `data.items`, pages collected from the page you pass, the first by default (`list()` fetches one page). `listIterator()` streams the same items instead of collecting them.  |  **HTTP:** `GET /api/v1/agent/settings/fusion`
+**Returns:** `Promise<Item<AgentFusionsListResponse>[]>` — every item of `data.items`, by page.  |  **HTTP:** `GET /api/v1/agent/settings/fusion`
 **CLI:** `hoody agent fusions list`
 
 ---
@@ -4714,7 +4904,7 @@ client.agent.fusions.listAll(/* the arguments of list */)
 client.agent.fusions.listIterator(/* the arguments of list */)
 ```
 
-**Returns:** `AsyncGenerator<Item<AgentFusionsListResponse>, void, unknown>` — one item of `data.items` per step, the next page fetched on demand from the page you pass, the first by default (`list()` fetches one page).  |  **HTTP:** `GET /api/v1/agent/settings/fusion`
+**Returns:** `AsyncGenerator<Item<AgentFusionsListResponse>, void, unknown>` — one item of `data.items` per step, by page.  |  **HTTP:** `GET /api/v1/agent/settings/fusion`
 **CLI:** `hoody agent fusions list`
 
 ---
@@ -4725,9 +4915,9 @@ client.agent.fusions.listIterator(/* the arguments of list */)
 client.agent.fusions.set(slug: string, data: AgentFusionsSetRequest, options?: { cwd?: string; configDir?: string })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `slug` | `string` | path | Yes | The slug. |
+| Parameter | In | Description |
+|---|---|---|
+| `slug` | path | The slug. |
 
 **Body:** `{ spec*: { name*: string, method*: "best_of_n" | "vote" | "synthesize" | "debate", members*: object[], params: object } }`
 
@@ -4759,9 +4949,9 @@ client.agent.github.createIssue(data: AgentGithubCreateIssueRequest, options?: {
 client.agent.github.getDiff(options?: { staged?: boolean; cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}) })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `staged` | `boolean` | query | No | When true, return the STAGED (index) diff (what a commit would record) instead of the unstaged working-tree diff. Defaults to false. Accepts true/1/yes/on; every other value, including an empty one, is false. |
+| Parameter | In | Description |
+|---|---|---|
+| `staged` | query | When true, return the STAGED (index) diff (what a commit would record) instead of the unstaged working-tree diff. Defaults to false. Accepts true/1/yes/on; every other value, including an empty one, is false. |
 
 **HTTP:** `GET /api/v1/agent/github/diff`
 **CLI:** `hoody agent github diff get`
@@ -4785,11 +4975,11 @@ client.agent.github.getStatus(options?: { cwd?: string; configDir?: string; tool
 client.agent.github.listIssues(options: { owner: string; repo: string; state?: string; cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}) })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `owner` | `string` | query | Yes | Repository owner (user or org login). Required: not derived from the bound checkout; GET /api/v1/agent/github/identity returns it. |
-| `repo` | `string` | query | Yes | Repository name without the owner. Required, same source as `owner`. |
-| `state` | `string` | query | No | Which issues to return: open (the default when omitted), closed, or all. |
+| Parameter | In | Description |
+|---|---|---|
+| `owner` | query | Repository owner (user or org login). Required: not derived from the bound checkout; GET /api/v1/agent/github/identity returns it. |
+| `repo` | query | Repository name without the owner. Required, same source as `owner`. |
+| `state` | query | Which issues to return: open (the default when omitted), closed, or all. |
 
 **HTTP:** `GET /api/v1/agent/github/issues`
 **CLI:** `hoody agent github issues list --owner <owner> --repo <repo>`
@@ -4843,7 +5033,7 @@ client.agent.github.useAccount(data: AgentGithubUseAccountRequest, options?: { c
 **Body:** `{ key*: string }`
 
 **HTTP:** `POST /api/v1/agent/github/auth/active`
-**CLI:** `hoody agent github accounts use --key <key>`
+**CLI:** `hoody agent github accounts use --account <account>`
 
 ---
 
@@ -4885,7 +5075,7 @@ client.agent.github.auth.logout(data: AgentGithubAuthLogoutRequest, options?: { 
 **Body:** `{ key*: string }`
 
 **HTTP:** `POST /api/v1/agent/github/auth/logout`
-**CLI:** `hoody agent github auth logout --key <key>`
+**CLI:** `hoody agent github auth logout --account <account>`
 
 ---
 
@@ -4912,8 +5102,7 @@ client.agent.github.auth.start(data?: Omit<AgentGithubAuthStartRequest, "token">
 
 **Body:** `{ host: string, activate: bool }`
 
-- `host` — GitHub host for GitHub Enterprise (GHES); defaults to github.com. On the device flow it must match the host on the subsequent poll call; a login with a `token` completes in this one call.
-- `activate` — Whether the linked account becomes the ACTIVE one. … A non-boolean value is rejected.
+**Body fields described under `login`:** `host`, `activate`.
 
 **Fixed by the method:** do not pass `token`.
 
@@ -4960,11 +5149,11 @@ client.agent.github.branches.delete(data: AgentGithubBranchesDeleteRequest, opti
 client.agent.github.branches.getRemote(options: { owner: string; repo: string; branch: string; cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}) })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `owner` | `string` | query | Yes | Repository owner (user or org login), e.g. "octocat". Required: it is NOT derived from the bound checkout; GET /api/v1/agent/github/identity returns it. |
-| `repo` | `string` | query | Yes | Repository name without the owner, e.g. "Hello-World". Required, same source as `owner`. |
-| `branch` | `string` | query | Yes | Branch name without refs/heads/, e.g. "feature/login". Required; matched exactly, never as a prefix. |
+| Parameter | In | Description |
+|---|---|---|
+| `owner` | query | Repository owner (user or org login), e.g. "octocat". Required: it is NOT derived from the bound checkout; GET /api/v1/agent/github/identity returns it. |
+| `repo` | query | Repository name without the owner, e.g. "Hello-World". Required, same source as `owner`. |
+| `branch` | query | Branch name without refs/heads/, e.g. "feature/login". Required; matched exactly, never as a prefix. |
 
 **HTTP:** `GET /api/v1/agent/github/remote-branch`
 **CLI:** `hoody agent github branches remote get --owner <owner> --repo <repo> --branch <branch>`
@@ -5007,10 +5196,9 @@ client.agent.github.commits.create(data: { message: string }, options?: { cwd?: 
 client.agent.github.commits.create(data: { message: string }, options?: { cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}); push?: boolean })  // → Promise<AgentGithubCommitsCreateResponse> | Promise<{ statusCode: number; message: string; data: Record<string, unknown> }>
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `data` | `AgentGithubCommitsCreateRequest` | body | Yes |  |
-| `push` | `boolean` | option | No | Stage, commit and push in one call. |
+| Parameter | In | Description |
+|---|---|---|
+| `push` | option | Stage, commit and push in one call. |
 
 **Body:** `{ message*: string }`
 
@@ -5083,11 +5271,11 @@ client.agent.github.prs.create(data: AgentGithubPrsCreateRequest, options?: { cw
 client.agent.github.prs.list(options: { owner: string; repo: string; state?: string; cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}) })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `owner` | `string` | query | Yes | Repository owner (user or org login), e.g. "octocat". Required: it is NOT derived from the bound checkout; GET /api/v1/agent/github/identity returns it. |
-| `repo` | `string` | query | Yes | Repository name without the owner, e.g. "Hello-World". Required, same source as `owner`. |
-| `state` | `string` | query | No | Which pull requests to return: open (the default when omitted), closed, or all. An unrecognized value is passed through to GitHub, which rejects it. |
+| Parameter | In | Description |
+|---|---|---|
+| `owner` | query | Repository owner (user or org login), e.g. "octocat". Required: it is NOT derived from the bound checkout; GET /api/v1/agent/github/identity returns it. |
+| `repo` | query | Repository name without the owner, e.g. "Hello-World". Required, same source as `owner`. |
+| `state` | query | Which pull requests to return: open (the default when omitted), closed, or all. An unrecognized value is passed through to GitHub, which rejects it. |
 
 **HTTP:** `GET /api/v1/agent/github/pr`
 **CLI:** `hoody agent github prs list --owner <owner> --repo <repo>`
@@ -5245,16 +5433,16 @@ client.agent.kit.getVersion()
 
 **Shared parameters of `client.agent.logs`:**
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `min_level` | `string` | query | No | Minimum log level (debug\|info\|warn\|error). |
-| `comp` | `string` | query | No | Component filter (daemon source). |
-| `text` | `string` | query | No | Case-insensitive substring filter over message+attrs. |
-| `event` | `string` | query | No | Session lifecycle event filter (session source). |
-| `tool` | `string` | query | No | Tool name filter (tool source). |
-| `model` | `string` | query | No | Model filter (llm source). |
-| `status` | `string` | query | No | Tool outcome filter: ok\|error\|cancelled (tool source). |
-| `level` | `string` | query | No | Filter to a minimum log level (debug\|info\|warn\|error); the same filter as min_level. |
+| Parameter | In | Description |
+|---|---|---|
+| `min_level` | query | Minimum log level (debug\|info\|warn\|error). |
+| `comp` | query | Component filter (daemon source). |
+| `text` | query | Case-insensitive substring filter over message+attrs. |
+| `event` | query | Session lifecycle event filter (session source). |
+| `tool` | query | Tool name filter (tool source). |
+| `model` | query | Model filter (llm source). |
+| `status` | query | Tool outcome filter: ok\|error\|cancelled (tool source). |
+| `level` | query | Filter to a minimum log level (debug\|info\|warn\|error); the same filter as min_level. |
 
 #### `export` — Export logs as a downloadable file.
 
@@ -5262,25 +5450,25 @@ client.agent.kit.getVersion()
 client.agent.logs.export(options?: { source?: string; min_level?: string; comp?: string; session_id?: string; text?: string; since?: string; until?: string; event?: string; tool?: string; model?: string; status?: string; method?: string; min_status?: number; max_status?: number; errors_only?: boolean; event_type?: string; resource_type?: string; computer?: string; kind?: string; host?: string; since_seq?: number; limit?: number; format?: string; filename?: string; cwd?: string; configDir?: string })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `source` | `string` | query | No | Log source to export (see GET /api/v1/agent/logs/sources; one local source, one platform source, or omitted for all local sources). |
-| `session_id` | `string` | query | No | Session id filter. |
-| `since` | `string` | query | No | Lower time bound (RFC3339 or relative like 1h/7d). |
-| `until` | `string` | query | No | Upper time bound (RFC3339 or relative). |
-| `method` | `string` | query | No | HTTP method filter (activity source). |
-| `min_status` | `number` | query | No | Minimum HTTP status (activity source). |
-| `max_status` | `number` | query | No | Maximum HTTP status (activity source). |
-| `errors_only` | `boolean` | query | No | Only error rows (activity source; true/false). |
-| `event_type` | `string` | query | No | Event type filter (events source). |
-| `resource_type` | `string` | query | No | Resource type filter (events source). |
-| `computer` | `string` | query | No | Computer filter (proxy source; empty = all running realm computers). Maps to the daemon's computer_id filter. |
-| `kind` | `string` | query | No | Proxy row kind: request\|response\|event (proxy source). |
-| `host` | `string` | query | No | Proxy URL host filter (exact or dot-aligned suffix). |
-| `since_seq` | `number` | query | No | Exclusive lower seq bound for incremental exports (local sources). |
-| `limit` | `number` | query | No | TOTAL row cap across the export (local sources default: everything the snapshot matches). A platform source exports one query page: it asks for this many rows (2000 when omitted) and gets at most the source's own page maximum (activity 100, events 500); proxy with no computer merges the running computers' pages up to this cap. |
-| `format` | `string` | query | No | Export format: jsonl (default) or txt. |
-| `filename` | `string` | query | No | Download filename override (reduced to a safe basename). |
+| Parameter | In | Description |
+|---|---|---|
+| `source` | query | Log source to export (see GET /api/v1/agent/logs/sources; one local source, one platform source, or omitted for all local sources). |
+| `session_id` | query | Session id filter. |
+| `since` | query | Lower time bound (RFC3339 or relative like 1h/7d). |
+| `until` | query | Upper time bound (RFC3339 or relative). |
+| `method` | query | HTTP method filter (activity source). |
+| `min_status` | query | Minimum HTTP status (activity source). |
+| `max_status` | query | Maximum HTTP status (activity source). |
+| `errors_only` | query | Only error rows (activity source; true/false). |
+| `event_type` | query | Event type filter (events source). |
+| `resource_type` | query | Resource type filter (events source). |
+| `computer` | query | Computer filter (proxy source; empty = all running realm computers). Maps to the daemon's computer_id filter. |
+| `kind` | query | Proxy row kind: request\|response\|event (proxy source). |
+| `host` | query | Proxy URL host filter (exact or dot-aligned suffix). |
+| `since_seq` | query | Exclusive lower seq bound for incremental exports (local sources). |
+| `limit` | query | TOTAL row cap across the export (local sources default: everything the snapshot matches). A platform source exports one query page: it asks for this many rows (2000 when omitted) and gets at most the source's own page maximum (activity 100, events 500); proxy with no computer merges the running computers' pages up to this cap. |
+| `format` | query | Export format: jsonl (default) or txt. |
+| `filename` | query | Download filename override (reduced to a safe basename). |
 
 **Returns:** `Promise<ApiResponse<unknown>>`  |  **HTTP:** `GET /api/v1/agent/logs/export`
 **CLI:** `hoody agent logs export`
@@ -5293,9 +5481,9 @@ client.agent.logs.export(options?: { source?: string; min_level?: string; comp?:
 client.agent.logs.get(ref: string, options?: { cwd?: string; configDir?: string })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `ref` | `string` | path | Yes | The ref. |
+| Parameter | In | Description |
+|---|---|---|
+| `ref` | path | The ref. |
 
 **HTTP:** `GET /api/v1/agent/logs/entries/{ref}`
 **CLI:** `hoody agent logs get --ref <ref>`
@@ -5308,13 +5496,14 @@ client.agent.logs.get(ref: string, options?: { cwd?: string; configDir?: string 
 client.agent.logs.getStats(options?: { source?: string; level?: string; run_id?: string; bucket?: string; min_level?: string; comp?: string; session_id?: string; text?: string; since?: string; until?: string; event?: string; tool?: string; model?: string; status?: string; cwd?: string; configDir?: string })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `source` | `string` | query | No | Count one local source (daemon\|tool\|session\|llm); omitted, every local source. A platform source is rejected 400. |
-| `run_id` | `string` | query | No | Only entries correlated with this workflow/task run id. |
-| `bucket` | `string` | query | No | Histogram step: minute (the default) or hour. |
-
-**Parameters described under `export`:** `session_id`, `since`, `until`.
+| Parameter | In | Description |
+|---|---|---|
+| `source` | query | Count one local source (daemon\|tool\|session\|llm); omitted, every local source. A platform source is rejected 400. |
+| `run_id` | query | Only entries correlated with this workflow/task run id. |
+| `bucket` | query | Histogram step: minute (the default) or hour. |
+| `session_id` | query | Session id filter. |
+| `since` | query | Lower time bound (RFC3339 or relative like 1h/7d). |
+| `until` | query | Upper time bound (RFC3339 or relative). |
 
 **HTTP:** `GET /api/v1/agent/logs/stats`
 **CLI:** `hoody agent logs stats`
@@ -5327,16 +5516,16 @@ client.agent.logs.getStats(options?: { source?: string; level?: string; run_id?:
 client.agent.logs.list(options?: { source?: string; level?: string; session_id?: string; run_id?: string; since?: string; until?: string; since_seq?: number; before_seq?: number; limit?: number; min_level?: string; comp?: string; text?: string; event?: string; tool?: string; model?: string; status?: string; method?: string; min_status?: number; max_status?: number; errors_only?: boolean; event_type?: string; resource_type?: string; computer?: string; kind?: string; host?: string; cwd?: string; configDir?: string })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `source` | `string` | query | No | Filter to a log source/facet (see GET /api/v1/agent/logs/sources). One local source, or exactly ONE platform source (activity\|events\|proxy); mixing them is rejected. |
-| `session_id` | `string` | query | No | Only entries correlated with this session id (exact match on the entry's session_id). |
-| `run_id` | `string` | query | No | Only entries correlated with this workflow/task run id (exact match on the entry's run_id). |
-| `since` | `string` | query | No | Lower TIME bound: RFC3339, or a relative duration like "1h"/"30m"/"7d". This is NOT a cursor: a bare non-zero number is rejected 400 (use since_seq); 0, +0 and -0 mean now. Unparseable values are rejected the same way. |
-| `until` | `string` | query | No | Upper TIME bound, same forms as since. Paging BACKWARDS by repeatedly lowering until works, but it is coarse (rows sharing a timestamp repeat); before_seq is the exact backwards cursor. |
-| `since_seq` | `number` | query | No | Forward cursor: return only entries NEWER than this gateway seq. A page holds the NEWEST matches up to limit: when more than limit rows matched since the cursor, the older ones are not returned and latest_seq moves past them. To follow the log use GET /api/v1/agent/logs/stream (it resumes from since_seq, oldest first, and sends a `lagged` event with `replay_gap` when entries were evicted before it could read them: reconcile from the `min_seq` it carries); to read history, page backwards with before_seq. A non-numeric value is rejected 400. |
-| `before_seq` | `number` | query | No | Backward cursor: return only entries OLDER than this seq. Take it from the SEQ OF THE OLDEST ENTRY THIS PAGE RETURNED, not from oldest_seq, which is the oldest sequence still retained in the ring and is usually far older than the page you just read. Paging back from oldest_seq jumps past every entry in between and returns an empty page, which reads as "history exhausted" when it is not. A non-numeric value is rejected 400. |
-| `limit` | `number` | query | No | Caps this page. Local sources: omitted it is 200; ANY explicit value is clamped to the ring maximum of 500, and limit=0 means 500 rather than 200: a caller that needs more than 500 rows pages backwards with before_seq. activity takes at most 100 (default 50) and events at most 500 (default 100). A non-numeric value is rejected 400. |
+| Parameter | In | Description |
+|---|---|---|
+| `source` | query | Filter to a log source/facet (see GET /api/v1/agent/logs/sources). One local source, or exactly ONE platform source (activity\|events\|proxy); mixing them is rejected. |
+| `session_id` | query | Only entries correlated with this session id (exact match on the entry's session_id). |
+| `run_id` | query | Only entries correlated with this workflow/task run id (exact match on the entry's run_id). |
+| `since` | query | Lower TIME bound: RFC3339, or a relative duration like "1h"/"30m"/"7d". This is NOT a cursor: a bare non-zero number is rejected 400 (use since_seq); 0, +0 and -0 mean now. Unparseable values are rejected the same way. |
+| `until` | query | Upper TIME bound, same forms as since. Paging BACKWARDS by repeatedly lowering until works, but it is coarse (rows sharing a timestamp repeat); before_seq is the exact backwards cursor. |
+| `since_seq` | query | Forward cursor: return only entries NEWER than this gateway seq. A page holds the NEWEST matches up to limit: when more than limit rows matched since the cursor, the older ones are not returned and latest_seq moves past them. To follow the log use GET /api/v1/agent/logs/stream (it resumes from since_seq, oldest first, and sends a `lagged` event with `replay_gap` when entries were evicted before it could read them: reconcile from the `min_seq` it carries); to read history, page backwards with before_seq. A non-numeric value is rejected 400. |
+| `before_seq` | query | Backward cursor: return only entries OLDER than this seq. Take it from the SEQ OF THE OLDEST ENTRY THIS PAGE RETURNED, not from oldest_seq, which is the oldest sequence still retained in the ring and is usually far older than the page you just read. Paging back from oldest_seq jumps past every entry in between and returns an empty page, which reads as "history exhausted" when it is not. A non-numeric value is rejected 400. |
+| `limit` | query | Caps this page. Local sources: omitted it is 200; ANY explicit value is clamped to the ring maximum of 500, and limit=0 means 500 rather than 200: a caller that needs more than 500 rows pages backwards with before_seq. activity takes at most 100 (default 50) and events at most 500 (default 100). A non-numeric value is rejected 400. |
 
 **Parameters described under `export`:** `method`, `min_status`, `max_status`, `errors_only`, `event_type`, `resource_type`, `computer`, `kind`, `host`.
 
@@ -5362,13 +5551,13 @@ client.agent.logs.listSources(options?: { cwd?: string; configDir?: string })
 client.agent.logs.stream(options?: { source?: string; level?: string; session_id?: string; run_id?: string; since_seq?: number; limit?: number; min_level?: string; comp?: string; text?: string; event?: string; tool?: string; model?: string; status?: string; cwd?: string; configDir?: string })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `source` | `string` | query | No | Filter the tail to one local source (daemon\|tool\|session\|llm). A platform source is rejected 400. |
-| `session_id` | `string` | query | No | Only entries correlated with this session id. |
-| `run_id` | `string` | query | No | Only entries correlated with this workflow/task run id. |
-| `since_seq` | `number` | query | No | Initial resume cursor (the Last-Event-ID header overrides it). A non-numeric value is rejected 400. |
-| `limit` | `number` | query | No | Caps each poll batch. A non-numeric value is rejected 400. |
+| Parameter | In | Description |
+|---|---|---|
+| `source` | query | Filter the tail to one local source (daemon\|tool\|session\|llm). A platform source is rejected 400. |
+| `session_id` | query | Only entries correlated with this session id. |
+| `run_id` | query | Only entries correlated with this workflow/task run id. |
+| `since_seq` | query | Initial resume cursor (the Last-Event-ID header overrides it). A non-numeric value is rejected 400. |
+| `limit` | query | Caps each poll batch. A non-numeric value is rejected 400. |
 
 **Returns:** `Promise<IEventStream<Record<never, string>, ITypedStreamEvent<AgentLogsStreamFrames>>>`  |  **HTTP:** `GET /api/v1/agent/logs/stream`
 **CLI:** `hoody agent logs stream`
@@ -5416,11 +5605,11 @@ client.agent.memory.items.delete(data?: AgentMemoryItemsDeleteRequest, options?:
 client.agent.memory.items.get(id: string, options?: { project?: string; kind?: "memory" | "lesson" | "slot" | "observation"; cwd?: string; configDir?: string; agentRealm?: "global" | (string & {}) })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `id` | `string` | path | Yes | The item id. |
-| `project` | `string` | query | No | Project key the memory belongs to. |
-| `kind` | `"memory" \| "lesson" \| "slot" \| "observation"` | query | No | The store the record lives in: memory (the default), lesson, slot or observation. |
+| Parameter | In | Description |
+|---|---|---|
+| `id` | path | The item id. |
+| `project` | query | Project key the memory belongs to. |
+| `kind` | query | The store the record lives in: memory (the default), lesson, slot or observation. |
 
 **HTTP:** `GET /api/v1/agent/memory/items/{id}`
 **CLI:** `hoody agent memory items get --id <id>`
@@ -5433,14 +5622,14 @@ client.agent.memory.items.get(id: string, options?: { project?: string; kind?: "
 client.agent.memory.items.list(options?: { project?: string; kind?: "memory" | "lesson" | "slot" | "observation"; type?: string; query?: string; page?: number; limit?: number; cwd?: string; configDir?: string; agentRealm?: "global" | (string & {}) })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `project` | `string` | query | No | Project key to scope the listing to. |
-| `kind` | `"memory" \| "lesson" \| "slot" \| "observation"` | query | No | The store to list: memory (the default), lesson, slot or observation. Each answers its own row shape (see items). |
-| `type` | `string` | query | No | Memory type to filter by (e.g. workflow, fact). kind=memory ONLY: rejected 400 with a lesson/slot/observation kind. |
-| `query` | `string` | query | No | Free-text filter over the records. kind=memory ONLY: rejected 400 with a lesson/slot/observation kind. |
-| `page` | `number` | query | No | 1-based page number. |
-| `limit` | `number` | query | No | Items per page (1..200). 0 or omitted pages at the 200 ceiling; a value over 200 is clamped to 200. The effective page size is echoed in meta.limit. NOT "no pagination": the daemon never returns an unbounded set. |
+| Parameter | In | Description |
+|---|---|---|
+| `project` | query | Project key to scope the listing to. |
+| `kind` | query | The store to list: memory (the default), lesson, slot or observation. Each answers its own row shape (see items). |
+| `type` | query | Memory type to filter by (e.g. workflow, fact). kind=memory ONLY: rejected 400 with a lesson/slot/observation kind. |
+| `query` | query | Free-text filter over the records. kind=memory ONLY: rejected 400 with a lesson/slot/observation kind. |
+| `page` | query | 1-based page number. |
+| `limit` | query | Items per page (1..200). 0 or omitted pages at the 200 ceiling; a value over 200 is clamped to 200. The effective page size is echoed in meta.limit. NOT "no pagination": the daemon never returns an unbounded set. |
 
 **HTTP:** `GET /api/v1/agent/memory/items`
 **CLI:** `hoody agent memory items list`
@@ -5453,7 +5642,7 @@ client.agent.memory.items.list(options?: { project?: string; kind?: "memory" | "
 client.agent.memory.items.listAll(/* the arguments of list */)
 ```
 
-**Returns:** `Promise<Item<AgentMemoryItemsListResponse>[]>` — every item of `data.items`, pages collected from the page you pass, the first by default (`list()` fetches one page). `listIterator()` streams the same items instead of collecting them.  |  **HTTP:** `GET /api/v1/agent/memory/items`
+**Returns:** `Promise<Item<AgentMemoryItemsListResponse>[]>` — every item of `data.items`, by page.  |  **HTTP:** `GET /api/v1/agent/memory/items`
 **CLI:** `hoody agent memory items list`
 
 ---
@@ -5464,7 +5653,7 @@ client.agent.memory.items.listAll(/* the arguments of list */)
 client.agent.memory.items.listIterator(/* the arguments of list */)
 ```
 
-**Returns:** `AsyncGenerator<Item<AgentMemoryItemsListResponse>, void, unknown>` — one item of `data.items` per step, the next page fetched on demand from the page you pass, the first by default (`list()` fetches one page).  |  **HTTP:** `GET /api/v1/agent/memory/items`
+**Returns:** `AsyncGenerator<Item<AgentMemoryItemsListResponse>, void, unknown>` — one item of `data.items` per step, by page.  |  **HTTP:** `GET /api/v1/agent/memory/items`
 **CLI:** `hoody agent memory items list`
 
 ---
@@ -5475,9 +5664,9 @@ client.agent.memory.items.listIterator(/* the arguments of list */)
 client.agent.memory.items.update(id: string, data?: AgentMemoryItemsUpdateRequest, options?: { cwd?: string; configDir?: string; agentRealm?: "global" | (string & {}) })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `id` | `string` | path | Yes | The item id. |
+| Parameter | In | Description |
+|---|---|---|
+| `id` | path | The item id. |
 
 **Body:** `{ project: string, kind: "memory" | "lesson" | "slot", content: string, type: string, concepts: string[], files: string[], strength: int, ttl_days: int, tier: string, context: string, confidence: number, expect_realm: string }`
 
@@ -5489,7 +5678,7 @@ client.agent.memory.items.update(id: string, data?: AgentMemoryItemsUpdateReques
 - `expect_realm` — Optional realm assertion: "global" or a 24-hex realm id. The edit is refused when it does not name the realm the request acts in (the named realm, else the agent's active realm).
 
 **HTTP:** `PATCH /api/v1/agent/memory/items/{id}`
-**CLI:** `hoody agent memory items update --id <id>`
+**CLI:** `hoody agent memory items update --id <id> --project <project>`
 
 ---
 
@@ -5497,9 +5686,9 @@ client.agent.memory.items.update(id: string, data?: AgentMemoryItemsUpdateReques
 
 **Shared parameters of `client.agent.providers.accounts`:**
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `id` | `string` | path | Yes | The provider id. |
+| Parameter | In | Description |
+|---|---|---|
+| `id` | path | The provider id. |
 
 #### `add` — Add an OAuth account to a provider's pool.
 
@@ -5507,9 +5696,9 @@ client.agent.memory.items.update(id: string, data?: AgentMemoryItemsUpdateReques
 client.agent.providers.accounts.add(id: string, data?: AgentProvidersAccountsAddRequest, options?: { idempotencyKey?: string })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `idempotencyKey` | `string` | header `Idempotency-Key` | No | Opaque retry key (1-255 printable ASCII, no whitespace), minted once per click. A retry with the same key answers the job the first try started, whatever its state, for as long as the agent keeps that job (15 minutes after its last activity, until the agent restarts). |
+| Parameter | In | Description |
+|---|---|---|
+| `idempotencyKey` | header `Idempotency-Key` | Opaque retry key (1-255 printable ASCII, no whitespace), minted once per click. A retry with the same key answers the job the first try started, whatever its state, for as long as the agent keeps that job (15 minutes after its last activity, until the agent restarts). |
 
 **Body:** `{ method: string }`
 
@@ -5537,7 +5726,7 @@ client.agent.providers.accounts.list(id: string, options?: { page?: number; limi
 client.agent.providers.accounts.listAll(/* the arguments of list */)
 ```
 
-**Returns:** `Promise<Item<AgentProvidersAccountsListResponse>[]>` — every item of `data.items`, pages collected from the page you pass, the first by default (`list()` fetches one page). Each item is `{ key*: string, id*: string, label*: string, active*: bool, added_unix_ms*: int, cooldown_until*: int }`. `listIterator()` streams the same items instead of collecting them.  |  **HTTP:** `GET /api/v1/agent/providers/{id}/auth/accounts`
+**Returns:** `Promise<Item<AgentProvidersAccountsListResponse>[]>` — every item of `data.items`, by page. Each item is `{ key*: string, id*: string, label*: string, active*: bool, added_unix_ms*: int, cooldown_until*: int }`.  |  **HTTP:** `GET /api/v1/agent/providers/{id}/auth/accounts`
 **CLI:** `hoody agent providers accounts list --id <id>`
 
 ---
@@ -5548,7 +5737,7 @@ client.agent.providers.accounts.listAll(/* the arguments of list */)
 client.agent.providers.accounts.listIterator(/* the arguments of list */)
 ```
 
-**Returns:** `AsyncGenerator<Item<AgentProvidersAccountsListResponse>, void, unknown>` — one item of `data.items` per step, the next page fetched on demand from the page you pass, the first by default (`list()` fetches one page). Each item is `{ key*: string, id*: string, label*: string, active*: bool, added_unix_ms*: int, cooldown_until*: int }`.  |  **HTTP:** `GET /api/v1/agent/providers/{id}/auth/accounts`
+**Returns:** `AsyncGenerator<Item<AgentProvidersAccountsListResponse>, void, unknown>` — one item of `data.items` per step, by page. Each item is `{ key*: string, id*: string, label*: string, active*: bool, added_unix_ms*: int, cooldown_until*: int }`.  |  **HTTP:** `GET /api/v1/agent/providers/{id}/auth/accounts`
 **CLI:** `hoody agent providers accounts list --id <id>`
 
 ---
@@ -5579,10 +5768,10 @@ client.agent.providers.accounts.use(id: string, key: string, data?: AgentProvide
 
 **Shared parameters of `client.agent.providers.oauth`:**
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `id` | `string` | path | Yes | The provider id. |
-| `job` | `string` | path | Yes | The job. |
+| Parameter | In | Description |
+|---|---|---|
+| `id` | path | The provider id. |
+| `job` | path | The job. |
 
 #### `cancel` — Cancel a provider OAuth login.
 
@@ -5622,9 +5811,9 @@ client.agent.providers.oauth.poll(id: string, job: string)
 client.agent.providers.oauth.start(id: string, data?: AgentProvidersOauthStartRequest, options?: { idempotencyKey?: string })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `idempotencyKey` | `string` | header `Idempotency-Key` | No | Opaque retry key (1-255 printable ASCII, no whitespace), minted once per click. A retry with the same key answers the job the first try started, whatever its state, for as long as the agent keeps that job (15 minutes after its last activity, until the agent restarts). |
+| Parameter | In | Description |
+|---|---|---|
+| `idempotencyKey` | header `Idempotency-Key` | Opaque retry key (1-255 printable ASCII, no whitespace), minted once per click. A retry with the same key answers the job the first try started, whatever its state, for as long as the agent keeps that job (15 minutes after its last activity, until the agent restarts). |
 
 **Body:** `{ add_account: bool, method: string }`
 
@@ -5667,7 +5856,7 @@ client.agent.realms.list(options?: { page?: number; limit?: number; cwd?: string
 client.agent.realms.listAll(/* the arguments of list */)
 ```
 
-**Returns:** `Promise<Item<AgentRealmsListResponse>[]>` — every item of `data.items`, pages collected from the page you pass, the first by default (`list()` fetches one page). Each item is `string`. `listIterator()` streams the same items instead of collecting them.  |  **HTTP:** `GET /api/v1/agent/realms`
+**Returns:** `Promise<Item<AgentRealmsListResponse>[]>` — every item of `data.items`, by page. Each item is `string`.  |  **HTTP:** `GET /api/v1/agent/realms`
 **CLI:** `hoody agent realms list`
 
 ---
@@ -5678,7 +5867,7 @@ client.agent.realms.listAll(/* the arguments of list */)
 client.agent.realms.listIterator(/* the arguments of list */)
 ```
 
-**Returns:** `AsyncGenerator<Item<AgentRealmsListResponse>, void, unknown>` — one item of `data.items` per step, the next page fetched on demand from the page you pass, the first by default (`list()` fetches one page). Each item is `string`.  |  **HTTP:** `GET /api/v1/agent/realms`
+**Returns:** `AsyncGenerator<Item<AgentRealmsListResponse>, void, unknown>` — one item of `data.items` per step, by page. Each item is `string`.  |  **HTTP:** `GET /api/v1/agent/realms`
 **CLI:** `hoody agent realms list`
 
 ---
@@ -5704,9 +5893,9 @@ client.agent.realms.use(data: AgentRealmsUseRequest)
 client.agent.scripts.deleteInstance(data: AgentScriptsDeleteInstanceRequest, options?: { idempotencyKey?: string; cwd?: string; configDir?: string; agentRealm?: "global" | (string & {}) })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `idempotencyKey` | `string` | header `Idempotency-Key` | No | Retry key, required. 1–255 printable ASCII, no whitespace. The same key with the same body returns the first answer with replayed true and does nothing again; the same key with another body is 422 idempotency_key_reused; while the first request still runs it is 409 in_progress. A key whose request was answered, or whose outcome is unknown, is remembered for 24 hours after its last answer or replay; a key whose request is still running is remembered until it ends. When many keys are held, the oldest answered keys are forgotten first; a key whose outcome is unknown is not. Every key is forgotten when the agent restarts. A retry of a remembered unknown outcome, and a request whose key is no longer remembered, are settled from the computer: the first answer comes back, with replayed true, only when the computer shows the request took effect. Otherwise the answer is 503 outcome_unknown, or a definite refusal such as 409 script_exists or path_reserved, because the computer now shows the path held by a script it cannot prove came from this request; that script may still be this request's own earlier effect. While too many keyed requests are unsettled, a new key is 429 idempotency_keys_exhausted and nothing is done. |
+| Parameter | In | Description |
+|---|---|---|
+| `idempotencyKey` | header `Idempotency-Key` | Retry key, required. 1–255 printable ASCII, no whitespace. The same key with the same body replays a settled answer with replayed true and no repeated mutation. Replays omit generated caller keys. While the key is remembered, the same key with another body is 422 idempotency_key_reused. While a request runs, the same key is 409 in_progress. Settled answers are remembered for 24 hours after the last answer or replay. An unknown outcome is remembered for 24 hours from the first unknown answer. Running requests are remembered until they end. Under pressure, the oldest settled answers are forgotten first. Every key is forgotten when the agent restarts. The computer can settle a retry of an unknown outcome or a forgotten key. The answer returns with replayed true when the computer proves the request took effect. Otherwise the reply can be 503 outcome_unknown or a definite refusal such as 409 script_exists or path_reserved. The path may still hold the earlier request's effect if the computer cannot prove its origin. A forgotten key can execute again if the computer has no durable evidence of the earlier request. While too many keyed requests are unsettled, a new key is 429 idempotency_keys_exhausted and nothing is done. Omitted: a fresh key is sent, the same on every retry. |
 
 **Body:** `{ computer_id*: string, path*: string, if_revision*: string, op_id*: string, keep_copy: bool }`
 
@@ -5722,9 +5911,9 @@ client.agent.scripts.deleteInstance(data: AgentScriptsDeleteInstanceRequest, opt
 client.agent.scripts.listInstances(options: { computer_id: string; cwd?: string; configDir?: string; agentRealm?: "global" | (string & {}) })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `computer_id` | `string` | query | Yes | The computer (24-hex computer id). |
+| Parameter | In | Description |
+|---|---|---|
+| `computer_id` | query | The computer (24-hex computer id). |
 
 **HTTP:** `GET /api/v1/agent/script-instances`
 
@@ -5748,13 +5937,13 @@ client.agent.scripts.templates.get(name: string, options?: { cwd?: string; confi
 client.agent.scripts.templates.instantiate(name: string, data: AgentScriptsTemplatesInstantiateRequest, options?: { idempotencyKey?: string; cwd?: string; configDir?: string; agentRealm?: "global" | (string & {}) })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `idempotencyKey` | `string` | header `Idempotency-Key` | No | Retry key, required. 1–255 printable ASCII, no whitespace. The same key with the same body returns the first answer with replayed true and does nothing again; the same key with another body is 422 idempotency_key_reused; while the first request still runs it is 409 in_progress. A key whose request was answered, or whose outcome is unknown, is remembered for 24 hours after its last answer or replay; a key whose request is still running is remembered until it ends. When many keys are held, the oldest answered keys are forgotten first; a key whose outcome is unknown is not. Every key is forgotten when the agent restarts. A retry of a remembered unknown outcome, and a request whose key is no longer remembered, are settled from the computer: the first answer comes back, with replayed true, only when the computer shows the request took effect. Otherwise the answer is 503 outcome_unknown, or a definite refusal such as 409 script_exists or path_reserved, because the computer now shows the path held by a script it cannot prove came from this request; that script may still be this request's own earlier effect. While too many keyed requests are unsettled, a new key is 429 idempotency_keys_exhausted and nothing is done. |
+| Parameter | In | Description |
+|---|---|---|
+| `idempotencyKey` | header `Idempotency-Key` | Retry key, required. 1–255 printable ASCII, no whitespace. The same key with the same body replays a settled answer with replayed true and no repeated mutation. Replays omit generated caller keys. While the key is remembered, the same key with another body is 422 idempotency_key_reused. While a request runs, the same key is 409 in_progress. Settled answers are remembered for 24 hours after the last answer or replay. An unknown outcome is remembered for 24 hours from the first unknown answer. Running requests are remembered until they end. Under pressure, the oldest settled answers are forgotten first. Every key is forgotten when the agent restarts. The computer can settle a retry of an unknown outcome or a forgotten key. The answer returns with replayed true when the computer proves the request took effect. Otherwise the reply can be 503 outcome_unknown or a definite refusal such as 409 script_exists or path_reserved. The path may still hold the earlier request's effect if the computer cannot prove its origin. A forgotten key can execute again if the computer has no durable evidence of the earlier request. While too many keyed requests are unsettled, a new key is 429 idempotency_keys_exhausted and nothing is done. Omitted: a fresh key is sent, the same on every retry. |
 
 **Body:** `{ computer_id*: string, script_path*: string, vars: object, caller_key: string }`
 
-- `caller_key` — Optional: exactly 43 base64url characters. Callers of the script must present it.
+- `caller_key` — Optional. Exactly 43 base64url characters. Callers of the script must present it.
 
 **HTTP:** `POST /api/v1/agent/script-templates/{name}/instantiate`
 
@@ -5774,9 +5963,9 @@ client.agent.scripts.templates.list(options?: { cwd?: string; configDir?: string
 
 **Shared parameters of `client.agent.sessions.approval`:**
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `ifMatch` | `string` | header `If-Match` | No | Conditional-request precondition: the ETag from GET /api/v1/agent/sessions/{id}/approval (a quoted policy revision, e.g. "3") or *. A mismatch is 412 precondition_failed. |
+| Parameter | In | Description |
+|---|---|---|
+| `ifMatch` | header `If-Match` | Conditional-request precondition: the ETag from GET /api/v1/agent/sessions/{id}/approval (a quoted policy revision, e.g. "3") or *. A mismatch is 412 precondition_failed. |
 
 #### `deleteRule` — Remove one session permission rule.
 
@@ -5784,9 +5973,9 @@ client.agent.scripts.templates.list(options?: { cwd?: string; configDir?: string
 client.agent.sessions.approval.deleteRule(id: string, tool: string, options?: { ifMatch?: string; cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}) })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `tool` | `string` | path | Yes | The tool. |
+| Parameter | In | Description |
+|---|---|---|
+| `tool` | path | The tool. |
 
 **HTTP:** `DELETE /api/v1/agent/sessions/{id}/approval/rules/{tool}`
 **CLI:** `hoody agent sessions approval rules delete --id <id> --tool <tool>`
@@ -5810,9 +5999,9 @@ client.agent.sessions.approval.get(id: string, options?: { cwd?: string; configD
 client.agent.sessions.approval.setRule(id: string, tool: string, data: AgentSessionsApprovalSetRuleRequest, options?: { ifMatch?: string; cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}) })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `tool` | `string` | path | Yes | The tool. |
+| Parameter | In | Description |
+|---|---|---|
+| `tool` | path | The tool. |
 
 **Body:** `{ decision*: "allow" | "deny" }`
 
@@ -5857,9 +6046,9 @@ client.agent.sessions.attachments.claim(id: string, data?: AgentSessionsAttachme
 client.agent.sessions.attachments.release(id: string, lease_id: string, options?: { cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}) })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `lease_id` | `string` | path | Yes | The lease id. |
+| Parameter | In | Description |
+|---|---|---|
+| `lease_id` | path | The lease id. |
 
 **HTTP:** `DELETE /api/v1/agent/sessions/{id}/attachments/{lease_id}`
 **CLI:** `hoody agent sessions attachments release --id <id> --lease-id <lease-id>`
@@ -5872,9 +6061,9 @@ client.agent.sessions.attachments.release(id: string, lease_id: string, options?
 client.agent.sessions.attachments.renew(id: string, lease_id: string, data?: AgentSessionsAttachmentsRenewRequest, options?: { cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}) })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `lease_id` | `string` | path | Yes | The lease id. |
+| Parameter | In | Description |
+|---|---|---|
+| `lease_id` | path | The lease id. |
 
 **Body:** `{ ttl_ms: int }`
 
@@ -5882,6 +6071,37 @@ client.agent.sessions.attachments.renew(id: string, lease_id: string, data?: Age
 
 **HTTP:** `PATCH /api/v1/agent/sessions/{id}/attachments/{lease_id}`
 **CLI:** `hoody agent sessions attachments renew --id <id> --lease-id <lease-id>`
+
+---
+
+### `client.agent.sessions.autoReview` (2) — Auto Review operations
+
+#### `listReports` — List the reports of a session's automatic reviews.
+
+```typescript
+client.agent.sessions.autoReview.listReports(id: string, options?: { limit?: number; turn_id?: string; cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}) })
+```
+
+| Parameter | In | Description |
+|---|---|---|
+| `limit` | query | Return at most this many reports, newest first (1–100). A cap, not a page size: there is no next page. |
+| `turn_id` | query | Return only the report of this turn's review. |
+
+**HTTP:** `GET /api/v1/agent/sessions/{id}/auto-review/reports`
+
+---
+
+#### `update` — Set the session's automatic-review settings.
+
+```typescript
+client.agent.sessions.autoReview.update(id: string, data?: AgentSessionsAutoReviewUpdateRequest, options?: { cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}) })
+```
+
+**Body:** `{ enabled: bool, reviewer_model: string, verifier_model: string, max_rounds: int, min_severity: "low" | "medium" | "high" | "critical", verify: bool, max_cost_usd: number, max_wall_ms: int }`
+
+- `reviewer_model` — … A value that is not such a model, a Model Fusion composite (it cannot review yet) and the bot agent are refused 422.
+
+**HTTP:** `PUT /api/v1/agent/sessions/{id}/auto-review`
 
 ---
 
@@ -5893,9 +6113,9 @@ client.agent.sessions.attachments.renew(id: string, lease_id: string, data?: Age
 client.agent.sessions.commands.get(id: string, command_id: string, options?: { cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}) })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `command_id` | `string` | path | Yes | The command id. |
+| Parameter | In | Description |
+|---|---|---|
+| `command_id` | path | The command id. |
 
 **HTTP:** `GET /api/v1/agent/sessions/{id}/commands/{command_id}`
 **CLI:** `hoody agent sessions commands get --id <id> --command-id <command-id>`
@@ -5930,13 +6150,14 @@ client.agent.sessions.commands.retireKey(id: string, key: string, options?: { cw
 client.agent.sessions.commands.send(id: string, data: AgentSessionsCommandsSendRequest, options?: { idempotencyKey?: string; cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}) })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `idempotencyKey` | `string` | header `Idempotency-Key` | No | Retry key, required on this route; the SDK and CLI send one automatically. 1–255 printable ASCII, no whitespace. A retry with the same key and command returns the stored receipt and admits nothing; the same key with a different command is 422. The key is remembered while the command waits and for 24 hours after it settled. Past 4096 remembered keys a new key is 429 idempotency_keys_exhausted; a stop is never refused because of the remembered-key limit. |
+| Parameter | In | Description |
+|---|---|---|
+| `idempotencyKey` | header `Idempotency-Key` | Retry key, required on this route; the SDK and CLI send one automatically. 1–255 printable ASCII, no whitespace. A retry with the same key and command returns the stored receipt and admits nothing; the same key with a different command is 422. The key is remembered while the command waits and for 24 hours after it settled. Past 4096 remembered keys a new key is 429 idempotency_keys_exhausted; a stop is never refused because of the remembered-key limit. Omitted: a fresh key is sent, the same on every retry. |
 
-**Body:** `{ kind*: "message" | "interrupt" | "stop", text: string, close: bool, on_gate: "deny" | "wait", order: int, from: { kind*: "user" | "bot" | "delegate" | "system", id: string }, trigger: "human" | "wake" | "clear" }`
+**Body:** `{ kind*: "message" | "interrupt" | "stop", text: string, close: bool, on_gate: "deny" | "wait", decline_gate_id: string, order: int, from: { kind*: "user" | "bot" | "delegate" | "system", id: string }, trigger: "human" | "wake" | "clear" }`
 
 - `text` — The message (message and interrupt: required, non-empty, at most 32 KiB). Delivered verbatim. Text starting with a slash command of the session is refused (400 slash_command_unsupported). A stop takes none.
+- `decline_gate_id` — Optional with kind message and on_gate deny. The gate ID of the open question to decline. If that question has closed or the ID names anything else, the message queues as with on_gate wait. Approvals are left waiting. Send only when /version lists the decline_gate_id capability as available.
 - `order` — Optional, at least 0: a sequence number for your commands. A message or interrupt with a positive order lower than the highest stop order the session has recorded is superseded, whoever sent the stop. 0, or omitting it, skips this check.
 - `from` — Optional: who sends it. … Set it only when your client relays a message on someone's behalf (a Bot runtime, a session forwarding to another); a client sending a person's own message leaves it out, which reads as from the user.
 
@@ -5951,12 +6172,26 @@ client.agent.sessions.commands.send(id: string, data: AgentSessionsCommandsSendR
 client.agent.sessions.commands.withdraw(id: string, command_id: string, options?: { cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}) })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `command_id` | `string` | path | Yes | The command id. |
+| Parameter | In | Description |
+|---|---|---|
+| `command_id` | path | The command id. |
 
 **HTTP:** `POST /api/v1/agent/sessions/{id}/commands/{command_id}/withdraw`
 **CLI:** `hoody agent sessions commands withdraw --id <id> --command-id <command-id>`
+
+---
+
+### `client.agent.sessions.parallelHelpers` (1) — Parallel Helpers operations
+
+#### `update` — Set how many of the session's helpers run at once.
+
+```typescript
+client.agent.sessions.parallelHelpers.update(id: string, data?: AgentSessionsParallelHelpersUpdateRequest, options?: { cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}) })
+```
+
+**Body:** `{ parallel_helpers: "auto" | "off", max_parallel_helpers: int }`
+
+**HTTP:** `PUT /api/v1/agent/sessions/{id}/parallel-helpers`
 
 ---
 
@@ -5968,9 +6203,9 @@ client.agent.sessions.commands.withdraw(id: string, command_id: string, options?
 client.agent.sessions.tasks.cancel(id: string, tid: string, options?: { cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}) })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `tid` | `string` | path | Yes | The task id. |
+| Parameter | In | Description |
+|---|---|---|
+| `tid` | path | The task id. |
 
 **HTTP:** `POST /api/v1/agent/sessions/{id}/tasks/{tid}/cancel`
 **CLI:** `hoody agent sessions tasks cancel --id <id> --task-id <task-id>`
@@ -5994,10 +6229,10 @@ client.agent.sessions.tasks.cancelAll(id: string, options?: { cwd?: string; conf
 client.agent.sessions.tasks.getTranscript(id: string, tid: string, options?: { after_seq?: number; cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}) })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `tid` | `string` | path | Yes | The task id. |
-| `after_seq` | `number` | query | No | Exclusive int64 upsert-poll cursor: entries with seq strictly greater than it, plus any still-OPEN entry regardless of its seq. Omit for the whole transcript (distinct from 0, which skips a closed seq-0 entry). Negative/non-integer = 400. |
+| Parameter | In | Description |
+|---|---|---|
+| `tid` | path | The task id. |
+| `after_seq` | query | Exclusive int64 upsert-poll cursor: entries with seq strictly greater than it, plus any still-OPEN entry regardless of its seq. Omit for the whole transcript (distinct from 0, which skips a closed seq-0 entry). Negative/non-integer = 400. |
 
 **HTTP:** `GET /api/v1/agent/sessions/{id}/tasks/{tid}/transcript`
 **CLI:** `hoody agent sessions tasks transcript get --id <id> --task-id <task-id>`
@@ -6034,7 +6269,7 @@ client.agent.sessions.tools.list(id: string, options?: { page?: number; limit?: 
 client.agent.sessions.tools.listAll(/* the arguments of list */)
 ```
 
-**Returns:** `Promise<Item<AgentSessionsToolsListResponse>[]>` — every item of `data.items`, pages collected from the page you pass, the first by default (`list()` fetches one page). `listIterator()` streams the same items instead of collecting them.  |  **HTTP:** `GET /api/v1/agent/sessions/{id}/tools`
+**Returns:** `Promise<Item<AgentSessionsToolsListResponse>[]>` — every item of `data.items`, by page.  |  **HTTP:** `GET /api/v1/agent/sessions/{id}/tools`
 **CLI:** `hoody agent sessions tools list --id <id>`
 
 ---
@@ -6045,7 +6280,7 @@ client.agent.sessions.tools.listAll(/* the arguments of list */)
 client.agent.sessions.tools.listIterator(/* the arguments of list */)
 ```
 
-**Returns:** `AsyncGenerator<Item<AgentSessionsToolsListResponse>, void, unknown>` — one item of `data.items` per step, the next page fetched on demand from the page you pass, the first by default (`list()` fetches one page).  |  **HTTP:** `GET /api/v1/agent/sessions/{id}/tools`
+**Returns:** `AsyncGenerator<Item<AgentSessionsToolsListResponse>, void, unknown>` — one item of `data.items` per step, by page.  |  **HTTP:** `GET /api/v1/agent/sessions/{id}/tools`
 **CLI:** `hoody agent sessions tools list --id <id>`
 
 ---
@@ -6067,7 +6302,7 @@ client.agent.sessions.tools.listMcp(id: string, options?: { page?: number; limit
 client.agent.sessions.tools.listMcpAll(/* the arguments of listMcp */)
 ```
 
-**Returns:** `Promise<Item<AgentSessionsToolsListMcpResponse>[]>` — every item of `data.items`, pages collected from the page you pass, the first by default (`listMcp()` fetches one page). `listMcpIterator()` streams the same items instead of collecting them.  |  **HTTP:** `GET /api/v1/agent/sessions/{id}/tools/mcp`
+**Returns:** `Promise<Item<AgentSessionsToolsListMcpResponse>[]>` — every item of `data.items`, by page.  |  **HTTP:** `GET /api/v1/agent/sessions/{id}/tools/mcp`
 **CLI:** `hoody agent sessions tools mcp list --id <id>`
 
 ---
@@ -6078,7 +6313,7 @@ client.agent.sessions.tools.listMcpAll(/* the arguments of listMcp */)
 client.agent.sessions.tools.listMcpIterator(/* the arguments of listMcp */)
 ```
 
-**Returns:** `AsyncGenerator<Item<AgentSessionsToolsListMcpResponse>, void, unknown>` — one item of `data.items` per step, the next page fetched on demand from the page you pass, the first by default (`listMcp()` fetches one page).  |  **HTTP:** `GET /api/v1/agent/sessions/{id}/tools/mcp`
+**Returns:** `AsyncGenerator<Item<AgentSessionsToolsListMcpResponse>, void, unknown>` — one item of `data.items` per step, by page.  |  **HTTP:** `GET /api/v1/agent/sessions/{id}/tools/mcp`
 **CLI:** `hoody agent sessions tools mcp list --id <id>`
 
 ---
@@ -6089,10 +6324,10 @@ client.agent.sessions.tools.listMcpIterator(/* the arguments of listMcp */)
 client.agent.sessions.tools.run(id: string, name: string, data?: AgentSessionsToolsRunRequest, options?: { confirm?: boolean; confirm_token?: string; approverLease?: string; cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}) })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `confirm` | `boolean` | query | No | Query alias of the body `confirm` field: re-issue a previously-parked confirmation (pair with confirm_token). |
-| `confirm_token` | `string` | query | No | Query alias of the body `confirm_token` field: the single-use token of the parked run (see the body field). |
+| Parameter | In | Description |
+|---|---|---|
+| `confirm` | query | Query alias of the body `confirm` field: re-issue a previously-parked confirmation (pair with confirm_token). |
+| `confirm_token` | query | Query alias of the body `confirm_token` field: the single-use token of the parked run (see the body field). |
 
 **Body:** `{ params: object, confirm: bool, confirm_token: string, allow_mutations: bool }`
 
@@ -6113,9 +6348,9 @@ client.agent.sessions.tools.run(id: string, name: string, data?: AgentSessionsTo
 client.agent.sessions.waiters.cancel(id: string, waiter_id: string, options?: { cwd?: string; configDir?: string; agentRealm?: "global" | (string & {}) })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `waiter_id` | `string` | path | Yes | The waiter id. |
+| Parameter | In | Description |
+|---|---|---|
+| `waiter_id` | path | The waiter id. |
 
 **HTTP:** `DELETE /api/v1/agent/sessions/{id}/waiters/{waiter_id}`
 **CLI:** `hoody agent sessions waiters cancel --id <id> --waiter-id <waiter-id>`
@@ -6128,9 +6363,9 @@ client.agent.sessions.waiters.cancel(id: string, waiter_id: string, options?: { 
 client.agent.sessions.waiters.create(id: string, data: AgentSessionsWaitersCreateRequest, options?: { idempotencyKey?: string; cwd?: string; configDir?: string; agentRealm?: "global" | (string & {}) })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `idempotencyKey` | `string` | header `Idempotency-Key` | No | Optional retry key, 1–255 printable ASCII: the same key and body answers the waiter it created. |
+| Parameter | In | Description |
+|---|---|---|
+| `idempotencyKey` | header `Idempotency-Key` | Optional retry key, 1–255 printable ASCII: the same key and body answers the waiter it created. Omitted: a fresh key is sent, the same on every retry. |
 
 **Body:** `{ target*: string, outcomes*: { name*: string, when: string, match: object }[], max_s: int, from: string, max_checks: int, on_timeout: "continue" | "stop" | "ask", label: string }`
 
@@ -6147,9 +6382,9 @@ client.agent.sessions.waiters.create(id: string, data: AgentSessionsWaitersCreat
 client.agent.sessions.waiters.get(id: string, waiter_id: string, options?: { cwd?: string; configDir?: string; agentRealm?: "global" | (string & {}) })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `waiter_id` | `string` | path | Yes | The waiter id. |
+| Parameter | In | Description |
+|---|---|---|
+| `waiter_id` | path | The waiter id. |
 
 **HTTP:** `GET /api/v1/agent/sessions/{id}/waiters/{waiter_id}`
 **CLI:** `hoody agent sessions waiters get --id <id> --waiter-id <waiter-id>`
@@ -6162,9 +6397,9 @@ client.agent.sessions.waiters.get(id: string, waiter_id: string, options?: { cwd
 client.agent.sessions.waiters.list(id: string, options?: { state?: "waiting" | "done"; cwd?: string; configDir?: string; agentRealm?: "global" | (string & {}) })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `state` | `"waiting" \| "done"` | query | No | Only waiters in this state. |
+| Parameter | In | Description |
+|---|---|---|
+| `state` | query | Only waiters in this state. |
 
 **HTTP:** `GET /api/v1/agent/sessions/{id}/waiters`
 **CLI:** `hoody agent sessions waiters list --id <id>`
@@ -6217,11 +6452,11 @@ client.agent.skills.hub.install(data: AgentSkillsHubInstallRequest, options?: { 
 client.agent.skills.hub.preview(options: { provider: string; source: string; skill_id: string; cwd?: string; configDir?: string })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `provider` | `string` | query | Yes | Hub provider of the skill (a search result's ref.provider). |
-| `source` | `string` | query | Yes | Source of the skill on the hub, such as owner/repo (a search result's ref.source). |
-| `skill_id` | `string` | query | Yes | Hub skill id (a search result's ref.skill_id). |
+| Parameter | In | Description |
+|---|---|---|
+| `provider` | query | Hub provider of the skill (a search result's ref.provider). |
+| `source` | query | Source of the skill on the hub, such as owner/repo (a search result's ref.source). |
+| `skill_id` | query | Hub skill id (a search result's ref.skill_id). |
 
 **HTTP:** `GET /api/v1/agent/skills/hub/preview`
 **CLI:** `hoody agent skills hub preview --provider <provider> --source <source> --skill-id <skill-id>`
@@ -6234,9 +6469,9 @@ client.agent.skills.hub.preview(options: { provider: string; source: string; ski
 client.agent.skills.hub.search(options: { query: string; cwd?: string; configDir?: string })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `query` | `string` | query | Yes | Search text. Required and non-empty. |
+| Parameter | In | Description |
+|---|---|---|
+| `query` | query | Search text. Required and non-empty. |
 
 **HTTP:** `GET /api/v1/agent/skills/hub/search`
 **CLI:** `hoody agent skills hub search --query <query>`
@@ -6251,9 +6486,9 @@ client.agent.skills.hub.search(options: { query: string; cwd?: string; configDir
 client.agent.usage.getStats(options?: { scope?: string; cwd?: string; configDir?: string; agentRealm?: "global" | (string & {}) })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `scope` | `string` | query | No | cwd (default) rolls up the current working directory; all rolls up the sessions of every working directory in the selected realm that the signed-in account can see. |
+| Parameter | In | Description |
+|---|---|---|
+| `scope` | query | cwd (default) rolls up the current working directory; all rolls up the sessions of every working directory in the selected realm that the signed-in account can see. |
 
 **HTTP:** `GET /api/v1/agent/statistics`
 **CLI:** `hoody agent usage stats`
@@ -6266,9 +6501,9 @@ client.agent.usage.getStats(options?: { scope?: string; cwd?: string; configDir?
 client.agent.usage.listByAccount(options?: { since?: number; cwd?: string; configDir?: string })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `since` | `number` | query | No | Unix-seconds lower bound; omit for all-time. A negative/non-numeric value is rejected 400. |
+| Parameter | In | Description |
+|---|---|---|
+| `since` | query | Unix-seconds lower bound; omit for all-time. A negative/non-numeric value is rejected 400. |
 
 **HTTP:** `GET /api/v1/agent/usage/by-account`
 **CLI:** `hoody agent usage accounts list`
@@ -6281,9 +6516,9 @@ client.agent.usage.listByAccount(options?: { since?: number; cwd?: string; confi
 client.agent.usage.listByModel(options?: { since?: number; cwd?: string; configDir?: string })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `since` | `number` | query | No | Unix-seconds lower bound; omit for all-time. A negative/non-numeric value is rejected 400. |
+| Parameter | In | Description |
+|---|---|---|
+| `since` | query | Unix-seconds lower bound; omit for all-time. A negative/non-numeric value is rejected 400. |
 
 **HTTP:** `GET /api/v1/agent/usage/by-model`
 **CLI:** `hoody agent usage models list`
@@ -6294,9 +6529,9 @@ client.agent.usage.listByModel(options?: { since?: number; cwd?: string; configD
 
 **Shared parameters of `client.agent.workflows.runs`:**
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `run_id` | `string` | path | Yes | The run id. |
+| Parameter | In | Description |
+|---|---|---|
+| `run_id` | path | The run id. |
 
 #### `cancel` — Cancel a workflow run.
 
@@ -6326,9 +6561,9 @@ client.agent.workflows.runs.get(run_id: string, options?: { cwd?: string; config
 client.agent.workflows.runs.list(options?: { agentRealm?: "global" | "all" | (string & {}); page?: number; limit?: number; cwd?: string; configDir?: string })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `agentRealm` | `"global" \| "all" \| (string & {})` | query `realm` | No | The realm to list: "global" (runs not tied to a realm), a 24-hex realm id, or "all" for every realm this login serves. Also accepted as the X-Hoody-Realm header, except "all". Omitted, the agent's current realm. |
+| Parameter | In | Description |
+|---|---|---|
+| `agentRealm` | query `realm` | The realm to list: "global" (runs not tied to a realm), a 24-hex realm id, or "all" for every realm this login serves. Also accepted as the X-Hoody-Realm header, except "all". Omitted, the agent's current realm. |
 
 **HTTP:** `GET /api/v1/agent/workflows/runs`
 **CLI:** `hoody agent workflows runs list`
@@ -6341,7 +6576,7 @@ client.agent.workflows.runs.list(options?: { agentRealm?: "global" | "all" | (st
 client.agent.workflows.runs.listAll(/* the arguments of list */)
 ```
 
-**Returns:** `Promise<Item<AgentWorkflowsRunsListResponse>[]>` — every item of `data.items`, pages collected from the page you pass, the first by default (`list()` fetches one page). `listIterator()` streams the same items instead of collecting them.  |  **HTTP:** `GET /api/v1/agent/workflows/runs`
+**Returns:** `Promise<Item<AgentWorkflowsRunsListResponse>[]>` — every item of `data.items`, by page.  |  **HTTP:** `GET /api/v1/agent/workflows/runs`
 **CLI:** `hoody agent workflows runs list`
 
 ---
@@ -6352,7 +6587,7 @@ client.agent.workflows.runs.listAll(/* the arguments of list */)
 client.agent.workflows.runs.listIterator(/* the arguments of list */)
 ```
 
-**Returns:** `AsyncGenerator<Item<AgentWorkflowsRunsListResponse>, void, unknown>` — one item of `data.items` per step, the next page fetched on demand from the page you pass, the first by default (`list()` fetches one page).  |  **HTTP:** `GET /api/v1/agent/workflows/runs`
+**Returns:** `AsyncGenerator<Item<AgentWorkflowsRunsListResponse>, void, unknown>` — one item of `data.items` per step, by page.  |  **HTTP:** `GET /api/v1/agent/workflows/runs`
 **CLI:** `hoody agent workflows runs list`
 
 ---
@@ -6363,7 +6598,9 @@ client.agent.workflows.runs.listIterator(/* the arguments of list */)
 client.agent.workflows.runs.resume(run_id: string, data: AgentWorkflowsRunsResumeRequest, options?: { cwd?: string; configDir?: string; agentRealm?: "global" | (string & {}) })
 ```
 
-**Body:** `{ session_id*: string }`
+**Body:** `{ session_id*: string, acknowledge_unknown_outcome: bool }`
+
+- `acknowledge_unknown_outcome` — Set to true, after checking what the step did, to resume a run that ended on a step whose outcome is unknown: the resume runs that step again. Without it such a run is 409 workflow_resume_outcome_unknown.
 
 **HTTP:** `POST /api/v1/agent/workflows/runs/{run_id}/resume`
 **CLI:** `hoody agent workflows runs resume --run-id <run-id> --session-id <session-id>`

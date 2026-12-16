@@ -1,4 +1,4 @@
-> _**SDK skill · `vm` namespace** · ~10,398 tokens · hoody-sdk v1.0.4_
+> _**SDK skill · `vm` namespace** · ~9,541 tokens · hoody-sdk v1.0.6_
 
 # `vm` — virtual machines inside a computer: lifecycle, media, snapshots
 
@@ -29,12 +29,7 @@ Runs full virtual machines (QEMU with KVM) inside one computer. A VM is created 
 
 `https://{projectId}-{computerId}-vm-{n}.{server}.computers.hoody.com`, with every path under `/api/v1/vm`. One VM service runs per computer, so `n` is normally `1`. → See `SKILL-SDK.md § Proxy URLs`.
 
-**Reaching a service you host on a computer port** (any port, any namespace):
-
-- `https://{projectId}-{computerId}-http-<port>.{server}.computers.hoody.com` — proxy speaks HTTP to `<port>` on the computer's network address. Bind `0.0.0.0:<port>`, which always works; a loopback-only listener is also reached on default computers.
-- `https://{projectId}-{computerId}-https-<port>.{server}.computers.hoody.com` — proxy speaks HTTPS to `<port>` on the computer's network address (target needs TLS, bound to `0.0.0.0:<port>` too).
-
-Edge is always `https://`. No alias, firewall edit, or proxy registration needed; capability-token gates still apply.
+A service you host on a computer port (any port, any namespace) is reached at `https://{projectId}-{computerId}-http-<port>.{server}.computers.hoody.com`, or `-https-<port>` when the service itself serves TLS: no alias, firewall edit or proxy registration needed; capability-token gates still apply. Bind `0.0.0.0:<port>`, which always works; a loopback-only listener is also reached on default computers.
 
 ## Common workflows
 
@@ -117,9 +112,9 @@ Steps:
 
 **Accessor:** `client.vm`  |  **Import:** `import * as vm from 'hoody-sdk/vm'`
 
-Every `…Response` type here, and `ApiResponse<T>`, is the envelope `{ statusCode: number; message: string; data: T }`: read the payload from `.data`. Signatures list only the operation's own parameters. Kit methods also take `_templateVars` — `{ projectId?, computerId?, serviceIndex?, serverName? }` (`server` is the older spelling of `serverName`, which wins when both are set), which retargets the call — as a positional argument these signatures omit, and the per-call transport options `signal`, `timeoutMs`, `retries`, `retryDelayMs`, `retryOnStatuses`, `rawResponse`, `responseType`, `authRetry`, `middlewareContext`, `headers` (extra request headers for this call; `Authorization`, `X-Hoody-Client-ID` and `X-Hoody-Client-Name` are set by the client and are refused with a `TypeError` before the call is sent: configure the token on the client, a kit credential as `kitAuth` on `withComputer()` or the client config (`middlewareContext.kitAuth` replaces the client's `kitAuth` for one call), and use another client for another identity), `cache` (ignored here: only an `api` GET is cached, never a GET to a kit host), `responseIsFinal` (`true`: never sent again once it may have reached the server), `keyedInProgressWait` (`false`: a 409 IDEMPOTENCY_REQUEST_IN_PROGRESS is the answer, not asked again), `redactBodyKeys` (body keys whose values an ApiError shows as [REDACTED]) and `maxResponseBytes` (a response body over this many bytes is refused with code RESPONSE_TOO_LARGE, and reading stops) (no `_realm`: that one is control-plane only). When the signature shows an options object (`options?: object` is one that takes the transport options only), the transport options go inside it and `_templateVars` is the argument right after it. When it does not, `_templateVars` is the next argument and the transport options an object after that — so pass `undefined` for the target you are not overriding: `method(…, undefined, { timeoutMs: 5000 })`. A signature that shows `_templateVars` itself keeps the argument order it displays. A `wsOptions` argument (WebSocket methods only) accepts just `reconnect`, `connectTimeoutMs` and `transport`; the other transport options (`timeoutMs`, `signal`, …) stay in the request options the signature shows, never in `wsOptions`.
+Every `…Response` type here, and `ApiResponse<T>`, is the envelope `{ statusCode: number; message: string; data: T }`: read the payload from `.data`. Signatures list only the operation's own parameters. Kit methods also take `_templateVars` — `{ projectId?, computerId?, serviceIndex?, serverName? }` (`server` is the older spelling of `serverName`, which wins when both are set), which retargets the call — as a positional argument these signatures omit, and the per-call transport options `signal`, `timeoutMs`, `retries`, `retryDelayMs`, `retryOnStatuses`, `rawResponse`, `responseType`, `authRetry`, `middlewareContext`, `headers` (extra request headers for this call; `Authorization`, `X-Hoody-Client-ID` and `X-Hoody-Client-Name` are set by the client and are refused with a `TypeError` before the call is sent: configure the token on the client, a kit credential as `kitAuth` on `withComputer()` or the client config (`middlewareContext.kitAuth` replaces the client's `kitAuth` for one call), and use another client for another identity), `cache` (ignored here: only an `api` GET is cached, never a GET to a kit host), `responseIsFinal` (`true`: never sent again once it may have reached the server), `keyedInProgressWait` (`false`: a 409 IDEMPOTENCY_REQUEST_IN_PROGRESS is the answer, not asked again), `redactBodyKeys` (body keys whose values an ApiError shows as [REDACTED]) and `maxResponseBytes` (a response body over this many bytes is refused with code RESPONSE_TOO_LARGE, and reading stops) (no `_realm`: that one is control-plane only). When the signature shows an options object (`options?: object` is one that takes the transport options only), the transport options go inside it and `_templateVars` is the argument right after it. When it does not, `_templateVars` is the next argument and the transport options an object after that — so pass `undefined` for the target you are not overriding: `method(…, undefined, { timeoutMs: 5000 })`. A signature that shows `_templateVars` itself keeps the argument order it displays.
 
-**Reading a method.** A method that shows no **Returns:** returns the response type named after it, the words after `client.` joined in PascalCase plus `Response`: `client.vm.guestAgent.get()` returns `Promise<VmGuestAgentGetResponse>`. `data` is the request body; it has a row only where the row says more than the signature.
+**Reading a method.** The signature gives each parameter's type and optionality (`name?:` is optional). Tables omit undescribed parameters unless a row adds wire spelling or requiredness information. `data` is the request body. Where a **Body:** line is shown, `field*` marks a required field. A method that shows no **Returns:** returns the response type named after it, the words after `client.` joined in PascalCase plus `Response`: `client.vm.guestAgent.get()` returns `Promise<VmGuestAgentGetResponse>`.
 
 **Services** (the ones the notes and examples above call most come first):
 
@@ -137,11 +132,11 @@ Every `…Response` type here, and `ApiResponse<T>`, is the envelope `{ statusCo
 - `client.vm.guestAgent`: get, getInventory
 - `client.vm.unidentifiedRuns`: forceMarkDead, list
 
-**Shared parameters.** A parameter row that repeats is printed once. When a signature shows a parameter that the method's own table does not list, its row is in the "Shared parameters" table of the method's service section when the name is there, else in the table below: same type, wire location, required mark and description. A row in a method's own table always describes that method. An SDK helper (marked as one) has no table and takes nothing from these lists.
+**Shared parameters.** A parameter row that repeats is printed once. When a signature shows a parameter with a row that the method's own table does not list, its row is in the table below: same wire location and description. A row in a method's own table always describes that method. An SDK helper (marked as one) has no table and takes nothing from these lists.
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `name` | `string` | path | Yes | The VM name: lowercase letters, digits and `-`, starting with a letter or digit, at most 63 characters. |
+| Parameter | In | Description |
+|---|---|---|
+| `name` | path | The VM name: lowercase letters, digits and `-`, starting with a letter or digit, at most 63 characters. |
 
 ### `client.vm.vms` (18) — List, create, inspect, reconfigure and delete VMs, and stream their events
 
@@ -151,10 +146,10 @@ Every `…Response` type here, and `ApiResponse<T>`, is the envelope `{ statusCo
 client.vm.vms.changeCdrom(name: string, slot: number, data: VmVmsChangeCdromRequest)
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `slot` | `number` | path | Yes | The CD-ROM slot, counted from 0 in the order of the VM's `cdroms`. Slot 0 is the one the VM boots from. |
-| `data` | `VmVmsChangeCdromRequest` | body | Yes | Shape: `ChangeCdromRequest` under Body schemas. |
+| Parameter | In | Description |
+|---|---|---|
+| `slot` | path | The CD-ROM slot, counted from 0 in the order of the VM's `cdroms`. Slot 0 is the one the VM boots from. |
+| `data` | body | Shape: `ChangeCdromRequest` under Body schemas. |
 
 **HTTP:** `PUT /api/v1/vm/vms/{name}/cdroms/{slot}`
 **CLI:** `hoody vm cdroms change <name> <slot> --source <source>`
@@ -167,12 +162,12 @@ client.vm.vms.changeCdrom(name: string, slot: number, data: VmVmsChangeCdromRequ
 client.vm.vms.create(data: VmVmsCreateRequest)
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `data` | `VmVmsCreateRequest` | body | Yes | Shape: `CreateVmRequest` under Body schemas. |
+| Parameter | In | Description |
+|---|---|---|
+| `data` | body | Shape: `CreateVmRequest` under Body schemas. |
 
 **HTTP:** `POST /api/v1/vm/vms`
-**CLI:** `hoody vm create --name <name> --memory-mib <memory-mib> --vcpus <vcpus> --source-type <source-type>`
+**CLI:** `hoody vm create --name <name> --memory-mib <memory-mib> --vcpus <vcpus> --source-type <source-type> --source-gib <source-gib>`
 
 ---
 
@@ -182,9 +177,9 @@ client.vm.vms.create(data: VmVmsCreateRequest)
 client.vm.vms.delete(name: string, options?: { force?: boolean })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `force` | `boolean` | query | No | `force`, `force=true` or `force=1`: delete the VM even if it is running, stopping it first without asking the guest to shut down. Absent, `false` or `0`: a running VM is refused with 409 `BadState`. Any other value is refused with 400 `SpecInvalid`. |
+| Parameter | In | Description |
+|---|---|---|
+| `force` | query | `force`, `force=true` or `force=1`: delete the VM even if it is running, stopping it first without asking the guest to shut down. Absent, `false` or `0`: a running VM is refused with 409 `BadState`. Any other value is refused with 400 `SpecInvalid`. |
 
 **HTTP:** `DELETE /api/v1/vm/vms/{name}`
 **CLI:** `hoody vm delete <name>`
@@ -197,9 +192,9 @@ client.vm.vms.delete(name: string, options?: { force?: boolean })
 client.vm.vms.ejectCdrom(name: string, slot: number)
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `slot` | `number` | path | Yes | The CD-ROM slot, counted from 0 in the order of the VM's `cdroms`. Slot 0 is the one the VM boots from. |
+| Parameter | In | Description |
+|---|---|---|
+| `slot` | path | The CD-ROM slot, counted from 0 in the order of the VM's `cdroms`. Slot 0 is the one the VM boots from. |
 
 **HTTP:** `DELETE /api/v1/vm/vms/{name}/cdroms/{slot}`
 **CLI:** `hoody vm cdroms eject <name> <slot>`
@@ -267,10 +262,10 @@ client.vm.vms.getDisplay(name: string, options?: object)
 client.vm.vms.getLogs(name: string, options?: { source?: "console" | "qemu" | "passt" | "swtpm" | "virtiofsd"; tail?: number })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `source` | `"console" \| "qemu" \| "passt" \| "swtpm" \| "virtiofsd"` | query | No | Which log to read. `console` is the guest's serial console output, sanitised per line. `qemu` is the hypervisor's error output. `passt` (networking), `swtpm` (virtual TPM) and `virtiofsd` (shared folder) are the helper processes; read one when `sidecars` in the VM's detail reports it as `degraded`. |
-| `tail` | `number` | query | No | Number of lines to return, counted from the end of the log. Values from 10001 through 18446744073709551615 are treated as 10000; a larger value is refused with 400 `SpecInvalid`. |
+| Parameter | In | Description |
+|---|---|---|
+| `source` | query | Which log to read. `console` is the guest's serial console output, sanitised per line. `qemu` is the hypervisor's error output. `passt` (networking), `swtpm` (virtual TPM) and `virtiofsd` (shared folder) are the helper processes; read one when `sidecars` in the VM's detail reports it as `degraded`. |
+| `tail` | query | Number of lines to return, counted from the end of the log. Values from 10001 through 18446744073709551615 are treated as 10000; a larger value is refused with 400 `SpecInvalid`. |
 
 **HTTP:** `GET /api/v1/vm/vms/{name}/log`
 **CLI:** `hoody vm logs get <name>`
@@ -283,10 +278,10 @@ client.vm.vms.getLogs(name: string, options?: { source?: "console" | "qemu" | "p
 client.vm.vms.list(options?: { state?: string; phase?: string })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `state` | `string` | query | No | Comma-separated lifecycle states to keep, case-insensitive, for example `state=running` or `state=Failed,Orphaned`. An unrecognised value is refused with 400 `SpecInvalid` rather than returning an empty list. A VM that has no state yet counts as `Creating`. |
-| `phase` | `string` | query | No | Comma-separated storage phases to keep: `committed`, `creating`. An unrecognised value is refused with 400 `SpecInvalid`. |
+| Parameter | In | Description |
+|---|---|---|
+| `state` | query | Comma-separated lifecycle states to keep, case-insensitive, for example `state=running` or `state=Failed,Orphaned`. An unrecognised value is refused with 400 `SpecInvalid` rather than returning an empty list. A VM that has no state yet counts as `Creating`. |
+| `phase` | query | Comma-separated storage phases to keep: `committed`, `creating`. An unrecognised value is refused with 400 `SpecInvalid`. |
 
 **HTTP:** `GET /api/v1/vm/vms`
 **CLI:** `hoody vm list`
@@ -310,9 +305,9 @@ client.vm.vms.pause(name: string)
 client.vm.vms.pressKeys(name: string, data: VmVmsPressKeysRequest)
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `data` | `VmVmsPressKeysRequest` | body | Yes | Shape: `SendKeysRequest` under Body schemas. |
+| Parameter | In | Description |
+|---|---|---|
+| `data` | body | Shape: `SendKeysRequest` under Body schemas. |
 
 **HTTP:** `POST /api/v1/vm/vms/{name}/keys`
 **CLI:** `hoody vm keys press <name> --keys <keys>`
@@ -358,9 +353,9 @@ client.vm.vms.start(name: string)
 client.vm.vms.stop(name: string, data?: VmVmsStopRequest)
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `data` | `VmVmsStopRequest` | body | No | Shape: `StopVmRequest` under Body schemas. |
+| Parameter | In | Description |
+|---|---|---|
+| `data` | body | Shape: `StopVmRequest` under Body schemas. |
 
 **HTTP:** `POST /api/v1/vm/vms/{name}/stop`
 **CLI:** `hoody vm stop <name>`
@@ -373,9 +368,9 @@ client.vm.vms.stop(name: string, data?: VmVmsStopRequest)
 client.vm.vms.update(name: string, data: VmVmsUpdateRequest)
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `data` | `VmVmsUpdateRequest` | body | Yes | Shape: `UpdateVmRequest` under Body schemas. |
+| Parameter | In | Description |
+|---|---|---|
+| `data` | body | Shape: `UpdateVmRequest` under Body schemas. |
 
 **HTTP:** `PATCH /api/v1/vm/vms/{name}`
 **CLI:** `hoody vm update <name>`
@@ -384,21 +379,15 @@ client.vm.vms.update(name: string, data: VmVmsUpdateRequest)
 
 ### `client.vm.isos` (6) — The installer image store, addressed by SHA-256, with chunked resumable upload
 
-**Shared parameters of `client.vm.isos`:**
-
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `sha256` | `string` | path | Yes |  |
-
 #### `create` — Begin or resume an installer image upload
 
 ```typescript
 client.vm.isos.create(sha256: string, data: VmIsosCreateRequest)
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `data` | `VmIsosCreateRequest` | body | Yes | Shape: `BeginIsoUploadRequest` under Body schemas. |
+| Parameter | In | Description |
+|---|---|---|
+| `data` | body | Shape: `BeginIsoUploadRequest` under Body schemas. |
 
 **HTTP:** `POST /api/v1/vm/isos/{sha256}`
 **CLI:** `hoody vm isos create <sha256> --bytes <bytes>`
@@ -455,9 +444,9 @@ client.vm.isos.list()
 client.vm.isos.uploadPart(sha256: string, part: number, data: Blob | ArrayBuffer | Uint8Array | ReadableStream<Uint8Array> | string, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }, requestOptions?: { contentType?: 'application/octet-stream' })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `part` | `number` | path | Yes | Zero-based part index. Part n covers bytes [n*part_size, (n+1)*part_size). |
+| Parameter | In | Description |
+|---|---|---|
+| `part` | path | Zero-based part index. Part n covers bytes [n*part_size, (n+1)*part_size). |
 
 **HTTP:** `PUT /api/v1/vm/isos/{sha256}/parts/{part}`
 **CLI:** `hoody vm isos upload <sha256> --part <part>`
@@ -466,21 +455,15 @@ client.vm.isos.uploadPart(sha256: string, part: number, data: Blob | ArrayBuffer
 
 ### `client.vm.imports` (6) — The snapshot import store, addressed by SHA-256: upload an exported snapshot, then create a VM from it
 
-**Shared parameters of `client.vm.imports`:**
-
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `sha256` | `string` | path | Yes |  |
-
 #### `create` — Begin or resume a snapshot artifact upload
 
 ```typescript
 client.vm.imports.create(sha256: string, data: VmImportsCreateRequest)
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `data` | `VmImportsCreateRequest` | body | Yes | Shape: `BeginSnapshotImportRequest` under Body schemas. |
+| Parameter | In | Description |
+|---|---|---|
+| `data` | body | Shape: `BeginSnapshotImportRequest` under Body schemas. |
 
 **HTTP:** `POST /api/v1/vm/imports/{sha256}`
 **CLI:** `hoody vm imports create <sha256> --bytes <bytes>`
@@ -537,9 +520,9 @@ client.vm.imports.list()
 client.vm.imports.uploadPart(sha256: string, part: number, data: Blob | ArrayBuffer | Uint8Array | ReadableStream<Uint8Array> | string, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }, requestOptions?: { contentType?: 'application/octet-stream' })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `part` | `number` | path | Yes | Zero-based part index. Part n covers bytes [n*part_size, (n+1)*part_size). |
+| Parameter | In | Description |
+|---|---|---|
+| `part` | path | Zero-based part index. Part n covers bytes [n*part_size, (n+1)*part_size). |
 
 **HTTP:** `PUT /api/v1/vm/imports/{sha256}/parts/{part}`
 **CLI:** `hoody vm imports upload <sha256> --part <part>`
@@ -554,9 +537,9 @@ client.vm.imports.uploadPart(sha256: string, part: number, data: Blob | ArrayBuf
 client.vm.snapshots.create(name: string, data: VmSnapshotsCreateRequest)
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `data` | `VmSnapshotsCreateRequest` | body | Yes | Shape: `CreateSnapshotRequest` under Body schemas. |
+| Parameter | In | Description |
+|---|---|---|
+| `data` | body | Shape: `CreateSnapshotRequest` under Body schemas. |
 
 **HTTP:** `POST /api/v1/vm/vms/{name}/snapshots`
 **CLI:** `hoody vm snapshots create <name> --label <label>`
@@ -568,10 +551,6 @@ client.vm.snapshots.create(name: string, data: VmSnapshotsCreateRequest)
 ```typescript
 client.vm.snapshots.delete(name: string, label: string)
 ```
-
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `label` | `string` | path | Yes |  |
 
 **Returns:** `Promise<ApiResponse<unknown>>`  |  **HTTP:** `DELETE /api/v1/vm/vms/{name}/snapshots/{label}`
 **CLI:** `hoody vm snapshots delete <name> <label>`
@@ -595,10 +574,6 @@ client.vm.snapshots.list(name: string)
 client.vm.snapshots.restore(name: string, label: string)
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `label` | `string` | path | Yes |  |
-
 **HTTP:** `POST /api/v1/vm/vms/{name}/snapshots/{label}/restore`
 **CLI:** `hoody vm snapshots restore <name> <label>`
 
@@ -612,9 +587,9 @@ client.vm.snapshots.restore(name: string, label: string)
 client.vm.events.stream(name: string, options?: { events?: string })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `events` | `string` | query | No | Comma-separated event kinds to receive: state, progress, sidecar, qmp-error, snapshot, share-quota, monitor-stalled. Omit the parameter to receive all of them; an empty value (`events=` with no kinds) is refused with 400, as is an unknown kind. `deleted` and `resync` are sent whatever this parameter says, and cannot be named here. The opening `state` snapshot is sent regardless; the filter applies to the events after it. |
+| Parameter | In | Description |
+|---|---|---|
+| `events` | query | Comma-separated event kinds to receive: state, progress, sidecar, qmp-error, snapshot, share-quota, monitor-stalled. Omit the parameter to receive all of them; an empty value (`events=` with no kinds) is refused with 400, as is an unknown kind. `deleted` and `resync` are sent whatever this parameter says, and cannot be named here. The opening `state` snapshot is sent regardless; the filter applies to the events after it. |
 
 **Returns:** `Promise<IEventStream<Record<never, string>, ITypedStreamEvent<VmEventsStreamFrames>>>`  |  **HTTP:** `GET /api/v1/vm/vms/{name}/events`
 **CLI:** `hoody vm events stream <name>`
@@ -627,9 +602,9 @@ client.vm.events.stream(name: string, options?: { events?: string })
 client.vm.events.streamAll(options?: { events?: string })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `events` | `string` | query | No | Comma-separated event kinds to receive: state, progress, sidecar, qmp-error, snapshot, share-quota, monitor-stalled. Omit the parameter to receive all of them; an empty value (`events=` with no kinds) is refused with 400, as is an unknown kind. `deleted` and `resync` are sent whatever this parameter says, and cannot be named here. |
+| Parameter | In | Description |
+|---|---|---|
+| `events` | query | Comma-separated event kinds to receive: state, progress, sidecar, qmp-error, snapshot, share-quota, monitor-stalled. Omit the parameter to receive all of them; an empty value (`events=` with no kinds) is refused with 400, as is an unknown kind. `deleted` and `resync` are sent whatever this parameter says, and cannot be named here. |
 
 **Returns:** `Promise<IEventStream<Record<never, string>, ITypedStreamEvent<VmEventsStreamAllFrames>>>`  |  **HTTP:** `GET /api/v1/vm/events`
 **CLI:** `hoody vm events stream`
@@ -644,10 +619,6 @@ client.vm.events.streamAll(options?: { events?: string })
 client.vm.isos.downloads.delete(id: string)
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `id` | `string` | path | Yes |  |
-
 **Returns:** `Promise<ApiResponse<unknown>>`  |  **HTTP:** `DELETE /api/v1/vm/isos/downloads/{id}`
 **CLI:** `hoody vm isos downloads delete <download>`
 
@@ -658,10 +629,6 @@ client.vm.isos.downloads.delete(id: string)
 ```typescript
 client.vm.isos.downloads.get(id: string)
 ```
-
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `id` | `string` | path | Yes |  |
 
 **HTTP:** `GET /api/v1/vm/isos/downloads/{id}`
 **CLI:** `hoody vm isos downloads get <download>`
@@ -685,9 +652,9 @@ client.vm.isos.downloads.list()
 client.vm.isos.downloads.start(data: VmIsosDownloadsStartRequest)
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `data` | `VmIsosDownloadsStartRequest` | body | Yes | Shape: `StartDownloadRequest` under Body schemas. |
+| Parameter | In | Description |
+|---|---|---|
+| `data` | body | Shape: `StartDownloadRequest` under Body schemas. |
 
 **HTTP:** `POST /api/v1/vm/isos/downloads`
 **CLI:** `hoody vm isos downloads start --url <url>`
@@ -731,12 +698,6 @@ client.vm.kit.getMetrics()
 
 ### `client.vm.snapshots.export` (3) — Snapshot exports, downloaded in parts
 
-**Shared parameters of `client.vm.snapshots.export`:**
-
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `label` | `string` | path | Yes |  |
-
 #### `create` — Export a snapshot
 
 ```typescript
@@ -765,9 +726,9 @@ client.vm.snapshots.export.delete(name: string, label: string)
 client.vm.snapshots.export.getPart(name: string, label: string, part: number)
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `part` | `number` | path | Yes | Zero-based part index. The part starts at byte offset `part * part_size`. |
+| Parameter | In | Description |
+|---|---|---|
+| `part` | path | Zero-based part index. The part starts at byte offset `part * part_size`. |
 
 **Returns:** `Promise<ApiResponse<ArrayBuffer>>`  |  **HTTP:** `GET /api/v1/vm/vms/{name}/snapshots/{label}/export/parts/{part}`
 **CLI:** `hoody vm snapshots export get <name> <label> --part <part>`
@@ -782,9 +743,9 @@ client.vm.snapshots.export.getPart(name: string, label: string, part: number)
 client.vm.console.read(name: string, options?: { cursor?: string })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `cursor` | `string` | query | No | The `x-hoody-console-cursor` value from a previous read, to continue where it stopped. Omit it (or send it empty) to start at the beginning of the current run's output. The value is opaque: do not build or edit one. |
+| Parameter | In | Description |
+|---|---|---|
+| `cursor` | query | The `x-hoody-console-cursor` value from a previous read, to continue where it stopped. Omit it (or send it empty) to start at the beginning of the current run's output. The value is opaque: do not build or edit one. |
 
 **Returns:** `Promise<ApiResponse<ArrayBuffer>>`  |  **HTTP:** `GET /api/v1/vm/vms/{name}/console`
 **CLI:** `hoody vm console read <name>`
@@ -810,9 +771,9 @@ client.vm.console.write(name: string, data: Blob | ArrayBuffer | Uint8Array | Re
 client.vm.osinfo.list(options?: { arch?: string })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `arch` | `string` | query | No | Architecture to list. Defaults to `x86_64`. `all` lists every architecture, including media this host cannot boot. |
+| Parameter | In | Description |
+|---|---|---|
+| `arch` | query | Architecture to list. Defaults to `x86_64`. `all` lists every architecture, including media this host cannot boot. |
 
 **HTTP:** `GET /api/v1/vm/osinfo`
 **CLI:** `hoody vm osinfo list`
@@ -864,10 +825,10 @@ client.vm.guestAgent.getInventory(name: string)
 client.vm.unidentifiedRuns.forceMarkDead(run: string, data: VmUnidentifiedRunsForceMarkDeadRequest)
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `run` | `string` | path | Yes | The run ID from `GET /api/v1/vm/unidentified-runs`: 16 lowercase hexadecimal digits, never all zeros. |
-| `data` | `VmUnidentifiedRunsForceMarkDeadRequest` | body | Yes | Shape: `ClearUnidentifiedRunRequest` under Body schemas. |
+| Parameter | In | Description |
+|---|---|---|
+| `run` | path | The run ID from `GET /api/v1/vm/unidentified-runs`: 16 lowercase hexadecimal digits, never all zeros. |
+| `data` | body | Shape: `ClearUnidentifiedRunRequest` under Body schemas. |
 
 **Returns:** `Promise<ApiResponse<unknown>>`  |  **HTTP:** `POST /api/v1/vm/unidentified-runs/{run}/force-mark-dead`
 **CLI:** `hoody vm unidentifiedruns force markdead <run> --confirm-run <confirm-run>`

@@ -1,4 +1,4 @@
-> _**CLI skill · `run` namespace** · ~8,223 tokens · hoody-sdk v1.0.4_
+> _**CLI skill · `run` namespace** · ~8,091 tokens · hoody-sdk v1.0.6_
 
 # `run` — resolve apps to shell commands
 
@@ -25,12 +25,7 @@ Not for: command known → `terminal`, long-lived process → `daemon`, one-shot
 
 → See `SKILL-CLI.md § Proxy URLs`.
 
-**Reaching a service you host on a computer port** (any port, any namespace):
-
-- `https://{projectId}-{computerId}-http-<port>.{server}.computers.hoody.com` — proxy speaks HTTP to `<port>` on the computer's network address. Bind `0.0.0.0:<port>`, which always works; a loopback-only listener is also reached on default computers.
-- `https://{projectId}-{computerId}-https-<port>.{server}.computers.hoody.com` — proxy speaks HTTPS to `<port>` on the computer's network address (target needs TLS, bound to `0.0.0.0:<port>` too).
-
-Edge is always `https://`. No alias, firewall edit, or proxy registration needed; capability-token gates still apply.
+A service you host on a computer port (any port, any namespace) is reached at `https://{projectId}-{computerId}-http-<port>.{server}.computers.hoody.com`, or `-https-<port>` when the service itself serves TLS: no alias, firewall edit or proxy registration needed; capability-token gates still apply. Bind `0.0.0.0:<port>`, which always works; a loopback-only listener is also reached on default computers.
 
 ## Common workflows
 
@@ -98,7 +93,7 @@ Every error body is `{ "error": "<text>", "code": "<code>", "status": <HTTP stat
 
 ## Examples
 
-Each example below has a copy-pasteable code block in the mode you're reading (curl for HTTP, TypeScript for SDK, or the CLI). Set `P`, `C`, `N` (project id, computer id, server name) from `hoody computers get` first. These examples reflect the resolve/preview contract — check the responses of your own kit before relying on exact response shapes.
+Set `P`, `C`, `N` (project id, computer id, server name) from `hoody computers get` first. These examples reflect the resolve/preview contract — check the responses of your own kit before relying on exact response shapes.
 
 ### 1. Resolve `firefox` to a shell command — search, then pick the top hit
 
@@ -294,38 +289,38 @@ Warning: A recipe template field set under `overrides` outside `allowed_override
 
 ### `hoody run` (32) — Application resolution across multiple package sources (Hoody Run)
 
-| Command | Aliases | Category | Summary | SDK Link | Example |
-|---------|---------|----------|---------|----------|---------|
-| `hoody run close` |  | destructive | Stop an app opened with `hoody run <app> --open` and close its terminal | `run.close` | `hoody run close 15001` |
-| `hoody run config get` |  | read | Show the stored configuration: sources, profiles and the active profile | `run.kit.getConfig` | `hoody run config get` |
-| `hoody run health` |  | read | Check hoody-run service health |  | `hoody run health` |
-| `hoody run jobs cancel` |  | action | Cancel a queued or running search job | `run.jobs.cancel` | `hoody run jobs cancel abc-123` |
-| `hoody run jobs get` |  | read | Get the status of a job | `run.jobs.get` | `hoody run jobs get abc-123 --timeout-ms 0` |
-| `hoody run jobs list` |  | read | List the background jobs the service still holds, newest first | `run.jobs.list` | `hoody run jobs list --kind search-resolve --status queued` |
-| `hoody run jobs search start` |  | action | Start a background search job and return its handle | `run.jobs.startSearch` | `hoody run jobs search start --app firefox --os linux --kind gui` |
-| `hoody run open` |  | action | Open the Run kit results page for an app in your browser |  | `hoody run open --app APP` |
-| `hoody run profiles create` |  | write | Create a profile | `run.profiles.create` | `hoody run profiles create --name demo-profile --description 'Default profile (inherits global sources)' --defaults-os linux` |
-| `hoody run profiles delete` |  | destructive | Delete a profile | `run.profiles.delete` | `hoody run profiles delete demo-profile -y` |
-| `hoody run profiles list` |  | read | List profiles | `run.profiles.list` | `hoody run profiles list --watch 2s` |
-| `hoody run profiles update` |  | write | Update a profile | `run.profiles.update` | `hoody run profiles update demo-profile --description 'Default profile (inherits global sources)' --defaults-os linux` |
-| `hoody run profiles use` |  | write | Make a profile the active one | `run.profiles.use` | `hoody run profiles use demo-profile` |
-| `hoody run recipes create` |  | write | Save a launch recipe | `run.recipes.create` | `hoody run recipes create --name my-resource --description 'My description' --app firefox` |
-| `hoody run recipes delete` |  | destructive | Delete a saved recipe | `run.recipes.delete` | `hoody run recipes delete my-resource -y` |
-| `hoody run recipes get` |  | read | Show a saved recipe | `run.recipes.get` | `hoody run recipes get my-resource` |
-| `hoody run recipes list` |  | read | List saved launch recipes | `run.recipes.list` | `hoody run recipes list --watch 2s` |
-| `hoody run recipes resolve` |  | action | Resolve a saved recipe to a shell command | `run.recipes.resolve` | `hoody run recipes resolve my-resource` |
-| `hoody run recipes search` |  | read | Search candidates using a saved recipe | `run.recipes.search` | `hoody run recipes search my-resource` |
-| `hoody run recipes update` |  | write | Update a saved recipe | `run.recipes.update` | `hoody run recipes update my-resource --description 'My description' --app firefox` |
-| `hoody run resolve` |  | action | Resolve an app to an exact shell command | `run.resolve` | `hoody run resolve --app firefox --os linux --kind gui` |
-| `hoody run resolve` |  | action | Resolve an app by path to an exact shell command |  | `hoody run resolve <path> --os linux --kind gui` |
-| `hoody run search` |  | read | Search candidates page by page with a cursor | `run.search` | `hoody run search --app firefox --os linux --kind gui` |
-| `hoody run sources create` |  | write | Add a package source | `run.sources.create` | `hoody run sources create --source-id demo-nix --enabled --priority 100 --provider nix --source-type nix-pkgs --pin-url https://example.com --source-config flake=nixpkgs` |
-| `hoody run sources delete` |  | destructive | Remove a package source | `run.sources.delete` | `hoody run sources delete abc-123 -y` |
-| `hoody run sources diagnostics get` |  | read | Show runtime health for a source: last error, last search latency, last sync job | `run.sources.getDiagnostics` | `hoody run sources diagnostics get abc-123` |
-| `hoody run sources list` |  | read | List configured package sources | `run.sources.list` | `hoody run sources list --watch 2s` |
-| `hoody run sources sync` |  | action | Sync one source and return the job | `run.sources.sync` | `hoody run sources sync abc-123` |
-| `hoody run sources sync` |  | action | Sync every source and return the job | `run.sources.syncAll` | `hoody run sources sync` |
-| `hoody run sources update` |  | write | Update a package source | `run.sources.update` | `hoody run sources update abc-123 --enabled --priority 100` |
-| `hoody run status` |  | read | Show whether an app opened with `hoody run <app> --open` is starting, running, ready or gone | `run.getStatus` | `hoody run status 15001` |
-| `hoody run test` |  | read | Plan a run and show the command, missing requirements and effective policy | `run.test` | `hoody run test --app firefox --os linux --kind gui` |
+| Command | Category | Summary | SDK Link | Example |
+|---|---|---|---|---|
+| `hoody run close` | destructive | Stop an app opened with `hoody run <app> --open` and close its terminal | `run.close` | `hoody run close 8001` |
+| `hoody run config get` | read | Show the stored configuration: sources, profiles and the active profile | `run.kit.getConfig` | `hoody run config get` |
+| `hoody run health` | read | Check hoody-run service health | `run.kit.getHealth` | `hoody run health` |
+| `hoody run jobs cancel` | action | Cancel a queued or running search job | `run.jobs.cancel` | `hoody run jobs cancel abc-123` |
+| `hoody run jobs get` | read | Get the status of a job | `run.jobs.get` | `hoody run jobs get abc-123 --timeout-ms 0` |
+| `hoody run jobs list` | read | List the background jobs the service still holds, newest first | `run.jobs.list` | `hoody run jobs list --kind search-resolve --status queued` |
+| `hoody run jobs search start` | action | Start a background search job and return its handle | `run.jobs.startSearch` | `hoody run jobs search start --app firefox --os linux --kind gui` |
+| `hoody run open` | action | Open the Run kit results page for an app in your browser |  | `hoody run open --app APP` |
+| `hoody run profiles create` | write | Create a profile | `run.profiles.create` | `hoody run profiles create --name demo-profile --description 'Default profile (inherits global sources)' --defaults-os linux` |
+| `hoody run profiles delete` | destructive | Delete a profile | `run.profiles.delete` | `hoody run profiles delete demo-profile -y` |
+| `hoody run profiles list` | read | List profiles | `run.profiles.list` | `hoody run profiles list` |
+| `hoody run profiles update` | write | Update a profile | `run.profiles.update` | `hoody run profiles update demo-profile --description 'Default profile (inherits global sources)' --defaults-os linux` |
+| `hoody run profiles use` | write | Make a profile the active one | `run.profiles.use` | `hoody run profiles use demo-profile` |
+| `hoody run recipes create` | write | Save a launch recipe | `run.recipes.create` | `hoody run recipes create --name my-resource --description 'My description' --app firefox` |
+| `hoody run recipes delete` | destructive | Delete a saved recipe | `run.recipes.delete` | `hoody run recipes delete my-resource -y` |
+| `hoody run recipes get` | read | Show a saved recipe | `run.recipes.get` | `hoody run recipes get my-resource` |
+| `hoody run recipes list` | read | List saved launch recipes | `run.recipes.list` | `hoody run recipes list` |
+| `hoody run recipes resolve` | action | Resolve a saved recipe to a shell command | `run.recipes.resolve` | `hoody run recipes resolve my-resource` |
+| `hoody run recipes search` | read | Search candidates using a saved recipe | `run.recipes.search` | `hoody run recipes search my-resource` |
+| `hoody run recipes update` | write | Update a saved recipe | `run.recipes.update` | `hoody run recipes update my-resource --description 'My description' --app firefox` |
+| `hoody run resolve` | action | Resolve an app to an exact shell command | `run.resolve` | `hoody run resolve --app firefox --os linux --kind gui` |
+| `hoody run resolve` | action | Resolve an app by path to an exact shell command |  | `hoody run resolve <path> --os linux --kind gui` |
+| `hoody run search` | read | Search candidates page by page with a cursor | `run.search` | `hoody run search --app firefox --os linux --kind gui` |
+| `hoody run sources create` | write | Add a package source | `run.sources.create` | `hoody run sources create --source-id demo-nix --enabled --priority 100 --provider nix --source-type nix-pkgs --pin-url https://example.com --source-config flake=nixpkgs` |
+| `hoody run sources delete` | destructive | Remove a package source | `run.sources.delete` | `hoody run sources delete abc-123 -y` |
+| `hoody run sources diagnostics get` | read | Show runtime health for a source: last error, last search latency, last sync job | `run.sources.getDiagnostics` | `hoody run sources diagnostics get abc-123` |
+| `hoody run sources list` | read | List configured package sources | `run.sources.list` | `hoody run sources list` |
+| `hoody run sources sync` | action | Sync one source and return the job | `run.sources.sync` | `hoody run sources sync abc-123` |
+| `hoody run sources sync` | action | Sync every source and return the job | `run.sources.syncAll` | `hoody run sources sync` |
+| `hoody run sources update` | write | Update a package source | `run.sources.update` | `hoody run sources update abc-123 --enabled --priority 100` |
+| `hoody run status` | read | Show whether an app opened with `hoody run <app> --open` is starting, running, ready or gone | `run.getStatus` | `hoody run status 8001` |
+| `hoody run test` | read | Plan a run and show the command, missing requirements and effective policy | `run.test` | `hoody run test --app firefox --os linux --kind gui` |
 

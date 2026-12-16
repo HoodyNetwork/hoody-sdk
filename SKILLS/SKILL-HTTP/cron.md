@@ -1,4 +1,4 @@
-> _**HTTP skill · `cron` namespace** · ~9,915 tokens · hoody-sdk v1.0.4_
+> _**HTTP skill · `cron` namespace** · ~9,026 tokens · hoody-sdk v1.0.6_
 
 # `cron` — managed crontab entries per system user
 
@@ -25,12 +25,7 @@ Not for: ad-hoc → `terminal`/`exec`, long-runners → `daemon`, FS triggers �
 
 → See `SKILL-HTTP.md § Proxy URLs`.
 
-**Reaching a service you host on a computer port** (any port, any namespace):
-
-- `https://{projectId}-{computerId}-http-<port>.{server}.computers.hoody.com` — proxy speaks HTTP to `<port>` on the computer's network address. Bind `0.0.0.0:<port>`, which always works; a loopback-only listener is also reached on default computers.
-- `https://{projectId}-{computerId}-https-<port>.{server}.computers.hoody.com` — proxy speaks HTTPS to `<port>` on the computer's network address (target needs TLS, bound to `0.0.0.0:<port>` too).
-
-Edge is always `https://`. No alias, firewall edit, or proxy registration needed; capability-token gates still apply.
+A service you host on a computer port (any port, any namespace) is reached at `https://{projectId}-{computerId}-http-<port>.{server}.computers.hoody.com`, or `-https-<port>` when the service itself serves TLS: no alias, firewall edit or proxy registration needed; capability-token gates still apply. Bind `0.0.0.0:<port>`, which always works; a loopback-only listener is also reached on default computers.
 
 ## Common workflows
 
@@ -91,7 +86,7 @@ Error bodies are `{ code, message, details }`, except where noted.
 
 ## Examples
 
-Each step has a copy-pasteable code block in the mode you're reading (curl for HTTP, `hoody` for CLI, TypeScript for SDK). Set `P`, `C`, `N` (project id, computer id, server name) from `GET /api/v1/computers/{id}` first.
+Set `P`, `C`, `N` (project id, computer id, server name) from `GET /api/v1/computers/{id}` first.
 
 ### 1. Set up a nightly DB backup with trial-run dry-fire
 
@@ -121,7 +116,7 @@ curl -sX PATCH "$KIT/api/v1/cron/users/root/entries/$ID" \
   -d '{"schedule":"* * * * *","comment":"TEST MODE — revert before merge"}'
 ```
 
-Wait ~70 s, then list the entry's runs (`GET /api/v1/cron/runs?entry_id=$ID`) or read the entry's `last_run` to confirm cron actually fired the job. Runs are reported only for an entry whose `run_reports` is `true`: the entry is enabled, its shell is POSIX, and its stored rule carries the current reporter's prefix. Check the field before relying on run reports. A run started with Run now is recorded whatever `run_reports` says, so confirm that cron fired from a run whose `trigger` is `timer` and that started after the trial began.
+Wait ~70 s, then list the entry's runs (`GET /api/v1/cron/runs?entry_id=$ID`) or read the entry's `last_run` to confirm cron actually fired the job. Runs are reported only for an entry whose `run_reports` is `true`: the entry is enabled, its shell is POSIX, and its stored rule carries the current reporter's prefix. Check the field before relying on run reports. A run started on demand with `POST /api/v1/cron/users/{user}/entries/{id}/run` (Run now) is recorded whatever `run_reports` says, so confirm that cron fired from a run whose `trigger` is `timer` and that started after the trial began.
 
 **Step 3 — promote back to nightly** with a clean comment.
 
@@ -407,9 +402,9 @@ curl -sX PUT "$KIT/api/v1/cron/users/root/crontab" \
 
 | Method | Summary | Params |
 |--------|---------|--------|
-| `GET /api/v1/cron/users/{user}/crontab` | Get Crontab |  |
-| `GET /api/v1/cron/crontab` | List All Crontabs | `?page` `?limit` |
-| `PUT /api/v1/cron/users/{user}/crontab` | Put Crontab | `H:If-Match` `body*:cron_RawCrontabRequest` |
+| `GET /api/v1/cron/users/{user}/crontab` | Get a user's raw crontab |  |
+| `GET /api/v1/cron/crontab` | List users' raw crontabs | `?page` `?limit` |
+| `PUT /api/v1/cron/users/{user}/crontab` | Replace a user's raw crontab | `H:If-Match` `body*:cron_RawCrontabRequest` |
 
 **Param notes:**
 
@@ -422,14 +417,14 @@ curl -sX PUT "$KIT/api/v1/cron/users/root/crontab" \
 
 | Method | Summary | Params |
 |--------|---------|--------|
-| `POST /api/v1/cron/users/{user}/entries` | Create Entry | `body*:cron_CreateEntryRequest` |
-| `DELETE /api/v1/cron/users/{user}/entries/{id}` | Delete Entry | `?expected_revision` |
-| `POST /api/v1/cron/schedule/describe` | Describe Schedule | `body*:cron_DescribeScheduleRequest` |
-| `GET /api/v1/cron/users/{user}/entries/{id}` | Get Entry |  |
-| `GET /api/v1/cron/users/{user}/entries` | List Entries | `?page` `?limit` |
-| `GET /api/v1/cron/entries` | List All Entries | `?user` `?page` `?limit` |
-| `POST /api/v1/cron/users/{user}/entries/{id}/run` | Run Entry | `H:Idempotency-Key` `body*:cron_RunEntryRequest` |
-| `PATCH /api/v1/cron/users/{user}/entries/{id}` | Update Entry | `body*:cron_UpdateEntryRequest` |
+| `POST /api/v1/cron/users/{user}/entries` | Create a managed entry | `body*:cron_CreateEntryRequest` |
+| `DELETE /api/v1/cron/users/{user}/entries/{id}` | Delete a managed entry | `?expected_revision` |
+| `POST /api/v1/cron/schedule/describe` | Check a schedule and preview its runs | `body*:cron_DescribeScheduleRequest` |
+| `GET /api/v1/cron/users/{user}/entries/{id}` | Get a managed entry |  |
+| `GET /api/v1/cron/users/{user}/entries` | List a user's crontab entries | `?page` `?limit` |
+| `GET /api/v1/cron/entries` | List entries across users | `?user` `?page` `?limit` |
+| `POST /api/v1/cron/users/{user}/entries/{id}/run` | Run a managed entry now | `H:Idempotency-Key` `body*:cron_RunEntryRequest` |
+| `PATCH /api/v1/cron/users/{user}/entries/{id}` | Update a managed entry | `body*:cron_UpdateEntryRequest` |
 
 **Param notes:**
 
@@ -444,8 +439,8 @@ curl -sX PUT "$KIT/api/v1/cron/users/root/crontab" \
 
 | Method | Summary | Params |
 |--------|---------|--------|
-| `GET /api/v1/cron/events/ws` | Live events about the crontabs of the computer's users: managed entries created, updated or deleted (`source` api, expired or external), whole crontabs replaced or edited (`crontab_changed`, sent after the entry events of that change), and runs of managed jobs (`job_started`, `job_finished`). Edits made outside this service, such as `crontab -e` or `crontab -r`, appear within about 2 seconds with `source: external`. Job events come from the crontab line of an enabled managed entry, which reports its own start and end: scheduled runs of raw lines (lines this service did not write) and of entries in a crontab whose `SHELL` is not a POSIX shell are not reported; Run now of a managed entry is always recorded and sends job events; and a job whose shell exits without reporting its end (it replaced itself with `exec`, or was killed) finishes with `outcome: lost`. Events are kept in memory only: the history used by `since_id` (the last 1024 events by default) is lost when the service restarts, and a `since_id` from before a restart answers 409 `HISTORY_GAP`. Runs are also kept on disk (GET /api/v1/cron/runs), so after a restart read them there (only the runs that reached the disk: see that operation). | `?since_id` `?user` `?entry_id` `?types` |
-| `GET /api/v1/cron/events/sse` | Live events about the crontabs of the computer's users: managed entries created, updated or deleted (`source` api, expired or external), whole crontabs replaced or edited (`crontab_changed`, sent after the entry events of that change), and runs of managed jobs (`job_started`, `job_finished`). Edits made outside this service, such as `crontab -e` or `crontab -r`, appear within about 2 seconds with `source: external`. Job events come from the crontab line of an enabled managed entry, which reports its own start and end: scheduled runs of raw lines (lines this service did not write) and of entries in a crontab whose `SHELL` is not a POSIX shell are not reported; Run now of a managed entry is always recorded and sends job events; and a job whose shell exits without reporting its end (it replaced itself with `exec`, or was killed) finishes with `outcome: lost`. Events are kept in memory only: the history used by `since_id` (the last 1024 events by default) is lost when the service restarts, and a `since_id` from before a restart answers 409 `HISTORY_GAP`. Runs are also kept on disk (GET /api/v1/cron/runs), so after a restart read them there (only the runs that reached the disk: see that operation). | `?since_id` `?user` `?entry_id` `?types` |
+| `GET /api/v1/cron/events/ws` | Stream cron events over WebSocket | `?since_id` `?user` `?entry_id` `?types` |
+| `GET /api/v1/cron/events/sse` | Stream cron events over SSE | `?since_id` `?user` `?entry_id` `?types` |
 
 **Param notes:**
 
@@ -459,14 +454,14 @@ curl -sX PUT "$KIT/api/v1/cron/users/root/crontab" \
 
 | Method | Summary | Params |
 |--------|---------|--------|
-| `GET /api/v1/cron/health` | Health Check |  |
-| `GET /api/v1/cron/info` | Get Cron Info |  |
+| `GET /api/v1/cron/health` | Check service health |  |
+| `GET /api/v1/cron/info` | Get cron service information |  |
 
 ### `runs` (1) — Latest runs of managed jobs
 
 | Method | Summary | Params |
 |--------|---------|--------|
-| `GET /api/v1/cron/runs` | The latest runs of managed jobs, newest first, from the reports the jobs' crontab lines send (see the event stream). The service keeps the runs still running (a scheduled job that starts while 500 runs, scheduled and Run now together, are already running still runs but is not listed; Run now has its own limit of 16 simultaneous runs by default) and, for each entry, its last 50 ended runs of the last 30 days, at most 10 000 ended runs in all, in a history file capped at 5 MiB (the oldest ended runs are dropped first). They are kept on disk, so a restart keeps them: a run still running at the restart is followed again, or recorded `lost` when its shell is gone. When the disk cannot be used, or a write fails later, runs from then on are kept in memory only and a restart loses them; runs that reached the disk before stay (`GET /api/v1/cron/info` `history_persisted` says which). Page back with `before` (the `started_at` of the last run received). Raw lines and entries in a crontab whose `SHELL` is not a POSIX shell have no scheduled runs listed; Run now runs are listed. | `?user` `?entry_id` `?run_id` `?key` `?before` `?limit` |
+| `GET /api/v1/cron/runs` | List recent runs of managed jobs | `?user` `?entry_id` `?run_id` `?key` `?before` `?limit` |
 
 **Param notes:**
 

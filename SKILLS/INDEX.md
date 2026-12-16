@@ -1,4 +1,4 @@
-> _**routing manifest (full INDEX with routing-hints appendix, on-demand)** · ~10,634 tokens · hoody-sdk v1.0.4_
+> _**routing manifest (full INDEX with routing-hints appendix, on-demand)** · ~10,667 tokens · hoody-sdk v1.0.6_
 
 # Hoody — surface index
 
@@ -422,7 +422,7 @@ const bu = await hoody.api.botUrls.create({ computer_id: c.data!.id!, bot: { rea
 // Vault, wallet, rentals, pools, proxy permissions, …
 ```
 
-**Ops**: `auth.*` (+ `auth.twoFactor.*`, `auth.tokens.*`, `auth.oauth.*`, `auth.device.*`) · `users.*` · `projects.*` · `computers.*` (+ `computers.env.*`) · `snapshots.*` · `network.*` · `firewall.*` · `images.*` · `storage.shares.*` · `projects.proxy.*` (permissions, groups) and `computers.proxy.*` (permissions, groups, settings, services, hooks) · `proxy.aliases.*` · `servers.*` (+ `servers.plans.*`, `servers.subscriptions.*`; offers, reservations, jobs and commands are `servers.{listOffers, reserveOffer, getReservation, getJob, listCommands, runCommand}`) · `wallet.*` · `vault.*` · `pools.*` · `realms.*` · `botUrls.*` (+ `botUrls.keys.*`: public URLs and keys for agent Bots) · `inbox.*` (account notifications) · `events.*` · `activity.*`
+**Ops**: `auth.*` (+ `auth.twoFactor.*`, `auth.tokens.*`, `auth.oauth.*`, `auth.device.*`) · `users.*` · `projects.*` · `computers.*` (+ `computers.env.*`) · `snapshots.*` · `network.*` · `firewall.*` · `images.*` · `storage.shares.*` · `projects.proxy.*` (permissions, groups) and `computers.proxy.*` (permissions, groups, settings, services, hooks) · `proxy.aliases.*` · `servers.*` (+ `servers.plans.*`, `servers.subscriptions.*`; offers, reservations, jobs and commands are `servers.{listOffers, reserveOffer, getReservation, getJob, listCommands, runCommand}`) · `wallet.*` · `domains.*` (+ `domains.dns.*`, `domains.contacts.*`: register and renew domain names, DNS records, point a domain at a computer) · `vault.*` · `pools.*` · `realms.*` · `botUrls.*` (+ `botUrls.keys.*`: public URLs and keys for agent Bots) · `inbox.*` (account notifications) · `events.*` · `activity.*`
 **Gotcha**: realm-scoping — most methods accept `_realm: realmId` (account-wide ones such as `support` and `auth.sessions` do not), or use `https://{realmId}.api.hoody.com` as `baseURL` to apply it globally. This namespace manages account authentication; kit access uses the kit URL and any credential required by configured proxy permissions.
 
 ---

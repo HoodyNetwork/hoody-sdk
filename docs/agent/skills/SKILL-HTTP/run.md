@@ -1,4 +1,4 @@
-> _**HTTP skill · `run` namespace** · ~11,472 tokens · hoody-sdk v1.0.4_
+> _**HTTP skill · `run` namespace** · ~11,448 tokens · hoody-sdk v1.0.6_
 
 # `run` — resolve apps to shell commands
 
@@ -25,12 +25,7 @@ Not for: command known → `terminal`, long-lived process → `daemon`, one-shot
 
 → See `SKILL-HTTP.md § Proxy URLs`.
 
-**Reaching a service you host on a computer port** (any port, any namespace):
-
-- `https://{projectId}-{computerId}-http-<port>.{server}.computers.hoody.com` — proxy speaks HTTP to `<port>` on the computer's network address. Bind `0.0.0.0:<port>`, which always works; a loopback-only listener is also reached on default computers.
-- `https://{projectId}-{computerId}-https-<port>.{server}.computers.hoody.com` — proxy speaks HTTPS to `<port>` on the computer's network address (target needs TLS, bound to `0.0.0.0:<port>` too).
-
-Edge is always `https://`. No alias, firewall edit, or proxy registration needed; capability-token gates still apply.
+A service you host on a computer port (any port, any namespace) is reached at `https://{projectId}-{computerId}-http-<port>.{server}.computers.hoody.com`, or `-https-<port>` when the service itself serves TLS: no alias, firewall edit or proxy registration needed; capability-token gates still apply. Bind `0.0.0.0:<port>`, which always works; a loopback-only listener is also reached on default computers.
 
 ## Common workflows
 
@@ -94,7 +89,7 @@ Every error body is `{ "error": "<text>", "code": "<code>", "status": <HTTP stat
 
 ## Examples
 
-Each example below has a copy-pasteable code block in the mode you're reading (curl for HTTP, TypeScript for SDK, or the CLI). Set `P`, `C`, `N` (project id, computer id, server name) from `GET /api/v1/computers/{id}` first. These examples reflect the resolve/preview contract — check the responses of your own kit before relying on exact response shapes.
+Set `P`, `C`, `N` (project id, computer id, server name) from `GET /api/v1/computers/{id}` first. These examples reflect the resolve/preview contract — check the responses of your own kit before relying on exact response shapes.
 
 ### 1. Resolve `firefox` to a shell command — search, then pick the top hit
 
@@ -351,15 +346,16 @@ Warning: A recipe template field set under `overrides` outside `allowed_override
 
 - `wait` — Set to 'done' to long-poll until the job completes, fails or is cancelled, or until timeout_ms passes. Takes effect only with a positive timeout_ms; without one the current state is returned at once.
 - `timeout_ms` — Long-poll timeout in milliseconds (default 0, max 120000)
-- `kind` — Only jobs of this kind
-- `status` — Only jobs in this status
+- `kind` — Only jobs of this kind. One of: `search-resolve`, `source-sync`.
+- `status` — Only jobs in this status. One of: `queued`, `running`, `done`, `error`, `cancelled`.
 
-### `kit` (2) — APIs for searching and running applications across multiple package sources with automatic candidate ranking and selection
+### `kit` (3) — APIs for searching and running applications across multiple package sources with automatic candidate ranking and selection
 
 | Method | Summary | Params |
 |--------|---------|--------|
 | `GET /api/v1/run/capabilities` | Resolve features of this service |  |
 | `GET /api/v1/run/config` | Get full runtime configuration |  |
+| `GET /api/v1/run/health` | Service health check |  |
 
 ### `profiles` (5) — APIs for managing user profiles and defaults including source overrides, pick mode, and display preferences
 
@@ -384,7 +380,7 @@ Warning: A recipe template field set under `overrides` outside `allowed_override
 | `DELETE /api/v1/run/recipes/{name}` | Delete a saved recipe |  |
 | `GET /api/v1/run/recipes/{name}` | Get a saved recipe |  |
 | `GET /api/v1/run/recipes` | List saved launch recipes |  |
-| `POST /api/v1/run/recipes/{name}/run` | Run using a saved recipe | `body*:run_RecipeExecutionRequest` |
+| `POST /api/v1/run/recipes/{name}/run` | Resolve with a saved recipe | `body*:run_RecipeExecutionRequest` |
 | `POST /api/v1/run/recipes/{name}/search` | Search using a saved recipe | `body*:run_RecipeExecutionRequest` |
 | `PATCH /api/v1/run/recipes/{name}` | Update a saved recipe | `body*:run_RecipeUpdate` |
 
@@ -392,7 +388,7 @@ Warning: A recipe template field set under `overrides` outside `allowed_override
 
 - `name` — Recipe name
 
-### `run` (9) — APIs for searching and running applications across multiple package sources with automatic candidate ranking and selection
+### `run` (8) — APIs for searching and running applications across multiple package sources with automatic candidate ranking and selection
 
 | Method | Summary | Params |
 |--------|---------|--------|
@@ -401,7 +397,6 @@ Warning: A recipe template field set under `overrides` outside `allowed_override
 | `POST /api/v1/run/batch` | Execute a batch of search or run requests | `body*:run_BatchRequest` |
 | `POST /api/v1/run/search/paged` | Search for app candidates with cursor pagination | `body*:run_PagedSearchRequest` |
 | `POST /api/v1/run/preflight` | Preflight a run request | `body*:run_Selector` |
-| `GET /api/v1/run/health` | Service health check |  |
 | `GET /api/v1/run/search` | Search for app candidates | `?app*` `?os` `?source` `?source_id` `?kind` `?arch` `?tags` `?profile` `?channel` `?version` `?variant` `?publisher` `?repo` `?release` `?asset` `?limit` `?enrich` |
 | `GET /api/v1/run/go/{rest}` | Path-based resolve (positional or key-value) | `?os` `?source` `?source_id` `?kind` `?arch` `?tags` `?profile` `?channel` `?version` `?variant` `?publisher` `?repo` `?release` `?asset` `?pick` `?pick_index` `?candidate_id` `?set_id` `?terminal_id` `?display` `?origin` `?dry_run` `?print_curl` `?format` `?limit` `?enrich` `?args` `?pass_env` `?launch_tag` `?launch_env` |
 | `GET /api/v1/run/t/{terminal_id}/go/{rest}` | Terminal-anchored path-based resolve | `?os` `?source` `?source_id` `?kind` `?arch` `?tags` `?profile` `?channel` `?version` `?variant` `?publisher` `?repo` `?release` `?asset` `?pick` `?pick_index` `?candidate_id` `?set_id` `?display` `?origin` `?dry_run` `?print_curl` `?format` `?limit` `?enrich` `?args` `?pass_env` `?launch_tag` `?launch_env` |
@@ -409,11 +404,11 @@ Warning: A recipe template field set under `overrides` outside `allowed_override
 **Param notes:**
 
 - `app` — Primary name query _(on `GET /api/v1/run/resolve`)_
-- `os` — Target OS filter _(on `GET /api/v1/run/resolve`, `GET /api/v1/run/search`)_
+- `os` — Target OS filter. One of: `linux`, `windows`, `any`. _(on `GET /api/v1/run/resolve`, `GET /api/v1/run/search`)_
 - `source` — Source kind filter (repeatable)
 - `source_id` — Search only the configured sources with these source ids (repeatable; GET /api/v1/run/sources lists them). Intersects with source, the profile and the policy; it never enables a source. An id that is not configured gives 400 INVALID_SELECTOR; a named source that is disabled or filtered out adds a SOURCE_NOT_SEARCHED warning
-- `kind` — App kind filter _(on `GET /api/v1/run/resolve`)_
-- `arch` — Target CPU architecture filter
+- `kind` — App kind filter. One of: `gui`, `cli`, `any`. _(on `GET /api/v1/run/resolve`)_
+- `arch` — Target CPU architecture filter. One of: `amd64`, `arm64`, `any`.
 - `tags` — Free-form selector tags (repeatable). Accepted and passed through to sources and recipe templates; they do not filter or rank candidates
 - `profile` — Named profile for default preferences
 - `channel` — Release channel hint. Accepted but not applied yet: no source filters or ranks on it, and setting it adds a SELECTOR_HINT_IGNORED warning _(on `GET /api/v1/run/resolve`, `GET /api/v1/run/go/{rest}`, `GET /api/v1/run/t/{terminal_id}/go/{rest}`)_
@@ -445,8 +440,8 @@ Warning: A recipe template field set under `overrides` outside `allowed_override
 - `variant` — Provider-specific variant hint (for example portable or headless). Accepted but not applied yet: no source filters or ranks on it, and setting it adds a SELECTOR_HINT_IGNORED warning _(on `GET /api/v1/run/search`)_
 - `limit` — Max candidates to return (default 25, clamped to 1-100) _(on `GET /api/v1/run/search`)_
 - `rest` — Path segments for positional or key-value app specification _(on `GET /api/v1/run/go/{rest}`)_
-- `os` — Target OS filter when not supplied in the path _(on `GET /api/v1/run/go/{rest}`, `GET /api/v1/run/t/{terminal_id}/go/{rest}`)_
-- `kind` — App kind filter when not supplied in the path _(on `GET /api/v1/run/go/{rest}`, `GET /api/v1/run/t/{terminal_id}/go/{rest}`)_
+- `os` — Target OS filter when not supplied in the path. One of: `linux`, `windows`, `any`. _(on `GET /api/v1/run/go/{rest}`, `GET /api/v1/run/t/{terminal_id}/go/{rest}`)_
+- `kind` — App kind filter when not supplied in the path. One of: `gui`, `cli`, `any`. _(on `GET /api/v1/run/go/{rest}`, `GET /api/v1/run/t/{terminal_id}/go/{rest}`)_
 - `terminal_id` — Terminal session ID when not supplied in the path _(on `GET /api/v1/run/go/{rest}`)_
 - `rest` — Path segments for app specification _(on `GET /api/v1/run/t/{terminal_id}/go/{rest}`)_
 

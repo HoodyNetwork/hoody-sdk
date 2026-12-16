@@ -1,4 +1,4 @@
-> _**CLI skill · `code` namespace** · ~5,973 tokens · hoody-sdk v1.0.4_
+> _**CLI skill · `code` namespace** · ~5,868 tokens · hoody-sdk v1.0.6_
 
 # `code` — VS Code in the browser, per computer
 
@@ -43,12 +43,7 @@ Not for: non-interactive shell → `terminal`/`exec`, file I/O without a UI → 
 
 → See `SKILL-CLI.md § Proxy URLs`.
 
-**Reaching a service you host on a computer port** (any port, any namespace):
-
-- `https://{projectId}-{computerId}-http-<port>.{server}.computers.hoody.com` — proxy speaks HTTP to `<port>` on the computer's network address. Bind `0.0.0.0:<port>`, which always works; a loopback-only listener is also reached on default computers.
-- `https://{projectId}-{computerId}-https-<port>.{server}.computers.hoody.com` — proxy speaks HTTPS to `<port>` on the computer's network address (target needs TLS, bound to `0.0.0.0:<port>` too).
-
-Edge is always `https://`. No alias, firewall edit, or proxy registration needed; capability-token gates still apply.
+A service you host on a computer port (any port, any namespace) is reached at `https://{projectId}-{computerId}-http-<port>.{server}.computers.hoody.com`, or `-https-<port>` when the service itself serves TLS: no alias, firewall edit or proxy registration needed; capability-token gates still apply. Bind `0.0.0.0:<port>`, which always works; a loopback-only listener is also reached on default computers.
 
 ## Common workflows
 
@@ -118,7 +113,7 @@ A `200` means the instance was stopped, or its start was cancelled before a proc
 
 ## Examples
 
-`code` is a **URL-first** namespace — for most workflows the kit URL itself (with the right query string and / or iframe wrapper) IS the deliverable. The methods here read state, stage extensions and build URLs; they do not drive the editor. Each example below is a copy-pasteable recipe in the mode you're reading. URL-composition steps are pure string templates and need no kit call. Set `P`, `C`, `N` (project id, computer id, server name) from `hoody computers get` first.
+`code` is a **URL-first** namespace — for most workflows the kit URL itself (with the right query string and / or iframe wrapper) IS the deliverable. The methods here read state, stage extensions and build URLs; they do not drive the editor. URL-composition steps are pure string templates and need no kit call. Set `P`, `C`, `N` (project id, computer id, server name) from `hoody computers get` first.
 
 ### 1. Open the editor with a folder pre-loaded — bookmarkable URL
 
@@ -240,14 +235,14 @@ Gate the alias with `hoody computers proxy permissions *` and `hoody computers p
 
 ### `hoody code` (8) — VS Code server
 
-| Command | Aliases | Category | Summary | SDK Link | Example |
-|---------|---------|----------|---------|----------|---------|
-| `hoody code embed` |  | read | Build an iframeable URL for a VS Code extension (extension-only mode) | `embeds.code.extension` | `hoody code embed rooveterinaryinc.roo-cline --folder /home/user/project` |
-| `hoody code extensions install` |  | write | Stage a VS Code extension (.vsix) from a URL; it is installed at the instance's next start | `code.extensions.install` | `hoody code extensions install --url https://example.com/publisher.name-1.2.3.vsix --allow-downgrade` |
-| `hoody code extensions list` |  | read | List staged extensions and the extensions the instance reports as installed | `code.extensions.list` | `hoody code extensions list` |
-| `hoody code health` |  | read | Service health check | `code.kit.getHealth` | `hoody code health` |
-| `hoody code open` |  | action | Open the Code kit editor on a folder in your browser |  | `hoody code open --folder /home/user/project` |
-| `hoody code status` |  | read | Orchestrator configuration and running editor instances | `code.kit.getStatus` | `hoody code status --watch 2s` |
-| `hoody code stop` |  | action | Stop an editor instance; its settings, extensions and workspace state are kept | `code.stop` | `hoody code stop 1` |
-| `hoody code version` |  | read | Versions of the running orchestrator and its packaged editor | `code.kit.getVersion` | `hoody code version` |
+| Command | Category | Summary | SDK Link | Example |
+|---|---|---|---|---|
+| `hoody code embed` | read | Build an iframeable URL for a VS Code extension (extension-only mode) | `embeds.code.extension` | `hoody code embed rooveterinaryinc.roo-cline --folder /home/user/project` |
+| `hoody code extensions install` | write | Stage a VS Code extension (.vsix) from a URL; it is installed at the instance's next start | `code.extensions.install` | `hoody code extensions install --url https://example.com/publisher.name-1.2.3.vsix` |
+| `hoody code extensions list` | read | List staged extensions and the extensions the instance reports as installed | `code.extensions.list` | `hoody code extensions list` |
+| `hoody code health` | read | Service health check | `code.kit.getHealth` | `hoody code health` |
+| `hoody code open` | action | Open the Code kit editor on a folder in your browser |  | `hoody code open --folder /home/user/project` |
+| `hoody code status` | read | Orchestrator configuration and running editor instances | `code.kit.getStatus` | `hoody code status` |
+| `hoody code stop` | action | Stop an editor instance; its settings, extensions and workspace state are kept | `code.stop` | `hoody code stop 1` |
+| `hoody code version` | read | Versions of the running orchestrator and its packaged editor | `code.kit.getVersion` | `hoody code version` |
 

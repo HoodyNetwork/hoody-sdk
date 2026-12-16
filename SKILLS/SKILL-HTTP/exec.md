@@ -1,4 +1,4 @@
-> _**HTTP skill · `exec` namespace** · ~27,132 tokens · hoody-sdk v1.0.4_
+> _**HTTP skill · `exec` namespace** · ~28,394 tokens · hoody-sdk v1.0.6_
 
 # `exec` — micro-services: any script or API as an instant HTTP endpoint
 
@@ -8,7 +8,7 @@
 
 **Routes only auto-mount for `.ts` / `.js` files.** Bare `.sh` / `.py` files dropped in the scripts dir are NOT exposed as HTTP — wrap them by writing a thin `.ts` handler that shells out via `Bun.$`. From a `.ts` handler you can run anything on `$PATH` (curl, ffmpeg, Python, native binaries) in one line.
 
-To give a script a **public** address: create an alias with `POST /api/v1/proxy/aliases` (`computer_id`, `program: 'exec'`, and `target_path: '/<your-script>'` as the landing page) and you get back `https://<alias>.{server_name}.computers.hoody.com` with no `computerId` in the URL. With the default `allow_path_override: true` the alias points at the WHOLE exec kit, not at one script: `target_path` only answers a request with no path, and every other path is forwarded as sent. That includes the kit's own management API under `/api/v1/exec/` (`POST /api/v1/exec/scripts/write`, `DELETE /api/v1/exec/scripts/delete`, …), so anyone holding the link may be able to write and run code in the computer. Set `allow_path_override: false` to serve only the script: it is served at the alias root AND at `/<your-script>`, while any other path (sub-paths, assets and the management API under `/api/v1/exec/` included) is refused with `404 ALIAS_PATH_PINNED`, and the visitor's method, body and query keys the target does not set still reach the script. Either way, before sharing the alias, gate it with `* /api/v1/computers/{id}/proxy/permissions*` (a password, token, JWT or IP group, plus a `default` policy that denies what the group does not allow), exactly as for any kit URL.
+To give a script a **public** address: create an alias with `POST /api/v1/proxy/aliases` (`computer_id`, `program: 'exec'`, and `target_path: '/<your-script>'` as the landing page) and you get back `https://<alias>.{server_name}.computers.hoody.com` with no `computerId` in the URL. An exec alias that leaves `allow_path_override` out is pinned to the script: it is served at the alias root AND at `/<your-script>`, while any other path (sub-paths, assets and the management API under `/api/v1/exec/` included) is refused with `404 ALIAS_PATH_PINNED`, and the visitor's method, body and query keys the target does not set still reach the script. Set `allow_path_override: true` only when callers need other paths: the alias then points at the WHOLE exec kit, not at one script. `target_path` only answers a request with no path, and every other script path is forwarded as sent. The kit's own management API under `/api/v1/exec/` (`POST /api/v1/exec/scripts/write`, `DELETE /api/v1/exec/scripts/delete`, …) is refused on such an open alias with `404 ALIAS_PATH_PROGRAM_API`; to expose one management endpoint (for example `/api/v1/exec/health` for an uptime check), make a pinned alias with that endpoint as `target_path`. The default applies when the alias is created; an existing alias keeps the value it was stored with, so check `allow_path_override` in the alias list before sharing an old link. Either way, before sharing the alias, gate it with `* /api/v1/computers/{id}/proxy/permissions*` (a password, token, JWT or IP group, plus a `default` policy that denies what the group does not allow), exactly as for any kit URL.
 
 **Trust model — read carefully.** Scripts run inside the computer with full computer privileges. They are NOT a sandbox for untrusted user code. Anyone who can invoke a script can do everything the script can do (read files, hit other kits, spawn processes). Use them for *your* APIs / cron logic / webhooks / ETL — don't expose them as an arbitrary code-execution surface to anonymous internet users without thinking through the gate stack first.
 
@@ -38,18 +38,13 @@ To give a script a **public** address: create an alias with `POST /api/v1/proxy/
 
 → See `SKILL-HTTP.md § Proxy URLs`.
 
-**Reaching a service you host on a computer port** (any port, any namespace):
-
-- `https://{projectId}-{computerId}-http-<port>.{server}.computers.hoody.com` — proxy speaks HTTP to `<port>` on the computer's network address. Bind `0.0.0.0:<port>`, which always works; a loopback-only listener is also reached on default computers.
-- `https://{projectId}-{computerId}-https-<port>.{server}.computers.hoody.com` — proxy speaks HTTPS to `<port>` on the computer's network address (target needs TLS, bound to `0.0.0.0:<port>` too).
-
-Edge is always `https://`. No alias, firewall edit, or proxy registration needed; capability-token gates still apply.
+A service you host on a computer port (any port, any namespace) is reached at `https://{projectId}-{computerId}-http-<port>.{server}.computers.hoody.com`, or `-https-<port>` when the service itself serves TLS: no alias, firewall edit or proxy registration needed; capability-token gates still apply. Bind `0.0.0.0:<port>`, which always works; a loopback-only listener is also reached on default computers.
 
 ## Common workflows
 
 ### 1. Write, validate, invoke
 
-1. `POST /api/v1/exec/scripts/write` — `path`, `content`, `createDirs:true`, `validate:true` (default); 400 + `validation` on fail.
+1. `POST /api/v1/exec/scripts/write` — `path`, `content`, `createDirs:true`, `validate:true` (default); on fail 400 with the report in `details.validation`.
 2. `GET /api/v1/exec/scripts/read` — confirm bytes.
 3. `POST {EXEC_BASE_URL}/<path-without-extension>` — body parsed, return auto-serialised, output streamed.
 4. `GET /api/v1/exec/scripts/list` — verify.
@@ -72,7 +67,6 @@ Edge is always `https://`. No alias, firewall edit, or proxy registration needed
 - **Direct execution / top-level `return` is the canonical script shape**; `req`, `res`, `metadata`, `shared`, `console`, `require` and `hoody` (a hoody-sdk client scoped to the computer the script runs on) are auto-injected. `module.exports = handler` and many `export default` forms are accepted as compatibility inputs. A script may instead export one function per HTTP method (`export async function GET(request)`, `POST`, …; the first argument is a Web `Request`): `HEAD` falls back to `GET`, `OPTIONS` is answered automatically, and any other method without an export answers 405 with `Allow`. The pattern-normaliser never rewrites the stored file; it rewrites the code at load time on every request, independent of `validate`.
 - **Reads redact secrets.** `GET /api/v1/exec/scripts/read` replaces the values of `// @token` and `// @ai-key` lines with `[REDACTED]`. Writing that content back keeps the stored secret for each placeholder; a placeholder with no stored secret to restore is refused.
 - **`req.rawBody` holds the request bytes as received** (a Buffer), next to the parsed `req.body`, whenever the kit parses the body for you. Verify webhook signatures against `req.rawBody`; re-serialising `req.body` does not reproduce the sender's bytes. A script that declares `// @rawBody` (or `// @rawBody true`) gets neither field: `req` stays the raw request stream, so read and hash that stream yourself. `// @rawBody false` keeps normal parsing, so `req.body` and `req.rawBody` are set as usual. These three lines are the only accepted forms: with any other text after `// @rawBody` the line is ignored and the body is parsed. `GET` and `HEAD` bodies are never read.
-- Prefer top-level code with auto-injected `req`/`res` (or just `return …` from the script body); use `module.exports = handler` only as a compatibility style.
 - `DELETE /api/v1/exec/scripts/delete` needs literal `confirm=true` (the CLI sends it for you and asks for confirmation instead; pass `-y` when no one is at the terminal).
 - `POST /api/v1/exec/scripts/write` defaults `createDirs:true`, `validate:true`. `.md`/`.yaml`/`.env`/any other non-`.ts`/`.js`/`.json` extension skip; `.json` JSON.parse; only `.ts`/`.js` full pipeline.
 - Invocation = bare path (`POST /greeting`), NOT `/api/v1/exec/...`.
@@ -96,7 +90,8 @@ Edge is always `https://`. No alias, firewall edit, or proxy registration needed
 
 ## Common errors
 
-- `400 Script validation failed` — fix or `validate:false`.
+- **Error body.** A management API error (`/api/v1/exec/…`) is `{error, code, details, timestamp}`: `error` is the message quoted on this page, the top-level `code` only restates the status (`ERROR_400`, `ERROR_409`), and a named code (`INVALID_PATH`, `REVISION_MISMATCH`, …) is `details.code`, beside that refusal's other fields (`details.validation`, `details.path`).
+- `400 Script validation failed` — the report is `details.validation`; fix it, or skip the checks with `validate:false`.
 - `400 confirm=true parameter required for safety`.
 - `403 Path is excluded from access` — some segment of the path is a reserved directory name: `node_modules`, `.git`, `.hoody-cache`, `_sdk` or `_hoody`. The check is per segment and applies at any depth, so `api/node_modules/x.ts` is refused as surely as `node_modules/x.ts`.
 - `400 Invalid JSON` on `.json` — `validate:false` bypasses.
@@ -107,12 +102,12 @@ Edge is always `https://`. No alias, firewall edit, or proxy registration needed
 
 ## Examples
 
-Each step has a copy-pasteable code block in the mode you're reading (curl for HTTP, `hoody` for CLI, TypeScript for SDK). Set `P`, `C`, `N` (project id, computer id, server name) from `GET /api/v1/computers/{id}` first.
+Set `P`, `C`, `N` (project id, computer id, server name) from `GET /api/v1/computers/{id}` first.
 
 Two facts to keep in mind across every example:
 
-- **Script invocation is bare path** — `POST /<basename-without-extension>`, NOT `/api/v1/exec/...`. Writing `echo.js` exposes `POST https://{P}-{C}-exec-1.{N}.computers.hoody.com/echo`.
-- **Canonical shape: top-level code with auto-injected `req`/`res`/`metadata`/`shared`/`console`/`require`/`hoody` and `return …`.** `module.exports = (req, res) => res.json(...)` is also accepted (compatibility style, normalised at load time on every request regardless of `validate`). `req.query` does NOT exist on the raw request object — read query/route params from the auto-injected `metadata.query` (or `metadata.parameters`) instead.
+- **Script invocation is bare path** — writing `echo.js` exposes `https://{P}-{C}-exec-1.{N}.computers.hoody.com/echo`, NOT `/api/v1/exec/...`.
+- **`req.query` does NOT exist on the raw request object** — read query/route params from the auto-injected `metadata.query` (or `metadata.parameters`). The canonical script shape is the first bullet of Quirks.
 
 ### 1. One-line echo handler — write, invoke, read back
 
@@ -212,7 +207,7 @@ curl -sX POST "$KIT/api/v1/exec/dependencies/install" \
   -d '{"modules":["left-pad"]}'
 ```
 
-**Step 3 — declare it.** `POST /api/v1/exec/dependencies/install` skips npm when a usable copy already resolves, so it does not always add a declaration, and `POST /api/v1/exec/package/pin` pins only what `dependencies` declares. Read the manifest; when it has no `left-pad` entry, add a range for it.
+**Step 3 — declare it.** `POST /api/v1/exec/dependencies/install` skips npm when a usable copy already resolves, so it does not always add a declaration, and `POST /api/v1/exec/package/pin` pins only what `dependencies` declares. Read the manifest; when it has no `left-pad` entry, add a range for it. A `404 package.json not found` on the read (and on the update or pin) means no install has created the manifest yet: create it with `POST /api/v1/exec/package/init` first.
 
 ```bash
 curl -sf "$KIT/api/v1/exec/package/read" | jq '.dependencies["left-pad"]'   # null: not declared
@@ -251,7 +246,7 @@ curl -sX POST "$KIT/api/v1/exec/validate/magic-comments" \
   -d "$(jq -nc --arg c "$CODE" '{code:$c}')"
 ```
 
-If `valid:true`, ship it via `POST /api/v1/exec/scripts/write` (default `validate:true` re-runs the checks server-side). If `valid:false`, the `results.{syntax,typescript,dependencies}` slots tell you which checker rejected it. Magic comments never make a script invalid: a directive whose value cannot be used is reported in `results.magicCommentWarnings` (or `warnings` from `POST /api/v1/exec/validate/magic-comments`) while `valid` stays `true`, so read those warnings separately. Most unusable values leave an earlier valid value or the default in effect, but an invalid `@enabled` value is treated as `false` and disables the script. The two paths differ on one point: `POST /api/v1/exec/validate/script` counts a `require()`d module that is not installed yet as a failure, while `POST /api/v1/exec/scripts/write` only warns about it and the runtime installs it on first execution. A `valid:false` whose only failing slot is `dependencies` can be written for the runtime to install when `results.dependencies.invalidModules` is empty, so the failure is only missing packages. A versioned import specifier such as `require('lodash@4')` is listed in `invalidModules` and refused at runtime: declare the version in the scripts-root `package.json` (`POST /api/v1/exec/package/update` with `dependencies`), install a copy that satisfies it (`POST /api/v1/exec/package/install`), optionally replace the range with the installed exact version (`POST /api/v1/exec/package/pin`), and import the bare package name (Example 4).
+If `valid:true`, ship it via `POST /api/v1/exec/scripts/write` (default `validate:true` re-runs the checks server-side). If `valid:false`, the `results.{syntax,typescript,dependencies}` slots tell you which checker rejected it. Magic comments never make a script invalid: a directive whose value cannot be used is reported in `results.magicCommentWarnings` (or `warnings` from `POST /api/v1/exec/validate/magic-comments`) while `valid` stays `true`, so read those warnings separately. Most unusable values leave an earlier valid value or the default in effect, but an invalid `@enabled` value is treated as `false` and disables the script. The two paths differ on one point: `POST /api/v1/exec/validate/script` counts a `require()`d module that is not installed yet as a failure, while `POST /api/v1/exec/scripts/write` only warns about it and the runtime installs it on first execution. So read `publishable` to decide: it is `true` when `POST /api/v1/exec/scripts/write` would accept the code, and `blocking` lists what it would refuse (`[{type, message}]`, empty when publishable). A versioned import specifier such as `require('lodash@4')` is listed in `results.dependencies.invalidModules` and refused at runtime (the write itself accepts it, so `publishable` stays `true`): declare the version in the scripts-root `package.json` (`POST /api/v1/exec/package/update` with `dependencies`), install a copy that satisfies it (`POST /api/v1/exec/package/install`), optionally replace the range with the installed exact version (`POST /api/v1/exec/package/pin`), and import the bare package name (Example 4).
 
 ### 6. Auto-publish OpenAPI for your scripts
 
@@ -378,7 +373,7 @@ curl -sf "$KIT/api/v1/exec/schedules/history?limit=5" | jq '.entries[]'
 
 ### 11. Use the built-in AI — zero setup (no key, no import)
 
-**Goal:** call an LLM from a script with **zero AI boilerplate**. Every endpoint has, as script-scoped bindings enabled by default (`// @ai false` turns them off; not on `globalThis`), `ai` (`ai.generate` / `ai.stream` / `ai.object`), plus `openai`, `model`, `generateText`, `streamText`, `generateObject` — already wired to **Hoody AI** (`https://ai.hoody.com/api/v1`). You never import anything, set a base URL, or pass an API key — the key defaults to `computer-<hash>`. Default model is **`hoody-ai/hoody-free`** (the kit's `--ai-default-model`). Override per-script with `// @ai-model <provider/model>`; what a model costs is up to the AI service, not exec. Set a default system prompt with a sibling `summarize.system.md`.
+**Goal:** call an LLM from a script with **zero AI boilerplate**: `ai` and the other built-in bindings are already in scope, wired to Hoody AI with the default model `hoody-ai/hoody-free`. The two built-in AI bullets in Quirks list the bindings, the `// @ai-*` overrides and the `summarize.system.md` system prompt.
 
 **Step 1 — write the script. The only "AI" line is `ai.generate(...)`.** (Read query params from `metadata.query`, not `req.query`.)
 
@@ -398,11 +393,11 @@ https://{P}-{C}-exec-1.{N}.computers.hoody.com/summarize?q=Hoody+is+a+remote-fir
 # → {"summary":"..."}
 ```
 
-For structured output use `(await ai.object({ schema, prompt })).object` (Zod), and to stream just `return (await ai.stream(prompt)).textStream`. The system prompt in `summarize.system.md` is the default for `ai.generate` / `ai.stream` / `ai.object` with no code; do not read the file yourself (the raw `generateText` and friends need an explicit `system`).
+Structured output (`ai.object` takes a Zod `schema`) and streaming are in "How the built-in AI is called" in Quirks.
 
 ### 12. WebSocket endpoint — rooms with broadcast, plus HTTP on the same path
 
-**Goal:** a chat room per URL (`/rooms/red`, `/rooms/blue`): every text message goes to everyone in that room, sender included, and a plain HTTP request to the same path posts into the room. A WebSocket script never handles the upgrade itself: it declares `// @websocket` and `// @mode worker` (without both the socket is closed with `4400`) and assigns handlers on the injected `ws`.
+**Goal:** a chat room per URL (`/rooms/red`, `/rooms/blue`): every text message goes to everyone in that room, sender included, and a plain HTTP request to the same path posts into the room. The rules behind it are in "WebSocket scripts register handlers" in Quirks.
 
 **Step 1 — write `rooms/[room].js`** with `POST /api/v1/exec/scripts/write` as in example 1, path `rooms/[room].js`:
 
@@ -425,7 +420,7 @@ if (req.method === 'POST') ws.broadcast(JSON.stringify({ room, text: req.body.te
 return { room, sockets: ws.connections.size };
 ```
 
-**Step 2 — connect.** Top-level variables of the script are shared by every socket of the room; anything an HTTP request must share with the socket handlers goes in `shared`. `socket.send(data)` and `ws.broadcast(data, exceptSocket?)` send a plain object or an array as JSON text; strings, Buffers, typed arrays and `ArrayBuffer` values go out as given.
+**Step 2 — connect.** Top-level variables of the script are shared by every socket of the room; anything an HTTP request must share with the socket handlers goes in `shared`.
 
 ```javascript
 const sock = new WebSocket(`wss://${P}-${C}-exec-1.${N}.computers.hoody.com/rooms/red`);
@@ -436,7 +431,7 @@ sock.onmessage = (e) => console.log(JSON.parse(e.data));   // → {"room":"red",
 
 ### 13. Middleware — guard a directory with `pre.js`, wrap answers with `post.js`
 
-**Goal:** every script in `admin/` requires `X-Admin-Key`, and every answer is wrapped in an envelope. `pre.js` / `post.js` act on HTTP requests and `@schedule` fires of the scripts of their OWN directory only: `admin/reports/x.js` is not guarded until `admin/reports/` gets its own `pre.js`, and `admin/pre.js` also guards the `@websocket` scripts in `admin/` (once per connection, before the handshake).
+**Goal:** every script in `admin/` requires `X-Admin-Key`, and every answer is wrapped in an envelope. What they cover (their OWN directory only, `@schedule` fires and WebSocket handshakes included) is in "`pre.js` / `post.js` are per directory" in Quirks.
 
 **Step 1 — write the three files and the key** with `POST /api/v1/exec/scripts/write` (example 1): `admin/pre.js`, `admin/post.js`, `admin/users.js`, and `admin/_default.env` (its values show up in `process.env` of every script in `admin/`).
 
@@ -476,7 +471,7 @@ GET https://{P}-{C}-exec-1.{N}.computers.hoody.com/admin/users  without the head
 
 ### 14. File upload — `multipart/form-data` and `req.files`
 
-**Goal:** accept a form with a `title` field and a `document` file. Text fields are in `req.body`; files are only in `req.files`, one `{ fieldName, filename, type, size, data }` entry per file (`data` is a Buffer; `type` is the MIME type the runtime reports, which may differ from the part's declared Content-Type and can come from the filename; empty files and repeated field names each get an entry).
+**Goal:** accept a form with a `title` field and a `document` file. Text fields are in `req.body`; files are only in `req.files`, one `{ fieldName, filename, type, size, data }` entry per file ("Request body" in Quirks says what `data` and `type` hold).
 
 **Step 1 — write `upload.js`** with `POST /api/v1/exec/scripts/write` (example 1):
 
@@ -487,7 +482,7 @@ if (!doc) { res.status(400); return { error: 'document missing' }; }
 return { title: req.body.title, filename: doc.filename, type: doc.type, size: doc.size, text: doc.data.toString('utf8') };
 ```
 
-**Step 2 — post a form.** Submit a `multipart/form-data` request to the script's `/upload` URL (`https://{P}-{C}-exec-1.{N}.computers.hoody.com/upload`) with the text field `title=notes` and a file field named `document`. Uploading `a.txt` containing the five bytes `hello` returns `title: "notes"`, `filename: "a.txt"`, `size: 5` and `text: "hello"`; `type` is the MIME type reported by the runtime (`text/plain;charset=utf-8` on Bun 1.4.2).
+**Step 2 — post a form.** Submit a `multipart/form-data` request to the script's `/upload` URL (`https://{P}-{C}-exec-1.{N}.computers.hoody.com/upload`) with the text field `title=notes` and a file field named `document`. Uploading `a.txt` containing the five bytes `hello` returns `title: "notes"`, `filename: "a.txt"`, `size: 5` and `text: "hello"`, plus the runtime-reported `type`.
 
 ## Reference
 
@@ -511,7 +506,7 @@ return { title: req.body.title, filename: doc.filename, type: doc.type, size: do
   - `scriptPath` — DEPRECATED: scriptPath-based clear returns HTTP 400. VM cache is keyed by hostname. Use hostname or clearAll=true instead.
   - `clearVm` — Clear the compiled script cache of every key the selector matches, or of every key with `clearAll`.
   - `clearState` — Also clear the shared state of every key the selector matches, or of every key with `clearAll`. When false, no shared state is cleared.
-  - `clearAll` — Clear All
+  - `clearAll` — When true, act on every hostname and exec ID instead of a selector: `clearVm` and `clearState` then apply to every key, and `hostname`, `execId` and `scriptPath` are not read. When false (the default), `hostname` is required (400 otherwise).
 
 ### `env` (2) — Env
 
@@ -551,7 +546,7 @@ return { title: req.body.title, filename: doc.filename, type: doc.type, size: do
 
 - `POST /{path}` body — `any` — Any JSON value.
 
-### `kit` (6) — API
+### `kit` (6) — Health, statistics, active requests, metrics and restart of the exec service
 
 | Method | Summary | Params |
 |--------|---------|--------|
@@ -580,7 +575,7 @@ return { title: req.body.title, filename: doc.filename, type: doc.type, size: do
 
 **Param notes:**
 
-- `file` — File query parameter
+- `file` — Clear only this log file, as `logs/list` names it: a file at the top of the logs directory, `access/access.log` or `cron/fires.log` (or a rotated `.…` copy), or `executions/<id>/<file>` (`execution.log`, `request.log`, `response.log`, `summary.json`, `metadata.json`). Any other non-empty name, or one longer than 256 characters, is 400 `Invalid log file name`. With a name, `type` chooses nothing (it is still checked) and `olderThanDays` still applies. Left out or empty, `type` chooses the files. _(on `DELETE /api/v1/exec/logs/clear`)_
 - `type` — Which logs to clear: `all`, `request`, `access`, `cron` or `other`. Any other value is refused with 400. _(on `DELETE /api/v1/exec/logs/clear`)_
 - `olderThanDays` — Clear only the logs last written more than this many days ago: a number, 0 or more; a fraction is part of a day (`0.5` is 12 hours). `0` clears the logs last written before now (a file stamped in the future stays). Left out or empty, no age is checked. Write it as plain digits, like 25 or 0.5: no `+`, no extra leading zeros (`007`, `00.5`), no spaces, no `.5` or `5.`, no exponent (`1e3`), no hex. Any other value is refused with 400.
 - `confirm` — Safety confirmation; must be the literal `true` or the request is rejected with 400.
@@ -592,6 +587,7 @@ return { title: req.body.title, filename: doc.filename, type: doc.type, size: do
 - `until` — ISO 8601 upper bound on `receivedAt`. Optional.
 - `limit` — Calls per page, 1 to 100. Default 50; empty is the same as left out. Write it as plain digits, like 25: no `+`, no leading zeros, no spaces, no fraction (`16.0`), no exponent (`1e3`), no hex. Any other value is refused with 400. _(on `GET /api/v1/exec/logs/executions`)_
 - `before` — The `next` value of the previous page.
+- `file` — Log file to stream, as `logs/list` names it: a file at the top of the logs directory, `access/access.log` or `cron/fires.log` (or a rotated `.…` copy), or `executions/<id>/<file>` (`execution.log`, `request.log`, `response.log`, `summary.json`, `metadata.json`). Any other non-empty name, or one longer than 256 characters, is 400 `Invalid log file name`. _(on `GET /api/v1/exec/logs/stream`)_
 - `follow` — Keep the stream open and send new lines as they are written. Default `true`. Over raw HTTP the query value may also be `1` or `0`.
 
 **Body shapes:**
@@ -606,9 +602,9 @@ return { title: req.body.title, filename: doc.filename, type: doc.type, size: do
   - `regex` — Regular expression to search for, at most 64 characters (a longer one is refused with 400 `Invalid regex: pattern exceeds 64 chars`). Shapes that can make matching slow are refused with 400 too: a brace count above 50, nested repetition such as `(a+)+`, quantified alternation such as `(a|b)*`, and more than eight unbounded quantifiers (`*`, `+`, `{n,}`). …
   - `files` — Log file names to search, as logs/list names them. When omitted or empty, every `.log` file plus the access and cron logs and their rotations are searched; execution and root JSON artifacts are excluded.
   - `limit` — Most matches to return, with no maximum. … The value is read as a number and rounded down: `5.5` is 5, and a value between 0 and 1 (`0.5`) returns no match. …
-  - `caseSensitive` — Case Sensitive
+  - `caseSensitive` — When true, letter case must match, for `query` and for `regex` alike. When false (the default), case is ignored.
 
-### `magicComments` (7) — API
+### `magicComments` (7) — Magic comments
 
 | Method | Summary | Params |
 |--------|---------|--------|
@@ -669,11 +665,11 @@ return { title: req.body.title, filename: doc.filename, type: doc.type, size: do
 
 | Method | Summary | Params |
 |--------|---------|--------|
-| `POST /api/v1/exec/user-openapi/generate` | Generate User Open A P I | `body` |
+| `POST /api/v1/exec/user-openapi/generate` | Generate User OpenAPI | `body` |
 | `GET /api/v1/exec/user-openapi/spec` | Serve Generated Spec | `?dir` `?directory` `?format` `?subdomain` `?execId` |
 | `GET /api/v1/exec/user-openapi/schema` | Serve Schema File | `?file` `?path` `?subdomain` `?execId` |
 | `GET /api/v1/exec/user-openapi/list` | List User Scripts | `?directory` `?dir` `?subdomain` `?execId` |
-| `POST /api/v1/exec/user-openapi/merge` | Merge Open A P I Specs | `body` |
+| `POST /api/v1/exec/user-openapi/merge` | Merge OpenAPI Specs | `body` |
 | `POST /api/v1/exec/user-openapi/validate` | Validate User Schema | `body*` |
 
 **Param notes:**
@@ -767,7 +763,7 @@ return { title: req.body.title, filename: doc.filename, type: doc.type, size: do
 
 - `POST /api/v1/exec/route/discover` body — `{ baseDir: string="", includeMetadata: bool=false, hostname: string, execId: string }`
   - `baseDir` — Directory to scan, relative to the scripts directory; omitted or empty scans the whole scripts directory. `baseDir` is returned as given, or as `/` when omitted or empty.
-  - `includeMetadata` — Include Metadata
+  - `includeMetadata` — When true, every route also carries `metadata`: the size and modification time of the script file that answers it. Default false.
   - `execId` — Exec Id
 - `POST /api/v1/exec/route/resolve` body — `{ path*: string, hostname: string|null, execId: string|null, omit: string }` — The URL path to resolve and the namespace to resolve it in.
   - `path` — URL path to resolve, e.g. `/api/users/42`. A non-string is refused with a 400.
@@ -823,7 +819,7 @@ return { title: req.body.title, filename: doc.filename, type: doc.type, size: do
 | `POST /api/v1/exec/validate/dependencies` | Validate Dependencies | `body*` |
 | `POST /api/v1/exec/validate/return-type` | Validate Return Type | `body*` |
 | `POST /api/v1/exec/validate/syntax` | Validate Syntax | `body*` |
-| `POST /api/v1/exec/validate/typescript` | Validate Type Script | `body*` |
+| `POST /api/v1/exec/validate/typescript` | Validate TypeScript | `body*` |
 | `POST /api/v1/exec/scripts/write` | Write Script | `?execId` `?exec_id` `?subdomain` `body*` |
 
 **Param notes:**
@@ -836,23 +832,24 @@ return { title: req.body.title, filename: doc.filename, type: doc.type, size: do
 - `expectRoute` — JSON text of `{"route": "/path", "answeredBy": "<script path relative to the scripts root>" | null}`: refuse the delete (409 `ROUTE_EFFECT_CHANGED`, nothing done) unless, after it, the route is answered by `answeredBy`. route/resolve with `omit` previews it.
 - `note` — A short note (one line, at most 120 printable characters). It is validated but not saved with the retained copy.
 - `scriptPath` — The script to report on, scoped like scripts/read: under the call's execId / subdomain unless it already starts with that prefix.
-- `dir` — Dir query parameter
-- `filter` — Filter query parameter
+- `dir` — Directory to list, relative to the scripts directory and read under the call's scope (`execId` / `exec_id` / `subdomain`, else the Host's), like scripts/read paths. Omitted or empty lists the scope's root, the whole scripts directory when the call has no scope. A directory that does not exist is 404, except the scope's own root before its first script, which lists as empty unless `exhaustive` is true (then it is 404 too). A file is 400 `NOT_A_DIRECTORY`, and an excluded directory such as `node_modules` is 403.
+- `filter` — File-name pattern, default `*` (every file). `*` matches any run of characters and `{a,b}` either alternative (`*.{js,ts}`); every other character, `?` included, matches itself. It is matched against each file's name, never against directories, which a listing that is not recursive always shows. An unusable pattern is 400.
 - `metadata` — Set `true` to include each entry's size, creation time and modification time (as `metadata`). Any non-empty value turns it on, `false` included.
-- `label` — Label query parameter
-- `tags` — Tags query parameter
-- `mode` — Mode query parameter
-- `enabled` — Enabled query parameter
-- `websocket` — Websocket query parameter
+- `label` — Keep only the scripts whose `@label` magic comment is exactly this value. Like every filter, it lists recursively and adds each script's `magicComments`; filters combine (all must match). Empty is no filter.
+- `tags` — Keep only the scripts whose `@tags` magic comment lists this one tag (exact match). Empty is no filter.
+- `mode` — Keep only the scripts whose `@mode` magic comment is exactly this value, such as `worker` or `serverless`. Empty is no filter.
+- `enabled` — Keep only the enabled scripts (`true`) or only the disabled ones (any other non-empty value). A script without `@enabled` counts as enabled. Empty is no filter.
+- `websocket` — `true` keeps only the scripts with `@websocket` on. Any other non-empty value filters nothing but still lists recursively with magic comments.
 - `remote` — Keep only scripts by their remote operations: `any` (at least one of `@remote-messages`, `@remote-call`, `@remote-eval` is on), `none` (all off), or `messages` / `call` / `eval` (that one is on). Lists recursively and adds each script's `magicComments` and `remote` summary, like the other filters. Any other value is refused with 400.
-- `recursive` — Recursive query parameter
-- `include_comments` — Include_comments query parameter
+- `recursive` — Only the literal `true` lists every file below `dir` (files only; directories such as `node_modules` and `.git` are skipped). Any other value lists `dir` itself, its files and directories. A filter (`label`, `tags`, `mode`, `enabled`, `websocket`, `remote`) lists recursively whatever this says.
+- `include_comments` — Only the literal `true` adds each script's `magicComments` (and `remote` for a script that can take remote operations); a filter adds them too. The first 30 lines of each file are read for them.
 - `exhaustive` — When true, list every entry below `dir` recursively with its `type` (file, directory, symlink, fifo, socket, block-device, character-device, unknown), in `entries` instead of `scripts`. Nothing is hidden (dot-files, node_modules, .git, .hoody-cache, _sdk, _hoody) and no symlink is followed. Combine only with `dir`, `execId`, `exec_id` and `subdomain` (other options are refused with 400). The answer is complete or an error, never partial: more than 10000 entries is 422 with `details.code` `TOO_MANY_ENTRIES`; a name or link target that is not valid UTF-8 is 422 with `details.code` `NAME_NOT_UTF8` (`details.parent`, and the raw name as `details.nameHex`); an entry or directory that disappears or is replaced during the scan, or a directory whose dev, inode, mtime or ctime changed after it was read (checked once the scan is done), restarts it, and a tree still changing after 3 restarts is 409 with `details.code` `TREE_CHANGED`. This is best effort, for a tree nobody mutates concurrently: a change undone within one timestamp tick, or on a filesystem without fine timestamps, can go unseen.
-- `path` — Path query parameter _(on `GET /api/v1/exec/scripts/history`, `GET /api/v1/exec/scripts/history/read`)_
+- `path` — The script whose earlier versions to list, scoped like scripts/read: under the call's execId / subdomain unless it already starts with that prefix. Required (400 `INVALID_PATH` when missing or empty); a path in an excluded directory such as `node_modules` is 403. _(on `GET /api/v1/exec/scripts/history`)_
 - `limit` — Versions per page, 1 to 50. Default 20. Write it as plain digits, like 25: no `+`, no leading zeros, no spaces, no fraction (`16.0`), no exponent (`1e3`), no hex. Any other value is refused with 400. _(on `GET /api/v1/exec/scripts/history`)_
 - `cursor` — The `next` value of the previous page.
 - `limit` — Maximum number of scripts to return. Default 100; empty is the same as left out. A value below 1 is raised to 1 and a value above 500 is lowered to 500. Write it as plain digits, like 25: no `+`, no leading zeros, no spaces, no fraction (`16.0`), no exponent (`1e3`), no hex. Over raw HTTP any other value is refused with 400. _(on `GET /api/v1/exec/monitor/scripts`)_
 - `sort` — Sort key: `lastActivity` (default), `requests`, `errors`, `p95` or `ws_active`. `lastActivity` puts the most recent activity first; each other key sorts descending by the matching metric. Any other value is not refused: it sorts by last activity, like `lastActivity`.
+- `path` — The script whose version to read (a live or a Recently deleted one), scoped like scripts/read: under the call's execId / subdomain unless it already starts with that prefix. Required (400 `INVALID_PATH` when missing or empty); a path in an excluded directory such as `node_modules` is 403. _(on `GET /api/v1/exec/scripts/history/read`)_
 - `version` — The version to read, from scripts/history or scripts/history/deleted. A version ID: `h-` (history) or `d-` (deleted copy), 1 to 12 lowercase letters or digits, `-`, then 8 hexadecimal digits, for example `h-mjuohs00-8d7c6b5a`. Use the ID the service returned. Unknown: 404 `VERSION_NOT_FOUND`.
 
 **Body shapes:**
@@ -860,9 +857,9 @@ return { title: req.body.title, filename: doc.filename, type: doc.type, size: do
 - `POST /api/v1/exec/monitor/script-performance` body — `{ scriptPath: string|null }` — The script to report on. Without `scriptPath` the response is `{"metrics": {}}`.
   - `scriptPath` — Script to report on, as `/monitor/scripts` lists it (relative to the scripts directory) or as an absolute path. An unknown script returns `{"metrics": {}}`; a non-string value is refused with a 400.
 - `POST /api/v1/exec/scripts/tree` body — `{ baseDir: string="", maxDepth: int=10, includeMetadata: bool=false, execId: string, exec_id: string, subdomain: string }`
-  - `baseDir` — Base Dir
+  - `baseDir` — … A directory that does not exist is 404 (the scope's own root before its first script is an empty tree), a file is 400 `NOT_A_DIRECTORY`, and an excluded directory such as `node_modules` is 403. …
   - `maxDepth` — … The handler also reads a string as a number: surrounding spaces and leading zeros are ignored (`" 002 "` is 2), an empty string returns no tree, and text that is not a number walks the whole tree. …
-  - `includeMetadata` — Include Metadata
+  - `includeMetadata` — When true, every node also carries `metadata`: its size, creation time and modification time. Default false.
   - `execId` — Optional execution scope in request body. Query execId/exec_id takes precedence when both are provided. Lowercase alphanumeric, no hyphens: the `-exec-` part of a hostname cannot carry one, so a hyphenated execId names a tree no request could route to and is rejected with 400.
 - `POST /api/v1/exec/scripts/move` body — `{ from*: string, to*: string, overwrite: bool=false, execId: string, exec_id: string, subdomain: string }`
 - `POST /api/v1/exec/scripts/restore` body — `{ execId: string, exec_id: string, subdomain: string, path*: string, version*: string, ifRevision*: string|null, opId: string, expectRoute: { route*: string, answeredBy*: string|null }, note: string }` — The script, the version to put back, and the guards of the change.
@@ -881,16 +878,16 @@ return { title: req.body.title, filename: doc.filename, type: doc.type, size: do
 - `POST /api/v1/exec/validate/typescript` body — `{ code*: string, typecheck: bool=false }`
 - `POST /api/v1/exec/scripts/write` body — `{ path*: string, content*: string, createDirs: bool=true, validate: bool=true, ifNotExists: bool=false, typecheck: bool=false, execId: string, exec_id: string, subdomain: string, ifRevision: string|null, opId: string, expectRoute: { route*: string, answeredBy*: string|null }, note: string }`
   - `content` — Content. … In a `.js` / `.ts` script or a `.sdk.json` marker, a placeholder with no stored value (a new file, or no matching line) is refused with 400 and `details.code` `REDACTED_SECRET_UNRESOLVED`; the placeholder is never stored as a secret.
-  - `createDirs` — Create Dirs
+  - `createDirs` — Create the missing parent directories of `path`, inside the scripts directory. Default `true`. When false, a parent that does not exist is 404 `PARENT_NOT_FOUND` and nothing is written. …
   - `ifNotExists` — … When true and the name already exists as anything (a file, a directory, a live or dangling symlink, which is never followed), nothing is written and the answer is 409; a symlinked ancestor directory is still 403. The existence check and the create are one atomic step, so of several concurrent creates (from any process) exactly one succeeds. …
   - `typecheck` — … Imports TypeScript cannot resolve are not reported; types from relative helper files are not checked (`any`). … Only with validation on, for a .js/.ts path: a type error refuses the write with 400 (`details.validation.typecheck.diagnostics`); a check that could not run does not.
   - `ifRevision` — Write only over this revision (from scripts/read); null means create only (like `ifNotExists`). A different current revision is 409 `REVISION_MISMATCH`, nothing written. Not with `ifNotExists`.
 
-### `sdkTypes` (1) — Sdk-types
+### `sdkTypes` (1) — SDK types
 
 | Method | Summary | Params |
 |--------|---------|--------|
-| `GET /api/v1/exec/sdk-types` | Get Sdk Types | `?kit` `?q` `?limit` `?raw` |
+| `GET /api/v1/exec/sdk-types` | Get SDK Types | `?kit` `?q` `?limit` `?raw` |
 
 **Param notes:**
 
@@ -903,10 +900,10 @@ return { title: req.body.title, filename: doc.filename, type: doc.type, size: do
 
 | Method | Summary | Params |
 |--------|---------|--------|
-| `DELETE /api/v1/exec/sdk/{id}` | Delete S D K |  |
-| `GET /api/v1/exec/sdk/{id}` | Get S D K |  |
-| `POST /api/v1/exec/sdk/import` | Import S D K | `body*` |
-| `GET /api/v1/exec/sdk/list` | List S D Ks |  |
+| `DELETE /api/v1/exec/sdk/{id}` | Delete SDK |  |
+| `GET /api/v1/exec/sdk/{id}` | Get SDK |  |
+| `POST /api/v1/exec/sdk/import` | Import SDK | `body*` |
+| `GET /api/v1/exec/sdk/list` | List SDKs |  |
 
 **Body shapes:**
 
@@ -932,7 +929,7 @@ return { title: req.body.title, filename: doc.filename, type: doc.type, size: do
   - `hostname` — The hostname the state is keyed under. For a computer service host, it is the subdomain (or `default` when there is none), not the full host. A script reached on any other host keys its state under the whole host name, without the port. …
   - `execId` — Exec ID of one deployment: the `<id>` of the host's `-exec-<id>` segment, for example `1`. … Any other value must be lowercase letters and digits only, and cannot be sent with a `hostname` written as `<hostname>/<execId>`; otherwise the request is refused with 400.
   - `path` — Dot-separated path inside the stored state object, for example `settings` or `features.fastCheckout`. Removes that one key from the state stored exactly under the selector. Omit it to clear the whole state the selector names.
-  - `clearAll` — Clear All
+  - `clearAll` — When true, clear the shared state of every hostname and exec ID, whatever `hostname`, `execId` and `path` name. When false (the default), `hostname` is required (400 otherwise).
 - `POST /api/v1/exec/shared-state/get` body — `{ hostname*: string, execId: string, path: string }`
   - `path` — Dot-separated path inside the stored state object, for example `settings` or `features.fastCheckout`. Omit it to read the whole state.
 - `POST /api/v1/exec/shared-state/set` body — `{ hostname*: string, execId: string, path: string, value*: any, merge: bool=false }`
@@ -952,12 +949,13 @@ return { title: req.body.title, filename: doc.filename, type: doc.type, size: do
 
 **Param notes:**
 
-- `name` — Name parameter _(on `DELETE /api/v1/exec/templates/delete-custom/{name}`, `PUT /api/v1/exec/templates/update-custom/{name}`)_
+- `name` — The custom template to delete, as templates/list names it: letters, digits, dots, hyphens and underscores, at most 64 characters, starting with a letter or digit and never containing `..` (400 otherwise). A built-in template cannot be deleted: its name, like any name with no custom template, is 404. _(on `DELETE /api/v1/exec/templates/delete-custom/{name}`)_
 - `category` — Filter templates to a single metadata category (e.g. `api`, `utility`). Omit to list all categories.
 - `includeBuiltin` — Include built-in templates in the result set. Default `true`. Over raw HTTP the query value may also be `1` or `0`.
 - `includeCustom` — Include user-supplied templates (from `_hoody/templates/`) in the result set. Default `true`.
-- `name` — Name query parameter _(on `GET /api/v1/exec/templates/preview`)_
-- `variables` — Variables query parameter
+- `name` — Template to preview: a built-in one or a custom template's (see templates/list). Required. A name that is not a built-in one must keep the custom-name rule (letters, digits, dots, hyphens and underscores, at most 64 characters, starting with a letter or digit and never containing `..`), or it is 400; a name with no template is 404. _(on `GET /api/v1/exec/templates/preview`)_
+- `variables` — JSON text of an object, such as `{"NAME":"users"}`: each value replaces the literal `{{<key>}}` placeholders in the template code. The answer's `code` has them replaced and `originalCode` is the code as stored. Text that is not valid JSON is answered with 500. Nothing is saved.
+- `name` — The custom template to change, as templates/list names it: letters, digits, dots, hyphens and underscores, at most 64 characters, starting with a letter or digit and never containing `..` (400 otherwise). A built-in template cannot be changed: its name, like any name with no custom template, is 404. _(on `PUT /api/v1/exec/templates/update-custom/{name}`)_
 
 **Body shapes:**
 
@@ -972,6 +970,8 @@ return { title: req.body.title, filename: doc.filename, type: doc.type, size: do
   - `saveFile` — When true, write the generated script to `outputPath` (required then). When false (the default), only return the code.
   - `execId` — Optional execution scope in request body. Query execId/exec_id takes precedence when both are provided. Lowercase alphanumeric, no hyphens: the `-exec-` part of a hostname cannot carry one, so a hyphenated execId names a tree no request could route to and is rejected with 400.
 - `PUT /api/v1/exec/templates/update-custom/{name}` body — `{ code: string, metadata: object }`
+  - `code` — New template source, stored as sent after the template's metadata header. Omitted or null keeps the current source; a value that is not a string is refused with 400.
+  - `metadata` — Metadata members to change: `category`, `description`, `version` and `author` (strings), `tags` and `params` (arrays of strings). … Omitted or null changes no member; a member of the wrong type, or a value that is not an object, is refused with 400.
 
 ### `tests` (3) — Tests
 

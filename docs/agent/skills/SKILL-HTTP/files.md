@@ -1,4 +1,4 @@
-> _**HTTP skill · `files` namespace** · ~44,013 tokens · hoody-sdk v1.0.4_
+> _**HTTP skill · `files` namespace** · ~43,880 tokens · hoody-sdk v1.0.6_
 
 # `files` — computer filesystem over HTTP, with automatic Git-like change history
 
@@ -6,7 +6,7 @@
 
 **Default surface: the computer's own filesystem, exposed over HTTP — with automatic mutation journaling when the deployment enabled it.** Read, write, copy, move, delete, stat, chmod, list, glob, grep, archive-preview/extract, fetch URLs into the FS, resumable upload — all on absolute computer paths (`/home/user/main.py`, `/etc/hostname`, `/hoody/databases/foo.db`). No backend flag needed.
 
-**Headline feature when journaling is on — automatic change history for writes made through `files`.** With the journal enabled, every `PUT` / `PATCH` / `DELETE` / `MOVE` / `COPY` sent to this kit is appended to a per-computer mutation log, on a best-effort basis (an entry is skipped when the journal's storage budget is exceeded or its writer is unhealthy; the write itself still succeeds and the log can then show a `gap` entry; check `GET /api/v1/journal/stats`): monotonic sequence number, timestamp, path, op, size, hash. **Only writes made through `files` are recorded:** the agent's file tools, a terminal, `exec` scripts and other programs write to the disk directly, and the journal never sees those changes. **History is kept for journaled paths, within limits:** retention prunes old entries (90 days or 2 GiB of journal storage by default), bodies over 2 MiB, and binary files, keep only their hash and size, and excluded paths (dev dirs such as `node_modules`, and `.git`) are never recorded. The journal lets you:
+**Headline feature when journaling is on — automatic change history for writes made through `files`.** With the journal enabled, every `PUT` / `PATCH` / `DELETE` / `MOVE` / `COPY` sent to this kit is appended to a per-computer mutation log, on a best-effort basis (an entry is skipped when the journal's storage budget is exceeded or its writer is unhealthy; the write itself still succeeds and the log can then show a `gap` entry; check `GET /api/v1/journal/stats`): monotonic sequence number, timestamp, path, op, size, hash. **Only writes made through `files` are recorded:** the agent's file tools, a terminal, `exec` scripts and other programs write to the disk directly, and the journal never sees those changes. **History is kept for journaled paths, within limits:** retention prunes old entries (90 days or 2 GiB of journal storage by default), bodies over 2 MiB, and binary files, keep only their hash and size, and excluded paths (dev dirs such as `node_modules`, `.git`, and everything under `/ramdisk`) are never recorded. The journal lets you:
 
 - **Time-travel a single file** — `GET /api/v1/files/{path}` `?revision=<seq>` or `?at=<unix-ms>` returns the bytes the journal recorded for that point.
 - **List a file's history** — `GET /api/v1/files/{path}` `?history=1` returns one page of the path's revisions (renames followed), oldest first by global journal entry id: 100 entries by default, `limit` up to 1000. While the response has `has_more: true`, request again with `after_id` set to its `next_after_id`.
@@ -46,12 +46,7 @@ Run binaries -> `terminal`/`exec`, live events -> `watch`, TS/JS gen -> `exec`, 
 
 → See `SKILL-HTTP.md § Proxy URLs`.
 
-**Reaching a service you host on a computer port** (any port, any namespace):
-
-- `https://{projectId}-{computerId}-http-<port>.{server}.computers.hoody.com` — proxy speaks HTTP to `<port>` on the computer's network address. Bind `0.0.0.0:<port>`, which always works; a loopback-only listener is also reached on default computers.
-- `https://{projectId}-{computerId}-https-<port>.{server}.computers.hoody.com` — proxy speaks HTTPS to `<port>` on the computer's network address (target needs TLS, bound to `0.0.0.0:<port>` too).
-
-Edge is always `https://`. No alias, firewall edit, or proxy registration needed; capability-token gates still apply.
+A service you host on a computer port (any port, any namespace) is reached at `https://{projectId}-{computerId}-http-<port>.{server}.computers.hoody.com`, or `-https-<port>` when the service itself serves TLS: no alias, firewall edit or proxy registration needed; capability-token gates still apply. Bind `0.0.0.0:<port>`, which always works; a loopback-only listener is also reached on default computers.
 
 ## Common workflows
 
@@ -65,7 +60,7 @@ Edge is always `https://`. No alias, firewall edit, or proxy registration needed
 
 1. `GET /{dir}?download=<url>` answers when the download has finished; `GET /{dir}?downloads` from a second request shows its progress meanwhile.
 2. `GET /{archive}?preview` (empty value); `GET /{archive}?extract=src/&dest=work-src` (`extract` is an exact entry name, or a directory prefix ending in `/`; no globs. `dest` MUST be relative).
-3. `POST /api/v1/backends/s3` (49 backend types) -> `GET /api/v1/files/{path}?backend=<id>` for one-shot reads OR `POST /api/v1/mounts` -> the WebDAV `GET /{path}` with `path` = `hoody/mounts/permanent/...` for a regular FS view -> `DELETE /api/v1/mounts/{id}`, then `DELETE /api/v1/backends/{id}`. (The WebDAV root listing has no `backend` parameter; `GET`/`PUT`/`DELETE /api/v1/files/{path}` do.)
+3. `POST /api/v1/backends/s3` (49 backend types) -> `GET /api/v1/files/{path}?backend=<id>` for one-shot reads OR `POST /api/v1/mounts` -> `GET /api/v1/files/hoody/mounts/permanent/...` for a regular FS view (a JSON listing; the WebDAV `GET /{path}` of a folder answers the HTML page unless you add `?json`) -> `DELETE /api/v1/mounts/{id}`, then `DELETE /api/v1/backends/{id}`. (A mounted path needs no `backend`; `GET`/`PUT`/`DELETE /api/v1/files/{path}` take it for a one-shot backend call.)
 
 ### 3. Journal time-travel + TUS-like upload
 
@@ -87,9 +82,8 @@ Edge is always `https://`. No alias, firewall edit, or proxy registration needed
 - **`?preview` query value matters** — pass `?preview` empty (no `=…`) for a full archive listing; `?preview=true` is parsed as the entry name `true` and returns `404 Entry not found in archive: true`. Same trap on `?contents`.
 - **Bare `?extract_file=` is unhandled by the kit's GET dispatcher** — the request falls through to "send the raw archive file" and you get the **whole archive's bytes**, not the selected entry. The generated SDK and CLI work around this by ALSO sending `?extract=` — when both query params are present, the `GET /{archive}?extract` branch runs (writes to disk under `?dest=`). The OpenAPI-only `?extract_file=` form is effectively dead.
 - **The journal retains body bytes only for text files up to 2 MiB by default; a binary file, or a larger one, still produces a journal entry with its hash and size, but its contents are not kept**.
-- **Exclusions decide which paths are journalled.** Built-in dev-dir excludes (`node_modules`, `target`, `.next`, `.nuxt`, `.svelte-kit`, `.turbo`, `__pycache__`, `.venv`, `venv`, `env`, `__pypackages__`, `.tox`, `.nox`, `bower_components`, …) skip journaling unless the deployment turned the dev-dir exclusions off. `.git` is always excluded regardless of that setting (separate hardcoded check, not part of the toggleable list). The deployment can add further excludes of its own. This is why "I wrote to `node_modules/x` and saw no journal entry" is expected.
+- **Exclusions decide which paths are journalled.** Built-in dev-dir excludes (`node_modules`, `target`, `.next`, `.nuxt`, `.svelte-kit`, `.turbo`, `__pycache__`, `.venv`, `venv`, `env`, `__pypackages__`, `.tox`, `.nox`, `bower_components`, …) skip journaling unless the deployment turned the dev-dir exclusions off. `.git` is always excluded regardless of that setting, and so is everything under `/ramdisk` (it is kept in memory only, and the journal is on disk). The deployment can add further excludes of its own. This is why "I wrote to `node_modules/x` and saw no journal entry" is expected, on `/home/user/...` paths too.
 - **Journal does NOT cover everything by default.** Live behaviour observed: a fresh `PUT` (create) and an overwriting `PUT` (write) on `/home/user/...` produce entries; URL downloads (`?download=`) and archive extraction are NOT journaled — those write through paths with no journal hook. `PATCH /api/v1/files/chmod/{path}`, `PATCH /api/v1/files/chown/{path}`, `PUT /{path}?touch`, `?append=true` and copy/move ARE recorded. Always call `POST /api/v1/journal/flush` then `GET /api/v1/journal` (or `?history=1`) to inspect what was actually recorded — don't assume coverage.
-- **Built-in dev-dir exclude list always skips journaling** for `node_modules`, `__pycache__`, `.venv`, `target`, `.next`, `.nuxt`, etc. — even on `/home/user/...` paths. Only the deployment can turn these off, at kit start. `.git` is hardcoded to ALWAYS be excluded and stays excluded even then.
 - **`HEAD` returns no body** on both routes. `HEAD /api/v1/files/{path}` ignores `Range`, so its status and headers need not match a ranged `GET`. It carries no metadata body; for a JSON metadata envelope use `GET /api/v1/files/stat/{path}`.
 - **`PATCH /api/v1/files/chown/{path}` to root is rejected** with `400 Cannot change ownership to root (UID 0)` (owner) or `400 Cannot change group to root (GID 0)` (group) — even where the deployment enabled chown. Use a non-root user (`nobody`, `user`, …).
 - **FUSE mount paths live under a configured mount directory** (`/hoody/mounts/permanent` by default, fixed by the deployment at kit start). An absolute `mount_path` must be under it (`400 Mount path must be under the configured mount directory` otherwise); a relative `mount_path` is resolved under it; an omitted one becomes `<mount dir>/<mount id>` (ids look like `mount_<32 hex>`). If the path already exists and is not a symlink, the create fails with `409 Mount path already exists and is not a symlink`.
@@ -116,7 +110,7 @@ Edge is always `https://`. No alias, firewall edit, or proxy registration needed
 
 ## Examples
 
-Most steps have a copy-pasteable code block in the mode you're reading (curl for HTTP, `hoody` for CLI, TypeScript for SDK). Set `P`, `C`, `N` (project id, computer id, server name) from `GET /api/v1/computers/{id}` first. Examples that need history use `/home/user/...`. The kit has no fixed rule for `/tmp` or `/home/user`: coverage depends on the exclude lists, so check `?history` rather than assuming it. An idle kit may be asleep: the first request can return `502` from the proxy with an HTML error body, so retry 2-3 times with a few seconds of backoff.
+Set `P`, `C`, `N` (project id, computer id, server name) from `GET /api/v1/computers/{id}` first. Examples that need history use `/home/user/...`. The kit has no fixed rule for `/tmp` or `/home/user`: coverage depends on the exclude lists, so check `?history` rather than assuming it. An idle kit may be asleep: the first request can return `502` from the proxy with an HTML error body, so retry 2-3 times with a few seconds of backoff.
 
 ### 1. Read a file — full bytes, stat envelope, and a slice of lines
 
@@ -178,7 +172,7 @@ curl -sf -X PUT "$KIT/api/v1/files$DST" \
 # → {"path":"...","size":8388608,"success":true}
 ```
 
-**Step 2 — append remaining chunks.** Send `PATCH /<path>` (the WebDAV root route, NOT `/api/v1/files/...` — that one reads a small body as JSON metadata operations: an oversized body gets `413`, malformed JSON `400`, and a chunk that happens to be valid JSON can be taken as a move or rename). Header `X-Update-Range: append` says "concatenate". Send the chunk with a non-JSON `Content-Type`, such as `application/octet-stream`: on the WebDAV route, a content type starting with `application/json` selects a metadata request instead, and `X-Update-Range` is ignored. The path must already exist. Returns `204 No Content`. (`PUT /api/v1/files/append/{path}` is the REST append, described in step 3.)
+**Step 2 — append remaining chunks.** Send `PATCH /<path>` on the WebDAV root route (NOT `/api/v1/files/...`) with the header `X-Update-Range: append` and a non-JSON `Content-Type` such as `application/octet-stream`; the reasons are in Quirks. The path must already exist. Returns `204 No Content`. (`PUT /api/v1/files/append/{path}` is the REST append, described in step 3.)
 
 ```bash
 head -c $((8*1024*1024)) /dev/urandom > /tmp/chunk2.bin
@@ -192,7 +186,7 @@ curl -sf "$KIT/api/v1/files/stat$DST" | jq '.size'   # → 16777216
 
 ### 4. Time-travel a single file — history → revision N → diff
 
-**Goal:** roll back a config file by reading an earlier revision, comparing it to current, then writing the chosen revision back. Use a path the journal covers: not under an excluded directory (`.git`, dev dirs such as `node_modules`, or excludes the deployment added — see Quirks), and confirm with `?history`.
+**Goal:** roll back a config file by reading an earlier revision, comparing it to current, then writing the chosen revision back. Use a path the journal covers: not under an excluded directory (`.git`, `/ramdisk`, dev dirs such as `node_modules`, or excludes the deployment added — see Quirks), and confirm with `?history`.
 
 **Step 1 — write two revisions.** Use a path with no journal history yet: revisions count on per path, so the `revision=1` below is this example's first write only on a fresh path. On a path with history, take the revision numbers from step 2.
 
@@ -205,7 +199,7 @@ curl -sf -X PUT "$KIT/api/v1/files$FILE_PATH" --data-binary 'verbose = true'
 curl -sf -X POST "$KIT/api/v1/journal/flush"   # force-persist before query
 ```
 
-**Step 2 — list history.** `?history=1` returns one page of the per-revision log (100 entries by default, `limit` up to 1000; while `has_more` is `true`, repeat with `after_id` set to the response's `next_after_id`): each entry has `seq`, `op` (`"create"` / `"write"` / `"delete"` / `"moved_from"`/`"moved_to"` / etc. — see Example 5 for the full enum), `ts`, hashes, and size deltas.
+**Step 2 — list history.** `?history=1` returns one page of the per-revision log (page size and paging: see Purpose): each entry has `seq`, `op` (`"create"` / `"write"` / `"delete"` / `"moved_from"`/`"moved_to"` / etc. — see Example 5 for the full enum), `ts`, hashes, and size deltas.
 
 ```bash
 curl -sf "$KIT/api/v1/files$FILE_PATH?history=1" \
@@ -344,7 +338,7 @@ echo "backend=$BID"
 curl -sf "$KIT/api/v1/backends/$BID/test" | jq '.status'   # → "connected"
 ```
 
-**Step 2 — mount.** `mount_path` is resolved against the kit's configured mount directory (default `/hoody/mounts/permanent`): an absolute path must be under it (`400 Mount path must be under the configured mount directory` otherwise), a relative path is joined under it, and an existing non-symlink path returns `409 Mount path already exists and is not a symlink`.
+**Step 2 — mount.** `mount_path` must lie under the kit's mount directory (default `/hoody/mounts/permanent`); a relative path is joined under it. The `400` and `409` refusals are in Quirks.
 
 ```bash
 MID=$(curl -sf -X POST "$KIT/api/v1/mounts" \
@@ -430,7 +424,7 @@ unzip -l project.zip | tail -1
 
 - `extract` — Empty for full extraction; path for selective (e.g. "src/" or "lib/") _(on `GET /{archive}?extract`)_
 - `dest` — Destination folder, relative to the folder holding the archive. By default, the archive's name is used with its last extension removed, and then a `.tar` left at its end removed too: `release` for `release.zip`, `release.tar.gz` or `release.tar.zip`. Absolute paths and `..` components are refused with 400.
-- `archive` — Path to archive file
+- `archive` — Path to archive file _(on `GET /{archive}?extract_file`, `GET /{archive}?preview`, `GET /{archive}?view_file`)_
 - `extract` — Path of the file or directory inside the archive to extract (e.g. "src/" or "lib/") _(on `GET /{archive}?extract_file`)_
 - `preview` — Empty value lists archive contents; non-empty value reads a specific file from the archive (alias: ?contents) _(on `GET /{archive}?preview`)_
 - `contents` — Alias for ?preview
@@ -874,11 +868,11 @@ unzip -l project.zip | tail -1
 
 **Param notes:**
 
-- `directory` — Destination directory
+- `directory` — Destination directory _(on `GET /{directory}?download`)_
 - `download` — URL to download from
 - `filename` — Custom filename for downloaded file
 - `timeout` — Download timeout in seconds. Default and maximum: 43200 (12 hours)
-- `id` — The download's id
+- `id` — The download's id _(on `GET /api/v1/downloads/{id}`)_
 - `downloads` — Selects this operation: send downloads with no value. It is part of the route, not an option.
 - `download_history` — Selects this operation: send download_history with no value. It is part of the route, not an option.
 
@@ -960,7 +954,7 @@ unzip -l project.zip | tail -1
 - `contents` — Alias for ?preview - list archive contents
 - `stat` — Get file/directory metadata (stat) without downloading content
 - `thumbnail` — Return a processed image (resize, format convert, blur, grayscale), shaped by format, size, width, height, resize, quality, blur, grayscale and bg: the same image as the WebDAV-style /{image}?thumbnail. Only where the deployment enabled thumbnail processing; returns 403 when disabled.
-- `format` — With thumbnail: output image format
+- `format` — With thumbnail: output image format. One of: `jpeg`, `png`, `webp`, `gif`, `bmp`.
 - `size` — With thumbnail: Target box in pixels: WIDTHxHEIGHT, or a single N for an N×N box
 - `width` — With thumbnail: target width in pixels
 - `height` — With thumbnail: target height in pixels
@@ -1024,7 +1018,7 @@ unzip -l project.zip | tail -1
 - `path` — File or directory path to resolve _(on `GET /api/v1/files/realpath/{path}`)_
 - `q` — Search query (case-insensitive filename match). Maximum 512 BYTES of UTF-8 after form/percent decoding, measured both before and after Unicode lowercasing, because lowercasing can change a string's byte length in either direction. Longer queries are rejected with 400; they are not truncated. Note this is a byte limit, not a character limit, so it is deliberately not expressed as `maxLength`. _(on `GET /{directory}?q`)_
 - `json` — Return JSON format instead of HTML
-- `colorScheme` — Controls the colour scheme and favicon of the HTML page. The system value follows the device setting. The page defaults to a saved standalone choice, then the device setting.
+- `colorScheme` — Controls the colour scheme and favicon of the HTML page. The system value follows the device setting. The page defaults to a saved standalone choice, then the device setting. One of: `light`, `dark`, `system`.
 - `font` — HTML page only: monospace font of the editor and listing.
 - `fontSize` — HTML page only: editor font size in pixels. Default 14.
 - `embedderOrigin` — HTML page only: origin of the page that embeds this one, such as https://app.example.com. The page then accepts theme and layout messages from that origin and tells it when it is ready. Only https origins are accepted.
@@ -1057,8 +1051,8 @@ unzip -l project.zip | tail -1
 - `path` — Path to file or directory to delete _(on `DELETE /{path}`)_
 - `zip` — Selects this operation: send zip with no value. It is part of the route, not an option. _(on `GET /{directory}?zip`)_
 - `simple` — Directory only: return the entry names one per line (directories end in /) as text/plain
-- `sort` — Sort by field _(on `GET /`)_
-- `order` — Sort order _(on `GET /`)_
+- `sort` — Sort by field. One of: `name`, `mtime`, `size`. _(on `GET /`)_
+- `order` — Sort order. One of: `asc`, `desc`. _(on `GET /`)_
 - `hash` — Get SHA256 hash of file (returns plain text hash) _(on `GET /`)_
 - `base64` — Get file content as base64 encoded string _(on `GET /`)_
 - `edit` — Open file in Web UI editor (requires allow-upload permission)
@@ -1093,7 +1087,7 @@ unzip -l project.zip | tail -1
 
 - `image` — Path to image file
 - `thumbnail` — Enable image processing
-- `format` — Output format (default: jpeg)
+- `format` — Output format (default: jpeg). One of: `jpeg`, `png`, `webp`, `gif`, `bmp`.
 - `size` — Target box in pixels: WIDTHxHEIGHT, or a single N for an N×N box (max: 2000×2000)
 - `width` — Width in pixels (height auto-calculated)
 - `height` — Height in pixels (width auto-calculated)
@@ -1193,8 +1187,8 @@ unzip -l project.zip | tail -1
 - `path` — File or directory path
 - `json` — Return JSON format instead of HTML
 - `simple` — Directory only: return the entry names one per line (directories end in /) as text/plain
-- `sort` — Sort by field
-- `order` — Sort order
+- `sort` — Sort by field. One of: `name`, `mtime`, `size`.
+- `order` — Sort order. One of: `asc`, `desc`.
 - `hash` — Get SHA256 hash of file (returns plain text hash)
 - `sha256` — Get SHA256 hash of file (alias for hash)
 - `base64` — Get file content as base64 encoded string
@@ -1212,7 +1206,7 @@ unzip -l project.zip | tail -1
 - `to_ts` — Target timestamp for ?diff (RFC3339 or Unix ms). Mutually exclusive with to_seq.
 - `after_id` — Cursor for ?history pagination. Returns entries with id > after_id.
 - `limit` — Max entries to return for ?history.
-- `colorScheme` — Controls the colour scheme and favicon of the HTML page. The system value follows the device setting. The page defaults to a saved standalone choice, then the device setting.
+- `colorScheme` — Controls the colour scheme and favicon of the HTML page. The system value follows the device setting. The page defaults to a saved standalone choice, then the device setting. One of: `light`, `dark`, `system`.
 - `font` — HTML page only: monospace font of the editor and listing.
 - `fontSize` — HTML page only: editor font size in pixels. Default 14.
 - `embedderOrigin` — HTML page only: origin of the page that embeds this one, such as https://app.example.com. The page then accepts theme and layout messages from that origin and tells it when it is ready. Only https origins are accepted.
@@ -1273,7 +1267,8 @@ unzip -l project.zip | tail -1
 - `Destination` — Destination URL for the copy _(on `COPY /{path}`)_
 - `Overwrite` — T (default) replaces an existing destination; F refuses one, answering 412 and leaving it untouched. A request refused for another reason is answered for that reason instead, whatever this header says: copying or moving a resource onto itself is 403, and so is a source that is not a regular file. _(on `COPY /{path}`)_
 - `webdav_path` — WebDAV endpoint path
-- `Depth` — For directories, Depth 0 or 1 is accepted, defaulting to 1; other values receive 400. For files, Depth is ignored.
+- `Depth` — For directories, Depth 0 or 1 is accepted, defaulting to 1; other values receive 400. For files, Depth is ignored. _(on `PROPFIND /{path}`)_
+- `Depth` — One of: `0`, `infinity`. _(on `LOCK /{path}`)_
 - `path` — Source file or directory path _(on `MOVE /{path}`)_
 - `Destination` — Destination URL for the move _(on `MOVE /{path}`)_
 - `Overwrite` — T (default) replaces an existing destination; F refuses one, answering 412 and leaving it untouched. A request refused for another reason is answered for that reason instead, whatever this header says: copying or moving a resource onto itself is 403. _(on `MOVE /{path}`)_

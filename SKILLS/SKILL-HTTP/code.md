@@ -1,4 +1,4 @@
-> _**HTTP skill · `code` namespace** · ~6,385 tokens · hoody-sdk v1.0.4_
+> _**HTTP skill · `code` namespace** · ~6,307 tokens · hoody-sdk v1.0.6_
 
 # `code` — VS Code in the browser, per computer
 
@@ -43,12 +43,7 @@ Not for: non-interactive shell → `terminal`/`exec`, file I/O without a UI → 
 
 → See `SKILL-HTTP.md § Proxy URLs`.
 
-**Reaching a service you host on a computer port** (any port, any namespace):
-
-- `https://{projectId}-{computerId}-http-<port>.{server}.computers.hoody.com` — proxy speaks HTTP to `<port>` on the computer's network address. Bind `0.0.0.0:<port>`, which always works; a loopback-only listener is also reached on default computers.
-- `https://{projectId}-{computerId}-https-<port>.{server}.computers.hoody.com` — proxy speaks HTTPS to `<port>` on the computer's network address (target needs TLS, bound to `0.0.0.0:<port>` too).
-
-Edge is always `https://`. No alias, firewall edit, or proxy registration needed; capability-token gates still apply.
+A service you host on a computer port (any port, any namespace) is reached at `https://{projectId}-{computerId}-http-<port>.{server}.computers.hoody.com`, or `-https-<port>` when the service itself serves TLS: no alias, firewall edit or proxy registration needed; capability-token gates still apply. Bind `0.0.0.0:<port>`, which always works; a loopback-only listener is also reached on default computers.
 
 ## Common workflows
 
@@ -118,7 +113,7 @@ A `200` means the instance was stopped, or its start was cancelled before a proc
 
 ## Examples
 
-`code` is a **URL-first** namespace — for most workflows the kit URL itself (with the right query string and / or iframe wrapper) IS the deliverable. The methods here read state, stage extensions and build URLs; they do not drive the editor. Each example below is a copy-pasteable recipe in the mode you're reading. URL-composition steps are pure string templates and need no kit call. Set `P`, `C`, `N` (project id, computer id, server name) from `GET /api/v1/computers/{id}` first.
+`code` is a **URL-first** namespace — for most workflows the kit URL itself (with the right query string and / or iframe wrapper) IS the deliverable. The methods here read state, stage extensions and build URLs; they do not drive the editor. URL-composition steps are pure string templates and need no kit call. Set `P`, `C`, `N` (project id, computer id, server name) from `GET /api/v1/computers/{id}` first.
 
 ### 1. Open the editor with a folder pre-loaded — bookmarkable URL
 

@@ -1,4 +1,4 @@
-> _**HTTP skill · `watch` namespace** · ~6,688 tokens · hoody-sdk v1.0.4_
+> _**HTTP skill · `watch` namespace** · ~6,278 tokens · hoody-sdk v1.0.6_
 
 # `watch` — Linux inotify file-change streams with replay history
 
@@ -25,12 +25,7 @@ Per-computer filesystem-event service. Configure watchers (paths, globs, ignore-
 
 → See `SKILL-HTTP.md § Proxy URLs`.
 
-**Reaching a service you host on a computer port** (any port, any namespace):
-
-- `https://{projectId}-{computerId}-http-<port>.{server}.computers.hoody.com` — proxy speaks HTTP to `<port>` on the computer's network address. Bind `0.0.0.0:<port>`, which always works; a loopback-only listener is also reached on default computers.
-- `https://{projectId}-{computerId}-https-<port>.{server}.computers.hoody.com` — proxy speaks HTTPS to `<port>` on the computer's network address (target needs TLS, bound to `0.0.0.0:<port>` too).
-
-Edge is always `https://`. No alias, firewall edit, or proxy registration needed; capability-token gates still apply.
+A service you host on a computer port (any port, any namespace) is reached at `https://{projectId}-{computerId}-http-<port>.{server}.computers.hoody.com`, or `-https-<port>` when the service itself serves TLS: no alias, firewall edit or proxy registration needed; capability-token gates still apply. Bind `0.0.0.0:<port>`, which always works; a loopback-only listener is also reached on default computers.
 
 ## Common workflows
 
@@ -97,7 +92,7 @@ List with `GET /api/v1/watch/watchers`, inspect with `GET /api/v1/watch/watchers
 
 ## Examples
 
-Each step has a copy-pasteable code block in the mode you're reading (curl for HTTP, `hoody` for CLI, TypeScript for SDK). Set `P`, `C`, `N` (project id, computer id, server name) from `GET /api/v1/computers/{id}` first. To change a watcher's config, update it in place (example 8); deleting and recreating it loses its history and disconnects its consumers.
+Set `P`, `C`, `N` (project id, computer id, server name) from `GET /api/v1/computers/{id}` first. To change a watcher's config, update it in place (example 8); deleting and recreating it loses its history and disconnects its consumers.
 
 ### 1. Provision a recursive watcher and verify it sees events
 
@@ -275,9 +270,9 @@ When the filesystem reports a rename as a single event carrying both paths, the 
 
 | Method | Summary | Params |
 |--------|---------|--------|
-| `GET /api/v1/watch/watchers/{id}/events/ws` | Stream Watcher Events Ws | `?since_id` `?since_timestamp` |
-| `GET /api/v1/watch/watchers/{id}/events` | List Watcher Events | `?since_id` `?since_timestamp` `?page` `?limit` `?after_id` |
-| `GET /api/v1/watch/watchers/{id}/events/sse` | Stream Watcher Events Sse | `?since_id` `?since_timestamp` |
+| `GET /api/v1/watch/watchers/{id}/events/ws` | Stream a watcher's events over WebSocket | `?since_id` `?since_timestamp` |
+| `GET /api/v1/watch/watchers/{id}/events` | List a watcher's past events | `?since_id` `?since_timestamp` `?page` `?limit` `?after_id` |
+| `GET /api/v1/watch/watchers/{id}/events/sse` | Stream a watcher's events over SSE | `?since_id` `?since_timestamp` |
 
 **Param notes:**
 
@@ -291,17 +286,17 @@ When the filesystem reports a rename as a single event carrying both paths, the 
 
 | Method | Summary | Params |
 |--------|---------|--------|
-| `GET /api/v1/watch/health` | Health Check |  |
+| `GET /api/v1/watch/health` | Check service health |  |
 
 ### `watchers` (5) — Watcher management
 
 | Method | Summary | Params |
 |--------|---------|--------|
-| `POST /api/v1/watch/watchers` | Create Watcher | `H:Idempotency-Key` `body*:watch_CreateWatcherRequest` |
-| `DELETE /api/v1/watch/watchers/{id}` | Delete Watcher |  |
-| `GET /api/v1/watch/watchers/{id}` | Get Watcher |  |
-| `GET /api/v1/watch/watchers` | List Watchers | `?page` `?limit` |
-| `PATCH /api/v1/watch/watchers/{id}` | Reconfigure a live watcher in place. Omitted fields keep their current values. The watcher keeps its id, its replay history and its connected SSE/WebSocket clients; only the file-system backend is replaced. Reconfiguration preserves replay history, except that lowering `history_size` evicts retained events beyond the new capacity (minimum 32). Later replay returns 409 `HISTORY_GAP` if an event strictly after the requested cursor was evicted or could not be retained; `since_id=0` always returns retained history without a gap. The new backend starts before the old one stops, and events the old backend had already queued are processed before the handoff completes. So a change under a path watched by both configurations is not lost across the swap (one landing inside that window may be reported twice), and a change under a path only the old configuration watched is delivered if the old backend saw it before stopping. The handoff waits at most 5 seconds: if the old backend has not finished by then, the handoff completes anyway and events still queued in the old backend at that point are dropped, with a warning in the service log. A request that fails leaves the watcher unchanged. A body with no field is refused with 400 `INVALID_REQUEST`; a body whose fields all equal the current values returns the watcher as it is, without replacing the backend. | `body*:watch_UpdateWatcherRequest` |
+| `POST /api/v1/watch/watchers` | Create a file watcher | `H:Idempotency-Key` `body*:watch_CreateWatcherRequest` |
+| `DELETE /api/v1/watch/watchers/{id}` | Delete a watcher |  |
+| `GET /api/v1/watch/watchers/{id}` | Get a watcher |  |
+| `GET /api/v1/watch/watchers` | List watchers | `?page` `?limit` |
+| `PATCH /api/v1/watch/watchers/{id}` | Change a watcher's paths or options | `body*:watch_UpdateWatcherRequest` |
 
 **Param notes:**
 

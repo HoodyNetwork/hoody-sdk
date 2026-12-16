@@ -1,4 +1,4 @@
-> _**CLI skill · `egress` namespace** · ~7,485 tokens · hoody-sdk v1.0.4_
+> _**CLI skill · `egress` namespace** · ~7,468 tokens · hoody-sdk v1.0.6_
 
 # `egress` — the computer's outbound HTTP proxy
 
@@ -153,12 +153,12 @@ The check-then-set is not atomic — the guard protects against accidents, not r
 
 ### `hoody egress` (6) — Computer egress proxy — outbound HTTP/CONNECT with an optional upstream
 
-| Command | Aliases | Category | Summary | SDK Link | Example |
-|---------|---------|----------|---------|----------|---------|
-| `hoody egress health` |  | read | Egress service health | `egress.kit.getHealth` | `hoody egress health` |
-| `hoody egress local start` |  | action | Publish this machine's IP as the computer's HTTPS proxy exit (long-running, Ctrl+C to stop) |  | `hoody egress local start` |
-| `hoody egress upstream disable` |  | destructive | Stop chaining through an upstream; egress goes direct | `egress.upstream.disable` | `hoody egress upstream disable` |
-| `hoody egress upstream get` |  | read | Show the upstream proxy the computer chains through | `egress.upstream.get` | `hoody egress upstream get` |
-| `hoody egress upstream lease renew` |  | action | Renew the upstream lease, pushing its deadline out by its ttl from now | `egress.upstream.renewLease` | `hoody egress upstream lease renew 3f7c9a21b04e6d58` |
-| `hoody egress upstream set` |  | action | Route the computer's egress through an upstream proxy | `egress.upstream.set` | `hoody egress upstream set socks5h://user:pass@host:1080 --lease 10` |
+| Command | Category | Summary | SDK Link | Example |
+|---|---|---|---|---|
+| `hoody egress health` | read | Egress service health | `egress.kit.getHealth` | `hoody egress health` |
+| `hoody egress local start` | action | Publish this machine's IP as the computer's HTTPS proxy exit (long-running, Ctrl+C to stop) | `startLocalExit` | `hoody egress local start` |
+| `hoody egress upstream disable` | destructive | Stop chaining through an upstream; egress goes direct | `egress.upstream.disable` | `hoody egress upstream disable` |
+| `hoody egress upstream get` | read | Show the upstream proxy the computer chains through | `egress.upstream.get` | `hoody egress upstream get` |
+| `hoody egress upstream lease renew` | action | Renew the upstream lease, pushing its deadline out by its ttl from now | `egress.upstream.renewLease` | `hoody egress upstream lease renew 3f7c9a21b04e6d58` |
+| `hoody egress upstream set` | action | Route the computer's egress through an upstream proxy | `egress.upstream.set` | `hoody egress upstream set socks5h://user:pass@host:1080` |
 

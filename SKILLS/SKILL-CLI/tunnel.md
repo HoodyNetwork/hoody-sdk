@@ -1,4 +1,4 @@
-> _**CLI skill · `tunnel` namespace** · ~6,015 tokens · hoody-sdk v1.0.4_
+> _**CLI skill · `tunnel` namespace** · ~6,015 tokens · hoody-sdk v1.0.6_
 
 # `tunnel` — reverse tunnels for HTTP/WS/TCP via computer relay
 
@@ -84,7 +84,7 @@ Tunnel traffic flows through the same proxy as every other kit URL, so:
 ## Related namespaces
 
 - `proxyLogs` — tunnel traffic through the proxy can appear here, subject to the logging configuration; list and stream both honour `serviceName` (there is no `program` filter), and only the kit's admin/connect traffic carries `serviceName` `tunnel`.
-- `api` — the `hoody computers proxy hooks` commands (`create`, `list`, …: MITM rules for the kit's admin/connect URL), its permission methods (capability gates), `hoody proxy aliases *` (friendly hostnames hiding `computerId`: `program: 'http'` plus `port` for an exposed application).
+- `api` — the `hoody computers proxy hooks` commands (`create`, `list`, …: MITM rules for the kit's admin/connect URL), its permission methods (capability gates), `hoody proxy aliases create|list|get|update|delete|enable|disable *` (friendly hostnames hiding `computerId`: `hoody proxy aliases create` with `--program http` plus `--port` for an exposed application).
 - `exec` — for one-off HTTP handlers hosted directly inside the computer (no laptop). `curl` — outbound HTTP from the computer. `browser` — full headless Chromium. `daemon` — supervise long-running processes.
 
 ## Examples
@@ -188,14 +188,14 @@ Only the process that owns a tunnel sees its `GOAWAY` and `RESET` frames: openin
 
 ### `hoody tunnel` (8) — Reverse tunnels — expose HTTP/WS/TCP services online via computer relay
 
-| Command | Aliases | Category | Summary | SDK Link | Example |
-|---------|---------|----------|---------|----------|---------|
-| `hoody tunnel bindings list` |  | read | List active bindings across all sessions | `tunnel.bindings.list` | `hoody tunnel bindings list --watch 2s` |
-| `hoody tunnel expose` |  | action | Expose a local service to the internet through the computer (long-running, Ctrl+C to stop) |  | `hoody tunnel expose 3000` |
-| `hoody tunnel health` |  | read | Tunnel kit health | `tunnel.kit.getHealth` | `hoody tunnel health` |
-| `hoody tunnel list` |  | read | List all active tunnels (combined sessions + bindings) | `tunnel.list` | `hoody tunnel list --watch 2s` |
-| `hoody tunnel metrics` |  | read | Prometheus metrics for the tunnel kit | `tunnel.kit.getMetrics` | `hoody tunnel metrics` |
-| `hoody tunnel pull` |  | action | Pull a TCP service from local machine into the computer loopback (long-running, Ctrl+C to stop) |  | `hoody tunnel pull 5432 --port 5432` |
-| `hoody tunnel sessions close` |  | destructive | Terminate an active tunnel session | `tunnel.sessions.close` | `hoody tunnel sessions close S-3f7a91c2-e8b4-4d6f-9a1b-2c3d4e5f6a7b --grace-ms 100 -y` |
-| `hoody tunnel sessions list` |  | read | List active tunnel sessions | `tunnel.sessions.list` | `hoody tunnel sessions list --watch 2s` |
+| Command | Category | Summary | SDK Link | Example |
+|---|---|---|---|---|
+| `hoody tunnel bindings list` | read | List active bindings across all sessions | `tunnel.bindings.list` | `hoody tunnel bindings list` |
+| `hoody tunnel expose` | action | Expose a local service to the internet through the computer (long-running, Ctrl+C to stop) | `tunnel.expose` | `hoody tunnel expose 3000` |
+| `hoody tunnel health` | read | Tunnel kit health | `tunnel.kit.getHealth` | `hoody tunnel health` |
+| `hoody tunnel list` | read | List all active tunnels (combined sessions + bindings) | `tunnel.list` | `hoody tunnel list` |
+| `hoody tunnel metrics` | read | Prometheus metrics for the tunnel kit | `tunnel.kit.getMetrics` | `hoody tunnel metrics` |
+| `hoody tunnel pull` | action | Pull a TCP service from local machine into the computer loopback (long-running, Ctrl+C to stop) | `tunnel.pull` | `hoody tunnel pull 5432 --port 5432` |
+| `hoody tunnel sessions close` | destructive | Terminate an active tunnel session | `tunnel.sessions.close` | `hoody tunnel sessions close S-3f7a91c2-e8b4-4d6f-9a1b-2c3d4e5f6a7b --grace-ms 100 -y` |
+| `hoody tunnel sessions list` | read | List active tunnel sessions | `tunnel.sessions.list` | `hoody tunnel sessions list` |
 

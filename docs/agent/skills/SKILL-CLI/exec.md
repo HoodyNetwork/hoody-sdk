@@ -1,4 +1,4 @@
-> _**CLI skill · `exec` namespace** · ~15,424 tokens · hoody-sdk v1.0.4_
+> _**CLI skill · `exec` namespace** · ~15,243 tokens · hoody-sdk v1.0.6_
 
 # `exec` — micro-services: any script or API as an instant HTTP endpoint
 
@@ -8,7 +8,7 @@
 
 **Routes only auto-mount for `.ts` / `.js` files.** Bare `.sh` / `.py` files dropped in the scripts dir are NOT exposed as HTTP — wrap them by writing a thin `.ts` handler that shells out via `Bun.$`. From a `.ts` handler you can run anything on `$PATH` (curl, ffmpeg, Python, native binaries) in one line.
 
-To give a script a **public** address: create an alias with `hoody proxy aliases create` (`--computer-id`, `--program exec`, and `--target-path '/<your-script>'` as the landing page) and you get back `https://<alias>.{server_name}.computers.hoody.com` with no `computerId` in the URL. With the default (path override on, `--allow-path-override`) the alias points at the WHOLE exec kit, not at one script: `target_path` only answers a request with no path, and every other path is forwarded as sent. That includes the kit's own management API under `/api/v1/exec/` (`hoody exec scripts write`, `hoody exec scripts delete`, …), so anyone holding the link may be able to write and run code in the computer. Pass `--no-allow-path-override` to serve only the script: it is served at the alias root AND at `/<your-script>`, while any other path (sub-paths, assets and the management API under `/api/v1/exec/` included) is refused with `404 ALIAS_PATH_PINNED`, and the visitor's method, body and query keys the target does not set still reach the script. Either way, before sharing the alias, gate it with `hoody computers proxy permissions *` and `hoody computers proxy groups *` (a password, token, JWT or IP group, plus a `default` policy that denies what the group does not allow), exactly as for any kit URL.
+To give a script a **public** address: create an alias with `hoody proxy aliases create` (`--computer-id`, `--program exec`, and `--target-path '/<your-script>'` as the landing page) and you get back `https://<alias>.{server_name}.computers.hoody.com` with no `computerId` in the URL. An exec alias that leaves `--allow-path-override` out is pinned to the script: it is served at the alias root AND at `/<your-script>`, while any other path (sub-paths, assets and the management API under `/api/v1/exec/` included) is refused with `404 ALIAS_PATH_PINNED`, and the visitor's method, body and query keys the target does not set still reach the script. Pass `--allow-path-override` only when callers need other paths: the alias then points at the WHOLE exec kit, not at one script. `target_path` only answers a request with no path, and every other script path is forwarded as sent. The kit's own management API under `/api/v1/exec/` (`hoody exec scripts write`, `hoody exec scripts delete`, …) is refused on such an open alias with `404 ALIAS_PATH_PROGRAM_API`; to expose one management endpoint (for example `/api/v1/exec/health` for an uptime check), make a pinned alias with that endpoint as `target_path`. The default applies when the alias is created; an existing alias keeps the value it was stored with, so check `allow_path_override` in the alias list before sharing an old link. Either way, before sharing the alias, gate it with `hoody computers proxy permissions *` and `hoody computers proxy groups *` (a password, token, JWT or IP group, plus a `default` policy that denies what the group does not allow), exactly as for any kit URL.
 
 **Trust model — read carefully.** Scripts run inside the computer with full computer privileges. They are NOT a sandbox for untrusted user code. Anyone who can invoke a script can do everything the script can do (read files, hit other kits, spawn processes). Use them for *your* APIs / cron logic / webhooks / ETL — don't expose them as an arbitrary code-execution surface to anonymous internet users without thinking through the gate stack first.
 
@@ -38,49 +38,43 @@ To give a script a **public** address: create an alias with `hoody proxy aliases
 
 → See `SKILL-CLI.md § Proxy URLs`.
 
-**Reaching a service you host on a computer port** (any port, any namespace):
-
-- `https://{projectId}-{computerId}-http-<port>.{server}.computers.hoody.com` — proxy speaks HTTP to `<port>` on the computer's network address. Bind `0.0.0.0:<port>`, which always works; a loopback-only listener is also reached on default computers.
-- `https://{projectId}-{computerId}-https-<port>.{server}.computers.hoody.com` — proxy speaks HTTPS to `<port>` on the computer's network address (target needs TLS, bound to `0.0.0.0:<port>` too).
-
-Edge is always `https://`. No alias, firewall edit, or proxy registration needed; capability-token gates still apply.
+A service you host on a computer port (any port, any namespace) is reached at `https://{projectId}-{computerId}-http-<port>.{server}.computers.hoody.com`, or `-https-<port>` when the service itself serves TLS: no alias, firewall edit or proxy registration needed; capability-token gates still apply. Bind `0.0.0.0:<port>`, which always works; a loopback-only listener is also reached on default computers.
 
 ## Common workflows
 
 ### 1. Write, validate, invoke
 
-1. `hoody exec scripts write` — `path`, `content`, `createDirs:true`, `validate:true` (default); 400 + `validation` on fail.
+1. `hoody exec scripts write` — `<path>` and `--content` (`--create-dirs` and `--validate` are on by default); on fail 400 with the report in `details.validation`.
 2. `hoody exec scripts read` — confirm bytes.
-3. `POST {EXEC_BASE_URL}/<path-without-extension>` — body parsed, return auto-serialised, output streamed.
+3. The script's own subcommand of `hoody exec` (see Quirks), or `POST {EXEC_BASE_URL}/<path-without-extension>` — body parsed, return auto-serialised, output streamed.
 4. `hoody exec scripts list` — verify.
 
 ### 2. Pin deps, iterate
 
 1. `hoody exec modules test` → `hoody exec modules install` → `hoody exec packages pin`.
 2. `hoody exec scripts validate` + `hoody exec magiccomments validate` (`// @description`, `// @cors`, `// @timeout`).
-3. `hoody exec scripts write` (auto-validates unless `validate:false`).
+3. `hoody exec scripts write` (auto-validates unless `--no-validate`).
 4. `hoody exec cache clear` — drop cached worker VMs, selected by `--hostname` (optionally with `--exec-id`) or `--clear-all`; a call with neither is a 400. The `shared` state survives unless you also pass `--clear-state`.
 
 ### 3. Debug + OpenAPI
 
 1. `hoody exec logs list` / `hoody exec logs search` / `hoody exec logs get` (one JSON response; `lines` and `tail` pick the slice). For a live tail use `hoody exec logs stream` (SSE).
 2. `hoody exec requests list` / `hoody exec stats`; per script, `hoody exec scripts stats list` first, then `hoody exec scripts stats get` with one `scriptPath` from that listing (an empty body returns an empty `metrics` stub).
-3. `hoody exec openapi scripts list`, then `hoody exec openapi generate` / `hoody exec openapi get` (a document built from the current scripts) or `hoody exec openapi merge`. Merge scans scripts only for the `directories` you name (`['scripts']` for the calling deployment's scripts directory — the `<subdomain|default>/<execId>` the kit URL names, unless you pass `subdomain` / `execId`) and otherwise merges just the `specs` you pass; it answers `{success, data}` with the document in `data`. None of the three writes anything to disk, so store a merge result yourself if you need to keep it. `hoody exec openapi schema validate` checks one script's `.openapi.json` sidecar.
+3. `hoody exec openapi scripts list`, then `hoody exec openapi generate` / `hoody exec openapi get` (a document built from the current scripts) or `hoody exec openapi merge`. Merge scans scripts only for the `--dirs` you name (`--dirs scripts` for the calling deployment's scripts directory — the `<subdomain|default>/<execId>` the kit URL names, unless you pass `--subdomain` / `--exec-id`) and otherwise merges just the `--specs` you pass; it answers `{success, data}` with the document in `data`. None of the three writes anything to disk, so store a merge result yourself if you need to keep it. `hoody exec openapi schema validate` checks one script's `.openapi.json` sidecar.
 
 ## Quirks & gotchas
 
 - **Direct execution / top-level `return` is the canonical script shape**; `req`, `res`, `metadata`, `shared`, `console`, `require` and `hoody` (a hoody-sdk client scoped to the computer the script runs on) are auto-injected. `module.exports = handler` and many `export default` forms are accepted as compatibility inputs. A script may instead export one function per HTTP method (`export async function GET(request)`, `POST`, …; the first argument is a Web `Request`): `HEAD` falls back to `GET`, `OPTIONS` is answered automatically, and any other method without an export answers 405 with `Allow`. The pattern-normaliser never rewrites the stored file; it rewrites the code at load time on every request, independent of `validate`.
 - **Reads redact secrets.** `hoody exec scripts read` replaces the values of `// @token` and `// @ai-key` lines with `[REDACTED]`. Writing that content back keeps the stored secret for each placeholder; a placeholder with no stored secret to restore is refused.
 - **`req.rawBody` holds the request bytes as received** (a Buffer), next to the parsed `req.body`, whenever the kit parses the body for you. Verify webhook signatures against `req.rawBody`; re-serialising `req.body` does not reproduce the sender's bytes. A script that declares `// @rawBody` (or `// @rawBody true`) gets neither field: `req` stays the raw request stream, so read and hash that stream yourself. `// @rawBody false` keeps normal parsing, so `req.body` and `req.rawBody` are set as usual. These three lines are the only accepted forms: with any other text after `// @rawBody` the line is ignored and the body is parsed. `GET` and `HEAD` bodies are never read.
-- Prefer top-level code with auto-injected `req`/`res` (or just `return …` from the script body); use `module.exports = handler` only as a compatibility style.
 - `hoody exec scripts delete` needs literal `confirm=true` (the CLI sends it for you and asks for confirmation instead; pass `-y` when no one is at the terminal).
-- `hoody exec scripts write` defaults `createDirs:true`, `validate:true`. `.md`/`.yaml`/`.env`/any other non-`.ts`/`.js`/`.json` extension skip; `.json` JSON.parse; only `.ts`/`.js` full pipeline.
-- Invocation = bare path (`POST /greeting`), NOT `/api/v1/exec/...`.
+- `hoody exec scripts write` creates missing directories and validates by default (`--no-create-dirs` and `--no-validate` turn that off). `.md`/`.yaml`/`.env`/any other non-`.ts`/`.js`/`.json` extension skip; `.json` JSON.parse; only `.ts`/`.js` full pipeline.
+- Invocation = bare path (`POST /greeting`), NOT `/api/v1/exec/...`. The CLI mounts every script as a subcommand of `hoody exec`, named by its route with `/` written `-` (`/admin/users` is `admin-users`; a route parameter is a positional argument). A script without an `.openapi.json` sidecar takes `--method` (default `GET`), `--query-param key=value`, `--header 'Name: value'` and `--body <json|@file.json>`; one with a sidecar takes its declared fields as flags (and `-<method>` is appended to the name when it declares several methods). A script named like a built-in subcommand (`logs`, `scripts`, `stats`, …) or a reserved word such as `admin` or `internal` is not mounted: call its URL. The list is cached for 5 minutes; `hoody exec scripts write`, `hoody exec scripts move` and `hoody exec scripts delete` drop the cache, and `--refresh-scripts` re-reads it.
 - Proxy-alias uses `--program exec`; `hoody computers proxy services list` returning `[]` is normal (it lists only services named in proxy permission rules or hooks).
 - `hoody exec schedules run` and `hoody exec schedules history list` scope a relative `scriptPath` by the kit URL you call, like `hoody exec scripts write`: through the `exec-1` kit URL, `tick.js` means `default/1/tick.js` (the `scriptRel` of `hoody exec schedules list`), and a path that already starts with `default/1/` is kept as is. An absolute `scriptPath` is used as given (history converts it to the root-relative form); a script at the scripts root, outside any deployment folder, is reachable from a deployment URL only by its absolute path.
 - `hoody exec scripts write`/`delete` accept optional `execId` + `subdomain`; query wins.
 - `hoody exec magiccomments update` and `hoody exec magiccomments get` resolve `path` like `hoody exec scripts write`: through the `exec-1` kit URL, `tick.js` is looked up as `default/1/tick.js` first (the `execId` / `subdomain` parameters pick another deployment), then as given relative to the scripts root, so the root-relative `default/1/tick.js` (the write's `resolvedPath`, or its `path` in `hoody exec scripts list`) also works; the first that exists is used, and none answers 404 `Script not found`.
-- `hoody exec magiccomments batch update` with neither `directory` nor `execId` edits the calling deployment's own tree (`default/1` through `exec-1`); a `directory` resolves like a script path (under the calling deployment's tree first, then relative to the scripts root).
+- `hoody exec magiccomments batch update` with neither `--dir` nor `--exec-id` edits the calling deployment's own tree (`default/1` through `exec-1`); a `--dir` resolves like a script path (under the calling deployment's tree first, then relative to the scripts root).
 - `hoody exec magiccomments update` sets `// @schedule` (`comments.schedule`; an empty string removes it). The value is a 5-field cron expression (`minute hour day month weekday`) or a nickname (`@hourly`, `@daily`, `@weekly`, `@monthly`, `@yearly`), always in UTC, one per file. `// @schedule-timeout <ms>` is the time limit of one scheduled run (the run is released, not stopped), as `@timeout` is for HTTP, where an unstarted response gets 504 and the script keeps running; HTTP requests keep `@timeout` (a scheduled run without it uses `@timeout`, else 30 s). The update starts the schedule refresh itself and does not wait for it to finish (no `hoody exec schedules reload` needed); confirm the registration with `hoody exec schedules list` and its `nextFire`.
 - A `@schedule` fire bypasses the script's `@token`, and a script that also declares `@websocket` is not registered (`hoody exec schedules history list` records it as `incompatible`). The `curl` kit's schedules take 6 fields (seconds first); the `cron` namespace takes 5, in the computer's own crontab.
 - **Built-in AI, zero setup — never wire up your own provider/key for AI in a script.** Every endpoint gets these script-scoped bindings, enabled by default (off with `// @ai false`; not on `globalThis`; `pre.js` / `post.js` get none): `ai` (`ai.generate(prompt)` / `ai.stream(prompt)` / `ai.object({ schema, prompt })`), plus `openai` (provider factory), `model` (the default model instance), and `generateText`/`streamText`/`generateObject`. They are already wired to **Hoody AI** (`https://ai.hoody.com/api/v1` unless the kit runs with another `--ai-url`; default model **`hoody-ai/hoody-free`** unless `--ai-default-model` changes it). **No `require()`, no base URL, and no API key**: the key defaults to `computer-<hash>`, and `// @ai-key` replaces it. Exec does not price, meter or refuse models; what a model costs and what happens without wallet credit is decided by the AI service. A token limited to realms cannot read the AI balance (403 `REALM_TOKEN_ACCOUNT_MONEY`): treat the credit as unknown, keep the free default, and let the AI service decide when the user asked for a paid model. Override per-script with magic comments (`// @ai-model <provider/model>`, `// @ai-temperature 0.7`, `// @ai-max-tokens 2048`, `// @ai-key <custom-tag>`); set a default system prompt via a sibling `<script>.system.md` (or directory-level `_system.md`).
@@ -96,10 +90,11 @@ Edge is always `https://`. No alias, firewall edit, or proxy registration needed
 
 ## Common errors
 
-- `400 Script validation failed` — fix or `validate:false`.
+- **Error body.** A management API error (`/api/v1/exec/…`) is `{error, code, details, timestamp}`: `error` is the message quoted on this page, the top-level `code` only restates the status (`ERROR_400`, `ERROR_409`), and a named code (`INVALID_PATH`, `REVISION_MISMATCH`, …) is `details.code`, beside that refusal's other fields (`details.validation`, `details.path`).
+- `400 Script validation failed` — the report is `details.validation`; fix it, or skip the checks with `--no-validate`.
 - `400 confirm=true parameter required for safety`.
 - `403 Path is excluded from access` — some segment of the path is a reserved directory name: `node_modules`, `.git`, `.hoody-cache`, `_sdk` or `_hoody`. The check is per segment and applies at any depth, so `api/node_modules/x.ts` is refused as surely as `node_modules/x.ts`.
-- `400 Invalid JSON` on `.json` — `validate:false` bypasses.
+- `400 Invalid JSON` on `.json` — `--no-validate` bypasses.
 
 ## Related namespaces
 
@@ -107,18 +102,18 @@ Edge is always `https://`. No alias, firewall edit, or proxy registration needed
 
 ## Examples
 
-Each step has a copy-pasteable code block in the mode you're reading (curl for HTTP, `hoody` for CLI, TypeScript for SDK). Set `P`, `C`, `N` (project id, computer id, server name) from `hoody computers get` first.
+Set `P`, `C`, `N` (project id, computer id, server name) from `hoody computers get` first.
 
 Two facts to keep in mind across every example:
 
-- **Script invocation is bare path** — `POST /<basename-without-extension>`, NOT `/api/v1/exec/...`. Writing `echo.js` exposes `POST https://{P}-{C}-exec-1.{N}.computers.hoody.com/echo`.
-- **Canonical shape: top-level code with auto-injected `req`/`res`/`metadata`/`shared`/`console`/`require`/`hoody` and `return …`.** `module.exports = (req, res) => res.json(...)` is also accepted (compatibility style, normalised at load time on every request regardless of `validate`). `req.query` does NOT exist on the raw request object — read query/route params from the auto-injected `metadata.query` (or `metadata.parameters`) instead.
+- **Script invocation is bare path** — writing `echo.js` exposes `https://{P}-{C}-exec-1.{N}.computers.hoody.com/echo`, NOT `/api/v1/exec/...`.
+- **`req.query` does NOT exist on the raw request object** — read query/route params from the auto-injected `metadata.query` (or `metadata.parameters`). The canonical script shape is the first bullet of Quirks.
 
 ### 1. One-line echo handler — write, invoke, read back
 
 **Goal:** prove the loop end-to-end. Drop a 1-line CommonJS handler, hit its bare path, read it back to confirm the bytes.
 
-**Step 1 — write `echo.js`.** `validate:true` is the default; the kit returns `validated:true` in the response when the syntax and TS-transpile checks pass. A missing dependency is only a warning (the runtime installs it on first execution), and magic comments are parsed but never fail the write.
+**Step 1 — write `echo.js`.** Validation is on by default (`--no-validate` skips it); the kit returns `validated:true` in the response when the syntax and TS-transpile checks pass. A missing dependency is only a warning (the runtime installs it on first execution), and magic comments are parsed but never fail the write.
 
 ```bash
 hoody --computer "$C" exec scripts write echo.js \
@@ -197,7 +192,7 @@ hoody --computer "$C" exec modules test --code 'const leftPad = require("left-pa
 hoody --computer "$C" exec modules install --modules left-pad
 ```
 
-**Step 3 — declare it.** `hoody exec modules install` skips npm when a usable copy already resolves, so it does not always add a declaration, and `hoody exec packages pin` pins only what `dependencies` declares. Read the manifest; when it has no `left-pad` entry, add a range for it.
+**Step 3 — declare it.** `hoody exec modules install` skips npm when a usable copy already resolves, so it does not always add a declaration, and `hoody exec packages pin` pins only what `dependencies` declares. Read the manifest; when it has no `left-pad` entry, add a range for it. A `404 package.json not found` on the read (and on the update or pin) means no install has created the manifest yet: create it with `hoody exec packages manifest create` first.
 
 ```bash
 hoody --computer "$C" exec packages manifest get -o json | jq '.dependencies["left-pad"]'   # null: not declared
@@ -223,7 +218,7 @@ hoody --computer "$C" exec scripts validate --code "$CODE" -o json   # without -
 hoody --computer "$C" exec magiccomments validate --code "$CODE" -o json
 ```
 
-If `valid:true`, ship it via `hoody exec scripts write` (default `validate:true` re-runs the checks server-side). If `valid:false`, the `results.{syntax,typescript,dependencies}` slots tell you which checker rejected it. Magic comments never make a script invalid: a directive whose value cannot be used is reported in `results.magicCommentWarnings` (or `warnings` from `hoody exec magiccomments validate`) while `valid` stays `true`, so read those warnings separately. Most unusable values leave an earlier valid value or the default in effect, but an invalid `@enabled` value is treated as `false` and disables the script. The two paths differ on one point: `hoody exec scripts validate` counts a `require()`d module that is not installed yet as a failure, while `hoody exec scripts write` only warns about it and the runtime installs it on first execution. A `valid:false` whose only failing slot is `dependencies` can be written for the runtime to install when `results.dependencies.invalidModules` is empty, so the failure is only missing packages. A versioned import specifier such as `require('lodash@4')` is listed in `invalidModules` and refused at runtime: declare the version in the scripts-root `package.json` (`hoody exec packages manifest update` with `dependencies`), install a copy that satisfies it (`hoody exec packages install`), optionally replace the range with the installed exact version (`hoody exec packages pin`), and import the bare package name (Example 4).
+If `valid:true`, ship it via `hoody exec scripts write` (its validation, on by default, re-runs the checks server-side). If `valid:false`, the `results.{syntax,typescript,dependencies}` slots tell you which checker rejected it. Magic comments never make a script invalid: a directive whose value cannot be used is reported in `results.magicCommentWarnings` (or `warnings` from `hoody exec magiccomments validate`) while `valid` stays `true`, so read those warnings separately. Most unusable values leave an earlier valid value or the default in effect, but an invalid `@enabled` value is treated as `false` and disables the script. The two paths differ on one point: `hoody exec scripts validate` counts a `require()`d module that is not installed yet as a failure, while `hoody exec scripts write` only warns about it and the runtime installs it on first execution. So read `publishable` to decide: it is `true` when `hoody exec scripts write` would accept the code, and `blocking` lists what it would refuse (`[{type, message}]`, empty when publishable). A versioned import specifier such as `require('lodash@4')` is listed in `results.dependencies.invalidModules` and refused at runtime (the write itself accepts it, so `publishable` stays `true`): declare the version in the scripts-root `package.json` (`hoody exec packages manifest update` with `dependencies`), install a copy that satisfies it (`hoody exec packages install`), optionally replace the range with the installed exact version (`hoody exec packages pin`), and import the bare package name (Example 4).
 
 ### 6. Auto-publish OpenAPI for your scripts
 
@@ -235,7 +230,7 @@ If `valid:true`, ship it via `hoody exec scripts write` (default `validate:true`
 hoody --computer "$C" exec openapi scripts list
 ```
 
-**Step 2 — fetch the served spec** (what an OpenAPI viewer / SDK generator will see). `format=json|yaml`.
+**Step 2 — fetch the served spec** (what an OpenAPI viewer / SDK generator will see). `--format json|yaml`.
 
 ```bash
 hoody --computer "$C" exec openapi get --format json -o json > /tmp/user-scripts.openapi.json
@@ -334,7 +329,7 @@ hoody --computer "$C" exec schedules history list --limit 5
 
 ### 11. Use the built-in AI — zero setup (no key, no import)
 
-**Goal:** call an LLM from a script with **zero AI boilerplate**. Every endpoint has, as script-scoped bindings enabled by default (`// @ai false` turns them off; not on `globalThis`), `ai` (`ai.generate` / `ai.stream` / `ai.object`), plus `openai`, `model`, `generateText`, `streamText`, `generateObject` — already wired to **Hoody AI** (`https://ai.hoody.com/api/v1`). You never import anything, set a base URL, or pass an API key — the key defaults to `computer-<hash>`. Default model is **`hoody-ai/hoody-free`** (the kit's `--ai-default-model`). Override per-script with `// @ai-model <provider/model>`; what a model costs is up to the AI service, not exec. Set a default system prompt with a sibling `summarize.system.md`.
+**Goal:** call an LLM from a script with **zero AI boilerplate**: `ai` and the other built-in bindings are already in scope, wired to Hoody AI with the default model `hoody-ai/hoody-free`. The two built-in AI bullets in Quirks list the bindings, the `// @ai-*` overrides and the `summarize.system.md` system prompt.
 
 **Step 1 — write the script. The only "AI" line is `ai.generate(...)`.** (Read query params from `metadata.query`, not `req.query`.)
 
@@ -358,11 +353,11 @@ https://{P}-{C}-exec-1.{N}.computers.hoody.com/summarize?q=Hoody+is+a+remote-fir
 # → {"summary":"..."}
 ```
 
-For structured output use `(await ai.object({ schema, prompt })).object` (Zod), and to stream just `return (await ai.stream(prompt)).textStream`. The system prompt in `summarize.system.md` is the default for `ai.generate` / `ai.stream` / `ai.object` with no code; do not read the file yourself (the raw `generateText` and friends need an explicit `system`).
+Structured output (`ai.object` takes a Zod `schema`) and streaming are in "How the built-in AI is called" in Quirks.
 
 ### 12. WebSocket endpoint — rooms with broadcast, plus HTTP on the same path
 
-**Goal:** a chat room per URL (`/rooms/red`, `/rooms/blue`): every text message goes to everyone in that room, sender included, and a plain HTTP request to the same path posts into the room. A WebSocket script never handles the upgrade itself: it declares `// @websocket` and `// @mode worker` (without both the socket is closed with `4400`) and assigns handlers on the injected `ws`.
+**Goal:** a chat room per URL (`/rooms/red`, `/rooms/blue`): every text message goes to everyone in that room, sender included, and a plain HTTP request to the same path posts into the room. The rules behind it are in "WebSocket scripts register handlers" in Quirks.
 
 **Step 1 — write `rooms/[room].js`** with `hoody exec scripts write` as in example 1, path `rooms/[room].js`:
 
@@ -385,7 +380,7 @@ if (req.method === 'POST') ws.broadcast(JSON.stringify({ room, text: req.body.te
 return { room, sockets: ws.connections.size };
 ```
 
-**Step 2 — connect.** Top-level variables of the script are shared by every socket of the room; anything an HTTP request must share with the socket handlers goes in `shared`. `socket.send(data)` and `ws.broadcast(data, exceptSocket?)` send a plain object or an array as JSON text; strings, Buffers, typed arrays and `ArrayBuffer` values go out as given.
+**Step 2 — connect.** Top-level variables of the script are shared by every socket of the room; anything an HTTP request must share with the socket handlers goes in `shared`.
 
 ```javascript
 const sock = new WebSocket(`wss://${P}-${C}-exec-1.${N}.computers.hoody.com/rooms/red`);
@@ -396,7 +391,7 @@ sock.onmessage = (e) => console.log(JSON.parse(e.data));   // → {"room":"red",
 
 ### 13. Middleware — guard a directory with `pre.js`, wrap answers with `post.js`
 
-**Goal:** every script in `admin/` requires `X-Admin-Key`, and every answer is wrapped in an envelope. `pre.js` / `post.js` act on HTTP requests and `@schedule` fires of the scripts of their OWN directory only: `admin/reports/x.js` is not guarded until `admin/reports/` gets its own `pre.js`, and `admin/pre.js` also guards the `@websocket` scripts in `admin/` (once per connection, before the handshake).
+**Goal:** every script in `admin/` requires `X-Admin-Key`, and every answer is wrapped in an envelope. What they cover (their OWN directory only, `@schedule` fires and WebSocket handshakes included) is in "`pre.js` / `post.js` are per directory" in Quirks.
 
 **Step 1 — write the three files and the key** with `hoody exec scripts write` (example 1): `admin/pre.js`, `admin/post.js`, `admin/users.js`, and `admin/_default.env` (its values show up in `process.env` of every script in `admin/`).
 
@@ -436,7 +431,7 @@ GET https://{P}-{C}-exec-1.{N}.computers.hoody.com/admin/users  without the head
 
 ### 14. File upload — `multipart/form-data` and `req.files`
 
-**Goal:** accept a form with a `title` field and a `document` file. Text fields are in `req.body`; files are only in `req.files`, one `{ fieldName, filename, type, size, data }` entry per file (`data` is a Buffer; `type` is the MIME type the runtime reports, which may differ from the part's declared Content-Type and can come from the filename; empty files and repeated field names each get an entry).
+**Goal:** accept a form with a `title` field and a `document` file. Text fields are in `req.body`; files are only in `req.files`, one `{ fieldName, filename, type, size, data }` entry per file ("Request body" in Quirks says what `data` and `type` hold).
 
 **Step 1 — write `upload.js`** with `hoody exec scripts write` (example 1):
 
@@ -447,80 +442,80 @@ if (!doc) { res.status(400); return { error: 'document missing' }; }
 return { title: req.body.title, filename: doc.filename, type: doc.type, size: doc.size, text: doc.data.toString('utf8') };
 ```
 
-**Step 2 — post a form.** Submit a `multipart/form-data` request to the script's `/upload` URL (`https://{P}-{C}-exec-1.{N}.computers.hoody.com/upload`) with the text field `title=notes` and a file field named `document`. Uploading `a.txt` containing the five bytes `hello` returns `title: "notes"`, `filename: "a.txt"`, `size: 5` and `text: "hello"`; `type` is the MIME type reported by the runtime (`text/plain;charset=utf-8` on Bun 1.4.2).
+**Step 2 — post a form.** Submit a `multipart/form-data` request to the script's `/upload` URL (`https://{P}-{C}-exec-1.{N}.computers.hoody.com/upload`) with the text field `title=notes` and a file field named `document`. Uploading `a.txt` containing the five bytes `hello` returns `title: "notes"`, `filename: "a.txt"`, `size: 5` and `text: "hello"`, plus the runtime-reported `type`.
 
 ## Reference
 
 ### `hoody exec` (68) — Script execution and templates
 
-| Command | Aliases | Category | Summary | SDK Link | Example |
-|---------|---------|----------|---------|----------|---------|
-| `hoody exec cache clear` |  | destructive | Clear Cache | `exec.cache.clear` | `hoody exec cache clear --hostname default --clear-vm` |
-| `hoody exec health` |  | read | Health Check | `exec.kit.getHealth` | `hoody exec health` |
-| `hoody exec logs clear` |  | destructive | Clear Logs | `exec.logs.clear` | `hoody exec logs clear --file access/access.log --type all -y` |
-| `hoody exec logs get` |  | read | Read Log | `exec.logs.get` | `hoody exec logs get --file execution.log --lines 100 --tail` |
-| `hoody exec logs list` |  | read | List Logs | `exec.logs.list` | `hoody exec logs list --type all --limit 10` |
-| `hoody exec logs search` |  | read | Search Logs | `exec.logs.search` | `hoody exec logs search --query 'my search' --regex a` |
-| `hoody exec logs stream` |  | read | Stream Logs | `exec.logs.stream` | `hoody exec logs stream --file access/access.log --follow` |
-| `hoody exec magiccomments batch update` |  | write | Bulk Update Magic Comments | `exec.magicComments.updateMany` | `hoody exec magiccomments batch update --dir api --exec-id 64f1a2b3c4d5e6f7a8b9c0d1 --comments-enabled` |
-| `hoody exec magiccomments get` |  | read | Read Magic Comments | `exec.magicComments.get` | `hoody exec magiccomments get reports/report.pdf --exec-id 64f1a2b3c4d5e6f7a8b9c0d1` |
-| `hoody exec magiccomments schema get` |  | read | Get Magic Comments Schema | `exec.magicComments.getSchema` | `hoody exec magiccomments schema get` |
-| `hoody exec magiccomments update` |  | write | Update Magic Comments Handler | `exec.magicComments.update` | `hoody exec magiccomments update reports/report.pdf --exec-id 64f1a2b3c4d5e6f7a8b9c0d1 --comments-enabled` |
-| `hoody exec magiccomments validate` |  | read | Validate Magic Comments | `exec.magicComments.validate` | `hoody exec magiccomments validate --code <code>` |
-| `hoody exec metrics` |  | read | Prometheus Export | `exec.kit.getMetrics` | `hoody exec metrics` |
-| `hoody exec modules bundled list` |  | read | List Bundled Dependencies | `exec.modules.listBundled` | `hoody exec modules bundled list --watch 2s` |
-| `hoody exec modules install` |  | write | Install Dependencies | `exec.modules.install` | `hoody exec modules install --modules <modules>` |
-| `hoody exec modules test` |  | read | Check Dependencies | `exec.modules.test` | `hoody exec modules test --code <code>` |
-| `hoody exec namespaces list` |  | read | List All Exec Ids | `exec.namespaces.list` | `hoody exec namespaces list --watch 2s` |
-| `hoody exec open` |  | action | Open the page a script serves (runs the script) in your browser |  | `hoody exec open --path /my-script` |
-| `hoody exec openapi generate` |  | action | Generate an OpenAPI document from the scripts | `exec.openapi.generate` | `hoody exec openapi generate --dir scripts --subdomain my-app` |
-| `hoody exec openapi get` |  | read | Serve Generated Spec | `exec.openapi.get` | `hoody exec openapi get --dir scripts --format json` |
-| `hoody exec openapi merge` |  | write | Merge OpenAPI documents into one | `exec.openapi.merge` | `hoody exec openapi merge --dirs /home/user/src --specs @specs.json` |
-| `hoody exec openapi schema get` |  | read | Serve Schema File | `exec.openapi.getSchema` | `hoody exec openapi schema get --file reports/report.pdf --subdomain my-app` |
-| `hoody exec openapi schema validate` |  | read | Validate User Schema | `exec.openapi.validateSchema` | `hoody exec openapi schema validate --file reports/report.pdf --subdomain my-app --exec-id 64f1a2b3c4d5e6f7a8b9c0d1` |
-| `hoody exec openapi scripts list` |  | read | List User Scripts | `exec.openapi.listScripts` | `hoody exec openapi scripts list --subdomain my-app --watch 2s` |
-| `hoody exec packages compare` |  | read | Compare Packages | `exec.packages.compare` | `hoody exec packages compare` |
-| `hoody exec packages install` |  | write | Install Packages | `exec.packages.install` | `hoody exec packages install --packages axios --dev` |
-| `hoody exec packages manifest create` |  | write | Init Package Json | `exec.packages.manifest.create` | `hoody exec packages manifest create --name hoody-exec-project --version 1.0.0` |
-| `hoody exec packages manifest get` |  | read | Read Package Json | `exec.packages.manifest.get` | `hoody exec packages manifest get` |
-| `hoody exec packages manifest update` |  | write | Update Package Json | `exec.packages.manifest.update` | `hoody exec packages manifest update --dependencies 'lodash=^4.17.21' --scripts 'my-task=node scripts/my-task.js'` |
-| `hoody exec packages pin` |  | write | Pin Versions | `exec.packages.pin` | `hoody exec packages pin --packages axios` |
-| `hoody exec requests list` |  | read | Get Active Requests | `exec.kit.listRequests` | `hoody exec requests list --watch 2s` |
-| `hoody exec restart` |  | destructive | Restart Server | `exec.kit.restart` | `hoody exec restart --graceful --drain-timeout-ms 5000 -y` |
-| `hoody exec routes list` |  | read | Discover Routes | `exec.routes.list` | `hoody exec routes list --include-metadata --hostname example.com` |
-| `hoody exec routes resolve` |  | read | Resolve Route | `exec.routes.resolve` | `hoody exec routes resolve --path /home/user/file.txt --hostname default --omit reports/report.pdf` |
-| `hoody exec routes test` |  | read | Test Route | `exec.routes.test` | `hoody exec routes test --paths /home/user/src --hostname default` |
-| `hoody exec schedules history list` |  | read | Schedule History | `exec.schedules.listHistory` | `hoody exec schedules history list --script-path reports/report.pdf --since 2026-01-01T00:00:00Z` |
-| `hoody exec schedules list` |  | read | List Schedules | `exec.schedules.list` | `hoody exec schedules list --watch 2s` |
-| `hoody exec schedules reload` |  | action | Reload Schedules | `exec.schedules.reload` | `hoody exec schedules reload --dry-run` |
-| `hoody exec schedules run` |  | action | Trigger Schedule | `exec.schedules.run` | `hoody exec schedules run --script-path reports/report.pdf --force` |
-| `hoody exec scripts delete` |  | destructive | Delete Script | `exec.scripts.delete` | `hoody exec scripts delete reports/report.pdf --keep-copy --op-id 64f1a2b3c4d5e6f7a8b9c0d1 -y` |
-| `hoody exec scripts dependencies validate` |  | read | Validate Dependencies | `exec.scripts.validateDependencies` | `hoody exec scripts dependencies validate --code <code>` |
-| `hoody exec scripts list` |  | read | List scripts in the caller's scripts directory (one level; --recursive true descends) | `exec.scripts.list` | `hoody exec scripts list --dir /home/user/src --metadata '{}'` |
-| `hoody exec scripts move` |  | write | Move Script | `exec.scripts.move` | `hoody exec scripts move --exec-id 64f1a2b3c4d5e6f7a8b9c0d1 --from <from> --to <to> --overwrite` |
-| `hoody exec scripts read` |  | read | Read Script | `exec.scripts.read` | `hoody exec scripts read reports/report.pdf --exec-id 64f1a2b3c4d5e6f7a8b9c0d1` |
-| `hoody exec scripts returntype validate` |  | read | Validate Return Type | `exec.scripts.validateReturnType` | `hoody exec scripts returntype validate --type-definition <type_definition> --value @value.json` |
-| `hoody exec scripts stats get` |  | read | Get Script Performance | `exec.scripts.getStats` | `hoody exec scripts stats get --script-path reports/report.pdf` |
-| `hoody exec scripts stats list` |  | read | List tracked scripts with their request, error and latency counters | `exec.scripts.listStats` | `hoody exec scripts stats list --limit 100 --sort lastActivity` |
-| `hoody exec scripts syntax validate` |  | read | Validate Syntax | `exec.scripts.validateSyntax` | `hoody exec scripts syntax validate --code <code>` |
-| `hoody exec scripts tree get` |  | read | Get Script Tree | `exec.scripts.getTree` | `hoody exec scripts tree get --exec-id 64f1a2b3c4d5e6f7a8b9c0d1 --max-depth 10` |
-| `hoody exec scripts types validate` |  | read | Validate Type Script | `exec.scripts.validateTypes` | `hoody exec scripts types validate --code <code>` |
-| `hoody exec scripts validate` |  | read | Validate Script | `exec.scripts.validate` | `hoody exec scripts validate --code <code>` |
-| `hoody exec scripts write` |  | write | Write Script | `exec.scripts.write` | `hoody exec scripts write reports/report.pdf --exec-id 64f1a2b3c4d5e6f7a8b9c0d1 --content Hello --create-dirs` |
-| `hoody exec sdks delete` |  | destructive | Delete an imported SDK | `exec.sdks.delete` | `hoody exec sdks delete 1 -y` |
-| `hoody exec sdks get` |  | read | Get an imported SDK | `exec.sdks.get` | `hoody exec sdks get 1` |
-| `hoody exec sdks import` |  | write | Import an SDK from an OpenAPI document URL | `exec.sdks.import` | `hoody exec sdks import --exec-id 64f1a2b3c4d5e6f7a8b9c0d1 --source-url https://example.com/openapi.json --source-auth-type bearer --source-auth-token <source_auth.token>` |
-| `hoody exec sdks list` |  | read | List imported SDKs | `exec.sdks.list` | `hoody exec sdks list --watch 2s` |
-| `hoody exec sdktypes list` |  | read | List SDK methods | `exec.sdkTypes.list` | `hoody exec sdktypes list --limit 20` |
-| `hoody exec stats` |  | read | Get Stats | `exec.kit.getStats` | `hoody exec stats` |
-| `hoody exec status` |  | read | Get Restart Status | `exec.kit.getStatus` | `hoody exec status` |
-| `hoody exec store clear` |  | destructive | Clear Shared State | `exec.store.clear` | `hoody exec store clear --hostname default --path settings -y` |
-| `hoody exec store get` |  | read | Get Shared State | `exec.store.get` | `hoody exec store get --hostname default --path settings` |
-| `hoody exec store set` |  | write | Set Shared State | `exec.store.set` | `hoody exec store set --hostname default --path settings --value @value.json --merge` |
-| `hoody exec templates create` |  | write | Create Custom Template | `exec.templates.create` | `hoody exec templates create --name my-resource --code <code> --metadata-category custom --metadata-description 'Custom template'` |
-| `hoody exec templates delete` |  | destructive | Delete Custom Template | `exec.templates.delete` | `hoody exec templates delete my-resource -y` |
-| `hoody exec templates generate` |  | action | Generate From Template | `exec.templates.generate` | `hoody exec templates generate my-resource --exec-id 64f1a2b3c4d5e6f7a8b9c0d1 --variables @variables.json` |
-| `hoody exec templates list` |  | read | List Templates | `exec.templates.list` | `hoody exec templates list --category api --include-builtin` |
-| `hoody exec templates preview` |  | read | Preview Template | `exec.templates.preview` | `hoody exec templates preview my-resource` |
-| `hoody exec templates update` |  | write | Update Custom Template | `exec.templates.update` | `hoody exec templates update my-resource` |
+| Command | Category | Summary | SDK Link | Example |
+|---|---|---|---|---|
+| `hoody exec cache clear` | destructive | Clear Cache | `exec.cache.clear` | `hoody exec cache clear --hostname default --clear-vm` |
+| `hoody exec health` | read | Health Check | `exec.kit.getHealth` | `hoody exec health` |
+| `hoody exec logs clear` | destructive | Clear Logs | `exec.logs.clear` | `hoody exec logs clear --file access/access.log --type all -y` |
+| `hoody exec logs get` | read | Read Log | `exec.logs.get` | `hoody exec logs get --file execution.log --lines 100 --tail` |
+| `hoody exec logs list` | read | List Logs | `exec.logs.list` | `hoody exec logs list --type all --limit 10` |
+| `hoody exec logs search` | read | Search Logs | `exec.logs.search` | `hoody exec logs search --query 'my search' --files access/access.log` |
+| `hoody exec logs stream` | read | Stream Logs | `exec.logs.stream` | `hoody exec logs stream --file access/access.log --follow` |
+| `hoody exec magiccomments batch update` | write | Bulk Update Magic Comments | `exec.magicComments.updateMany` | `hoody exec magiccomments batch update --dir api --exec-id 1 --comments-enabled` |
+| `hoody exec magiccomments get` | read | Read Magic Comments | `exec.magicComments.get` | `hoody exec magiccomments get api/users.ts --exec-id 1` |
+| `hoody exec magiccomments schema get` | read | Get Magic Comments Schema | `exec.magicComments.getSchema` | `hoody exec magiccomments schema get` |
+| `hoody exec magiccomments update` | write | Update Magic Comments Handler | `exec.magicComments.update` | `hoody exec magiccomments update api/users.ts --exec-id 1 --comments-enabled` |
+| `hoody exec magiccomments validate` | read | Validate Magic Comments | `exec.magicComments.validate` | `hoody exec magiccomments validate --code <code>` |
+| `hoody exec metrics` | read | Prometheus Export | `exec.kit.getMetrics` | `hoody exec metrics` |
+| `hoody exec modules bundled list` | read | List Bundled Dependencies | `exec.modules.listBundled` | `hoody exec modules bundled list` |
+| `hoody exec modules install` | write | Install Dependencies | `exec.modules.install` | `hoody exec modules install --modules <modules>` |
+| `hoody exec modules test` | read | Check Dependencies | `exec.modules.test` | `hoody exec modules test --code <code>` |
+| `hoody exec namespaces list` | read | List All Exec Ids | `exec.namespaces.list` | `hoody exec namespaces list` |
+| `hoody exec open` | action | Open the page a script serves (runs the script) in your browser |  | `hoody exec open --path /my-script` |
+| `hoody exec openapi generate` | action | Generate an OpenAPI document from the scripts | `exec.openapi.generate` | `hoody exec openapi generate --dir scripts --subdomain my-app` |
+| `hoody exec openapi get` | read | Serve Generated Spec | `exec.openapi.get` | `hoody exec openapi get --dir scripts --format json` |
+| `hoody exec openapi merge` | write | Merge OpenAPI documents into one | `exec.openapi.merge` | `hoody exec openapi merge --dirs scripts --specs @specs.json` |
+| `hoody exec openapi schema get` | read | Serve Schema File | `exec.openapi.getSchema` | `hoody exec openapi schema get --file api/users.ts --subdomain my-app` |
+| `hoody exec openapi schema validate` | read | Validate User Schema | `exec.openapi.validateSchema` | `hoody exec openapi schema validate --file api/users.ts --subdomain my-app --exec-id 1` |
+| `hoody exec openapi scripts list` | read | List User Scripts | `exec.openapi.listScripts` | `hoody exec openapi scripts list --subdomain my-app --exec-id 1` |
+| `hoody exec packages compare` | read | Compare Packages | `exec.packages.compare` | `hoody exec packages compare` |
+| `hoody exec packages install` | write | Install Packages | `exec.packages.install` | `hoody exec packages install --packages axios --dev` |
+| `hoody exec packages manifest create` | write | Init Package Json | `exec.packages.manifest.create` | `hoody exec packages manifest create --name hoody-exec-project --version 1.0.0` |
+| `hoody exec packages manifest get` | read | Read Package Json | `exec.packages.manifest.get` | `hoody exec packages manifest get` |
+| `hoody exec packages manifest update` | write | Update Package Json | `exec.packages.manifest.update` | `hoody exec packages manifest update --dependencies 'lodash=^4.17.21' --scripts 'my-task=node scripts/my-task.js'` |
+| `hoody exec packages pin` | write | Pin Versions | `exec.packages.pin` | `hoody exec packages pin --packages axios` |
+| `hoody exec requests list` | read | Get Active Requests | `exec.kit.listRequests` | `hoody exec requests list` |
+| `hoody exec restart` | destructive | Restart Server | `exec.kit.restart` | `hoody exec restart --graceful --drain-timeout-ms 5000 -y` |
+| `hoody exec routes list` | read | Discover Routes | `exec.routes.list` | `hoody exec routes list --include-metadata --hostname example.com` |
+| `hoody exec routes resolve` | read | Resolve Route | `exec.routes.resolve` | `hoody exec routes resolve --path /api/users/42 --hostname default` |
+| `hoody exec routes test` | read | Test Route | `exec.routes.test` | `hoody exec routes test --paths /api/users --hostname default` |
+| `hoody exec schedules history list` | read | Schedule History | `exec.schedules.listHistory` | `hoody exec schedules history list --script-path tick.js --since 2026-01-01T00:00:00Z` |
+| `hoody exec schedules list` | read | List Schedules | `exec.schedules.list` | `hoody exec schedules list` |
+| `hoody exec schedules reload` | action | Reload Schedules | `exec.schedules.reload` | `hoody exec schedules reload --dry-run` |
+| `hoody exec schedules run` | action | Trigger Schedule | `exec.schedules.run` | `hoody exec schedules run --script-path tick.js --force` |
+| `hoody exec scripts delete` | destructive | Delete Script | `exec.scripts.delete` | `hoody exec scripts delete api/users.js --keep-copy --op-id 64f1a2b3c4d5e6f7a8b9c0d1 -y` |
+| `hoody exec scripts dependencies validate` | read | Validate Dependencies | `exec.scripts.validateDependencies` | `hoody exec scripts dependencies validate --code <code>` |
+| `hoody exec scripts list` | read | List scripts in the caller's scripts directory (one level; --recursive true descends) | `exec.scripts.list` | `hoody exec scripts list --dir api --metadata true` |
+| `hoody exec scripts move` | write | Move Script | `exec.scripts.move` | `hoody exec scripts move --exec-id 1 --from <from> --to <to> --overwrite` |
+| `hoody exec scripts read` | read | Read Script | `exec.scripts.read` | `hoody exec scripts read api/users.js --exec-id 1` |
+| `hoody exec scripts returntype validate` | read | Validate Return Type | `exec.scripts.validateReturnType` | `hoody exec scripts returntype validate --type-definition <type_definition> --value @value.json` |
+| `hoody exec scripts stats get` | read | Get Script Performance | `exec.scripts.getStats` | `hoody exec scripts stats get --script-path default/1/api/users.js` |
+| `hoody exec scripts stats list` | read | List tracked scripts with their request, error and latency counters | `exec.scripts.listStats` | `hoody exec scripts stats list --limit 100 --sort lastActivity` |
+| `hoody exec scripts syntax validate` | read | Validate Syntax | `exec.scripts.validateSyntax` | `hoody exec scripts syntax validate --code <code>` |
+| `hoody exec scripts tree get` | read | Get Script Tree | `exec.scripts.getTree` | `hoody exec scripts tree get --exec-id 1 --max-depth 10` |
+| `hoody exec scripts types validate` | read | Validate TypeScript | `exec.scripts.validateTypes` | `hoody exec scripts types validate --code <code>` |
+| `hoody exec scripts validate` | read | Validate Script | `exec.scripts.validate` | `hoody exec scripts validate --code <code>` |
+| `hoody exec scripts write` | write | Write Script | `exec.scripts.write` | `hoody exec scripts write api/users.js --exec-id 1 --content Hello --create-dirs` |
+| `hoody exec sdks delete` | destructive | Delete an imported SDK | `exec.sdks.delete` | `hoody exec sdks delete 1 -y` |
+| `hoody exec sdks get` | read | Get an imported SDK | `exec.sdks.get` | `hoody exec sdks get 1` |
+| `hoody exec sdks import` | write | Import an SDK from an OpenAPI document URL | `exec.sdks.import` | `hoody exec sdks import --exec-id 1 --source-url https://example.com/openapi.json --source-auth-type bearer --source-auth-token <source_auth.token>` |
+| `hoody exec sdks list` | read | List imported SDKs | `exec.sdks.list` | `hoody exec sdks list` |
+| `hoody exec sdktypes list` | read | List SDK methods | `exec.sdkTypes.list` | `hoody exec sdktypes list --limit 20` |
+| `hoody exec stats` | read | Get Stats | `exec.kit.getStats` | `hoody exec stats` |
+| `hoody exec status` | read | Get Restart Status | `exec.kit.getStatus` | `hoody exec status` |
+| `hoody exec store clear` | destructive | Clear Shared State | `exec.store.clear` | `hoody exec store clear --hostname default --path settings -y` |
+| `hoody exec store get` | read | Get Shared State | `exec.store.get` | `hoody exec store get --hostname default --path settings` |
+| `hoody exec store set` | write | Set Shared State | `exec.store.set` | `hoody exec store set --hostname default --path settings --value @value.json --merge` |
+| `hoody exec templates create` | write | Create Custom Template | `exec.templates.create` | `hoody exec templates create --name my-resource --code <code> --metadata-category custom --metadata-description 'Custom template'` |
+| `hoody exec templates delete` | destructive | Delete Custom Template | `exec.templates.delete` | `hoody exec templates delete my-resource -y` |
+| `hoody exec templates generate` | action | Generate From Template | `exec.templates.generate` | `hoody exec templates generate my-resource --exec-id 1 --variables @variables.json` |
+| `hoody exec templates list` | read | List Templates | `exec.templates.list` | `hoody exec templates list --category api --include-builtin` |
+| `hoody exec templates preview` | read | Preview Template | `exec.templates.preview` | `hoody exec templates preview my-resource` |
+| `hoody exec templates update` | write | Update Custom Template | `exec.templates.update` | `hoody exec templates update my-resource` |
 

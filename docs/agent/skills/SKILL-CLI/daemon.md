@@ -1,4 +1,4 @@
-> _**CLI skill · `daemon` namespace** · ~10,592 tokens · hoody-sdk v1.0.4_
+> _**CLI skill · `daemon` namespace** · ~10,615 tokens · hoody-sdk v1.0.6_
 
 # `daemon` — supervisord program lifecycle (start any program; logs kept)
 
@@ -50,12 +50,7 @@ Two flavours:
 
 → See `SKILL-CLI.md § Proxy URLs`.
 
-**Reaching a service you host on a computer port** (any port, any namespace):
-
-- `https://{projectId}-{computerId}-http-<port>.{server}.computers.hoody.com` — proxy speaks HTTP to `<port>` on the computer's network address. Bind `0.0.0.0:<port>`, which always works; a loopback-only listener is also reached on default computers.
-- `https://{projectId}-{computerId}-https-<port>.{server}.computers.hoody.com` — proxy speaks HTTPS to `<port>` on the computer's network address (target needs TLS, bound to `0.0.0.0:<port>` too).
-
-Edge is always `https://`. No alias, firewall edit, or proxy registration needed; capability-token gates still apply.
+A service you host on a computer port (any port, any namespace) is reached at `https://{projectId}-{computerId}-http-<port>.{server}.computers.hoody.com`, or `-https-<port>` when the service itself serves TLS: no alias, firewall edit or proxy registration needed; capability-token gates still apply. Bind `0.0.0.0:<port>`, which always works; a loopback-only listener is also reached on default computers.
 
 ## Common workflows
 
@@ -91,6 +86,7 @@ Edge is always `https://`; the slug only describes the inner protocol. Gate acce
 - A `webhooks` edit must send `enabled` AND `urls` (a block without `urls` is a 400, `missing field urls`) and replaces both; `events`, `headers`, `timeout` and `retry` keep their stored values when omitted. An enabled block with an empty `urls` is a 400. Callbacks are delivered only when the deployment enables event delivery for the kit; the block is validated and stored either way.
 - Duplicate names + overlapping port ranges rejected on create AND on an update that renames the program or moves its port range (adjacent OK); an unrelated update does not re-check them, so an existing duplicate or overlap is left as it is; `port_param` requires `port_range`.
 - `command` no newlines/CR/NUL; `user` `(?i)[a-z_][a-z0-9_-]*\$?` (case-insensitive) via `id`; `*_logfile` must resolve under `/hoody/storage/hoody-daemon/logs/`.
+- `%` in `command` and in `environment` values: a lone `%` reaches the program as written (`date +%s` works), `%%` reaches it as ONE `%`, and `%(name)s` is expanded before the program starts. `%(ENV_<variable>)s`, `%(program_name)s`, `%(group_name)s`, `%(host_node_name)s`, `%(process_num)s`, `%(numprocs)s` and `%(here)s` expand; any other name, or a number conversion of a text value (`%(ENV_PORT)d`), is a 400 on create, update and quick-start (`Invalid command: %(foo)s is expansion syntax …`). Write `%%(foo)s` to pass that text literally.
 - `hoody daemon programs start` on `port_range` REQUIRES `--port <port>`; `hoody daemon programs stop <id> --port <port>` or `--all`.
 - `hoody daemon ephemeralprograms start` returns `temporary_id` = `quick_<unix-ms>_<seq>` (e.g. `quick_1700000000000_1`); pass it unchanged to `hoody daemon ephemeralprograms status`, `hoody daemon ephemeralprograms logs get` and `hoody daemon ephemeralprograms stop` (the CLI also takes the quick-start's exact `name` and looks its `temporary_id` up, unless the name matches `^quick_[a-zA-Z0-9_]+$`, which it sends as an id: for such a name pass the `temporary_id`). A program can outlive its TTL by about 10 s.
 - Over HTTP and in the generated SDK methods a program is addressed by its integer `id` from `hoody daemon programs list`, never by its name. An HTTP path value that is not an integer is refused with 404 before the daemon looks anything up; the SDK rejects a non-integer `id` with a `ValidationError` before sending a request. A numeric name in the id slot is read as an id, not looked up by name. To find the id of a named program, filter the list by name (`hoody --computer "$C" daemon programs list --name web -o json` for a program named `web`). The CLI also takes a name: a value that is not all digits is looked up by exact name and replaced by that program's id; no match or several matches exits 1.
@@ -130,7 +126,7 @@ Edge is always `https://`; the slug only describes the inner protocol. Gate acce
 
 ## Examples
 
-Each step has a copy-pasteable code block in the mode you're reading (curl for HTTP, `hoody` for CLI, TypeScript for SDK). Set `P`, `C`, `N` (project id, computer id, server name) from `hoody computers get` first. The kit returns numeric `program.id` (not a UUID) — capture it from the `hoody daemon programs create` response.
+Set `P`, `C`, `N` (project id, computer id, server name) from `hoody computers get` first. The kit returns numeric `program.id` (not a UUID) — capture it from the `hoody daemon programs create` response.
 
 ### 1. Register a long-running supervised program with auto-boot
 
@@ -268,7 +264,7 @@ Warning: `environment` REPLACES the whole map (not per-key merge). If you have `
 hoody --computer "$C" daemon programs status "$ID" --include-stats true
 ```
 
-Warning: `include_stats` is a **string** boolean (`"true"`/`"false"`) — `1`/`yes`/empty string return `400` (strict-bool query parse, see Quirks).
+Warning: on `daemon programs status`, `--include-stats` takes the word `true` or `false` after it; `1`, `yes` or a following flag is refused before anything is sent (`--no-include-stats` sends `false`).
 
 ### 9. Stop one port instance OR every instance in a port-range fleet
 
@@ -304,27 +300,27 @@ Warning: Trying `hoody daemon programs start` while `enabled: false` answers 400
 
 ### `hoody daemon` (21) — Daemon and ephemeral programs
 
-| Command | Aliases | Category | Summary | SDK Link | Example |
-|---------|---------|----------|---------|----------|---------|
-| `hoody daemon ephemeralprograms list` |  | read | List all ephemeral programs | `daemon.ephemeralPrograms.list` | `hoody daemon ephemeralprograms list --watch 2s` |
-| `hoody daemon ephemeralprograms logs get` |  | read | Get ephemeral program logs | `daemon.ephemeralPrograms.getLogs` | `hoody daemon ephemeralprograms logs get <id> --type stdout --lines 100` |
-| `hoody daemon ephemeralprograms start` |  | write | Launch ephemeral CUSTOM program | `daemon.ephemeralPrograms.start` | `hoody daemon ephemeralprograms start --command 'python my_batch_job.py' --user worker --cwd /opt/app --inject-computer-env` |
-| `hoody daemon ephemeralprograms status` |  | read | Get ephemeral program status | `daemon.ephemeralPrograms.getStatus` | `hoody daemon ephemeralprograms status quick_1731605123456_0` |
-| `hoody daemon ephemeralprograms stop` |  | write | Stop ephemeral program | `daemon.ephemeralPrograms.stop` | `hoody daemon ephemeralprograms stop quick_1731605123456_0` |
-| `hoody daemon health` |  | read | Service health check | `daemon.kit.getHealth` | `hoody daemon health` |
-| `hoody daemon programs create` |  | write | Add a new CUSTOM program | `daemon.programs.create` | `hoody daemon programs create --id 100 --name my-app --description 'My Node.js application' --command 'node app.js' --user nodejs` |
-| `hoody daemon programs delete` |  | destructive | Remove a program | `daemon.programs.delete` | `hoody daemon programs delete 100 -y` |
-| `hoody daemon programs disable` |  | write | Disable a program | `daemon.programs.disable` | `hoody daemon programs disable 100` |
-| `hoody daemon programs enable` |  | write | Enable a program | `daemon.programs.enable` | `hoody daemon programs enable 100` |
-| `hoody daemon programs get` |  | read | Get a specific program | `daemon.programs.get` | `hoody daemon programs get 100` |
-| `hoody daemon programs list` |  | read | List all programs | `daemon.programs.list` | `hoody daemon programs list --hoody-kit true --lazy-load true` |
-| `hoody daemon programs logs get` |  | read | Get program logs | `daemon.programs.getLogs` | `hoody daemon programs logs get 100 --type stdout --lines 100` |
-| `hoody daemon programs logs stream` |  | read | Follow a program's log live: replays the last --lines complete lines (found in the last 10 MiB of the file), then prints every new line. A reconnect resumes after the last line received (--offset); a log replaced by a longer file while disconnected is not detected | `daemon.programs.streamLogs` | `hoody daemon programs logs stream 100 --type stdout --port 8080` |
-| `hoody daemon programs reset` |  | destructive | Reset programs to default | `daemon.programs.reset` | `hoody daemon programs reset -y` |
-| `hoody daemon programs sandbox get` |  | read | Show a program's sandbox: the stored block, the policy revision, what it resolves to, and what the firewall is holding | `daemon.programs.getSandbox` | `hoody daemon programs sandbox get 100` |
-| `hoody daemon programs start` |  | write | Start a program or port instance | `daemon.programs.start` | `hoody daemon programs start 100 --port 8042 --wait` |
-| `hoody daemon programs status` |  | read | Get the status of every program (no id) | `daemon.programs.listStatuses` | `hoody daemon programs status --watch 2s` |
-| `hoody daemon programs status` |  | read | Get the status of one program | `daemon.programs.getStatus` | `hoody daemon programs status <id>` |
-| `hoody daemon programs stop` |  | write | Stop a program or port instance | `daemon.programs.stop` | `hoody daemon programs stop 100 --port 8042` |
-| `hoody daemon programs update` |  | write | Edit a program | `daemon.programs.update` | `hoody daemon programs update 100 --name my-app --description 'My Node.js application'` |
+| Command | Category | Summary | SDK Link | Example |
+|---|---|---|---|---|
+| `hoody daemon ephemeralprograms list` | read | List all ephemeral programs | `daemon.ephemeralPrograms.list` | `hoody daemon ephemeralprograms list` |
+| `hoody daemon ephemeralprograms logs get` | read | Get ephemeral program logs | `daemon.ephemeralPrograms.getLogs` | `hoody daemon ephemeralprograms logs get <id> --type stdout --lines 100` |
+| `hoody daemon ephemeralprograms start` | write | Launch ephemeral CUSTOM program | `daemon.ephemeralPrograms.start` | `hoody daemon ephemeralprograms start --command 'python my_batch_job.py' --user worker --cwd /opt/app --inject-computer-env` |
+| `hoody daemon ephemeralprograms status` | read | Get ephemeral program status | `daemon.ephemeralPrograms.getStatus` | `hoody daemon ephemeralprograms status quick_1731605123456_0` |
+| `hoody daemon ephemeralprograms stop` | write | Stop ephemeral program | `daemon.ephemeralPrograms.stop` | `hoody daemon ephemeralprograms stop quick_1731605123456_0` |
+| `hoody daemon health` | read | Service health check | `daemon.kit.getHealth` | `hoody daemon health` |
+| `hoody daemon programs create` | write | Add a new CUSTOM program | `daemon.programs.create` | `hoody daemon programs create --id 100 --name my-app --description 'My Node.js application' --command 'node app.js' --user nodejs` |
+| `hoody daemon programs delete` | destructive | Remove a program | `daemon.programs.delete` | `hoody daemon programs delete 100 -y` |
+| `hoody daemon programs disable` | write | Disable a program | `daemon.programs.disable` | `hoody daemon programs disable 100` |
+| `hoody daemon programs enable` | write | Enable a program | `daemon.programs.enable` | `hoody daemon programs enable 100` |
+| `hoody daemon programs get` | read | Get a specific program | `daemon.programs.get` | `hoody daemon programs get 100` |
+| `hoody daemon programs list` | read | List all programs | `daemon.programs.list` | `hoody daemon programs list --hoody-kit --lazy-load` |
+| `hoody daemon programs logs get` | read | Get program logs | `daemon.programs.getLogs` | `hoody daemon programs logs get 100 --type stdout --lines 100` |
+| `hoody daemon programs logs stream` | read | Follow a program's log live: replays the last --lines complete lines (found in the last 10 MiB of the file), then prints every new line. A reconnect resumes after the last line received (--offset); a log replaced by a longer file while disconnected is not detected | `daemon.programs.streamLogs` | `hoody daemon programs logs stream 100 --type stdout --port 8080` |
+| `hoody daemon programs reset` | destructive | Reset programs to default | `daemon.programs.reset` | `hoody daemon programs reset -y` |
+| `hoody daemon programs sandbox get` | read | Show a program's sandbox: the stored block, the policy revision, what it resolves to, and what the firewall is holding | `daemon.programs.getSandbox` | `hoody daemon programs sandbox get 100` |
+| `hoody daemon programs start` | write | Start a program or port instance | `daemon.programs.start` | `hoody daemon programs start 100 --port 8042 --wait` |
+| `hoody daemon programs status` | read | Get the status of every program (no id) | `daemon.programs.listStatuses` | `hoody daemon programs status` |
+| `hoody daemon programs status` | read | Get the status of one program | `daemon.programs.getStatus` | `hoody daemon programs status <id>` |
+| `hoody daemon programs stop` | write | Stop a program or port instance | `daemon.programs.stop` | `hoody daemon programs stop 100 --port 8042` |
+| `hoody daemon programs update` | write | Edit a program | `daemon.programs.update` | `hoody daemon programs update 100 --name my-app --description 'My Node.js application'` |
 

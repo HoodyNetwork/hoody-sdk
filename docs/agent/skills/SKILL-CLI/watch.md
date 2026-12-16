@@ -1,4 +1,4 @@
-> _**CLI skill · `watch` namespace** · ~5,412 tokens · hoody-sdk v1.0.4_
+> _**CLI skill · `watch` namespace** · ~5,301 tokens · hoody-sdk v1.0.6_
 
 # `watch` — Linux inotify file-change streams with replay history
 
@@ -26,12 +26,7 @@ Per-computer filesystem-event service. Configure watchers (paths, globs, ignore-
 
 → See `SKILL-CLI.md § Proxy URLs`.
 
-**Reaching a service you host on a computer port** (any port, any namespace):
-
-- `https://{projectId}-{computerId}-http-<port>.{server}.computers.hoody.com` — proxy speaks HTTP to `<port>` on the computer's network address. Bind `0.0.0.0:<port>`, which always works; a loopback-only listener is also reached on default computers.
-- `https://{projectId}-{computerId}-https-<port>.{server}.computers.hoody.com` — proxy speaks HTTPS to `<port>` on the computer's network address (target needs TLS, bound to `0.0.0.0:<port>` too).
-
-Edge is always `https://`. No alias, firewall edit, or proxy registration needed; capability-token gates still apply.
+A service you host on a computer port (any port, any namespace) is reached at `https://{projectId}-{computerId}-http-<port>.{server}.computers.hoody.com`, or `-https-<port>` when the service itself serves TLS: no alias, firewall edit or proxy registration needed; capability-token gates still apply. Bind `0.0.0.0:<port>`, which always works; a loopback-only listener is also reached on default computers.
 
 ## Common workflows
 
@@ -99,7 +94,7 @@ List with `hoody watch list`, inspect with `hoody watch get`, reconfigure in pla
 
 ## Examples
 
-Each step has a copy-pasteable code block in the mode you're reading (curl for HTTP, `hoody` for CLI, TypeScript for SDK). Set `P`, `C`, `N` (project id, computer id, server name) from `hoody computers get` first. To change a watcher's config, update it in place (example 8); deleting and recreating it loses its history and disconnects its consumers.
+Set `P`, `C`, `N` (project id, computer id, server name) from `hoody computers get` first. To change a watcher's config, update it in place (example 8); deleting and recreating it loses its history and disconnects its consumers.
 
 ### 1. Provision a recursive watcher and verify it sees events
 
@@ -235,15 +230,15 @@ When the filesystem reports a rename as a single event carrying both paths, the 
 
 ### `hoody watch` (9) — File system watchers — observe file changes and tail live events
 
-| Command | Aliases | Category | Summary | SDK Link | Example |
-|---------|---------|----------|---------|----------|---------|
-| `hoody watch create` |  | write | Create a new file system watcher. `--paths` is repeatable; `--include`/`--exclude`/`--ignore-dirs`/`--kinds` are optional repeatable filters. | `watch.watchers.create` | `hoody watch create --coalesce-ms 100 --exclude '*.ts' --paths /home/user/src` |
-| `hoody watch delete` |  | write | Delete a watcher and tear down its inotify subscriptions | `watch.watchers.delete` | `hoody watch delete 3fa85f64-5717-4562-b3fc-2c963f66afa6` |
-| `hoody watch events list` |  | read | List historical events for a watcher (paged). Supports cursor resume via `--since-id` or `--since-timestamp`. | `watch.events.list` | `hoody watch events list 3fa85f64-5717-4562-b3fc-2c963f66afa6 --since-id 10 --page 10` |
-| `hoody watch events stream` |  | read | Live-tail watcher events over Server-Sent Events. Resumes from `--since-id` on reconnect. | `watch.events.stream` | `hoody watch events stream 3fa85f64-5717-4562-b3fc-2c963f66afa6 --since-id 10` |
-| `hoody watch get` |  | read | Get a single watcher by id, including its config and stats | `watch.watchers.get` | `hoody watch get 3fa85f64-5717-4562-b3fc-2c963f66afa6` |
-| `hoody watch health` |  | read | Health check for the watch service (status, build, start time, memory, open file descriptors, pid) | `watch.kit.getHealth` | `hoody watch health` |
-| `hoody watch list` |  | read | List all file system watchers (paged) | `watch.watchers.list` | `hoody watch list --page 10 --limit 10` |
-| `hoody watch open` |  | action | Open the Watch kit info page in your browser |  | `hoody watch open` |
-| `hoody watch update` |  | write | Reconfigure a watcher in place. Omitted fields keep their current value; a repeatable filter flag replaces that whole list. The watcher keeps its id, history and connected clients | `watch.watchers.update` | `hoody watch update 3fa85f64-5717-4562-b3fc-2c963f66afa6 --coalesce-ms 100 --exclude '*.ts'` |
+| Command | Category | Summary | SDK Link | Example |
+|---|---|---|---|---|
+| `hoody watch create` | write | Create a new file system watcher. `--paths` is repeatable; `--include`/`--exclude`/`--ignore-dirs`/`--kinds` are optional repeatable filters. | `watch.watchers.create` | `hoody watch create --coalesce-ms 100 --exclude '*.ts' --paths /home/user/src` |
+| `hoody watch delete` | write | Delete a watcher and tear down its inotify subscriptions | `watch.watchers.delete` | `hoody watch delete 3fa85f64-5717-4562-b3fc-2c963f66afa6` |
+| `hoody watch events list` | read | List historical events for a watcher (paged). Supports cursor resume via `--since-id` or `--since-timestamp`. | `watch.events.list` | `hoody watch events list 3fa85f64-5717-4562-b3fc-2c963f66afa6 --since-id 10 --page 1` |
+| `hoody watch events stream` | read | Live-tail watcher events over Server-Sent Events. Resumes from `--since-id` on reconnect. | `watch.events.stream` | `hoody watch events stream 3fa85f64-5717-4562-b3fc-2c963f66afa6 --since-id 10` |
+| `hoody watch get` | read | Get a single watcher by id, including its config and stats | `watch.watchers.get` | `hoody watch get 3fa85f64-5717-4562-b3fc-2c963f66afa6` |
+| `hoody watch health` | read | Health check for the watch service (status, build, start time, memory, open file descriptors, pid) | `watch.kit.getHealth` | `hoody watch health` |
+| `hoody watch list` | read | List all file system watchers (paged) | `watch.watchers.list` | `hoody watch list --page 1 --limit 10` |
+| `hoody watch open` | action | Open the Watch kit info page in your browser |  | `hoody watch open` |
+| `hoody watch update` | write | Reconfigure a watcher in place. Omitted fields keep their current value; a repeatable filter flag replaces that whole list. The watcher keeps its id, history and connected clients | `watch.watchers.update` | `hoody watch update 3fa85f64-5717-4562-b3fc-2c963f66afa6 --coalesce-ms 100 --exclude '*.ts'` |
 

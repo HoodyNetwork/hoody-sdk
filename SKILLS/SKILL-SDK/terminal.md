@@ -1,4 +1,4 @@
-> _**SDK skill · `terminal` namespace** · ~20,994 tokens · hoody-sdk v1.0.4_
+> _**SDK skill · `terminal` namespace** · ~20,004 tokens · hoody-sdk v1.0.6_
 
 # `terminal` — Persistent multiplayer PTY sessions over HTTP and WebSocket
 
@@ -31,12 +31,7 @@ Real PTY per computer, numeric `terminal_id` (1–9999). REST + WebSocket. Multi
 
 → See `SKILL-SDK.md § Proxy URLs`.
 
-**Reaching a service you host on a computer port** (any port, any namespace):
-
-- `https://{projectId}-{computerId}-http-<port>.{server}.computers.hoody.com` — proxy speaks HTTP to `<port>` on the computer's network address. Bind `0.0.0.0:<port>`, which always works; a loopback-only listener is also reached on default computers.
-- `https://{projectId}-{computerId}-https-<port>.{server}.computers.hoody.com` — proxy speaks HTTPS to `<port>` on the computer's network address (target needs TLS, bound to `0.0.0.0:<port>` too).
-
-Edge is always `https://`. No alias, firewall edit, or proxy registration needed; capability-token gates still apply.
+A service you host on a computer port (any port, any namespace) is reached at `https://{projectId}-{computerId}-http-<port>.{server}.computers.hoody.com`, or `-https-<port>` when the service itself serves TLS: no alias, firewall edit or proxy registration needed; capability-token gates still apply. Bind `0.0.0.0:<port>`, which always works; a loopback-only listener is also reached on default computers.
 
 ## Common workflows
 
@@ -106,14 +101,14 @@ A daemon program configured with `terminal_id: N` runs on terminal N's PTY, and 
 - **Sharing a terminal URL = handing out a shell.** A `terminal-N` kit URL (or any alias pointed at it) lets anyone who can render it run arbitrary commands as the terminal's configured user, which may be root (a daemon program's terminal runs as that program's `user`): read env / tokens / vault, exfiltrate files, install backdoors, mutate state. Capability-token semantics treat the URL itself as the credential — there is no per-recipient gate beyond what's configured in `computers.proxy`. Share only with people you'd trust with a login as that user. For wider audiences, gate the computer (§ How to gate: an auth group via `client.api.computers.proxy.setPasswordGroup`, `client.api.computers.proxy.setTokenGroup` or `client.api.computers.proxy.setIpGroup`, that group's access to `terminal`, and `default: 'deny'`; a group alone restricts nothing), set an alias `expires_at`, watch `proxyLogs`, and prefer a constrained `exec` script over a live PTY (a `display` URL is no read-only alternative: its readonly setting is client-side only, and its holder can still send input).
 - `terminal_id` is numeric, **1–9999**. By default, **1601–4500 backs `desktop-N` (terminal 1600+N), 4501–5000 backs `agent-N` (4500+N, refused on a `terminal-N` host), 5001–7999 is the ephemeral band and 8001–9999 holds the program terminals that hoody-run and the Hub open**; the desktop and agent bands are defaults. Pin manual ids in 1–1600.
 - `terminal_id=0` (the `terminal-0` host) only starts a new ephemeral session. A WebSocket connection naming zero without `ephemeral=true`, or in agent mode, is refused rather than attached to terminal 1, and `sessions.read` on terminal zero answers `400 TERMINAL_ID_ZERO`: use the terminal id returned for the session and its `terminal-N` host.
-- **Display pairing.** `sessions.create` builds the session's `DISPLAY` from its `display` field and ignores any `display` in the request URL, so it has no automatic `terminal_id=N ⇒ DISPLAY=:N` mapping — pass `display` explicitly (either `"N"` or `":N"` — the kit normalises a bare number to `:N`). `commands.run` differs: a session it has to create is configured from the request URL, where `display=N` (or the `display_id=N` alias) sets `DISPLAY=:N` — and on a `terminal-N` host that parameter is supplied for you, so a session first created that way already renders on `:N`. `ephemeral=true` still strips it, and an already-running session keeps the `DISPLAY` it spawned with. The `display-N` kit URL surface is independent of session id.
+- **Display pairing.** `sessions.create` builds the session's `DISPLAY` from its `display` field and ignores any `display` in the request URL, so it has no automatic `terminal_id=N ⇒ DISPLAY=:N` mapping — pass `display` explicitly (either `"N"` or `":N"` — the kit normalises a bare number to `:N`). `commands.run` differs: a session it has to create is configured from the request URL, where `display=N` (or its id alias) sets `DISPLAY=:N` — and on a `terminal-N` host that parameter is supplied for you, so a session first created that way already renders on `:N`. `ephemeral=true` still strips it, and an already-running session keeps the `DISPLAY` it spawned with. The `display-N` kit URL surface is independent of session id.
 - `ephemeral=true` strips `DISPLAY`, skips display/dbus init — X11 won't render.
 - `defer_pid` does not wait for the command to finish even with `wait=true` (session setup and display readiness can still delay the response, see the `wait=false` note below); queues until the named PID exits and is reaped by its parent (TUI-safe), for at most `defer_timeout_ms` (60000 ms default) — on expiry the command never runs (an exited but unreaped process counts as still running).
 - **`/execute` body field is `command` (NOT `cmd`); request fails `400 Missing 'command' field` if you send `cmd`. The value is plain UTF-8, not base64; only the URL-form `?cmd=<base64>` is base64-decoded.** Local PTY commands normally run from staged files through a short shell line, so `stdout` holds only what the command printed. SSH commands, and eligible local commands when staging is unavailable, use typed framing; commands requiring staging fail if it is unavailable. For direct interactive input use `sessions.write`, `sessions.paste` or `sessions.pressKeys`.
-- **PTY-mode `/execute` REQUIRES `?terminal_id=<n>` as a query parameter** unless `?ephemeral=true`; missing/non-numeric returns `400`. A `terminal_id` in the body is ignored; with no `?terminal_id` the request is `400 terminal_id parameter required`. With body `mode: "raw"` the command runs as a one-shot process with no terminal session, and `terminal_id` is ignored.
+- **PTY-mode `/execute` REQUIRES `?terminal_id=<n>` as a query parameter** unless `?ephemeral=true`; missing/non-numeric returns `400`. A `terminal_id` in the body is ignored; with no `?terminal_id` the request is `400 terminal_id parameter required`. With body `mode: "raw"` (the default is `pty`) the command runs as a one-shot process with no terminal session, and `terminal_id` is ignored; body `stdin_b64` and `user` apply in raw mode only.
 - Completion normally comes from the wrapper's completion marker: an invisible OSC 7771 sequence for staged commands, or a printable `COMMAND_COMPLETED_MARKER_{id}` echo for typed framing. The marker is removed from the result. A command is also marked completed when the session's process has died (`completion: "ended"`, `exit_code` the process's own exit status, which can be `0`; `1` when the process was already gone before the command was set up), or — on a non-ephemeral session with no explicit `timeout` — after 10 s (the default quiet timeout) without output, also while it is still waiting in the queue behind an earlier command (`completion: "output_quiet"`, `exit_code: null`: the exit status is unknown; the program may still be running, or may not have started yet; a command completed while it was still waiting untyped in the queue never runs). A `completed` result therefore does not prove the command ran or exited; check `completion` and `started` (`started: false` alone does not exclude a typed command starting later); a program that swallows the marker and never falls silent keeps `wait=true` waiting.
 - **`wait=false` returns `status:"queued"` or `"running"` without waiting for completion** (NOT `"completed"`; when the session has a display configured, the response can still wait up to 10 s for display readiness, and `skip_display_wait=true` skips that check, though the request still queues behind earlier display-waiting requests on the same terminal) — the kit tracks the command through its marker and output, not the underlying PID. Re-check actual output via `sessions.read` / `sessions.getSnapshot`.
-- **Screenshot `?format=` accepts `png | jpeg | jpg | gif`** at the kit level — `json` is invalid. Raw HTTP can send `jpg`. The SDK type lists `png | jpeg | gif`, and its runtime validation throws a `ValidationError` for any other non-null supplied value. The CLI `--format` refuses `jpg` before sending; use `jpeg` with either client.
+- **Screenshot `?format=` accepts `png | jpeg | jpg | gif`** at the kit level; any other value (`json`, `webp`) is not refused there: the kit ignores it and answers a PNG with `200`. Raw HTTP can send `jpg`. The SDK type lists `png | jpeg | gif`, and its runtime validation throws a `ValidationError` for any other non-null supplied value. The CLI `--format` refuses `jpg` before sending; use `jpeg` with either client.
 - **`processes.signal` with `{name}` targets EVERY process matching that name** (returns `affected_pids`); use `{pid}` for surgical kills.
 - `processes.pause` / `processes.resume` send SIGSTOP / SIGCONT to `{pid}` or `{name}`, never both. `name` matches the kernel `comm`, which Linux cuts to 15 characters, so a longer name matches nothing. PIDs 1 and 2 and the terminal server's own and parent PIDs are guarded: a `{pid}` naming one is refused with 403, while by `name` or through `include_descendants` a guarded PID is skipped and listed in `skipped` with error `GUARDED`, and when every match is guarded the answer is 200 with a zero count. `include_descendants: true` also signals every child process (best-effort, not atomic). A frozen process keeps its memory until `processes.resume`.
 - `sessions.sendMouseEvents` takes 0-based text cells (row, col), not pixels; a cell off the screen is a 400. The program sees the event only when it has turned on terminal mouse reporting (htop, vim with `mouse=a`, tmux with `mouse on`); otherwise the call still answers 200, with `bytes_written: 0`.
@@ -135,9 +130,9 @@ A daemon program configured with `terminal_id: N` runs on terminal N's PTY, and 
 
 ## Examples
 
-Each step has a copy-pasteable code block in the mode you're reading (curl for HTTP, `hoody` for CLI, TypeScript for SDK). Set `P`, `C`, `N` (project id, computer id, server name) from `computers.get` (`client.api.computers.get(computerId)`) first.
+Set `P`, `C`, `N` (project id, computer id, server name) from `computers.get` (`client.api.computers.get(computerId)`) first.
 
-Warning: Through the computers proxy, the **`terminal-N` hostname selects the terminal**: the proxy sets `terminal_id` from `N` and overwrites any value you send, so every example addresses the session's own host (`terminal-100` for session 100; `terminal-0` for ephemeral allocation). An index above 9999 is refused with `404 SERVICE_INDEX_OUT_OF_RANGE`. In the SDK, pass `{ serviceIndex: N }` in the template-vars argument. It follows the body, path and operation-options arguments; some methods also take a separate `requestOptions` or `wsOptions` argument after it. The default is 1. For a computer-scoped client, a supplied `terminal_id` normally selects the host automatically. When calling the kit directly, the HTTP routes take **`terminal_id` as a query parameter on `/execute`**, not in the body — a `terminal_id` field in the JSON body is silently ignored (the body carries `command`, `wait`, `mode` (`pty` by default, or `raw` for a one-shot process with no terminal session), `stdin_b64` and `user` (raw mode only), `id`, `timeout`, `cwd` and `env`); in PTY mode a missing query param returns 400 `terminal_id parameter required` unless `?ephemeral=true`; raw mode ignores `terminal_id`. Always pass `?terminal_id=N` in PTY mode. The `command` body field is **plain UTF-8**, not base64 (only the URL form `?cmd=<base64>` is base64-decoded); local PTY commands normally run from staged files through a short shell line; SSH commands, and eligible local commands when staging is unavailable, use typed framing, and commands requiring staging fail if it is unavailable. `wait=true` normally returns when the kit sees the completion marker; a non-ephemeral command with no `timeout` is also reported completed after 10 s (the default quiet timeout) without new output, also while it still waits in the queue (`completion: "output_quiet"`, `exit_code: null`; the program may still be running, and a command completed while still untyped in the queue never runs: check `completion` and `started`), and programs that swallow the marker or only background-fork can return `status:"completed"` with empty or partial stdout — re-check via `sessions.read` if in doubt. SDK callers pass `terminal_id` / `ephemeral` / `defer_pid` / `display` / `ssh_*` in the **options object** (2nd arg) and `wait` in the **body**: `client.terminal.commands.run({ command: 'echo hi', wait: true }, { terminal_id: '100' }, { serviceIndex: 100 })`.
+Warning: Through the computers proxy, the **`terminal-N` hostname selects the terminal**: the proxy sets `terminal_id` from `N` and overwrites any value you send, so every example addresses the session's own host (`terminal-100` for session 100; `terminal-0` for ephemeral allocation). An index above 9999 is refused with `404 SERVICE_INDEX_OUT_OF_RANGE`. In the SDK, pass `{ serviceIndex: N }` in the template-vars argument. It follows the body, path and operation-options arguments; some methods also take a separate `requestOptions` or `wsOptions` argument after it. The default is 1. For a computer-scoped client, a supplied `terminal_id` normally selects the host automatically. When calling the kit directly, `/execute` takes **`terminal_id` as a query parameter**, never in the body, and the body's `command` is **plain UTF-8**, not base64; a `completed` result does not prove that the command ran or exited (Quirks has all three). Programs that swallow the completion marker or only background-fork can return `status:"completed"` with empty or partial stdout — re-check via `sessions.read` if in doubt. SDK callers pass `terminal_id` / `ephemeral` / `defer_pid` / `display` / `ssh_*` in the **options object** (2nd arg) and `wait` in the **body**: `client.terminal.commands.run({ command: 'echo hi', wait: true }, { terminal_id: '100' }, { serviceIndex: 100 })`.
 
 ### 1. Persistent interactive session — create, run, capture, tear down
 
@@ -184,6 +179,10 @@ const r = await client.terminal.commands.run(
   { serviceIndex: 0 }, // terminal-0: no pinned id, so ephemeral can allocate one
 );
 console.log(r.data!.stdout);
+// Without a PTY: terminal.run runs the command as a process of its own on the terminal-0 host
+// and returns stdout and stderr apart, with exitCode (it rejects when the output was cut).
+const one = await client.terminal.run('date -u +%FT%TZ; uname -m');
+console.log(one.stdout, one.exitCode);
 ```
 
 Warning: Ephemeral allocates from `5001–7999` and strips `DISPLAY` — never use it for GUI programs or anything you need to attach back to.
@@ -381,7 +380,7 @@ Cleanup: `sessions.delete('70')`. Warning: Never call `system.shutdown` / `syste
 
 Every `…Response` type here, and `ApiResponse<T>`, is the envelope `{ statusCode: number; message: string; data: T }`: read the payload from `.data`. Signatures list only the operation's own parameters. Kit methods also take `_templateVars` — `{ projectId?, computerId?, serviceIndex?, serverName? }` (`server` is the older spelling of `serverName`, which wins when both are set), which retargets the call — as a positional argument these signatures omit, and the per-call transport options `signal`, `timeoutMs`, `retries`, `retryDelayMs`, `retryOnStatuses`, `rawResponse`, `responseType`, `authRetry`, `middlewareContext`, `headers` (extra request headers for this call; `Authorization`, `X-Hoody-Client-ID` and `X-Hoody-Client-Name` are set by the client and are refused with a `TypeError` before the call is sent: configure the token on the client, a kit credential as `kitAuth` on `withComputer()` or the client config (`middlewareContext.kitAuth` replaces the client's `kitAuth` for one call), and use another client for another identity), `cache` (ignored here: only an `api` GET is cached, never a GET to a kit host), `responseIsFinal` (`true`: never sent again once it may have reached the server), `keyedInProgressWait` (`false`: a 409 IDEMPOTENCY_REQUEST_IN_PROGRESS is the answer, not asked again), `redactBodyKeys` (body keys whose values an ApiError shows as [REDACTED]) and `maxResponseBytes` (a response body over this many bytes is refused with code RESPONSE_TOO_LARGE, and reading stops) (no `_realm`: that one is control-plane only). When the signature shows an options object (`options?: object` is one that takes the transport options only), the transport options go inside it and `_templateVars` is the argument right after it. When it does not, `_templateVars` is the next argument and the transport options an object after that — so pass `undefined` for the target you are not overriding: `method(…, undefined, { timeoutMs: 5000 })`. A signature that shows `_templateVars` itself keeps the argument order it displays. A `wsOptions` argument (WebSocket methods only) accepts just `reconnect`, `connectTimeoutMs` and `transport`; the other transport options (`timeoutMs`, `signal`, …) stay in the request options the signature shows, never in `wsOptions`.
 
-**Reading a method.** A method that shows no **Returns:** returns the response type named after it, the words after `client.` joined in PascalCase plus `Response`: `client.terminal.commands.cancel()` returns `Promise<TerminalCommandsCancelResponse>`. `data` is the request body; it has a row only where the row says more than the signature.
+**Reading a method.** The signature gives each parameter's type and optionality (`name?:` is optional). Tables omit undescribed parameters unless a row adds wire spelling or requiredness information. `data` is the request body. Where a **Body:** line is shown, `field*` marks a required field. A method that shows no **Returns:** returns the response type named after it, the words after `client.` joined in PascalCase plus `Response`: `client.terminal.commands.cancel()` returns `Promise<TerminalCommandsCancelResponse>`.
 
 **Services** (the ones the notes and examples above call most come first):
 
@@ -389,21 +388,21 @@ Every `…Response` type here, and `ApiResponse<T>`, is the envelope `{ statusCo
 - `client.terminal.commands`: cancel, get, list, run, runSsh
 - `client.terminal.system`: getStats, listDaemonPrograms, listDisplays, listPorts, reboot, shutdown, stopDisplay
 - `client.terminal.processes`: get, list, pause, resume, signal
+- `client.terminal`: run
 - `client.terminal.keys`: list
 - `client.terminal.drops`: create, finalize, send, writeChunk
 - `client.terminal.kit`: getAutomationStats, getCapabilities, getHealth
-- `client.terminal`: run
 - `client.terminal.workloads`: list, signal
 
-**Shared parameters.** A parameter row that repeats is printed once. When a signature shows a parameter that the method's own table does not list, its row is in the "Shared parameters" table of the method's service section: same type, wire location, required mark and description. A row in a method's own table always describes that method. An SDK helper (marked as one) has no table and takes nothing from these lists.
+**Shared parameters.** A parameter row that repeats is printed once. When a signature shows a parameter with a row that the method's own table does not list, its row is in the "Shared parameters" table of the method's service section: same wire location and description. A row in a method's own table always describes that method. An SDK helper (marked as one) has no table and takes nothing from these lists.
 
 ### `client.terminal.sessions` (19) — Terminal session I/O and lifecycle
 
 **Shared parameters of `client.terminal.sessions`:**
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `terminal_id` | `string` | query | No | Terminal session ID. On a terminal-N service URL this is set from the hostname label and overwrites any value you send. Pick the terminal via the hostname; supply it yourself only when calling the terminal service directly, not through its URL |
+| Parameter | In | Description |
+|---|---|---|
+| `terminal_id` | query | Terminal session ID. On a terminal-N service URL this is set from the hostname label and overwrites any value you send. Pick the terminal via the hostname; supply it yourself only when calling the terminal service directly, not through its URL |
 
 #### `captureScreenshot` — Capture terminal screenshot
 
@@ -411,14 +410,14 @@ Every `…Response` type here, and `ApiResponse<T>`, is the envelope `{ statusCo
 client.terminal.sessions.captureScreenshot(options?: { terminal_id?: string; format?: "png" | "jpeg" | "gif"; foreground?: string; background?: string; fontsize?: number; save?: boolean })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `terminal_id` | `string` | query | No | Terminal session ID (numeric 1-65535). On a terminal-N service URL this is set from the hostname label and overwrites any value you send. Pick the terminal via the hostname; supply it yourself only when calling the terminal service directly, not through its URL. On a terminal-N service URL, N must be at most 9999 and outside the reserved numbers; an existing id above that range (up to 65535) is reached only by calling the terminal service directly, not through its URL. |
-| `format` | `"png" \| "jpeg" \| "gif"` | query | No | Output format: png, jpeg, gif (default: png) |
-| `foreground` | `string` | query | No | Foreground color: black, red, green, yellow, blue, magenta, cyan, white, or RGB (R,G,B,A) (default: white) |
-| `background` | `string` | query | No | Background color: same as foreground options (default: black) |
-| `fontsize` | `number` | query | No | Font size in pixels (default: 20) |
-| `save` | `boolean` | query | No | Save to storage directory (default: true) |
+| Parameter | In | Description |
+|---|---|---|
+| `terminal_id` | query | Terminal session ID (numeric 1-65535). On a terminal-N service URL this is set from the hostname label and overwrites any value you send. Pick the terminal via the hostname; supply it yourself only when calling the terminal service directly, not through its URL. On a terminal-N service URL, N must be at most 9999 and outside the reserved numbers; an existing id above that range (up to 65535) is reached only by calling the terminal service directly, not through its URL. |
+| `format` | query | Output format: png, jpeg or gif, in lower case (default: png). jpg is also accepted and is the same as jpeg. Any other value is not refused: the screenshot is a PNG (200) |
+| `foreground` | query | Foreground color: black, red, green, yellow, blue, magenta, cyan, white, or RGB (R,G,B,A) (default: white) |
+| `background` | query | Background color: same as foreground options (default: black) |
+| `fontsize` | query | Font size in pixels (default: 20) |
+| `save` | query | Save to storage directory (default: true) |
 
 **Returns:** `Promise<ApiResponse<ArrayBuffer>>`  |  **HTTP:** `GET /api/v1/terminal/screenshot`
 **CLI:** `hoody terminal sessions screenshots capture <terminal-id>`
@@ -431,37 +430,37 @@ client.terminal.sessions.captureScreenshot(options?: { terminal_id?: string; for
 client.terminal.sessions.connect(options?: { terminal_id?: string; readonly?: boolean; cwd?: string; cwd_auto_create?: boolean; shell?: string; user?: string; cmd?: string; env?: string[]; display?: string; pid?: number; ssh_host?: string; ssh_user?: string; ssh_port?: string; ssh_password?: string; socks5_host?: string; socks5_port?: string; socks5_user?: string; socks5_pass?: string; ssh_key?: string; display_id?: string; ephemeral?: boolean; reset?: boolean; startup_script?: string; env_inject?: boolean; desktop?: boolean; desktop_env?: "xfce" | "mate" | "vm"; debug?: boolean; welcome?: boolean; arg?: string }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }, wsOptions?: { reconnect?: boolean; connectTimeoutMs?: number; transport?: 'auto' | 'ws' })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `terminal_id` | `string` | query | No | Terminal session ID (numeric 1-65535; an id with no session yet must be 1-9999, a higher one is refused). Omitted, the connection joins the shared terminal "1" that every client without a terminal_id uses; with ephemeral=true it instead gets a fresh ID in 5001-7999, reported in the SET_TERMINAL_ID frame. A value that is present but malformed is refused, never mapped to "1". 0 (the terminal-0 host) only starts a fresh ephemeral session: without ephemeral=true the connection is refused, never mapped to "1". Multiple clients can share by using the same ID. On a terminal-N service URL this is set from the hostname label and overwrites any value you send. On a terminal-N service URL, N must be at most 9999 and outside the reserved numbers; an existing id above that range (up to 65535) is reached only by calling the terminal service directly, not through its URL. |
-| `readonly` | `boolean` | query | No | Enable read-only mode for this client (blocks keyboard input) - Use 'true', '1', or no value |
-| `cwd` | `string` | query | No | Working directory for new sessions |
-| `cwd_auto_create` | `boolean` | query | No | Auto-create cwd when the requested working directory does not exist yet. Only applies when cwd is explicitly provided for a new local session. Enable with 'true', '1', or no value (default: false) |
-| `shell` | `string` | query | No | Shell to use (bash, zsh, fish, tmux, ssh, etc.) |
-| `user` | `string` | query | No | System user to spawn shell as (requires permissions) |
-| `cmd` | `string` | query | No | Base64-encoded command (ignored on a server without -W and by daemon-program terminals). With no shell running yet it becomes the session's initial command, run once when the shell starts (the first connection that sets it wins); on a shell that already runs it is typed into that shell on every connection that carries it, except from a readonly client, whose cmd is then ignored |
-| `env` | `string[]` | query | No | Environment variable KEY=VALUE (repeatable) |
-| `display` | `string` | query | No | DISPLAY variable for X11 apps (auto-formats :N) |
-| `pid` | `number` | query | No | Attach to existing process PID for monitoring |
-| `ssh_host` | `string` | query | No | SSH server hostname/IP for remote connections |
-| `ssh_user` | `string` | query | No | SSH username (required if ssh_host provided) |
-| `ssh_port` | `string` | query | No | SSH port (default: 22) |
-| `ssh_password` | `string` | query | No | SSH password (use with caution) |
-| `socks5_host` | `string` | query | No | SOCKS5 proxy for SSH |
-| `socks5_port` | `string` | query | No | SOCKS5 port (default: 1080) |
-| `socks5_user` | `string` | query | No | SOCKS5 proxy username (alphanumeric with _-. characters) |
-| `socks5_pass` | `string` | query | No | SOCKS5 proxy password (shell-dangerous characters are refused) |
-| `ssh_key` | `string` | query | No | Base64-encoded SSH private key for key authentication (alternative to ssh_password) |
-| `display_id` | `string` | query | No | Alias of display; when both are sent, display wins |
-| `ephemeral` | `boolean` | query | No | Throwaway session: without a terminal_id a fresh ID in 5001-7999 is allocated instead of joining shared terminal "1"; the display environment is not inherited, a cmd= command exits the shell when it finishes, and the idle session is cleaned up. Accepts true, 1 or yes (default: false) |
-| `reset` | `boolean` | query | No | Tear down the session's running process (or SSH / PID attachment) and start a fresh one before this client joins. Accepts true, 1 or a bare flag (default: false) |
-| `startup_script` | `string` | query | No | Absolute path of a script to run before the shell starts; relative paths and paths containing ".." are ignored |
-| `env_inject` | `boolean` | query | No | Inject the HOODY_* environment variables into the spawned shell (default: true; only false or 0 disables it) |
-| `desktop` | `boolean` | query | No | Enable Hoody Display desktop mode: the viewer shows the whole display as one screen instead of each window on its own. It starts no window manager and no desktop environment; set `desktop_env` (xfce, mate, vm) for one with a window manager (default: false) |
-| `desktop_env` | `"xfce" \| "mate" \| "vm"` | query | No | Desktop environment for desktop mode; implies desktop=true. `vm` is for a hoody-vm display: openbox with hoody-vm's configuration, which binds no keys or mouse buttons so every key and click reaches the VM, and keeps QEMU's window undecorated and maximised. Other values are ignored. Not started again when a window manager already runs on the display; it keeps running after the session is deleted (POST /api/v1/system/displays/{display}/stop ends it) |
-| `debug` | `boolean` | query | No | Sets TTYD_DEBUG=true in the shell environment (default: false) |
-| `welcome` | `boolean` | query | No | Show the Hoody welcome banner when the shell starts. Default: true on a connection through a terminal-N service URL (welcome=true is added when you do not send it), false when calling the terminal service directly. Send welcome=false to turn it off |
-| `arg` | `string` | query | No | Command-line argument for the shell, repeatable and kept in order. Accepted only when URL arguments are enabled on this server; ignored otherwise |
+| Parameter | In | Description |
+|---|---|---|
+| `terminal_id` | query | Terminal session ID (numeric 1-65535; an id with no session yet must be 1-9999, a higher one is refused). Omitted, the connection joins the shared terminal "1" that every client without a terminal_id uses; with ephemeral=true it instead gets a fresh ID in 5001-7999, reported in the SET_TERMINAL_ID frame. A value that is present but malformed is refused, never mapped to "1". 0 (the terminal-0 host) only starts a fresh ephemeral session: without ephemeral=true the connection is refused, never mapped to "1". Multiple clients can share by using the same ID. On a terminal-N service URL this is set from the hostname label and overwrites any value you send. On a terminal-N service URL, N must be at most 9999 and outside the reserved numbers; an existing id above that range (up to 65535) is reached only by calling the terminal service directly, not through its URL. |
+| `readonly` | query | Enable read-only mode for this client (blocks keyboard input) - Use 'true', '1', or no value |
+| `cwd` | query | Working directory for new sessions |
+| `cwd_auto_create` | query | Auto-create cwd when the requested working directory does not exist yet. Only applies when cwd is explicitly provided for a new local session. Enable with 'true', '1', or no value (default: false) |
+| `shell` | query | Shell to use (bash, zsh, fish, tmux, ssh, etc.) |
+| `user` | query | System user to spawn shell as (requires permissions) |
+| `cmd` | query | Base64-encoded command (ignored on a server without -W and by daemon-program terminals). With no shell running yet it becomes the session's initial command, run once when the shell starts (the first connection that sets it wins); on a shell that already runs it is typed into that shell on every connection that carries it, except from a readonly client, whose cmd is then ignored |
+| `env` | query | Environment variable KEY=VALUE (repeatable) |
+| `display` | query | DISPLAY variable for X11 apps (auto-formats :N) |
+| `pid` | query | Attach to existing process PID for monitoring |
+| `ssh_host` | query | SSH server hostname/IP for remote connections |
+| `ssh_user` | query | SSH username (required if ssh_host provided) |
+| `ssh_port` | query | SSH port (default: 22) |
+| `ssh_password` | query | SSH password (use with caution) |
+| `socks5_host` | query | SOCKS5 proxy for SSH |
+| `socks5_port` | query | SOCKS5 port (default: 1080) |
+| `socks5_user` | query | SOCKS5 proxy username (alphanumeric with _-. characters) |
+| `socks5_pass` | query | SOCKS5 proxy password (shell-dangerous characters are refused) |
+| `ssh_key` | query | Base64-encoded SSH private key for key authentication (alternative to ssh_password) |
+| `display_id` | query | Alias of display; when both are sent, display wins |
+| `ephemeral` | query | Throwaway session: without a terminal_id a fresh ID in 5001-7999 is allocated instead of joining shared terminal "1"; the display environment is not inherited, a cmd= command exits the shell when it finishes, and the idle session is cleaned up. Accepts true, 1 or yes (default: false) |
+| `reset` | query | Tear down the session's running process (or SSH / PID attachment) and start a fresh one before this client joins. Accepts true, 1 or a bare flag (default: false) |
+| `startup_script` | query | Absolute path of a script to run before the shell starts; relative paths and paths containing ".." are ignored |
+| `env_inject` | query | Inject the HOODY_* environment variables into the spawned shell (default: true; only false or 0 disables it) |
+| `desktop` | query | Enable Hoody Display desktop mode: the viewer shows the whole display as one screen instead of each window on its own. It starts no window manager and no desktop environment; set `desktop_env` (xfce, mate, vm) for one with a window manager (default: false) |
+| `desktop_env` | query | Desktop environment for desktop mode; implies desktop=true. `vm` is for a hoody-vm display: openbox with hoody-vm's configuration, which binds no keys or mouse buttons so every key and click reaches the VM, and keeps QEMU's window undecorated and maximised. Other values are ignored. Not started again when a window manager already runs on the display; it keeps running after the session is deleted (POST /api/v1/system/displays/{display}/stop ends it) |
+| `debug` | query | Sets TTYD_DEBUG=true in the shell environment (default: false) |
+| `welcome` | query | Show the Hoody welcome banner when the shell starts. Default: true on a connection through a terminal-N service URL (welcome=true is added when you do not send it), false when calling the terminal service directly. Send welcome=false to turn it off |
+| `arg` | query | Command-line argument for the shell, repeatable and kept in order. Accepted only when URL arguments are enabled on this server; ignored otherwise |
 
 **Returns:** `Promise<TerminalSessionsConnectWebSocket>` — an unconnected wrapper: register handlers, then `await ws.connect()`  |  **HTTP:** `GET /api/v1/terminal/ws`
 
@@ -494,10 +493,10 @@ client.terminal.sessions.create(data: TerminalSessionsCreateRequest)
 client.terminal.sessions.delete(terminal_id: string, options?: { incarnation?: string })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `terminal_id` | `string` | path | Yes | Terminal session ID to delete (numeric 1-65535). A terminal-N service URL does not fill this path segment: supply it explicitly there too, and it must name the host's terminal: a path id that differs from the query terminal_id (N on a terminal-N host) is refused with 400 TERMINAL_ID_MISMATCH. On a terminal-N service URL, N must be at most 9999 and outside the reserved numbers; an existing id above that range (up to 65535) is reached only by calling the terminal service directly, not through its URL. |
-| `incarnation` | `string` | query | No | Delete only while the session's shell has this incarnation (32 lowercase hex characters); otherwise 409 INCARNATION_MISMATCH and nothing is deleted. Pending tracked workloads of that incarnation are closed without starting; running ones keep running and stay readable and signallable |
+| Parameter | In | Description |
+|---|---|---|
+| `terminal_id` | path | Terminal session ID to delete (numeric 1-65535). A terminal-N service URL does not fill this path segment: supply it explicitly there too, and it must name the host's terminal: a path id that differs from the query terminal_id (N on a terminal-N host) is refused with 400 TERMINAL_ID_MISMATCH. On a terminal-N service URL, N must be at most 9999 and outside the reserved numbers; an existing id above that range (up to 65535) is reached only by calling the terminal service directly, not through its URL. |
+| `incarnation` | query | Delete only while the session's shell has this incarnation (32 lowercase hex characters); otherwise 409 INCARNATION_MISMATCH and nothing is deleted. Pending tracked workloads of that incarnation are closed without starting; running ones keep running and stay readable and signallable |
 
 **HTTP:** `DELETE /api/v1/terminal/{terminal_id}`
 **CLI:** `hoody terminal sessions delete <terminal-id>`
@@ -510,9 +509,9 @@ client.terminal.sessions.delete(terminal_id: string, options?: { incarnation?: s
 client.terminal.sessions.getAutomationStatus(terminal_id: string)
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `terminal_id` | `string` | path | Yes | Terminal session ID. A terminal-N service URL does not fill this path segment: supply it explicitly there too, and it must name the host's terminal: a path id that differs from the query terminal_id (N on a terminal-N host) is refused with 400 TERMINAL_ID_MISMATCH |
+| Parameter | In | Description |
+|---|---|---|
+| `terminal_id` | path | Terminal session ID. A terminal-N service URL does not fill this path segment: supply it explicitly there too, and it must name the host's terminal: a path id that differs from the query terminal_id (N on a terminal-N host) is refused with 400 TERMINAL_ID_MISMATCH |
 
 **HTTP:** `GET /api/v1/terminal/{terminal_id}/automation`
 **CLI:** `hoody terminal sessions automation status <terminal-id>`
@@ -525,11 +524,11 @@ client.terminal.sessions.getAutomationStatus(terminal_id: string)
 client.terminal.sessions.getSnapshot(options?: { terminal_id?: string; include_colors?: boolean; include_highlights?: boolean; scroll_offset?: number })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `include_colors` | `boolean` | query | No | Include ANSI SGR colored_lines array alongside plain text lines. Default: false |
-| `include_highlights` | `boolean` | query | No | Include reverse-video highlight spans. Default: true |
-| `scroll_offset` | `number` | query | No | Lines into scrollback (0 = live viewport). Default: 0 |
+| Parameter | In | Description |
+|---|---|---|
+| `include_colors` | query | Include ANSI SGR colored_lines array alongside plain text lines. Default: false |
+| `include_highlights` | query | Include reverse-video highlight spans. Default: true |
+| `scroll_offset` | query | Lines into scrollback (0 = live viewport). Default: 0 |
 
 **Parameters described under `captureScreenshot`:** `terminal_id`.
 
@@ -544,10 +543,10 @@ client.terminal.sessions.getSnapshot(options?: { terminal_id?: string; include_c
 client.terminal.sessions.list(options?: { history_limit?: number; history_lines?: number })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `history_limit` | `number` | query | No | Max command_history entries to include per session (default: 50, max: 1000) |
-| `history_lines` | `number` | query | No | Alias of history_limit |
+| Parameter | In | Description |
+|---|---|---|
+| `history_limit` | query | Max command_history entries to include per session (default: 50, max: 1000) |
+| `history_lines` | query | Alias of history_limit |
 
 **HTTP:** `GET /api/v1/terminal/sessions`
 **CLI:** `hoody terminal sessions list`
@@ -591,11 +590,11 @@ client.terminal.sessions.pressKeys(data: TerminalSessionsPressKeysRequest, optio
 client.terminal.sessions.read(options?: { terminal_id?: string; format?: "download" | "text" | "html"; tail?: number })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `terminal_id` | `string` | query | No | Terminal session ID (numeric 1-65535, defaults to "1" if not provided). On a terminal-N service URL this is set from the hostname label and overwrites any value you send. 0 (the terminal-0 host) names no terminal to read and is refused with 400 TERMINAL_ID_ZERO. On a terminal-N service URL, N must be at most 9999 and outside the reserved numbers; an existing id above that range (up to 65535) is reached only by calling the terminal service directly, not through its URL. |
-| `format` | `"download" \| "text" \| "html"` | query | No | Output format: download, text, or html (defaults to "download" if not provided) |
-| `tail` | `number` | query | No | Return only the last N lines of output |
+| Parameter | In | Description |
+|---|---|---|
+| `terminal_id` | query | Terminal session ID (numeric 1-65535, defaults to "1" if not provided). On a terminal-N service URL this is set from the hostname label and overwrites any value you send. 0 (the terminal-0 host) names no terminal to read and is refused with 400 TERMINAL_ID_ZERO. On a terminal-N service URL, N must be at most 9999 and outside the reserved numbers; an existing id above that range (up to 65535) is reached only by calling the terminal service directly, not through its URL. |
+| `format` | query | Output format: download, text, or html (defaults to "download" if not provided) |
+| `tail` | query | Return only the last N lines of output |
 
 **Returns:** `Promise<ApiResponse<ArrayBuffer | string>>`  |  **HTTP:** `GET /api/v1/terminal/raw`
 **CLI:** `hoody terminal sessions read`
@@ -620,13 +619,13 @@ client.terminal.sessions.reportDiagnostics(data?: TerminalSessionsReportDiagnost
 client.terminal.sessions.search(options: { pattern: string; terminal_id?: string; scope?: "screen" | "scrollback" | "all"; limit?: number; case_insensitive?: boolean; scroll_offset?: number })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `pattern` | `string` | query | Yes | PCRE2 regex pattern to search for (max 1024 bytes) |
-| `scope` | `"screen" \| "scrollback" \| "all"` | query | No | Search scope: screen (default), scrollback, or all |
-| `limit` | `number` | query | No | Maximum number of hits to return, from 1 to 1000 (default 100). A value outside that range is refused with 400 |
-| `case_insensitive` | `boolean` | query | No | Case-insensitive matching. Default: false |
-| `scroll_offset` | `number` | query | No | Scrollback offset for screen scope (0 = live viewport), from 0 to 2147483647. A value outside that range is refused with 400. Default: 0 |
+| Parameter | In | Description |
+|---|---|---|
+| `pattern` | query | PCRE2 regex pattern to search for (max 1024 bytes) |
+| `scope` | query | Search scope: screen (default), scrollback, or all |
+| `limit` | query | Maximum number of hits to return, from 1 to 1000 (default 100). A value outside that range is refused with 400 |
+| `case_insensitive` | query | Case-insensitive matching. Default: false |
+| `scroll_offset` | query | Scrollback offset for screen scope (0 = live viewport), from 0 to 2147483647. A value outside that range is refused with 400. Default: 0 |
 
 **HTTP:** `GET /api/v1/terminal/find`
 **CLI:** `hoody terminal sessions search <terminal-id> --pattern <pattern>`
@@ -670,9 +669,9 @@ client.terminal.sessions.wait(data: TerminalSessionsWaitRequest, options?: { ter
 client.terminal.sessions.write(data?: TerminalSessionsWriteRequest, options?: { terminal_id?: string })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `terminal_id` | `string` | query | No | Terminal session ID to write to. On a terminal-N service URL this is set from the hostname label and overwrites any value you send. Pick the terminal via the hostname; supply it yourself only when calling the terminal service directly, not through its URL |
+| Parameter | In | Description |
+|---|---|---|
+| `terminal_id` | query | Terminal session ID to write to. On a terminal-N service URL this is set from the hostname label and overwrites any value you send. Pick the terminal via the hostname; supply it yourself only when calling the terminal service directly, not through its URL |
 
 **Body:** `{ input*: string, enter: bool }`
 
@@ -729,9 +728,9 @@ client.terminal.sessions.createDesktop(options: DesktopTerminalOptions)
 client.terminal.commands.cancel(command_id: string, data?: TerminalCommandsCancelRequest)
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `command_id` | `string` | path | Yes | The command ID returned by the execute endpoint (numeric 1-65535) |
+| Parameter | In | Description |
+|---|---|---|
+| `command_id` | path | The command ID returned by the execute endpoint (numeric 1-65535) |
 
 **Body:** `{ force: bool }`
 
@@ -746,9 +745,9 @@ client.terminal.commands.cancel(command_id: string, data?: TerminalCommandsCance
 client.terminal.commands.get(command_id: string)
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `command_id` | `string` | path | Yes | Command ID returned from /api/v1/terminal/execute (numeric 1-65535) |
+| Parameter | In | Description |
+|---|---|---|
+| `command_id` | path | Command ID returned from /api/v1/terminal/execute (numeric 1-65535) |
 
 **HTTP:** `GET /api/v1/terminal/result/{command_id}`
 **CLI:** `hoody terminal commands get <command-id>`
@@ -761,9 +760,9 @@ client.terminal.commands.get(command_id: string)
 client.terminal.commands.list(terminal_id: string)
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `terminal_id` | `string` | path | Yes | Terminal session ID (numeric 1-65535, can also be provided as query parameter). A terminal-N service URL sets only the query form, so this path segment must always be supplied explicitly, and it must name the host's terminal: a path id that differs from the query terminal_id (N on a terminal-N host) is refused with 400 TERMINAL_ID_MISMATCH. On a terminal-N service URL, N must be at most 9999 and outside the reserved numbers; an existing id above that range (up to 65535) is reached only by calling the terminal service directly, not through its URL. |
+| Parameter | In | Description |
+|---|---|---|
+| `terminal_id` | path | Terminal session ID (numeric 1-65535, can also be provided as query parameter). A terminal-N service URL sets only the query form, so this path segment must always be supplied explicitly, and it must name the host's terminal: a path id that differs from the query terminal_id (N on a terminal-N host) is refused with 400 TERMINAL_ID_MISMATCH. On a terminal-N service URL, N must be at most 9999 and outside the reserved numbers; an existing id above that range (up to 65535) is reached only by calling the terminal service directly, not through its URL. |
 
 **HTTP:** `GET /api/v1/terminal/history/{terminal_id}`
 **CLI:** `hoody terminal commands list <terminal-id>`
@@ -776,33 +775,33 @@ client.terminal.commands.list(terminal_id: string)
 client.terminal.commands.run(data: TerminalCommandsRunRequest, options?: { terminal_id?: string; ephemeral?: boolean; defer_pid?: number; defer_start_time_ticks?: string; defer_timeout_ms?: number; defer_poll_ms?: number; reset?: boolean; cwd?: string; cwd_auto_create?: boolean; shell?: string; user?: string; cmd?: string; env?: string[]; skip_display_wait?: boolean; display_wait_timeout?: number; display?: string; ssh_host?: string; ssh_user?: string; ssh_port?: string; ssh_password?: string; socks5_host?: string; socks5_port?: string; socks5_user?: string; ssh_key?: string; socks5_pass?: string })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `terminal_id` | `string` | query | No | Terminal session ID (numeric; a new session needs 1-9999, an existing one up to 65535). Required unless ephemeral=true, in which case it is auto-generated if not provided. On a terminal-N service URL this is set from the hostname label and OVERWRITES any value you send (a ?terminal_id=0 query is overwritten too). Use the terminal-0 hostname as the "no terminal ID" sentinel so ephemeral=true can auto-generate; supply this parameter yourself only when calling the terminal service directly, not through its URL |
-| `ephemeral` | `boolean` | query | No | When true, auto-generates a unique terminal_id (if not provided), skips display/dbus initialization, and applies aggressive cleanup. Designed for programmatic CLI command execution like a scripted command runner (default: false). WARNING: Do NOT use ephemeral=true for GUI applications that require a display. Ephemeral sessions strip the DISPLAY environment variable, which means X11/GUI applications will not work. Use a regular terminal session with an explicit terminal_id and display parameter instead for GUI workloads. A terminal_id that names a running terminal with a display is refused with 409 PERSISTENT_SESSION rather than turned ephemeral; on a terminal-N service URL terminal_id is set to N, so send ephemeral commands to the terminal-0 host |
-| `defer_pid` | `number` | query | No | Defer command injection until this PID exits (TUI-safe). With defer_pid the response does not wait for completion even when wait=true (session setup and display readiness can still delay it) |
-| `defer_start_time_ticks` | `string` | query | No | Optional /proc/<pid>/stat field 22 (starttime in clock ticks since boot) to avoid PID reuse bugs. If it mismatches, command executes immediately |
-| `defer_timeout_ms` | `number` | query | No | Max time to wait for defer_pid exit before failing (default: 60000) |
-| `defer_poll_ms` | `number` | query | No | Poll interval while waiting for defer_pid exit (default: 50, minimum: 10) |
-| `reset` | `boolean` | query | No | Reset existing session and reconfigure (kills current process, clears state, allows switching from bash to SSH or changing any parameter) - Use 'true', '1', or no value |
-| `cwd` | `string` | query | No | Working directory for local bash sessions (ignored for SSH). In raw mode: the command's working directory, when the body has no cwd |
-| `cwd_auto_create` | `boolean` | query | No | Auto-create cwd when the requested working directory does not exist yet. Applies when cwd is explicitly provided for a new or reset local session, and to a command run with mode raw. Enable with 'true', '1', or no value (default: false) |
-| `shell` | `string` | query | No | Shell to use for local sessions: bash (case-insensitive), zsh, fish, sh, etc. (default: server startup command, only applies to new sessions or after reset) |
-| `user` | `string` | query | No | System user to spawn shell as (requires su permissions, only applies to new sessions or after reset). In raw mode: the user the command runs as, when the body has no user |
-| `cmd` | `string` | query | No | Base64-encoded command to execute automatically on spawn (executes once when the shell starts; ignored on an active session unless reset is true) |
-| `env` | `string[]` | query | No | Environment variable in KEY=VALUE format (can be repeated for multiple variables, e.g., ?env=DEBUG=1&env=API_KEY=abc) |
-| `skip_display_wait` | `boolean` | query | No | Skip waiting for Hoody Display readiness before executing command. By default, if a DISPLAY is configured, the request waits until the session's display server is ready, unless no X server holds the display and none can be started, or a wait for it already timed out on the same shell within the last 30 seconds. Commands of one terminal still run in arrival order, so a request with skip_display_wait=true runs after earlier ones still waiting (default: false) |
-| `display_wait_timeout` | `number` | query | No | Timeout in seconds for display readiness wait, counted from the request (default: 10, capped at 10 seconds; values <=0 or malformed also map to the 10-second cap). When it elapses the command runs anyway. Ignored if skip_display_wait=true |
-| `display` | `string` | query | No | DISPLAY environment variable for X11 applications (auto-formats :display if number provided, e.g., ?display=1 becomes DISPLAY=:1) |
-| `ssh_host` | `string` | query | No | SSH server hostname or IP address (creates SSH session if provided with ssh_user) |
-| `ssh_user` | `string` | query | No | SSH username (required if ssh_host is provided) |
-| `ssh_port` | `string` | query | No | SSH port number (default: 22) |
-| `ssh_password` | `string` | query | No | SSH password for authentication (use with caution, prefer key-based auth) |
-| `socks5_host` | `string` | query | No | SOCKS5 proxy hostname for SSH connection |
-| `socks5_port` | `string` | query | No | SOCKS5 proxy port (default: 1080) |
-| `socks5_user` | `string` | query | No | SOCKS5 proxy username for authentication |
-| `ssh_key` | `string` | query | No | Base64-encoded SSH private key for key-based authentication (prefer over password-based auth) |
-| `socks5_pass` | `string` | query | No | SOCKS5 proxy password for authentication |
+| Parameter | In | Description |
+|---|---|---|
+| `terminal_id` | query | Terminal session ID (numeric; a new session needs 1-9999, an existing one up to 65535). Required unless ephemeral=true, in which case it is auto-generated if not provided. On a terminal-N service URL this is set from the hostname label and OVERWRITES any value you send (a ?terminal_id=0 query is overwritten too). Use the terminal-0 hostname as the "no terminal ID" sentinel so ephemeral=true can auto-generate; supply this parameter yourself only when calling the terminal service directly, not through its URL |
+| `ephemeral` | query | When true, auto-generates a unique terminal_id (if not provided), skips display/dbus initialization, and applies aggressive cleanup. Designed for programmatic CLI command execution like a scripted command runner (default: false). WARNING: Do NOT use ephemeral=true for GUI applications that require a display. Ephemeral sessions strip the DISPLAY environment variable, which means X11/GUI applications will not work. Use a regular terminal session with an explicit terminal_id and display parameter instead for GUI workloads. A terminal_id that names a running terminal with a display is refused with 409 PERSISTENT_SESSION rather than turned ephemeral; on a terminal-N service URL terminal_id is set to N, so send ephemeral commands to the terminal-0 host |
+| `defer_pid` | query | Defer command injection until this PID exits (TUI-safe). With defer_pid the response does not wait for completion even when wait=true (session setup and display readiness can still delay it) |
+| `defer_start_time_ticks` | query | Optional /proc/<pid>/stat field 22 (starttime in clock ticks since boot) to avoid PID reuse bugs. If it mismatches, command executes immediately |
+| `defer_timeout_ms` | query | Max time to wait for defer_pid exit before failing (default: 60000) |
+| `defer_poll_ms` | query | Poll interval while waiting for defer_pid exit (default: 50, minimum: 10) |
+| `reset` | query | Reset existing session and reconfigure (kills current process, clears state, allows switching from bash to SSH or changing any parameter) - Use 'true', '1', or no value |
+| `cwd` | query | Working directory for local bash sessions (ignored for SSH). In raw mode: the command's working directory, when the body has no cwd |
+| `cwd_auto_create` | query | Auto-create cwd when the requested working directory does not exist yet. Applies when cwd is explicitly provided for a new or reset local session, and to a command run with mode raw. Enable with 'true', '1', or no value (default: false) |
+| `shell` | query | Shell to use for local sessions: bash (case-insensitive), zsh, fish, sh, etc. (default: server startup command, only applies to new sessions or after reset) |
+| `user` | query | System user to spawn shell as (requires su permissions, only applies to new sessions or after reset). In raw mode: the user the command runs as, when the body has no user |
+| `cmd` | query | Base64-encoded command to execute automatically on spawn (executes once when the shell starts; ignored on an active session unless reset is true) |
+| `env` | query | Environment variable in KEY=VALUE format (can be repeated for multiple variables, e.g., ?env=DEBUG=1&env=API_KEY=abc) |
+| `skip_display_wait` | query | Skip waiting for Hoody Display readiness before executing command. By default, if a DISPLAY is configured, the request waits until the session's display server is ready, unless no X server holds the display and none can be started, or a wait for it already timed out on the same shell within the last 30 seconds. Commands of one terminal still run in arrival order, so a request with skip_display_wait=true runs after earlier ones still waiting (default: false) |
+| `display_wait_timeout` | query | Timeout in seconds for display readiness wait, counted from the request (default: 10, capped at 10 seconds; values <=0 or malformed also map to the 10-second cap). When it elapses the command runs anyway. Ignored if skip_display_wait=true |
+| `display` | query | DISPLAY environment variable for X11 applications (auto-formats :display if number provided, e.g., ?display=1 becomes DISPLAY=:1) |
+| `ssh_host` | query | SSH server hostname or IP address (creates SSH session if provided with ssh_user) |
+| `ssh_user` | query | SSH username (required if ssh_host is provided) |
+| `ssh_port` | query | SSH port number (default: 22) |
+| `ssh_password` | query | SSH password for authentication (use with caution, prefer key-based auth) |
+| `socks5_host` | query | SOCKS5 proxy hostname for SSH connection |
+| `socks5_port` | query | SOCKS5 proxy port (default: 1080) |
+| `socks5_user` | query | SOCKS5 proxy username for authentication |
+| `ssh_key` | query | Base64-encoded SSH private key for key-based authentication (prefer over password-based auth) |
+| `socks5_pass` | query | SOCKS5 proxy password for authentication |
 
 **Body:** `{ command*: string, mode: "pty" | "raw", stdin_b64: string, user: string, id: string, timeout: number, wait: bool, cwd: string, require_staged: bool, track: bool, incarnation: string, track_label: string, env: object }`
 
@@ -862,15 +861,15 @@ client.terminal.system.listDisplays()
 client.terminal.system.listPorts(options?: { protocol?: string; user?: string; port?: number; ip?: string; skip_program?: string; http_only?: boolean; hoody_only?: boolean })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `protocol` | `string` | query | No | Filter by protocol: `tcp` or `udp` (one value; omit it for both) |
-| `user` | `string` | query | No | Filter by user (exact match) |
-| `port` | `number` | query | No | Filter by specific port number |
-| `ip` | `string` | query | No | Filter by IP address (comma-separated list) |
-| `skip_program` | `string` | query | No | Exclude specific programs (comma-separated list) |
-| `http_only` | `boolean` | query | No | Only return HTTP services |
-| `hoody_only` | `boolean` | query | No | Only return Hoody Kit services |
+| Parameter | In | Description |
+|---|---|---|
+| `protocol` | query | Filter by protocol: `tcp` or `udp` (one value; omit it for both) |
+| `user` | query | Filter by user (exact match) |
+| `port` | query | Filter by specific port number |
+| `ip` | query | Filter by IP address (comma-separated list) |
+| `skip_program` | query | Exclude specific programs (comma-separated list) |
+| `http_only` | query | Only return HTTP services |
+| `hoody_only` | query | Only return Hoody Kit services |
 
 **HTTP:** `GET /api/v1/system/ports`
 **CLI:** `hoody terminal system ports list`
@@ -883,9 +882,9 @@ client.terminal.system.listPorts(options?: { protocol?: string; user?: string; p
 client.terminal.system.reboot(options?: { delay?: number })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `delay` | `number` | query | No | Delay in seconds before reboot, 0..86400 (default: 0 for immediate). shutdown(8) schedules in whole minutes, so the server rounds UP to the nearest minute and reports the actual scheduled value as `effective_minutes` in the response. |
+| Parameter | In | Description |
+|---|---|---|
+| `delay` | query | Delay in seconds before reboot, 0..86400 (default: 0 for immediate). shutdown(8) schedules in whole minutes, so the server rounds UP to the nearest minute and reports the actual scheduled value as `effective_minutes` in the response. |
 
 **HTTP:** `POST /api/v1/system/reboot`
 **CLI:** `hoody terminal system reboot`
@@ -898,9 +897,9 @@ client.terminal.system.reboot(options?: { delay?: number })
 client.terminal.system.shutdown(options?: { delay?: number })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `delay` | `number` | query | No | Delay in seconds before shutdown, 0..86400 (default: 0 for immediate). shutdown(8) schedules in whole minutes, so the server rounds UP to the nearest minute and reports the actual scheduled value as `effective_minutes` in the response. |
+| Parameter | In | Description |
+|---|---|---|
+| `delay` | query | Delay in seconds before shutdown, 0..86400 (default: 0 for immediate). shutdown(8) schedules in whole minutes, so the server rounds UP to the nearest minute and reports the actual scheduled value as `effective_minutes` in the response. |
 
 **HTTP:** `POST /api/v1/system/shutdown`
 **CLI:** `hoody terminal system shutdown`
@@ -913,9 +912,9 @@ client.terminal.system.shutdown(options?: { delay?: number })
 client.terminal.system.stopDisplay(display: number)
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `display` | `number` | path | Yes | Display number (the N in :N), 0-65535 |
+| Parameter | In | Description |
+|---|---|---|
+| `display` | path | Display number (the N in :N), 0-65535 |
 
 **HTTP:** `POST /api/v1/system/displays/{display}/stop`
 **CLI:** `hoody terminal system displays stop <display>`
@@ -930,9 +929,9 @@ client.terminal.system.stopDisplay(display: number)
 client.terminal.processes.get(pid: number)
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `pid` | `number` | path | Yes | Process ID |
+| Parameter | In | Description |
+|---|---|---|
+| `pid` | path | Process ID |
 
 **HTTP:** `GET /api/v1/system/processes/{pid}`
 **CLI:** `hoody terminal processes get <pid>`
@@ -945,11 +944,11 @@ client.terminal.processes.get(pid: number)
 client.terminal.processes.list(options?: { sort?: "cpu" | "memory" | "pid" | "name"; limit?: number; filter?: string })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `sort` | `"cpu" \| "memory" \| "pid" \| "name"` | query | No | Sort by field: cpu, memory, pid, name (default: pid) |
-| `limit` | `number` | query | No | Maximum number of processes to return (default: 1000) |
-| `filter` | `string` | query | No | Keep processes whose name or command line contains this text (case-sensitive, at most 255 bytes) |
+| Parameter | In | Description |
+|---|---|---|
+| `sort` | query | Sort by field: cpu, memory, pid, name (default: pid) |
+| `limit` | query | Maximum number of processes to return (default: 1000) |
+| `filter` | query | Keep processes whose name or command line contains this text (case-sensitive, at most 255 bytes) |
 
 **HTTP:** `GET /api/v1/system/processes`
 **CLI:** `hoody terminal processes list`
@@ -1004,6 +1003,19 @@ client.terminal.processes.signal(data: TerminalProcessesSignalRequest)
 
 ---
 
+### `client.terminal` (1)
+
+#### `run` — Run a command and wait for the result.
+
+```typescript
+client.terminal.run(command: string, options?: TerminalExecOptions)
+```
+
+**Returns:** `Promise<TerminalExecResult>`  |  **SDK helper:** added by the SDK library, not generated from an HTTP operation.
+**Needs a computer-scoped client:** call it on `await client.withComputer(computer)`; on a client that is not computer-scoped it throws.
+
+---
+
 ### `client.terminal.keys` (1) — Key names the terminal accepts
 
 #### `list` — List supported key names for /press endpoint
@@ -1021,9 +1033,9 @@ client.terminal.keys.list()
 
 **Shared parameters of `client.terminal.drops`:**
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `terminal_id` | `string` | query | No | Terminal session ID (numeric 1-65535). On a terminal-N service URL this is set from the hostname label and overwrites any value you send. Pick the terminal via the hostname; supply it yourself only when calling the terminal service directly, not through its URL. On a terminal-N service URL, N must be at most 9999 and outside the reserved numbers; an existing id above that range (up to 65535) is reached only by calling the terminal service directly, not through its URL. |
+| Parameter | In | Description |
+|---|---|---|
+| `terminal_id` | query | Terminal session ID (numeric 1-65535). On a terminal-N service URL this is set from the hostname label and overwrites any value you send. Pick the terminal via the hostname; supply it yourself only when calling the terminal service directly, not through its URL. On a terminal-N service URL, N must be at most 9999 and outside the reserved numbers; an existing id above that range (up to 65535) is reached only by calling the terminal service directly, not through its URL. |
 
 #### `create` — Begin a drag-and-drop staging transaction
 
@@ -1041,10 +1053,10 @@ client.terminal.drops.create(options?: { terminal_id?: string })
 client.terminal.drops.finalize(data: TerminalDropsFinalizeRequest, options: { drop: string; token: string; terminal_id?: string })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `drop` | `string` | query | Yes | Drop id from /drop-begin |
-| `token` | `string` | query | Yes | Drop token from /drop-begin |
+| Parameter | In | Description |
+|---|---|---|
+| `drop` | query | Drop id from /drop-begin |
+| `token` | query | Drop token from /drop-begin |
 
 **Body:** `{ ctx*: "drop" | "paste", r: int, c: int, cr: string, items*: { p*: string, d*: 0 | 1, s*: int, name: string, h: string }[] }`
 
@@ -1070,12 +1082,12 @@ client.terminal.drops.send(data: TerminalDropsSendRequest, options?: { terminal_
 client.terminal.drops.writeChunk(data: Blob | ArrayBuffer | Uint8Array | ReadableStream<Uint8Array> | string, options: { drop: string; token: string; path: string; offset: number; terminal_id?: string; contentType?: 'application/octet-stream' })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `drop` | `string` | query | Yes | Drop id from /drop-begin |
-| `token` | `string` | query | Yes | Drop token from /drop-begin |
-| `path` | `string` | query | Yes | Relative path of the staged file: not empty, shorter than 1024 bytes, each component at most 255 bytes; absolute paths, `.` or `..` components, backslashes, control characters and DEL are refused with 400 DROP_INVALID_PATH |
-| `offset` | `number` | query | Yes | Byte offset to write at (must equal the current staged size) |
+| Parameter | In | Description |
+|---|---|---|
+| `drop` | query | Drop id from /drop-begin |
+| `token` | query | Drop token from /drop-begin |
+| `path` | query | Relative path of the staged file: not empty, shorter than 1024 bytes, each component at most 255 bytes; absolute paths, `.` or `..` components, backslashes, control characters and DEL are refused with 400 DROP_INVALID_PATH |
+| `offset` | query | Byte offset to write at (must equal the current staged size) |
 
 **HTTP:** `POST /api/v1/terminal/upload`
 
@@ -1115,19 +1127,6 @@ client.terminal.kit.getHealth()
 
 ---
 
-### `client.terminal` (1)
-
-#### `run` — Run a command and wait for the result.
-
-```typescript
-client.terminal.run(command: string, options?: TerminalExecOptions)
-```
-
-**Returns:** `Promise<TerminalExecResult>`  |  **SDK helper:** added by the SDK library, not generated from an HTTP operation.
-**Needs a computer-scoped client:** call it on `await client.withComputer(computer)`; on a client that is not computer-scoped it throws.
-
----
-
 ### `client.terminal.workloads` (2) — APIs for executing commands in terminal sessions and retrieving their results
 
 #### `list` — List tracked workloads
@@ -1136,11 +1135,11 @@ client.terminal.run(command: string, options?: TerminalExecOptions)
 client.terminal.workloads.list(options?: { terminal_id?: string; incarnation?: string; command_id?: string })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `terminal_id` | `string` | query | No | Terminal session ID (numeric 1-65535). On a terminal-N service URL, N must be at most 9999 and outside the reserved numbers; an existing id above that range (up to 65535) is reached only by calling the terminal service directly, not through its URL. |
-| `incarnation` | `string` | query | No | Only workloads of this shell incarnation (32 lowercase hex characters) |
-| `command_id` | `string` | query | No | Only the workload with this command id (numeric 1-65535) |
+| Parameter | In | Description |
+|---|---|---|
+| `terminal_id` | query | Terminal session ID (numeric 1-65535). On a terminal-N service URL, N must be at most 9999 and outside the reserved numbers; an existing id above that range (up to 65535) is reached only by calling the terminal service directly, not through its URL. |
+| `incarnation` | query | Only workloads of this shell incarnation (32 lowercase hex characters) |
+| `command_id` | query | Only the workload with this command id (numeric 1-65535) |
 
 **HTTP:** `GET /api/v1/terminal/workloads`
 
@@ -1152,9 +1151,9 @@ client.terminal.workloads.list(options?: { terminal_id?: string; incarnation?: s
 client.terminal.workloads.signal(command_id: string, data: TerminalWorkloadsSignalRequest, options?: { terminal_id?: string })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `command_id` | `string` | path | Yes | The workload's command id (numeric 1-65535) |
+| Parameter | In | Description |
+|---|---|---|
+| `command_id` | path | The workload's command id (numeric 1-65535) |
 
 **Parameters described under `list`:** `terminal_id`.
 

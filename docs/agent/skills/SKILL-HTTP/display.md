@@ -1,4 +1,4 @@
-> _**HTTP skill · `display` namespace** · ~11,191 tokens · hoody-sdk v1.0.4_
+> _**HTTP skill · `display` namespace** · ~14,546 tokens · hoody-sdk v1.0.6_
 
 # `display` — programmatic GUI desktops with screenshots, input, and windows
 
@@ -24,12 +24,7 @@ Not for: shell → `terminal`/`exec`, files → `files`, headless web → `brows
 
 → See `SKILL-HTTP.md § Proxy URLs`.
 
-**Reaching a service you host on a computer port** (any port, any namespace):
-
-- `https://{projectId}-{computerId}-http-<port>.{server}.computers.hoody.com` — proxy speaks HTTP to `<port>` on the computer's network address. Bind `0.0.0.0:<port>`, which always works; a loopback-only listener is also reached on default computers.
-- `https://{projectId}-{computerId}-https-<port>.{server}.computers.hoody.com` — proxy speaks HTTPS to `<port>` on the computer's network address (target needs TLS, bound to `0.0.0.0:<port>` too).
-
-Edge is always `https://`. No alias, firewall edit, or proxy registration needed; capability-token gates still apply.
+A service you host on a computer port (any port, any namespace) is reached at `https://{projectId}-{computerId}-http-<port>.{server}.computers.hoody.com`, or `-https-<port>` when the service itself serves TLS: no alias, firewall edit or proxy registration needed; capability-token gates still apply. Bind `0.0.0.0:<port>`, which always works; a loopback-only listener is also reached on default computers.
 
 ## Common workflows
 
@@ -39,13 +34,16 @@ Edge is always `https://`. No alias, firewall edit, or proxy registration needed
 2. `POST /api/v1/display/input/click-at` / `POST /api/v1/display/input/type-at` at a point picked on that screenshot: a screenshot spans the whole screen, so its pixel (x, y) is the point (x, y) these act on.
 3. `GET /api/v1/display/screenshot` again to see the result. There is no cheap change check: `GET /api/v1/display/screenshot` takes a full new capture as well, and `timestamp` is the capture time in whole seconds, not a "screen changed" marker.
 
+On a phone or a slow link, send `maxWidth` (and `format: jpeg`) with the capture so the image is smaller, then convert the point you pick from image pixels to screen points through `image.source` before step 2 (Example 11). `POST /api/v1/display/input/act` takes the same options for its screenshot as `screenshotMaxWidth`, `screenshotMaxHeight`, `screenshotFormat` and `screenshotQuality`.
+
 ### 2. Find and focus a window
 
 1. `GET /api/v1/display/windows` (`onlyVisible` on).
 2. `POST /api/v1/display/window/search` — a `pattern` plus which fields to match (`name`, `class`, `classname`). 
 3. `POST /api/v1/display/window/focus` with `sync` on. Read `details.inputFocus` in the response: proceed with keyboard input only when it is `true`. `false` means the window was activated but is not viewable, so keyboard input cannot reach it. `POST /api/v1/display/window/raise` is not a substitute for focusing.
-4. `GET /api/v1/display/window/{windowId}/geometry` — coords.
-5. `GET /api/v1/display/window/active` — confirms activation only, not keyboard focus.
+4. To bring the window to the front as well, `POST /api/v1/display/window/raise` with `sync` on: it answers once `frontWindowId` is this window, or `409 SYNC_TIMEOUT` after 3 s.
+5. `GET /api/v1/display/window/{windowId}/geometry` — coords.
+6. `GET /api/v1/display/window/active` — confirms activation only, not keyboard focus.
 
 `GET /api/v1/display/windows` and `GET /api/v1/display/window/active` need a window manager on a running display: `409 NO_WINDOW_MANAGER` means none is running, and retrying does not help. (A parked display answers `GET /api/v1/display/windows` with an empty list and is not started.) Without one, `POST /api/v1/display/window/focus` can still give a viewable window keyboard focus: check `details.inputFocus`, and `details.warning` then says the window was not activated or raised (and `GET /api/v1/display/window/active` cannot report it); it answers `409 NO_WINDOW_MANAGER` only when the window cannot take focus either. Start a window manager (for example a desktop session), or use `POST /api/v1/display/window/search`, window geometry and name queries, and mouse and keyboard actions, which work without one.
 
@@ -74,14 +72,22 @@ Edge is always `https://`. No alias, firewall edit, or proxy registration needed
 2. To submit typed text, end it with a line break instead: in `POST /api/v1/display/keyboard/type` and `POST /api/v1/display/input/type-at`, `\n` presses Return.
 3. `POST /api/v1/display/keyboard/key-down` / `POST /api/v1/display/keyboard/key-up` hold and release one key. To release a hold made with a `window` through `POST /api/v1/display/keyboard/key-up`, pass the same `window`. `POST /api/v1/display/input/reset` releases every hold, those made with a `window` included.
 
+### 7. Follow window changes
+
+1. `GET /api/v1/display/events` opens a Server-Sent Events stream: first a `snapshot` of the listed windows with `frontWindowId` and `focusedWindowId`, then `closed`, `opened`, `title_changed`, `raised` and `activated` as they happen (Example 12).
+2. Replace your window state with every `snapshot`: the stream has no event ids and no replay, so a reconnect starts from a new snapshot.
+3. Open a new stream after an `error` or `end` event; `end` comes after 30 minutes at the latest.
+
 ## Quirks & gotchas
 
 - `?displayId=N` overrides `*-display-N.*` host.
 - `displayId` `1..999999`, digits only (must match `^\d+$`); over raw HTTP an out-of-range or non-numeric value is silently ignored and the id is taken from the host instead.
 - All endpoints except `GET /api/v1/display/health` and the HTML client page at the service root need a displayId or return `400 NO_DISPLAY_CONTEXT`.
-- Requests for a screenshot image return binary PNG; turn `base64` on for JSON. Metadata-only requests and the screenshot list return JSON and take no `base64`.
+- Requests for a screenshot image return binary PNG, or the format asked for with `format`; turn `base64` on for JSON. Metadata-only requests and the screenshot list return JSON and take no `base64`.
 - `GET /api/v1/display/screenshot/{timestamp}` takes a string containing the capture's `timestamp` (Unix seconds, or milliseconds, microseconds or nanoseconds), a date such as its `timestamp_human`, its file name or stem, or `latest`/`newest`. A file name or stem identifies one capture even when captures share a second. An unparseable value returns `400 VALIDATION_ERROR`.
-- **A screenshot pixel is a click coordinate.** A screenshot spans the whole screen at its current size, read from the windows as they are when it is taken, so pixel (x, y) is the point `POST /api/v1/display/input/click-at` and the other pointer calls act on at (x, y). Where no window is, the image is transparent. A `region` crop starts at its `x1,y1`: add them to a point picked on the crop. Take a new screenshot after a viewer attaches: the screen then takes the viewer's size and the windows move.
+- **A screenshot pixel is a click coordinate.** A screenshot spans the whole screen at its current size, read from the windows as they are when it is taken, so pixel (x, y) is the point `POST /api/v1/display/input/click-at` and the other pointer calls act on at (x, y). Where no window is, the image is transparent. A `region` crop starts at its `x1,y1`: add them to a point picked on the crop. Take a new screenshot after a viewer attaches: the screen then takes the viewer's size and the windows move. This holds for a full-size PNG only: with `maxWidth`, `maxHeight`, `format` or `quality` the image can be scaled, and image pixel (i, j) is screen point (`source.x + floor((i + 0.5) * source.width / image.width)`, `source.y + floor((j + 0.5) * source.height / image.height)`), where `source` is the screen rectangle the image shows.
+- `maxWidth` and `maxHeight` (1-16383) fit the image inside that box, keep the aspect ratio and never enlarge it; `format` is `png`, `jpeg` or `webp`, and `quality` (1-100, default 80) is taken only with `format` `jpeg` or `webp` (with `png` or no `format` it is a `400`). Any one of the four switches the answer to the scaled form: the base64 `image` carries `width`, `height` and `source` and no `dataUrl`; a binary answer carries the headers `X-Hoody-Image-Width`, `X-Hoody-Image-Height` and `X-Hoody-Source-Rect` (`x,y,width,height`). Areas with no window are white in a JPEG. The stored capture stays a full-size PNG, so `GET /api/v1/display/screenshot/{timestamp}` and `GET /api/v1/display/screenshot/last` return the original. Each option given twice, empty or out of range is a `400 VALIDATION_ERROR` naming it.
+- `captureContext=true` on `GET /api/v1/display/screenshot` (`screenshotContext: true` in the body of `POST /api/v1/display/input/act`) adds `capture`: `startedAtMs` and `endedAtMs` (Unix milliseconds) around the capture, and `cursorBefore` / `cursorAfter`, the pointer in screen coordinates just before and just after it, or `null` when it could not be read. The interval can include waiting for the display, and the pointer can move inside it. A binary answer carries the same object as the `X-Hoody-Capture` header. It changes nothing else in the answer.
 - `POST /api/v1/display/input/click-at` and `POST /api/v1/display/input/type-at` refuse a point with no viewable window with `409 WINDOW_NOT_VIEWABLE` and click nothing. That is a point on the bare desktop between windows, or on a hidden window (for example one minimized in a viewer) (unless an open menu takes the click). Pick a point on a window in a fresh screenshot (restore a hidden window with `POST /api/v1/display/window/restore` first).
 - A line break in `text` (`\n`, `\r\n` or `\r`) presses Return in `POST /api/v1/display/keyboard/type` and `POST /api/v1/display/input/type-at`, so `"https://example.com\n"` types the address and submits it; `\t` presses Tab. Every other key or combination (Escape, ctrl+l, arrows) goes through `POST /api/v1/display/keyboard/key`.
 - `POST /api/v1/display/input/click-at` refuses a point outside the display's current size with `400 VALIDATION_ERROR` instead of clicking the screen edge, and its `details.pointer` reports where the pointer was after the click and the window under it (`x`, `y`, `window`). A `200` means the click was delivered there, not that the program acted on it: take a new screenshot to see the effect.
@@ -89,8 +95,12 @@ Edge is always `https://`. No alias, firewall edit, or proxy registration needed
 - Clipboard reads and writes can fail with `CLIPBOARD_FAILED` (`details.message`: "The clipboard could not be read or written"); read the clipboard back after a write to confirm it landed.
 - Window IDs are accepted as decimal or hex (`0x...`). `GET /api/v1/display/windows`, `POST /api/v1/display/window/search` and `GET /api/v1/display/window/active` return decimal numbers, as does `details.windowId` of `POST /api/v1/display/window/restore`; the path-parameter routes (`GET /api/v1/display/window/{windowId}/properties`, `GET /api/v1/display/window/{windowId}/geometry`, `GET /api/v1/display/window/{windowId}/name`) echo `windowId` exactly as sent, as a string. Compare ids as numbers, not strings.
 - `POST /api/v1/display/window/focus` tries to activate the window and then to give it keyboard focus; without a window manager it can give a viewable window keyboard focus without activating it (`details.inputFocus: true` with a `warning`). With a window manager, the keyboard-focus step fails on a window that is not viewable, and the call still answers `success: true` with `details.inputFocus: false` and a `warning`; untargeted keyboard input then does not reach that window. Without a window manager, a non-viewable window's focus refusal answers `409 NO_WINDOW_MANAGER`. `GET /api/v1/display/window/active` confirms the activation only.
+- To know which listed window is in front, read `frontWindowId` from `GET /api/v1/display/windows`, or each window's `stackPosition` (0 is the bottom of the listed viewable windows, the highest number the front). Ordinary overlapping windows follow this order: a click on an overlap reaches the upper one, and a screenshot normally stacks them this way (it can differ when the capture cannot read the stacking of every window). It covers only the listed windows (at most 200; `onlyVisible` also drops windows marked hidden, which can still be viewable), not a menu or popup that holds the pointer (it takes the click), and it can change right after the read; a browser viewer may stack the windows differently. A window that is not viewable (hidden, for example minimized in a viewer) has `stackPosition: null`; when the order could not be read, every `stackPosition` and `frontWindowId` are `null` (list again). The order of `windows` says nothing about stacking, and `focusedWindowId` is the window manager's active window, which is not always the front one. `POST /api/v1/display/window/raise` asks for a stacking change and does not guarantee activation or keyboard focus, so it does not necessarily change `focusedWindowId` (with a viewer connected it can also make the window active). `POST /api/v1/display/window/focus` does not check the stacking, and neither does `POST /api/v1/display/window/raise` without `sync`: list again and compare `frontWindowId` to confirm. `POST /api/v1/display/window/raise` with `sync` on does the check itself (next bullet). `frontWindowId` can be a window marked hidden that is still viewable (one minimized through `POST /api/v1/display/window/minimize`), so check its `states` too.
+- `POST /api/v1/display/window/raise` with `sync` on waits, for at most 3 s after the raise was sent, until the window is `frontWindowId`, and answers `409 SYNC_TIMEOUT` when it is not; the raise was still sent. With no viewer attached the display raises the window itself. With a viewer attached the viewer decides: it may refuse (read-only, or a dialog is open), and raising there also focuses the window; a window that already has the viewer's focus is not raised again, so it can stay behind and answer 409. A `200` confirms one observation; it does not promise keyboard focus or that the order stays. `409 NO_WINDOW_MANAGER` means the display keeps no window list; `429 QUEUE_FULL` means too many such waits run at once (4 per display, 16 in all, shared with `POST /api/v1/display/input/wait-until`). The wait runs outside the input queue, so other input can run during it. A read of the window order that fails for another reason than time is answered at once (`503`, `409 NO_WINDOW_MANAGER` or `500 INPUT_ACTION_FAILED`). `sync` is also a `window/raise` param in `POST /api/v1/display/input/act` and `POST /api/v1/display/input/batch`; in a batch the entry fails inside the HTTP 200 batch answer, with no code: `failed.error` is "Window N was not brought to the front within 3 s", or "Batch timeout exceeded while waiting for the window to come to the front" when the 60 s batch budget ends the wait first, and the later entries are skipped.
+- `GET /api/v1/display/events` events: `snapshot` {`display`, `parked`, `frontWindowId`, `focusedWindowId`, `windows`: [{`windowId`, `name`}]}, `opened` {`windowId`, `name`}, `closed` {`windowId`}, `title_changed` {`windowId`, `name`}, `raised` {`previousFrontWindowId`, `frontWindowId`}, `activated` {`previousFocusedWindowId`, `focusedWindowId`}, all with `display`; window ids are numbers. The kit observes about once per second, so a change that lasts less can be missed. `raised` reports a change of the listed front window from one window to another (an order that cannot be read is no raise); `activated` any change of the active window, to or from none (`null`). A `: heartbeat` comment line arrives every 10 s. A parked display is not started by the stream: its snapshot is empty with `parked: true`, and a new `snapshot` follows once something else starts it. The stream ends with an `error` event {`code`, `error`, `details`} when the display stops answering, is stopped, or does not come up within 10 s of being started, and with `end` {`reason`} after 30 minutes (`duration_limit`); when the kit stops, a stream gets `end` with `shutdown` or simply closes, so treat a closed connection like an `end`. At most 8 streams per display and 32 in all (`429 QUEUE_FULL`); a reader more than 1 MiB behind is disconnected. Errors before the stream starts (400, 409, 429, 500, 503) are ordinary JSON answers. The stream is only at `/api/v1/display/events`, with no alias at the root.
 - `GET /api/v1/display/info` returns display info, a window list (each with per-window `position`/`size`), and the screenshot list — but NOT the virtual screen dimensions (those live on `GET /api/v1/display/input/display-geometry`).
 - `POST /api/v1/display/input/reset` clears stuck modifiers/buttons.
+- When `POST /api/v1/display/input/act` fails only at its screenshot, the action already ran: the answer carries it in `action`, and `details.help` says not to repeat the request. Take a fresh screenshot with `GET /api/v1/display/screenshot` instead of sending the action again. A screenshot failure after `POST /api/v1/display/input/wait` also carries the completed wait in `action`.
 - `POST /api/v1/display/input/wait-until` answers 200 even when it times out: the body is `success: false, timedOut: true`, so check `timedOut`, not the status. `timeoutMs` is 100-25000 (default 10000). Too many waits at once on one display give `429 QUEUE_FULL`.
 - `POST /api/v1/display/window/restore` waits by default (`sync`, up to 2 s) until the window manager reports the window as no longer minimized, unlike the other window actions; a window still minimized after that is `409 SYNC_TIMEOUT`. With `sync: false` the answer's `details.state` is `null`, unless the window was already normal: that no-op answers `details.state: "normal"` with `details.synced: true`.
 
@@ -106,7 +116,7 @@ Edge is always `https://`. No alias, firewall edit, or proxy registration needed
 
 ## Examples
 
-Each step has a copy-pasteable code block in the mode you're reading (curl for HTTP, `hoody` for CLI, TypeScript for SDK). Set `P`, `C`, `N` (project id, computer id, server name) from `GET /api/v1/computers/{id}` first. The number in the `display-D` kit hostname is the display id `D`, so `display-1` addresses display 1; `?displayId=D` overrides it. The examples pass `displayId=1` explicitly, matching the host.
+Set `P`, `C`, `N` (project id, computer id, server name) from `GET /api/v1/computers/{id}` first. The number in the `display-D` kit hostname is the display id `D`, so `display-1` addresses display 1; `?displayId=D` overrides it. The examples pass `displayId=1` explicitly, matching the host.
 
 ### 1. See-then-act loop — capture, click, re-capture
 
@@ -234,11 +244,11 @@ curl -sf "$KIT/api/v1/display/windows?displayId=1&onlyVisible=true" \
   | jq '.windows[] | select(.name=="xeyes") | {windowId, name, class, geometry}'
 ```
 
-Each item carries `windowId`, `name`, `class` (the WM_CLASS instance/class pair when it can be read, otherwise an empty array), `desktop`, a per-window geometry object (the JSON key is "geometry", shaped `{x,y,width,height}`), `focused`, `states`. Use `focusedWindowId` on the parent object to find the active window without a second call.
+Each item carries `windowId`, `pid` (`null` when the window reports none), `name`, `class` (the WM_CLASS instance/class pair when it can be read, otherwise an empty array), `desktop`, a per-window geometry object (the JSON key is "geometry", shaped `{x,y,width,height}`), `focused`, `states`. Use `focusedWindowId` on the parent object to find the active window without a second call. Each item also carries `stackPosition` (its place among the listed viewable windows, 0 at the bottom; `null` when the window is not viewable or, for every window, when the order could not be read), and the parent object `frontWindowId`, the listed viewable window in front (`null` then too). Do not read the stacking from the order of `windows`.
 
 ### 8. Batch input replay — one POST, many actions
 
-**Goal:** replay a recorded interaction (move → wait → click → wait → type) in one request. `actions[]` cap is 50, each item is `{ action: "<service>/<verb>", params: {...} }`. The actions run in order and the batch stops at the first failure; nothing is rolled back, so actions before it have already taken effect. A failed action is still HTTP 200: check `success`, then `completed` (the actions that ran), `failed` (`{index, action, error}`) and `skipped`.
+**Goal:** replay a recorded interaction (move → wait → click → wait → type) in one request. `actions[]` cap is 50, each item is `{ action, params }`. `action` is the action's route path, whatever mode you call from (`keyboard/key`, not `keyboard/press`), and `params` its body; the clipboard pair is `clipboard/read` (its one optional param names the selection) and `clipboard/write` (params: the body of `POST /api/v1/display/clipboard`). The names: `mouse/` + `click`, `double-click`, `move`, `move-relative`, `down`, `up`, `scroll`; `keyboard/` + `type`, `key`, `key-down`, `key-up`; `input/` + `click-at`, `type-at`, `drag`, `select`, `wait` (here with `ms` only); `clipboard/` + `read`, `write`; `window/` + `focus`, `raise`, `minimize`, `restore`, `move`, `resize`, `close`, `search`. Any other name is reported in `failed`. The actions run in order and the batch stops at the first failure; nothing is rolled back, so actions before it have already taken effect. A failed action is still HTTP 200: check `success`, then `completed` (the actions that ran), `failed` (`{index, action, error}`) and `skipped`.
 
 ```bash
 KIT="https://${P}-${C}-display-1.${N}.computers.hoody.com"
@@ -285,6 +295,44 @@ curl -sX POST "$KIT/api/v1/display/input/reset?displayId=1" \
 
 Safe to call any time, even when nothing is stuck. Pair it with the start of every new automation run as a defensive default.
 
+### 11. Small screenshots for a phone, and clicking from them
+
+**Goal:** keep each screenshot small over a mobile link, then click a point picked on the scaled image. `maxWidth=800` fits the image inside 800 pixels of width without enlarging it; `format=jpeg` with `quality=70` makes it lighter still. The answer's `image.source` is the screen rectangle the image shows (the whole screen here), and `image.width` / `image.height` its size, so a point (i, j) on the image is screen point (`source.x + floor((i + 0.5) * source.width / image.width)`, `source.y + floor((j + 0.5) * source.height / image.height)`). `captureContext=true` adds when the capture ran and where the pointer was, in screen coordinates.
+
+```bash
+KIT="https://${P}-${C}-display-1.${N}.computers.hoody.com"
+curl -sf "$KIT/api/v1/display/screenshot?displayId=1&base64=true&maxWidth=800&format=jpeg&quality=70&captureContext=true" > /tmp/small.json
+jq '.image | {mimeType, width, height, source}' /tmp/small.json
+# → {"mimeType":"image/jpeg","width":800,"height":450,"source":{"x":0,"y":0,"width":1920,"height":1080}}
+jq .capture /tmp/small.json
+# → {"startedAtMs":1749541160123,"endedAtMs":1749541160290,"cursorBefore":{"x":450,"y":320},"cursorAfter":{"x":450,"y":320}}
+# Point (400, 200) on the image → screen point (961, 481)
+jq '.image as $i | {x: ($i.source.x + ((400 + 0.5) * $i.source.width / $i.width | floor)), y: ($i.source.y + ((200 + 0.5) * $i.source.height / $i.height | floor))}' /tmp/small.json
+```
+
+`POST /api/v1/display/input/act` takes the same options for the screenshot it takes after its action: `screenshotMaxWidth`, `screenshotMaxHeight`, `screenshotFormat`, `screenshotQuality` and `screenshotContext`, answered under `screenshot` (`screenshot.image.source`, `screenshot.capture`).
+
+### 12. Follow window changes, and raise a window with confirmation
+
+**Goal:** react when a window opens, closes, changes its title or comes to the front, without polling `GET /api/v1/display/windows`; then bring one window to the front and know that it got there. The stream's first event is a `snapshot`; later events are the changes. Raising with `sync` answers only once the window is `frontWindowId`, or `409 SYNC_TIMEOUT` after 3 s.
+
+```bash
+KIT="https://${P}-${C}-display-1.${N}.computers.hoody.com"
+# One shell: follow the stream (Ctrl+C to stop)
+curl -sN "$KIT/api/v1/display/events?displayId=1"
+# event: snapshot
+# data: {"display":1,"parked":false,"frontWindowId":4194311,"focusedWindowId":4194311,"windows":[{"windowId":4194307,"name":"Editor"},{"windowId":4194311,"name":"Browser"}]}
+
+# Another shell: raise the editor and wait until it is in front
+curl -sX POST "$KIT/api/v1/display/window/raise?displayId=1" \
+  -H 'Content-Type: application/json' -d '{"windowId":4194307,"sync":true}'
+# The stream then shows:
+# event: raised
+# data: {"display":1,"previousFrontWindowId":4194311,"frontWindowId":4194307}
+```
+
+A stream from a display that has not been used yet starts with `parked: true` and an empty list, and sends a new `snapshot` when something else starts the display.
+
 ## Reference
 
 **Param notes for every section** (a parameter named here means this wherever a row lists it, unless its own section says otherwise):
@@ -300,7 +348,7 @@ Safe to call any time, even when nothing is stuck. Pair it with the start of eve
 
 **Param notes:**
 
-- `selection` — Clipboard buffer selection
+- `selection` — Clipboard buffer selection. One of: `clipboard`, `primary`, `secondary`.
 
 ### `display` (2) — Display information and management
 
@@ -377,7 +425,7 @@ Safe to call any time, even when nothing is stuck. Pair it with the start of eve
 
 | Method | Summary | Params |
 |--------|---------|--------|
-| `GET /api/v1/display/screenshot` | Capture a new screenshot | `?base64` `?displayId` `?region` `?cursor` |
+| `GET /api/v1/display/screenshot` | Capture a new screenshot | `?base64` `?displayId` `?region` `?cursor` `?maxWidth` `?maxHeight` `?format` `?quality` `?captureContext` |
 | `GET /api/v1/display/screenshot/info` | Capture screenshot and return metadata only | `?displayId` |
 | `GET /api/v1/display/screenshot/{timestamp}` | Retrieve a specific screenshot by timestamp | `?base64` `?displayId` |
 | `GET /api/v1/display/screenshot/last` | Retrieve the most recent screenshot | `?base64` `?displayId` |
@@ -387,8 +435,13 @@ Safe to call any time, even when nothing is stuck. Pair it with the start of eve
 **Param notes:**
 
 - `base64` — Return base64-encoded JSON response instead of binary image. Useful for AI agents and systems that can't handle binary data. Accepted values: `true`, `1`, `` (empty) - Return base64 JSON; `false`, `0` - Return binary (default)
-- `region` — Crop the returned image to `x1,y1,x2,y2`. Minimum 10x10 px, maximum 65535 on each axis, `x2 > x1` and `y2 > y1`; anything else, an empty `region` or one given twice included, is a 400. A capture spans the whole screen, so these are screen coordinates: the same ones `POST /api/v1/display/input/click-at` takes and `GET /api/v1/display/input/display-geometry` describes. The cropped image starts at `x1,y1`: its pixel (x, y) is screen point (x1 + x, y1 + y). The region must lie inside the captured screen (`x2` at most its width, `y2` at most its height): one that does not is a 400 `VALIDATION_ERROR` naming the screen size. That check needs the capture, so it comes after the display was started.
+- `region` — Crop the returned image to `x1,y1,x2,y2`. Minimum 10x10 px, maximum 65535 on each axis, `x2 > x1` and `y2 > y1`; anything else, an empty `region` or one given twice included, is a 400. A capture spans the whole screen, so these are screen coordinates: the same ones `POST /api/v1/display/input/click-at` takes and `GET /api/v1/display/input/display-geometry` describes. The cropped image starts at `x1,y1`: its pixel (x, y) is screen point (x1 + x, y1 + y), unless `maxWidth` or `maxHeight` made it smaller (see the screenshot route). The region must lie inside the captured screen (`x2` at most its width, `y2` at most its height): one that does not is a 400 `VALIDATION_ERROR` naming the screen size. That check needs the capture, so it comes after the display was started.
 - `cursor` — Include the pointer position in the response. Only has an effect on the base64 JSON form, which gains a `cursor` object; a binary PNG response has nowhere to put it. Accepted values: `true`, `1`, `` (empty). Anything else is off.
+- `maxWidth` — Fit the image inside this width, in pixels (1-16383, digits only, given once). The image keeps its aspect ratio and is never enlarged.
+- `maxHeight` — Fit the image inside this height, in pixels (1-16383, digits only, given once). The image keeps its aspect ratio and is never enlarged.
+- `format` — Image format of the answer: `png` (the stored format), `jpeg` or `webp`, lowercase. Transparent areas are white in a JPEG.
+- `quality` — Quality of a `jpeg` or `webp` image, 1-100 (default 80). Only with `format` jpeg or webp; with any other format it is a 400.
+- `captureContext` — Report when the capture ran and where the pointer was (`capture`, or the `X-Hoody-Capture` header of a binary answer). Accepted values: `true`, `1`, `` (empty) for on, `false`, `0` for off; anything else, or the parameter given twice, is a 400.
 - `timestamp` — The screenshot to return. Any of these names it: Unix time in seconds (`1749541160`), with or without a fraction (`1749541160.5`). Unix time in milliseconds, microseconds or nanoseconds (`1749541160123`); the unit is read from the number of whole digits after any leading zeros (12 or more is milliseconds, 15 or more microseconds, 18 or more nanoseconds). A number that equals a stored `timestamp` exactly, as written, matches that screenshot first. A date and time, such as the `timestamp_human` field (`2025-06-10T07:39:20+00:00`): an ISO 8601 calendar date written with dashes (`2025-06-10T07:39:20Z`, with an offset or none, or `2025-06-10` alone), an RFC 2822 date (`Tue, 10 Jun 2025 07:39:20 GMT`), or a date such as `06/10/2025 07:39:20`. A date with no zone is read as UTC. ISO 8601 week and ordinal dates and the form without dashes are not accepted. A date first matches the screenshot whose `timestamp_human` is that second, then one whose `timestamp` is: `timestamp_human` is when the file was written, which can be a few seconds after `timestamp`, so one second can name two different screenshots. Unix time matches `timestamp` only. The screenshot's file name from `full.path` or `thumbnail.path` (`1749541160.4242.17.png`), or the whole path, URL-encoded. This names exactly that screenshot, even when another was taken in the same second. The `.png` can be left off a name in three parts (`1749541160.4242.17`); an older single-number name (`1749541160.png`) needs it, as without it the value is Unix time. `latest` (or `newest`): the newest stored screenshot. Times are matched to the second. Two screenshots taken in the same second share a timestamp: Unix time returns the newer one (after any exact match as written), a date the first one whose `timestamp_human` is that second (which can be the older). Use the file name to pick a screenshot exactly. Anything else is a 400 `VALIDATION_ERROR`.
 
 ### `thumbnails` (3) — Thumbnail image operations
@@ -404,7 +457,7 @@ Safe to call any time, even when nothing is stuck. Pair it with the start of eve
 - `base64` — Return base64-encoded JSON response instead of binary image. Useful for AI agents and systems that can't handle binary data. Accepted values: `true`, `1`, `` (empty) - Return base64 JSON; `false`, `0` - Return binary (default)
 - `timestamp` — The screenshot to return. Any of these names it: Unix time in seconds (`1749541160`), with or without a fraction (`1749541160.5`). Unix time in milliseconds, microseconds or nanoseconds (`1749541160123`); the unit is read from the number of whole digits after any leading zeros (12 or more is milliseconds, 15 or more microseconds, 18 or more nanoseconds). A number that equals a stored `timestamp` exactly, as written, matches that screenshot first. A date and time, such as the `timestamp_human` field (`2025-06-10T07:39:20+00:00`): an ISO 8601 calendar date written with dashes (`2025-06-10T07:39:20Z`, with an offset or none, or `2025-06-10` alone), an RFC 2822 date (`Tue, 10 Jun 2025 07:39:20 GMT`), or a date such as `06/10/2025 07:39:20`. A date with no zone is read as UTC. ISO 8601 week and ordinal dates and the form without dashes are not accepted. A date first matches the screenshot whose `timestamp_human` is that second, then one whose `timestamp` is: `timestamp_human` is when the file was written, which can be a few seconds after `timestamp`, so one second can name two different screenshots. Unix time matches `timestamp` only. The screenshot's file name from `full.path` or `thumbnail.path` (`1749541160.4242.17.png`), or the whole path, URL-encoded. This names exactly that screenshot, even when another was taken in the same second. The `.png` can be left off a name in three parts (`1749541160.4242.17`); an older single-number name (`1749541160.png`) needs it, as without it the value is Unix time. `latest` (or `newest`): the newest stored screenshot. Times are matched to the second. Two screenshots taken in the same second share a timestamp: Unix time returns the newer one (after any exact match as written), a date the first one whose `timestamp_human` is that second (which can be the older). Use the file name to pick a screenshot exactly. Anything else is a 400 `VALIDATION_ERROR`.
 
-### `windows` (14) — Window management operations
+### `windows` (15) — Window management operations
 
 | Method | Summary | Params |
 |--------|---------|--------|
@@ -417,10 +470,11 @@ Safe to call any time, even when nothing is stuck. Pair it with the start of eve
 | `GET /api/v1/display/windows` | List windows on the current display | `?displayId` `?onlyVisible` |
 | `POST /api/v1/display/window/minimize` | Minimize a window | `?displayId` `body*:display_WindowSyncBody` |
 | `POST /api/v1/display/window/move` | Move a window | `?displayId` `body*:display_WindowMoveBody` |
-| `POST /api/v1/display/window/raise` | Raise a window to the top | `?displayId` `body*:display_WindowIdBody` |
+| `POST /api/v1/display/window/raise` | Raise a window to the top | `?displayId` `body*:display_WindowRaiseBody` |
 | `POST /api/v1/display/window/resize` | Resize a window | `?displayId` `body*:display_WindowResizeBody` |
 | `POST /api/v1/display/window/restore` | Restore (un-minimize) a window | `?displayId` `body*:display_WindowRestoreBody` |
 | `POST /api/v1/display/window/search` | Search for windows by pattern | `?displayId` `body*:display_WindowSearchBody` |
+| `GET /api/v1/display/events` | Stream window changes on the current display | `?displayId` |
 | `POST /api/v1/display/input/wait-until` | Wait for a window to appear or disappear | `?displayId` `body*:display_WaitUntilBody` |
 
 **Param notes:**
@@ -443,6 +497,8 @@ Safe to call any time, even when nothing is stuck. Pair it with the start of eve
 - `display_WindowRestoreBody` — `{ windowId*: int | string, sync: bool=true }`
   - `sync` — Wait (up to 2 s) until the window manager reports the window as no longer minimized. Defaults to true, unlike the other window actions: the restore request is a message the window manager may ignore, so without waiting the response cannot say whether it worked. A window still minimized after 2 s answers 409 `SYNC_TIMEOUT`.
 - `display_WindowIdBody` — `{ windowId*: int | string }`
+- `display_WindowRaiseBody` — `{ windowId*: int | string, sync: bool }`
+  - `sync` — Wait until the window is the front one of the listed windows (`frontWindowId` of `GET /api/v1/display/windows`) before answering, for at most 3 s after the raise was sent. … When the display is running but the window is not seen in front in time, the call answers 409 `SYNC_TIMEOUT`; the raise was still sent. …
 - `display_WindowSearchBody` — `{ pattern*: string, name: bool, class: bool, classname: bool, onlyVisible: bool }`
   - `pattern` — Extended POSIX regular expression, matched case-insensitively. A pattern that does not compile, or that contains a NUL character, is a 400 `VALIDATION_ERROR`.
 - `display_WaitUntilBody` — `{ condition*: "window-present" | "window-absent", pattern: string, match: "name" | "class" | "classname"="name", onlyVisible: bool=false, windowId: int | string, timeoutMs: int=10000, pollMs: int=250 }`
@@ -467,9 +523,10 @@ Safe to call any time, even when nothing is stuck. Pair it with the start of eve
   - `text` — … Each line is typed as one command and must fit its 4000 ms: its characters times `delay` (12 ms when not given; 0 counts as 1 ms), so 333 characters per line at the default delay, more with a lower one. The whole text must fit 25000 ms: all its characters times `delay`, plus 100 ms per line break (200 lines of a few characters fit at the default delay). Text over either bound is a 400 `VALIDATION_ERROR`: the message names the largest `delay` that fits when one does, and otherwise asks you to send at most 4000 characters per line or to split the text into several requests.
 - `display_DragBody` — `{ startX*: int, startY*: int, endX*: int, endY*: int, button: int=1, steps: int }`
 - `display_SelectBody` — `{ x*: int, y*: int, endX*: int, endY*: int }`
-- `display_ActBody` — `{ action*: string, params: object, screenshot: bool=true, screenshotDelay: int=100, screenshotRegion: string }`
+- `display_ActBody` — `{ action*: string, params: object, screenshot: bool=true, screenshotDelay: int=100, screenshotRegion: string, screenshotMaxWidth: int, screenshotMaxHeight: int, screenshotFormat: "png" | "jpeg" | "webp", screenshotQuality: int, screenshotContext: bool }`
   - `action` — Action path. … `act` runs one action, so a rejection here IS a 400 `VALIDATION_ERROR` (inside `/input/batch` the same rejection is reported in the 200 body as `failed.error` instead).
   - `screenshotDelay` — Milliseconds to wait after the action before the screenshot is taken (0-5000)
   - `screenshotRegion` — Crop the screenshot to `x1,y1,x2,y2`, in screen coordinates: minimum 10x10 px, maximum 65535 on each axis, `x2 > x1` and `y2 > y1`; anything else is a 400 `VALIDATION_ERROR`, answered before the action runs. A cropped image carries no `dataUrl`.
+  - `screenshotQuality` — Quality of a `jpeg` or `webp` screenshot (default 80); only with `screenshotFormat` jpeg or webp.
 - `display_WaitBody` — `{ ms*: int, screenshot: bool=false }`
 - `display_BatchBody` — `{ actions*: { action*: string, params: object }[] }`

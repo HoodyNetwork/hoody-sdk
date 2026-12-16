@@ -1,4 +1,4 @@
-> _**CLI skill · `files` namespace** · ~16,871 tokens · hoody-sdk v1.0.4_
+> _**CLI skill · `files` namespace** · ~16,430 tokens · hoody-sdk v1.0.6_
 
 # `files` — computer filesystem over HTTP, with automatic Git-like change history
 
@@ -6,7 +6,7 @@
 
 **Default surface: the computer's own filesystem, exposed over HTTP — with automatic mutation journaling when the deployment enabled it.** Read, write, copy, move, delete, stat, chmod, list, glob, grep, archive-preview/extract, fetch URLs into the FS, resumable upload — all on absolute computer paths (`/home/user/main.py`, `/etc/hostname`, `/hoody/databases/foo.db`). No backend flag needed.
 
-**Headline feature when journaling is on — automatic change history for writes made through `files`.** With the journal enabled, every `PUT` / `PATCH` / `DELETE` / `MOVE` / `COPY` sent to this kit is appended to a per-computer mutation log, on a best-effort basis (an entry is skipped when the journal's storage budget is exceeded or its writer is unhealthy; the write itself still succeeds and the log can then show a `gap` entry; check `hoody files journal stats`): monotonic sequence number, timestamp, path, op, size, hash. **Only writes made through `files` are recorded:** the agent's file tools, a terminal, `exec` scripts and other programs write to the disk directly, and the journal never sees those changes. **History is kept for journaled paths, within limits:** retention prunes old entries (90 days or 2 GiB of journal storage by default), bodies over 2 MiB, and binary files, keep only their hash and size, and excluded paths (dev dirs such as `node_modules`, and `.git`) are never recorded. The journal lets you:
+**Headline feature when journaling is on — automatic change history for writes made through `files`.** With the journal enabled, every `PUT` / `PATCH` / `DELETE` / `MOVE` / `COPY` sent to this kit is appended to a per-computer mutation log, on a best-effort basis (an entry is skipped when the journal's storage budget is exceeded or its writer is unhealthy; the write itself still succeeds and the log can then show a `gap` entry; check `hoody files journal stats`): monotonic sequence number, timestamp, path, op, size, hash. **Only writes made through `files` are recorded:** the agent's file tools, a terminal, `exec` scripts and other programs write to the disk directly, and the journal never sees those changes. **History is kept for journaled paths, within limits:** retention prunes old entries (90 days or 2 GiB of journal storage by default), bodies over 2 MiB, and binary files, keep only their hash and size, and excluded paths (dev dirs such as `node_modules`, `.git`, and everything under `/ramdisk`) are never recorded. The journal lets you:
 
 - **Time-travel a single file** — `hoody files get` with `--revision <seq>` or `--at <unix-ms>` returns the bytes the journal recorded for that point.
 - **List a file's history** — `hoody files get` with `--history` returns one page of the path's revisions (renames followed), oldest first by global journal entry id: 100 entries by default, `--limit` up to 1000. While the response has `has_more: true`, request again with `--after-id` set to its `next_after_id`.
@@ -47,12 +47,7 @@ Run binaries -> `terminal`/`exec`, live events -> `watch`, TS/JS gen -> `exec`, 
 
 → See `SKILL-CLI.md § Proxy URLs`.
 
-**Reaching a service you host on a computer port** (any port, any namespace):
-
-- `https://{projectId}-{computerId}-http-<port>.{server}.computers.hoody.com` — proxy speaks HTTP to `<port>` on the computer's network address. Bind `0.0.0.0:<port>`, which always works; a loopback-only listener is also reached on default computers.
-- `https://{projectId}-{computerId}-https-<port>.{server}.computers.hoody.com` — proxy speaks HTTPS to `<port>` on the computer's network address (target needs TLS, bound to `0.0.0.0:<port>` too).
-
-Edge is always `https://`. No alias, firewall edit, or proxy registration needed; capability-token gates still apply.
+A service you host on a computer port (any port, any namespace) is reached at `https://{projectId}-{computerId}-http-<port>.{server}.computers.hoody.com`, or `-https-<port>` when the service itself serves TLS: no alias, firewall edit or proxy registration needed; capability-token gates still apply. Bind `0.0.0.0:<port>`, which always works; a loopback-only listener is also reached on default computers.
 
 ## Common workflows
 
@@ -88,9 +83,8 @@ Edge is always `https://`. No alias, firewall edit, or proxy registration needed
 - **`?preview` query value matters** — pass `?preview` empty (no `=…`) for a full archive listing; `?preview=true` is parsed as the entry name `true` and returns `404 Entry not found in archive: true`. Same trap on `?contents`.
 - **Bare `?extract_file=` is unhandled by the kit's GET dispatcher** — the request falls through to "send the raw archive file" and you get the **whole archive's bytes**, not the selected entry. The generated SDK and CLI work around this by ALSO sending `?extract=` — when both query params are present, the `hoody files archives extract` branch runs (writes to disk under `?dest=`). The OpenAPI-only `?extract_file=` form is effectively dead.
 - **The journal retains body bytes only for text files up to 2 MiB by default; a binary file, or a larger one, still produces a journal entry with its hash and size, but its contents are not kept**.
-- **Exclusions decide which paths are journalled.** Built-in dev-dir excludes (`node_modules`, `target`, `.next`, `.nuxt`, `.svelte-kit`, `.turbo`, `__pycache__`, `.venv`, `venv`, `env`, `__pypackages__`, `.tox`, `.nox`, `bower_components`, …) skip journaling unless the deployment turned the dev-dir exclusions off. `.git` is always excluded regardless of that setting (separate hardcoded check, not part of the toggleable list). The deployment can add further excludes of its own. This is why "I wrote to `node_modules/x` and saw no journal entry" is expected.
+- **Exclusions decide which paths are journalled.** Built-in dev-dir excludes (`node_modules`, `target`, `.next`, `.nuxt`, `.svelte-kit`, `.turbo`, `__pycache__`, `.venv`, `venv`, `env`, `__pypackages__`, `.tox`, `.nox`, `bower_components`, …) skip journaling unless the deployment turned the dev-dir exclusions off. `.git` is always excluded regardless of that setting, and so is everything under `/ramdisk` (it is kept in memory only, and the journal is on disk). The deployment can add further excludes of its own. This is why "I wrote to `node_modules/x` and saw no journal entry" is expected, on `/home/user/...` paths too.
 - **Journal does NOT cover everything by default.** Live behaviour observed: a fresh `PUT` (create) and an overwriting `PUT` (write) on `/home/user/...` produce entries; URL downloads (`hoody files downloads create`) and archive extraction are NOT journaled — those write through paths with no journal hook. `hoody files chmod`, `hoody files chown`, `hoody files touch`, `hoody files upload --append` and copy/move ARE recorded. Always call `hoody files journal flush` then `hoody files journal list` (or `hoody files get <path> --history`) to inspect what was actually recorded — don't assume coverage.
-- **Built-in dev-dir exclude list always skips journaling** for `node_modules`, `__pycache__`, `.venv`, `target`, `.next`, `.nuxt`, etc. — even on `/home/user/...` paths. Only the deployment can turn these off, at kit start. `.git` is hardcoded to ALWAYS be excluded and stays excluded even then.
 - **`HEAD` returns no body** on both routes. `HEAD /api/v1/files/{path}` ignores `Range`, so its status and headers need not match a ranged `GET`. It carries no metadata body; for a JSON metadata envelope use `hoody files stat`.
 - **`hoody files chown` to root is rejected** with `400 Cannot change ownership to root (UID 0)` (owner) or `400 Cannot change group to root (GID 0)` (group) — even where the deployment enabled chown. Use a non-root user (`nobody`, `user`, …).
 - **FUSE mount paths live under a configured mount directory** (`/hoody/mounts/permanent` by default, fixed by the deployment at kit start). An absolute `mount_path` must be under it (`400 Mount path must be under the configured mount directory` otherwise); a relative `mount_path` is resolved under it; an omitted one becomes `<mount dir>/<mount id>` (ids look like `mount_<32 hex>`). If the path already exists and is not a symlink, the create fails with `409 Mount path already exists and is not a symlink`.
@@ -123,7 +117,7 @@ Edge is always `https://`. No alias, firewall edit, or proxy registration needed
 
 ## Examples
 
-Most steps have a copy-pasteable code block in the mode you're reading (curl for HTTP, `hoody` for CLI, TypeScript for SDK). Set `P`, `C`, `N` (project id, computer id, server name) from `hoody computers get` first. Examples that need history use `/home/user/...`. The kit has no fixed rule for `/tmp` or `/home/user`: coverage depends on the exclude lists, so check `hoody files get <path> --history` rather than assuming it. An idle kit may be asleep: the first request can return `502` from the proxy with an HTML error body, so retry 2-3 times with a few seconds of backoff.
+Set `P`, `C`, `N` (project id, computer id, server name) from `hoody computers get` first. Examples that need history use `/home/user/...`. The kit has no fixed rule for `/tmp` or `/home/user`: coverage depends on the exclude lists, so check `hoody files get <path> --history` rather than assuming it. An idle kit may be asleep: the first request can return `502` from the proxy with an HTML error body, so retry 2-3 times with a few seconds of backoff.
 
 ### 1. Read a file — full bytes, stat envelope, and a slice of lines
 
@@ -190,7 +184,7 @@ hoody --computer "$C" files stat /home/user/upload-test.bin
 
 ### 4. Time-travel a single file — history → revision N → diff
 
-**Goal:** roll back a config file by reading an earlier revision, comparing it to current, then writing the chosen revision back. Use a path the journal covers: not under an excluded directory (`.git`, dev dirs such as `node_modules`, or excludes the deployment added — see Quirks), and confirm with `hoody files get <path> --history`.
+**Goal:** roll back a config file by reading an earlier revision, comparing it to current, then writing the chosen revision back. Use a path the journal covers: not under an excluded directory (`.git`, `/ramdisk`, dev dirs such as `node_modules`, or excludes the deployment added — see Quirks), and confirm with `hoody files get <path> --history`.
 
 **Step 1 — write two revisions.** Use a path with no journal history yet: revisions count on per path, so the `revision=1` below is this example's first write only on a fresh path. On a path with history, take the revision numbers from step 2.
 
@@ -202,7 +196,7 @@ echo 'verbose = true'  | hoody --computer "$C" files upload "$FILE_PATH"
 hoody --computer "$C" files journal flush
 ```
 
-**Step 2 — list history.** `--history` returns one page of the per-revision log (100 entries by default, `--limit` up to 1000; while `has_more` is `true`, repeat with `--after-id` set to the response's `next_after_id`): each entry has `seq`, `op` (`"create"` / `"write"` / `"delete"` / `"moved_from"`/`"moved_to"` / etc. — see Example 5 for the full enum), `ts`, hashes, and size deltas.
+**Step 2 — list history.** `--history` returns one page of the per-revision log (page size and paging: see Purpose): each entry has `seq`, `op` (`"create"` / `"write"` / `"delete"` / `"moved_from"`/`"moved_to"` / etc. — see Example 5 for the full enum), `ts`, hashes, and size deltas.
 
 ```bash
 hoody --computer "$C" files get "$FILE_PATH" --history -o json \
@@ -261,7 +255,7 @@ hoody --computer "$C" files downloads create /home/user/inbox \
   --download 'https://httpbin.org/robots.txt' --filename robots.txt --timeout 15
 ```
 
-**Step 2 — list active** (from a second request while a download runs; a finished one moves to the history). `?downloads` ONLY works on the WebDAV root route — `GET /api/v1/files/<dir>?downloads` ignores the flag and returns a normal listing.
+**Step 2 — list active** (from a second request while a download runs; a finished one moves to the history).
 
 ```bash
 hoody --computer "$C" files downloads list /home/user/inbox
@@ -272,7 +266,7 @@ hoody --computer "$C" files downloads history list
 
 **Goal:** extract just one subpath of a zip without unpacking the whole archive.
 
-**Step 1 — preview** to see what's inside. `?preview` MUST be empty — `?preview=true` is parsed as the entry name `true` and 404s.
+**Step 1 — preview** to see what's inside.
 
 ```bash
 hoody --computer "$C" files archives preview /home/user/inbox/hello.zip
@@ -332,7 +326,7 @@ BID=$(hoody --computer "$C" files backends sftp create \
 hoody --computer "$C" files backends test "$BID"
 ```
 
-**Step 2 — mount.** `mount_path` is resolved against the kit's configured mount directory (default `/hoody/mounts/permanent`): an absolute path must be under it (`400 Mount path must be under the configured mount directory` otherwise), a relative path is joined under it, and an existing non-symlink path returns `409 Mount path already exists and is not a symlink`.
+**Step 2 — mount.** `mount_path` must lie under the kit's mount directory (default `/hoody/mounts/permanent`); a relative path is joined under it. The `400` and `409` refusals are in Quirks.
 
 ```bash
 MID=$(hoody --computer "$C" files mounts create \
@@ -357,7 +351,7 @@ hoody --computer "$C" files backends delete "$BID"
 
 **Goal:** wipe a working directory and every file under it, then confirm via journal + listing that nothing remains. The recursive delete is not atomic: if it fails partway, the entries already removed stay removed and the rest remain, so always verify.
 
-**Step 1 — DELETE on the directory.** `DELETE /api/v1/files/<dir>` removes recursively. (Reserved-prefix trap: a path like `/api/v1/files/stat/foo` is interpreted as removing `/stat/foo`, NOT a stat call. Always use absolute computer paths.)
+**Step 1 — DELETE on the directory.** `DELETE /api/v1/files/<dir>` removes recursively.
 
 ```bash
 hoody --computer "$C" files delete /home/user/files-examples-cleanup -y
@@ -408,119 +402,119 @@ unzip -l project.zip | tail -1
 
 ### `hoody files` (113) — File operations and remote backends
 
-| Command | Aliases | Category | Summary | SDK Link | Example |
-|---------|---------|----------|---------|----------|---------|
-| `hoody files append` |  | write | Append data to file | `files.append` | `hoody files append /home/user/file.txt --expected-length 16777216 --input ./local-file` |
-| `hoody files archives extract` |  | write | Extract an archive | `files.archives.extract` | `hoody files archives extract /home/user/archive.zip --member src/main.rs` |
-| `hoody files archives extract` |  | write | With `--owner`: Extract an archive with an owner for the new files (answers success and message only) | `files.archives.extract` | `hoody files archives extract /home/user/archive.zip --owner <owner> --member src/main.rs` |
-| `hoody files archives members extract` |  | write | Extract file from archive | `files.archives.extractMember` | `hoody files archives members extract /home/user/archive.zip src/` |
-| `hoody files archives members read` |  | read | View file from archive | `files.archives.readMember` | `hoody files archives members read /home/user/archive.zip src/` |
-| `hoody files archives preview` |  | read | Preview archive contents or read file | `files.archives.preview` | `hoody files archives preview /home/user/archive.zip --watch 2s` |
-| `hoody files backends azureblob create` |  | write | Connect to azureblob backend | `files.backends.createAzureblob` | `hoody files backends azureblob create --archive-tier-delete --chunk-size 4194304` |
-| `hoody files backends azurefiles create` |  | write | Connect to azurefiles backend | `files.backends.createAzurefiles` | `hoody files backends azurefiles create --chunk-size 4194304 --client-send-certificate-chain` |
-| `hoody files backends b2 create` |  | write | Connect to b2 backend | `files.backends.createB2` | `hoody files backends b2 create --account acc-abc --chunk-size 100663296 --copy-cutoff 4294967296 --key <key>` |
-| `hoody files backends box create` |  | write | Connect to box backend | `files.backends.createBox` | `hoody files backends box create --auth-url https://example.com/auth --box-sub-type user` |
-| `hoody files backends cloudinary create` |  | write | Connect to cloudinary backend | `files.backends.createCloudinary` | `hoody files backends cloudinary create --adjust-media-files-extensions --api-key <api_key> --api-secret <api_secret> --cloud-name <cloud_name> --description 'My description'` |
-| `hoody files backends delete` |  | destructive | Disconnect backend | `files.backends.delete` | `hoody files backends delete abc-123 --uploads keep` |
-| `hoody files backends drive create` |  | write | Connect to drive backend | `files.backends.createDrive` | `hoody files backends drive create --acknowledge-abuse --allow-import-name-change` |
-| `hoody files backends dropbox create` |  | write | Connect to dropbox backend | `files.backends.createDropbox` | `hoody files backends dropbox create --auth-url https://example.com/auth --batch-commit-timeout 600` |
-| `hoody files backends fichier create` |  | write | Connect to fichier backend | `files.backends.createFichier` | `hoody files backends fichier create --cdn --description 'My description'` |
-| `hoody files backends filefabric create` |  | write | Connect to filefabric backend | `files.backends.createFilefabric` | `hoody files backends filefabric create --description 'My description' --encoding 50429954 --url https://example.com` |
-| `hoody files backends filescom create` |  | write | Connect to filescom backend | `files.backends.createFilescom` | `hoody files backends filescom create --description 'My description' --encoding 60923906` |
-| `hoody files backends ftp create` |  | write | Connect to ftp backend | `files.backends.createFtp` | `hoody files backends ftp create --close-timeout 60 --concurrency 0 --host ftp.example.com` |
-| `hoody files backends get` |  | read | Get backend details | `files.backends.get` | `hoody files backends get abc-123` |
-| `hoody files backends gofile create` |  | write | Connect to gofile backend | `files.backends.createGofile` | `hoody files backends gofile create --description 'My description' --encoding 323331982` |
-| `hoody files backends googlecloudstorage create` |  | write | Connect to google cloud storage backend | `files.backends.createGoogleCloudStorage` | `hoody files backends googlecloudstorage create --anonymous --auth-url https://example.com/auth` |
-| `hoody files backends googlephotos create` |  | write | Connect to google photos backend | `files.backends.createGooglePhotos` | `hoody files backends googlephotos create --auth-url https://example.com/auth --batch-commit-timeout 600` |
-| `hoody files backends hdfs create` |  | write | Connect to hdfs backend | `files.backends.createHdfs` | `hoody files backends hdfs create --description 'My description' --encoding 50430082 --namenode namenode-1:8020,namenode-2:8020` |
-| `hoody files backends hidrive create` |  | write | Connect to hidrive backend | `files.backends.createHidrive` | `hoody files backends hidrive create --auth-url https://example.com/auth --chunk-size 50331648` |
-| `hoody files backends http create` |  | write | Connect to http backend | `files.backends.createHttp` | `hoody files backends http create --description 'My description' --headers Cookie,name=value --url https://example.com` |
-| `hoody files backends iclouddrive create` |  | write | Connect to iclouddrive backend | `files.backends.createIclouddrive` | `hoody files backends iclouddrive create --apple-id abc-123 --client-id d39ba9916b7251055b22c7f910e2ea796ee65e98b2ddecea8f5dde8d9d1a815d --description 'My description' --password <password>` |
-| `hoody files backends imagekit create` |  | write | Connect to imagekit backend | `files.backends.createImagekit` | `hoody files backends imagekit create --description 'My description' --encoding 117553486 --endpoint https://example.com --private-key <private_key> --public-key pk_abc123` |
-| `hoody files backends internetarchive create` |  | write | Connect to internetarchive backend | `files.backends.createInternetarchive` | `hoody files backends internetarchive create --description 'My description' --disable-checksum` |
-| `hoody files backends jottacloud create` |  | write | Connect to jottacloud backend | `files.backends.createJottacloud` | `hoody files backends jottacloud create --auth-url https://example.com/auth --client-credentials` |
-| `hoody files backends koofr create` |  | write | Connect to koofr backend | `files.backends.createKoofr` | `hoody files backends koofr create --description 'My description' --encoding 50438146 --endpoint https://example.com --password <password> --user alice` |
-| `hoody files backends linkbox create` |  | write | Connect to linkbox backend | `files.backends.createLinkbox` | `hoody files backends linkbox create --description 'My description' --email user@example.com --password <password> --backend-token <token>` |
-| `hoody files backends list` |  | read | List all backends | `files.backends.list` | `hoody files backends list --watch 2s` |
-| `hoody files backends mailru create` |  | write | Connect to mailru backend | `files.backends.createMailru` | `hoody files backends mailru create --auth-url https://example.com/auth --check-hash --pass <pass> --user alice` |
-| `hoody files backends mega create` |  | write | Connect to mega backend | `files.backends.createMega` | `hoody files backends mega create --debug --description 'My description' --pass <pass> --user alice` |
-| `hoody files backends netstorage create` |  | write | Connect to netstorage backend | `files.backends.createNetstorage` | `hoody files backends netstorage create --account acc-abc --description 'My description' --host example.com --protocol https --secret <secret>` |
-| `hoody files backends onedrive create` |  | write | Connect to onedrive backend | `files.backends.createOnedrive` | `hoody files backends onedrive create --access-scopes 'Files.Read Files.ReadWrite Files.Read.All Files.ReadWrite.All Sites.Read.All offline_access' --auth-url https://example.com/auth` |
-| `hoody files backends opendrive create` |  | write | Connect to opendrive backend | `files.backends.createOpendrive` | `hoody files backends opendrive create --access private --chunk-size 10485760 --password <password> --username alice` |
-| `hoody files backends oracleobjectstorage create` |  | write | Connect to oracleobjectstorage backend | `files.backends.createOracleobjectstorage` | `hoody files backends oracleobjectstorage create --attempt-resume-upload --chunk-size 5242880 --namespace <namespace> --provider no_auth --region eu-west-1` |
-| `hoody files backends pcloud create` |  | write | Connect to pcloud backend | `files.backends.createPcloud` | `hoody files backends pcloud create --auth-url https://example.com/auth --client-credentials` |
-| `hoody files backends pikpak create` |  | write | Connect to pikpak backend | `files.backends.createPikpak` | `hoody files backends pikpak create --chunk-size 5242880 --description 'My description'` |
-| `hoody files backends pixeldrain create` |  | write | Connect to pixeldrain backend | `files.backends.createPixeldrain` | `hoody files backends pixeldrain create --api-url https://pixeldrain.com/api --description 'My description'` |
-| `hoody files backends premiumizeme create` |  | write | Connect to premiumizeme backend | `files.backends.createPremiumizeme` | `hoody files backends premiumizeme create --auth-url https://example.com/auth --client-credentials` |
-| `hoody files backends protondrive create` |  | write | Connect to protondrive backend | `files.backends.createProtondrive` | `hoody files backends protondrive create --description 'My description' --enable-caching` |
-| `hoody files backends putio create` |  | write | Connect to putio backend | `files.backends.createPutio` | `hoody files backends putio create --auth-url https://example.com/auth --client-credentials` |
-| `hoody files backends qingstor create` |  | write | Connect to qingstor backend | `files.backends.createQingstor` | `hoody files backends qingstor create --chunk-size 4194304 --connection-retries 3` |
-| `hoody files backends quatrix create` |  | write | Connect to quatrix backend | `files.backends.createQuatrix` | `hoody files backends quatrix create --api-key <api_key> --description 'My description' --effective-upload-time 4s --host example.com` |
-| `hoody files backends s3 create` |  | write | Connect to s3 backend | `files.backends.createS3` | `hoody files backends s3 create --access-key-id abc-123 --bucket-object-lock-enabled --bypass-governance-retention --secret-access-key <secret_access_key>` |
-| `hoody files backends seafile create` |  | write | Connect to seafile backend | `files.backends.createSeafile` | `hoody files backends seafile create --2fa --create-library --url https://example.com` |
-| `hoody files backends sftp create` |  | write | Connect to sftp backend | `files.backends.createSftp` | `hoody files backends sftp create --chunk-size 32768 --concurrency 64 --host example.com --pass <pass> --user alice` |
-| `hoody files backends sharefile create` |  | write | Connect to sharefile backend | `files.backends.createSharefile` | `hoody files backends sharefile create --auth-url https://example.com/auth --chunk-size 67108864` |
-| `hoody files backends sia create` |  | write | Connect to sia backend | `files.backends.createSia` | `hoody files backends sia create --api-url https://example.com --description 'My description' --encoding 50436354` |
-| `hoody files backends smb create` |  | write | Connect to smb backend | `files.backends.createSmb` | `hoody files backends smb create --case-insensitive --description 'My description' --host example.com` |
-| `hoody files backends sugarsync create` |  | write | Connect to sugarsync backend | `files.backends.createSugarsync` | `hoody files backends sugarsync create --description 'My description' --encoding 50397186` |
-| `hoody files backends swift create` |  | write | Connect to swift backend | `files.backends.createSwift` | `hoody files backends swift create --auth-version 0 --chunk-size 5368709120` |
-| `hoody files backends test` |  | read | Test backend connection | `files.backends.test` | `hoody files backends test abc-123` |
-| `hoody files backends ulozto create` |  | write | Connect to ulozto backend | `files.backends.createUlozto` | `hoody files backends ulozto create --description 'My description' --encoding 50438146` |
-| `hoody files backends update` |  | write | Update backend credentials | `files.backends.update` | `hoody files backends update abc-123 --credential pass=s3cret` |
-| `hoody files backends webdav create` |  | write | Connect to webdav backend | `files.backends.createWebdav` | `hoody files backends webdav create --auth-redirect --description 'My description' --url https://example.com` |
-| `hoody files backends yandex create` |  | write | Connect to yandex backend | `files.backends.createYandex` | `hoody files backends yandex create --app-folder --auth-url https://example.com/auth` |
-| `hoody files backends zoho create` |  | write | Connect to zoho backend | `files.backends.createZoho` | `hoody files backends zoho create --auth-url https://example.com/auth --client-credentials` |
-| `hoody files chmod` |  | write | Change file permissions | `files.chmod` | `hoody files chmod /home/user/file.txt --chmod 755` |
-| `hoody files chown` |  | write | Change file ownership | `files.chown` | `hoody files chown /home/user/file.txt --chown user:group` |
-| `hoody files chunks write` |  | write | Append bytes to an existing file (no creation, no offsets); `files upload --append` creates a missing file | `files.writeChunk` | `hoody files chunks write /home/user/file.txt --input ./local-file` |
-| `hoody files copy` |  | write | Copy file or directory | `files.copy` | `hoody files copy /home/user/file.txt --copy-to <copy_to> --overwrite true` |
-| `hoody files delete` |  | destructive | Delete file or directory | `files.delete` | `hoody files delete /home/user/file.txt -y` |
-| `hoody files downloads cancel` |  | action | Cancel a running download | `files.downloads.cancel` | `hoody files downloads cancel 3fa85f64-5717-4562-b3fc-2c963f66afa6` |
-| `hoody files downloads create` |  | write | Download a file from a URL into a directory | `files.downloads.create` | `hoody files downloads create /home/user/src --download <download_from> --timeout 10` |
-| `hoody files downloads create` |  | write | With `--owner`: Download a file from a URL with an owner for the new file or a client-chosen id (with an id it answers at once and the download runs on) | `files.downloads.create` | `hoody files downloads create /home/user/src --owner <owner> --download <download_from> --timeout 10` |
-| `hoody files downloads history list` |  | read | Download history | `files.downloads.listHistory` | `hoody files downloads history list --watch 2s` |
-| `hoody files downloads list` |  | read | List all active downloads | `files.downloads.list` | `hoody files downloads list --watch 2s` |
-| `hoody files downloads list` |  | read | List active downloads of a directory | `files.downloads.listByDirectory` | `hoody files downloads list <directory> --watch 2s` |
-| `hoody files exists` |  | read | Check that a path exists and print its size, type, ETag and modification time (the HEAD response headers); exits 1 when it does not exist. Revisions of a file: files get PATH --history | `files.exists` | `hoody files exists /home/user/file.txt` |
-| `hoody files extractions cancel` |  | action | Cancel a running extraction | `files.extractions.cancel` | `hoody files extractions cancel 3fa85f64-5717-4562-b3fc-2c963f66afa6` |
-| `hoody files extractions history list` |  | read | Extraction history | `files.extractions.listHistory` | `hoody files extractions history list --watch 2s` |
-| `hoody files extractions list` |  | read | List active extractions | `files.extractions.list` | `hoody files extractions list --watch 2s` |
-| `hoody files ftp get` |  | read | Access file via FTP | `files.ftp.get` | `hoody files ftp get /home/user/file.txt --server ftp.example.com:21 --user anonymous --ftp-secure` |
-| `hoody files get` |  | read | List directory or download file | `files.get` | `hoody files get /home/user/file.txt --hash --lines 50-` |
-| `hoody files glob` |  | read | Find files by glob pattern | `files.glob` | `hoody files glob /home/user/src --pattern '*.ts' --max-results 1000 --max-depth 50` |
-| `hoody files grep` |  | read | Search file contents (grep) | `files.grep` | `hoody files grep /home/user/file.txt --pattern TODO --ignore-case --fixed-string` |
-| `hoody files health` |  | read | Service health check | `files.kit.getHealth` | `hoody files health` |
-| `hoody files images convert` |  | read | Process and convert images | `files.images.convert` | `hoody files images convert img-abc --format jpeg --size 800x600` |
-| `hoody files journal flush` |  | write | Flush journal to disk | `files.journal.flush` | `hoody files journal flush` |
-| `hoody files journal list` |  | read | Query journal entries | `files.journal.list` | `hoody files journal list --path /home/user/file.txt --op write,delete` |
-| `hoody files journal stats` |  | read | Get journal statistics | `files.journal.getStats` | `hoody files journal stats` |
-| `hoody files mkdir` |  | write | Create a directory (--backend-id creates it on a remote backend, --owner sets its owner) | `files.mkdir` | `hoody files mkdir /home/user/file.txt` |
-| `hoody files mounts create` |  | write | Create persistent FUSE mount | `files.mounts.create` | `hoody files mounts create --auto-deliver --backend-id a1b2c3d4e5f60718 --label my-label` |
-| `hoody files mounts delete` |  | destructive | Unmount filesystem | `files.mounts.delete` | `hoody files mounts delete abc-123 --uploads keep` |
-| `hoody files mounts get` |  | read | Get mount details | `files.mounts.get` | `hoody files mounts get abc-123` |
-| `hoody files mounts list` |  | read | List all mounts | `files.mounts.list` | `hoody files mounts list --label my-label --watch 2s` |
-| `hoody files mounts update` |  | write | Change a mount's VFS settings or its saved auto-deliver flag (currently has no effect) | `files.mounts.update` | `hoody files mounts update abc-123 --switch wait --auto-deliver` |
-| `hoody files move` |  | write | Move file or directory | `files.move` | `hoody files move /home/user/file.txt --move-to <move_to>` |
-| `hoody files open` |  | action | Open the Files kit file explorer at a folder in your browser |  | `hoody files open --path /home/user` |
-| `hoody files realpath` |  | read | Resolve canonical path (realpath) | `files.realpath` | `hoody files realpath /home/user/file.txt` |
-| `hoody files s3 get` |  | read | Access file from S3 | `files.s3.get` | `hoody files s3 get /home/user/file.txt --server s3.amazonaws.com --s3-bucket <s3_bucket> --s3-region us-east-1` |
-| `hoody files search` |  | read | Search directory | `files.search` | `hoody files search /home/user/src --query <q> --color-scheme light --font ibm-plex-mono` |
-| `hoody files ssh get` |  | read | Access file via SSH/SFTP | `files.ssh.get` | `hoody files ssh get /home/user/file.txt --server nas.local:22 --user alice --pass <pass>` |
-| `hoody files ssh upload` |  | write | Upload file via SSH/SFTP | `files.ssh.upload` | `hoody files ssh upload /home/user/file.txt --server nas.local:22 --user alice --pass <pass> --input ./local-file` |
-| `hoody files stat` |  | read | Get file metadata (stat) | `files.stat` | `hoody files stat /home/user/file.txt` |
-| `hoody files touch` |  | write | Touch file (create or update mtime) | `files.touch` | `hoody files touch /home/user/file.txt` |
-| `hoody files update` |  | write | Modify file properties or move/rename | `files.update` | `hoody files update /home/user/file.txt --move-to /new/dir/file.txt` |
-| `hoody files upload` |  | write | Upload or append file | `files.upload` | `hoody files upload /home/user/file.txt --append --expected-length 16777216 --input ./local-file` |
-| `hoody files uploads delete` |  | destructive | Delete every held file of a pending upload. They are the only copy of those changes; the backend is not touched | `files.uploads.delete` | `hoody files uploads delete 550e8400e29b41d4a716446655440000 -y` |
-| `hoody files uploads deliver` |  | write | Upload held files of a pending upload to a backend, overwriting newer versions there. Without --paths or --paths-b64, every complete file is delivered | `files.uploads.deliver` | `hoody files uploads deliver 550e8400e29b41d4a716446655440000 --paths photos/cat.jpg -y` |
-| `hoody files uploads download` |  | read | Write the held copy of one file of a pending upload, byte for byte; save it with --out-file <path>. Name it with exactly one of --path or --path-b64, as listed | `files.uploads.download` | `hoody files uploads download 550e8400e29b41d4a716446655440000 --path photos/cat.jpg` |
-| `hoody files uploads files list` |  | read | List the files of a pending upload, one page at a time. When more follow, -o json shows next_cursor; pass it to --cursor | `files.uploads.listFiles` | `hoody files uploads files list 550e8400e29b41d4a716446655440000 --limit 1000 --watch 2s` |
-| `hoody files uploads list` |  | read | List pending uploads: unsent upload data held after a crash or stop, or still uploading | `files.uploads.list` | `hoody files uploads list --watch 2s` |
-| `hoody files uploads stop` |  | action | Stop the uploads or the delivery of a pending upload and keep its unsent files. Nothing is lost | `files.uploads.stop` | `hoody files uploads stop 550e8400e29b41d4a716446655440000` |
-| `hoody files uploads unreadable delete` |  | destructive | Delete an unreadable pending-upload record and every file it kept on the server. What it held cannot be known; the backend is not touched | `files.uploads.deleteUnreadable` | `hoody files uploads unreadable delete 550e8400e29b41d4a716446655440000 -y` |
-| `hoody files uploads unreadable list` |  | read | List the stored records of unsent files that cannot be read. While one exists, a mount or backend delete cannot confirm that nothing was left unsent | `files.uploads.listUnreadable` | `hoody files uploads unreadable list --watch 2s` |
-| `hoody files version` |  | read | Get API version | `files.kit.getVersion` | `hoody files version` |
-| `hoody files webdav get` |  | read | Access file via WebDAV | `files.webdav.get` | `hoody files webdav get /home/user/file.txt --server cloud.nextcloud.com --user alice --webdav-path /` |
-| `hoody files whoami` |  | read | Show the user your credentials authenticate as | `files.whoami` | `hoody files whoami /home/user/file.txt` |
-| `hoody files zip` |  | read | Download directory as ZIP | `files.zip` | `hoody files zip /home/user/src` |
+| Command | Category | Summary | SDK Link | Example |
+|---|---|---|---|---|
+| `hoody files append` | write | Append data to file | `files.append` | `hoody files append /home/user/file.txt --input ./local-file` |
+| `hoody files archives extract` | write | Extract an archive | `files.archives.extract` | `hoody files archives extract /home/user/archive.zip --member src/main.rs` |
+| `hoody files archives extract` | write | With `--owner`: Extract an archive with an owner for the new files (answers success and message only) | `files.archives.extract` | `hoody files archives extract /home/user/archive.zip --owner <owner> --member src/main.rs` |
+| `hoody files archives members extract` | write | Extract file from archive | `files.archives.extractMember` | `hoody files archives members extract /home/user/archive.zip src/` |
+| `hoody files archives members read` | read | View file from archive | `files.archives.readMember` | `hoody files archives members read /home/user/archive.zip src/` |
+| `hoody files archives preview` | read | Preview archive contents or read file | `files.archives.preview` | `hoody files archives preview /home/user/archive.zip` |
+| `hoody files backends azureblob create` | write | Connect to azureblob backend | `files.backends.createAzureblob` | `hoody files backends azureblob create --archive-tier-delete --chunk-size 4194304` |
+| `hoody files backends azurefiles create` | write | Connect to azurefiles backend | `files.backends.createAzurefiles` | `hoody files backends azurefiles create --chunk-size 4194304 --client-send-certificate-chain` |
+| `hoody files backends b2 create` | write | Connect to b2 backend | `files.backends.createB2` | `hoody files backends b2 create --account acc-abc --chunk-size 100663296 --copy-cutoff 4294967296 --key <key>` |
+| `hoody files backends box create` | write | Connect to box backend | `files.backends.createBox` | `hoody files backends box create --auth-url https://example.com/auth --box-sub-type user` |
+| `hoody files backends cloudinary create` | write | Connect to cloudinary backend | `files.backends.createCloudinary` | `hoody files backends cloudinary create --adjust-media-files-extensions --api-key <api_key> --api-secret <api_secret> --cloud-name <cloud_name> --description 'My description'` |
+| `hoody files backends delete` | destructive | Disconnect backend | `files.backends.delete` | `hoody files backends delete abc-123 --uploads keep` |
+| `hoody files backends drive create` | write | Connect to drive backend | `files.backends.createDrive` | `hoody files backends drive create --acknowledge-abuse --allow-import-name-change` |
+| `hoody files backends dropbox create` | write | Connect to dropbox backend | `files.backends.createDropbox` | `hoody files backends dropbox create --auth-url https://example.com/auth --batch-commit-timeout 600` |
+| `hoody files backends fichier create` | write | Connect to fichier backend | `files.backends.createFichier` | `hoody files backends fichier create --cdn --description 'My description'` |
+| `hoody files backends filefabric create` | write | Connect to filefabric backend | `files.backends.createFilefabric` | `hoody files backends filefabric create --description 'My description' --encoding 50429954 --url https://example.com` |
+| `hoody files backends filescom create` | write | Connect to filescom backend | `files.backends.createFilescom` | `hoody files backends filescom create --description 'My description' --encoding 60923906` |
+| `hoody files backends ftp create` | write | Connect to ftp backend | `files.backends.createFtp` | `hoody files backends ftp create --close-timeout 60 --concurrency 0 --host ftp.example.com` |
+| `hoody files backends get` | read | Get backend details | `files.backends.get` | `hoody files backends get abc-123` |
+| `hoody files backends gofile create` | write | Connect to gofile backend | `files.backends.createGofile` | `hoody files backends gofile create --description 'My description' --encoding 323331982` |
+| `hoody files backends googlecloudstorage create` | write | Connect to google cloud storage backend | `files.backends.createGoogleCloudStorage` | `hoody files backends googlecloudstorage create --anonymous --auth-url https://example.com/auth` |
+| `hoody files backends googlephotos create` | write | Connect to google photos backend | `files.backends.createGooglePhotos` | `hoody files backends googlephotos create --auth-url https://example.com/auth --batch-commit-timeout 600` |
+| `hoody files backends hdfs create` | write | Connect to hdfs backend | `files.backends.createHdfs` | `hoody files backends hdfs create --description 'My description' --encoding 50430082 --namenode namenode-1:8020,namenode-2:8020` |
+| `hoody files backends hidrive create` | write | Connect to hidrive backend | `files.backends.createHidrive` | `hoody files backends hidrive create --auth-url https://example.com/auth --chunk-size 50331648` |
+| `hoody files backends http create` | write | Connect to http backend | `files.backends.createHttp` | `hoody files backends http create --description 'My description' --headers Cookie,name=value --url https://example.com` |
+| `hoody files backends iclouddrive create` | write | Connect to iclouddrive backend | `files.backends.createIclouddrive` | `hoody files backends iclouddrive create --apple-id abc-123 --client-id d39ba9916b7251055b22c7f910e2ea796ee65e98b2ddecea8f5dde8d9d1a815d --description 'My description' --password <password>` |
+| `hoody files backends imagekit create` | write | Connect to imagekit backend | `files.backends.createImagekit` | `hoody files backends imagekit create --description 'My description' --encoding 117553486 --endpoint https://example.com --private-key <private_key> --public-key pk_abc123` |
+| `hoody files backends internetarchive create` | write | Connect to internetarchive backend | `files.backends.createInternetarchive` | `hoody files backends internetarchive create --description 'My description' --disable-checksum` |
+| `hoody files backends jottacloud create` | write | Connect to jottacloud backend | `files.backends.createJottacloud` | `hoody files backends jottacloud create --auth-url https://example.com/auth --client-credentials` |
+| `hoody files backends koofr create` | write | Connect to koofr backend | `files.backends.createKoofr` | `hoody files backends koofr create --description 'My description' --encoding 50438146 --endpoint https://example.com --password <password> --user alice` |
+| `hoody files backends linkbox create` | write | Connect to linkbox backend | `files.backends.createLinkbox` | `hoody files backends linkbox create --description 'My description' --email user@example.com --password <password> --backend-token <token>` |
+| `hoody files backends list` | read | List all backends | `files.backends.list` | `hoody files backends list` |
+| `hoody files backends mailru create` | write | Connect to mailru backend | `files.backends.createMailru` | `hoody files backends mailru create --auth-url https://example.com/auth --check-hash --pass <pass> --user alice` |
+| `hoody files backends mega create` | write | Connect to mega backend | `files.backends.createMega` | `hoody files backends mega create --debug --description 'My description' --pass <pass> --user alice` |
+| `hoody files backends netstorage create` | write | Connect to netstorage backend | `files.backends.createNetstorage` | `hoody files backends netstorage create --account acc-abc --description 'My description' --host example.com --protocol https --secret <secret>` |
+| `hoody files backends onedrive create` | write | Connect to onedrive backend | `files.backends.createOnedrive` | `hoody files backends onedrive create --access-scopes 'Files.Read Files.ReadWrite Files.Read.All Files.ReadWrite.All Sites.Read.All offline_access' --auth-url https://example.com/auth` |
+| `hoody files backends opendrive create` | write | Connect to opendrive backend | `files.backends.createOpendrive` | `hoody files backends opendrive create --access private --chunk-size 10485760 --password <password> --username alice` |
+| `hoody files backends oracleobjectstorage create` | write | Connect to oracleobjectstorage backend | `files.backends.createOracleobjectstorage` | `hoody files backends oracleobjectstorage create --attempt-resume-upload --chunk-size 5242880 --namespace <namespace> --provider no_auth --region eu-west-1` |
+| `hoody files backends pcloud create` | write | Connect to pcloud backend | `files.backends.createPcloud` | `hoody files backends pcloud create --auth-url https://example.com/auth --client-credentials` |
+| `hoody files backends pikpak create` | write | Connect to pikpak backend | `files.backends.createPikpak` | `hoody files backends pikpak create --chunk-size 5242880 --description 'My description'` |
+| `hoody files backends pixeldrain create` | write | Connect to pixeldrain backend | `files.backends.createPixeldrain` | `hoody files backends pixeldrain create --api-url https://pixeldrain.com/api --description 'My description'` |
+| `hoody files backends premiumizeme create` | write | Connect to premiumizeme backend | `files.backends.createPremiumizeme` | `hoody files backends premiumizeme create --auth-url https://example.com/auth --client-credentials` |
+| `hoody files backends protondrive create` | write | Connect to protondrive backend | `files.backends.createProtondrive` | `hoody files backends protondrive create --description 'My description' --enable-caching` |
+| `hoody files backends putio create` | write | Connect to putio backend | `files.backends.createPutio` | `hoody files backends putio create --auth-url https://example.com/auth --client-credentials` |
+| `hoody files backends qingstor create` | write | Connect to qingstor backend | `files.backends.createQingstor` | `hoody files backends qingstor create --chunk-size 4194304 --connection-retries 3` |
+| `hoody files backends quatrix create` | write | Connect to quatrix backend | `files.backends.createQuatrix` | `hoody files backends quatrix create --api-key <api_key> --description 'My description' --effective-upload-time 4s --host example.com` |
+| `hoody files backends s3 create` | write | Connect to s3 backend | `files.backends.createS3` | `hoody files backends s3 create --access-key-id abc-123 --bucket-object-lock-enabled --bypass-governance-retention --secret-access-key <secret_access_key>` |
+| `hoody files backends seafile create` | write | Connect to seafile backend | `files.backends.createSeafile` | `hoody files backends seafile create --2fa --create-library --url https://example.com` |
+| `hoody files backends sftp create` | write | Connect to sftp backend | `files.backends.createSftp` | `hoody files backends sftp create --chunk-size 32768 --concurrency 64 --host example.com --pass <pass> --user alice` |
+| `hoody files backends sharefile create` | write | Connect to sharefile backend | `files.backends.createSharefile` | `hoody files backends sharefile create --auth-url https://example.com/auth --chunk-size 67108864` |
+| `hoody files backends sia create` | write | Connect to sia backend | `files.backends.createSia` | `hoody files backends sia create --api-url https://example.com --description 'My description' --encoding 50436354` |
+| `hoody files backends smb create` | write | Connect to smb backend | `files.backends.createSmb` | `hoody files backends smb create --case-insensitive --description 'My description' --host example.com` |
+| `hoody files backends sugarsync create` | write | Connect to sugarsync backend | `files.backends.createSugarsync` | `hoody files backends sugarsync create --description 'My description' --encoding 50397186` |
+| `hoody files backends swift create` | write | Connect to swift backend | `files.backends.createSwift` | `hoody files backends swift create --auth-version 0 --chunk-size 5368709120` |
+| `hoody files backends test` | read | Test backend connection | `files.backends.test` | `hoody files backends test abc-123` |
+| `hoody files backends ulozto create` | write | Connect to ulozto backend | `files.backends.createUlozto` | `hoody files backends ulozto create --description 'My description' --encoding 50438146` |
+| `hoody files backends update` | write | Update backend credentials | `files.backends.update` | `hoody files backends update abc-123 --credential pass=s3cret` |
+| `hoody files backends webdav create` | write | Connect to webdav backend | `files.backends.createWebdav` | `hoody files backends webdav create --auth-redirect --description 'My description' --url https://example.com` |
+| `hoody files backends yandex create` | write | Connect to yandex backend | `files.backends.createYandex` | `hoody files backends yandex create --app-folder --auth-url https://example.com/auth` |
+| `hoody files backends zoho create` | write | Connect to zoho backend | `files.backends.createZoho` | `hoody files backends zoho create --auth-url https://example.com/auth --client-credentials` |
+| `hoody files chmod` | write | Change file permissions | `files.chmod` | `hoody files chmod /home/user/file.txt --chmod 755` |
+| `hoody files chown` | write | Change file ownership | `files.chown` | `hoody files chown /home/user/file.txt --chown user:group` |
+| `hoody files chunks write` | write | Append bytes to an existing file (no creation, no offsets); `files upload --append` creates a missing file | `files.writeChunk` | `hoody files chunks write /home/user/file.txt --input ./local-file` |
+| `hoody files copy` | write | Copy file or directory | `files.copy` | `hoody files copy /home/user/file.txt --copy-to <copy_to> --overwrite true` |
+| `hoody files delete` | destructive | Delete file or directory | `files.delete` | `hoody files delete /home/user/file.txt -y` |
+| `hoody files downloads cancel` | action | Cancel a running download | `files.downloads.cancel` | `hoody files downloads cancel 3fa85f64-5717-4562-b3fc-2c963f66afa6` |
+| `hoody files downloads create` | write | Download a file from a URL into a directory | `files.downloads.create` | `hoody files downloads create /home/user/src --download <download_from> --timeout 10` |
+| `hoody files downloads create` | write | With `--owner`: Download a file from a URL with an owner for the new file or a client-chosen id (with an id it answers at once and the download runs on) | `files.downloads.create` | `hoody files downloads create /home/user/src --owner <owner> --download <download_from> --timeout 10` |
+| `hoody files downloads history list` | read | Download history | `files.downloads.listHistory` | `hoody files downloads history list` |
+| `hoody files downloads list` | read | List all active downloads | `files.downloads.list` | `hoody files downloads list` |
+| `hoody files downloads list` | read | List active downloads of a directory | `files.downloads.listByDirectory` | `hoody files downloads list <directory>` |
+| `hoody files exists` | read | Check that a path exists and print its size, type, ETag and modification time (the HEAD response headers); exits 1 when it does not exist. Revisions of a file: files get PATH --history | `files.exists` | `hoody files exists /home/user/file.txt` |
+| `hoody files extractions cancel` | action | Cancel a running extraction | `files.extractions.cancel` | `hoody files extractions cancel 3fa85f64-5717-4562-b3fc-2c963f66afa6` |
+| `hoody files extractions history list` | read | Extraction history | `files.extractions.listHistory` | `hoody files extractions history list` |
+| `hoody files extractions list` | read | List active extractions | `files.extractions.list` | `hoody files extractions list` |
+| `hoody files ftp get` | read | Access file via FTP | `files.ftp.get` | `hoody files ftp get /home/user/file.txt --server ftp.example.com:21 --user anonymous --ftp-secure` |
+| `hoody files get` | read | List directory or download file | `files.get` | `hoody files get /home/user/file.txt --hash --lines 50-` |
+| `hoody files glob` | read | Find files by glob pattern | `files.glob` | `hoody files glob /home/user/src --pattern '*.ts' --max-results 1000 --max-depth 50` |
+| `hoody files grep` | read | Search file contents (grep) | `files.grep` | `hoody files grep /home/user/file.txt --pattern TODO --ignore-case --fixed-string` |
+| `hoody files health` | read | Service health check | `files.kit.getHealth` | `hoody files health` |
+| `hoody files images convert` | read | Process and convert images | `files.images.convert` | `hoody files images convert /home/user/photo.png --format jpeg --size 800x600` |
+| `hoody files journal flush` | write | Flush journal to disk | `files.journal.flush` | `hoody files journal flush` |
+| `hoody files journal list` | read | Query journal entries | `files.journal.list` | `hoody files journal list --path /home/user/file.txt --op write,delete` |
+| `hoody files journal stats` | read | Get journal statistics | `files.journal.getStats` | `hoody files journal stats` |
+| `hoody files mkdir` | write | Create a directory (--backend-id creates it on a remote backend, --owner sets its owner) | `files.mkdir` | `hoody files mkdir /home/user/file.txt` |
+| `hoody files mounts create` | write | Create persistent FUSE mount | `files.mounts.create` | `hoody files mounts create --auto-deliver --backend-id a1b2c3d4e5f60718 --label my-label` |
+| `hoody files mounts delete` | destructive | Unmount filesystem | `files.mounts.delete` | `hoody files mounts delete abc-123 --uploads keep` |
+| `hoody files mounts get` | read | Get mount details | `files.mounts.get` | `hoody files mounts get abc-123` |
+| `hoody files mounts list` | read | List all mounts | `files.mounts.list` | `hoody files mounts list --label my-label` |
+| `hoody files mounts update` | write | Change a mount's VFS settings or its saved auto-deliver flag (currently has no effect) | `files.mounts.update` | `hoody files mounts update abc-123 --switch wait --auto-deliver` |
+| `hoody files move` | write | Move file or directory | `files.move` | `hoody files move /home/user/file.txt --move-to <move_to>` |
+| `hoody files open` | action | Open the Files kit file explorer at a folder in your browser |  | `hoody files open --path /home/user` |
+| `hoody files realpath` | read | Resolve canonical path (realpath) | `files.realpath` | `hoody files realpath /home/user/file.txt` |
+| `hoody files s3 get` | read | Access file from S3 | `files.s3.get` | `hoody files s3 get /home/user/file.txt --server s3.amazonaws.com --s3-bucket <s3_bucket> --s3-region us-east-1` |
+| `hoody files search` | read | Search directory | `files.search` | `hoody files search /home/user/src --query <q> --color-scheme light --font ibm-plex-mono` |
+| `hoody files ssh get` | read | Access file via SSH/SFTP | `files.ssh.get` | `hoody files ssh get /home/user/file.txt --server nas.local:22 --user alice --pass <pass>` |
+| `hoody files ssh upload` | write | Upload file via SSH/SFTP | `files.ssh.upload` | `hoody files ssh upload /home/user/file.txt --server nas.local:22 --user alice --pass <pass> --input ./local-file` |
+| `hoody files stat` | read | Get file metadata (stat) | `files.stat` | `hoody files stat /home/user/file.txt` |
+| `hoody files touch` | write | Touch file (create or update mtime) | `files.touch` | `hoody files touch /home/user/file.txt` |
+| `hoody files update` | write | Modify file properties or move/rename | `files.update` | `hoody files update /home/user/file.txt --move-to /new/dir/file.txt` |
+| `hoody files upload` | write | Upload or append file | `files.upload` | `hoody files upload /home/user/file.txt --append --input ./local-file` |
+| `hoody files uploads delete` | destructive | Delete every held file of a pending upload. They are the only copy of those changes; the backend is not touched | `files.uploads.delete` | `hoody files uploads delete 550e8400e29b41d4a716446655440000 -y` |
+| `hoody files uploads deliver` | write | Upload held files of a pending upload to a backend, overwriting newer versions there. Without --paths or --paths-b64, every complete file is delivered | `files.uploads.deliver` | `hoody files uploads deliver 550e8400e29b41d4a716446655440000 --paths photos/cat.jpg -y` |
+| `hoody files uploads download` | read | Write the held copy of one file of a pending upload, byte for byte; save it with --out-file <path>. Name it with exactly one of --path or --path-b64, as listed | `files.uploads.download` | `hoody files uploads download 550e8400e29b41d4a716446655440000 --path photos/cat.jpg` |
+| `hoody files uploads files list` | read | List the files of a pending upload, one page at a time. When more follow, -o json shows next_cursor; pass it to --cursor | `files.uploads.listFiles` | `hoody files uploads files list 550e8400e29b41d4a716446655440000 --limit 1000` |
+| `hoody files uploads list` | read | List pending uploads: unsent upload data held after a crash or stop, or still uploading | `files.uploads.list` | `hoody files uploads list` |
+| `hoody files uploads stop` | action | Stop the uploads or the delivery of a pending upload and keep its unsent files. Nothing is lost | `files.uploads.stop` | `hoody files uploads stop 550e8400e29b41d4a716446655440000` |
+| `hoody files uploads unreadable delete` | destructive | Delete an unreadable pending-upload record and every file it kept on the server. What it held cannot be known; the backend is not touched | `files.uploads.deleteUnreadable` | `hoody files uploads unreadable delete 550e8400e29b41d4a716446655440000 -y` |
+| `hoody files uploads unreadable list` | read | List the stored records of unsent files that cannot be read. While one exists, a mount or backend delete cannot confirm that nothing was left unsent | `files.uploads.listUnreadable` | `hoody files uploads unreadable list` |
+| `hoody files version` | read | Get API version | `files.kit.getVersion` | `hoody files version` |
+| `hoody files webdav get` | read | Access file via WebDAV | `files.webdav.get` | `hoody files webdav get /home/user/file.txt --server cloud.nextcloud.com --user alice --webdav-path /` |
+| `hoody files whoami` | read | Show the user your credentials authenticate as | `files.whoami` | `hoody files whoami /home/user/file.txt` |
+| `hoody files zip` | read | Download directory as ZIP | `files.zip` | `hoody files zip /home/user/src` |
 

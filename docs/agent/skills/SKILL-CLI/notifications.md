@@ -1,4 +1,4 @@
-> _**CLI skill · `notifications` namespace** · ~9,654 tokens · hoody-sdk v1.0.4_
+> _**CLI skill · `notifications` namespace** · ~9,424 tokens · hoody-sdk v1.0.6_
 
 # `notifications` — Trigger and consume desktop notifications inside a computer
 
@@ -30,12 +30,7 @@ Two jobs in one namespace. First and most useful: **remotely inform the human op
 
 Kit slug is `n`: `https://{P}-{C}-n-1.{N}.computers.hoody.com`. The HTTP API lives under `/api/v1/notifications/...`. **The root of that URL is a user-facing web page**: open `https://{P}-{C}-n-1.{N}.computers.hoody.com/?displays=all` in any browser and tap **Enable** under "Alerts on this device": new entries then arrive as real OS alerts on that device even with the page closed (iPhone/iPad: Add to Home Screen first). Under the default allow policy, the kit URL is sufficient. No token goes in it — hand the human that exact URL with `{P}`/`{C}`/`{N}` filled in from `hoody computers get`. When proxy permissions protect a kit, supply the credential required by its authentication group; the browser must supply it too (a password group makes the browser ask for it). → See `SKILL-CLI.md § Proxy URLs` for the slug table and capability-token rules.
 
-**Reaching a service you host on a computer port** (any port, any namespace):
-
-- `https://{projectId}-{computerId}-http-<port>.{server}.computers.hoody.com` — proxy speaks HTTP to `<port>` on the computer's network address. Bind `0.0.0.0:<port>`, which always works; a loopback-only listener is also reached on default computers.
-- `https://{projectId}-{computerId}-https-<port>.{server}.computers.hoody.com` — proxy speaks HTTPS to `<port>` on the computer's network address (target needs TLS, bound to `0.0.0.0:<port>` too).
-
-Edge is always `https://`. No alias, firewall edit, or proxy registration needed; capability-token gates still apply.
+A service you host on a computer port (any port, any namespace) is reached at `https://{projectId}-{computerId}-http-<port>.{server}.computers.hoody.com`, or `-https-<port>` when the service itself serves TLS: no alias, firewall edit or proxy registration needed; capability-token gates still apply. Bind `0.0.0.0:<port>`, which always works; a loopback-only listener is also reached on default computers.
 
 ## Common workflows
 
@@ -84,7 +79,7 @@ Check the enrolled devices with `hoody notifications push subscriptions list`: e
 - The CLI maps the `notifications` namespace to the kit slug `n`, so `hoody --computer <C> notifications {list|dismiss|restore|send|icons get|stream}` reaches `https://{P}-{C}-n-1.{N}.computers.hoody.com/api/v1/notifications/<route>`.
 - `hoody --computer "$C" notifications stream --display-ids all` prints SSE events as they arrive. It reads one connection and does not reconnect when it ends, so rerun it after a drop, then re-read `list` from `since=0` and reconcile, because paging forward from your last position misses changed or late-stamped rows.
 - The kit serves a **browser client at `/`** (and at the `/api/v1/notifications` alias). While it is open it subscribes to every display over SSE (EventSource, which reconnects on its own) and raises a native alert the first time it receives a live entry for a display and id (a repeated delivery of the same one raises none, and the page remembers about 500 such entries); recent history is reloaded on every stream open (reconnects included) and on a `resync` event, but history rows only update the activity list and never raise an alert. A device enrolled for Web Push (the page's **Enable** button) also gets its alerts through the browser's push service, while the page is closed or its stream is down; the page and the push show their alerts independently, but both use a shared tag, so while one alert is showing the other replaces it instead of stacking; a duplicate that arrives after the first was closed can show again. A device that is not enrolled shows no alert for an entry that arrives while the stream is down. Keep the `?displays=all` suffix in the handed-out URL: the live feed shows every display either way, but a new enrollment takes the page's current target, which is every display only with that suffix (or the page's All displays mode), while a device already enrolled keeps its stored display filter until the person changes it on the page; without it the target is the display the hostname names (`n-1` is display 1). This is the supported path for delivering an agent's notifications to a human's device; under the default allow policy no token goes in the URL (the hostname is the capability).
-- `hoody notifications send` does NOT require you to pre-create an X display: when display-ensure is enabled (the kit default), the kit brings the target display up itself before calling `notify-send` (waiting up to the display-ensure timeout, default 30 s; a display that comes up with a reachable session is remembered for 60 s, a failed ensure is not remembered, so a retry tries again), so firing to e.g. `:1` works on demand. If no D-Bus session can be found for the display yet, it returns `503` `error: "Display not ready"`, `code: "DISPLAY_NOT_READY"`, a `Retry-After` header and `details: "The display's notification session is not available yet. Retry in a few seconds."`; it normally clears within seconds, but where the computer cannot look a display's session up at all (that lookup is switched off or its helper is not installed, and no session address is inherited) every retry gets the same 503; when no display is running and none can be started it returns `503` `error: "Display not available"`, `code: "DISPLAY_NOT_AVAILABLE"`.
+- `hoody notifications send` does NOT require you to pre-create an X display: when display-ensure is enabled (the kit default), the kit brings the target display up itself before calling `notify-send` (waiting up to the display-ensure timeout, default 30 s; a display that comes up with a reachable session is remembered for 60 s, a failed ensure is not remembered, so a retry tries again), so firing to e.g. `:1` works on demand. A display whose notification session is not up yet, or that cannot be started, answers `503` (`DISPLAY_NOT_READY` / `DISPLAY_NOT_AVAILABLE`: see Common errors).
 
 ## Common errors
 
@@ -98,7 +93,7 @@ Check the enrolled devices with `hoody notifications push subscriptions list`: e
 
 ## Examples
 
-Use the kit slug `n` in URLs. Each step has a copy-pasteable code block in the mode you're reading (curl for HTTP, `hoody` for CLI, TypeScript for SDK). Set `P`, `C`, `N` (project id, computer id, server name) from `hoody computers get` first, and tag your test traffic with a distinctive `category` (the examples use `ci-build`, `maintenance`, `stream-demo` and `burst-demo`) so cleanup can find it.
+Use the kit slug `n` in URLs. Set `P`, `C`, `N` (project id, computer id, server name) from `hoody computers get` first, and tag your test traffic with a distinctive `category` (the examples use `ci-build`, `maintenance`, `stream-demo` and `burst-demo`) so cleanup can find it.
 
 ### 1. Fire a notification on a display + read it back
 
@@ -269,19 +264,19 @@ hoody --computer "$C" notifications send \
 
 ### `hoody notifications` (13) — Notifications
 
-| Command | Aliases | Category | Summary | SDK Link | Example |
-|---------|---------|----------|---------|----------|---------|
-| `hoody notifications dismiss` |  | write | Dismiss notifications | `notifications.dismiss` | `hoody notifications dismiss --display-id 1 --notification-ids 10` |
-| `hoody notifications health` |  | read | Service health check | `notifications.kit.getHealth` | `hoody notifications health` |
-| `hoody notifications icons get` |  | read | Get notification icon | `notifications.icons.get` | `hoody notifications icons get 6_10_1749024932903.png --if-none-match 'W/"1a2b-5f3c"'` |
-| `hoody notifications list` |  | read | Get notifications for specified display(s) | `notifications.list` | `hoody notifications list 1 --limit 100 --since 1672531200000` |
-| `hoody notifications metrics` |  | read | Prometheus-compatible metrics endpoint | `notifications.kit.getMetrics` | `hoody notifications metrics` |
-| `hoody notifications open` |  | action | Open the Notifications kit service in your browser |  | `hoody notifications open` |
-| `hoody notifications push publickey get` |  | read | Show the push public key (VAPID) a page subscribes with | `notifications.push.getPublicKey` | `hoody notifications push publickey get` |
-| `hoody notifications push subscriptions delete` |  | destructive | Stop push alerts to one subscribed device | `notifications.push.subscriptions.delete` | `hoody notifications push subscriptions delete q3F0b2tVc2VyQWdlbnQxMg -y` |
-| `hoody notifications push subscriptions list` |  | read | List the devices subscribed to push alerts | `notifications.push.subscriptions.list` | `hoody notifications push subscriptions list --watch 2s` |
-| `hoody notifications push test` |  | action | Send a test push alert to one subscribed device, or to all | `notifications.push.test` | `hoody notifications push test --subscription-id q3F0b2tVc2VyQWdlbnQxMg` |
-| `hoody notifications restore` |  | destructive | Clear dismissed notifications | `notifications.restore` | `hoody notifications restore --display-id 1` |
-| `hoody notifications send` |  | write | Trigger a new desktop notification | `notifications.send` | `hoody notifications send --body 'This is a test message from the API.' --category test-api --display-id 1 --summary 'Test Notification'` |
-| `hoody notifications stream` |  | read | Follow new notifications as they arrive (Server-Sent Events) | `notifications.connect` | `hoody notifications stream --display-ids all` |
+| Command | Category | Summary | SDK Link | Example |
+|---|---|---|---|---|
+| `hoody notifications dismiss` | write | Dismiss notifications | `notifications.dismiss` | `hoody notifications dismiss --display-id 1 --notification-ids 10` |
+| `hoody notifications health` | read | Service health check | `notifications.kit.getHealth` | `hoody notifications health` |
+| `hoody notifications icons get` | read | Get notification icon | `notifications.icons.get` | `hoody notifications icons get 6_10_1749024932903.png --if-none-match 'W/"1a2b-5f3c"'` |
+| `hoody notifications list` | read | Get notifications for specified display(s) | `notifications.list` | `hoody notifications list 1 --limit 100 --since 1672531200000` |
+| `hoody notifications metrics` | read | Prometheus-compatible metrics endpoint | `notifications.kit.getMetrics` | `hoody notifications metrics` |
+| `hoody notifications open` | action | Open the Notifications kit service in your browser |  | `hoody notifications open` |
+| `hoody notifications push publickey get` | read | Show the push public key (VAPID) a page subscribes with | `notifications.push.getPublicKey` | `hoody notifications push publickey get` |
+| `hoody notifications push subscriptions delete` | destructive | Stop push alerts to one subscribed device | `notifications.push.subscriptions.delete` | `hoody notifications push subscriptions delete q3F0b2tVc2VyQWdlbnQxMg -y` |
+| `hoody notifications push subscriptions list` | read | List the devices subscribed to push alerts | `notifications.push.subscriptions.list` | `hoody notifications push subscriptions list` |
+| `hoody notifications push test` | action | Send a test push alert to one subscribed device, or to all | `notifications.push.test` | `hoody notifications push test --subscription-id q3F0b2tVc2VyQWdlbnQxMg` |
+| `hoody notifications restore` | destructive | Clear dismissed notifications | `notifications.restore` | `hoody notifications restore --display-id 1` |
+| `hoody notifications send` | write | Trigger a new desktop notification | `notifications.send` | `hoody notifications send --body 'This is a test message from the API.' --category test-api --display-id 1 --summary 'Test Notification'` |
+| `hoody notifications stream` | read | Follow new notifications as they arrive (Server-Sent Events) | `notifications.stream` | `hoody notifications stream --display-ids all` |
 

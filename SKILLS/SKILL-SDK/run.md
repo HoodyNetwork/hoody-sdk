@@ -1,4 +1,4 @@
-> _**SDK skill · `run` namespace** · ~13,251 tokens · hoody-sdk v1.0.4_
+> _**SDK skill · `run` namespace** · ~12,646 tokens · hoody-sdk v1.0.6_
 
 # `run` — resolve apps to shell commands
 
@@ -25,12 +25,7 @@ Not for: command known → `terminal`, long-lived process → `daemon`, one-shot
 
 → See `SKILL-SDK.md § Proxy URLs`.
 
-**Reaching a service you host on a computer port** (any port, any namespace):
-
-- `https://{projectId}-{computerId}-http-<port>.{server}.computers.hoody.com` — proxy speaks HTTP to `<port>` on the computer's network address. Bind `0.0.0.0:<port>`, which always works; a loopback-only listener is also reached on default computers.
-- `https://{projectId}-{computerId}-https-<port>.{server}.computers.hoody.com` — proxy speaks HTTPS to `<port>` on the computer's network address (target needs TLS, bound to `0.0.0.0:<port>` too).
-
-Edge is always `https://`. No alias, firewall edit, or proxy registration needed; capability-token gates still apply.
+A service you host on a computer port (any port, any namespace) is reached at `https://{projectId}-{computerId}-http-<port>.{server}.computers.hoody.com`, or `-https-<port>` when the service itself serves TLS: no alias, firewall edit or proxy registration needed; capability-token gates still apply. Bind `0.0.0.0:<port>`, which always works; a loopback-only listener is also reached on default computers.
 
 ## Common workflows
 
@@ -95,7 +90,7 @@ Every error body is `{ "error": "<text>", "code": "<code>", "status": <HTTP stat
 
 ## Examples
 
-Each example below has a copy-pasteable code block in the mode you're reading (curl for HTTP, TypeScript for SDK, or the CLI). Set `P`, `C`, `N` (project id, computer id, server name) from `computers.get` (`client.api.computers.get(computerId)`) first. These examples reflect the resolve/preview contract — check the responses of your own kit before relying on exact response shapes.
+Set `P`, `C`, `N` (project id, computer id, server name) from `computers.get` (`client.api.computers.get(computerId)`) first. These examples reflect the resolve/preview contract — check the responses of your own kit before relying on exact response shapes.
 
 ### 1. Resolve `firefox` to a shell command — search, then pick the top hit
 
@@ -117,7 +112,7 @@ console.log(top.candidate_id, top.kind, top.score);
 const run = await client.run.resolve({
   app: 'firefox', kind: 'any', set_id: setId, pick: 'index', pick_index: 0,
 });
-console.log((run.data as any).shell_command);
+console.log(run.data.shell_command);
 ```
 
 ### 2. Resolve to a command and read the execution plan
@@ -130,9 +125,9 @@ The response carries `shell_command` plus the full selected entry: `run_plan.{co
 const r = await client.run.resolve({
   app: 'echo', kind: 'cli', pick: 'first',
 });
-console.log('argv:', (r.data as any).selected.execution_plan?.argv); // absent for some sources
-console.log('command:', (r.data as any).shell_command);
-console.log('preview:', (r.data as any).handoff?.preview_terminal_url); // absent only when neither an operator URL template nor the computer's kit routing is available
+console.log('argv:', r.data.selected?.execution_plan?.argv); // absent for some sources
+console.log('command:', r.data.shell_command);
+console.log('preview:', r.data.handoff?.preview_terminal_url); // absent only when neither an operator URL template nor the computer's kit routing is available
 ```
 
 ### 3. Pick a non-default candidate by index when multiple match
@@ -143,9 +138,9 @@ console.log('preview:', (r.data as any).handoff?.preview_terminal_url); // absen
 
 ```typescript
 const list = await client.run.search({ selector: { app: 'git', kind: 'cli' }, page_size: 5 });
-(list.data as any).items.forEach((c: any, i: number) =>
+list.data.items.forEach((c, i) =>
   console.log(i, c.candidate_id, c.provider, c.score));
-const setId = (list.data as any).set_id;
+const setId = list.data.set_id;
 ```
 
 **Step 2 — pick by index against the captured `set_id`.** Out-of-range raises `400 pick_index out of range: <N>`.
@@ -154,13 +149,13 @@ const setId = (list.data as any).set_id;
 const r = await client.run.resolve({
   app: 'git', kind: 'cli', set_id: setId, pick: 'index', pick_index: 2,
 });
-console.log((r.data as any).shell_command);
+console.log(r.data.shell_command);
 ```
 
 **Pick by id alternative** — use `pick: 'id'` + `candidate_id`, copying the exact `candidate_id` from the step 1 response. It is a content hash, so never build one from the provider or the executable path.
 
 ```typescript
-const wanted = (list.data as any).items[2]; // the candidate you chose in step 1
+const wanted = list.data.items[2]; // the candidate you chose in step 1
 if (!wanted) throw new Error('The chosen candidate is absent; search again');
 await client.run.resolve({
   app: 'git', kind: 'cli', set_id: setId, pick: 'id',
@@ -179,7 +174,7 @@ const r = await client.run.search({
   selector: { app: 'jq', os: 'linux', arch: 'amd64', kind: 'cli', source: ['system'] },
   page_size: 5,
 });
-const providers = new Set((r.data as any).items.map((c: any) => c.provider));
+const providers = new Set(r.data.items.map((c) => c.provider));
 // providers = Set { 'system' }
 ```
 
@@ -193,8 +188,8 @@ const providers = new Set((r.data as any).items.map((c: any) => c.provider));
 const pf = await client.run.test({
   app: 'xeyes', kind: 'gui', pick: 'first',
 });
-if ((pf.data as any).missing_requirements?.length) {
-  console.error('Missing:', (pf.data as any).missing_requirements);
+if (pf.data.missing_requirements?.length) {
+  console.error('Missing:', pf.data.missing_requirements);
 }
 ```
 
@@ -210,8 +205,8 @@ if ((pf.data as any).missing_requirements?.length) {
 const page1 = await client.run.search({
   selector: { app: 'git', kind: 'cli' }, page_size: 3,
 });
-console.log((page1.data as any).total_count, (page1.data as any).items.length);
-const cursor = (page1.data as any).next_cursor;
+console.log(page1.data.total_count, page1.data.items.length);
+const cursor = page1.data.next_cursor;
 ```
 
 **Step 2 — fetch all pages.** The `search/paged` endpoint returns one page per call; carry `next_cursor` between calls until it's null/absent.
@@ -219,14 +214,14 @@ const cursor = (page1.data as any).next_cursor;
 
 ```typescript
 // Manual drain (client.run.searchAll does the same):
-let cursor2 = (page1.data as any).next_cursor;
-const all = [...((page1.data as any).items as any[])];
+let cursor2 = page1.data.next_cursor;
+const all = [...page1.data.items];
 while (cursor2) {
   const p = await client.run.search({
     selector: { app: 'git', kind: 'cli' }, page_size: 3, cursor: cursor2,
   });
-  all.push(...((p.data as any).items as any[]));
-  cursor2 = (p.data as any).next_cursor;
+  all.push(...p.data.items);
+  cursor2 = p.data.next_cursor;
 }
 console.log('drained:', all.length);
 ```
@@ -243,7 +238,7 @@ Warning: `POST /api/v1/run/search/jobs` body is a **flat Selector** (NOT `{selec
 
 ```typescript
 const sub = await client.run.jobs.startSearch({ app: 'firefox', kind: 'any' });
-const jid = (sub.data as any).job_id;
+const jid = sub.data.job_id;
 ```
 
 **Step 2 — wait for the result.** Status transitions `queued → running → done`, or ends in `error`, or in `cancelled` after a cancel request; all three are final, so stop polling on any of them. The job's TTL restarts only when its state changes, not when it is read, so polling does not keep a finished job alive; a caller that comes back too late gets `404 JOB_NOT_FOUND`. Long-poll with `wait=done` and `timeout_ms` (max 120000) so the call returns as soon as the job finishes, and read the result from that response.
@@ -271,10 +266,10 @@ const batch = await client.run.resolveMany({
     { request_id: 'c', mode: 'search', selector: { app: 'git', kind: 'cli', limit: 3 } },
   ],
 });
-for (const it of (batch.data as any).items) {
-  if (it.result === 'run')    console.log(it.request_id, it.run.shell_command);
-  if (it.result === 'search') console.log(it.request_id, it.search.candidates.length, 'candidates');
-  if (it.result === 'error')  console.error(it.request_id, it.error.code, it.error.error);
+for (const it of batch.data.items ?? []) {
+  if (it.result === 'run')    console.log(it.request_id, it.run?.shell_command);
+  if (it.result === 'search') console.log(it.request_id, it.search?.candidates.length, 'candidates');
+  if (it.result === 'error')  console.error(it.request_id, it.error?.code, it.error?.error);
 }
 ```
 
@@ -316,7 +311,7 @@ await client.run.recipes.update('team-js-runtime', {
 const r = await client.run.recipes.resolve('team-js-runtime', {
   overrides: { app: 'bun' },
 });
-console.log((r.data as any).shell_command, (r.data as any).selected.provider);
+console.log(r.data.shell_command, r.data.selected?.provider);
 ```
 
 **Step 2 — search through the recipe** (same selector, but stop at candidate listing instead of resolving) via `recipes.search`:
@@ -325,8 +320,8 @@ console.log((r.data as any).shell_command, (r.data as any).selected.provider);
 const s = await client.run.recipes.search('team-js-runtime', {
   overrides: { app: 'node' },
 });
-console.log((s.data as any).candidates.length, 'candidates across',
-  new Set((s.data as any).candidates.map((c: any) => c.provider)));
+console.log(s.data.candidates.length, 'candidates across',
+  new Set(s.data.candidates.map((c) => c.provider)));
 ```
 
 Warning: A recipe template field set under `overrides` outside `allowed_overrides` is **rejected** with `400 "recipe override not allowed: <field>"`, not silently dropped; a key that is not a recipe template field (an unknown key, or `enrich`, `args`, `pass_env`, `launch_tag`, `launch_env`) is ignored, so spell field names exactly. Use `recipes.update` to widen the allow-list.
@@ -335,9 +330,9 @@ Warning: A recipe template field set under `overrides` outside `allowed_override
 
 **Accessor:** `client.run`  |  **Import:** `import * as run from 'hoody-sdk/run'`
 
-Every `…Response` type here, and `ApiResponse<T>`, is the envelope `{ statusCode: number; message: string; data: T }`: read the payload from `.data`. Signatures list only the operation's own parameters. Kit methods also take `_templateVars` — `{ projectId?, computerId?, serviceIndex?, serverName? }` (`server` is the older spelling of `serverName`, which wins when both are set), which retargets the call — as a positional argument these signatures omit, and the per-call transport options `signal`, `timeoutMs`, `retries`, `retryDelayMs`, `retryOnStatuses`, `rawResponse`, `responseType`, `authRetry`, `middlewareContext`, `headers` (extra request headers for this call; `Authorization`, `X-Hoody-Client-ID` and `X-Hoody-Client-Name` are set by the client and are refused with a `TypeError` before the call is sent: configure the token on the client, a kit credential as `kitAuth` on `withComputer()` or the client config (`middlewareContext.kitAuth` replaces the client's `kitAuth` for one call), and use another client for another identity), `cache` (ignored here: only an `api` GET is cached, never a GET to a kit host), `responseIsFinal` (`true`: never sent again once it may have reached the server), `keyedInProgressWait` (`false`: a 409 IDEMPOTENCY_REQUEST_IN_PROGRESS is the answer, not asked again), `redactBodyKeys` (body keys whose values an ApiError shows as [REDACTED]) and `maxResponseBytes` (a response body over this many bytes is refused with code RESPONSE_TOO_LARGE, and reading stops) (no `_realm`: that one is control-plane only). When the signature shows an options object (`options?: object` is one that takes the transport options only), the transport options go inside it and `_templateVars` is the argument right after it. When it does not, `_templateVars` is the next argument and the transport options an object after that — so pass `undefined` for the target you are not overriding: `method(…, undefined, { timeoutMs: 5000 })`. A signature that shows `_templateVars` itself keeps the argument order it displays. A `wsOptions` argument (WebSocket methods only) accepts just `reconnect`, `connectTimeoutMs` and `transport`; the other transport options (`timeoutMs`, `signal`, …) stay in the request options the signature shows, never in `wsOptions`.
+Every `…Response` type here, and `ApiResponse<T>`, is the envelope `{ statusCode: number; message: string; data: T }`: read the payload from `.data`. Signatures list only the operation's own parameters. Kit methods also take `_templateVars` — `{ projectId?, computerId?, serviceIndex?, serverName? }` (`server` is the older spelling of `serverName`, which wins when both are set), which retargets the call — as a positional argument these signatures omit, and the per-call transport options `signal`, `timeoutMs`, `retries`, `retryDelayMs`, `retryOnStatuses`, `rawResponse`, `responseType`, `authRetry`, `middlewareContext`, `headers` (extra request headers for this call; `Authorization`, `X-Hoody-Client-ID` and `X-Hoody-Client-Name` are set by the client and are refused with a `TypeError` before the call is sent: configure the token on the client, a kit credential as `kitAuth` on `withComputer()` or the client config (`middlewareContext.kitAuth` replaces the client's `kitAuth` for one call), and use another client for another identity), `cache` (ignored here: only an `api` GET is cached, never a GET to a kit host), `responseIsFinal` (`true`: never sent again once it may have reached the server), `keyedInProgressWait` (`false`: a 409 IDEMPOTENCY_REQUEST_IN_PROGRESS is the answer, not asked again), `redactBodyKeys` (body keys whose values an ApiError shows as [REDACTED]) and `maxResponseBytes` (a response body over this many bytes is refused with code RESPONSE_TOO_LARGE, and reading stops) (no `_realm`: that one is control-plane only). When the signature shows an options object (`options?: object` is one that takes the transport options only), the transport options go inside it and `_templateVars` is the argument right after it. When it does not, `_templateVars` is the next argument and the transport options an object after that — so pass `undefined` for the target you are not overriding: `method(…, undefined, { timeoutMs: 5000 })`. A signature that shows `_templateVars` itself keeps the argument order it displays.
 
-**Reading a method.** A method that shows no **Returns:** returns the response type named after it, the words after `client.` joined in PascalCase plus `Response`: `client.run.catalog.list()` returns `Promise<RunCatalogListResponse>`. `Item<R>` in a pagination helper's Returns is shorthand on this page, not an exported type: the element type of the item array the helper reads from response `R`, at the path the same line names. A pagination helper written `xAll(/* the arguments of x */)` takes exactly the arguments of `x`, described under `x`.
+**Reading a method.** The signature gives each parameter's type and optionality (`name?:` is optional). Tables omit undescribed parameters unless a row adds wire spelling or requiredness information. `data` is the request body. Where a **Body:** line is shown, `field*` marks a required field. A method that shows no **Returns:** returns the response type named after it, the words after `client.` joined in PascalCase plus `Response`: `client.run.catalog.list()` returns `Promise<RunCatalogListResponse>`. `Item<R>` in a pagination helper's Returns is shorthand on this page, not an exported type: the element type of the item array the helper reads from response `R`, at the path the same line names. A pagination helper written `xAll(/* the arguments of x */)` takes exactly the arguments of `x`, described under `x`.
 
 **Services** (the ones the notes and examples above call most come first):
 
@@ -345,11 +340,9 @@ Every `…Response` type here, and `ApiResponse<T>`, is the envelope `{ statusCo
 - `client.run.recipes`: create, delete, get, list, resolve, search, update
 - `client.run.jobs`: cancel, get, list, startSearch
 - `client.run.catalog`: list
-- `client.run.kit`: getCapabilities, getConfig
+- `client.run.kit`: getCapabilities, getConfig, getHealth
 - `client.run.profiles`: create, delete, list, update, use
 - `client.run.sources`: create, delete, getDiagnostics, list, sync, syncAll, update
-
-**Shared parameters.** A parameter row that repeats is printed once. When a signature shows a parameter that the method's own table does not list, its row is in the "Shared parameters" table of the method's service section: same type, wire location, required mark and description. A row in a method's own table always describes that method. An SDK helper (marked as one) has no table and takes nothing from these lists.
 
 ### `client.run` (12) — APIs for searching and running applications across multiple package sources with automatic candidate ranking and selection
 
@@ -359,9 +352,9 @@ Every `…Response` type here, and `ApiResponse<T>`, is the envelope `{ statusCo
 client.run.resolve(data: RunResolveRequest)
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `data` | `RunResolveRequest` | body | Yes | Shape: `Selector` under Body schemas. |
+| Parameter | In | Description |
+|---|---|---|
+| `data` | body | Shape: `Selector` under Body schemas. |
 
 **HTTP:** `POST /api/v1/run/resolve`
 **CLI:** `hoody run resolve --app <app>`
@@ -374,9 +367,9 @@ client.run.resolve(data: RunResolveRequest)
 client.run.resolveMany(data: RunResolveManyRequest)
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `data` | `RunResolveManyRequest` | body | Yes | Shape: `BatchRequest` under Body schemas. |
+| Parameter | In | Description |
+|---|---|---|
+| `data` | body | Shape: `BatchRequest` under Body schemas. |
 
 **HTTP:** `POST /api/v1/run/batch`
 
@@ -388,9 +381,9 @@ client.run.resolveMany(data: RunResolveManyRequest)
 client.run.search(data: RunSearchRequest)
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `data` | `RunSearchRequest` | body | Yes | Shape: `PagedSearchRequest` under Body schemas. |
+| Parameter | In | Description |
+|---|---|---|
+| `data` | body | Shape: `PagedSearchRequest` under Body schemas. |
 
 **HTTP:** `POST /api/v1/run/search/paged`
 **CLI:** `hoody run search --app <app>`
@@ -425,9 +418,9 @@ client.run.searchIterator(/* the arguments of search */)
 client.run.test(data: RunTestRequest)
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `data` | `RunTestRequest` | body | Yes | Shape: `Selector` under Body schemas. |
+| Parameter | In | Description |
+|---|---|---|
+| `data` | body | Shape: `Selector` under Body schemas. |
 
 **HTTP:** `POST /api/v1/run/preflight`
 **CLI:** `hoody run test --app <app>`
@@ -496,21 +489,15 @@ client.run.close(target: RunOpenHandle | string | number, options?: RunOpenClose
 
 ### `client.run.recipes` (7) — APIs for managing saved selector templates and invoking them with controlled overrides
 
-**Shared parameters of `client.run.recipes`:**
-
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `name` | `string` | path | Yes | Recipe name |
-
 #### `create` — Create a saved recipe
 
 ```typescript
 client.run.recipes.create(data: RunRecipesCreateRequest)
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `data` | `RunRecipesCreateRequest` | body | Yes | Shape: `RecipeConfig` under Body schemas. |
+| Parameter | In | Description |
+|---|---|---|
+| `data` | body | Shape: `RecipeConfig` under Body schemas. |
 
 **HTTP:** `POST /api/v1/run/recipes`
 **CLI:** `hoody run recipes create --name <name>`
@@ -523,6 +510,10 @@ client.run.recipes.create(data: RunRecipesCreateRequest)
 client.run.recipes.delete(name: string)
 ```
 
+| Parameter | In | Description |
+|---|---|---|
+| `name` | path | Recipe name |
+
 **Returns:** `Promise<ApiResponse<unknown>>`  |  **HTTP:** `DELETE /api/v1/run/recipes/{name}`
 **CLI:** `hoody run recipes delete <name>`
 
@@ -533,6 +524,10 @@ client.run.recipes.delete(name: string)
 ```typescript
 client.run.recipes.get(name: string)
 ```
+
+| Parameter | In | Description |
+|---|---|---|
+| `name` | path | Recipe name |
 
 **HTTP:** `GET /api/v1/run/recipes/{name}`
 **CLI:** `hoody run recipes get <name>`
@@ -550,15 +545,16 @@ client.run.recipes.list()
 
 ---
 
-#### `resolve` — Run using a saved recipe
+#### `resolve` — Resolve with a saved recipe
 
 ```typescript
 client.run.recipes.resolve(name: string, data: RunRecipesResolveRequest)
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `data` | `RunRecipesResolveRequest` | body | Yes | Shape: `RecipeExecutionRequest` under Body schemas. |
+| Parameter | In | Description |
+|---|---|---|
+| `name` | path | Recipe name |
+| `data` | body | Shape: `RecipeExecutionRequest` under Body schemas. |
 
 **HTTP:** `POST /api/v1/run/recipes/{name}/run`
 **CLI:** `hoody run recipes resolve <name>`
@@ -571,9 +567,10 @@ client.run.recipes.resolve(name: string, data: RunRecipesResolveRequest)
 client.run.recipes.search(name: string, data: RunRecipesSearchRequest)
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `data` | `RunRecipesSearchRequest` | body | Yes | Shape: `RecipeExecutionRequest` under Body schemas. |
+| Parameter | In | Description |
+|---|---|---|
+| `name` | path | Recipe name |
+| `data` | body | Shape: `RecipeExecutionRequest` under Body schemas. |
 
 **HTTP:** `POST /api/v1/run/recipes/{name}/search`
 **CLI:** `hoody run recipes search <name>`
@@ -586,9 +583,10 @@ client.run.recipes.search(name: string, data: RunRecipesSearchRequest)
 client.run.recipes.update(name: string, data: RunRecipesUpdateRequest)
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `data` | `RunRecipesUpdateRequest` | body | Yes | Shape: `RecipeUpdate` under Body schemas. |
+| Parameter | In | Description |
+|---|---|---|
+| `name` | path | Recipe name |
+| `data` | body | Shape: `RecipeUpdate` under Body schemas. |
 
 **HTTP:** `PATCH /api/v1/run/recipes/{name}`
 **CLI:** `hoody run recipes update <name>`
@@ -603,9 +601,9 @@ client.run.recipes.update(name: string, data: RunRecipesUpdateRequest)
 client.run.jobs.cancel(job_id: string)
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `job_id` | `string` | path | Yes | Job identifier (UUID) |
+| Parameter | In | Description |
+|---|---|---|
+| `job_id` | path | Job identifier (UUID) |
 
 **HTTP:** `POST /api/v1/run/jobs/{job_id}/cancel`
 **CLI:** `hoody run jobs cancel <job-id>`
@@ -618,11 +616,11 @@ client.run.jobs.cancel(job_id: string)
 client.run.jobs.get(job_id: string, options?: { wait?: string; timeout_ms?: number })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `job_id` | `string` | path | Yes | Job identifier (UUID) |
-| `wait` | `string` | query | No | Set to 'done' to long-poll until the job completes, fails or is cancelled, or until timeout_ms passes. Takes effect only with a positive timeout_ms; without one the current state is returned at once. |
-| `timeout_ms` | `number` | query | No | Long-poll timeout in milliseconds (default 0, max 120000) |
+| Parameter | In | Description |
+|---|---|---|
+| `job_id` | path | Job identifier (UUID) |
+| `wait` | query | Set to 'done' to long-poll until the job completes, fails or is cancelled, or until timeout_ms passes. Takes effect only with a positive timeout_ms; without one the current state is returned at once. |
+| `timeout_ms` | query | Long-poll timeout in milliseconds (default 0, max 120000) |
 
 **HTTP:** `GET /api/v1/run/jobs/{job_id}`
 **CLI:** `hoody run jobs get <job-id>`
@@ -635,10 +633,10 @@ client.run.jobs.get(job_id: string, options?: { wait?: string; timeout_ms?: numb
 client.run.jobs.list(options?: { kind?: "search-resolve" | "source-sync"; status?: "queued" | "running" | "done" | "error" | "cancelled" })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `kind` | `"search-resolve" \| "source-sync"` | query | No | Only jobs of this kind |
-| `status` | `"queued" \| "running" \| "done" \| "error" \| "cancelled"` | query | No | Only jobs in this status |
+| Parameter | In | Description |
+|---|---|---|
+| `kind` | query | Only jobs of this kind |
+| `status` | query | Only jobs in this status |
 
 **HTTP:** `GET /api/v1/run/jobs`
 **CLI:** `hoody run jobs list`
@@ -651,9 +649,9 @@ client.run.jobs.list(options?: { kind?: "search-resolve" | "source-sync"; status
 client.run.jobs.startSearch(data: RunJobsStartSearchRequest)
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `data` | `RunJobsStartSearchRequest` | body | Yes | Shape: `Selector` under Body schemas. |
+| Parameter | In | Description |
+|---|---|---|
+| `data` | body | Shape: `Selector` under Body schemas. |
 
 **HTTP:** `POST /api/v1/run/search/jobs`
 **CLI:** `hoody run jobs search start --app <app>`
@@ -668,15 +666,15 @@ client.run.jobs.startSearch(data: RunJobsStartSearchRequest)
 client.run.catalog.list(options?: { q?: string })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `q` | `string` | query | No | Words to filter by; absent or blank lists every entry |
+| Parameter | In | Description |
+|---|---|---|
+| `q` | query | Words to filter by; absent or blank lists every entry |
 
 **HTTP:** `GET /api/v1/run/catalog`
 
 ---
 
-### `client.run.kit` (2) — APIs for searching and running applications across multiple package sources with automatic candidate ranking and selection
+### `client.run.kit` (3) — APIs for searching and running applications across multiple package sources with automatic candidate ranking and selection
 
 #### `getCapabilities` — Resolve features of this service
 
@@ -699,6 +697,17 @@ client.run.kit.getConfig()
 
 ---
 
+#### `getHealth` — Service health check
+
+```typescript
+client.run.kit.getHealth()
+```
+
+**HTTP:** `GET /api/v1/run/health`
+**CLI:** `hoody run health`
+
+---
+
 ### `client.run.profiles` (5) — APIs for managing user profiles and defaults including source overrides, pick mode, and display preferences
 
 #### `create` — Create a new profile
@@ -707,9 +716,9 @@ client.run.kit.getConfig()
 client.run.profiles.create(data: RunProfilesCreateRequest)
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `data` | `RunProfilesCreateRequest` | body | Yes | Shape: `ProfileConfig` under Body schemas. |
+| Parameter | In | Description |
+|---|---|---|
+| `data` | body | Shape: `ProfileConfig` under Body schemas. |
 
 **HTTP:** `POST /api/v1/run/profiles`
 **CLI:** `hoody run profiles create --name <name>`
@@ -722,9 +731,9 @@ client.run.profiles.create(data: RunProfilesCreateRequest)
 client.run.profiles.delete(profile: string)
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `profile` | `string` | path | Yes | Profile name |
+| Parameter | In | Description |
+|---|---|---|
+| `profile` | path | Profile name |
 
 **Returns:** `Promise<ApiResponse<unknown>>`  |  **HTTP:** `DELETE /api/v1/run/profiles/{profile}`
 **CLI:** `hoody run profiles delete <profile>`
@@ -748,10 +757,10 @@ client.run.profiles.list()
 client.run.profiles.update(profile: string, data: RunProfilesUpdateRequest)
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `profile` | `string` | path | Yes | Profile name |
-| `data` | `RunProfilesUpdateRequest` | body | Yes | Shape: `ProfileUpdate` under Body schemas. |
+| Parameter | In | Description |
+|---|---|---|
+| `profile` | path | Profile name |
+| `data` | body | Shape: `ProfileUpdate` under Body schemas. |
 
 **HTTP:** `PATCH /api/v1/run/profiles/{profile}`
 **CLI:** `hoody run profiles update <profile>`
@@ -764,9 +773,9 @@ client.run.profiles.update(profile: string, data: RunProfilesUpdateRequest)
 client.run.profiles.use(profile: string)
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `profile` | `string` | path | Yes | Profile name to select |
+| Parameter | In | Description |
+|---|---|---|
+| `profile` | path | Profile name to select |
 
 **HTTP:** `POST /api/v1/run/profiles/{profile}/select`
 **CLI:** `hoody run profiles use <profile>`
@@ -775,21 +784,15 @@ client.run.profiles.use(profile: string)
 
 ### `client.run.sources` (7) — APIs for managing package sources including CRUD operations, enable/disable, priority control, and sync triggers
 
-**Shared parameters of `client.run.sources`:**
-
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `source_id` | `string` | path | Yes | Source identifier |
-
 #### `create` — Create a new package source
 
 ```typescript
 client.run.sources.create(data: RunSourcesCreateRequest)
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `data` | `RunSourcesCreateRequest` | body | Yes | Shape: `SourceConfig` under Body schemas. |
+| Parameter | In | Description |
+|---|---|---|
+| `data` | body | Shape: `SourceConfig` under Body schemas. |
 
 **HTTP:** `POST /api/v1/run/sources`
 **CLI:** `hoody run sources create --source-id <source-id> --enabled --priority <priority> --provider <provider> --source-type <source-type>`
@@ -802,6 +805,10 @@ client.run.sources.create(data: RunSourcesCreateRequest)
 client.run.sources.delete(source_id: string)
 ```
 
+| Parameter | In | Description |
+|---|---|---|
+| `source_id` | path | Source identifier |
+
 **Returns:** `Promise<ApiResponse<unknown>>`  |  **HTTP:** `DELETE /api/v1/run/sources/{source_id}`
 **CLI:** `hoody run sources delete <source-id>`
 
@@ -812,6 +819,10 @@ client.run.sources.delete(source_id: string)
 ```typescript
 client.run.sources.getDiagnostics(source_id: string)
 ```
+
+| Parameter | In | Description |
+|---|---|---|
+| `source_id` | path | Source identifier |
 
 **HTTP:** `GET /api/v1/run/sources/{source_id}/diagnostics`
 **CLI:** `hoody run sources diagnostics get <source-id>`
@@ -835,6 +846,10 @@ client.run.sources.list()
 client.run.sources.sync(source_id: string)
 ```
 
+| Parameter | In | Description |
+|---|---|---|
+| `source_id` | path | Source identifier |
+
 **HTTP:** `POST /api/v1/run/sources/{source_id}/sync`
 **CLI:** `hoody run sources sync <source-id>`
 
@@ -857,9 +872,10 @@ client.run.sources.syncAll()
 client.run.sources.update(source_id: string, data: RunSourcesUpdateRequest)
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `data` | `RunSourcesUpdateRequest` | body | Yes | Shape: `SourceUpdate` under Body schemas. |
+| Parameter | In | Description |
+|---|---|---|
+| `source_id` | path | Source identifier |
+| `data` | body | Shape: `SourceUpdate` under Body schemas. |
 
 **HTTP:** `PATCH /api/v1/run/sources/{source_id}`
 **CLI:** `hoody run sources update <source-id>`

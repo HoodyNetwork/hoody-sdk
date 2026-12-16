@@ -1,4 +1,4 @@
-> _**SDK skill · `notifications` namespace** · ~13,211 tokens · hoody-sdk v1.0.4_
+> _**SDK skill · `notifications` namespace** · ~12,977 tokens · hoody-sdk v1.0.6_
 
 # `notifications` — Trigger and consume desktop notifications inside a computer
 
@@ -30,12 +30,7 @@ Two jobs in one namespace. First and most useful: **remotely inform the human op
 
 Kit slug is `n`: `https://{P}-{C}-n-1.{N}.computers.hoody.com`. The HTTP API lives under `/api/v1/notifications/...`. **The root of that URL is a user-facing web page**: open `https://{P}-{C}-n-1.{N}.computers.hoody.com/?displays=all` in any browser and tap **Enable** under "Alerts on this device": new entries then arrive as real OS alerts on that device even with the page closed (iPhone/iPad: Add to Home Screen first). Under the default allow policy, the kit URL is sufficient. No token goes in it — hand the human that exact URL with `{P}`/`{C}`/`{N}` filled in from `computers.get` (`client.api.computers.get(computerId)`). When proxy permissions protect a kit, supply the credential required by its authentication group; the browser must supply it too (a password group makes the browser ask for it). → See `SKILL-SDK.md § Proxy URLs` for the slug table and capability-token rules.
 
-**Reaching a service you host on a computer port** (any port, any namespace):
-
-- `https://{projectId}-{computerId}-http-<port>.{server}.computers.hoody.com` — proxy speaks HTTP to `<port>` on the computer's network address. Bind `0.0.0.0:<port>`, which always works; a loopback-only listener is also reached on default computers.
-- `https://{projectId}-{computerId}-https-<port>.{server}.computers.hoody.com` — proxy speaks HTTPS to `<port>` on the computer's network address (target needs TLS, bound to `0.0.0.0:<port>` too).
-
-Edge is always `https://`. No alias, firewall edit, or proxy registration needed; capability-token gates still apply.
+A service you host on a computer port (any port, any namespace) is reached at `https://{projectId}-{computerId}-http-<port>.{server}.computers.hoody.com`, or `-https-<port>` when the service itself serves TLS: no alias, firewall edit or proxy registration needed; capability-token gates still apply. Bind `0.0.0.0:<port>`, which always works; a loopback-only listener is also reached on default computers.
 
 ## Common workflows
 
@@ -84,7 +79,7 @@ Check the enrolled devices with `push.subscriptions.list`: each row has the devi
 - For live feeds use `connect` (see the next bullet).
 - `connect` returns a `Promise<NotificationsConnectWebSocket>` wrapper, NOT `void`, and nothing is connected when it resolves. Wire callbacks first (`wrapper.onNotification(cb)` / `onDisconnect(cb)` / `onError(cb)`), then `await wrapper.connect()`. The wrapper also has `onHeartbeat(cb)`: it fires on the kit's JSON `heartbeat` message, which the kit sends over WebSocket too, next to a protocol Ping, once per heartbeat interval (30 s by default, not SSE's 15 s). Close with `wrapper.close()`. There is NO `onMessage`/`onClose` — those names are wrong. `displays` is optional here (only the SSE route requires it): `connect({ displays: 'all' })` subscribes on connect, while `connect()` without it opens a socket that receives no notification messages (heartbeats still arrive) until you call `wrapper.subscribe(['2'])` after `await wrapper.connect()` (`unsubscribe([...])` removes the displays you listed; it does not narrow a subscription to `all`, which only `unsubscribe(['all'])` or `unsubscribe(['*'])` clears). Register `onResync(cb)` too: it fires with `{type:"resync",skipped,timestamp}` when the socket fell behind and skipped entries, which you then read back with `notifications.list` from `since=0`, reconciling against what you hold, because paging forward from your last position misses changed or late-stamped rows.
 - The kit serves a **browser client at `/`** (and at the `/api/v1/notifications` alias). While it is open it subscribes to every display over SSE (EventSource, which reconnects on its own) and raises a native alert the first time it receives a live entry for a display and id (a repeated delivery of the same one raises none, and the page remembers about 500 such entries); recent history is reloaded on every stream open (reconnects included) and on a `resync` event, but history rows only update the activity list and never raise an alert. A device enrolled for Web Push (the page's **Enable** button) also gets its alerts through the browser's push service, while the page is closed or its stream is down; the page and the push show their alerts independently, but both use a shared tag, so while one alert is showing the other replaces it instead of stacking; a duplicate that arrives after the first was closed can show again. A device that is not enrolled shows no alert for an entry that arrives while the stream is down. Keep the `?displays=all` suffix in the handed-out URL: the live feed shows every display either way, but a new enrollment takes the page's current target, which is every display only with that suffix (or the page's All displays mode), while a device already enrolled keeps its stored display filter until the person changes it on the page; without it the target is the display the hostname names (`n-1` is display 1). This is the supported path for delivering an agent's notifications to a human's device; under the default allow policy no token goes in the URL (the hostname is the capability).
-- `notifications.send` does NOT require you to pre-create an X display: when display-ensure is enabled (the kit default), the kit brings the target display up itself before calling `notify-send` (waiting up to the display-ensure timeout, default 30 s; a display that comes up with a reachable session is remembered for 60 s, a failed ensure is not remembered, so a retry tries again), so firing to e.g. `:1` works on demand. If no D-Bus session can be found for the display yet, it returns `503` `error: "Display not ready"`, `code: "DISPLAY_NOT_READY"`, a `Retry-After` header and `details: "The display's notification session is not available yet. Retry in a few seconds."`; it normally clears within seconds, but where the computer cannot look a display's session up at all (that lookup is switched off or its helper is not installed, and no session address is inherited) every retry gets the same 503; when no display is running and none can be started it returns `503` `error: "Display not available"`, `code: "DISPLAY_NOT_AVAILABLE"`.
+- `notifications.send` does NOT require you to pre-create an X display: when display-ensure is enabled (the kit default), the kit brings the target display up itself before calling `notify-send` (waiting up to the display-ensure timeout, default 30 s; a display that comes up with a reachable session is remembered for 60 s, a failed ensure is not remembered, so a retry tries again), so firing to e.g. `:1` works on demand. A display whose notification session is not up yet, or that cannot be started, answers `503` (`DISPLAY_NOT_READY` / `DISPLAY_NOT_AVAILABLE`: see Common errors).
 
 ## Common errors
 
@@ -98,7 +93,7 @@ Check the enrolled devices with `push.subscriptions.list`: each row has the devi
 
 ## Examples
 
-Use the kit slug `n` in URLs. Each step has a copy-pasteable code block in the mode you're reading (curl for HTTP, `hoody` for CLI, TypeScript for SDK). Set `P`, `C`, `N` (project id, computer id, server name) from `computers.get` (`client.api.computers.get(computerId)`) first, and tag your test traffic with a distinctive `category` (the examples use `ci-build`, `maintenance`, `stream-demo` and `burst-demo`) so cleanup can find it.
+Use the kit slug `n` in URLs. Set `P`, `C`, `N` (project id, computer id, server name) from `computers.get` (`client.api.computers.get(computerId)`) first, and tag your test traffic with a distinctive `category` (the examples use `ci-build`, `maintenance`, `stream-demo` and `burst-demo`) so cleanup can find it.
 
 ### 1. Fire a notification on a display + read it back
 
@@ -291,9 +286,9 @@ await client.notifications.send({
 
 Every `…Response` type here, and `ApiResponse<T>`, is the envelope `{ statusCode: number; message: string; data: T }`: read the payload from `.data`. Signatures list only the operation's own parameters. Kit methods also take `_templateVars` — `{ projectId?, computerId?, serviceIndex?, serverName? }` (`server` is the older spelling of `serverName`, which wins when both are set), which retargets the call — as a positional argument these signatures omit, and the per-call transport options `signal`, `timeoutMs`, `retries`, `retryDelayMs`, `retryOnStatuses`, `rawResponse`, `responseType`, `authRetry`, `middlewareContext`, `headers` (extra request headers for this call; `Authorization`, `X-Hoody-Client-ID` and `X-Hoody-Client-Name` are set by the client and are refused with a `TypeError` before the call is sent: configure the token on the client, a kit credential as `kitAuth` on `withComputer()` or the client config (`middlewareContext.kitAuth` replaces the client's `kitAuth` for one call), and use another client for another identity), `cache` (ignored here: only an `api` GET is cached, never a GET to a kit host), `responseIsFinal` (`true`: never sent again once it may have reached the server), `keyedInProgressWait` (`false`: a 409 IDEMPOTENCY_REQUEST_IN_PROGRESS is the answer, not asked again), `redactBodyKeys` (body keys whose values an ApiError shows as [REDACTED]) and `maxResponseBytes` (a response body over this many bytes is refused with code RESPONSE_TOO_LARGE, and reading stops) (no `_realm`: that one is control-plane only). When the signature shows an options object (`options?: object` is one that takes the transport options only), the transport options go inside it and `_templateVars` is the argument right after it. When it does not, `_templateVars` is the next argument and the transport options an object after that — so pass `undefined` for the target you are not overriding: `method(…, undefined, { timeoutMs: 5000 })`. A signature that shows `_templateVars` itself keeps the argument order it displays. A `wsOptions` argument (WebSocket methods only) accepts just `reconnect`, `connectTimeoutMs` and `transport`; the other transport options (`timeoutMs`, `signal`, …) stay in the request options the signature shows, never in `wsOptions`.
 
-**Reading a method.** A method that shows no **Returns:** returns the response type named after it, the words after `client.` joined in PascalCase plus `Response`: `client.notifications.kit.getHealth()` returns `Promise<NotificationsKitGetHealthResponse>`. `data` is the request body; it has a row only where the row says more than the signature. `Item<R>` in a pagination helper's Returns is shorthand on this page, not an exported type: the element type of the item array the helper reads from response `R`, at the path the same line names. A pagination helper written `xAll(/* the arguments of x */)` takes exactly the arguments of `x`, described under `x`.
+**Reading a method.** The signature gives each parameter's type and optionality (`name?:` is optional). Tables omit undescribed parameters unless a row adds wire spelling or requiredness information. `data` is the request body. Where a **Body:** line is shown, `field*` marks a required field. A method that shows no **Returns:** returns the response type named after it, the words after `client.` joined in PascalCase plus `Response`: `client.notifications.kit.getHealth()` returns `Promise<NotificationsKitGetHealthResponse>`. `Item<R>` in a pagination helper's Returns is shorthand on this page, not an exported type: the element type of the item array the helper reads from response `R`, at the path the same line names. A pagination helper written `xAll(/* the arguments of x */)` takes exactly the arguments of `x`, described under `x`.
 
-### `client.notifications` (7) — Retrieve historical notifications
+### `client.notifications` (8) — Retrieve historical notifications
 
 #### `connect` — Real-time notification stream (WebSocket or SSE)
 
@@ -301,9 +296,9 @@ Every `…Response` type here, and `ApiResponse<T>`, is the envelope `{ statusCo
 client.notifications.connect(options?: { displays?: string }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }, wsOptions?: { reconnect?: boolean; connectTimeoutMs?: number; transport?: 'auto' | 'ws' })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `displays` | `string` | query | No | Comma-separated display IDs (`1,:2,3`), or `all` / `*` for every display. Required for SSE (400 without it). Optional for WebSocket: without it no notification is delivered until the client sends a `subscribe` message (Ping and `heartbeat` still arrive); an invalid ID arrives as an `error` frame after the upgrade. |
+| Parameter | In | Description |
+|---|---|---|
+| `displays` | query | Comma-separated display IDs (`1,:2,3`), or `all` / `*` for every display. Required for SSE (400 without it). Optional for WebSocket: without it no notification is delivered until the client sends a `subscribe` message (Ping and `heartbeat` still arrive); an invalid ID arrives as an `error` frame after the upgrade. |
 
 **Returns:** `Promise<NotificationsConnectWebSocket>` — an unconnected wrapper: register handlers, then `await ws.connect()`  |  **HTTP:** `GET /api/v1/notifications/stream`
 **CLI:** `hoody notifications stream`
@@ -333,18 +328,18 @@ client.notifications.dismiss(data: NotificationsDismissRequest)
 client.notifications.list(display: string, options?: { limit?: number; since?: number; after_id?: number; cursor?: string; username?: string; session?: string })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `display` | `string` | path | Yes | A display ID (`1` or `:1`, up to 5 digits), a comma-separated list (`1,:2,3`), or `all`. Any invalid element rejects the whole request with 400. |
-| `limit` | `number` | query | No | Maximum number of notifications to return |
-| `since` | `number` | query | No | Forward start point, Unix milliseconds, inclusive: returns the oldest `limit` notifications with `timestamp >= since`, oldest first. Use it to start from a known time (`0` for the whole history); continue with `cursor` = `data.next_cursor`. |
-| `after_id` | `number` | query | No | Forward cursor on notification id, exclusive: returns the oldest `limit` notifications with `id > after_id`, chosen and listed by id. Ids are numbered per display, so the filter is only meaningful for a single display; use `since` for lists and `all`. `data.next_cursor` of an `after_id` page continues in id order and keeps the request's `since` bound: with both `since` and `after_id`, every page reached by following it returns only rows with `timestamp >= since` and `id > after_id`. |
-| `cursor` | `string` | query | No | Keyset cursor, exclusive: pass back `data.next_cursor` from an earlier response to get the oldest `limit` notifications after it, oldest first. The cursor keeps the order of the request that produced it: (timestamp, display, id), or id order (ties broken by timestamp, display) when that request used `after_id`. Rows that share a timestamp or id are never skipped or repeated. Opaque; cannot be combined with `since` or `after_id`. |
-| `username` | `string` | query | No | Read only this user's history files (letters and digits only). See the operation description. |
-| `session` | `string` | query | No | Read only this session's history files (letters and digits only). See the operation description. |
+| Parameter | In | Description |
+|---|---|---|
+| `display` | path | A display ID (`1` or `:1`, up to 5 digits), a comma-separated list (`1,:2,3`), or `all`. Any invalid element rejects the whole request with 400. |
+| `limit` | query | Maximum number of notifications to return |
+| `since` | query | Forward start point, Unix milliseconds, inclusive: returns the oldest `limit` notifications with `timestamp >= since`, oldest first. Use it to start from a known time (`0` for the whole history); continue with `cursor` = `data.next_cursor`. |
+| `after_id` | query | Forward cursor on notification id, exclusive: returns the oldest `limit` notifications with `id > after_id`, chosen and listed by id. Ids are numbered per display, so the filter is only meaningful for a single display; use `since` for lists and `all`. `data.next_cursor` of an `after_id` page continues in id order and keeps the request's `since` bound: with both `since` and `after_id`, every page reached by following it returns only rows with `timestamp >= since` and `id > after_id`. |
+| `cursor` | query | Keyset cursor, exclusive: pass back `data.next_cursor` from an earlier response to get the oldest `limit` notifications after it, oldest first. The cursor keeps the order of the request that produced it: (timestamp, display, id), or id order (ties broken by timestamp, display) when that request used `after_id`. Rows that share a timestamp or id are never skipped or repeated. Opaque; cannot be combined with `since` or `after_id`. |
+| `username` | query | Read only this user's history files (letters and digits only). See the operation description. |
+| `session` | query | Read only this session's history files (letters and digits only). See the operation description. |
 
 **HTTP:** `GET /api/v1/notifications/{display}`
-**CLI:** `hoody notifications list <display>`
+**CLI:** `hoody notifications list <display-id>`
 
 ---
 
@@ -355,7 +350,7 @@ client.notifications.listAll(/* the arguments of list */)
 ```
 
 **Returns:** `Promise<Item<NotificationsListResponse>[]>` — every item of `data.data.notifications`, pages collected from the cursor (or `since` or `after_id`) you pass, or from `since: 0`, the start of the collection, when you pass none (`list()` fetches one page). Each item is `Notification`. `listIterator()` streams the same items instead of collecting them.  |  **HTTP:** `GET /api/v1/notifications/{display}`
-**CLI:** `hoody notifications list <display>`
+**CLI:** `hoody notifications list <display-id>`
 
 ---
 
@@ -366,7 +361,7 @@ client.notifications.listIterator(/* the arguments of list */)
 ```
 
 **Returns:** `AsyncGenerator<Item<NotificationsListResponse>, void, unknown>` — one item of `data.data.notifications` per step, the next page fetched on demand from the cursor (or `since` or `after_id`) you pass, or from `since: 0`, the start of the collection, when you pass none (`list()` fetches one page). Each item is `Notification`.  |  **HTTP:** `GET /api/v1/notifications/{display}`
-**CLI:** `hoody notifications list <display>`
+**CLI:** `hoody notifications list <display-id>`
 
 ---
 
@@ -376,9 +371,9 @@ client.notifications.listIterator(/* the arguments of list */)
 client.notifications.restore(options?: { displayId?: string })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `displayId` | `string` | query | No | Clear only this display's dismissals (`1` or `:1`, 0-99999; surrounding whitespace and extra leading colons are ignored). Omit to clear everything. An invalid value is rejected with 400. |
+| Parameter | In | Description |
+|---|---|---|
+| `displayId` | query | Clear only this display's dismissals (`1` or `:1`, 0-99999; surrounding whitespace and extra leading colons are ignored). Omit to clear everything. An invalid value is rejected with 400. |
 
 **HTTP:** `DELETE /api/v1/notifications/dismiss`
 **CLI:** `hoody notifications restore`
@@ -391,12 +386,25 @@ client.notifications.restore(options?: { displayId?: string })
 client.notifications.send(data: NotificationsSendRequest)
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `data` | `NotificationsSendRequest` | body | Yes | Shape: `NotifyRequest` under Body schemas. |
+| Parameter | In | Description |
+|---|---|---|
+| `data` | body | Shape: `NotifyRequest` under Body schemas. |
 
 **HTTP:** `POST /api/v1/notifications/notify`
 **CLI:** `hoody notifications send --display-id <display-id> --summary <summary>`
+
+---
+
+#### `stream` — Real-time notification stream (WebSocket or SSE) (Server-Sent Events)
+
+```typescript
+client.notifications.stream(options?: { displays?: string })
+```
+
+**Parameters described under `connect`:** `displays`.
+
+**Returns:** `Promise<IEventStream>`  |  **HTTP:** `GET /api/v1/notifications/stream`
+**CLI:** `hoody notifications stream`
 
 ---
 
@@ -408,11 +416,11 @@ client.notifications.send(data: NotificationsSendRequest)
 client.notifications.icons.get(iconId: string, options?: { ifNoneMatch?: string; ifModifiedSince?: string })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `iconId` | `string` | path | Yes | The unique identifier for the icon (e.g., "6_10_1749024932903.png") |
-| `ifNoneMatch` | `string` | header `If-None-Match` | No | ETag(s) from an earlier response, or `*`. A match returns 304. Overrides If-Modified-Since. |
-| `ifModifiedSince` | `string` | header `If-Modified-Since` | No | HTTP date; returns 304 when the icon has not changed since then (whole seconds). Ignored when If-None-Match is sent. |
+| Parameter | In | Description |
+|---|---|---|
+| `iconId` | path | The unique identifier for the icon (e.g., "6_10_1749024932903.png") |
+| `ifNoneMatch` | header `If-None-Match` | ETag(s) from an earlier response, or `*`. A match returns 304. Overrides If-Modified-Since. |
+| `ifModifiedSince` | header `If-Modified-Since` | HTTP date; returns 304 when the icon has not changed since then (whole seconds). Ignored when If-None-Match is sent. |
 
 **Returns:** `Promise<ApiResponse<ArrayBuffer>>`  |  **HTTP:** `GET /api/v1/notifications/icons/{iconId}`
 **CLI:** `hoody notifications icons get <icon-id>`
@@ -477,9 +485,9 @@ client.notifications.push.test(data?: NotificationsPushTestRequest)
 client.notifications.push.subscriptions.create(data: NotificationsPushSubscriptionsCreateRequest, options: { origin: string })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `origin` | `string` | header `Origin` | Yes | Set by the browser. Must be an https origin; `null` is refused. |
+| Parameter | In | Description |
+|---|---|---|
+| `origin` | header `Origin` | Set by the browser. Must be an https origin; `null` is refused. |
 
 **Body:** `{ endpoint*: string, keys*: { p256dh*: string, auth*: string }, userAgent: string, displays: string | (string | int)[], replacesEndpoint: string|null }`
 
@@ -497,9 +505,9 @@ client.notifications.push.subscriptions.create(data: NotificationsPushSubscripti
 client.notifications.push.subscriptions.delete(id: string)
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `id` | `string` | path | Yes | Subscription id from the list |
+| Parameter | In | Description |
+|---|---|---|
+| `id` | path | Subscription id from the list |
 
 **Returns:** `Promise<ApiResponse<unknown>>`  |  **HTTP:** `DELETE /api/v1/notifications/push/subscriptions/{id}`
 **CLI:** `hoody notifications push subscriptions delete <id>`

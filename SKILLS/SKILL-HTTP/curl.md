@@ -1,4 +1,4 @@
-> _**HTTP skill · `curl` namespace** · ~10,670 tokens · hoody-sdk v1.0.4_
+> _**HTTP skill · `curl` namespace** · ~10,588 tokens · hoody-sdk v1.0.6_
 
 # `curl` — full HTTP client gateway + REST-as-GET-URL bridge
 
@@ -27,12 +27,7 @@ Not for: browser → `browser`, shell → `exec`/`terminal`, KV/SQL → `sqlite`
 
 → See `SKILL-HTTP.md § Proxy URLs`.
 
-**Reaching a service you host on a computer port** (any port, any namespace):
-
-- `https://{projectId}-{computerId}-http-<port>.{server}.computers.hoody.com` — proxy speaks HTTP to `<port>` on the computer's network address. Bind `0.0.0.0:<port>`, which always works; a loopback-only listener is also reached on default computers.
-- `https://{projectId}-{computerId}-https-<port>.{server}.computers.hoody.com` — proxy speaks HTTPS to `<port>` on the computer's network address (target needs TLS, bound to `0.0.0.0:<port>` too).
-
-Edge is always `https://`. No alias, firewall edit, or proxy registration needed; capability-token gates still apply.
+A service you host on a computer port (any port, any namespace) is reached at `https://{projectId}-{computerId}-http-<port>.{server}.computers.hoody.com`, or `-https-<port>` when the service itself serves TLS: no alias, firewall edit or proxy registration needed; capability-token gates still apply. Bind `0.0.0.0:<port>`, which always works; a loopback-only listener is also reached on default computers.
 
 ## Common workflows
 
@@ -111,7 +106,7 @@ A synchronous save, the default mode, uses a storage-only UUID that is not retur
 
 ## Examples
 
-Each step has a copy-pasteable code block in the mode you're reading (curl for HTTP, `hoody` for CLI, TypeScript for SDK). Set `P`, `C`, `N` (project id, computer id, server name) from `GET /api/v1/computers/{id}` first.
+Set `P`, `C`, `N` (project id, computer id, server name) from `GET /api/v1/computers/{id}` first.
 
 ### 1. Webhook receiver bridge — outbound system can only fire GETs
 
@@ -469,7 +464,7 @@ done < /tmp/curl-purge.txt
 - `compressed` — Request compressed
 - `job_name` — Job name for async
 - `data` — Raw request body (curl --data); alias `body`; presence upgrades default method to POST
-- `body` — Alias of data; data wins when both are sent
+- `body` — Alias of data; data wins when both are sent _(on `GET /api/v1/curl/request`)_
 - `json` — JSON request body, sent with Content-Type: application/json (curl --json); upgrades default method to POST
 - `header` — Custom header as `Name: Value`. Repeatable: supply once per header
 - `data_base64` — Base64 request body (binary-safe; standard or URL-safe); alias `body_base64`. Takes precedence over data/json; upgrades default method to POST

@@ -1,4 +1,4 @@
-> _**CLI skill · `pipe` namespace** · ~10,923 tokens · hoody-sdk v1.0.4_
+> _**CLI skill · `pipe` namespace** · ~10,814 tokens · hoody-sdk v1.0.6_
 
 # `pipe` — Zero-storage streaming HTTP transfers
 
@@ -27,16 +27,11 @@ Persist → `files`, HTTP client → `curl`, shell → `terminal`; no replay/que
 
 → See `SKILL-CLI.md § Proxy URLs`.
 
-**Reaching a service you host on a computer port** (any port, any namespace):
-
-- `https://{projectId}-{computerId}-http-<port>.{server}.computers.hoody.com` — proxy speaks HTTP to `<port>` on the computer's network address. Bind `0.0.0.0:<port>`, which always works; a loopback-only listener is also reached on default computers.
-- `https://{projectId}-{computerId}-https-<port>.{server}.computers.hoody.com` — proxy speaks HTTPS to `<port>` on the computer's network address (target needs TLS, bound to `0.0.0.0:<port>` too).
-
-Edge is always `https://`. No alias, firewall edit, or proxy registration needed; capability-token gates still apply.
+A service you host on a computer port (any port, any namespace) is reached at `https://{projectId}-{computerId}-http-<port>.{server}.computers.hoody.com`, or `-https-<port>` when the service itself serves TLS: no alias, firewall edit or proxy registration needed; capability-token gates still apply. Bind `0.0.0.0:<port>`, which always works; a loopback-only listener is also reached on default computers.
 
 ## Common workflows
 
-Besides `send`, `receive`, `status`, `metrics`, `health` and `cheatsheet get`, which the Reference table lists, the `hoody pipe` CLI has subcommands that the table does not list: `share`, `progress stream`, `url get`, `forward` and `connect`. The CLI's own HTTP requests and WebSocket upgrades send the configured kit credential (`--kit-auth password` with `--kit-user` and HOODY_KIT_PASSWORD, else `--kit-token`, under `--kit-token-header` when set). `url get` only prints a URL, and `share`, `send --browser` and `receive --browser` open browser pages: a browser navigation carries no kit credential headers, so on a permission-guarded pipe use `send` / `receive` without `--browser`.
+Besides `send`, `receive`, `status`, `metrics`, `health`, `open` and `cheatsheet get`, which the Reference table lists, the `hoody pipe` CLI has subcommands that the table does not list: `share`, `progress stream`, `url get`, `forward` and `connect`. The CLI's own HTTP requests and WebSocket upgrades send the configured kit credential (`--kit-auth password` with `--kit-user` and HOODY_KIT_PASSWORD, else `--kit-token`, under `--kit-token-header` when set). `url get` only prints a URL, and `share`, `send --browser` and `receive --browser` open browser pages: a browser navigation carries no kit credential headers, so on a permission-guarded pipe use `send` / `receive` without `--browser`.
 
 `send` exits 0 only when the kit confirms the transfer with `[INFO] Transfer complete.` (with `--live`, `[INFO] Live stream ended (peak N viewers).`). The kit answers a sender 200 as soon as it takes the upload, so a later failure arrives only as a status line. An `[ERROR]` line (for example `Timed out waiting for receivers.`), every receiver leaving, or a response that ends without either line prints `Error: <the kit's text>` and exits 1. With `-o json`, stderr gets `{"kind":"complete","status":200}` on success, or `{"kind":"failed","status":<HTTP status or null>,"message":"<the kit's text>"}` on failure and no `complete`. `--from-cmd <cmd>` sends the command's output and needs the command to exit 0 as well: when it exits non-zero, is stopped by a signal or cannot start, the upload is cut instead of ended (the kit never reports the transfer complete), and `send` prints the command's error and exits 1. Ctrl-C or SIGTERM to `send` or `receive` ends its `--from-cmd`/`--to-cmd` command too (the same signal, a kill after 2 s; exit 130/143), and a receive cut before its end exits 1. A command's output to the CLI's own stdout/stderr arrives whole, also when they are a slowly read pipe, named FIFO or socket, as long as the writes complete within 10 s of the CLI finishing or failing (output still waiting to be written at that deadline is lost; bytes already written stay readable); a reader of it that leaves first ends the command and the CLI exits 1. `receive` to a terminal and `progress` exit 130/143 on a signal even while the terminal has stopped reading. A `--from-unix` socket that sends and closes right after accepting can be lost by the standalone binary (connection reset; the error names the workaround): read it with `--from-cmd "socat - UNIX-CONNECT:<path>"` or `--from-cmd "nc -U <path>"`. `--no-progress` hides the status lines.
 
@@ -172,7 +167,7 @@ A live sender may send `X-Hoody-Pipe-Sender-Key`, 16–128 characters from `A-Z 
 
 ## Examples
 
-Each example is shown in the form of the surface you are reading (HTTP, CLI or SDK); the other surfaces have their own skill pages. The CLI forms use the `hoody pipe` subcommands. They address the kit with the global `--computer "$C"` before `pipe`; to address it directly instead, drop `--computer` and put `--pipe-url "$KIT"` after the subcommand (`hoody pipe receive "$PATH_NAME" --pipe-url "$KIT"`). Set `P`, `C`, `N` (project id,
+The CLI forms use the `hoody pipe` subcommands. They address the kit with the global `--computer "$C"` before `pipe`; to address it directly instead, drop `--computer` and put `--pipe-url "$KIT"` after the subcommand (`hoody pipe receive "$PATH_NAME" --pipe-url "$KIT"`). Set `P`, `C`, `N` (project id,
 computer id, server name) from `hoody computers get` first, then
 `KIT="https://${P}-${C}-pipe-1.${N}.computers.hoody.com"`.
 
@@ -404,13 +399,13 @@ grep -iE '^x-hoody-pipe|^x-piping' /tmp/h
 
 ### `hoody pipe` (7) — Named pipes for streaming data between clients
 
-| Command | Aliases | Category | Summary | SDK Link | Example |
-|---------|---------|----------|---------|----------|---------|
-| `hoody pipe cheatsheet get` |  | read | Print the server-rendered curl cheatsheet for sending and receiving | `pipe.kit.getCheatsheet` | `hoody pipe cheatsheet get -c <computerId>` |
-| `hoody pipe health` |  | read | Service health check | `pipe.kit.getHealth` | `hoody pipe health -c <computerId>` |
-| `hoody pipe metrics` |  | read | Prometheus metrics for the pipe kit | `pipe.kit.getMetrics` | `hoody pipe metrics -c <computerId>` |
-| `hoody pipe open` |  | action | Open the Pipe kit page in your browser |  | `hoody pipe open [index] [--view progress --path NAME] [--url]` |
-| `hoody pipe receive` |  | read | Receive the data a sender is streaming to a pipe path | `pipe.receive` | `hoody pipe receive myfile -c <computerId>` |
-| `hoody pipe send` |  | action | Stream data to a pipe path for the receiver(s) to pull | `pipe.send` | `hoody pipe send myfile report.pdf -c <computerId>` |
-| `hoody pipe status` |  | read | One snapshot of a pipe name (?status, takes no receiver slot): state, sender, receivers, bytes | `pipe.getStatus` | `hoody pipe status myfile -c <computerId>` |
+| Command | Category | Summary | SDK Link | Example |
+|---|---|---|---|---|
+| `hoody pipe cheatsheet get` | read | Print the server-rendered curl cheatsheet for sending and receiving | `pipe.kit.getCheatsheet` | `hoody pipe cheatsheet get -c <computerId>` |
+| `hoody pipe health` | read | Service health check | `pipe.kit.getHealth` | `hoody pipe health -c <computerId>` |
+| `hoody pipe metrics` | read | Prometheus metrics for the pipe kit | `pipe.kit.getMetrics` | `hoody pipe metrics -c <computerId>` |
+| `hoody pipe open` | action | Open the Pipe kit page in your browser |  | `hoody pipe open [index] [--view progress --path NAME] [--url]` |
+| `hoody pipe receive` | read | Receive the data a sender is streaming to a pipe path | `pipe.receive` | `hoody pipe receive myfile -c <computerId>` |
+| `hoody pipe send` | action | Stream data to a pipe path for the receiver(s) to pull | `pipe.send` | `hoody pipe send myfile report.pdf -c <computerId>` |
+| `hoody pipe status` | read | One snapshot of a pipe name (?status, takes no receiver slot): state, sender, receivers, bytes | `pipe.getStatus` | `hoody pipe status myfile -c <computerId>` |
 

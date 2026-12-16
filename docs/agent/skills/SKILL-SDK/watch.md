@@ -1,4 +1,4 @@
-> _**SDK skill · `watch` namespace** · ~8,854 tokens · hoody-sdk v1.0.4_
+> _**SDK skill · `watch` namespace** · ~8,311 tokens · hoody-sdk v1.0.6_
 
 # `watch` — Linux inotify file-change streams with replay history
 
@@ -25,12 +25,7 @@ Per-computer filesystem-event service. Configure watchers (paths, globs, ignore-
 
 → See `SKILL-SDK.md § Proxy URLs`.
 
-**Reaching a service you host on a computer port** (any port, any namespace):
-
-- `https://{projectId}-{computerId}-http-<port>.{server}.computers.hoody.com` — proxy speaks HTTP to `<port>` on the computer's network address. Bind `0.0.0.0:<port>`, which always works; a loopback-only listener is also reached on default computers.
-- `https://{projectId}-{computerId}-https-<port>.{server}.computers.hoody.com` — proxy speaks HTTPS to `<port>` on the computer's network address (target needs TLS, bound to `0.0.0.0:<port>` too).
-
-Edge is always `https://`. No alias, firewall edit, or proxy registration needed; capability-token gates still apply.
+A service you host on a computer port (any port, any namespace) is reached at `https://{projectId}-{computerId}-http-<port>.{server}.computers.hoody.com`, or `-https-<port>` when the service itself serves TLS: no alias, firewall edit or proxy registration needed; capability-token gates still apply. Bind `0.0.0.0:<port>`, which always works; a loopback-only listener is also reached on default computers.
 
 ## Common workflows
 
@@ -97,7 +92,7 @@ List with `client.watch.watchers.list`, inspect with `client.watch.watchers.get`
 
 ## Examples
 
-Each step has a copy-pasteable code block in the mode you're reading (curl for HTTP, `hoody` for CLI, TypeScript for SDK). Set `P`, `C`, `N` (project id, computer id, server name) from `computers.get` (`client.api.computers.get(computerId)`) first. To change a watcher's config, update it in place (example 8); deleting and recreating it loses its history and disconnects its consumers.
+Set `P`, `C`, `N` (project id, computer id, server name) from `computers.get` (`client.api.computers.get(computerId)`) first. To change a watcher's config, update it in place (example 8); deleting and recreating it loses its history and disconnects its consumers.
 
 ### 1. Provision a recursive watcher and verify it sees events
 
@@ -125,7 +120,7 @@ console.log(view.data!.stats.events_seen);
 
 ```typescript
 const events = await client.watch.events.list(wid, { limit: 20 });
-console.log((events.data as any)?.items);
+console.log(events.data.items);
 ```
 
 ### 2. SSE live-tail with `since_id` resume after disconnect
@@ -160,7 +155,7 @@ for await (const frame of stream) {
 // the watcher and rebuild your state).
 for (;;) {
   const page = await client.watch.events.list(wid, { after_id: lastId, limit: 200 }); // throws on a 409
-  const items: any[] = (page.data as any)?.items ?? [];
+  const items = page.data.items;
   for (const ev of items) { lastId = ev.id; console.log(ev.kind, ev.path); }
   if (items.length < 200) break;
 }
@@ -267,10 +262,10 @@ let cursor: { since_timestamp?: string; after_id?: number } = {
 for (;;) {
   // A 409 HISTORY_GAP throws: an event after the cursor was lost, so the history
   // for this window is incomplete.
-  const items: any[] = ((await client.watch.events.list(wid, { ...cursor, limit: 200 })).data as any)?.items ?? [];
+  const items = (await client.watch.events.list(wid, { ...cursor, limit: 200 })).data.items;
   events.push(...items);
   if (items.length < 200) break;
-  cursor = { after_id: items[items.length - 1].id }; // next page: after_id detects unread evictions
+  cursor = { after_id: items[items.length - 1]!.id }; // next page: after_id detects unread evictions
 }
 ```
 
@@ -282,35 +277,35 @@ When the filesystem reports a rename as a single event carrying both paths, the 
 
 Every `…Response` type here, and `ApiResponse<T>`, is the envelope `{ statusCode: number; message: string; data: T }`: read the payload from `.data`. Signatures list only the operation's own parameters. Kit methods also take `_templateVars` — `{ projectId?, computerId?, serviceIndex?, serverName? }` (`server` is the older spelling of `serverName`, which wins when both are set), which retargets the call — as a positional argument these signatures omit, and the per-call transport options `signal`, `timeoutMs`, `retries`, `retryDelayMs`, `retryOnStatuses`, `rawResponse`, `responseType`, `authRetry`, `middlewareContext`, `headers` (extra request headers for this call; `Authorization`, `X-Hoody-Client-ID` and `X-Hoody-Client-Name` are set by the client and are refused with a `TypeError` before the call is sent: configure the token on the client, a kit credential as `kitAuth` on `withComputer()` or the client config (`middlewareContext.kitAuth` replaces the client's `kitAuth` for one call), and use another client for another identity), `cache` (ignored here: only an `api` GET is cached, never a GET to a kit host), `responseIsFinal` (`true`: never sent again once it may have reached the server), `keyedInProgressWait` (`false`: a 409 IDEMPOTENCY_REQUEST_IN_PROGRESS is the answer, not asked again), `redactBodyKeys` (body keys whose values an ApiError shows as [REDACTED]) and `maxResponseBytes` (a response body over this many bytes is refused with code RESPONSE_TOO_LARGE, and reading stops) (no `_realm`: that one is control-plane only). When the signature shows an options object (`options?: object` is one that takes the transport options only), the transport options go inside it and `_templateVars` is the argument right after it. When it does not, `_templateVars` is the next argument and the transport options an object after that — so pass `undefined` for the target you are not overriding: `method(…, undefined, { timeoutMs: 5000 })`. A signature that shows `_templateVars` itself keeps the argument order it displays. A `wsOptions` argument (WebSocket methods only) accepts just `reconnect`, `connectTimeoutMs` and `transport`; the other transport options (`timeoutMs`, `signal`, …) stay in the request options the signature shows, never in `wsOptions`.
 
-**Reading a method.** A method that shows no **Returns:** returns the response type named after it, the words after `client.` joined in PascalCase plus `Response`: `client.watch.events.list()` returns `Promise<WatchEventsListResponse>`. `Item<R>` in a pagination helper's Returns is shorthand on this page, not an exported type: the element type of the item array the helper reads from response `R`, at the path the same line names. A pagination helper written `xAll(/* the arguments of x */)` takes exactly the arguments of `x`, described under `x`.
+**Reading a method.** The signature gives each parameter's type and optionality (`name?:` is optional). Tables omit undescribed parameters unless a row adds wire spelling or requiredness information. `data` is the request body. Where a **Body:** line is shown, `field*` marks a required field. A method that shows no **Returns:** returns the response type named after it, the words after `client.` joined in PascalCase plus `Response`: `client.watch.events.list()` returns `Promise<WatchEventsListResponse>`. `Item<R>` in a pagination helper's Returns is shorthand on this page, not an exported type: the element type of the item array the helper reads from response `R`, at the path the same line names. A pagination helper whose Returns says `by page`, `by offset` or `by cursor` reads on from the page, offset or cursor you pass (without one: the first page, offset 0, or where `x` starts with no cursor), while `x` itself fetches one page. `xAll` collects every item; `xIterator` yields the same items one per step and fetches the next page on demand. A pagination helper written `xAll(/* the arguments of x */)` takes exactly the arguments of `x`, described under `x`.
 
-**Shared parameters.** A parameter row that repeats is printed once. When a signature shows a parameter that the method's own table does not list, its row is in the "Shared parameters" table of the method's service section: same type, wire location, required mark and description. A row in a method's own table always describes that method. An SDK helper (marked as one) has no table and takes nothing from these lists.
+**Shared parameters.** A parameter row that repeats is printed once. When a signature shows a parameter with a row that the method's own table does not list, its row is in the "Shared parameters" table of the method's service section: same wire location and description. A row in a method's own table always describes that method. An SDK helper (marked as one) has no table and takes nothing from these lists.
 
 ### `client.watch.watchers` (7) — Watcher management
 
 **Shared parameters of `client.watch.watchers`:**
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `id` | `string` | path | Yes | Watcher id |
+| Parameter | In | Description |
+|---|---|---|
+| `id` | path | Watcher id |
 
-#### `create` — Create Watcher
+#### `create` — Create a file watcher
 
 ```typescript
 client.watch.watchers.create(data: WatchWatchersCreateRequest, options?: { idempotencyKey?: string })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `idempotencyKey` | `string` | header `Idempotency-Key` | No | Makes the create safe to retry. A create with a key that is still kept (for 10 minutes, in memory, up to 10,000 keys: past that the oldest is dropped first, and a restart forgets all of them) and the same body returns the watcher that first create made (200) instead of a second watcher; with another body it is refused (409 `IDEMPOTENCY_KEY_REUSED`). Use a new key for each watcher, such as a random UUID. The key takes printable ASCII characters and tabs only; leading and trailing spaces and tabs are trimmed, and what remains must be 1 to 256 characters. Any other key is refused with 400 `INVALID_REQUEST`. |
-| `data` | `WatchWatchersCreateRequest` | body | Yes | Shape: `CreateWatcherRequest` under Body schemas. |
+| Parameter | In | Description |
+|---|---|---|
+| `idempotencyKey` | header `Idempotency-Key` | Makes the create safe to retry. A create with a key that is still kept (for 10 minutes, in memory, up to 10,000 keys: past that the oldest is dropped first, and a restart forgets all of them) and the same body returns the watcher that first create made (200) instead of a second watcher; with another body it is refused (409 `IDEMPOTENCY_KEY_REUSED`). Use a new key for each watcher, such as a random UUID. The key takes printable ASCII characters and tabs only; leading and trailing spaces and tabs are trimmed, and what remains must be 1 to 256 characters. Any other key is refused with 400 `INVALID_REQUEST`. Omitted: a fresh key is sent, the same on every retry. |
+| `data` | body | Shape: `CreateWatcherRequest` under Body schemas. |
 
 **HTTP:** `POST /api/v1/watch/watchers`
 **CLI:** `hoody watch create --paths <paths>`
 
 ---
 
-#### `delete` — Delete Watcher
+#### `delete` — Delete a watcher
 
 ```typescript
 client.watch.watchers.delete(id: string)
@@ -321,7 +316,7 @@ client.watch.watchers.delete(id: string)
 
 ---
 
-#### `get` — Get Watcher
+#### `get` — Get a watcher
 
 ```typescript
 client.watch.watchers.get(id: string)
@@ -332,53 +327,53 @@ client.watch.watchers.get(id: string)
 
 ---
 
-#### `list` — List Watchers
+#### `list` — List watchers
 
 ```typescript
 client.watch.watchers.list(options?: { page?: number | null; limit?: number | null })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `page` | `number \| null` | query | No | Page number (1-based). |
-| `limit` | `number \| null` | query | No | Items per page (1-200). |
+| Parameter | In | Description |
+|---|---|---|
+| `page` | query | Page number (1-based). |
+| `limit` | query | Items per page (1-200). |
 
 **HTTP:** `GET /api/v1/watch/watchers`
 **CLI:** `hoody watch list`
 
 ---
 
-#### `listAll` — List Watchers (collect all pages)
+#### `listAll` — List watchers (collect all pages)
 
 ```typescript
 client.watch.watchers.listAll(/* the arguments of list */)
 ```
 
-**Returns:** `Promise<Item<WatchWatchersListResponse>[]>` — every item of `data.items`, pages collected from the page you pass, the first by default (`list()` fetches one page). Each item is `WatcherResponse`. `listIterator()` streams the same items instead of collecting them.  |  **HTTP:** `GET /api/v1/watch/watchers`
+**Returns:** `Promise<Item<WatchWatchersListResponse>[]>` — every item of `data.items`, by page. Each item is `WatcherResponse`.  |  **HTTP:** `GET /api/v1/watch/watchers`
 **CLI:** `hoody watch list`
 
 ---
 
-#### `listIterator` — List Watchers (async iterator)
+#### `listIterator` — List watchers (async iterator)
 
 ```typescript
 client.watch.watchers.listIterator(/* the arguments of list */)
 ```
 
-**Returns:** `AsyncGenerator<Item<WatchWatchersListResponse>, void, unknown>` — one item of `data.items` per step, the next page fetched on demand from the page you pass, the first by default (`list()` fetches one page). Each item is `WatcherResponse`.  |  **HTTP:** `GET /api/v1/watch/watchers`
+**Returns:** `AsyncGenerator<Item<WatchWatchersListResponse>, void, unknown>` — one item of `data.items` per step, by page. Each item is `WatcherResponse`.  |  **HTTP:** `GET /api/v1/watch/watchers`
 **CLI:** `hoody watch list`
 
 ---
 
-#### `update` — Reconfigure a live watcher in place. Omitted fields keep their current values. The watcher keeps its id, its replay history and its connected SSE/WebSocket clients; only the file-system backend is replaced. Reconfiguration preserves replay history, except that lowering `history_size` evicts retained events beyond the new capacity (minimum 32). Later replay returns 409 `HISTORY_GAP` if an event strictly after the requested cursor was evicted or could not be retained; `since_id=0` always returns retained history without a gap. The new backend starts before the old one stops, and events the old backend had already queued are processed before the handoff completes. So a change under a path watched by both configurations is not lost across the swap (one landing inside that window may be reported twice), and a change under a path only the old configuration watched is delivered if the old backend saw it before stopping. The handoff waits at most 5 seconds: if the old backend has not finished by then, the handoff completes anyway and events still queued in the old backend at that point are dropped, with a warning in the service log. A request that fails leaves the watcher unchanged. A body with no field is refused with 400 `INVALID_REQUEST`; a body whose fields all equal the current values returns the watcher as it is, without replacing the backend.
+#### `update` — Change a watcher's paths or options
 
 ```typescript
 client.watch.watchers.update(id: string, data: WatchWatchersUpdateRequest)
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `data` | `WatchWatchersUpdateRequest` | body | Yes | Shape: `UpdateWatcherRequest` under Body schemas. |
+| Parameter | In | Description |
+|---|---|---|
+| `data` | body | Shape: `UpdateWatcherRequest` under Body schemas. |
 
 **HTTP:** `PATCH /api/v1/watch/watchers/{id}`
 **CLI:** `hoody watch update <id>`
@@ -389,13 +384,13 @@ client.watch.watchers.update(id: string, data: WatchWatchersUpdateRequest)
 
 **Shared parameters of `client.watch.events`:**
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `id` | `string` | path | Yes | Watcher id |
-| `since_id` | `number \| null` | query | No | Replay events strictly after this event id. |
-| `since_timestamp` | `string \| null` | query | No | Replay events strictly after this timestamp. Accepted formats: RFC3339 (e.g. 2026-02-11T15:30:00Z); Unix seconds (e.g. 1739287800); Unix milliseconds (e.g. 1739287800123) |
+| Parameter | In | Description |
+|---|---|---|
+| `id` | path | Watcher id |
+| `since_id` | query | Replay events strictly after this event id. |
+| `since_timestamp` | query | Replay events strictly after this timestamp. Accepted formats: RFC3339 (e.g. 2026-02-11T15:30:00Z); Unix seconds (e.g. 1739287800); Unix milliseconds (e.g. 1739287800123) |
 
-#### `connect` — Stream Watcher Events Ws
+#### `connect` — Stream a watcher's events over WebSocket
 
 ```typescript
 client.watch.events.connect(id: string, options?: { since_id?: number | null; since_timestamp?: string | null }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }, wsOptions?: { reconnect?: boolean; connectTimeoutMs?: number; transport?: 'auto' | 'ws' })
@@ -405,46 +400,46 @@ client.watch.events.connect(id: string, options?: { since_id?: number | null; si
 
 ---
 
-#### `list` — List Watcher Events
+#### `list` — List a watcher's past events
 
 ```typescript
 client.watch.events.list(id: string, options?: { since_id?: number | null; since_timestamp?: string | null; page?: number | null; limit?: number | null; after_id?: number | null })
 ```
 
-| Parameter | Type | In | Required | Description |
-|-----------|------|------|----------|-------------|
-| `page` | `number \| null` | query | No | Page number (1-based), counted from the oldest event still retained. History is a ring buffer: if events are evicted between two page requests the offsets shift and a page walk can skip events without an error. Walk with `after_id` instead to have that reported. Without `after_id` the page must be at least 1. With `after_id` it is ignored, so 0 is accepted, but it must still be a non-negative whole number: any other value is refused with 400 `INVALID_PAGINATION`. |
-| `limit` | `number \| null` | query | No | Items per page (1-200). |
-| `after_id` | `number \| null` | query | No | Continue a walk: return the `limit` events after this event id (the previous response's `next_after_id`, a decimal event id; a typed client passes it as a number). `since_id`, `since_timestamp` and `page` are ignored when it is set. `since_timestamp` is then not checked, but `since_id` and `page` must still be non-negative whole numbers: any other value is refused with 400 (`INVALID_CURSOR` for `since_id`, `INVALID_PAGINATION` for `page`). If any event after it has been evicted from history since, the request fails with `409 HISTORY_GAP` rather than skipping it. |
+| Parameter | In | Description |
+|---|---|---|
+| `page` | query | Page number (1-based), counted from the oldest event still retained. History is a ring buffer: if events are evicted between two page requests the offsets shift and a page walk can skip events without an error. Walk with `after_id` instead to have that reported. Without `after_id` the page must be at least 1. With `after_id` it is ignored, so 0 is accepted, but it must still be a non-negative whole number: any other value is refused with 400 `INVALID_PAGINATION`. |
+| `limit` | query | Items per page (1-200). |
+| `after_id` | query | Continue a walk: return the `limit` events after this event id (the previous response's `next_after_id`, a decimal event id; a typed client passes it as a number). `since_id`, `since_timestamp` and `page` are ignored when it is set. `since_timestamp` is then not checked, but `since_id` and `page` must still be non-negative whole numbers: any other value is refused with 400 (`INVALID_CURSOR` for `since_id`, `INVALID_PAGINATION` for `page`). If any event after it has been evicted from history since, the request fails with `409 HISTORY_GAP` rather than skipping it. |
 
 **HTTP:** `GET /api/v1/watch/watchers/{id}/events`
 **CLI:** `hoody watch events list <id>`
 
 ---
 
-#### `listAll` — List Watcher Events (collect all pages)
+#### `listAll` — List a watcher's past events (collect all pages)
 
 ```typescript
 client.watch.events.listAll(/* the arguments of list */)
 ```
 
-**Returns:** `Promise<Item<WatchEventsListResponse>[]>` — every item of `data.items`, pages collected from the cursor you pass, or from where `list()` starts without one (`list()` fetches one page). Each item is `FileEvent`. `listIterator()` streams the same items instead of collecting them.  |  **HTTP:** `GET /api/v1/watch/watchers/{id}/events`
+**Returns:** `Promise<Item<WatchEventsListResponse>[]>` — every item of `data.items`, by cursor. Each item is `FileEvent`.  |  **HTTP:** `GET /api/v1/watch/watchers/{id}/events`
 **CLI:** `hoody watch events list <id>`
 
 ---
 
-#### `listIterator` — List Watcher Events (async iterator)
+#### `listIterator` — List a watcher's past events (async iterator)
 
 ```typescript
 client.watch.events.listIterator(/* the arguments of list */)
 ```
 
-**Returns:** `AsyncGenerator<Item<WatchEventsListResponse>, void, unknown>` — one item of `data.items` per step, the next page fetched on demand from the cursor you pass, or from where `list()` starts without one (`list()` fetches one page). Each item is `FileEvent`.  |  **HTTP:** `GET /api/v1/watch/watchers/{id}/events`
+**Returns:** `AsyncGenerator<Item<WatchEventsListResponse>, void, unknown>` — one item of `data.items` per step, by cursor. Each item is `FileEvent`.  |  **HTTP:** `GET /api/v1/watch/watchers/{id}/events`
 **CLI:** `hoody watch events list <id>`
 
 ---
 
-#### `stream` — Stream Watcher Events Sse
+#### `stream` — Stream a watcher's events over SSE
 
 ```typescript
 client.watch.events.stream(id: string, options?: { since_id?: number | null; since_timestamp?: string | null })
@@ -457,7 +452,7 @@ client.watch.events.stream(id: string, options?: { since_id?: number | null; sin
 
 ### `client.watch.kit` (1) — System endpoints
 
-#### `getHealth` — Health Check
+#### `getHealth` — Check service health
 
 ```typescript
 client.watch.kit.getHealth()
