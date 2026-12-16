@@ -10,7 +10,7 @@
 import { HttpClient } from '../http-client.js';
 import { ValidationError } from '../errors.js';
 import { findRequestServiceIndex, serviceIndexConflict } from '../../lib/service-index-params.js';
-import type { ApiResponse, DisplayScreenshotsGetResponse, Base64ScreenshotResponse, DisplayScreenshotsListResponse, ScreenshotsList, ScreenshotInfo } from '../types.js';
+import type { ApiResponse, DisplayScreenshotsGetResponse, Base64ScreenshotResponse, DisplayScreenshotsListResponse, ScreenshotsList, ScreenshotInfo, FreshScreenshotResponse } from '../types.js';
 import type { CaptureDisplayScreenshotMetadataResponse, CaptureDisplayScreenshotResponse, GetDisplayLatestScreenshotMetadataResponse, GetDisplayLatestScreenshotResponse } from '../types.internal.js';
 import { facadeNeeds, facadeOptions } from '../facade-types.js';
 
@@ -664,11 +664,14 @@ The image spans the whole screen at its current size, read from the
 windows as they are at the time of the call: pixel (x, y) is screen
 point (x, y), the point `POST /api/v1/display/input/click-at` with that `x` and `y`
 clicks. Where no window is, the image is transparent. With `region`,
-the image is that part of the screen and starts at its `x1,y1`.
+the image is that part of the screen and starts at its `x1,y1`. A
+resized image (`maxWidth`, `maxHeight`) maps its pixels to screen points
+as described below, and a JPEG image is white where no window is.
 
 A display with no window at all is not an error: the capture is a
 screen-sized PNG that is transparent throughout, described and stored
-in the history like any other capture.
+in the history like any other capture (and sent as the image options
+ask, a JPEG then white).
 
 **Response Formats:**
 - Binary PNG image (default)
@@ -686,9 +689,31 @@ With `cursor`, the pointer is read in the display's input queue: a full queue is
 Starts a display that is waiting for its first use (the first start can take up to about 10
 seconds), after the request has been checked: a request refused with a 400 leaves the display
 waiting, except a `region` outside the screen, which only the capture can tell.
+
+**Smaller images (`maxWidth`, `maxHeight`, `format`, `quality`):** any one of them (even
+`format=png` alone) sends the image this way. The region is cropped first; the image then
+fits inside the maximum width and height, keeps its aspect ratio and is never enlarged
+(a missing maximum is no limit). The stored capture stays a full-size PNG; only the answer
+changes. JPEG has no transparency: where no window is, a JPEG image is white. The base64
+answer's `image` then carries `width`, `height` (the image sent) and `source` (the screen
+rectangle it shows, before resizing) and no `dataUrl`; a binary answer has the format's
+own `Content-Type` and the headers `X-Hoody-Image-Width`, `X-Hoody-Image-Height` and
+`X-Hoody-Source-Rect` (`x,y,width,height`), readable by a browser on another origin.
+A resized image's pixels are no longer screen points: image pixel (i, j) is screen point
+(x + floor((i + 0.5) * width / W), y + floor((j + 0.5) * height / H)), where `x`, `y`,
+`width`, `height` are `source` and W, H the image's size, kept inside `source`. Without
+any of these options the answer is exactly as before.
+
+**Capture context (`captureContext`):** adds `capture` (base64 answer) or the header
+`X-Hoody-Capture` (binary answer, the same object as compact JSON): `startedAtMs` and
+`endedAtMs` (Unix time in milliseconds) surround the whole capture operation, which can
+include waiting for the display and excludes resizing and encoding, and `cursorBefore` /
+`cursorAfter` are the pointer, in screen coordinates, read just before and just after it
+(`null` when it could not be read). The pointer can move while the capture runs. It
+changes nothing else in the answer and is not stored with the capture.
    */
-  protected async __captureDisplayScreenshot(options?: { base64?: boolean; displayId?: number; region?: string; cursor?: boolean; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<ApiResponse<ArrayBuffer> | CaptureDisplayScreenshotResponse> {
-   const { base64, displayId, region, cursor, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+  protected async __captureDisplayScreenshot(options?: { base64?: boolean; displayId?: number; region?: string; cursor?: boolean; maxWidth?: number; maxHeight?: number; format?: "png" | "jpeg" | "webp"; quality?: number; captureContext?: boolean; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<ApiResponse<ArrayBuffer> | CaptureDisplayScreenshotResponse> {
+   const { base64, displayId, region, cursor, maxWidth, maxHeight, format, quality, captureContext, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
    this._refuseTemplateVarsIn(options, 'options', (this._facadeLabel ?? 'display.screenshots.capture'));
    // Runtime constraint validation for base64
    if (base64 !== undefined && base64 !== null) {
@@ -721,6 +746,72 @@ waiting, except a `region` outside the screen, which only the capture can tell.
    // Runtime constraint validation for cursor
    if (cursor !== undefined && cursor !== null) {
    }
+   // Runtime constraint validation for maxWidth
+   if (maxWidth !== undefined && maxWidth !== null) {
+     // An integer written as a string ('42', an id read back from a response or a CLI argument)
+     // is the same value on the wire: it is checked as the integer it names.
+     const __named: unknown = typeof maxWidth === 'string' && /^-?\d+$/.test(maxWidth) ? Number(maxWidth) : maxWidth;
+     // Checked under the parameter's own name, shadowed by the number for this block.
+     {
+     const maxWidth: unknown = __named;
+     if (typeof maxWidth !== 'number' || !Number.isFinite(maxWidth) || !Number.isInteger(maxWidth)) {
+       throw new ValidationError('maxWidth must be an integer', 'maxWidth');
+     }
+     if (maxWidth < 1) {
+       throw new ValidationError('maxWidth must be >= 1', 'maxWidth');
+     }
+     if (maxWidth > 16383) {
+       throw new ValidationError('maxWidth must be <= 16383', 'maxWidth');
+     }
+     }
+   }
+   // Runtime constraint validation for maxHeight
+   if (maxHeight !== undefined && maxHeight !== null) {
+     // An integer written as a string ('42', an id read back from a response or a CLI argument)
+     // is the same value on the wire: it is checked as the integer it names.
+     const __named: unknown = typeof maxHeight === 'string' && /^-?\d+$/.test(maxHeight) ? Number(maxHeight) : maxHeight;
+     // Checked under the parameter's own name, shadowed by the number for this block.
+     {
+     const maxHeight: unknown = __named;
+     if (typeof maxHeight !== 'number' || !Number.isFinite(maxHeight) || !Number.isInteger(maxHeight)) {
+       throw new ValidationError('maxHeight must be an integer', 'maxHeight');
+     }
+     if (maxHeight < 1) {
+       throw new ValidationError('maxHeight must be >= 1', 'maxHeight');
+     }
+     if (maxHeight > 16383) {
+       throw new ValidationError('maxHeight must be <= 16383', 'maxHeight');
+     }
+     }
+   }
+   // Runtime constraint validation for format
+   if (format !== undefined && format !== null) {
+     if (!['png', 'jpeg', 'webp'].includes(format)) {
+       throw new ValidationError('format must be one of: png, jpeg, webp', 'format');
+     }
+   }
+   // Runtime constraint validation for quality
+   if (quality !== undefined && quality !== null) {
+     // An integer written as a string ('42', an id read back from a response or a CLI argument)
+     // is the same value on the wire: it is checked as the integer it names.
+     const __named: unknown = typeof quality === 'string' && /^-?\d+$/.test(quality) ? Number(quality) : quality;
+     // Checked under the parameter's own name, shadowed by the number for this block.
+     {
+     const quality: unknown = __named;
+     if (typeof quality !== 'number' || !Number.isFinite(quality) || !Number.isInteger(quality)) {
+       throw new ValidationError('quality must be an integer', 'quality');
+     }
+     if (quality < 1) {
+       throw new ValidationError('quality must be >= 1', 'quality');
+     }
+     if (quality > 100) {
+       throw new ValidationError('quality must be <= 100', 'quality');
+     }
+     }
+   }
+   // Runtime constraint validation for captureContext
+   if (captureContext !== undefined && captureContext !== null) {
+   }
     const requestData: any = {};
     // Build query params, filtering out undefined values (allows proxy auto-population)
     requestData.query = {};
@@ -735,6 +826,21 @@ waiting, except a `region` outside the screen, which only the capture can tell.
     }
     if (cursor !== undefined) {
       requestData.query['cursor'] = cursor;
+    }
+    if (maxWidth !== undefined) {
+      requestData.query['maxWidth'] = maxWidth;
+    }
+    if (maxHeight !== undefined) {
+      requestData.query['maxHeight'] = maxHeight;
+    }
+    if (format !== undefined) {
+      requestData.query['format'] = format;
+    }
+    if (quality !== undefined) {
+      requestData.query['quality'] = quality;
+    }
+    if (captureContext !== undefined) {
+      requestData.query['captureContext'] = captureContext;
     }
 
     // Build URL with template variables (from constructor's defaultUrlTemplateVariables or method-level _templateVars).
@@ -1004,7 +1110,7 @@ stored screenshot it looks for does not exist.
     const __given = (__args[0] ?? {}) as Record<string, unknown>;
     this._refuseTemplateVarsIn(__args[0], 'options', __label);
     if (Boolean(__given["metadata"])) {
-        facadeNeeds(__label, __given, [["base64","metadata left out or false",null],["region","metadata left out or false",null],["cursor","metadata left out or false",null]]);
+        facadeNeeds(__label, __given, [["base64","metadata left out or false",null],["region","metadata left out or false",null],["cursor","metadata left out or false",null],["maxWidth","metadata left out or false",null],["maxHeight","metadata left out or false",null],["format","metadata left out or false",null],["quality","metadata left out or false",null],["captureContext","metadata left out or false",null]]);
         const __rest = facadeOptions(__given, ["metadata"]);
         return this._asFacade(__label, () => this.__captureDisplayScreenshotMetadata(...([__rest, __args[1]] as unknown as Parameters<ScreenshotsServiceBase['__captureDisplayScreenshotMetadata']>)));
     }

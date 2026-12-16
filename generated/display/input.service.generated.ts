@@ -319,7 +319,9 @@ export abstract class InputServiceBase {
    * `x` and `y` are screen coordinates, the ones
 `GET /api/v1/display/input/display-geometry` describes. A screenshot spans the whole
 screen, so pixel (x, y) of a fresh screenshot is the point this
-clicks. A point outside the display's current size is refused with a
+clicks, unless the screenshot was cropped (`region`) or made smaller (`maxWidth`,
+`maxHeight`): then map its pixels to screen points as `GET /api/v1/display/screenshot`
+describes. A point outside the display's current size is refused with a
 400 (`VALIDATION_ERROR`) instead of being clicked at the screen edge.
 A point with no viewable window is refused with a 409
 (`WINDOW_NOT_VIEWABLE`) and nothing is clicked: that is the bare
@@ -754,14 +756,22 @@ was delivered all the same: the answer is an error that says so in `details.mess
 carries the action's own answer in `action`, as a success would. Its code is the failure's
 own (`SCREENSHOT_FAILED` with a 500; `DISPLAY_NOT_AVAILABLE` with a 503; a 400
 `VALIDATION_ERROR` for a crop outside the image), never `INPUT_ACTION_FAILED`, which
-means the action itself failed. Do not retry the action for such an answer: take a
-screenshot instead. A caller that disconnects before the screenshot gets none taken.
+means the action itself failed, and its `details.help` says "Do not repeat the action: it
+already ran. Take a fresh screenshot with GET /screenshot instead." whatever the status.
+Do not retry the action for such an answer: take a screenshot instead. A caller that disconnects before the screenshot gets none taken.
 
 `action` and `params` are the same as for one entry of `/input/batch`; the answer carries
 what the action read back in `action.result` (see the batch result). A bad action or bad
 `params` is a 400 `VALIDATION_ERROR`, answered before anything runs, and so is an invalid
 `screenshotRegion`. The screenshot is the base64 form of `GET /api/v1/display/screenshot`, and
-`screenshot.timestamp` is its Unix timestamp in seconds.
+`screenshot.timestamp` is its Unix timestamp in seconds. `screenshotMaxWidth`,
+`screenshotMaxHeight`, `screenshotFormat` and `screenshotQuality` are that route's
+`maxWidth`, `maxHeight`, `format` and `quality` (the image then carries `width`, `height`
+and `source`, and no `dataUrl`), and `screenshotContext: true` its `captureContext`
+(`screenshot.capture`); with `screenshot: false` they are a 400.
+
+`window/raise` takes `sync` here as on `/window/raise`: the action then waits (at most 3 s,
+outside the input queue) until the window is the front one, before the screenshot delay starts.
 
 Starts a display that is waiting for its first use (the first start can take up to about 10
 seconds), after the request has been checked: a request refused by those checks (a body
@@ -976,7 +986,9 @@ queue, and stops at the first one that fails. The entries are queued one at a
 time, so input of other requests to the same display can run between two of
 your actions: a batch is ordered, but it is not atomic. Clipboard entries
 are queue entries like the others; only an `input/wait` entry runs outside
-the queue.
+the queue. A `window/raise` entry with `sync: true` sends the raise as one queue entry,
+then waits outside the queue (at most 3 s, cut by the batch budget) until the window is
+the front one, as `/window/raise` does; the next entry starts after that wait.
 
 **A failing action is still HTTP 200.** Only the envelope can be
 rejected (a missing or oversized `actions` array, or no display

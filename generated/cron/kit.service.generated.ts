@@ -314,7 +314,9 @@ export abstract class KitServiceBase {
   }
 
   /**
-   * 
+   * Check service health
+   *
+   * Reports whether the service is running.
    */
   async getHealth(_templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }, requestOptions?: { signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }): Promise<CronKitGetHealthResponse> {
    this._refuseTemplateVarsIn(requestOptions, 'requestOptions', 'cron.kit.getHealth');
@@ -376,7 +378,9 @@ export abstract class KitServiceBase {
 
 
   /**
-   * 
+   * Get cron service information
+   *
+   * Reports the service's time zone, the state of the cron daemon, run reports and run history, and the features the service offers.
    */
   async getInfo(_templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }, requestOptions?: { signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }): Promise<CronKitGetInfoResponse> {
    this._refuseTemplateVarsIn(requestOptions, 'requestOptions', 'cron.kit.getInfo');

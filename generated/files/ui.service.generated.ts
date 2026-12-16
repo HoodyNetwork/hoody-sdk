@@ -322,7 +322,7 @@ export abstract class UiServiceBase {
    *
    * Returns directory listing in HTML or JSON format, or downloads a file. For file paths, use ?download (or ?download=true) to force Content-Disposition: attachment.
    */
-  async getPage(path: string, options?: { json?: ""; simple?: ""; sort?: "name" | "mtime" | "size"; order?: "asc" | "desc"; hash?: ""; sha256?: ""; base64?: ""; edit?: ""; view?: ""; download?: "" | "1" | "true"; contentType?: string; history?: ""; at?: string; revision?: number; diff?: ""; from_seq?: number; from_ts?: string; to_seq?: number; to_ts?: string; after_id?: number; limit?: number; colorScheme?: "light" | "dark" | "system"; font?: "ibm-plex-mono" | "cascadia-code" | "fira-code" | "hack" | "inconsolata" | "intel-one-mono" | "iosevka" | "jetbrains-mono" | "meslo-lgs" | "roboto-mono" | "source-code-pro" | "ubuntu-mono"; fontSize?: number; embedderOrigin?: string; chromeless?: boolean; borderless?: boolean; hideHeader?: boolean; hideSidebar?: boolean; hidePreview?: boolean; hideFooter?: boolean; embedBg?: "transparent"; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<ApiResponse<ArrayBuffer> | FilesUiGetPageResponse> {
+  async getPage(path: string, options?: { json?: boolean | ""; simple?: boolean | ""; sort?: "name" | "mtime" | "size"; order?: "asc" | "desc"; hash?: boolean | ""; sha256?: boolean | ""; base64?: boolean | ""; edit?: boolean | ""; view?: boolean | ""; download?: "" | "1" | "true"; contentType?: string; history?: boolean | ""; at?: string; revision?: number; diff?: boolean | ""; from_seq?: number; from_ts?: string; to_seq?: number; to_ts?: string; after_id?: number; limit?: number; colorScheme?: "light" | "dark" | "system"; font?: "ibm-plex-mono" | "cascadia-code" | "fira-code" | "hack" | "inconsolata" | "intel-one-mono" | "iosevka" | "jetbrains-mono" | "meslo-lgs" | "roboto-mono" | "source-code-pro" | "ubuntu-mono"; fontSize?: number; embedderOrigin?: string; chromeless?: boolean; borderless?: boolean; hideHeader?: boolean; hideSidebar?: boolean; hidePreview?: boolean; hideFooter?: boolean; embedBg?: "transparent"; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<ApiResponse<ArrayBuffer> | FilesUiGetPageResponse> {
    const { json, simple, sort, order, hash, sha256, base64, edit, view, download, contentType, history, at, revision, diff, from_seq, from_ts, to_seq, to_ts, after_id, limit, colorScheme, font, fontSize, embedderOrigin, chromeless, borderless, hideHeader, hideSidebar, hidePreview, hideFooter, embedBg, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
    this._refuseTemplateVarsIn(options, 'options', 'files.ui.getPage');
    // Validate required parameter: path
@@ -338,15 +338,9 @@ export abstract class UiServiceBase {
    }
    // Runtime constraint validation for json
    if (json !== undefined && json !== null) {
-     if (![''].includes(json)) {
-       throw new ValidationError('json must be one of: ""', 'json');
-     }
    }
    // Runtime constraint validation for simple
    if (simple !== undefined && simple !== null) {
-     if (![''].includes(simple)) {
-       throw new ValidationError('simple must be one of: ""', 'simple');
-     }
    }
    // Runtime constraint validation for sort
    if (sort !== undefined && sort !== null) {
@@ -362,33 +356,18 @@ export abstract class UiServiceBase {
    }
    // Runtime constraint validation for hash
    if (hash !== undefined && hash !== null) {
-     if (![''].includes(hash)) {
-       throw new ValidationError('hash must be one of: ""', 'hash');
-     }
    }
    // Runtime constraint validation for sha256
    if (sha256 !== undefined && sha256 !== null) {
-     if (![''].includes(sha256)) {
-       throw new ValidationError('sha256 must be one of: ""', 'sha256');
-     }
    }
    // Runtime constraint validation for base64
    if (base64 !== undefined && base64 !== null) {
-     if (![''].includes(base64)) {
-       throw new ValidationError('base64 must be one of: ""', 'base64');
-     }
    }
    // Runtime constraint validation for edit
    if (edit !== undefined && edit !== null) {
-     if (![''].includes(edit)) {
-       throw new ValidationError('edit must be one of: ""', 'edit');
-     }
    }
    // Runtime constraint validation for view
    if (view !== undefined && view !== null) {
-     if (![''].includes(view)) {
-       throw new ValidationError('view must be one of: ""', 'view');
-     }
    }
    // Runtime constraint validation for download
    if (download !== undefined && download !== null) {
@@ -404,9 +383,6 @@ export abstract class UiServiceBase {
    }
    // Runtime constraint validation for history
    if (history !== undefined && history !== null) {
-     if (![''].includes(history)) {
-       throw new ValidationError('history must be one of: ""', 'history');
-     }
    }
    // Runtime constraint validation for at
    if (at !== undefined && at !== null) {
@@ -429,9 +405,6 @@ export abstract class UiServiceBase {
    }
    // Runtime constraint validation for diff
    if (diff !== undefined && diff !== null) {
-     if (![''].includes(diff)) {
-       throw new ValidationError('diff must be one of: ""', 'diff');
-     }
    }
    // Runtime constraint validation for from_seq
    if (from_seq !== undefined && from_seq !== null) {
@@ -564,11 +537,17 @@ export abstract class UiServiceBase {
     const requestData: any = {};
     // Build query params, filtering out undefined values (allows proxy auto-population)
     requestData.query = {};
-    if (json !== undefined) {
-      requestData.query['json'] = json;
+    // A bare marker: true (or "") sends ?json with no value, false leaves it out.
+    if (json === true || json === '') {
+      requestData.query['json'] = '';
+    } else if (json !== undefined && json !== null && json !== false) {
+      throw new ValidationError('json must be one of: "" (or true to send it, false to leave it out)', 'json');
     }
-    if (simple !== undefined) {
-      requestData.query['simple'] = simple;
+    // A bare marker: true (or "") sends ?simple with no value, false leaves it out.
+    if (simple === true || simple === '') {
+      requestData.query['simple'] = '';
+    } else if (simple !== undefined && simple !== null && simple !== false) {
+      throw new ValidationError('simple must be one of: "" (or true to send it, false to leave it out)', 'simple');
     }
     if (sort !== undefined) {
       requestData.query['sort'] = sort;
@@ -576,20 +555,35 @@ export abstract class UiServiceBase {
     if (order !== undefined) {
       requestData.query['order'] = order;
     }
-    if (hash !== undefined) {
-      requestData.query['hash'] = hash;
+    // A bare marker: true (or "") sends ?hash with no value, false leaves it out.
+    if (hash === true || hash === '') {
+      requestData.query['hash'] = '';
+    } else if (hash !== undefined && hash !== null && hash !== false) {
+      throw new ValidationError('hash must be one of: "" (or true to send it, false to leave it out)', 'hash');
     }
-    if (sha256 !== undefined) {
-      requestData.query['sha256'] = sha256;
+    // A bare marker: true (or "") sends ?sha256 with no value, false leaves it out.
+    if (sha256 === true || sha256 === '') {
+      requestData.query['sha256'] = '';
+    } else if (sha256 !== undefined && sha256 !== null && sha256 !== false) {
+      throw new ValidationError('sha256 must be one of: "" (or true to send it, false to leave it out)', 'sha256');
     }
-    if (base64 !== undefined) {
-      requestData.query['base64'] = base64;
+    // A bare marker: true (or "") sends ?base64 with no value, false leaves it out.
+    if (base64 === true || base64 === '') {
+      requestData.query['base64'] = '';
+    } else if (base64 !== undefined && base64 !== null && base64 !== false) {
+      throw new ValidationError('base64 must be one of: "" (or true to send it, false to leave it out)', 'base64');
     }
-    if (edit !== undefined) {
-      requestData.query['edit'] = edit;
+    // A bare marker: true (or "") sends ?edit with no value, false leaves it out.
+    if (edit === true || edit === '') {
+      requestData.query['edit'] = '';
+    } else if (edit !== undefined && edit !== null && edit !== false) {
+      throw new ValidationError('edit must be one of: "" (or true to send it, false to leave it out)', 'edit');
     }
-    if (view !== undefined) {
-      requestData.query['view'] = view;
+    // A bare marker: true (or "") sends ?view with no value, false leaves it out.
+    if (view === true || view === '') {
+      requestData.query['view'] = '';
+    } else if (view !== undefined && view !== null && view !== false) {
+      throw new ValidationError('view must be one of: "" (or true to send it, false to leave it out)', 'view');
     }
     if (download !== undefined) {
       requestData.query['download'] = download;
@@ -597,8 +591,11 @@ export abstract class UiServiceBase {
     if (contentType !== undefined) {
       requestData.query['content-type'] = contentType;
     }
-    if (history !== undefined) {
-      requestData.query['history'] = history;
+    // A bare marker: true (or "") sends ?history with no value, false leaves it out.
+    if (history === true || history === '') {
+      requestData.query['history'] = '';
+    } else if (history !== undefined && history !== null && history !== false) {
+      throw new ValidationError('history must be one of: "" (or true to send it, false to leave it out)', 'history');
     }
     if (at !== undefined) {
       requestData.query['at'] = at;
@@ -606,8 +603,11 @@ export abstract class UiServiceBase {
     if (revision !== undefined) {
       requestData.query['revision'] = revision;
     }
-    if (diff !== undefined) {
-      requestData.query['diff'] = diff;
+    // A bare marker: true (or "") sends ?diff with no value, false leaves it out.
+    if (diff === true || diff === '') {
+      requestData.query['diff'] = '';
+    } else if (diff !== undefined && diff !== null && diff !== false) {
+      throw new ValidationError('diff must be one of: "" (or true to send it, false to leave it out)', 'diff');
     }
     if (from_seq !== undefined) {
       requestData.query['from_seq'] = from_seq;

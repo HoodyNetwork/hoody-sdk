@@ -15,8 +15,12 @@ import type {
   BrowserInstancesStartResponse,
   BrowserMetadata,
   Error,
+  BrowserInstancesLaunchRequest,
+  BrowserInstancesLaunchResponse,
   BrowserInstancesStopResponse,
   BrowserInstancesRestartResponse,
+  BrowserInstancesRelaunchRequest,
+  BrowserInstancesRelaunchResponse,
   BrowserInstancesGetResponse,
   BrowserInstancesShutdownResponse,
   BrowserInstancesGetDevtoolsUrlsResponse,
@@ -684,9 +688,109 @@ WebSocket endpoint for remote debugging (when available with `useRemoteDebugging
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    // A repeat of this call applies it again (x-non-idempotent): once it may have reached the
+    // server, any answer or a lost connection is final; retries cover only a request that never did.
+    requestData.responseIsFinal = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.get<BrowserInstancesStartResponse>(requestUrl, requestData);
+    
+  }
+
+
+  /**
+   * Create or retrieve browser instance (options in a JSON body)
+   *
+   * Same as `GET /api/v1/browser/start`, with the options in a JSON object body: the way to pass proxy credentials and `extraHTTPHeaders` without putting them in a URL, and option sets too large for a query string. The body is merged over the query string (the body wins on a repeated key); a body that is not a JSON object is `400 VALIDATION_ERROR`. The 96 KiB cap on one instance's options applies.
+
+Creates a new browser instance or returns metadata for an existing one.
+This is the primary endpoint for explicitly creating browser instances.
+
+**Key capabilities**:
+- Create isolated browser instances with custom configurations
+- Retrieve metadata for existing instances
+- Configure browser emulation (user agent, viewport, geolocation)
+- Set locale and timezone for accurate geolocation
+
+**Instance identification**: an instance is the `browser_host` + `browser_port` pair. Inside a Hoody computer the `browser-{N}` service hostname selects it (the proxy fills both from `N`); `browser_id` is NOT a selector. Calling `/start` on a running instance returns its current metadata, read live for at most 2 s, else the last known copy (use `/tabs?start=false` for a live tab list). Supplied options are validated first; valid ones are then ignored, except that the backend they resolve to must match the running one: the backend follows `stealth` (true when omitted) and `browser` (`firefox` never uses stealth), and a mismatch is rejected with `409 INSTANCE_BACKEND_MISMATCH`. So a `/start` without `stealth` on an instance started with `stealth=false` is rejected too.
+
+**Size limits**: the options of one instance are capped at 96 KiB (`400 VALIDATION_ERROR` above that). On GET, options travel in the query string, and the whole request head (request line with query string, plus all headers) may be at most 16 KiB (16,384 bytes): a larger request is refused with a bare `431` (no JSON body, no CORS headers) before the 96 KiB check. `POST /api/v1/browser/start` takes the same options in a JSON object body (merged over the query; the body wins on a repeated key), up to the 96 KiB cap and the server's request body limit. Send proxy credentials that way, and `extraHTTPHeaders` only that way (in a query string it is `400 VALIDATION_ERROR`).
+
+**Generation guard**: with `expectedGeneration`, `/start` answers only for the running instance with that `instanceGeneration`; another instance, one still starting, or none is `409 INSTANCE_CHANGED` and nothing is created.
+
+The response includes the `webSocketDebuggerUrl` field which provides the Chrome DevTools
+WebSocket endpoint for remote debugging (when available with `useRemoteDebuggingPort: true`).
+   */
+  async launch(data?: BrowserInstancesLaunchRequest, options?: { browser_id?: string; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<BrowserInstancesLaunchResponse> {
+   const { browser_id, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+   this._refuseTemplateVarsIn(options, 'options', 'browser.instances.launch');
+   // Runtime constraint validation for browser_id
+   if (browser_id !== undefined && browser_id !== null) {
+   }
+    const requestData: any = {};
+    requestData.body = data;
+    // A string is a JSON value here ('123' is the string "123"): the client encodes it once
+    // when the request goes out as JSON, and sends it verbatim under a text or raw type.
+    if (typeof data === 'string') requestData.jsonStringBody = true;
+    // Build query params, filtering out undefined values (allows proxy auto-population)
+    requestData.query = {};
+    if (browser_id !== undefined) {
+      requestData.query['browser_id'] = browser_id;
+    }
+
+    // Build URL with template variables (from constructor's defaultUrlTemplateVariables or method-level _templateVars).
+    // Built after the query: a kit's index parameter (terminal_id, browser_id, …), in the path,
+    // the query or the body, picks the host.
+    let requestUrl = this.buildTemplateUrl(`/api/v1/browser/start`, _templateVars || {}, requestData.query, undefined, requestData.body);
+    // Per-call headers: a declared parameter passed above wins; Content-Type replaces the default.
+    this._mergeCallHeaders(requestData, __callHeaders);
+    if (signal) {
+      requestData.signal = signal;
+    }
+    if (timeoutMs !== undefined) {
+      requestData.timeoutMs = timeoutMs;
+    }
+    if (retries !== undefined) {
+      requestData.retries = retries;
+    }
+    if (retryDelayMs !== undefined) {
+      requestData.retryDelayMs = retryDelayMs;
+    }
+    if (retryOnStatuses !== undefined) {
+      requestData.retryOnStatuses = retryOnStatuses;
+    }
+    if (middlewareContext !== undefined) {
+      requestData.middlewareContext = middlewareContext;
+    }
+    if (authRetry !== undefined) {
+      requestData.authRetry = authRetry;
+    }
+    if (cache !== undefined) {
+      requestData.cache = cache;
+    }
+    if (rawResponse !== undefined) {
+      requestData.rawResponse = rawResponse;
+    }
+    if (responseType !== undefined) {
+      requestData.responseType = responseType;
+    }
+    // A caller may make any call final (never sent again once it may have arrived); an
+    // x-non-idempotent operation is final whatever the caller passes.
+    if (responseIsFinal === true) {
+      requestData.responseIsFinal = true;
+    }
+    if (keyedInProgressWait !== undefined) {
+      requestData.keyedInProgressWait = keyedInProgressWait;
+    }
+    if (redactBodyKeys !== undefined) {
+      requestData.redactBodyKeys = redactBodyKeys;
+    }
+    if (maxResponseBytes !== undefined) {
+      requestData.maxResponseBytes = maxResponseBytes;
+    }
+    // Another party's body: `data` is that body, never unwrapped as an envelope.
+    requestData.bodyAsData = true;
+    return this.http.post<BrowserInstancesLaunchResponse>(requestUrl, requestData);
     
   }
 
@@ -767,6 +871,9 @@ With `expectedGeneration`, only the instance with that `instanceGeneration` is s
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    // A repeat of this call applies it again (x-non-idempotent): once it may have reached the
+    // server, any answer or a lost connection is final; retries cover only a request that never did.
+    requestData.responseIsFinal = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.get<BrowserInstancesStopResponse>(requestUrl, requestData);
@@ -1135,9 +1242,102 @@ Accepts the same parameters as `/start`, in the query or, with `POST /api/v1/bro
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    // A repeat of this call applies it again (x-non-idempotent): once it may have reached the
+    // server, any answer or a lost connection is final; retries cover only a request that never did.
+    requestData.responseIsFinal = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.get<BrowserInstancesRestartResponse>(requestUrl, requestData);
+    
+  }
+
+
+  /**
+   * Restart browser instance (options in a JSON body)
+   *
+   * Same as `GET /api/v1/browser/restart`, with the options in a JSON object body: the way to pass proxy credentials and `extraHTTPHeaders` without putting them in a URL, and option sets too large for a query string. The body is merged over the query string (the body wins on a repeated key); a body that is not a JSON object is `400 VALIDATION_ERROR`. The 96 KiB cap on one instance's options applies.
+
+Stops and recreates a browser instance. The rebuild inherits the options the instance was created with (engine, headless mode, locale, viewport, proxy, …); any parameter passed on this request overrides the inherited value, except the engine: a request that would switch between Patchright and Playwright answers `409 INSTANCE_BACKEND_MISMATCH` and changes nothing. Firefox always runs on Playwright, so `browser=firefox` is accepted only for an instance created with `stealth=false` (or already Firefox); a default (stealth) instance is refused, even with `stealth=false` added. To move a default instance to Firefox, `/stop` it and call `/start?browser=firefox`. The merged options are checked before the instance is stopped (Firefox-only rules, extension rules, proxy credentials, the display value, the `launchArguments` rules, the 96 KiB cap): a failure answers `400 VALIDATION_ERROR` and the running instance is left as it was. Launch input that only the new browser can check (a path the browser user cannot reach though the server can, a Web Store id the store does not know) is found after the stop: that restart answers `400 VALIDATION_ERROR` and leaves no instance. Browser state (cookies, tabs, console/network buffers) is reset.
+
+`unset` clears inherited options (the names listed under that parameter) before the merge, and `expectedGeneration` restarts only the instance with that `instanceGeneration` (another instance, or none, is `409 INSTANCE_CHANGED` and nothing stops; a restart that arrives while another restart runs then answers `409` too, since that restart replaces the instance named). Both are checked before anything stops.
+Accepts the same parameters as `/start`, in the query or, with `POST /api/v1/browser/restart`, in a JSON object body (the way to send proxy credentials and `extraHTTPHeaders`).
+   */
+  async relaunch(data?: BrowserInstancesRelaunchRequest, options?: { browser_id?: string; start?: boolean; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<BrowserInstancesRelaunchResponse> {
+   const { browser_id, start, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+   this._refuseTemplateVarsIn(options, 'options', 'browser.instances.relaunch');
+   // Runtime constraint validation for browser_id
+   if (browser_id !== undefined && browser_id !== null) {
+   }
+   // Runtime constraint validation for start
+   if (start !== undefined && start !== null) {
+   }
+    const requestData: any = {};
+    requestData.body = data;
+    // A string is a JSON value here ('123' is the string "123"): the client encodes it once
+    // when the request goes out as JSON, and sends it verbatim under a text or raw type.
+    if (typeof data === 'string') requestData.jsonStringBody = true;
+    // Build query params, filtering out undefined values (allows proxy auto-population)
+    requestData.query = {};
+    if (browser_id !== undefined) {
+      requestData.query['browser_id'] = browser_id;
+    }
+    if (start !== undefined) {
+      requestData.query['start'] = start;
+    }
+
+    // Build URL with template variables (from constructor's defaultUrlTemplateVariables or method-level _templateVars).
+    // Built after the query: a kit's index parameter (terminal_id, browser_id, …), in the path,
+    // the query or the body, picks the host.
+    let requestUrl = this.buildTemplateUrl(`/api/v1/browser/restart`, _templateVars || {}, requestData.query, undefined, requestData.body);
+    // Per-call headers: a declared parameter passed above wins; Content-Type replaces the default.
+    this._mergeCallHeaders(requestData, __callHeaders);
+    if (signal) {
+      requestData.signal = signal;
+    }
+    if (timeoutMs !== undefined) {
+      requestData.timeoutMs = timeoutMs;
+    }
+    if (retries !== undefined) {
+      requestData.retries = retries;
+    }
+    if (retryDelayMs !== undefined) {
+      requestData.retryDelayMs = retryDelayMs;
+    }
+    if (retryOnStatuses !== undefined) {
+      requestData.retryOnStatuses = retryOnStatuses;
+    }
+    if (middlewareContext !== undefined) {
+      requestData.middlewareContext = middlewareContext;
+    }
+    if (authRetry !== undefined) {
+      requestData.authRetry = authRetry;
+    }
+    if (cache !== undefined) {
+      requestData.cache = cache;
+    }
+    if (rawResponse !== undefined) {
+      requestData.rawResponse = rawResponse;
+    }
+    if (responseType !== undefined) {
+      requestData.responseType = responseType;
+    }
+    // A caller may make any call final (never sent again once it may have arrived); an
+    // x-non-idempotent operation is final whatever the caller passes.
+    if (responseIsFinal === true) {
+      requestData.responseIsFinal = true;
+    }
+    if (keyedInProgressWait !== undefined) {
+      requestData.keyedInProgressWait = keyedInProgressWait;
+    }
+    if (redactBodyKeys !== undefined) {
+      requestData.redactBodyKeys = redactBodyKeys;
+    }
+    if (maxResponseBytes !== undefined) {
+      requestData.maxResponseBytes = maxResponseBytes;
+    }
+    // Another party's body: `data` is that body, never unwrapped as an envelope.
+    requestData.bodyAsData = true;
+    return this.http.post<BrowserInstancesRelaunchResponse>(requestUrl, requestData);
     
   }
 
@@ -1156,14 +1356,17 @@ Accepts the same parameters as `/start`, in the query or, with `POST /api/v1/bro
 The `webSocketDebuggerUrl` field provides the WebSocket endpoint for remote debugging.
 Use this URL to connect Chrome DevTools, Puppeteer, or Playwright to the browser instance.
    */
-  async get(options?: { browser_id?: string; start?: boolean; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<BrowserInstancesGetResponse> {
-   const { browser_id, start, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+  async get(options?: { browser_id?: string; start?: boolean; instanceGeneration?: string; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<BrowserInstancesGetResponse> {
+   const { browser_id, start, instanceGeneration, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
    this._refuseTemplateVarsIn(options, 'options', 'browser.instances.get');
    // Runtime constraint validation for browser_id
    if (browser_id !== undefined && browser_id !== null) {
    }
    // Runtime constraint validation for start
    if (start !== undefined && start !== null) {
+   }
+   // Runtime constraint validation for instanceGeneration
+   if (instanceGeneration !== undefined && instanceGeneration !== null) {
    }
     const requestData: any = {};
     // Build query params, filtering out undefined values (allows proxy auto-population)
@@ -1173,6 +1376,9 @@ Use this URL to connect Chrome DevTools, Puppeteer, or Playwright to the browser
     }
     if (start !== undefined) {
       requestData.query['start'] = start;
+    }
+    if (instanceGeneration !== undefined) {
+      requestData.query['instanceGeneration'] = instanceGeneration;
     }
 
     // Build URL with template variables (from constructor's defaultUrlTemplateVariables or method-level _templateVars).
@@ -1300,6 +1506,9 @@ Use this URL to connect Chrome DevTools, Puppeteer, or Playwright to the browser
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    // A repeat of this call applies it again (x-non-idempotent): once it may have reached the
+    // server, any answer or a lost connection is final; retries cover only a request that never did.
+    requestData.responseIsFinal = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.get<BrowserInstancesShutdownResponse>(requestUrl, requestData);

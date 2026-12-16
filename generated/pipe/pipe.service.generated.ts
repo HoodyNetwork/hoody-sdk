@@ -355,7 +355,7 @@ export abstract class PipeServiceBase {
 [INFO] Transfer complete.
 ```
 
-**Multipart uploads:** When Content-Type matches `multipart/form-data` (case-insensitive), the server extracts the first *file* part (non-file form fields are drained and skipped) and streams its contents. The part's Content-Type and Content-Disposition are forwarded to receivers. The transfer ends when that part ends: anything after it in the body is ignored, and the server stops reading the body once the transfer finishes. A body cut off or dropped before the chosen part ends fails the transfer: the sender gets `[ERROR] Transfer failed`, receivers still waiting get 500, and a receiver already streaming sees its body end with an error. The server works through an upload only as fast as the receivers take it. A cut or early end it has already worked through fails the transfer at once, even while a receiver is not reading. While a receiver reads nothing and a larger upload is still on its way, the cut is still behind data the server has not worked through and is noticed later: a dropped connection at the next `[INFO] Waiting for receivers to read.` notice (within about 20 s; `reason` `Sender disconnected`), a body that ends without its closing boundary at the 5-minute idle timeout (`reason` `Idle timeout`). **Content-Length is NOT forwarded for multipart inputs** (the response uses chunked transfer encoding): the part's declared byte count is unreliable as a receiver-side length and forwarding it re-introduces response-smuggling/desync risks. If the body has no file part, the first form field named `input_text` (the noscript page's text mode, capped at 1 MiB) is sent instead, as `text/plain; charset=utf-8`; a file part anywhere in the body always wins over it. A multipart body with neither, or whose `input_text` exceeds 1 MiB with no file part, is rejected with a `[ERROR] Transfer failed` status and receivers receive 500. Slow-loris bound: parsing aborts if no part arrives within 30 s, and the upload times out if the body stops making progress for 5 minutes.
+**Multipart uploads:** When Content-Type matches `multipart/form-data` (case-insensitive), the server extracts the first *file* part (non-file form fields are drained and skipped) and streams its contents. The part's Content-Type and Content-Disposition are forwarded to receivers, each only up to 8192 characters (a longer value is dropped; a part whose headers total more than 16 KiB fails the transfer). The transfer ends when that part ends: anything after it in the body is ignored, and the server stops reading the body once the transfer finishes. A body cut off or dropped before the chosen part ends fails the transfer: the sender gets `[ERROR] Transfer failed`, receivers still waiting get 500, and a receiver already streaming sees its body end with an error. The server works through an upload only as fast as the receivers take it. A cut or early end it has already worked through fails the transfer at once, even while a receiver is not reading. While a receiver reads nothing and a larger upload is still on its way, the cut is still behind data the server has not worked through and is noticed later: a dropped connection at the next `[INFO] Waiting for receivers to read.` notice (within about 20 s; `reason` `Sender disconnected`), a body that ends without its closing boundary at the 5-minute idle timeout (`reason` `Idle timeout`). **Content-Length is NOT forwarded for multipart inputs** (the response uses chunked transfer encoding): the part's declared byte count is unreliable as a receiver-side length and forwarding it re-introduces response-smuggling/desync risks. If the body has no file part, the first form field named `input_text` (the noscript page's text mode, capped at 1 MiB) is sent instead, as `text/plain; charset=utf-8`; a file part anywhere in the body always wins over it. A multipart body with neither, or whose `input_text` exceeds 1 MiB with no file part, is rejected with a `[ERROR] Transfer failed` status and receivers receive 500. Slow-loris bound: parsing aborts if no part arrives within 30 s, and the upload times out if the body stops making progress for 5 minutes.
 
 **Custom headers:** Set `X-Hoody-Pipe` or `X-Piping` request headers to forward arbitrary metadata to receivers. Each header is capped at 8 KiB (over-cap headers are dropped) and CRLF/control chars are stripped. The receiver response carries `Access-Control-Expose-Headers: X-Piping, X-Hoody-Pipe` only when at least one was supplied.
 
@@ -371,6 +371,7 @@ export abstract class PipeServiceBase {
 - Waiting for receivers: `wait` seconds (default 300, at most 3600)
 
 Also accessible without prefix (e.g. `POST /myfile`).
+   * @param options.contentType - Content-Type of the request body (the bytes sent). It takes one value, 'application/octet-stream', which is also the default.
    */
   async send(path: string, data?: string | FormData | Blob | ArrayBuffer | Uint8Array | ReadableStream<Uint8Array>, options?: { n?: number; wait?: number; sha256?: "" | "true" | "false" | "yes" | "no" | "1" | "0"; transfer?: string; live?: "" | "true" | "false" | "yes" | "no" | "1" | "0"; pipeSenderKey?: string; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; contentType?: 'application/octet-stream'; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<ApiResponse<string>> {
    const { n, wait, sha256, transfer, live, pipeSenderKey, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
@@ -594,6 +595,8 @@ Also accessible without prefix (e.g. `POST /myfile`).
 
 Forwarded headers are CRLF-sanitized (Content-Disposition, X-Piping, X-Hoody-Pipe) to prevent header injection.
 
+`Content-Type` and `Content-Disposition` are forwarded only up to 8192 characters each, like `X-Piping` and `X-Hoody-Pipe`. A longer value is dropped whole, not shortened: it is not passed on to receivers (no default `Content-Type` takes its place), and the pipe does not refuse the request for it (the server's limit on the total size of request headers still applies).
+
 **Download control:** Receivers can override Content-Disposition behavior using query parameters:
 - `?download`: force `attachment` disposition (triggers browser download)
 - `?download=false`: suppress Content-Disposition entirely (always display inline)
@@ -604,8 +607,9 @@ Forwarded headers are CRLF-sanitized (Content-Disposition, X-Piping, X-Hoody-Pip
 
 **Connection ordering:** Receiver can connect before sender: the server holds the connection until sender arrives (up to this receiver's `wait`, default 5 minutes).
 
+Every response, receiver data included, carries `X-Robots-Tag: noindex, nofollow`.
+
 **Security headers on a receiver data response** (not on the HTML pages or `?status`):
-- `X-Robots-Tag: none`: prevents indexing
 - `X-Content-Type-Options: nosniff`
 - `X-Hoody-Pipe-Transfer-Id`
 - CORS headers reflecting the receiver's Origin
@@ -1075,6 +1079,8 @@ Also accessible without prefix (e.g. `GET /myfile`).
 
 Forwarded headers are CRLF-sanitized (Content-Disposition, X-Piping, X-Hoody-Pipe) to prevent header injection.
 
+`Content-Type` and `Content-Disposition` are forwarded only up to 8192 characters each, like `X-Piping` and `X-Hoody-Pipe`. A longer value is dropped whole, not shortened: it is not passed on to receivers (no default `Content-Type` takes its place), and the pipe does not refuse the request for it (the server's limit on the total size of request headers still applies).
+
 **Download control:** Receivers can override Content-Disposition behavior using query parameters:
 - `?download`: force `attachment` disposition (triggers browser download)
 - `?download=false`: suppress Content-Disposition entirely (always display inline)
@@ -1085,8 +1091,9 @@ Forwarded headers are CRLF-sanitized (Content-Disposition, X-Piping, X-Hoody-Pip
 
 **Connection ordering:** Receiver can connect before sender: the server holds the connection until sender arrives (up to this receiver's `wait`, default 5 minutes).
 
+Every response, receiver data included, carries `X-Robots-Tag: noindex, nofollow`.
+
 **Security headers on a receiver data response** (not on the HTML pages or `?status`):
-- `X-Robots-Tag: none`: prevents indexing
 - `X-Content-Type-Options: nosniff`
 - `X-Hoody-Pipe-Transfer-Id`
 - CORS headers reflecting the receiver's Origin

@@ -9,7 +9,7 @@
 
 import { HttpClient } from '../http-client.js';
 import type { IEventStream, ITypedStreamEvent } from '../http-client.js';
-import { ValidationError, refuseRetiredOptions } from '../errors.js';
+import { ValidationError, refuseRetiredOptions, adoptDeprecatedOptions } from '../errors.js';
 import { findRequestServiceIndex, serviceIndexConflict } from '../../lib/service-index-params.js';
 import type { ApiResponse, SqliteKvListChangesResponse, KVChangesResponse, KVChangeCursorErrorResponse, SqliteKvStreamChangesFrames, SqliteKvListResponse, KVListResponse, SqliteKvGetResponse, KVValueAtTimestampResponse, SqliteKvSetRequest, SqliteKvSetResponse, KVSetResponse, KVPreconditionFailedResponse, SqliteKvDeleteResponse, KVDeleteResponse, SqliteKvDecrementResponse, KVCounterResponse, SqliteKvGetEntryResponse, KVEntry, SqliteKvSetTtlResponse, KVTTLResponse, SqliteKvListHistoryResponse, KVKeyHistoryResponse, SqliteKvIncrementResponse, SqliteKvClearTtlResponse, SqliteKvRollbackResponse, KVKeyRollbackResponse, SqliteKvGetSnapshotResponse, KVKeySnapshotResponse, SqliteKvDeleteManyRequest, SqliteKvDeleteManyResponse, kvBatchDeleteRequest, KVBatchDeleteResponse, KVBatchPreconditionFailedResponse, SqliteKvGetManyRequest, SqliteKvGetManyResponse, kvBatchGetRequest, KVBatchGetResponse, SqliteKvSetManyRequest, SqliteKvSetManyResponse, kvBatchSetRequest, KVBatchSetResponse } from '../types.js';
 import type { ErrorResponse2 } from '../types.internal.js';
@@ -598,6 +598,21 @@ Cursors are opaque. 410 means the cursor cannot be continued: CHANGE_CURSOR_EXPI
       if (totalCount !== undefined) largestTotal = largestTotal === undefined ? totalCount : Math.max(largestTotal, totalCount);
 
       if (pageItems.length === 0) {
+        // A cursor page can be empty and still not be the end: a server that filters the rows of a scanned
+        // window (by access, or by a status) may return none of them together with a cursor past the window.
+        // Follow it when the page says more follow, or (no such field) when it carries a new cursor.
+        if (advanceMode === 'cursor' && nextCursorPath !== null) {
+          const emptyHasMore = hasMorePath === null ? undefined : this.getPathValue(response, hasMorePath);
+          const emptyNext = this.getPathValue(response, nextCursorPath);
+          const moved = isCursor(emptyNext) && emptyNext !== cursor;
+          if (emptyHasMore === true && !moved) {
+            throw new Error(`listChangesIterator: the response says more items follow but carries no new cursor at "${nextCursorPath}".`);
+          }
+          if (moved && emptyHasMore !== false) {
+            cursor = emptyNext as string | number;
+            continue;
+          }
+        }
         // An empty page ends the walk; a total that says rows remain makes it an error, not a short result.
         // Only a cursor walk holds `total` to its rows. A page/offset total may be counted differently
         // (a list may count the rows of a join), so there an empty page simply ends the walk.
@@ -828,10 +843,12 @@ Resume with `Last-Event-ID` (the last `id:` received; wins over `since`). Withou
    *
    * List all keys in the KV store with optional filtering and pagination
    */
-  async list(options: { db: string; table?: string; prefix?: string; limit?: number; offset?: number; after?: string; at_timestamp?: number; timeout?: number; history?: string; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<SqliteKvListResponse> {
-   const { db, table, prefix, limit, offset, after, at_timestamp, timeout, history, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+  async list(options: { db: string; table?: string; prefix?: string; limit?: number; offset?: number; after?: string; at_timestamp?: number; timeout?: number; queryHistory?: string; /** @deprecated Use queryHistory. */ history?: string; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<SqliteKvListResponse> {
+   // Earlier option names that still work: each is read as its current key (one deprecation warning per process).
+   options = adoptDeprecatedOptions(options, 'sqlite.kv.list', [['history', 'queryHistory']]);
+   const { db, table, prefix, limit, offset, after, at_timestamp, timeout, queryHistory, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
    // Retired option names are refused by name, never dropped.
-   refuseRetiredOptions(options, 'sqlite.kv.list', [['XHoodyHistory', 'history']]);
+   refuseRetiredOptions(options, 'sqlite.kv.list', [['XHoodyHistory', 'queryHistory']]);
    this._refuseTemplateVarsIn(options, 'options', 'sqlite.kv.list');
    // Validate required parameter: db
    if (db === undefined || db === null) {
@@ -901,8 +918,8 @@ Resume with `Last-Event-ID` (the last `id:` received; wins over `since`). Withou
      }
      }
    }
-   // Runtime constraint validation for history
-   if (history !== undefined && history !== null) {
+   // Runtime constraint validation for queryHistory
+   if (queryHistory !== undefined && queryHistory !== null) {
    }
     const requestData: any = {};
     // Build query params, filtering out undefined values (allows proxy auto-population)
@@ -938,8 +955,8 @@ Resume with `Last-Event-ID` (the last `id:` received; wins over `since`). Withou
     let requestUrl = this.buildTemplateUrl(`/api/v1/sqlite/kv`, _templateVars || {}, requestData.query);
     // Forward declared header parameters (e.g. If-Match) into requestData.headers.
     requestData.headers = requestData.headers || {};
-    if (history !== undefined) {
-      requestData.headers['X-Hoody-History'] = String(history);
+    if (queryHistory !== undefined) {
+      requestData.headers['X-Hoody-History'] = String(queryHistory);
     }
     // Per-call headers: a declared parameter passed above wins; Content-Type replaces the default.
     this._mergeCallHeaders(requestData, __callHeaders);
@@ -1003,7 +1020,7 @@ Resume with `Last-Event-ID` (the last `id:` received; wins over `since`). Withou
   async *listIterator(
     ...args: Parameters<KvServiceBase['list']>
   ): AsyncGenerator<(NonNullable<SqliteKvListResponse> extends { data?: infer T0 } ? (NonNullable<T0> extends { items?: infer T1 } ? (NonNullable<T1> extends readonly (infer TItem)[] ? TItem : unknown) : unknown) : unknown), void, unknown> {
-    refuseRetiredOptions(args[0], 'sqlite.kv.listIterator', [['XHoodyHistory', 'history']]);
+    refuseRetiredOptions(args[0], 'sqlite.kv.listIterator', [['XHoodyHistory', 'queryHistory']]);
     this._refuseTemplateVarsIn(args[0], 'options', 'sqlite.kv.listIterator');
     const paginationType = 'cursor';
     const advanceMode = 'cursor' as 'page' | 'offset' | 'cursor' | 'single';
@@ -1130,6 +1147,21 @@ Resume with `Last-Event-ID` (the last `id:` received; wins over `since`). Withou
       if (totalCount !== undefined) largestTotal = largestTotal === undefined ? totalCount : Math.max(largestTotal, totalCount);
 
       if (pageItems.length === 0) {
+        // A cursor page can be empty and still not be the end: a server that filters the rows of a scanned
+        // window (by access, or by a status) may return none of them together with a cursor past the window.
+        // Follow it when the page says more follow, or (no such field) when it carries a new cursor.
+        if (advanceMode === 'cursor' && nextCursorPath !== null) {
+          const emptyHasMore = hasMorePath === null ? undefined : this.getPathValue(response, hasMorePath);
+          const emptyNext = this.getPathValue(response, nextCursorPath);
+          const moved = isCursor(emptyNext) && emptyNext !== cursor;
+          if (emptyHasMore === true && !moved) {
+            throw new Error(`listIterator: the response says more items follow but carries no new cursor at "${nextCursorPath}".`);
+          }
+          if (moved && emptyHasMore !== false) {
+            cursor = emptyNext as string | number;
+            continue;
+          }
+        }
         // An empty page ends the walk; a total that says rows remain makes it an error, not a short result.
         // Only a cursor walk holds `total` to its rows. A page/offset total may be counted differently
         // (a list may count the rows of a join), so there an empty page simply ends the walk.
@@ -1232,7 +1264,7 @@ Resume with `Last-Event-ID` (the last `id:` received; wins over `since`). Withou
   async listAll(
     ...args: Parameters<KvServiceBase['list']>
   ): Promise<(NonNullable<SqliteKvListResponse> extends { data?: infer T0 } ? (NonNullable<T0> extends { items?: infer T1 } ? (NonNullable<T1> extends readonly (infer TItem)[] ? TItem : unknown) : unknown) : unknown)[]> {
-    refuseRetiredOptions(args[0], 'sqlite.kv.listAll', [['XHoodyHistory', 'history']]);
+    refuseRetiredOptions(args[0], 'sqlite.kv.listAll', [['XHoodyHistory', 'queryHistory']]);
     this._refuseTemplateVarsIn(args[0], 'options', 'sqlite.kv.listAll');
     const items: (NonNullable<SqliteKvListResponse> extends { data?: infer T0 } ? (NonNullable<T0> extends { items?: infer T1 } ? (NonNullable<T1> extends readonly (infer TItem)[] ? TItem : unknown) : unknown) : unknown)[] = [];
     for await (const item of this.listIterator(...args)) {
@@ -1246,10 +1278,12 @@ Resume with `Last-Event-ID` (the last `id:` received; wins over `since`). Withou
    *
    * Retrieve a value from the KV store with optional JSON path extraction and time-travel support. Without at_timestamp the body is the stored value itself, sent with its stored Content-Type (JSON when path is set). With a non-zero at_timestamp the body is always a JSON envelope carrying the value as it was at that time, and the X-Created-At, X-Updated-At and X-Expire-At headers are not sent.
    */
-  async get(key: string, options: { db: string; table?: string; path?: string; at_timestamp?: number; rebuild?: boolean; timeout?: number; ifNoneMatch?: string; history?: string; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<ApiResponse<ArrayBuffer> | SqliteKvGetResponse> {
-   const { db, table, path, at_timestamp, rebuild, timeout, ifNoneMatch, history, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+  async get(key: string, options: { db: string; table?: string; path?: string; at_timestamp?: number; rebuild?: boolean; timeout?: number; ifNoneMatch?: string; queryHistory?: string; /** @deprecated Use queryHistory. */ history?: string; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<ApiResponse<ArrayBuffer> | SqliteKvGetResponse> {
+   // Earlier option names that still work: each is read as its current key (one deprecation warning per process).
+   options = adoptDeprecatedOptions(options, 'sqlite.kv.get', [['history', 'queryHistory']]);
+   const { db, table, path, at_timestamp, rebuild, timeout, ifNoneMatch, queryHistory, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
    // Retired option names are refused by name, never dropped.
-   refuseRetiredOptions(options, 'sqlite.kv.get', [['IfNoneMatch', 'ifNoneMatch'], ['XHoodyHistory', 'history']]);
+   refuseRetiredOptions(options, 'sqlite.kv.get', [['IfNoneMatch', 'ifNoneMatch'], ['XHoodyHistory', 'queryHistory']]);
    this._refuseTemplateVarsIn(options, 'options', 'sqlite.kv.get');
    // Validate required parameter: key
    if (key === undefined || key === null) {
@@ -1307,8 +1341,8 @@ Resume with `Last-Event-ID` (the last `id:` received; wins over `since`). Withou
    // Runtime constraint validation for ifNoneMatch
    if (ifNoneMatch !== undefined && ifNoneMatch !== null) {
    }
-   // Runtime constraint validation for history
-   if (history !== undefined && history !== null) {
+   // Runtime constraint validation for queryHistory
+   if (queryHistory !== undefined && queryHistory !== null) {
    }
     const requestData: any = {};
     // Build query params, filtering out undefined values (allows proxy auto-population)
@@ -1355,8 +1389,8 @@ Resume with `Last-Event-ID` (the last `id:` received; wins over `since`). Withou
     if (ifNoneMatch !== undefined) {
       requestData.headers['If-None-Match'] = String(ifNoneMatch);
     }
-    if (history !== undefined) {
-      requestData.headers['X-Hoody-History'] = String(history);
+    if (queryHistory !== undefined) {
+      requestData.headers['X-Hoody-History'] = String(queryHistory);
     }
     // Per-call headers: a declared parameter passed above wins; Content-Type replaces the default.
     this._mergeCallHeaders(requestData, __callHeaders);
@@ -1416,7 +1450,8 @@ Resume with `Last-Event-ID` (the last `id:` received; wins over `since`). Withou
   /**
    * Set value for key
    *
-   * Store or update a value in the KV store with optional TTL, JSON path, and compare-and-swap. TTL and compare-and-swap are SQLite-mode features: a directory-mode store answers 400 to if_match, to an If-Match or If-None-Match header, and to a ttl above 0 (ttl=0 means no expiry and is accepted).
+   * Store or update a value in the KV store with optional TTL, JSON path, and compare-and-swap. TTL and compare-and-swap are SQLite-mode features: a directory-mode store answers 400 to if_match, to an If-Match header, and to a ttl above 0 (ttl=0 means no expiry and is accepted). If-None-Match: * (create only) works in both modes.
+   * @param options.contentType - Content-Type of the request body (the bytes sent). It takes one value, 'application/octet-stream', which is also the default.
    */
   async set(key: string, data: SqliteKvSetRequest, options: { db: string; table?: string; path?: string; ttl?: number; ifValue?: string; history?: boolean; create_db_if_missing?: boolean; timeout?: number; ifMatch?: string; ifNoneMatch?: string; idempotencyKey?: string; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; contentType?: 'application/octet-stream'; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<SqliteKvSetResponse> {
    const { db, table, path, ttl, ifValue, history, create_db_if_missing, timeout, ifMatch, ifNoneMatch, idempotencyKey, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
@@ -2125,10 +2160,12 @@ Resume with `Last-Event-ID` (the last `id:` received; wins over `since`). Withou
    *
    * Read a key's value together with its metadata and ETag in one JSON body: the value (parsed when its content type is JSON, otherwise base64), content type, ETag, and created/updated/expiry times. Send If-None-Match with a previously received ETag to get 304 Not Modified while the key is unchanged (weak comparison; any write, TTL change included, changes the ETag). Not available in directory mode (400).
    */
-  async getEntry(key: string, options: { db: string; table?: string; timeout?: number; ifNoneMatch?: string; history?: string; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<SqliteKvGetEntryResponse> {
-   const { db, table, timeout, ifNoneMatch, history, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+  async getEntry(key: string, options: { db: string; table?: string; timeout?: number; ifNoneMatch?: string; queryHistory?: string; /** @deprecated Use queryHistory. */ history?: string; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<SqliteKvGetEntryResponse> {
+   // Earlier option names that still work: each is read as its current key (one deprecation warning per process).
+   options = adoptDeprecatedOptions(options, 'sqlite.kv.getEntry', [['history', 'queryHistory']]);
+   const { db, table, timeout, ifNoneMatch, queryHistory, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
    // Retired option names are refused by name, never dropped.
-   refuseRetiredOptions(options, 'sqlite.kv.getEntry', [['IfNoneMatch', 'ifNoneMatch'], ['XHoodyHistory', 'history']]);
+   refuseRetiredOptions(options, 'sqlite.kv.getEntry', [['IfNoneMatch', 'ifNoneMatch'], ['XHoodyHistory', 'queryHistory']]);
    this._refuseTemplateVarsIn(options, 'options', 'sqlite.kv.getEntry');
    // Validate required parameter: key
    if (key === undefined || key === null) {
@@ -2167,8 +2204,8 @@ Resume with `Last-Event-ID` (the last `id:` received; wins over `since`). Withou
    // Runtime constraint validation for ifNoneMatch
    if (ifNoneMatch !== undefined && ifNoneMatch !== null) {
    }
-   // Runtime constraint validation for history
-   if (history !== undefined && history !== null) {
+   // Runtime constraint validation for queryHistory
+   if (queryHistory !== undefined && queryHistory !== null) {
    }
     const requestData: any = {};
     // Build query params, filtering out undefined values (allows proxy auto-population)
@@ -2206,8 +2243,8 @@ Resume with `Last-Event-ID` (the last `id:` received; wins over `since`). Withou
     if (ifNoneMatch !== undefined) {
       requestData.headers['If-None-Match'] = String(ifNoneMatch);
     }
-    if (history !== undefined) {
-      requestData.headers['X-Hoody-History'] = String(history);
+    if (queryHistory !== undefined) {
+      requestData.headers['X-Hoody-History'] = String(queryHistory);
     }
     // Per-call headers: a declared parameter passed above wins; Content-Type replaces the default.
     this._mergeCallHeaders(requestData, __callHeaders);
@@ -2448,7 +2485,7 @@ Resume with `Last-Event-ID` (the last `id:` received; wins over `since`). Withou
   /**
    * Get key operation history
    *
-   * Retrieve the operation history for a specific key showing all changes over time. Writes made with history=false appear as `UNRECORDED` entries: they record that an untracked write happened and the span of time it covers (`timestamp` to `unrecorded_until`), with no value, content type or expiry. They exist so time travel can answer "indeterminate" rather than a stale value once such a write's row is gone, and they count towards `limit`. A `SET` with `checkpoint: true` was recorded by a rollback, not a client: it keeps the value the rollback restored readable by time travel, and its old and new value are that same value. Operations are returned newest first (highest op_number first), so `limit` keeps the most recent ones.
+   * Retrieve the operation history for a specific key showing all changes over time. Writes made with history=false appear as `UNRECORDED` entries: they record that an untracked write happened and the span of time it covers (`timestamp` to `unrecorded_until`), with no value, content type or expiry. They exist so time travel can answer "indeterminate" rather than a stale value once such a write's row is gone, and they count towards `limit`. A `SET` with `checkpoint: true` was recorded by a rollback, not a client: it keeps the value the rollback restored readable by time travel, and its old and new value are that same value. Operations are returned newest first (highest op_number first), so `limit` keeps the most recent ones. preview_token pins the key's state as read here: send it to POST /kv/{key}/rollback to make the rollback conditional on it.
    */
   async listHistory(key: string, options: { db: string; table?: string; limit?: number; timeout?: number; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<SqliteKvListHistoryResponse> {
    const { db, table, limit, timeout, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
@@ -2936,13 +2973,21 @@ Resume with `Last-Event-ID` (the last `id:` received; wins over `since`). Withou
   /**
    * Rollback key operations
    *
-   * Undo the most recent `steps` operations on a key, newest first, and remove them from its history. When the key has fewer recorded operations than `steps`, all of them are undone and rolled_back reports how many. With create_db_if_missing, the database's parent folder must already exist.
+   * Undo the most recent `steps` operations on a key, newest first, and remove them from its history. When the key has fewer recorded operations than `steps`, all of them are undone and rolled_back reports how many. The rollback must carry a condition read from GET /kv/{key}/history: expected_head (its newest op_number) or preview_token, which also catches a rollback followed by new writes that reuse that number. Without either it is refused with 428 and no value or history is changed, unless force=true asks to undo whatever the newest operations are when the rollback runs. With create_db_if_missing, the database's parent folder must already exist.
    */
-  async rollback(key: string, options: { db: string; table?: string; steps?: number; create_db_if_missing?: boolean; timeout?: number; idempotencyKey?: string; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<SqliteKvRollbackResponse> {
-   const { db, table, steps, create_db_if_missing, timeout, idempotencyKey, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+  async rollback(key: string, options: { db: string; table?: string; steps?: number; expected_head?: number; preview_token?: string; force?: boolean; create_db_if_missing?: boolean; timeout?: number; idempotencyKey?: string; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<SqliteKvRollbackResponse> {
+   const { db, table, steps, expected_head, preview_token, force, create_db_if_missing, timeout, idempotencyKey, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
    // Retired option names are refused by name, never dropped.
    refuseRetiredOptions(options, 'sqlite.kv.rollback', [['IdempotencyKey', 'idempotencyKey']]);
    this._refuseTemplateVarsIn(options, 'options', 'sqlite.kv.rollback');
+   // A rollback guard given in the target (the last argument) would be sent as no guard: refused before any request.
+   if (_templateVars !== undefined && _templateVars !== null && typeof _templateVars === 'object') {
+     for (const __guardName of ['expected_head', 'preview_token']) {
+       if (__guardName in (_templateVars as object)) {
+         throw new ValidationError(__guardName + ' is a rollback guard and belongs in the request, not in the target (the last argument): leave it out to send no guard', __guardName);
+       }
+     }
+   }
    // Validate required parameter: key
    if (key === undefined || key === null) {
      throw new ValidationError('key is required', 'key');
@@ -2983,6 +3028,36 @@ Resume with `Last-Event-ID` (the last `id:` received; wins over `since`). Withou
      }
      }
    }
+   // expected_head is a rollback guard: a value given that is not a positive safe integer (a number, or its digits as a string) (null, '', [], an object, NaN, a rounded number) is refused before any request; leave it out to send no guard.
+   if (expected_head !== undefined && !((typeof (expected_head as unknown) === 'number' && Number.isSafeInteger(expected_head) && (expected_head as number) >= 1) || (typeof (expected_head as unknown) === 'string' && /^[1-9][0-9]*$/.test(expected_head as unknown as string) && Number.isSafeInteger(Number(expected_head))))) {
+     throw new ValidationError('expected_head must be a positive whole number: leave it out to send no guard', 'expected_head');
+   }
+   // Runtime constraint validation for expected_head
+   if (expected_head !== undefined && expected_head !== null) {
+     // An integer written as a string ('42', an id read back from a response or a CLI argument)
+     // is the same value on the wire: it is checked as the integer it names.
+     const __named: unknown = typeof expected_head === 'string' && /^-?\d+$/.test(expected_head) ? Number(expected_head) : expected_head;
+     // Checked under the parameter's own name, shadowed by the number for this block.
+     {
+     const expected_head: unknown = __named;
+     if (typeof expected_head !== 'number' || !Number.isFinite(expected_head) || !Number.isInteger(expected_head)) {
+       throw new ValidationError('expected_head must be an integer', 'expected_head');
+     }
+     if (expected_head < 1) {
+       throw new ValidationError('expected_head must be >= 1', 'expected_head');
+     }
+     }
+   }
+   // preview_token is a rollback guard: a value given that is not a non-empty string (null, '', [], an object) is refused before any request; leave it out to send no guard.
+   if (preview_token !== undefined && !(typeof (preview_token as unknown) === 'string' && (preview_token as unknown) !== '')) {
+     throw new ValidationError('preview_token must be a non-empty string: leave it out to send no guard', 'preview_token');
+   }
+   // Runtime constraint validation for preview_token
+   if (preview_token !== undefined && preview_token !== null) {
+   }
+   // Runtime constraint validation for force
+   if (force !== undefined && force !== null) {
+   }
    // Runtime constraint validation for create_db_if_missing
    if (create_db_if_missing !== undefined && create_db_if_missing !== null) {
    }
@@ -3013,6 +3088,15 @@ Resume with `Last-Event-ID` (the last `id:` received; wins over `since`). Withou
     }
     if (steps !== undefined) {
       requestData.query['steps'] = steps;
+    }
+    if (expected_head !== undefined) {
+      requestData.query['expected_head'] = expected_head;
+    }
+    if (preview_token !== undefined) {
+      requestData.query['preview_token'] = preview_token;
+    }
+    if (force !== undefined) {
+      requestData.query['force'] = force;
     }
     if (create_db_if_missing !== undefined) {
       requestData.query['create_db_if_missing'] = create_db_if_missing;

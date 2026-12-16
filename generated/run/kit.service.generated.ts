@@ -10,13 +10,8 @@
 import { HttpClient } from '../http-client.js';
 import { ValidationError } from '../errors.js';
 import { findRequestServiceIndex, serviceIndexConflict } from '../../lib/service-index-params.js';
-import type {
-  ApiResponse,
-  RunKitGetCapabilitiesResponse,
-  CapabilitiesResponse,
-  RunKitGetConfigResponse,
-  ConfigFile,
-} from '../types.js';
+import type { ApiResponse, RunKitGetHealthResponse, RunKitGetCapabilitiesResponse, CapabilitiesResponse, RunKitGetConfigResponse, ConfigFile } from '../types.js';
+import type { HealthResponse10 } from '../types.internal.js';
 
 export abstract class KitServiceBase {
   protected readonly http: HttpClient;
@@ -317,6 +312,70 @@ export abstract class KitServiceBase {
 
     return current;
   }
+
+  /**
+   * Service health check
+   *
+   * Returns the standardized 9-field health response. Unauthenticated. Always returns HTTP 200 with application/json when the service is up.
+   */
+  async getHealth(_templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }, requestOptions?: { signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }): Promise<RunKitGetHealthResponse> {
+   this._refuseTemplateVarsIn(requestOptions, 'requestOptions', 'run.kit.getHealth');
+    const requestData: any = {};
+
+    // Build URL with template variables (from constructor's defaultUrlTemplateVariables or method-level _templateVars).
+    // Built after the query: a kit's index parameter (terminal_id, browser_id, …), in the path,
+    // the query or the body, picks the host.
+    let requestUrl = this.buildTemplateUrl(`/api/v1/run/health`, _templateVars || {}, requestData.query);
+    // Per-call headers: a declared parameter passed above wins; Content-Type replaces the default.
+    this._mergeCallHeaders(requestData, requestOptions?.headers);
+    if (requestOptions?.signal) {
+      requestData.signal = requestOptions.signal;
+    }
+    if (requestOptions?.timeoutMs !== undefined) {
+      requestData.timeoutMs = requestOptions.timeoutMs;
+    }
+    if (requestOptions?.retries !== undefined) {
+      requestData.retries = requestOptions.retries;
+    }
+    if (requestOptions?.retryDelayMs !== undefined) {
+      requestData.retryDelayMs = requestOptions.retryDelayMs;
+    }
+    if (requestOptions?.retryOnStatuses !== undefined) {
+      requestData.retryOnStatuses = requestOptions.retryOnStatuses;
+    }
+    if (requestOptions?.middlewareContext !== undefined) {
+      requestData.middlewareContext = requestOptions.middlewareContext;
+    }
+    if (requestOptions?.authRetry !== undefined) {
+      requestData.authRetry = requestOptions.authRetry;
+    }
+    if (requestOptions?.cache !== undefined) {
+      requestData.cache = requestOptions.cache;
+    }
+    if (requestOptions?.rawResponse !== undefined) {
+      requestData.rawResponse = requestOptions.rawResponse;
+    }
+    if (requestOptions?.responseType !== undefined) {
+      requestData.responseType = requestOptions.responseType;
+    }
+    if (requestOptions?.responseIsFinal === true) {
+      requestData.responseIsFinal = true;
+    }
+    if (requestOptions?.keyedInProgressWait !== undefined) {
+      requestData.keyedInProgressWait = requestOptions.keyedInProgressWait;
+    }
+    if (requestOptions?.redactBodyKeys !== undefined) {
+      requestData.redactBodyKeys = requestOptions.redactBodyKeys;
+    }
+    if (requestOptions?.maxResponseBytes !== undefined) {
+      requestData.maxResponseBytes = requestOptions.maxResponseBytes;
+    }
+    // Another party's body: `data` is that body, never unwrapped as an envelope.
+    requestData.bodyAsData = true;
+    return this.http.get<RunKitGetHealthResponse>(requestUrl, requestData);
+    
+  }
+
 
   /**
    * Resolve features of this service

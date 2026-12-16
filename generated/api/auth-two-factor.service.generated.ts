@@ -10,7 +10,7 @@
 import { HttpClient } from '../http-client.js';
 import { ValidationError } from '../errors.js';
 import type { ApiResponse, ApiAuthTwoFactorVerifyRequest, ApiAuthTwoFactorVerifyResponse, ApiValidationError, ApiAuthTwoFactorStartSetupRequest, ApiAuthTwoFactorStartSetupResponse, ApiAuthTwoFactorConfirmSetupRequest, ApiAuthTwoFactorConfirmSetupResponse, ApiAuthTwoFactorGetStatusResponse, ApiAuthTwoFactorDisableRequest, ApiAuthTwoFactorDisableResponse, ApiAuthTwoFactorRotateBackupCodesRequest, ApiAuthTwoFactorRotateBackupCodesResponse, ApiAuthTwoFactorUndoEnrollmentRequest, ApiAuthTwoFactorUndoEnrollmentResponse } from '../types.js';
-import type { SetTokenGatePatchRequest, SetTokenGatePatchResponse } from '../types.internal.js';
+import type { SetTokenGateRequest, SetTokenGateResponse } from '../types.internal.js';
 import type { FacadeWithout, FacadeBodyArgs } from '../facade-types.js';
 import { facadeRefuse, facadeOptions } from '../facade-types.js';
 
@@ -800,7 +800,7 @@ export abstract class AuthTwoFactorServiceBase {
    * Enable or disable the OTP requirement for token mutation operations. Disabling requires both password and OTP.
    * @param options._realm - Realm host-scope override (subdomain routing only)
    */
-  protected async __setTokenGate(data: SetTokenGatePatchRequest, options?: { _realm?: string | null; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, ): Promise<SetTokenGatePatchResponse> {
+  protected async __setTokenGate(data: SetTokenGateRequest, options?: { _realm?: string | null; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, ): Promise<SetTokenGateResponse> {
    const { _realm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
    // Validate required parameter: data
    if (data === undefined || data === null) {
@@ -867,7 +867,7 @@ export abstract class AuthTwoFactorServiceBase {
     }
     // A 400 OTP_REQUIRED on this call is answered by one resend with the code onStepUp returns.
     requestData.stepUpField = 'otp_code';
-    return this.http.put<SetTokenGatePatchResponse>(requestUrl, requestData);
+    return this.http.put<SetTokenGateResponse>(requestUrl, requestData);
     
   }
 

@@ -576,6 +576,21 @@ export abstract class BotUrlsServiceBase {
       if (totalCount !== undefined) largestTotal = largestTotal === undefined ? totalCount : Math.max(largestTotal, totalCount);
 
       if (pageItems.length === 0) {
+        // A cursor page can be empty and still not be the end: a server that filters the rows of a scanned
+        // window (by access, or by a status) may return none of them together with a cursor past the window.
+        // Follow it when the page says more follow, or (no such field) when it carries a new cursor.
+        if (advanceMode === 'cursor' && nextCursorPath !== null) {
+          const emptyHasMore = hasMorePath === null ? undefined : this.getPathValue(response, hasMorePath);
+          const emptyNext = this.getPathValue(response, nextCursorPath);
+          const moved = isCursor(emptyNext) && emptyNext !== cursor;
+          if (emptyHasMore === true && !moved) {
+            throw new Error(`listIterator: the response says more items follow but carries no new cursor at "${nextCursorPath}".`);
+          }
+          if (moved && emptyHasMore !== false) {
+            cursor = emptyNext as string | number;
+            continue;
+          }
+        }
         // An empty page ends the walk; a total that says rows remain makes it an error, not a short result.
         // Only a cursor walk holds `total` to its rows. A page/offset total may be counted differently
         // (a list may count the rows of a join), so there an empty page simply ends the walk.
@@ -860,7 +875,7 @@ export abstract class BotUrlsServiceBase {
   /**
    * Change Bot URL settings
    *
-   * Turn the URL on or off, allow or refuse browser calls, let other websites show the Bot page in a frame, change request limits. Turning it on is refused while frozen or while Bot URLs are switched off. Turning it on, allowing browser calls, allowing frames or changing limits needs `otp_code` when your account requires 2FA for API keys; turning it off, refusing browser calls or refusing frames does not. Owner only: the project owner; project members are refused. Auth tokens need resources.bot_urls.
+   * Change the Link, Visitors, browser access, framing or request limits. The Link off refuses all calls, including paired Bots. With Visitors on, the page and /SKILL.md stay reachable, and a chat started from the page says the Bot is turned off. Visitors off pauses visitor keys and hides those pages and browser preflight. Paired Bots can still ask while the Link is on. Turning the Link or Visitors on is refused while frozen, while Bot URLs are switched off, or on a held paid subserver. Turning Visitors off alone is allowed in those states. Turning the Link or Visitors on, allowing browser calls or frames, or changing limits needs `otp_code` when your account requires 2FA for API keys. Owner only: the project owner; project members are refused. Auth tokens need resources.bot_urls.
    * @param options._realm - Realm host-scope override (subdomain routing only)
    */
   async update(id: string, data: ApiBotUrlsUpdateRequest, options?: { _realm?: string | null; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, ): Promise<ApiBotUrlsUpdateResponse> {
@@ -1168,7 +1183,7 @@ export abstract class BotUrlsServiceBase {
   /**
    * Panic: turn a Bot URL off and revoke every key
    *
-   * One step: the URL is turned off and every key is revoked. Callers are refused once the change is applied. Work the Bot already started keeps running; stop it in the agent. Owner only: the project owner; project members are refused. Auth tokens need resources.bot_urls.
+   * One step: the URL is turned off and every key is revoked, Bot-to-Bot peer keys included (every pair answered through it is removed). Callers are refused once the change is applied. Work the Bot already started keeps running; stop it in the agent. Owner only: the project owner; project members are refused. Auth tokens need resources.bot_urls.
    * @param options._realm - Realm host-scope override (subdomain routing only)
    */
   async panic(id: string, options?: { _realm?: string | null; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, ): Promise<ApiBotUrlsPanicResponse> {

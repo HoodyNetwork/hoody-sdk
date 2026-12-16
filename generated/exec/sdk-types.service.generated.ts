@@ -316,11 +316,11 @@ export abstract class SdkTypesServiceBase {
   }
 
   /**
-   * Get Sdk Types
+   * Get SDK Types
    *
    * Look up hoody-sdk methods, from the copy in `<scripts>/node_modules` that scripts load.
    */
-  async list(options?: { kit?: string; q?: string; limit?: number; raw?: "true" | "false" | "1" | "0"; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<ExecSdkTypesListResponse> {
+  async list(options?: { kit?: string; q?: string; limit?: number; raw?: boolean | "true" | "false" | "1" | "0"; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<ExecSdkTypesListResponse> {
    const { kit, q, limit, raw, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
    this._refuseTemplateVarsIn(options, 'options', 'exec.sdkTypes.list');
    // Runtime constraint validation for kit
@@ -353,9 +353,6 @@ export abstract class SdkTypesServiceBase {
    }
    // Runtime constraint validation for raw
    if (raw !== undefined && raw !== null) {
-     if (!['true', 'false', '1', '0'].includes(raw)) {
-       throw new ValidationError('raw must be one of: true, false, 1, 0', 'raw');
-     }
    }
     const requestData: any = {};
     // Build query params, filtering out undefined values (allows proxy auto-population)

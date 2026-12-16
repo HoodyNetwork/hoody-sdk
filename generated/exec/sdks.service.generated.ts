@@ -320,7 +320,7 @@ export abstract class SdksServiceBase {
   }
 
   /**
-   * Import S D K
+   * Import SDK
    *
    * POST /api/v1/exec/sdk/import
    */
@@ -392,7 +392,7 @@ export abstract class SdksServiceBase {
 
 
   /**
-   * List S D Ks
+   * List SDKs
    *
    * GET /api/v1/exec/sdk/list
    */
@@ -456,7 +456,7 @@ export abstract class SdksServiceBase {
 
 
   /**
-   * Get S D K
+   * Get SDK
    *
    * GET /api/v1/exec/sdk/{id}
    */
@@ -545,7 +545,7 @@ export abstract class SdksServiceBase {
 
 
   /**
-   * Delete S D K
+   * Delete SDK
    *
    * Delete an SDK: its whole directory is removed recursively, files added after the import included, and every schedule inside it is unregistered.
    */

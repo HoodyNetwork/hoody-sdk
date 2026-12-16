@@ -325,7 +325,7 @@ export abstract class OpenapiServiceBase {
   }
 
   /**
-   * Generate User Open A P I
+   * Generate User OpenAPI
    *
    * Generate OpenAPI specification from user scripts
    */
@@ -753,7 +753,7 @@ export abstract class OpenapiServiceBase {
 
 
   /**
-   * Merge Open A P I Specs
+   * Merge OpenAPI Specs
    *
    * Merge multiple OpenAPI specs into one
    */

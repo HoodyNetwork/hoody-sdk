@@ -692,6 +692,10 @@ export abstract class ProxyLogsServiceBase {
     const hasMorePath: string | null = null;
     const advanceSlot = { kind: 'options', index: 0, key: 'offset' } as { kind: 'options' | 'body'; index: number; key: string } | null;
     const limitSlot = { kind: 'options', index: 0, key: 'limit' } as { kind: 'options' | 'body'; index: number; key: string } | null;
+    // Parameters that make the call one page: the server refuses or ignores the moving value beside them.
+    const singlePageSlots = [{ kind: 'options', index: 0, key: 'beforeId' }, { kind: 'options', index: 0, key: 'last' }] as { kind: 'options' | 'body'; index: number; key: string }[];
+    // Of those, the ones that send no moving value (the others still send the starting one).
+    const singlePageNoStartSlots = [] as { kind: 'options' | 'body'; index: number; key: string }[];
     const defaultLimit = 200 as number | null;
     const maxPages = 1000;
 
@@ -740,6 +744,9 @@ export abstract class ProxyLogsServiceBase {
     let cursor: string | number | undefined = advanceMode === 'cursor' && isCursor(initialAdvance)
       ? initialAdvance
       : undefined;
+    // A caller who set one of these asked for one page, sent as given.
+    const onePage = singlePageSlots.some((slot) => readSlot(slot) !== undefined);
+    const noMovingValue = singlePageNoStartSlots.some((slot) => readSlot(slot) !== undefined);
     if (limitSlot !== null && defaultLimit !== null && readSlot(limitSlot) === undefined) {
       writeSlot(limitSlot, defaultLimit);
     }
@@ -779,7 +786,7 @@ export abstract class ProxyLogsServiceBase {
         }
       }
 
-      if (advanceSlot !== null) {
+      if (advanceSlot !== null && !noMovingValue) {
         writeSlot(advanceSlot, advanceMode === 'cursor' ? cursor : position);
       }
 
@@ -803,6 +810,21 @@ export abstract class ProxyLogsServiceBase {
       if (totalCount !== undefined) largestTotal = largestTotal === undefined ? totalCount : Math.max(largestTotal, totalCount);
 
       if (pageItems.length === 0) {
+        // A cursor page can be empty and still not be the end: a server that filters the rows of a scanned
+        // window (by access, or by a status) may return none of them together with a cursor past the window.
+        // Follow it when the page says more follow, or (no such field) when it carries a new cursor.
+        if (advanceMode === 'cursor' && nextCursorPath !== null) {
+          const emptyHasMore = hasMorePath === null ? undefined : this.getPathValue(response, hasMorePath);
+          const emptyNext = this.getPathValue(response, nextCursorPath);
+          const moved = isCursor(emptyNext) && emptyNext !== cursor;
+          if (emptyHasMore === true && !moved) {
+            throw new Error(`listIterator: the response says more items follow but carries no new cursor at "${nextCursorPath}".`);
+          }
+          if (moved && emptyHasMore !== false) {
+            cursor = emptyNext as string | number;
+            continue;
+          }
+        }
         // An empty page ends the walk; a total that says rows remain makes it an error, not a short result.
         // Only a cursor walk holds `total` to its rows. A page/offset total may be counted differently
         // (a list may count the rows of a join), so there an empty page simply ends the walk.
@@ -856,7 +878,7 @@ export abstract class ProxyLogsServiceBase {
         yield item;
       }
 
-      if (advanceMode === 'single') return;
+      if (advanceMode === 'single' || onePage) return;
 
       const hasMore = hasMorePath === null ? undefined : this.getPathValue(response, hasMorePath);
       const nextCursor = nextCursorPath === null ? undefined : this.getPathValue(response, nextCursorPath);

@@ -314,7 +314,7 @@ export abstract class ScriptsServiceBase {
   }
 
   /**
-   * Validate Type Script
+   * Validate TypeScript
    *
    * Check that TypeScript code transpiles, as the runtime transpiles it, and, with `typecheck: true`, type-check it against the installed hoody-sdk.
    */

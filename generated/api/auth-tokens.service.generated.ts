@@ -18,9 +18,10 @@ import type {
   ApiAuthTokensCopyResponse,
   ApiAuthTokensListTemplatesResponse,
   ApiAuthTokensGetCurrentResponse,
+  ApiAuthTokensRevokeCurrentResponse,
+  ApiValidationError,
   ApiAuthTokensUpdatePublicProfileRequest,
   ApiAuthTokensUpdatePublicProfileResponse,
-  ApiValidationError,
   ApiAuthTokensGetPublicProfileResponse,
   ApiAuthTokensGetResponse,
   ApiAuthTokensUpdateRequest,
@@ -334,240 +335,6 @@ export abstract class AuthTokensServiceBase {
     
   }
 
-  /**
-   * Async iterator helper for paginated operation list.
-   * The operation takes no page, offset or cursor parameter: this is ONE request for the whole collection.
-   */
-  async *listIterator(
-    ...args: Parameters<AuthTokensServiceBase['list']>
-  ): AsyncGenerator<(NonNullable<ApiAuthTokensListResponse> extends { data?: infer T0 } ? (NonNullable<T0> extends readonly (infer TItem)[] ? TItem : unknown) : unknown), void, unknown> {
-    const paginationType = 'simple-array';
-    const advanceMode = 'single' as 'page' | 'offset' | 'cursor' | 'single';
-    const itemsPath = 'data';
-    const itemsFallbackPath: string | null = null;
-    const totalPath: string | null = 'data.length';
-    const nextCursorPath: string | null = null;
-    const hasMorePath: string | null = null;
-    const advanceSlot = null as { kind: 'options' | 'body'; index: number; key: string } | null;
-    const limitSlot = null as { kind: 'options' | 'body'; index: number; key: string } | null;
-    const defaultLimit = null as number | null;
-    const maxPages = 1000;
-
-    const requestArgs = [...args] as unknown[];
-    const readSlot = (slot: { index: number; key: string }): unknown => {
-      const holder = requestArgs[slot.index];
-      return holder && typeof holder === 'object' && !Array.isArray(holder)
-        ? (holder as Record<string, unknown>)[slot.key]
-        : undefined;
-    };
-    const writeSlot = (slot: { index: number; key: string }, value: unknown): void => {
-      const holder = requestArgs[slot.index];
-      const copy: Record<string, unknown> = {};
-      if (holder && typeof holder === 'object' && !Array.isArray(holder)) {
-        const seen = new Set<string>();
-        for (let level: object | null = holder; level !== null && level !== Object.prototype; level = Object.getPrototypeOf(level)) {
-          for (const key of Object.getOwnPropertyNames(level)) {
-            if (seen.has(key)) continue;
-            seen.add(key);
-            const value = (holder as Record<string, unknown>)[key];
-            if (value === undefined) continue;
-            if (typeof value === 'function' && Object.getOwnPropertyDescriptor(level, key)?.enumerable !== true) continue;
-            copy[key] = value;
-          }
-        }
-      }
-      if (value === undefined) delete copy[slot.key];
-      else copy[slot.key] = value;
-      requestArgs[slot.index] = copy;
-    };
-    const asCount = (value: unknown): number | undefined => {
-      if (typeof value === 'number' && Number.isFinite(value)) return value;
-      if (typeof value === 'string' && /^\d+$/.test(value.trim())) return Number(value.trim());
-      return undefined;
-    };
-
-    // Start where the caller asked: their page / offset / cursor, else the first page.
-    const initialAdvance = advanceSlot === null ? undefined : readSlot(advanceSlot);
-    let position = advanceMode === 'page'
-      ? (asCount(initialAdvance) ?? 1)
-      : (asCount(initialAdvance) ?? 0);
-    // A cursor is an opaque string OR a number (for example `after_id` / `next_after_id`); it is sent
-    // back exactly as the caller or the server gave it, so its type always matches the parameter.
-    const isCursor = (value: unknown): value is string | number =>
-      (typeof value === 'string' && value.length > 0) || (typeof value === 'number' && Number.isFinite(value));
-    let cursor: string | number | undefined = advanceMode === 'cursor' && isCursor(initialAdvance)
-      ? initialAdvance
-      : undefined;
-    if (limitSlot !== null && defaultLimit !== null && readSlot(limitSlot) === undefined) {
-      writeSlot(limitSlot, defaultLimit);
-    }
-    const startPosition = position;
-    const startCursor = cursor;
-    let firstPageLength: number | undefined;
-    // The page size the server reports it served (for example pagination.limit, after the server's own clamp), read
-    // from the first page. Only a page walk needs it: it is the size of the pages before the start.
-    const sizePaths = limitSlot === null || advanceMode !== 'page'
-      ? []
-      : ['', 'meta.', 'pagination.', 'data.', 'data.meta.', 'data.pagination.'].map((prefix) => prefix + limitSlot.key);
-    let reportedSize: number | undefined;
-    let fetchedCount = 0;
-    // Where a server echoes the position it served, two equal echoes mean it ignored the move.
-    const echoPaths = advanceSlot === null || advanceMode === 'cursor'
-      ? []
-      : ['', 'meta.', 'pagination.', 'data.', 'data.meta.', 'data.pagination.'].map((prefix) => prefix + advanceSlot.key);
-    let previousEcho: number | undefined;
-    let previousIdentities: string | undefined;
-    // A total can shrink mid-walk (rows already read deleted); rows beyond the LARGEST one seen are the evidence.
-    let largestTotal: number | undefined;
-    // Only a walk from the very first row can hold `total` to an exact count.
-    const fromFirstRow = advanceMode === 'cursor' ? startCursor === undefined : advanceMode === 'page' ? startPosition <= 1 : startPosition === 0;
-
-    for (let pageCount = 1; ; pageCount += 1) {
-      if (pageCount > maxPages) {
-        throw new Error(`listIterator: stopped after ${maxPages} pages without reaching the end of the collection (paginationType ${paginationType}); narrow the request or page manually.`);
-      }
-      // Honour a caller AbortSignal between pages; it may sit in any trailing argument.
-      for (const maybeOpts of requestArgs) {
-        const sig = (maybeOpts as { signal?: AbortSignal } | null | undefined)?.signal;
-        if (sig && sig.aborted) {
-          const reason = (sig as { reason?: unknown }).reason;
-          throw reason instanceof Error
-            ? reason
-            : new Error('Paginator aborted before fetching next page.');
-        }
-      }
-
-      if (advanceSlot !== null) {
-        writeSlot(advanceSlot, advanceMode === 'cursor' ? cursor : position);
-      }
-
-      const response = await this.list(...(requestArgs as Parameters<AuthTokensServiceBase['list']>));
-      let items = this.getPathValue(response, itemsPath);
-      if (!Array.isArray(items) && itemsFallbackPath !== null) {
-        const fallback = this.getPathValue(response, itemsFallbackPath);
-        if (Array.isArray(fallback)) items = fallback;
-      }
-      if (items !== undefined && items !== null && !Array.isArray(items)) {
-        throw new Error(`listIterator: the response field "${itemsPath}" is not a list, so this response is not a page of items.`);
-      }
-      const pageItems = (Array.isArray(items) ? items : []) as (NonNullable<ApiAuthTokensListResponse> extends { data?: infer T0 } ? (NonNullable<T0> extends readonly (infer TItem)[] ? TItem : unknown) : unknown)[];
-
-      const total = totalPath === null ? undefined : this.getPathValue(response, totalPath);
-      if (advanceMode === 'single' && typeof total === 'number' && Number.isFinite(total) && pageItems.length < total) {
-        throw new Error(`listIterator: the response holds ${pageItems.length} of ${total} items and the operation has no page, offset or cursor parameter to fetch the rest.`);
-      }
-
-      const totalCount = typeof total === 'number' && Number.isFinite(total) ? total : undefined;
-      if (totalCount !== undefined) largestTotal = largestTotal === undefined ? totalCount : Math.max(largestTotal, totalCount);
-
-      if (pageItems.length === 0) {
-        // An empty page ends the walk; a total that says rows remain makes it an error, not a short result.
-        // Only a cursor walk holds `total` to its rows. A page/offset total may be counted differently
-        // (a list may count the rows of a join), so there an empty page simply ends the walk.
-        if (advanceMode === 'cursor' && fromFirstRow && totalCount !== undefined && fetchedCount < totalCount) {
-          throw new Error(`listIterator: the server returned an empty page but reports ${totalCount} items and only ${fetchedCount} have been returned.`);
-        }
-        return;
-      }
-
-      // Non-progress. A server that reports the position it served and reports the same one twice
-      // ignored the move. Without such a report, two consecutive pages of the same >= 2 distinct
-      // `id`s with the same content cannot come from a moving walk. An id alone is not a row: a
-      // collection may repeat ids across a second key (notification ids can repeat across displays),
-      // so the whole rows are compared. Rows without ids (or repeating ids within a page) may
-      // legitimately be equal, and fall back to `total` and the page cap.
-      let echo: number | undefined;
-      for (const echoPath of echoPaths) {
-        echo = asCount(this.getPathValue(response, echoPath));
-        if (echo !== undefined) break;
-      }
-      if (echo !== undefined && previousEcho !== undefined && echo === previousEcho) {
-        throw new Error(`listIterator: the server answered ${advanceSlot!.key} ${echo} twice, so it does not honour ${advanceSlot!.key}; stopping instead of returning duplicates.`);
-      }
-      previousEcho = echo;
-      const ids = pageItems.map((item) => (item !== null && typeof item === 'object' ? (item as { id?: unknown }).id : undefined));
-      const identities = advanceMode !== 'single' && ids.length >= 2
-        && ids.every((id) => typeof id === 'string' || typeof id === 'number')
-        && new Set(ids).size === ids.length
-        ? JSON.stringify(pageItems)
-        : undefined;
-      if (echo === undefined && identities !== undefined && identities === previousIdentities) {
-        throw new Error(`listIterator: the same rows (by id) came back for two consecutive pages, so the list may have changed while it was being walked, or the server ignored ${advanceSlot === null ? 'the page parameter' : '"' + advanceSlot.key + '"'}; stopping instead of returning duplicates.`);
-      }
-      previousIdentities = identities;
-
-      fetchedCount += pageItems.length;
-      if (advanceMode !== 'single' && fromFirstRow && largestTotal !== undefined && fetchedCount > largestTotal) {
-        throw new Error(`listIterator: the server has returned ${fetchedCount} rows but has reported at most ${largestTotal}, so it is not advancing through the collection.`);
-      }
-      if (firstPageLength === undefined) {
-        firstPageLength = pageItems.length;
-        for (const sizePath of sizePaths) {
-          const size = asCount(this.getPathValue(response, sizePath));
-          if (size !== undefined && size > 0) {
-            reportedSize = size;
-            break;
-          }
-        }
-      }
-      for (const item of pageItems) {
-        yield item;
-      }
-
-      if (advanceMode === 'single') return;
-
-      const hasMore = hasMorePath === null ? undefined : this.getPathValue(response, hasMorePath);
-      const nextCursor = nextCursorPath === null ? undefined : this.getPathValue(response, nextCursorPath);
-      let hasNext: boolean;
-      if (typeof hasMore === 'boolean') {
-        hasNext = hasMore;
-      } else if (advanceMode === 'cursor') {
-        hasNext = isCursor(nextCursor);
-        // From the first page, `total` counts exactly what this walk should yield.
-        if (!hasNext && startCursor === undefined && typeof total === 'number' && Number.isFinite(total) && fetchedCount < total) {
-          throw new Error(`listIterator: the response carries no cursor at "${nextCursorPath}" but reports ${total} items and only ${fetchedCount} have been returned.`);
-        }
-      } else if (typeof total === 'number' && Number.isFinite(total)) {
-        // Items before the caller's starting point count toward `total` too, at the size of the pages
-        // the server served. A size it reports is that size. Without one, the first page served is the
-        // only evidence, and it is a LOWER bound: every page before it was full, and it is at most full.
-        // A short one is ambiguous (the last page at the requested size, or a page the server clamped;
-        // `(start - 1) * requested + length === total` does not tell them apart), so it is never read as
-        // the end: the walk goes on until the rows collected reach `total` or an empty page ends it.
-        const servedSize = reportedSize ?? firstPageLength ?? 0;
-        const skipped = advanceMode === 'page'
-          ? (startPosition - 1) * servedSize
-          : startPosition;
-        hasNext = skipped + fetchedCount < total;
-      } else {
-        hasNext = true;
-      }
-      if (!hasNext) return;
-
-      if (advanceMode === 'cursor') {
-        if (!isCursor(nextCursor) || nextCursor === cursor) {
-          throw new Error(`listIterator: the response says more items follow but carries no new cursor at "${nextCursorPath}".`);
-        }
-        cursor = nextCursor;
-      } else {
-        position += advanceMode === 'page' ? 1 : pageItems.length;
-      }
-    }
-  }
-
-  /**
-   * Fetch every item across all pages for operation list, as one array.
-   * Use listIterator to read page by page.
-   */
-  async listAll(
-    ...args: Parameters<AuthTokensServiceBase['list']>
-  ): Promise<(NonNullable<ApiAuthTokensListResponse> extends { data?: infer T0 } ? (NonNullable<T0> extends readonly (infer TItem)[] ? TItem : unknown) : unknown)[]> {
-    const items: (NonNullable<ApiAuthTokensListResponse> extends { data?: infer T0 } ? (NonNullable<T0> extends readonly (infer TItem)[] ? TItem : unknown) : unknown)[] = [];
-    for await (const item of this.listIterator(...args)) {
-      items.push(item);
-    }
-    return items;
-  }
 
   /**
    * Create a new auth token
@@ -885,6 +652,74 @@ export abstract class AuthTokensServiceBase {
       requestData.maxResponseBytes = maxResponseBytes;
     }
     return this.http.get<ApiAuthTokensGetCurrentResponse>(requestUrl, requestData);
+    
+  }
+
+
+  /**
+   * Revoke current auth token
+   *
+   * Revoke the auth token this request is authenticated with. It stops working at once, and so do the keys it created (they hang off it). No grant is needed: any auth token can revoke itself, for example a key that leaked or is no longer used. This endpoint is allowed on base api.hoody.com for realm-scoped tokens. A session JWT is refused with 403 `This endpoint requires auth token authentication`; to delete another token, use `DELETE /api/v1/auth/tokens/{id}`.
+   * @param options._realm - Realm host-scope override (subdomain routing only)
+   */
+  async revokeCurrent(options?: { _realm?: string | null; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, ): Promise<ApiAuthTokensRevokeCurrentResponse> {
+   const { _realm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+
+    // Build URL with realm support (host scope + optional operation override)
+    let requestUrl = this.buildRealmUrl(`/api/v1/auth/tokens/me`, _realm, {
+      optional: true,
+      baseDomain: 'api.hoody.com',
+      subdomainPattern: '{realm}.api.hoody.com',
+      parameterName: 'realm_id',
+    });
+    const requestData: any = {};
+    // Per-call headers: a declared parameter passed above wins; Content-Type replaces the default.
+    this._mergeCallHeaders(requestData, __callHeaders);
+    if (signal) {
+      requestData.signal = signal;
+    }
+    if (timeoutMs !== undefined) {
+      requestData.timeoutMs = timeoutMs;
+    }
+    if (retries !== undefined) {
+      requestData.retries = retries;
+    }
+    if (retryDelayMs !== undefined) {
+      requestData.retryDelayMs = retryDelayMs;
+    }
+    if (retryOnStatuses !== undefined) {
+      requestData.retryOnStatuses = retryOnStatuses;
+    }
+    if (middlewareContext !== undefined) {
+      requestData.middlewareContext = middlewareContext;
+    }
+    if (authRetry !== undefined) {
+      requestData.authRetry = authRetry;
+    }
+    if (cache !== undefined) {
+      requestData.cache = cache;
+    }
+    if (rawResponse !== undefined) {
+      requestData.rawResponse = rawResponse;
+    }
+    if (responseType !== undefined) {
+      requestData.responseType = responseType;
+    }
+    // A caller may make any call final (never sent again once it may have arrived); an
+    // x-non-idempotent operation is final whatever the caller passes.
+    if (responseIsFinal === true) {
+      requestData.responseIsFinal = true;
+    }
+    if (keyedInProgressWait !== undefined) {
+      requestData.keyedInProgressWait = keyedInProgressWait;
+    }
+    if (redactBodyKeys !== undefined) {
+      requestData.redactBodyKeys = redactBodyKeys;
+    }
+    if (maxResponseBytes !== undefined) {
+      requestData.maxResponseBytes = maxResponseBytes;
+    }
+    return this.http.delete<ApiAuthTokensRevokeCurrentResponse>(requestUrl, requestData);
     
   }
 
@@ -1266,7 +1101,7 @@ export abstract class AuthTokensServiceBase {
   /**
    * Delete auth token
    *
-   * Delete an auth token. Once deleted, the token can no longer be used for authentication.
+   * Delete an auth token. Once deleted, the token can no longer be used for authentication. An auth token may delete itself by its own id without any grant (like `DELETE /api/v1/auth/tokens/me`, on a host the token is valid for; `/me` also works for a banned account, and from the base host for a realm-scoped key; this route refuses both); deleting another token from an auth token needs `resources.create_tokens` and only reaches tokens below it (ones it created, and ones those created); any other id answers 404.
    * @param options._realm - Realm host-scope override (subdomain routing only)
    */
   async delete(id: string, options?: { _realm?: string | null; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, ): Promise<ApiAuthTokensDeleteResponse> {

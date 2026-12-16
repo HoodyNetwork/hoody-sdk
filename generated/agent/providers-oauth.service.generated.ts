@@ -432,7 +432,7 @@ export abstract class ProvidersOauthServiceBase {
   /**
    * Remove a provider&#x27;s OAuth login.
    *
-   * Removes a provider's stored OAuth credentials. Idempotent. Returns the resulting secret-free auth status. Access is decided by the computer's proxy permission policy. 422 oauth_unsupported when the provider has no OAuth flow.
+   * Removes a provider's stored OAuth credentials, including while its endpoint is disabled. Idempotent. Returns the resulting secret-free auth status. Access is decided by the computer's proxy permission policy. 422 oauth_unsupported when the provider has no OAuth flow.
    */
   async logout(id: string, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }, requestOptions?: { signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }): Promise<AgentProvidersOauthLogoutResponse> {
    this._refuseTemplateVarsIn(requestOptions, 'requestOptions', 'agent.providers.oauth.logout');

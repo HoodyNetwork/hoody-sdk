@@ -316,7 +316,9 @@ export abstract class EventsServiceBase {
   }
 
   /**
-   * 
+   * List a watcher&#x27;s past events
+   *
+   * Returns events from the watcher's history.
    */
   async list(id: string, options?: { since_id?: number | null; since_timestamp?: string | null; page?: number | null; limit?: number | null; after_id?: number | null; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<WatchEventsListResponse> {
    const { since_id, since_timestamp, page, limit, after_id, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
@@ -564,6 +566,21 @@ export abstract class EventsServiceBase {
       if (totalCount !== undefined) largestTotal = largestTotal === undefined ? totalCount : Math.max(largestTotal, totalCount);
 
       if (pageItems.length === 0) {
+        // A cursor page can be empty and still not be the end: a server that filters the rows of a scanned
+        // window (by access, or by a status) may return none of them together with a cursor past the window.
+        // Follow it when the page says more follow, or (no such field) when it carries a new cursor.
+        if (advanceMode === 'cursor' && nextCursorPath !== null) {
+          const emptyHasMore = hasMorePath === null ? undefined : this.getPathValue(response, hasMorePath);
+          const emptyNext = this.getPathValue(response, nextCursorPath);
+          const moved = isCursor(emptyNext) && emptyNext !== cursor;
+          if (emptyHasMore === true && !moved) {
+            throw new Error(`listIterator: the response says more items follow but carries no new cursor at "${nextCursorPath}".`);
+          }
+          if (moved && emptyHasMore !== false) {
+            cursor = emptyNext as string | number;
+            continue;
+          }
+        }
         // An empty page ends the walk; a total that says rows remain makes it an error, not a short result.
         // Only a cursor walk holds `total` to its rows. A page/offset total may be counted differently
         // (a list may count the rows of a join), so there an empty page simply ends the walk.
@@ -674,7 +691,9 @@ export abstract class EventsServiceBase {
   }
 
   /**
-   * 
+   * Stream a watcher&#x27;s events over SSE
+   *
+   * Streams the watcher's file events over Server-Sent Events.
    */
   async stream(id: string, options?: { since_id?: number | null; since_timestamp?: string | null; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<IEventStream<Record<never, string>, ITypedStreamEvent<WatchEventsStreamFrames>>> {
    const { since_id, since_timestamp, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
@@ -786,7 +805,9 @@ export abstract class EventsServiceBase {
 
 
   /**
-   * 
+   * Stream a watcher&#x27;s events over WebSocket
+   *
+   * Streams the watcher's file events over a WebSocket.
    * @param wsOptions - The socket's own settings: `reconnect` (default true), `connectTimeoutMs`
    * (1 to 600000, default 30000), `transport` ("ws" opens with the `ws` package only, which
    * shows the status and body of a refused upgrade; default "auto").

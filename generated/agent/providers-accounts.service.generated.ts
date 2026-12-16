@@ -323,7 +323,7 @@ export abstract class ProvidersAccountsServiceBase {
   /**
    * List a provider&#x27;s OAuth account pool.
    *
-   * Lists the secret-free OAuth account pool for a provider: each account is {key, id, label, active, added_unix_ms, cooldown_until}, where added_unix_ms and cooldown_until are Unix times in milliseconds and cooldown_until is 0 when the account is usable. Never a token. Access is decided by the computer's proxy permission policy. 422 oauth_unsupported when the provider has no OAuth flow.
+   * Lists the secret-free OAuth account pool for a provider, including while its endpoint is disabled. Each account is {key, id, label, active, added_unix_ms, cooldown_until}, where added_unix_ms and cooldown_until are Unix times in milliseconds and cooldown_until is 0 when the account is usable. Never a token. Access is decided by the computer's proxy permission policy. 422 oauth_unsupported when the provider has no OAuth flow.
    */
   async list(id: string, options?: { page?: number; limit?: number; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<AgentProvidersAccountsListResponse> {
    const { page, limit, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
@@ -574,6 +574,21 @@ export abstract class ProvidersAccountsServiceBase {
       if (totalCount !== undefined) largestTotal = largestTotal === undefined ? totalCount : Math.max(largestTotal, totalCount);
 
       if (pageItems.length === 0) {
+        // A cursor page can be empty and still not be the end: a server that filters the rows of a scanned
+        // window (by access, or by a status) may return none of them together with a cursor past the window.
+        // Follow it when the page says more follow, or (no such field) when it carries a new cursor.
+        if (advanceMode === 'cursor' && nextCursorPath !== null) {
+          const emptyHasMore = hasMorePath === null ? undefined : this.getPathValue(response, hasMorePath);
+          const emptyNext = this.getPathValue(response, nextCursorPath);
+          const moved = isCursor(emptyNext) && emptyNext !== cursor;
+          if (emptyHasMore === true && !moved) {
+            throw new Error(`listIterator: the response says more items follow but carries no new cursor at "${nextCursorPath}".`);
+          }
+          if (moved && emptyHasMore !== false) {
+            cursor = emptyNext as string | number;
+            continue;
+          }
+        }
         // An empty page ends the walk; a total that says rows remain makes it an error, not a short result.
         // Only a cursor walk holds `total` to its rows. A page/offset total may be counted differently
         // (a list may count the rows of a join), so there an empty page simply ends the walk.
@@ -795,7 +810,7 @@ export abstract class ProvidersAccountsServiceBase {
   /**
    * Remove a pooled OAuth account.
    *
-   * Drops one pooled OAuth account for a provider. The {key} path value names the account. Access is decided by the computer's proxy permission policy. Returns the resulting secret-free account pool. 422 oauth_unsupported.
+   * Drops one pooled OAuth account for a provider, including while its endpoint is disabled. The {key} path value names the account. Access is decided by the computer's proxy permission policy. Returns the resulting secret-free account pool. 422 oauth_unsupported.
    */
   async remove(id: string, key: string, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }, requestOptions?: { signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }): Promise<AgentProvidersAccountsRemoveResponse> {
    this._refuseTemplateVarsIn(requestOptions, 'requestOptions', 'agent.providers.accounts.remove');

@@ -342,32 +342,20 @@ export abstract class ProgramsServiceBase {
    *
    * Retrieves a complete list of all configured daemon programs with their full configuration details. Supports multiple filters that can be combined: hoody_kit, lazy_load, enabled, boot. Optionally include runtime status for each program.
    */
-  async list(options?: { hoody_kit?: "true" | "false"; lazy_load?: "true" | "false"; enabled?: "true" | "false"; boot?: "true" | "false"; name?: string; port?: number; port_from?: number; port_to?: number; include_status?: "true" | "false"; include_stats?: "true" | "false"; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<DaemonProgramsListResponse> {
+  async list(options?: { hoody_kit?: boolean | "true" | "false"; lazy_load?: boolean | "true" | "false"; enabled?: boolean | "true" | "false"; boot?: boolean | "true" | "false"; name?: string; port?: number; port_from?: number; port_to?: number; include_status?: boolean | "true" | "false"; include_stats?: boolean | "true" | "false"; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<DaemonProgramsListResponse> {
    const { hoody_kit, lazy_load, enabled, boot, name, port, port_from, port_to, include_status, include_stats, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
    this._refuseTemplateVarsIn(options, 'options', 'daemon.programs.list');
    // Runtime constraint validation for hoody_kit
    if (hoody_kit !== undefined && hoody_kit !== null) {
-     if (!['true', 'false'].includes(hoody_kit)) {
-       throw new ValidationError('hoody_kit must be one of: true, false', 'hoody_kit');
-     }
    }
    // Runtime constraint validation for lazy_load
    if (lazy_load !== undefined && lazy_load !== null) {
-     if (!['true', 'false'].includes(lazy_load)) {
-       throw new ValidationError('lazy_load must be one of: true, false', 'lazy_load');
-     }
    }
    // Runtime constraint validation for enabled
    if (enabled !== undefined && enabled !== null) {
-     if (!['true', 'false'].includes(enabled)) {
-       throw new ValidationError('enabled must be one of: true, false', 'enabled');
-     }
    }
    // Runtime constraint validation for boot
    if (boot !== undefined && boot !== null) {
-     if (!['true', 'false'].includes(boot)) {
-       throw new ValidationError('boot must be one of: true, false', 'boot');
-     }
    }
    // Runtime constraint validation for name
    if (name !== undefined && name !== null) {
@@ -434,15 +422,9 @@ export abstract class ProgramsServiceBase {
    }
    // Runtime constraint validation for include_status
    if (include_status !== undefined && include_status !== null) {
-     if (!['true', 'false'].includes(include_status)) {
-       throw new ValidationError('include_status must be one of: true, false', 'include_status');
-     }
    }
    // Runtime constraint validation for include_stats
    if (include_stats !== undefined && include_stats !== null) {
-     if (!['true', 'false'].includes(include_stats)) {
-       throw new ValidationError('include_stats must be one of: true, false', 'include_stats');
-     }
    }
     const requestData: any = {};
     // Build query params, filtering out undefined values (allows proxy auto-population)
@@ -1893,7 +1875,7 @@ The program is read again, and a held key looked up again, once the restart has 
    *
    * Retrieves the runtime status of one program. A standard program returns `status` (with PID and uptime when running). A port-range program returns `instance` when `port` is given, otherwise `instances` with `running_count` and `total_count`. That list omits `stopped` instances and includes every other state; `running_count` counts only the `starting` and `running` ones, and `summary` gives one status for the range (`partial` when some instances are up and some are not). When the instances could not be read at all, the whole-range answer is a 500 rather than an empty list. A standard program or a single port whose status read cannot query program states can report `stopped`, which is not proof the process ended.
    */
-  async getStatus(id: number, options?: { port?: number; include_stats?: "true" | "false"; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<DaemonProgramsGetStatusResponse> {
+  async getStatus(id: number, options?: { port?: number; include_stats?: boolean | "true" | "false"; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<DaemonProgramsGetStatusResponse> {
    const { port, include_stats, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
    this._refuseTemplateVarsIn(options, 'options', 'daemon.programs.getStatus');
    // Validate required parameter: id
@@ -1938,9 +1920,6 @@ The program is read again, and a held key looked up again, once the restart has 
    }
    // Runtime constraint validation for include_stats
    if (include_stats !== undefined && include_stats !== null) {
-     if (!['true', 'false'].includes(include_stats)) {
-       throw new ValidationError('include_stats must be one of: true, false', 'include_stats');
-     }
    }
     const requestData: any = {};
     // Build query params, filtering out undefined values (allows proxy auto-population)

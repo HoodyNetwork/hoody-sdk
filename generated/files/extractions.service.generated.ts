@@ -340,8 +340,9 @@ export abstract class ExtractionsServiceBase {
    * List active extractions
    *
    * Get progress of currently running archive extractions from or into the directory requested. Lists only the jobs whose every path (directory and file, or archive and destination) the caller may read. A rule that lets the caller only list a folder does not count: an account limited to `/alice:rw` may list the root but not read it, so it sees only the jobs whose paths all lie under `/alice`.
+   * @deprecated Use list(); it returns the same extractions.
    */
-  async listByDirectory(options: { extractions: ""; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<FilesExtractionsListByDirectoryResponse> {
+  async listByDirectory(options: { extractions: boolean | ""; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<FilesExtractionsListByDirectoryResponse> {
    const { extractions, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
    this._refuseTemplateVarsIn(options, 'options', 'files.extractions.listByDirectory');
    // Validate required parameter: extractions
@@ -350,15 +351,15 @@ export abstract class ExtractionsServiceBase {
    }
    // Runtime constraint validation for extractions
    if (extractions !== undefined && extractions !== null) {
-     if (![''].includes(extractions)) {
-       throw new ValidationError('extractions must be one of: ""', 'extractions');
-     }
    }
     const requestData: any = {};
     // Build query params, filtering out undefined values (allows proxy auto-population)
     requestData.query = {};
-    if (extractions !== undefined) {
-      requestData.query['extractions'] = extractions;
+    // A bare marker: true (or "") sends ?extractions with no value, false leaves it out.
+    if (extractions === true || extractions === '') {
+      requestData.query['extractions'] = '';
+    } else if (extractions !== undefined && extractions !== null && extractions !== false) {
+      throw new ValidationError('extractions must be one of: "" (or true to send it, false to leave it out)', 'extractions');
     }
 
     // Build URL with template variables (from constructor's defaultUrlTemplateVariables or method-level _templateVars).
@@ -576,7 +577,7 @@ export abstract class ExtractionsServiceBase {
    *
    * Get history of past extractions (successful and failed), wherever they ran. Lists only the jobs whose every path (directory and file, or archive and destination) the caller may read. A rule that lets the caller only list a folder does not count: an account limited to `/alice:rw` may list the root but not read it, so it sees only the jobs whose paths all lie under `/alice`.
    */
-  protected async __getExtractionHistory(options: { extraction_history: ""; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<GetExtractionHistoryResponse> {
+  protected async __getExtractionHistory(options: { extraction_history: boolean | ""; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<GetExtractionHistoryResponse> {
    const { extraction_history, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
    this._refuseTemplateVarsIn(options, 'options', (this._facadeLabel ?? 'files.extractions.listHistory'));
    // Validate required parameter: extraction_history
@@ -585,15 +586,15 @@ export abstract class ExtractionsServiceBase {
    }
    // Runtime constraint validation for extraction_history
    if (extraction_history !== undefined && extraction_history !== null) {
-     if (![''].includes(extraction_history)) {
-       throw new ValidationError('extraction_history must be one of: ""', 'extraction_history');
-     }
    }
     const requestData: any = {};
     // Build query params, filtering out undefined values (allows proxy auto-population)
     requestData.query = {};
-    if (extraction_history !== undefined) {
-      requestData.query['extraction_history'] = extraction_history;
+    // A bare marker: true (or "") sends ?extraction_history with no value, false leaves it out.
+    if (extraction_history === true || extraction_history === '') {
+      requestData.query['extraction_history'] = '';
+    } else if (extraction_history !== undefined && extraction_history !== null && extraction_history !== false) {
+      throw new ValidationError('extraction_history must be one of: "" (or true to send it, false to leave it out)', 'extraction_history');
     }
 
     // Build URL with template variables (from constructor's defaultUrlTemplateVariables or method-level _templateVars).

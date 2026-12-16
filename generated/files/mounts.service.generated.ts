@@ -404,7 +404,7 @@ export abstract class MountsServiceBase {
   /**
    * Create persistent FUSE mount
    *
-   * Create a FUSE filesystem mount for a connected backend, allowing direct file system access to remote storage. The mount is saved to be restored after a restart; a 201 does not guarantee restoration if saving failed. After a restart, a mount with settings of its own (vfs_config) comes back with status `error` and the message that it was not started after the restart; update it (PATCH /api/v1/mounts/{id}) to start it again. There is no separate 'persist' flag. To remove a mount, use DELETE /api/v1/mounts/{id}.
+   * Create a FUSE filesystem mount for a connected backend, allowing direct file system access to remote storage. The mount is saved to be restored after a restart; a 201 does not guarantee restoration if saving failed. After a restart, a mount with settings of its own (vfs_config) comes back with status `error` and the message that it was not started after the restart; once its backend is connected, update it (PATCH /api/v1/mounts/{id}) with a vfs_config, its current settings again being enough, to start it again. There is no separate 'persist' flag. To remove a mount, use DELETE /api/v1/mounts/{id}.
 
 vfs_config sets custom VFS settings from the start, with the same fields and rules as PATCH /api/v1/mounts/{id}; fields you omit take their defaults. Custom settings are available only on the backend types PATCH /api/v1/mounts/{id} lists. A mount_path inside the server's own internal directories is refused with 400.
 

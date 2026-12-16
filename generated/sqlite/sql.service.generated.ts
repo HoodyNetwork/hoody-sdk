@@ -8,7 +8,7 @@
  */
 
 import { HttpClient } from '../http-client.js';
-import { ValidationError, refuseRetiredOptions } from '../errors.js';
+import { ValidationError, refuseRetiredOptions, adoptDeprecatedOptions } from '../errors.js';
 import { findRequestServiceIndex, serviceIndexConflict } from '../../lib/service-index-params.js';
 import type { ApiResponse, SqliteSqlRunTransactionRequest, SqliteSqlRunTransactionResponse, request, response, wsError, SqliteSqlQueryReadOnlyResponse, ShareableQueryResult } from '../types.js';
 import type { ErrorResponse2 } from '../types.internal.js';
@@ -318,10 +318,12 @@ export abstract class SqlServiceBase {
    *
    * Execute multiple SQL queries or statements in a single transaction with full ACID guarantees. Each item sends its SQL as `query` or `statement` (alias `sql`) and its bind values as `values` (alias `params`). A `statement` whose SQL produces result columns (SELECT, WITH, PRAGMA, INSERT/UPDATE/DELETE ... RETURNING) returns its rows exactly like a `query`; one that produces none returns rowsUpdated. An unknown key on an item is refused with 400 UNKNOWN_FIELD, and `values` and `params` with different contents with 400 VALUES_CONFLICT. Foreign keys are enforced: REFERENCES constraints and their ON DELETE/ON UPDATE actions apply, and a violation is 409 SQL_CONSTRAINT. A request holding PRAGMA foreign_keys = OFF runs with enforcement off as a whole, since SQLite cannot change the setting inside the transaction; the next request has it on again. PRAGMA defer_foreign_keys = ON instead defers the checks to the commit.
    */
-  async runTransaction(data: SqliteSqlRunTransactionRequest, options: { db: string; create_db_if_missing?: boolean; timeout?: number; history?: string; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<SqliteSqlRunTransactionResponse> {
-   const { db, create_db_if_missing, timeout, history, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+  async runTransaction(data: SqliteSqlRunTransactionRequest, options: { db: string; create_db_if_missing?: boolean; timeout?: number; queryHistory?: string; /** @deprecated Use queryHistory. */ history?: string; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<SqliteSqlRunTransactionResponse> {
+   // Earlier option names that still work: each is read as its current key (one deprecation warning per process).
+   options = adoptDeprecatedOptions(options, 'sqlite.sql.runTransaction', [['history', 'queryHistory']]);
+   const { db, create_db_if_missing, timeout, queryHistory, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
    // Retired option names are refused by name, never dropped.
-   refuseRetiredOptions(options, 'sqlite.sql.runTransaction', [['XHoodyHistory', 'history']]);
+   refuseRetiredOptions(options, 'sqlite.sql.runTransaction', [['XHoodyHistory', 'queryHistory']]);
    this._refuseTemplateVarsIn(options, 'options', 'sqlite.sql.runTransaction');
    // Validate required parameter: data
    if (data === undefined || data === null) {
@@ -350,8 +352,8 @@ export abstract class SqlServiceBase {
      }
      }
    }
-   // Runtime constraint validation for history
-   if (history !== undefined && history !== null) {
+   // Runtime constraint validation for queryHistory
+   if (queryHistory !== undefined && queryHistory !== null) {
    }
     const requestData: any = {};
     requestData.body = data;
@@ -376,8 +378,8 @@ export abstract class SqlServiceBase {
     let requestUrl = this.buildTemplateUrl(`/api/v1/sqlite/db`, _templateVars || {}, requestData.query, undefined, requestData.body);
     // Forward declared header parameters (e.g. If-Match) into requestData.headers.
     requestData.headers = requestData.headers || {};
-    if (history !== undefined) {
-      requestData.headers['X-Hoody-History'] = String(history);
+    if (queryHistory !== undefined) {
+      requestData.headers['X-Hoody-History'] = String(queryHistory);
     }
     // Per-call headers: a declared parameter passed above wins; Content-Type replaces the default.
     this._mergeCallHeaders(requestData, __callHeaders);
@@ -439,10 +441,12 @@ export abstract class SqlServiceBase {
    *
    * Run one read-only query passed in the URL, so the link can be shared: a single SELECT or WITH statement, without a semicolon. Anything else is refused with 400; use POST /api/v1/sqlite/db for it. SQL holding a NUL byte is refused with 400 too (code SQL_ERROR): SQLite would stop reading at the NUL and ignore the rest.
    */
-  async queryReadOnly(options: { db: string; sql: string; timeout?: number; history?: string; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<SqliteSqlQueryReadOnlyResponse> {
-   const { db, sql, timeout, history, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+  async queryReadOnly(options: { db: string; sql: string; timeout?: number; queryHistory?: string; /** @deprecated Use queryHistory. */ history?: string; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<SqliteSqlQueryReadOnlyResponse> {
+   // Earlier option names that still work: each is read as its current key (one deprecation warning per process).
+   options = adoptDeprecatedOptions(options, 'sqlite.sql.queryReadOnly', [['history', 'queryHistory']]);
+   const { db, sql, timeout, queryHistory, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
    // Retired option names are refused by name, never dropped.
-   refuseRetiredOptions(options, 'sqlite.sql.queryReadOnly', [['XHoodyHistory', 'history']]);
+   refuseRetiredOptions(options, 'sqlite.sql.queryReadOnly', [['XHoodyHistory', 'queryHistory']]);
    this._refuseTemplateVarsIn(options, 'options', 'sqlite.sql.queryReadOnly');
    // Validate required parameter: db
    if (db === undefined || db === null) {
@@ -471,8 +475,8 @@ export abstract class SqlServiceBase {
      }
      }
    }
-   // Runtime constraint validation for history
-   if (history !== undefined && history !== null) {
+   // Runtime constraint validation for queryHistory
+   if (queryHistory !== undefined && queryHistory !== null) {
    }
     const requestData: any = {};
     // Build query params, filtering out undefined values (allows proxy auto-population)
@@ -493,8 +497,8 @@ export abstract class SqlServiceBase {
     let requestUrl = this.buildTemplateUrl(`/api/v1/sqlite/query`, _templateVars || {}, requestData.query);
     // Forward declared header parameters (e.g. If-Match) into requestData.headers.
     requestData.headers = requestData.headers || {};
-    if (history !== undefined) {
-      requestData.headers['X-Hoody-History'] = String(history);
+    if (queryHistory !== undefined) {
+      requestData.headers['X-Hoody-History'] = String(queryHistory);
     }
     // Per-call headers: a declared parameter passed above wins; Content-Type replaces the default.
     this._mergeCallHeaders(requestData, __callHeaders);

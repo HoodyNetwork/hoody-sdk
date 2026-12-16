@@ -3757,7 +3757,7 @@ export abstract class ComputersProxyServiceBase {
    *
    * Sends enable_proxy=true on every call; the caller cannot override it.
    */
-  enable(id: Parameters<ComputersProxyServiceBase['__updateComputerProxyState']>[0], data: FacadeWithout<NonNullable<Parameters<ComputersProxyServiceBase['__updateComputerProxyState']>[1]>, "enable_proxy">, options: NonNullable<Parameters<ComputersProxyServiceBase['__updateComputerProxyState']>[2]>): ReturnType<ComputersProxyServiceBase['__updateComputerProxyState']>;
+  enable(id: Parameters<ComputersProxyServiceBase['__updateComputerProxyState']>[0], data: {} extends FacadeWithout<NonNullable<Parameters<ComputersProxyServiceBase['__updateComputerProxyState']>[1]>, "enable_proxy"> ? FacadeWithout<NonNullable<Parameters<ComputersProxyServiceBase['__updateComputerProxyState']>[1]>, "enable_proxy"> | undefined : FacadeWithout<NonNullable<Parameters<ComputersProxyServiceBase['__updateComputerProxyState']>[1]>, "enable_proxy">, options: NonNullable<Parameters<ComputersProxyServiceBase['__updateComputerProxyState']>[2]>): ReturnType<ComputersProxyServiceBase['__updateComputerProxyState']>;
   async enable(...__args: unknown[]): Promise<unknown> {
     const __label = "api.computers.proxy.enable";
     const __given = (__args[2] ?? {}) as Record<string, unknown>;
@@ -3775,7 +3775,7 @@ export abstract class ComputersProxyServiceBase {
    *
    * Sends enable_proxy=false on every call; the caller cannot override it.
    */
-  disable(id: Parameters<ComputersProxyServiceBase['__updateComputerProxyState']>[0], data: FacadeWithout<NonNullable<Parameters<ComputersProxyServiceBase['__updateComputerProxyState']>[1]>, "enable_proxy">, options: NonNullable<Parameters<ComputersProxyServiceBase['__updateComputerProxyState']>[2]>): ReturnType<ComputersProxyServiceBase['__updateComputerProxyState']>;
+  disable(id: Parameters<ComputersProxyServiceBase['__updateComputerProxyState']>[0], data: {} extends FacadeWithout<NonNullable<Parameters<ComputersProxyServiceBase['__updateComputerProxyState']>[1]>, "enable_proxy"> ? FacadeWithout<NonNullable<Parameters<ComputersProxyServiceBase['__updateComputerProxyState']>[1]>, "enable_proxy"> | undefined : FacadeWithout<NonNullable<Parameters<ComputersProxyServiceBase['__updateComputerProxyState']>[1]>, "enable_proxy">, options: NonNullable<Parameters<ComputersProxyServiceBase['__updateComputerProxyState']>[2]>): ReturnType<ComputersProxyServiceBase['__updateComputerProxyState']>;
   async disable(...__args: unknown[]): Promise<unknown> {
     const __label = "api.computers.proxy.disable";
     const __given = (__args[2] ?? {}) as Record<string, unknown>;

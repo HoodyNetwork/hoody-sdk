@@ -11,7 +11,7 @@ import { HttpClient } from '../http-client.js';
 import type { IEventStream, ITypedStreamEvent } from '../http-client.js';
 import { ValidationError, refuseRetiredOptions } from '../errors.js';
 import { findRequestServiceIndex, serviceIndexConflict } from '../../lib/service-index-params.js';
-import type { ApiResponse, AgentSessionsGetCreateKeyResponse, AgentSessionsRetireCreateKeyResponse, AgentSessionsListResponse, AgentSessionsCreateRequest, AgentSessionsCreateResponse, AgentSessionsListDirectoriesResponse, AgentSessionsGetResponse, AgentSessionsRenameRequest, AgentSessionsRenameResponse, AgentSessionsSetAfterCompactionRequest, AgentSessionsSetAfterCompactionResponse, AgentSessionsSetAgentRequest, AgentSessionsSetAgentResponse, AgentSessionsListShellsResponse, AgentSessionsStopShellResponse, AgentSessionsCloseResponse, AgentSessionsSetEffortRequest, AgentSessionsSetEffortResponse, AgentSessionsListLoopsResponse, AgentSessionsSetModelRequest, AgentSessionsSetModelResponse, AgentSessionsReplayResponse, AgentSessionsListApplicableRulesResponse, AgentSessionsListSlashCommandsResponse, AgentSessionsGetSnapshotResponse, AgentSessionsStreamFrames, AgentSessionsGetTranscriptResponse, AgentSessionsTrimRequest, AgentSessionsTrimResponse, AgentSessionsGetUsageResponse, AgentSessionsSetVerbosityRequest, AgentSessionsSetVerbosityResponse, AgentSessionsStartWorkflowRequest, AgentSessionsStartWorkflowResponse, AgentSessionsStreamManyFrames } from '../types.js';
+import type { ApiResponse, AgentSessionsGetCreateKeyResponse, AgentSessionsRetireCreateKeyResponse, AgentSessionsListResponse, AgentSessionsCreateRequest, AgentSessionsCreateResponse, AgentSessionsListDirectoriesResponse, AgentSessionsGetResponse, AgentSessionsRenameRequest, AgentSessionsRenameResponse, AgentSessionsSetAfterCompactionRequest, AgentSessionsSetAfterCompactionResponse, AgentSessionsSetAgentRequest, AgentSessionsSetAgentResponse, AgentSessionsListShellsResponse, AgentSessionsStopShellResponse, AgentSessionsCloseResponse, AgentSessionsSetEffortRequest, AgentSessionsSetEffortResponse, AgentSessionsListLoopsResponse, AgentSessionsSetModelRequest, AgentSessionsSetModelResponse, AgentSessionsReplayResponse, AgentSessionsReviewRequest, AgentSessionsReviewResponse, AgentSessionsListApplicableRulesResponse, AgentSessionsListSlashCommandsResponse, AgentSessionsGetSnapshotResponse, AgentSessionsStreamFrames, AgentSessionsGetTranscriptResponse, AgentSessionsTrimRequest, AgentSessionsTrimResponse, AgentSessionsGetUsageResponse, AgentSessionsSetVerbosityRequest, AgentSessionsSetVerbosityResponse, AgentSessionsStartWorkflowRequest, AgentSessionsStartWorkflowResponse, AgentSessionsStreamManyFrames } from '../types.js';
 import type { AgentDeleteSessionResponse, AgentSetSessionHoodyEnvRequest, AgentSetSessionHoodyEnvResponse, AgentSetSessionYoloRequest, AgentSetSessionYoloResponse } from '../types.internal.js';
 import { AgentSessionsConnectWebSocket } from './agent_stream-session.websocket.js';
 import type { FacadeWithout, FacadeBodyArgs } from '../facade-types.js';
@@ -851,6 +851,21 @@ export abstract class SessionsServiceBase {
       if (totalCount !== undefined) largestTotal = largestTotal === undefined ? totalCount : Math.max(largestTotal, totalCount);
 
       if (pageItems.length === 0) {
+        // A cursor page can be empty and still not be the end: a server that filters the rows of a scanned
+        // window (by access, or by a status) may return none of them together with a cursor past the window.
+        // Follow it when the page says more follow, or (no such field) when it carries a new cursor.
+        if (advanceMode === 'cursor' && nextCursorPath !== null) {
+          const emptyHasMore = hasMorePath === null ? undefined : this.getPathValue(response, hasMorePath);
+          const emptyNext = this.getPathValue(response, nextCursorPath);
+          const moved = isCursor(emptyNext) && emptyNext !== cursor;
+          if (emptyHasMore === true && !moved) {
+            throw new Error(`listIterator: the response says more items follow but carries no new cursor at "${nextCursorPath}".`);
+          }
+          if (moved && emptyHasMore !== false) {
+            cursor = emptyNext as string | number;
+            continue;
+          }
+        }
         // An empty page ends the walk; a total that says rows remain makes it an error, not a short result.
         // Only a cursor walk holds `total` to its rows. A page/offset total may be counted differently
         // (a list may count the rows of a join), so there an empty page simply ends the walk.
@@ -965,7 +980,7 @@ export abstract class SessionsServiceBase {
   /**
    * Create, fork, or attach a session.
    *
-   * Opens a new agent session (or forks/attaches an existing one), freezing realm/computer/cwd/backend at start (session-frozen scope). tool_mode and dir_scope are initial values for a new session: its first turn may carry its own, which replace them, and that first turn locks both. A fork takes its parent's values instead (locked once it copies history). An attach keeps the session's own values and ignores the body's, except when it reloads a saved session that never started. BYOA: backend:"acp" + delegated_agent delegate the session to an external CLI agent; the daemon enforces the per-agent enable gate (the local sandbox is mandatory; there is no trust gate). Per-agent environment values are used only when Claude Code runs on this agent's own computer. A session bound to another computer uses Claude Code's credentials there, not that computer's agent secret store. Any effective per-agent environment values on the driving agent (secret or non-secret) cause a remote launch to be refused, even if the target is already authenticated. Clear all such values on the driving agent before using remote sessions; clearing a credential can prevent local sessions from authenticating. POST /api/v1/agent/sessions may return 201 before this launch check; the refusal is reported on the first turn with delegated_launch_failed. Send a standard Idempotency-Key header to make the create RETRY-SAFE: a retry with the same key re-joins the SAME session (replayed:true) instead of creating a second one. A session that has never been prompted is a draft and is not saved: once no client has been attached to it for 5 minutes it is closed and discarded, and later calls by its id answer 404. Send the first prompt, or keep a stream or an attachment lease open, to keep it. A session with at least one turn is saved and can be re-attached by id after it is closed. For a keyed create, every start refusal except admission_write_failed, session_terminating and restriction_unknown consumes the key: create again with a new Idempotency-Key. After restriction_unknown, resend the same key first; if it answers 409 creation_interrupted, list sessions to find the session an earlier send may have created before using a new key.
+   * Opens a new agent session (or forks/attaches an existing one), freezing realm/computer/cwd/backend at start (session-frozen scope). tool_mode and dir_scope are initial values for a new session: its first turn may carry its own, which replace them, and that first turn locks both. A fork takes its parent's values instead (locked once it copies history). An attach keeps the session's own values and ignores the body's, except when it reloads a saved session that never started. BYOA: backend:"acp" + delegated_agent delegate the session to an external CLI agent; the daemon enforces the per-agent enable gate (the local sandbox is mandatory; there is no trust gate). Per-agent environment values are used only when Claude Code runs on this agent's own computer. A session bound to another computer uses Claude Code's credentials there, not that computer's agent secret store. Any effective per-agent environment values on the driving agent (secret or non-secret) cause a remote launch to be refused, even if the target is already authenticated. Only the values of the agent the session runs count: clear that agent's values on the driving agent before using remote sessions with it; clearing a credential can prevent local sessions from authenticating. POST /api/v1/agent/sessions may return 201 before this launch check; the refusal is reported on the first turn with delegated_launch_failed. Send a standard Idempotency-Key header to make the create RETRY-SAFE: a retry with the same key re-joins the SAME session (replayed:true) instead of creating a second one. A session that has never been prompted is a draft and is not saved: once no client has been attached to it for 5 minutes it is closed and discarded, and later calls by its id answer 404. Send the first prompt, or keep a stream or an attachment lease open, to keep it. A session with at least one turn is saved and can be re-attached by id after it is closed. For a keyed create, every start refusal except admission_write_failed, session_terminating and restriction_unknown consumes the key: create again with a new Idempotency-Key. After restriction_unknown, resend the same key first; if it answers 409 creation_interrupted, list sessions to find the session an earlier send may have created before using a new key.
    */
   async create(data?: AgentSessionsCreateRequest, options?: { idempotencyKey?: string; cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}); signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<AgentSessionsCreateResponse> {
    const { idempotencyKey, cwd, configDir, toolComputer, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
@@ -1529,7 +1544,7 @@ export abstract class SessionsServiceBase {
   /**
    * Switch the chat agent.
    *
-   * Live chat-agent switch (echoed as an event). On a native session, an agent that pins a model moves the session onto that model, replacing a model chosen at create or with PATCH /api/v1/agent/sessions/{id}/model (scope session); switching back does not restore it, so set the model again after the switch if it must stay. An agent that pins none keeps the current model. The model in force is in the event.init_state the switch sends and in GET /api/v1/agent/sessions/{id}. On a Claude Code (delegated) session the agent's instructions, tools and skills apply from the next turn (a switch sent during a turn applies when it ends); its pinned model does not (the session keeps its Claude model); an installed Claude Code bridge too old to switch it mid-session is refused 409 delegated_session and the agent does not change; while the session is still connecting the change is accepted and then refused with an error event (code delegated_session), the agent stays unchanged, so read the session state back. An agent that does not exist in the session's realm (or whose definition cannot be parsed) is refused 422 unknown_chat_agent (details.field agent) and the agent does not change. An agent whose pinned model is a speech model (or a fusion composite naming one) is refused 422 model_unavailable (details.reason speech_model) and the agent does not change. A switch to a tool-ceiling agent (script-writer, github-installer), or away from a session running one, is refused 400 bad_request (details.field agent): its tools are fixed at start.
+   * Live chat-agent switch (echoed as an event). On a native session, an agent that pins a model moves the session onto that model, replacing a model chosen at create or with PATCH /api/v1/agent/sessions/{id}/model (scope session); switching back does not restore it, so set the model again after the switch if it must stay. An agent that pins none keeps the current model. The model in force is in the event.init_state the switch sends and in GET /api/v1/agent/sessions/{id}. On a Claude Code (delegated) session the agent's instructions, tools and skills apply from the next turn (a switch sent during a turn applies when it ends); its pinned model does not (the session keeps its Claude model); an installed Claude Code bridge too old to switch it mid-session is refused 409 delegated_session and the agent does not change; while the session is still connecting the change is accepted and then refused with an error event (code delegated_session), the agent stays unchanged, so read the session state back. An agent that does not exist in the session's realm (or whose definition cannot be parsed) is refused 422 unknown_chat_agent (details.field agent) and the agent does not change. An agent whose pinned model is a speech model (or a fusion composite naming one) is refused 422 model_unavailable (details.reason speech_model) and the agent does not change. A switch to a tool-ceiling agent (script-writer, github-installer), or away from a session running one, is refused 400 bad_request (details.field agent): its tools are fixed at start. The orchestrator persona is refused 400 bad_request (details.field agent): orchestrator mode selects it. The reply waits for the daemon to admit or refuse the switch (an empty agent included); with no answer within the wait it is 503 admission_unconfirmed, and the switch may still apply, so read the session back before sending it again.
    */
   async setAgent(id: string, data?: AgentSessionsSetAgentRequest, options?: { cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}); signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<AgentSessionsSetAgentResponse> {
    const { cwd, configDir, toolComputer, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
@@ -2049,7 +2064,7 @@ export abstract class SessionsServiceBase {
   /**
    * Set reasoning effort.
    *
-   * Live reasoning-effort change (low|medium|high|xhigh, or "" for the model default). With model_settings (or agent frontmatter) thinking: the effort is ignored while thinking is disabled or names its own effort, and supplies the level when thinking is enabled without one, on models that take a level. On a Claude Code (delegated) session it is Claude Code's --effort and applies from the next turn (a change sent during a turn applies when it ends), under the same precedence: an explicit model_settings thinking effort wins and thinking disabled ignores it; "" is Claude Code's own default, kept over a configured default; the state's effort reads back the effort Claude Code runs with; an installed Claude Code bridge too old to change it mid-session is refused 409 delegated_session and the effort does not change; while the session is still connecting the change is accepted and then refused with an error event (code delegated_session), the effort stays unchanged, so read the session state back.
+   * Live reasoning-effort change (low|medium|high|xhigh, or "" for the model default). With model_settings (or agent frontmatter) thinking: the effort is ignored while thinking is disabled or names its own effort, and supplies the level when thinking is enabled without one, on models that take a level. On a Claude Code (delegated) session it is Claude Code's --effort and applies from the next turn (a change sent during a turn applies when it ends), under the same precedence: an explicit model_settings thinking effort wins and thinking disabled ignores it; "" is Claude Code's own default, kept over a configured default; the state's effort reads back the effort Claude Code runs with; an installed Claude Code bridge too old to change it mid-session is refused 409 delegated_session and the effort does not change; while the session is still connecting the change is accepted and then refused with an error event (code delegated_session), the effort stays unchanged, so read the session state back. On an Antigravity session it is Antigravity's thinking level (low, medium, high or xhigh), applied the same way; max is refused 400 unsupported_setting and the effort does not change.
    */
   async setEffort(id: string, data?: AgentSessionsSetEffortRequest, options?: { cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}); signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<AgentSessionsSetEffortResponse> {
    const { cwd, configDir, toolComputer, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
@@ -2589,6 +2604,21 @@ export abstract class SessionsServiceBase {
       if (totalCount !== undefined) largestTotal = largestTotal === undefined ? totalCount : Math.max(largestTotal, totalCount);
 
       if (pageItems.length === 0) {
+        // A cursor page can be empty and still not be the end: a server that filters the rows of a scanned
+        // window (by access, or by a status) may return none of them together with a cursor past the window.
+        // Follow it when the page says more follow, or (no such field) when it carries a new cursor.
+        if (advanceMode === 'cursor' && nextCursorPath !== null) {
+          const emptyHasMore = hasMorePath === null ? undefined : this.getPathValue(response, hasMorePath);
+          const emptyNext = this.getPathValue(response, nextCursorPath);
+          const moved = isCursor(emptyNext) && emptyNext !== cursor;
+          if (emptyHasMore === true && !moved) {
+            throw new Error(`listLoopsIterator: the response says more items follow but carries no new cursor at "${nextCursorPath}".`);
+          }
+          if (moved && emptyHasMore !== false) {
+            cursor = emptyNext as string | number;
+            continue;
+          }
+        }
         // An empty page ends the walk; a total that says rows remain makes it an error, not a short result.
         // Only a cursor walk holds `total` to its rows. A page/offset total may be counted differently
         // (a list may count the rows of a join), so there an empty page simply ends the walk.
@@ -2703,7 +2733,7 @@ export abstract class SessionsServiceBase {
   /**
    * Switch the session model.
    *
-   * SYNCHRONOUS live model switch: applies the model inline and answers what actually happened: {status:ok, model, persisted} on success (persisted=false when the frontmatter write failed: the live switch stands but reverts next session), 409 gate_parked/turn_in_flight while the session is busy, 404 for an unknown/closed session, 400 for a blank model, 422 model_unavailable for a model the catalogue does not list (details.reason unknown_model; GET /api/v1/agent/models lists the choices), a speech model (details.reason speech_model) or a spec that cannot be constructed; nothing changes on a refusal. On a Claude Code (delegated) session the model is a Claude Code launch option: a Claude alias (opus, sonnet, haiku) or Claude model id, with or without the anthropic/ prefix, applies from the session's next turn on the same conversation, is kept with the session and rewrites no agent file; a model from another provider is 422 model_unavailable (details.reason not_claude), and 409 delegated_session means the installed Claude Code bridge is too old to change the model mid-session. scope picks what a native switch changes: "agent" (the default) also rewrites the model line of the chat agent's file in the profile layer that sources it (project before home; in a scoped realm that has only the shipped default, a new copy in that realm's profile layer), so it applies to later sessions that use that file (it is not global); "session" changes only this session, kept with it (persisted says whether its record holds it), and leaves the agent's file alone. Any other scope is 400 bad_request (details.field scope). A Claude Code session's switch is always the session's own (scope reads session). The reply's scope says which applied. Peers converge via the emitted init_state event.
+   * SYNCHRONOUS live model switch: applies the model inline and answers what actually happened: {status:ok, model, persisted} on success (persisted=false when the frontmatter write failed: the live switch stands but reverts next session), 409 gate_parked/turn_in_flight while the session is busy, 404 for an unknown/closed session, 400 for a blank model, 422 model_unavailable for a model the catalogue does not list (details.reason unknown_model; GET /api/v1/agent/models lists the choices), a speech model (details.reason speech_model) or a spec that cannot be constructed; nothing changes on a refusal. On a Claude Code (delegated) session the model is a Claude Code launch option: a Claude alias (opus, sonnet, haiku) or Claude model id, with or without the anthropic/ prefix, applies from the session's next turn on the same conversation, is kept with the session and rewrites no agent file; a model from another provider is 422 model_unavailable (details.reason not_claude), and 409 delegated_session means the installed Claude Code bridge is too old to change the model mid-session. On an Antigravity session the model is an Antigravity model id (with or without the antigravity/ prefix), applied the same way; another value, a Claude Code alias included, is 422 model_unavailable (details.reason not_antigravity). scope picks what a native switch changes: "agent" (the default) also rewrites the model line of the chat agent's file in the profile layer that sources it (project before home; in a scoped realm that has only the shipped default, a new copy in that realm's profile layer), so it applies to later sessions that use that file (it is not global); "session" changes only this session, kept with it (persisted says whether its record holds it), and leaves the agent's file alone. Any other scope is 400 bad_request (details.field scope). A Claude Code session's switch is always the session's own (scope reads session). The reply's scope says which applied. Peers converge via the emitted init_state event.
    */
   async setModel(id: string, data: AgentSessionsSetModelRequest, options?: { cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}); signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<AgentSessionsSetModelResponse> {
    const { cwd, configDir, toolComputer, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
@@ -2944,6 +2974,146 @@ export abstract class SessionsServiceBase {
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.get<AgentSessionsReplayResponse>(requestUrl, requestData);
+    
+  }
+
+
+  /**
+   * Review the session&#x27;s last turn now.
+   *
+   * Starts one review of the work the agent did in the session's last turn, on a live session with no turn running. A second model reads the files the agent changed and the record of what it ran, and reports what it finds; a verifier checks each finding first when the session's automatic-review settings say so. The review itself changes no file and runs no command. It runs under the session's automatic-review settings (models, min_severity, verify, limits) whether or not automatic review is turned on for the session, for one round, and what it spends counts toward the session's spend.
+
+Review and fix is the default: when the review ends with findings that stand, they are sent to the agent as a new turn to fix. That turn starts like any message to the session (its first message has provenance auto_review), runs under automatic review whatever the session's setting, and its review reports under the turn's own id. The requested review's report says the findings were sent (fix_sent), never that they were fixed. Nothing is sent when the session got other work in the meantime, nor to a Bot's own session, which takes its messages from the Bot only (the report's notes say why). Send report_only true for a review that only reports and sends the agent nothing.
+
+The answer is the task that records the review; the task's transcript ends with the report, and the typed report is read from the session's review reports. A turn that starts while the review runs ends it as superseded. With an Idempotency-Key, sending the request again answers with the same task and starts no second review.
+   */
+  async review(id: string, data?: AgentSessionsReviewRequest, options?: { idempotencyKey?: string; cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}); signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<AgentSessionsReviewResponse> {
+   const { idempotencyKey, cwd, configDir, toolComputer, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+   // Retired option names are refused by name, never dropped.
+   refuseRetiredOptions(options, 'agent.sessions.review', [['realm', 'agentRealm'], ['IdempotencyKey', 'idempotencyKey'], ['XHoodyCwd', 'cwd'], ['XHoodyConfigDir', 'configDir'], ['XHoodyComputer', 'toolComputer'], ['XHoodyRealm', 'agentRealm'], ['XHoodyContainer', 'toolComputer']]);
+   this._refuseTemplateVarsIn(options, 'options', 'agent.sessions.review');
+   // Validate required parameter: id
+   if (id === undefined || id === null) {
+     throw new ValidationError('id is required', 'id');
+   }
+   // Path parameter id reaches the URL through String(): refuse any other type than its own.
+   if (typeof id !== 'string' && (typeof id !== 'number' || !Number.isFinite(id))) {
+     throw new ValidationError('agent.sessions.review(id): expected string, got ' + (id === null ? 'null' : Array.isArray(id) ? 'array' : typeof id === 'number' ? 'number ' + id : typeof id), 'id');
+   }
+   // Runtime constraint validation for id
+   if (id !== undefined && id !== null) {
+   }
+   // Runtime constraint validation for idempotencyKey
+   if (idempotencyKey !== undefined && idempotencyKey !== null) {
+   }
+   // Runtime constraint validation for cwd
+   if (cwd !== undefined && cwd !== null) {
+   }
+   // Runtime constraint validation for configDir
+   if (configDir !== undefined && configDir !== null) {
+   }
+   // Runtime constraint validation for toolComputer
+   if (toolComputer !== undefined && toolComputer !== null) {
+   }
+   // Runtime constraint validation for agentRealm
+   if (agentRealm !== undefined && agentRealm !== null) {
+   }
+    const requestData: any = {};
+    requestData.body = data;
+    // A string is a JSON value here ('123' is the string "123"): the client encodes it once
+    // when the request goes out as JSON, and sends it verbatim under a text or raw type.
+    if (typeof data === 'string') requestData.jsonStringBody = true;
+
+    // Build URL with template variables (from constructor's defaultUrlTemplateVariables or method-level _templateVars).
+    // Built after the query: a kit's index parameter (terminal_id, browser_id, …), in the path,
+    // the query or the body, picks the host.
+    let requestUrl = this.buildTemplateUrl(`/api/v1/agent/sessions/{id}/review`, _templateVars || {}, requestData.query, { 'id': id }, requestData.body);
+    // Replace path parameters
+    requestUrl = requestUrl.replace('{' + 'id' + '}', () => {
+      const v = String(id);
+      let d = v;
+      try { d = decodeURIComponent(v); } catch { /* malformed escape cannot decode to a dot segment */ }
+      // An empty segment collapses the path onto another route (/kv/{key} would become the list).
+      if (v === '') {
+        throw new ValidationError('id must not be empty', 'id');
+      }
+      if (v === '.' || v === '..' || d === '.' || d === '..') {
+        throw new ValidationError('id must not be a "." or ".." path segment', 'id');
+      }
+      return encodeURIComponent(v);
+    });
+    // Forward declared header parameters (e.g. If-Match) into requestData.headers.
+    requestData.headers = requestData.headers || {};
+    if (idempotencyKey !== undefined && idempotencyKey !== null) {
+      requestData.headers['Idempotency-Key'] = String(idempotencyKey);
+    }
+    if (cwd !== undefined) {
+      requestData.headers['X-Hoody-Cwd'] = String(cwd);
+    }
+    if (configDir !== undefined) {
+      requestData.headers['X-Hoody-Config-Dir'] = String(configDir);
+    }
+    if (toolComputer !== undefined) {
+      requestData.headers['X-Hoody-Computer'] = String(toolComputer);
+    }
+    if (agentRealm !== undefined) {
+      requestData.headers['X-Hoody-Realm'] = String(agentRealm);
+    }
+    // The server deduplicates on this header: a request that sends a key is retry-safe.
+    requestData.declaredIdempotencyKeyHeader = 'Idempotency-Key';
+    // Per-call headers: a declared parameter passed above wins; Content-Type replaces the default.
+    this._mergeCallHeaders(requestData, __callHeaders);
+    // One key per call, the same on every retry of it (the client fills one in when the caller
+    // sets none): the server answers a repeat with the first result, so this request may be
+    // retried like an idempotent one.
+    requestData.idempotencyKeyHeader = 'Idempotency-Key';
+    if (signal) {
+      requestData.signal = signal;
+    }
+    if (timeoutMs !== undefined) {
+      requestData.timeoutMs = timeoutMs;
+    }
+    if (retries !== undefined) {
+      requestData.retries = retries;
+    }
+    if (retryDelayMs !== undefined) {
+      requestData.retryDelayMs = retryDelayMs;
+    }
+    if (retryOnStatuses !== undefined) {
+      requestData.retryOnStatuses = retryOnStatuses;
+    }
+    if (middlewareContext !== undefined) {
+      requestData.middlewareContext = middlewareContext;
+    }
+    if (authRetry !== undefined) {
+      requestData.authRetry = authRetry;
+    }
+    if (cache !== undefined) {
+      requestData.cache = cache;
+    }
+    if (rawResponse !== undefined) {
+      requestData.rawResponse = rawResponse;
+    }
+    if (responseType !== undefined) {
+      requestData.responseType = responseType;
+    }
+    // A caller may make any call final (never sent again once it may have arrived); an
+    // x-non-idempotent operation is final whatever the caller passes.
+    if (responseIsFinal === true) {
+      requestData.responseIsFinal = true;
+    }
+    if (keyedInProgressWait !== undefined) {
+      requestData.keyedInProgressWait = keyedInProgressWait;
+    }
+    if (redactBodyKeys !== undefined) {
+      requestData.redactBodyKeys = redactBodyKeys;
+    }
+    if (maxResponseBytes !== undefined) {
+      requestData.maxResponseBytes = maxResponseBytes;
+    }
+    // Another party's body: `data` is that body, never unwrapped as an envelope.
+    requestData.bodyAsData = true;
+    return this.http.post<AgentSessionsReviewResponse>(requestUrl, requestData);
     
   }
 
@@ -3365,6 +3535,21 @@ export abstract class SessionsServiceBase {
       if (totalCount !== undefined) largestTotal = largestTotal === undefined ? totalCount : Math.max(largestTotal, totalCount);
 
       if (pageItems.length === 0) {
+        // A cursor page can be empty and still not be the end: a server that filters the rows of a scanned
+        // window (by access, or by a status) may return none of them together with a cursor past the window.
+        // Follow it when the page says more follow, or (no such field) when it carries a new cursor.
+        if (advanceMode === 'cursor' && nextCursorPath !== null) {
+          const emptyHasMore = hasMorePath === null ? undefined : this.getPathValue(response, hasMorePath);
+          const emptyNext = this.getPathValue(response, nextCursorPath);
+          const moved = isCursor(emptyNext) && emptyNext !== cursor;
+          if (emptyHasMore === true && !moved) {
+            throw new Error(`listSlashCommandsIterator: the response says more items follow but carries no new cursor at "${nextCursorPath}".`);
+          }
+          if (moved && emptyHasMore !== false) {
+            cursor = emptyNext as string | number;
+            continue;
+          }
+        }
         // An empty page ends the walk; a total that says rows remain makes it an error, not a short result.
         // Only a cursor walk holds `total` to its rows. A page/offset total may be counted differently
         // (a list may count the rows of a join), so there an empty page simply ends the walk.
@@ -3599,7 +3784,7 @@ export abstract class SessionsServiceBase {
   /**
    * Attach to a session&#x27;s event stream (WebSocket / SSE).
    *
-   * WebSocket (primary) or SSE attach to a live session's full event.* taxonomy. Each frame is {seq, incarnation, turn_id?, gate?, event}: a gateway-stamped monotonic int64 seq and the incarnation that stamped it; turn_id, at the envelope level, is the id of the turn dispatched through this gateway that held the slot when the frame arrived (its agent_done included), omitted while idle, during a direct tool run and on a turn another client started, except on that turn's own user_echo, workflow_start and agent_done, which carry its id; ?since=<seq> / Last-Event-ID resume from the 1024-event replay ring (a gap past eviction emits event: lagged {code:replay_gap} then streams from min_seq). A session that is re-attached by the same id starts a new incarnation whose seq restarts at 1, so pass ?incarnation=<the one you last saw> with a resume cursor: a mismatch is answered with replay_gap and the full retained ring instead of a silent resume into a different history. A frame that parks a confirm/question gate also carries gate {id, generation, type} at the ENVELOPE level, beside seq/incarnation/event: the identity to echo on /api/v1/agent/sessions/{id}/confirm, /api/v1/agent/sessions/{id}/answer or a WS confirm/answer frame. Read it from the frame, not from the event payload: the payload of event.confirm_request carries the DAEMON's numeric gate_id, which is a different id space and is never what you echo. A WS client needs nothing but this frame to answer the gate. SSE NAMES DROP THE PREFIX: an SSE frame's `event:` line carries the taxonomy name with the leading "event." removed, while the JSON on the `data:` line keeps the full name, so `event.agent_done` arrives as `event: agent_done` wrapping `{"event":{"type":"event.agent_done", ...}}`. Match on the data payload's type, or add the prefix back, rather than comparing the SSE name to the taxonomy. The WS transport does no such rewriting: it delivers the frame verbatim. The gateway's own control frames (lagged, end, replay_boundary) are NOT taxonomy events and carry no prefix in either place. RE-JOINING AFTER A RELOAD: a page that kept the last seq it applied resumes with ?since=<that seq>&incarnation=<its incarnation>. A page that kept nothing reads GET /api/v1/agent/sessions/{id}/replay and applies its events, then attaches with ?since=<replay max_seq>&incarnation=<replay incarnation> and drops any frame whose seq it already applied: the cursor is never past the last frame the page holds, so a turn that ends between two reads is still delivered once. GET /api/v1/agent/sessions/{id}/state turn_since only locates the running turn's first frame among the replayed ones (below min_seq - 1: its start was evicted, so show that earlier output is unavailable). Turns older than the ring come from the transcript. The replay_boundary frame carries turn_id and turn_since too. Match a turn by its turn_id, never by taking the first agent_done as yours: a turn can end between two reads. A slow client is dropped lagged and never backpressures the daemon. WS clients may post inline answer frames (confirm/answer/cancel/workflow_message); a confirm frame is settled as POST /api/v1/agent/sessions/{id}/confirm is, so a gate that already ended or a decision still in flight gets a refused frame (gate_already_resolved, gate_decision_pending); a workflow_message frame the daemon refuses (no_active_workflow when no workflow is running, or a realm code) or does not answer in time (admission_unconfirmed) gets a refused frame on that connection. Any other client frame type is ignored.
+   * WebSocket (primary) or SSE attach to a live session's full event.* taxonomy. Each frame is {seq, incarnation, turn_id?, gate?, event}: a gateway-stamped monotonic int64 seq and the incarnation that stamped it; turn_id, at the envelope level, is the ID supplied by the producer for turn output, including output from turns started by other clients. Live and replayed events carry the same ID. Background workflow events use their run ID in the event payload when applicable. Session state, background work and direct operations that have no owning turn omit turn_id. Auxiliary notices, including rate-limit, memory, job, waiter and task lifecycle notifications, omit it too. Jev usage and task activity or transcript events carry turn_id only when their own request belongs to a turn. Use ?since=<seq> / Last-Event-ID resume from the 1024-event replay ring (a gap past eviction emits event: lagged {code:replay_gap} then streams from min_seq). A session that is re-attached by the same id starts a new incarnation whose seq restarts at 1, so pass ?incarnation=<the one you last saw> with a resume cursor: a mismatch is answered with replay_gap and the full retained ring instead of a silent resume into a different history. A frame that parks a confirm/question gate also carries gate {id, generation, type} at the ENVELOPE level, beside seq/incarnation/event: the identity to echo on /api/v1/agent/sessions/{id}/confirm, /api/v1/agent/sessions/{id}/answer or a WS confirm/answer frame. Read it from the frame, not from the event payload: the payload of event.confirm_request carries the DAEMON's numeric gate_id, which is a different id space and is never what you echo. A WS client needs nothing but this frame to answer the gate. SSE NAMES DROP THE PREFIX: an SSE frame's `event:` line carries the taxonomy name with the leading "event." removed, while the JSON on the `data:` line keeps the full name, so `event.agent_done` arrives as `event: agent_done` wrapping `{"event":{"type":"event.agent_done", ...}}`. Match on the data payload's type, or add the prefix back, rather than comparing the SSE name to the taxonomy. The WS transport does no such rewriting: it delivers the frame verbatim. The gateway's own control frames (lagged, end, replay_boundary) are NOT taxonomy events and carry no prefix in either place. RE-JOINING AFTER A RELOAD: a page that kept the last seq it applied resumes with ?since=<that seq>&incarnation=<its incarnation>. A page that kept nothing reads GET /api/v1/agent/sessions/{id}/replay and applies its events, then attaches with ?since=<replay max_seq>&incarnation=<replay incarnation> and drops any frame whose seq it already applied: the cursor is never past the last frame the page holds, so a turn that ends between two reads is still delivered once. GET /api/v1/agent/sessions/{id}/state turn_since only locates the running turn's first frame among the replayed ones (below min_seq - 1: its start was evicted, so show that earlier output is unavailable). Turns older than the ring come from the transcript. The replay_boundary frame carries turn_id and turn_since too. Match a turn by its turn_id, never by taking the first agent_done as yours: a turn can end between two reads. A slow client is dropped lagged and never backpressures the daemon. WS clients may post inline answer frames (confirm/answer/cancel/workflow_message); a confirm frame is settled as POST /api/v1/agent/sessions/{id}/confirm is, so a gate that already ended or a decision still in flight gets a refused frame (gate_already_resolved, gate_decision_pending); a workflow_message frame the daemon refuses (no_active_workflow when no workflow is running, or a realm code) or does not answer in time (admission_unconfirmed) gets a refused frame on that connection. Any other client frame type is ignored.
    * @param wsOptions - The socket's own settings: `reconnect` (default true), `connectTimeoutMs`
    * (1 to 600000, default 30000), `transport` ("ws" opens with the `ws` package only, which
    * shows the status and body of a refused upgrade; default "auto").
@@ -3845,7 +4030,7 @@ export abstract class SessionsServiceBase {
   /**
    * Attach to a session&#x27;s event stream (WebSocket / SSE). Server-sent events form.
    *
-   * WebSocket (primary) or SSE attach to a live session's full event.* taxonomy. Each frame is {seq, incarnation, turn_id?, gate?, event}: a gateway-stamped monotonic int64 seq and the incarnation that stamped it; turn_id, at the envelope level, is the id of the turn dispatched through this gateway that held the slot when the frame arrived (its agent_done included), omitted while idle, during a direct tool run and on a turn another client started, except on that turn's own user_echo, workflow_start and agent_done, which carry its id; ?since=<seq> / Last-Event-ID resume from the 1024-event replay ring (a gap past eviction emits event: lagged {code:replay_gap} then streams from min_seq). A session that is re-attached by the same id starts a new incarnation whose seq restarts at 1, so pass ?incarnation=<the one you last saw> with a resume cursor: a mismatch is answered with replay_gap and the full retained ring instead of a silent resume into a different history. A frame that parks a confirm/question gate also carries gate {id, generation, type} at the ENVELOPE level, beside seq/incarnation/event: the identity to echo on /api/v1/agent/sessions/{id}/confirm, /api/v1/agent/sessions/{id}/answer or a WS confirm/answer frame. Read it from the frame, not from the event payload: the payload of event.confirm_request carries the DAEMON's numeric gate_id, which is a different id space and is never what you echo. A WS client needs nothing but this frame to answer the gate. SSE NAMES DROP THE PREFIX: an SSE frame's `event:` line carries the taxonomy name with the leading "event." removed, while the JSON on the `data:` line keeps the full name, so `event.agent_done` arrives as `event: agent_done` wrapping `{"event":{"type":"event.agent_done", ...}}`. Match on the data payload's type, or add the prefix back, rather than comparing the SSE name to the taxonomy. The WS transport does no such rewriting: it delivers the frame verbatim. The gateway's own control frames (lagged, end, replay_boundary) are NOT taxonomy events and carry no prefix in either place. RE-JOINING AFTER A RELOAD: a page that kept the last seq it applied resumes with ?since=<that seq>&incarnation=<its incarnation>. A page that kept nothing reads GET /api/v1/agent/sessions/{id}/replay and applies its events, then attaches with ?since=<replay max_seq>&incarnation=<replay incarnation> and drops any frame whose seq it already applied: the cursor is never past the last frame the page holds, so a turn that ends between two reads is still delivered once. GET /api/v1/agent/sessions/{id}/state turn_since only locates the running turn's first frame among the replayed ones (below min_seq - 1: its start was evicted, so show that earlier output is unavailable). Turns older than the ring come from the transcript. The replay_boundary frame carries turn_id and turn_since too. Match a turn by its turn_id, never by taking the first agent_done as yours: a turn can end between two reads. A slow client is dropped lagged and never backpressures the daemon. WS clients may post inline answer frames (confirm/answer/cancel/workflow_message); a confirm frame is settled as POST /api/v1/agent/sessions/{id}/confirm is, so a gate that already ended or a decision still in flight gets a refused frame (gate_already_resolved, gate_decision_pending); a workflow_message frame the daemon refuses (no_active_workflow when no workflow is running, or a realm code) or does not answer in time (admission_unconfirmed) gets a refused frame on that connection. Any other client frame type is ignored.
+   * WebSocket (primary) or SSE attach to a live session's full event.* taxonomy. Each frame is {seq, incarnation, turn_id?, gate?, event}: a gateway-stamped monotonic int64 seq and the incarnation that stamped it; turn_id, at the envelope level, is the ID supplied by the producer for turn output, including output from turns started by other clients. Live and replayed events carry the same ID. Background workflow events use their run ID in the event payload when applicable. Session state, background work and direct operations that have no owning turn omit turn_id. Auxiliary notices, including rate-limit, memory, job, waiter and task lifecycle notifications, omit it too. Jev usage and task activity or transcript events carry turn_id only when their own request belongs to a turn. Use ?since=<seq> / Last-Event-ID resume from the 1024-event replay ring (a gap past eviction emits event: lagged {code:replay_gap} then streams from min_seq). A session that is re-attached by the same id starts a new incarnation whose seq restarts at 1, so pass ?incarnation=<the one you last saw> with a resume cursor: a mismatch is answered with replay_gap and the full retained ring instead of a silent resume into a different history. A frame that parks a confirm/question gate also carries gate {id, generation, type} at the ENVELOPE level, beside seq/incarnation/event: the identity to echo on /api/v1/agent/sessions/{id}/confirm, /api/v1/agent/sessions/{id}/answer or a WS confirm/answer frame. Read it from the frame, not from the event payload: the payload of event.confirm_request carries the DAEMON's numeric gate_id, which is a different id space and is never what you echo. A WS client needs nothing but this frame to answer the gate. SSE NAMES DROP THE PREFIX: an SSE frame's `event:` line carries the taxonomy name with the leading "event." removed, while the JSON on the `data:` line keeps the full name, so `event.agent_done` arrives as `event: agent_done` wrapping `{"event":{"type":"event.agent_done", ...}}`. Match on the data payload's type, or add the prefix back, rather than comparing the SSE name to the taxonomy. The WS transport does no such rewriting: it delivers the frame verbatim. The gateway's own control frames (lagged, end, replay_boundary) are NOT taxonomy events and carry no prefix in either place. RE-JOINING AFTER A RELOAD: a page that kept the last seq it applied resumes with ?since=<that seq>&incarnation=<its incarnation>. A page that kept nothing reads GET /api/v1/agent/sessions/{id}/replay and applies its events, then attaches with ?since=<replay max_seq>&incarnation=<replay incarnation> and drops any frame whose seq it already applied: the cursor is never past the last frame the page holds, so a turn that ends between two reads is still delivered once. GET /api/v1/agent/sessions/{id}/state turn_since only locates the running turn's first frame among the replayed ones (below min_seq - 1: its start was evicted, so show that earlier output is unavailable). Turns older than the ring come from the transcript. The replay_boundary frame carries turn_id and turn_since too. Match a turn by its turn_id, never by taking the first agent_done as yours: a turn can end between two reads. A slow client is dropped lagged and never backpressures the daemon. WS clients may post inline answer frames (confirm/answer/cancel/workflow_message); a confirm frame is settled as POST /api/v1/agent/sessions/{id}/confirm is, so a gate that already ended or a decision still in flight gets a refused frame (gate_already_resolved, gate_decision_pending); a workflow_message frame the daemon refuses (no_active_workflow when no workflow is running, or a realm code) or does not answer in time (admission_unconfirmed) gets a refused frame on that connection. Any other client frame type is ignored.
    */
   async stream(id: string, options?: { since?: number; incarnation?: string; cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}); signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<IEventStream<Record<never, string>, ITypedStreamEvent<AgentSessionsStreamFrames>>> {
    const { since, incarnation, cwd, configDir, toolComputer, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
@@ -3988,7 +4173,7 @@ export abstract class SessionsServiceBase {
     // lazy, so nothing is sent until the caller starts iterating.
     //
     // Cancel with requestOptions.signal. This route takes no resume cursor.
-        return this.http.streamEvents('get', requestUrl, requestData, { declaredEvents: ['account_rotated', 'agent_done', 'approval_policy_changed', 'auth_changed', 'auto_reply', 'auto_reply_progress', 'bash_job_list', 'bash_job_output', 'clear', 'command_committed', 'command_settled', 'waiter_done', 'compacted', 'context_reset', 'compaction_started', 'confirm_request', 'decision_requirements', 'dir_scope', 'client_left', 'delegated_idle', 'error', 'gate_resolved', 'files_import_progress', 'fusion_changed', 'jev_usage', 'late_usage', 'fusion_progress', 'hoody_mode', 'hook_run', 'hooks_summary', 'init_state', 'loops_available', 'master_todo_filed', 'memory_notice', 'orchestrator_delegate_done', 'orchestrator_delegate_start', 'orchestrator_done', 'orchestrator_narration', 'orchestrator_start', 'orchestrator_step', 'outcome_claims', 'pause_state', 'permission_auto', 'permission_rules', 'plan_complete', 'question_suggestion', 'quit', 'rate_limit', 'realm_changed', 'remote_cwd', 'replay', 'replay_gap', 'retry', 'session_closed', 'sessions_changed', 'session_renamed', 'session_started', 'skills_available', 'skills_changed', 'stream_chunk', 'stream_done', 'sync_status', 'task_activity', 'task_done', 'task_started', 'task_transcript', 'tasks_snapshot', 'thinking_chunk', 'thinking_stall', 'todo_list_updated', 'tool_call', 'tool_mode', 'tool_result', 'trim_result', 'turn_discarded', 'user_echo', 'user_question', 'verbosity', 'workflow_complete', 'workflow_start', 'workflow_step_done', 'workflow_step_output', 'workflow_step_start', 'workflow_tools', 'workflows_available', 'yolo_mode', 'lagged', 'replay_boundary', 'end', 'refused', 'gate_resolved_ack'] });
+        return this.http.streamEvents('get', requestUrl, requestData, { declaredEvents: ['account_rotated', 'agent_done', 'auto_review', 'approval_policy_changed', 'auth_changed', 'auto_reply', 'auto_reply_progress', 'bash_job_list', 'bash_job_output', 'clear', 'command_committed', 'command_settled', 'waiter_done', 'compacted', 'context_reset', 'compaction_started', 'confirm_request', 'decision_requirements', 'dir_scope', 'client_left', 'delegated_idle', 'error', 'gate_resolved', 'files_import_progress', 'fusion_changed', 'jev_usage', 'late_usage', 'fusion_progress', 'hoody_mode', 'hook_run', 'hooks_summary', 'init_state', 'loops_available', 'master_todo_filed', 'memory_notice', 'orchestrator_delegate_done', 'orchestrator_delegate_start', 'orchestrator_done', 'orchestrator_narration', 'orchestrator_start', 'orchestrator_step', 'outcome_claims', 'pause_state', 'permission_auto', 'permission_rules', 'plan_complete', 'question_suggestion', 'quit', 'rate_limit', 'realm_changed', 'remote_cwd', 'replay', 'replay_gap', 'retry', 'session_closed', 'sessions_changed', 'session_renamed', 'session_started', 'skills_available', 'skills_changed', 'stream_chunk', 'stream_done', 'sync_status', 'task_activity', 'task_done', 'task_started', 'task_transcript', 'tasks_snapshot', 'thinking_chunk', 'thinking_stall', 'todo_list_updated', 'tool_call', 'tool_mode', 'tool_result', 'trim_result', 'turn_discarded', 'user_echo', 'user_question', 'verbosity', 'workflow_complete', 'workflow_start', 'workflow_step_done', 'workflow_step_output', 'workflow_step_start', 'workflow_tools', 'workflows_available', 'yolo_mode', 'lagged', 'replay_boundary', 'end', 'refused', 'gate_resolved_ack'] });
 
   }
 
@@ -4525,6 +4710,21 @@ export abstract class SessionsServiceBase {
       if (totalCount !== undefined) largestTotal = largestTotal === undefined ? totalCount : Math.max(largestTotal, totalCount);
 
       if (pageItems.length === 0) {
+        // A cursor page can be empty and still not be the end: a server that filters the rows of a scanned
+        // window (by access, or by a status) may return none of them together with a cursor past the window.
+        // Follow it when the page says more follow, or (no such field) when it carries a new cursor.
+        if (advanceMode === 'cursor' && nextCursorPath !== null) {
+          const emptyHasMore = hasMorePath === null ? undefined : this.getPathValue(response, hasMorePath);
+          const emptyNext = this.getPathValue(response, nextCursorPath);
+          const moved = isCursor(emptyNext) && emptyNext !== cursor;
+          if (emptyHasMore === true && !moved) {
+            throw new Error(`getUsageIterator: the response says more items follow but carries no new cursor at "${nextCursorPath}".`);
+          }
+          if (moved && emptyHasMore !== false) {
+            cursor = emptyNext as string | number;
+            continue;
+          }
+        }
         // An empty page ends the walk; a total that says rows remain makes it an error, not a short result.
         // Only a cursor walk holds `total` to its rows. A page/offset total may be counted differently
         // (a list may count the rows of a join), so there an empty page simply ends the walk.
@@ -5023,7 +5223,7 @@ export abstract class SessionsServiceBase {
     //
     // Cancel with requestOptions.signal; resume by passing the last seq you
     // saw back through the client's streamEvents(..., { since }).
-    return this.http.streamEvents('get', requestUrl, requestData, { sinceParam: 'since', declaredEvents: ['account_rotated', 'agent_done', 'approval_policy_changed', 'auth_changed', 'auto_reply', 'auto_reply_progress', 'bash_job_list', 'bash_job_output', 'clear', 'command_committed', 'command_settled', 'waiter_done', 'compacted', 'context_reset', 'compaction_started', 'confirm_request', 'decision_requirements', 'dir_scope', 'client_left', 'delegated_idle', 'error', 'gate_resolved', 'files_import_progress', 'fusion_changed', 'jev_usage', 'late_usage', 'fusion_progress', 'hoody_mode', 'hook_run', 'hooks_summary', 'init_state', 'loops_available', 'master_todo_filed', 'memory_notice', 'orchestrator_delegate_done', 'orchestrator_delegate_start', 'orchestrator_done', 'orchestrator_narration', 'orchestrator_start', 'orchestrator_step', 'outcome_claims', 'pause_state', 'permission_auto', 'permission_rules', 'plan_complete', 'question_suggestion', 'quit', 'rate_limit', 'realm_changed', 'remote_cwd', 'replay', 'replay_gap', 'retry', 'session_closed', 'sessions_changed', 'session_renamed', 'session_started', 'skills_available', 'skills_changed', 'stream_chunk', 'stream_done', 'sync_status', 'task_activity', 'task_done', 'task_started', 'task_transcript', 'tasks_snapshot', 'thinking_chunk', 'thinking_stall', 'todo_list_updated', 'tool_call', 'tool_mode', 'tool_result', 'trim_result', 'turn_discarded', 'user_echo', 'user_question', 'verbosity', 'workflow_complete', 'workflow_start', 'workflow_step_done', 'workflow_step_output', 'workflow_step_start', 'workflow_tools', 'workflows_available', 'yolo_mode', 'replay_boundary', 'session_lagged', 'session_end', 'end'] });
+    return this.http.streamEvents('get', requestUrl, requestData, { sinceParam: 'since', declaredEvents: ['account_rotated', 'agent_done', 'auto_review', 'approval_policy_changed', 'auth_changed', 'auto_reply', 'auto_reply_progress', 'bash_job_list', 'bash_job_output', 'clear', 'command_committed', 'command_settled', 'waiter_done', 'compacted', 'context_reset', 'compaction_started', 'confirm_request', 'decision_requirements', 'dir_scope', 'client_left', 'delegated_idle', 'error', 'gate_resolved', 'files_import_progress', 'fusion_changed', 'jev_usage', 'late_usage', 'fusion_progress', 'hoody_mode', 'hook_run', 'hooks_summary', 'init_state', 'loops_available', 'master_todo_filed', 'memory_notice', 'orchestrator_delegate_done', 'orchestrator_delegate_start', 'orchestrator_done', 'orchestrator_narration', 'orchestrator_start', 'orchestrator_step', 'outcome_claims', 'pause_state', 'permission_auto', 'permission_rules', 'plan_complete', 'question_suggestion', 'quit', 'rate_limit', 'realm_changed', 'remote_cwd', 'replay', 'replay_gap', 'retry', 'session_closed', 'sessions_changed', 'session_renamed', 'session_started', 'skills_available', 'skills_changed', 'stream_chunk', 'stream_done', 'sync_status', 'task_activity', 'task_done', 'task_started', 'task_transcript', 'tasks_snapshot', 'thinking_chunk', 'thinking_stall', 'todo_list_updated', 'tool_call', 'tool_mode', 'tool_result', 'trim_result', 'turn_discarded', 'user_echo', 'user_question', 'verbosity', 'workflow_complete', 'workflow_start', 'workflow_step_done', 'workflow_step_output', 'workflow_step_start', 'workflow_tools', 'workflows_available', 'yolo_mode', 'replay_boundary', 'session_lagged', 'session_end', 'end'] });
 
   }
 

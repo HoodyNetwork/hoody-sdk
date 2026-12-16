@@ -48,12 +48,49 @@ export const EVENT_TYPES = [
     'computer.ssh_key.removed',
     'computer.stopped',
     'computer.updated',
+    'domain.auth_code.issued',
+    'domain.deleted',
+    'domain.dns.failed',
+    'domain.dns.published',
+    'domain.expired',
+    'domain.expiring',
+    'domain.holds_changed',
+    'domain.order.completed',
+    'domain.order.failed',
+    'domain.redemption_started',
+    'domain.registered',
+    'domain.registrant.updated',
+    'domain.renewal_failed',
+    'domain.renewed',
+    'domain.suspended',
+    'domain.transfer_code.requested',
+    'domain.transfer.updated',
+    'domain.transferred_out',
+    'domain.unsuspended',
+    'domain.verification.status_changed',
+    'domain.whois_privacy.updated',
     'firewall.rule.added',
     'firewall.rule.disabled',
     'firewall.rule.enabled',
     'firewall.rule.removed',
     'firewall.rule.updated',
     'image.library.added',
+    'mail.bounced',
+    'mail.deferred',
+    'mail.delivered',
+    'mail.domain.status_changed',
+    'mail.export.ready',
+    'mail.forwarding.paused',
+    'mail.hook.failing',
+    'mail.inbound_limit_reached',
+    'mail.mailbox.created',
+    'mail.mailbox.deleted',
+    'mail.mailbox.updated',
+    'mail.received',
+    'mail.send.blocked',
+    'mail.sending.restored',
+    'mail.sending.suspended',
+    'mail.usage.threshold',
     'notification.created',
     'notification.deleted',
     'notification.read',
@@ -128,8 +165,12 @@ export type ResourceType =
     | 'auth_token'
     | 'computer'
     | 'computer_network'
+    | 'domain'
     | 'firewall'
     | 'invoice'
+    | 'mail_account'
+    | 'mail_domain'
+    | 'mail_mailbox'
     | 'notification'
     | 'payment'
     | 'pool'
@@ -191,12 +232,49 @@ export type PersistedEventType =
     | 'computer.ssh_key.removed'
     | 'computer.stopped'
     | 'computer.updated'
+    | 'domain.auth_code.issued'
+    | 'domain.deleted'
+    | 'domain.dns.failed'
+    | 'domain.dns.published'
+    | 'domain.expired'
+    | 'domain.expiring'
+    | 'domain.holds_changed'
+    | 'domain.order.completed'
+    | 'domain.order.failed'
+    | 'domain.redemption_started'
+    | 'domain.registered'
+    | 'domain.registrant.updated'
+    | 'domain.renewal_failed'
+    | 'domain.renewed'
+    | 'domain.suspended'
+    | 'domain.transfer_code.requested'
+    | 'domain.transfer.updated'
+    | 'domain.transferred_out'
+    | 'domain.unsuspended'
+    | 'domain.verification.status_changed'
+    | 'domain.whois_privacy.updated'
     | 'firewall.rule.added'
     | 'firewall.rule.disabled'
     | 'firewall.rule.enabled'
     | 'firewall.rule.removed'
     | 'firewall.rule.updated'
     | 'image.library.added'
+    | 'mail.bounced'
+    | 'mail.deferred'
+    | 'mail.delivered'
+    | 'mail.domain.status_changed'
+    | 'mail.export.ready'
+    | 'mail.forwarding.paused'
+    | 'mail.hook.failing'
+    | 'mail.inbound_limit_reached'
+    | 'mail.mailbox.created'
+    | 'mail.mailbox.deleted'
+    | 'mail.mailbox.updated'
+    | 'mail.received'
+    | 'mail.send.blocked'
+    | 'mail.sending.restored'
+    | 'mail.sending.suspended'
+    | 'mail.usage.threshold'
     | 'notification.created'
     | 'notification.deleted'
     | 'notification.read'
@@ -267,6 +345,7 @@ export type EphemeralEventType = 'activity.logged';
 export type ReservedEventType =
     | 'computer.deleting'
     | 'computer.display.enabled'
+    | 'domain.transfer.updated'
     | 'firewall.rule.updated'
     | 'server.health_changed';
 
@@ -329,12 +408,49 @@ export const EVENT_CATALOG = {
     'computer.ssh_key.removed': { group: 'computer', resource_type: 'computer', audience: 'user', status: 'emitted', persisted: true, realm_scoped: true, variants: ['full'], schema_version: 1, since: '2026-09-27' },
     'computer.stopped': { group: 'computer', resource_type: 'computer', audience: 'user', status: 'emitted', persisted: true, realm_scoped: true, variants: ['full'], schema_version: 1, since: '2026-09-27' },
     'computer.updated': { group: 'computer', resource_type: 'computer', audience: 'user', status: 'emitted', persisted: true, realm_scoped: true, variants: ['full', 'removed'], schema_version: 1, since: '2026-09-27' },
+    'domain.auth_code.issued': { group: 'domain', resource_type: 'domain', audience: 'user', status: 'emitted', persisted: true, realm_scoped: false, variants: ['full'], schema_version: 1, since: '2026-12-08' },
+    'domain.deleted': { group: 'domain', resource_type: 'domain', audience: 'user', status: 'emitted', persisted: true, realm_scoped: false, variants: ['full'], schema_version: 1, since: '2026-12-08' },
+    'domain.dns.failed': { group: 'domain', resource_type: 'domain', audience: 'user', status: 'emitted', persisted: true, realm_scoped: false, variants: ['full'], schema_version: 1, since: '2026-12-08' },
+    'domain.dns.published': { group: 'domain', resource_type: 'domain', audience: 'user', status: 'emitted', persisted: true, realm_scoped: false, variants: ['full'], schema_version: 1, since: '2026-12-08' },
+    'domain.expired': { group: 'domain', resource_type: 'domain', audience: 'user', status: 'emitted', persisted: true, realm_scoped: false, variants: ['full'], schema_version: 1, since: '2026-12-08' },
+    'domain.expiring': { group: 'domain', resource_type: 'domain', audience: 'user', status: 'emitted', persisted: true, realm_scoped: false, variants: ['full'], schema_version: 1, since: '2026-12-08' },
+    'domain.holds_changed': { group: 'domain', resource_type: 'domain', audience: 'user', status: 'emitted', persisted: true, realm_scoped: false, variants: ['full'], schema_version: 1, since: '2026-12-08' },
+    'domain.order.completed': { group: 'domain', resource_type: 'domain', audience: 'user', status: 'emitted', persisted: true, realm_scoped: false, variants: ['full'], schema_version: 1, since: '2026-12-08' },
+    'domain.order.failed': { group: 'domain', resource_type: 'domain', audience: 'user', status: 'emitted', persisted: true, realm_scoped: false, variants: ['full'], schema_version: 1, since: '2026-12-08' },
+    'domain.redemption_started': { group: 'domain', resource_type: 'domain', audience: 'user', status: 'emitted', persisted: true, realm_scoped: false, variants: ['full'], schema_version: 1, since: '2026-12-08' },
+    'domain.registered': { group: 'domain', resource_type: 'domain', audience: 'user', status: 'emitted', persisted: true, realm_scoped: false, variants: ['full'], schema_version: 1, since: '2026-12-08' },
+    'domain.registrant.updated': { group: 'domain', resource_type: 'domain', audience: 'user', status: 'emitted', persisted: true, realm_scoped: false, variants: ['full'], schema_version: 1, since: '2026-12-08' },
+    'domain.renewal_failed': { group: 'domain', resource_type: 'domain', audience: 'user', status: 'emitted', persisted: true, realm_scoped: false, variants: ['full'], schema_version: 1, since: '2026-12-08' },
+    'domain.renewed': { group: 'domain', resource_type: 'domain', audience: 'user', status: 'emitted', persisted: true, realm_scoped: false, variants: ['full'], schema_version: 1, since: '2026-12-08' },
+    'domain.suspended': { group: 'domain', resource_type: 'domain', audience: 'user', status: 'emitted', persisted: true, realm_scoped: false, variants: ['full'], schema_version: 1, since: '2026-12-08' },
+    'domain.transfer_code.requested': { group: 'domain', resource_type: 'domain', audience: 'user', status: 'emitted', persisted: true, realm_scoped: false, variants: ['full'], schema_version: 1, since: '2026-12-08' },
+    'domain.transfer.updated': { group: 'domain', resource_type: 'domain', audience: 'user', status: 'reserved', persisted: true, realm_scoped: false, variants: ['full'], schema_version: 1, since: '2026-12-08' },
+    'domain.transferred_out': { group: 'domain', resource_type: 'domain', audience: 'user', status: 'emitted', persisted: true, realm_scoped: false, variants: ['full'], schema_version: 1, since: '2026-12-08' },
+    'domain.unsuspended': { group: 'domain', resource_type: 'domain', audience: 'user', status: 'emitted', persisted: true, realm_scoped: false, variants: ['full'], schema_version: 1, since: '2026-12-08' },
+    'domain.verification.status_changed': { group: 'domain', resource_type: 'domain', audience: 'user', status: 'emitted', persisted: true, realm_scoped: false, variants: ['full'], schema_version: 1, since: '2026-12-08' },
+    'domain.whois_privacy.updated': { group: 'domain', resource_type: 'domain', audience: 'user', status: 'emitted', persisted: true, realm_scoped: false, variants: ['full'], schema_version: 1, since: '2026-12-08' },
     'firewall.rule.added': { group: 'firewall', resource_type: 'firewall', audience: 'user', status: 'emitted', persisted: true, realm_scoped: true, variants: ['full'], schema_version: 1, since: '2026-09-27' },
     'firewall.rule.disabled': { group: 'firewall', resource_type: 'firewall', audience: 'user', status: 'emitted', persisted: true, realm_scoped: true, variants: ['full'], schema_version: 1, since: '2026-09-27' },
     'firewall.rule.enabled': { group: 'firewall', resource_type: 'firewall', audience: 'user', status: 'emitted', persisted: true, realm_scoped: true, variants: ['full'], schema_version: 1, since: '2026-09-27' },
     'firewall.rule.removed': { group: 'firewall', resource_type: 'firewall', audience: 'user', status: 'emitted', persisted: true, realm_scoped: true, variants: ['full'], schema_version: 1, since: '2026-09-27' },
     'firewall.rule.updated': { group: 'firewall', resource_type: 'firewall', audience: 'user', status: 'reserved', persisted: true, realm_scoped: true, variants: ['full'], schema_version: 1, since: '2026-09-27' },
     'image.library.added': { group: 'image', resource_type: 'user_image', audience: 'user', status: 'emitted', persisted: true, realm_scoped: false, variants: ['full'], schema_version: 1, since: '2026-09-27' },
+    'mail.bounced': { group: 'mail', resource_type: 'mail_mailbox', audience: 'user', status: 'emitted', persisted: true, realm_scoped: true, variants: ['full'], schema_version: 1, since: '2026-12-06' },
+    'mail.deferred': { group: 'mail', resource_type: 'mail_mailbox', audience: 'user', status: 'emitted', persisted: true, realm_scoped: true, variants: ['full'], schema_version: 1, since: '2026-12-06' },
+    'mail.delivered': { group: 'mail', resource_type: 'mail_mailbox', audience: 'user', status: 'emitted', persisted: true, realm_scoped: true, variants: ['full'], schema_version: 1, since: '2026-12-06' },
+    'mail.domain.status_changed': { group: 'mail', resource_type: 'mail_domain', audience: 'user', status: 'emitted', persisted: true, realm_scoped: true, variants: ['full'], schema_version: 1, since: '2026-12-06' },
+    'mail.export.ready': { group: 'mail', resource_type: 'mail_mailbox', audience: 'user', status: 'emitted', persisted: true, realm_scoped: true, variants: ['full'], schema_version: 1, since: '2026-12-06' },
+    'mail.forwarding.paused': { group: 'mail', resource_type: 'mail_account', audience: 'user', status: 'emitted', persisted: true, realm_scoped: false, variants: ['full'], schema_version: 1, since: '2026-12-06' },
+    'mail.hook.failing': { group: 'mail', resource_type: 'mail_account', audience: 'user', status: 'emitted', persisted: true, realm_scoped: false, variants: ['full'], schema_version: 1, since: '2026-12-06' },
+    'mail.inbound_limit_reached': { group: 'mail', resource_type: 'mail_account', audience: 'user', status: 'emitted', persisted: true, realm_scoped: false, variants: ['full'], schema_version: 1, since: '2026-12-06' },
+    'mail.mailbox.created': { group: 'mail', resource_type: 'mail_mailbox', audience: 'user', status: 'emitted', persisted: true, realm_scoped: true, variants: ['full'], schema_version: 1, since: '2026-12-06' },
+    'mail.mailbox.deleted': { group: 'mail', resource_type: 'mail_mailbox', audience: 'user', status: 'emitted', persisted: true, realm_scoped: true, variants: ['full'], schema_version: 1, since: '2026-12-06' },
+    'mail.mailbox.updated': { group: 'mail', resource_type: 'mail_mailbox', audience: 'user', status: 'emitted', persisted: true, realm_scoped: true, variants: ['full'], schema_version: 1, since: '2026-12-06' },
+    'mail.received': { group: 'mail', resource_type: 'mail_mailbox', audience: 'user', status: 'emitted', persisted: true, realm_scoped: true, variants: ['full'], schema_version: 1, since: '2026-12-06' },
+    'mail.send.blocked': { group: 'mail', resource_type: 'mail_mailbox', audience: 'user', status: 'emitted', persisted: true, realm_scoped: true, variants: ['full'], schema_version: 1, since: '2026-12-06' },
+    'mail.sending.restored': { group: 'mail', resource_type: 'mail_account', audience: 'user', status: 'emitted', persisted: true, realm_scoped: false, variants: ['full'], schema_version: 1, since: '2026-12-06' },
+    'mail.sending.suspended': { group: 'mail', resource_type: 'mail_account', audience: 'user', status: 'emitted', persisted: true, realm_scoped: false, variants: ['full'], schema_version: 1, since: '2026-12-06' },
+    'mail.usage.threshold': { group: 'mail', resource_type: 'mail_account', audience: 'user', status: 'emitted', persisted: true, realm_scoped: false, variants: ['full'], schema_version: 1, since: '2026-12-06' },
     'notification.created': { group: 'notification', resource_type: 'notification', audience: 'user', status: 'emitted', persisted: true, realm_scoped: false, variants: ['full'], schema_version: 1, since: '2026-09-27' },
     'notification.deleted': { group: 'notification', resource_type: 'notification', audience: 'user', status: 'emitted', persisted: true, realm_scoped: false, variants: ['full'], schema_version: 1, since: '2026-09-27' },
     'notification.read': { group: 'notification', resource_type: 'notification', audience: 'user', status: 'emitted', persisted: true, realm_scoped: false, variants: ['full'], schema_version: 1, since: '2026-09-27' },
@@ -446,12 +562,49 @@ export interface EventResourceTypeMap {
     'computer.ssh_key.removed': 'computer';
     'computer.stopped': 'computer';
     'computer.updated': 'computer';
+    'domain.auth_code.issued': 'domain';
+    'domain.deleted': 'domain';
+    'domain.dns.failed': 'domain';
+    'domain.dns.published': 'domain';
+    'domain.expired': 'domain';
+    'domain.expiring': 'domain';
+    'domain.holds_changed': 'domain';
+    'domain.order.completed': 'domain';
+    'domain.order.failed': 'domain';
+    'domain.redemption_started': 'domain';
+    'domain.registered': 'domain';
+    'domain.registrant.updated': 'domain';
+    'domain.renewal_failed': 'domain';
+    'domain.renewed': 'domain';
+    'domain.suspended': 'domain';
+    'domain.transfer_code.requested': 'domain';
+    'domain.transfer.updated': 'domain';
+    'domain.transferred_out': 'domain';
+    'domain.unsuspended': 'domain';
+    'domain.verification.status_changed': 'domain';
+    'domain.whois_privacy.updated': 'domain';
     'firewall.rule.added': 'firewall';
     'firewall.rule.disabled': 'firewall';
     'firewall.rule.enabled': 'firewall';
     'firewall.rule.removed': 'firewall';
     'firewall.rule.updated': 'firewall';
     'image.library.added': 'user_image';
+    'mail.bounced': 'mail_mailbox';
+    'mail.deferred': 'mail_mailbox';
+    'mail.delivered': 'mail_mailbox';
+    'mail.domain.status_changed': 'mail_domain';
+    'mail.export.ready': 'mail_mailbox';
+    'mail.forwarding.paused': 'mail_account';
+    'mail.hook.failing': 'mail_account';
+    'mail.inbound_limit_reached': 'mail_account';
+    'mail.mailbox.created': 'mail_mailbox';
+    'mail.mailbox.deleted': 'mail_mailbox';
+    'mail.mailbox.updated': 'mail_mailbox';
+    'mail.received': 'mail_mailbox';
+    'mail.send.blocked': 'mail_mailbox';
+    'mail.sending.restored': 'mail_account';
+    'mail.sending.suspended': 'mail_account';
+    'mail.usage.threshold': 'mail_account';
     'notification.created': 'notification';
     'notification.deleted': 'notification';
     'notification.read': 'notification';
@@ -1388,6 +1541,218 @@ export type ComputerUpdatedPayload = ({
     changes: Array<"realm_ids">;
 });
 
+/** Payload of `domain.auth_code.issued` (schema_version 1). */
+export type DomainAuthCodeIssuedPayload = {
+    domain: {
+        id: string;
+        name: string;
+        status: "pending" | "active" | "expired" | "redemption" | "pending_delete" | "deleted" | "failed" | "transferred_out";
+    };
+};
+
+/** Payload of `domain.deleted` (schema_version 1). */
+export type DomainDeletedPayload = {
+    domain: {
+        id: string;
+        name: string;
+        status: "pending" | "active" | "expired" | "redemption" | "pending_delete" | "deleted" | "failed" | "transferred_out";
+    };
+};
+
+/** Payload of `domain.dns.failed` (schema_version 1). */
+export type DomainDnsFailedPayload = {
+    domain: {
+        id: string;
+        name: string;
+        status: "pending" | "active" | "expired" | "redemption" | "pending_delete" | "deleted" | "failed" | "transferred_out";
+    };
+};
+
+/** Payload of `domain.dns.published` (schema_version 1). */
+export type DomainDnsPublishedPayload = {
+    domain: {
+        id: string;
+        name: string;
+        status: "pending" | "active" | "expired" | "redemption" | "pending_delete" | "deleted" | "failed" | "transferred_out";
+    };
+};
+
+/** Payload of `domain.expired` (schema_version 1). */
+export type DomainExpiredPayload = {
+    domain: {
+        id: string;
+        name: string;
+        status: "pending" | "active" | "expired" | "redemption" | "pending_delete" | "deleted" | "failed" | "transferred_out";
+    };
+};
+
+/** Payload of `domain.expiring` (schema_version 1). */
+export type DomainExpiringPayload = {
+    domain: {
+        id: string;
+        name: string;
+        status: "pending" | "active" | "expired" | "redemption" | "pending_delete" | "deleted" | "failed" | "transferred_out";
+    };
+};
+
+/** Payload of `domain.holds_changed` (schema_version 1). */
+export type DomainHoldsChangedPayload = {
+    domain: {
+        id: string;
+        name: string;
+        status: "pending" | "active" | "expired" | "redemption" | "pending_delete" | "deleted" | "failed" | "transferred_out";
+    };
+};
+
+/** Payload of `domain.order.completed` (schema_version 1). */
+export type DomainOrderCompletedPayload = {
+    domain: {
+        id: string;
+        name: string;
+        status: "pending" | "active" | "expired" | "redemption" | "pending_delete" | "deleted" | "failed" | "transferred_out";
+    };
+    order: {
+        id: string;
+        kind: "register" | "renew" | "restore" | "transfer_in";
+        status: "queued" | "submitted" | "waiting_registry" | "completed" | "failed";
+        outcome_pending: boolean;
+    };
+};
+
+/** Payload of `domain.order.failed` (schema_version 1). */
+export type DomainOrderFailedPayload = {
+    domain: {
+        id: string;
+        name: string;
+        status: "pending" | "active" | "expired" | "redemption" | "pending_delete" | "deleted" | "failed" | "transferred_out";
+    };
+    order: {
+        id: string;
+        kind: "register" | "renew" | "restore" | "transfer_in";
+        status: "queued" | "submitted" | "waiting_registry" | "completed" | "failed";
+        outcome_pending: boolean;
+    };
+};
+
+/** Payload of `domain.redemption_started` (schema_version 1). */
+export type DomainRedemptionStartedPayload = {
+    domain: {
+        id: string;
+        name: string;
+        status: "pending" | "active" | "expired" | "redemption" | "pending_delete" | "deleted" | "failed" | "transferred_out";
+    };
+};
+
+/** Payload of `domain.registered` (schema_version 1). */
+export type DomainRegisteredPayload = {
+    domain: {
+        id: string;
+        name: string;
+        status: "pending" | "active" | "expired" | "redemption" | "pending_delete" | "deleted" | "failed" | "transferred_out";
+    };
+};
+
+/** Payload of `domain.registrant.updated` (schema_version 1). */
+export type DomainRegistrantUpdatedPayload = {
+    domain: {
+        id: string;
+        name: string;
+        status: "pending" | "active" | "expired" | "redemption" | "pending_delete" | "deleted" | "failed" | "transferred_out";
+    };
+};
+
+/** Payload of `domain.renewal_failed` (schema_version 1). */
+export type DomainRenewalFailedPayload = {
+    domain: {
+        id: string;
+        name: string;
+        status: "pending" | "active" | "expired" | "redemption" | "pending_delete" | "deleted" | "failed" | "transferred_out";
+    };
+    reason_code: "refused" | "account";
+};
+
+/** Payload of `domain.renewed` (schema_version 1). */
+export type DomainRenewedPayload = {
+    domain: {
+        id: string;
+        name: string;
+        status: "pending" | "active" | "expired" | "redemption" | "pending_delete" | "deleted" | "failed" | "transferred_out";
+    };
+};
+
+/** Payload of `domain.suspended` (schema_version 1). */
+export type DomainSuspendedPayload = {
+    domain: {
+        id: string;
+        name: string;
+        status: "pending" | "active" | "expired" | "redemption" | "pending_delete" | "deleted" | "failed" | "transferred_out";
+    };
+};
+
+/** Payload of `domain.transfer_code.requested` (schema_version 1). */
+export type DomainTransferCodeRequestedPayload = {
+    domain: {
+        id: string;
+        name: string;
+        status: "pending" | "active" | "expired" | "redemption" | "pending_delete" | "deleted" | "failed" | "transferred_out";
+    };
+};
+
+/**
+ * Payload of `domain.transfer.updated` (schema_version 1).
+ *
+ * Reserved for transfers in (not part of the first release).
+ *
+ * @remarks Reserved: declared but not emitted by the server.
+ */
+export type DomainTransferUpdatedPayload = {
+    domain: {
+        id: string;
+        name: string;
+        status: "pending" | "active" | "expired" | "redemption" | "pending_delete" | "deleted" | "failed" | "transferred_out";
+    };
+};
+
+/** Payload of `domain.transferred_out` (schema_version 1). */
+export type DomainTransferredOutPayload = {
+    domain: {
+        id: string;
+        name: string;
+        status: "pending" | "active" | "expired" | "redemption" | "pending_delete" | "deleted" | "failed" | "transferred_out";
+    };
+};
+
+/** Payload of `domain.unsuspended` (schema_version 1). */
+export type DomainUnsuspendedPayload = {
+    domain: {
+        id: string;
+        name: string;
+        status: "pending" | "active" | "expired" | "redemption" | "pending_delete" | "deleted" | "failed" | "transferred_out";
+    };
+};
+
+/** Payload of `domain.verification.status_changed` (schema_version 1). */
+export type DomainVerificationStatusChangedPayload = {
+    domain: {
+        id: string;
+        name: string;
+        status: "pending" | "active" | "expired" | "redemption" | "pending_delete" | "deleted" | "failed" | "transferred_out";
+    };
+};
+
+/** Payload of `domain.whois_privacy.updated` (schema_version 1). */
+export type DomainWhoisPrivacyUpdatedPayload = {
+    domain: {
+        id: string;
+        name: string;
+        status: "pending" | "active" | "expired" | "redemption" | "pending_delete" | "deleted" | "failed" | "transferred_out";
+    };
+    whois_privacy: {
+        enabled: boolean;
+        status: "active" | "updating" | "unavailable";
+    };
+};
+
 /** Payload of `firewall.rule.added` (schema_version 1). */
 export type FirewallRuleAddedPayload = {
     computer: {
@@ -1486,6 +1851,140 @@ export type ImageLibraryAddedPayload = {
     source: "import" | "purchase";
 };
 
+/** Payload of `mail.bounced` (schema_version 1). */
+export type MailBouncedPayload = {
+    mailbox_id: string;
+    send_id: string;
+    recipient_idx: number;
+    recipient_domain: string;
+    kind: "hard" | "soft";
+    smtp_enhanced: string | null;
+};
+
+/** Payload of `mail.deferred` (schema_version 1). */
+export type MailDeferredPayload = {
+    mailbox_id: string;
+    send_id: string;
+    recipient_idx: number;
+    recipient_domain: string;
+    next_attempt_at: string | null;
+};
+
+/** Payload of `mail.delivered` (schema_version 1). */
+export type MailDeliveredPayload = {
+    mailbox_id: string;
+    send_id: string;
+    recipient_idx: number;
+    recipient_domain: string;
+    internal: boolean;
+    at: string;
+};
+
+/** Payload of `mail.domain.status_changed` (schema_version 1). */
+export type MailDomainStatusChangedPayload = {
+    domain_id: string;
+    state: string;
+    previous_state?: string | null;
+};
+
+/** Payload of `mail.export.ready` (schema_version 1). */
+export type MailExportReadyPayload = {
+    mailbox_id: string;
+    export_id: string;
+    state: "ready" | "failed";
+};
+
+/** Payload of `mail.forwarding.paused` (schema_version 1). */
+export type MailForwardingPausedPayload = {
+    destination_id: string;
+    reason: string;
+};
+
+/** Payload of `mail.hook.failing` (schema_version 1). */
+export type MailHookFailingPayload = {
+    hook_id: string;
+    state: string;
+    fail_streak?: number;
+};
+
+/** Payload of `mail.inbound_limit_reached` (schema_version 1). */
+export type MailInboundLimitReachedPayload = {
+    scope: "mailbox" | "account";
+    mailbox_id: string | null;
+    day: string;
+    limit: number;
+};
+
+/** Payload of `mail.mailbox.created` (schema_version 1). */
+export type MailMailboxCreatedPayload = {
+    mailbox_id: string;
+    state: string;
+};
+
+/** Payload of `mail.mailbox.deleted` (schema_version 1). */
+export type MailMailboxDeletedPayload = {
+    mailbox_id: string;
+    state: string;
+    restore_until?: string | null;
+};
+
+/** Payload of `mail.mailbox.updated` (schema_version 1). */
+export type MailMailboxUpdatedPayload = {
+    mailbox_id: string;
+    state: string;
+    changes?: Array<string>;
+};
+
+/** Payload of `mail.received` (schema_version 1). */
+export type MailReceivedPayload = {
+    mailbox_id: string;
+    message_id: string;
+    thread_id: string;
+    folder: "inbox" | "archive" | "held" | "spam";
+    to_address_id?: string | null;
+    tag?: string | null;
+    from: string;
+    from_domain: string;
+    subject: string;
+    size: number;
+    has_attachments: boolean;
+    verdicts: {
+        spf: string;
+        dkim: string;
+        dmarc: string;
+        spam: string;
+    };
+    verified_hoody_sender: boolean;
+    received_at: string;
+};
+
+/** Payload of `mail.send.blocked` (schema_version 1). */
+export type MailSendBlockedPayload = {
+    mailbox_id: string;
+    send_id: string;
+    by: "presend_hook" | "ai_filter" | "policy";
+    reason_code: string | null;
+};
+
+/** Payload of `mail.sending.restored` (schema_version 1). */
+export type MailSendingRestoredPayload = {
+    reason_code: string;
+    hold_id?: string | null;
+};
+
+/** Payload of `mail.sending.suspended` (schema_version 1). */
+export type MailSendingSuspendedPayload = {
+    reason_code: string;
+    hold_id?: string | null;
+};
+
+/** Payload of `mail.usage.threshold` (schema_version 1). */
+export type MailUsageThresholdPayload = {
+    key: string;
+    percent: 80 | 100;
+    mailbox_id?: string | null;
+};
+
 /** Payload of `notification.created` (schema_version 1). */
 export type NotificationCreatedPayload = {
     notification: {
@@ -1500,6 +1999,15 @@ export type NotificationCreatedPayload = {
         expires_at: string | null;
         link_url?: string | null;
         link_label?: string | null;
+        image?: ({
+            id: string;
+            dark_id: string | null;
+            alt: string;
+            width: number;
+            height: number;
+        }) | null;
+        secondary_link_url?: string | null;
+        secondary_link_label?: string | null;
         created_at: string;
         updated_at: string;
     };
@@ -1539,10 +2047,19 @@ export type NotificationUpdatedPayload = {
         expires_at: string | null;
         link_url?: string | null;
         link_label?: string | null;
+        image?: ({
+            id: string;
+            dark_id: string | null;
+            alt: string;
+            width: number;
+            height: number;
+        }) | null;
+        secondary_link_url?: string | null;
+        secondary_link_label?: string | null;
         created_at: string;
         updated_at: string;
     };
-    changes: Array<"title" | "message" | "type" | "severity" | "is_public" | "expires_at" | "link_url" | "link_label">;
+    changes: Array<"title" | "message" | "type" | "severity" | "is_public" | "expires_at" | "link_url" | "link_label" | "image" | "secondary_link_url" | "secondary_link_label">;
 };
 
 /** Payload of `pool.created` (schema_version 1). */
@@ -2621,12 +3138,49 @@ export interface HoodyEventMap {
     'computer.ssh_key.removed': ComputerSshKeyRemovedPayload;
     'computer.stopped': ComputerStoppedPayload;
     'computer.updated': ComputerUpdatedPayload;
+    'domain.auth_code.issued': DomainAuthCodeIssuedPayload;
+    'domain.deleted': DomainDeletedPayload;
+    'domain.dns.failed': DomainDnsFailedPayload;
+    'domain.dns.published': DomainDnsPublishedPayload;
+    'domain.expired': DomainExpiredPayload;
+    'domain.expiring': DomainExpiringPayload;
+    'domain.holds_changed': DomainHoldsChangedPayload;
+    'domain.order.completed': DomainOrderCompletedPayload;
+    'domain.order.failed': DomainOrderFailedPayload;
+    'domain.redemption_started': DomainRedemptionStartedPayload;
+    'domain.registered': DomainRegisteredPayload;
+    'domain.registrant.updated': DomainRegistrantUpdatedPayload;
+    'domain.renewal_failed': DomainRenewalFailedPayload;
+    'domain.renewed': DomainRenewedPayload;
+    'domain.suspended': DomainSuspendedPayload;
+    'domain.transfer_code.requested': DomainTransferCodeRequestedPayload;
+    'domain.transfer.updated': DomainTransferUpdatedPayload;
+    'domain.transferred_out': DomainTransferredOutPayload;
+    'domain.unsuspended': DomainUnsuspendedPayload;
+    'domain.verification.status_changed': DomainVerificationStatusChangedPayload;
+    'domain.whois_privacy.updated': DomainWhoisPrivacyUpdatedPayload;
     'firewall.rule.added': FirewallRuleAddedPayload;
     'firewall.rule.disabled': FirewallRuleDisabledPayload;
     'firewall.rule.enabled': FirewallRuleEnabledPayload;
     'firewall.rule.removed': FirewallRuleRemovedPayload;
     'firewall.rule.updated': FirewallRuleUpdatedPayload;
     'image.library.added': ImageLibraryAddedPayload;
+    'mail.bounced': MailBouncedPayload;
+    'mail.deferred': MailDeferredPayload;
+    'mail.delivered': MailDeliveredPayload;
+    'mail.domain.status_changed': MailDomainStatusChangedPayload;
+    'mail.export.ready': MailExportReadyPayload;
+    'mail.forwarding.paused': MailForwardingPausedPayload;
+    'mail.hook.failing': MailHookFailingPayload;
+    'mail.inbound_limit_reached': MailInboundLimitReachedPayload;
+    'mail.mailbox.created': MailMailboxCreatedPayload;
+    'mail.mailbox.deleted': MailMailboxDeletedPayload;
+    'mail.mailbox.updated': MailMailboxUpdatedPayload;
+    'mail.received': MailReceivedPayload;
+    'mail.send.blocked': MailSendBlockedPayload;
+    'mail.sending.restored': MailSendingRestoredPayload;
+    'mail.sending.suspended': MailSendingSuspendedPayload;
+    'mail.usage.threshold': MailUsageThresholdPayload;
     'notification.created': NotificationCreatedPayload;
     'notification.deleted': NotificationDeletedPayload;
     'notification.read': NotificationReadPayload;

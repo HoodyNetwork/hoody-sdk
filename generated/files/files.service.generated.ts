@@ -340,6 +340,7 @@ export abstract class FilesServiceBase {
    * Append data to file
    *
    * Append binary data to end of an existing file. Creates the file if it does not exist. Auto-creates parent directories.
+   * @param options.contentType - Content-Type of the request body (the bytes sent). It takes one value, 'application/octet-stream', which is also the default.
    */
   async append(path: string, data: Blob | ArrayBuffer | Uint8Array | ReadableStream<Uint8Array> | string, options?: { owner?: string; expectedLength?: string; ifMatch?: string; ifNoneMatch?: string; ifUnmodifiedSince?: string; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; contentType?: 'application/octet-stream'; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<FilesAppendResponse> {
    const { owner, expectedLength, ifMatch, ifNoneMatch, ifUnmodifiedSince, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
@@ -715,7 +716,7 @@ export abstract class FilesServiceBase {
    *
    * Copy a file or directory to a new location. Supports recursive directory copy. Auto-creates parent directories at destination. Use ?overwrite=true to replace existing destination. A new file is written under a hidden temporary name beside its destination and takes its name only once it is complete, so a copy cut short (the client went away, an error) leaves no partial file under the destination name; it gets the source file's permission bits, less the server's umask, as `cp` gives them. A file that is replaced keeps its own permission bits and owner. Inside a copied directory, a symbolic link is copied as a symbolic link with the same target text (nothing is read through it); with ?overwrite=true it replaces a file or link of the same name and is refused over a directory. An entry that is not a file, a folder or a link (a pipe, a socket, a device) is left out and listed in skipped. When the path named for the copy is itself a symbolic link, what it points at is copied.
    */
-  async copy(path: string, options: { copy_to: string; overwrite?: "true" | "false"; owner?: string; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<FilesCopyResponse> {
+  async copy(path: string, options: { copy_to: string; overwrite?: boolean | "true" | "false"; owner?: string; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<FilesCopyResponse> {
    const { copy_to, overwrite, owner, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
    this._refuseTemplateVarsIn(options, 'options', 'files.copy');
    // Validate required parameter: path
@@ -738,9 +739,6 @@ export abstract class FilesServiceBase {
    }
    // Runtime constraint validation for overwrite
    if (overwrite !== undefined && overwrite !== null) {
-     if (!['true', 'false'].includes(overwrite)) {
-       throw new ValidationError('overwrite must be one of: true, false', 'overwrite');
-     }
    }
    // Runtime constraint validation for owner
    if (owner !== undefined && owner !== null) {
@@ -1617,8 +1615,9 @@ export abstract class FilesServiceBase {
    * Upload or append file
    *
    * Upload a file to the server or to a remote backend. Use ?append to append to existing file instead of overwriting. Use ?chmod to give a local file exact permission bits as part of the write. A new file is created no broader than the mode asked for. A replaced file is first narrowed to what both its current mode and the requested one allow; that is the restriction point. From then on its old content is readable under no broader bits than both modes allow, and the new content is published under the requested mode. A descriptor opened before the restriction point, including one opened while the body is being uploaded, keeps the access it was opened with. Uploads, appends and permission changes made through this server, by any name of the file, are serialized with the write; other processes writing the file directly are not. Servers that accept ?chmod list `put_chmod` in the `features` of GET /api/v1/version.
+   * @param options.contentType - Content-Type of the request body (the bytes sent). It takes one value, 'application/octet-stream', which is also the default.
    */
-  async upload(path: string, data: Blob | ArrayBuffer | Uint8Array | ReadableStream<Uint8Array> | string, options?: { backend?: string; append?: ""; chmod?: string; owner?: string; expectedLength?: string; ifMatch?: string; ifNoneMatch?: string; ifUnmodifiedSince?: string; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; contentType?: 'application/octet-stream'; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<FilesUploadResponse> {
+  async upload(path: string, data: Blob | ArrayBuffer | Uint8Array | ReadableStream<Uint8Array> | string, options?: { backend?: string; append?: boolean | ""; chmod?: string; owner?: string; expectedLength?: string; ifMatch?: string; ifNoneMatch?: string; ifUnmodifiedSince?: string; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; contentType?: 'application/octet-stream'; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<FilesUploadResponse> {
    const { backend, append, chmod, owner, expectedLength, ifMatch, ifNoneMatch, ifUnmodifiedSince, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
    // Retired option names are refused by name, never dropped.
    refuseRetiredOptions(options, 'files.upload', [['XExpectedLength', 'expectedLength'], ['IfMatch', 'ifMatch'], ['IfNoneMatch', 'ifNoneMatch'], ['IfUnmodifiedSince', 'ifUnmodifiedSince']]);
@@ -1643,9 +1642,6 @@ export abstract class FilesServiceBase {
    }
    // Runtime constraint validation for append
    if (append !== undefined && append !== null) {
-     if (![''].includes(append)) {
-       throw new ValidationError('append must be one of: ""', 'append');
-     }
    }
    // Runtime constraint validation for chmod
    if (chmod !== undefined && chmod !== null) {
@@ -1683,8 +1679,11 @@ export abstract class FilesServiceBase {
     if (backend !== undefined) {
       requestData.query['backend'] = backend;
     }
-    if (append !== undefined) {
-      requestData.query['append'] = append;
+    // A bare marker: true (or "") sends ?append with no value, false leaves it out.
+    if (append === true || append === '') {
+      requestData.query['append'] = '';
+    } else if (append !== undefined && append !== null && append !== false) {
+      throw new ValidationError('append must be one of: "" (or true to send it, false to leave it out)', 'append');
     }
     if (chmod !== undefined) {
       requestData.query['chmod'] = chmod;
@@ -2027,7 +2026,7 @@ export abstract class FilesServiceBase {
    *
    * Search for files matching query. Returns HTML by default, or JSON when using ?json. With per-account path rules, the results hold only what the account may read: paths outside its rules, and symlinks that lead there, are left out.
    */
-  async search(directory: string, options: { q: string; json?: ""; colorScheme?: "light" | "dark" | "system"; font?: "ibm-plex-mono" | "cascadia-code" | "fira-code" | "hack" | "inconsolata" | "intel-one-mono" | "iosevka" | "jetbrains-mono" | "meslo-lgs" | "roboto-mono" | "source-code-pro" | "ubuntu-mono"; fontSize?: number; embedderOrigin?: string; chromeless?: boolean; borderless?: boolean; hideHeader?: boolean; hideSidebar?: boolean; hidePreview?: boolean; hideFooter?: boolean; embedBg?: "transparent"; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<FilesSearchResponse> {
+  async search(directory: string, options: { q: string; json?: boolean | ""; colorScheme?: "light" | "dark" | "system"; font?: "ibm-plex-mono" | "cascadia-code" | "fira-code" | "hack" | "inconsolata" | "intel-one-mono" | "iosevka" | "jetbrains-mono" | "meslo-lgs" | "roboto-mono" | "source-code-pro" | "ubuntu-mono"; fontSize?: number; embedderOrigin?: string; chromeless?: boolean; borderless?: boolean; hideHeader?: boolean; hideSidebar?: boolean; hidePreview?: boolean; hideFooter?: boolean; embedBg?: "transparent"; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<FilesSearchResponse> {
    const { q, json, colorScheme, font, fontSize, embedderOrigin, chromeless, borderless, hideHeader, hideSidebar, hidePreview, hideFooter, embedBg, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
    this._refuseTemplateVarsIn(options, 'options', 'files.search');
    // Validate required parameter: directory
@@ -2050,9 +2049,6 @@ export abstract class FilesServiceBase {
    }
    // Runtime constraint validation for json
    if (json !== undefined && json !== null) {
-     if (![''].includes(json)) {
-       throw new ValidationError('json must be one of: ""', 'json');
-     }
    }
    // Runtime constraint validation for colorScheme
    if (colorScheme !== undefined && colorScheme !== null) {
@@ -2118,8 +2114,11 @@ export abstract class FilesServiceBase {
     if (q !== undefined) {
       requestData.query['q'] = q;
     }
-    if (json !== undefined) {
-      requestData.query['json'] = json;
+    // A bare marker: true (or "") sends ?json with no value, false leaves it out.
+    if (json === true || json === '') {
+      requestData.query['json'] = '';
+    } else if (json !== undefined && json !== null && json !== false) {
+      throw new ValidationError('json must be one of: "" (or true to send it, false to leave it out)', 'json');
     }
     if (colorScheme !== undefined) {
       requestData.query['colorScheme'] = colorScheme;
@@ -2238,7 +2237,7 @@ export abstract class FilesServiceBase {
    * so an error status, 404 included, throws an ApiError with that status and no error code:
    * a missing resource and a missing route cannot be told apart here.
       */
-  protected async __exists(path: string, options?: { history?: ""; at?: string; revision?: number; diff?: ""; from_seq?: number; from_ts?: string; to_seq?: number; to_ts?: string; after_id?: number; limit?: number; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<ApiResponse<Record<string, string>>> {
+  protected async __exists(path: string, options?: { history?: boolean | ""; at?: string; revision?: number; diff?: boolean | ""; from_seq?: number; from_ts?: string; to_seq?: number; to_ts?: string; after_id?: number; limit?: number; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<ApiResponse<Record<string, string>>> {
    const { history, at, revision, diff, from_seq, from_ts, to_seq, to_ts, after_id, limit, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
    this._refuseTemplateVarsIn(options, 'options', 'files.exists');
    // Validate required parameter: path
@@ -2254,9 +2253,6 @@ export abstract class FilesServiceBase {
    }
    // Runtime constraint validation for history
    if (history !== undefined && history !== null) {
-     if (![''].includes(history)) {
-       throw new ValidationError('history must be one of: ""', 'history');
-     }
    }
    // Runtime constraint validation for at
    if (at !== undefined && at !== null) {
@@ -2279,9 +2275,6 @@ export abstract class FilesServiceBase {
    }
    // Runtime constraint validation for diff
    if (diff !== undefined && diff !== null) {
-     if (![''].includes(diff)) {
-       throw new ValidationError('diff must be one of: ""', 'diff');
-     }
    }
    // Runtime constraint validation for from_seq
    if (from_seq !== undefined && from_seq !== null) {
@@ -2356,8 +2349,11 @@ export abstract class FilesServiceBase {
     const requestData: any = {};
     // Build query params, filtering out undefined values (allows proxy auto-population)
     requestData.query = {};
-    if (history !== undefined) {
-      requestData.query['history'] = history;
+    // A bare marker: true (or "") sends ?history with no value, false leaves it out.
+    if (history === true || history === '') {
+      requestData.query['history'] = '';
+    } else if (history !== undefined && history !== null && history !== false) {
+      throw new ValidationError('history must be one of: "" (or true to send it, false to leave it out)', 'history');
     }
     if (at !== undefined) {
       requestData.query['at'] = at;
@@ -2365,8 +2361,11 @@ export abstract class FilesServiceBase {
     if (revision !== undefined) {
       requestData.query['revision'] = revision;
     }
-    if (diff !== undefined) {
-      requestData.query['diff'] = diff;
+    // A bare marker: true (or "") sends ?diff with no value, false leaves it out.
+    if (diff === true || diff === '') {
+      requestData.query['diff'] = '';
+    } else if (diff !== undefined && diff !== null && diff !== false) {
+      throw new ValidationError('diff must be one of: "" (or true to send it, false to leave it out)', 'diff');
     }
     if (from_seq !== undefined) {
       requestData.query['from_seq'] = from_seq;
@@ -2659,7 +2658,7 @@ export abstract class FilesServiceBase {
    *
    * By default this call waits up to 12 h 1 min for the answer (longer when the client's request timeout is longer); pass `timeoutMs` to change that.
    */
-  protected async __postFileOperation(path: string, options?: { backend?: string; mkdir?: ""; extract?: string; dest?: string; download_from?: string; id?: string; filename?: string; timeout?: number; move_to?: string; copy_to?: string; overwrite?: "true" | "false"; owner?: string; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<PostFileOperationResponse> {
+  protected async __postFileOperation(path: string, options?: { backend?: string; mkdir?: boolean | ""; extract?: string; dest?: string; download_from?: string; id?: string; filename?: string; timeout?: number; move_to?: string; copy_to?: string; overwrite?: "true" | "false"; owner?: string; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<PostFileOperationResponse> {
    const { backend, mkdir, extract, dest, download_from, id, filename, timeout, move_to, copy_to, overwrite, owner, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
    this._refuseTemplateVarsIn(options, 'options', (this._facadeLabel ?? 'files.mkdir'));
    // Validate required parameter: path
@@ -2678,9 +2677,6 @@ export abstract class FilesServiceBase {
    }
    // Runtime constraint validation for mkdir
    if (mkdir !== undefined && mkdir !== null) {
-     if (![''].includes(mkdir)) {
-       throw new ValidationError('mkdir must be one of: ""', 'mkdir');
-     }
    }
    // Runtime constraint validation for extract
    if (extract !== undefined && extract !== null) {
@@ -2737,8 +2733,11 @@ export abstract class FilesServiceBase {
     if (backend !== undefined) {
       requestData.query['backend'] = backend;
     }
-    if (mkdir !== undefined) {
-      requestData.query['mkdir'] = mkdir;
+    // A bare marker: true (or "") sends ?mkdir with no value, false leaves it out.
+    if (mkdir === true || mkdir === '') {
+      requestData.query['mkdir'] = '';
+    } else if (mkdir !== undefined && mkdir !== null && mkdir !== false) {
+      throw new ValidationError('mkdir must be one of: "" (or true to send it, false to leave it out)', 'mkdir');
     }
     if (extract !== undefined) {
       requestData.query['extract'] = extract;
@@ -2856,7 +2855,7 @@ export abstract class FilesServiceBase {
    *
    * Get directory listing in JSON format or download a file. Supports optional backend parameter for remote files. With per-account path rules, a listing, ?q, ?grep, ?glob and ?zip hold only what the account may read, and a path that leads through a symlink to one the account may not access is refused with 403. Content search is also an operation of its own, GET /api/v1/files/grep/{path}?pattern=, which runs the same search as ?grep here. The SDK searches contents through it, as `client.files.grep(path, { pattern })`: its `client.files.get` takes neither `grep` nor the parameters that go with it, such as `ignore_case`.
    */
-  protected async __getFile(path: string, options?: { backend?: string; hash?: ""; sha256?: ""; base64?: ""; preview?: ""; contents?: ""; stat?: ""; thumbnail?: string; format?: "jpeg" | "png" | "webp" | "gif" | "bmp"; size?: string; width?: number; height?: number; resize?: "fit" | "fill" | "cover" | "exact"; quality?: "low" | "medium" | "high"; blur?: number; grayscale?: ""; bg?: string; q?: string; grep?: string; ignore_case?: boolean; fixed_string?: boolean; glob?: string; context?: number; max_count?: number; max_matches?: number; max_depth?: number; max_filesize?: number; timeout?: number; no_ignore?: boolean; hidden?: boolean; max_results?: number; max_files_scanned?: number; sort?: "mtime" | "name" | "size"; order?: "asc" | "desc"; lines?: string; history?: ""; at?: string; revision?: number; diff?: ""; from_seq?: number; from_ts?: string; to_seq?: number; to_ts?: string; after_id?: number; limit?: number; zip?: ""; range?: string; ifRange?: string; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<ApiResponse<ArrayBuffer> | GetFileResponse> {
+  protected async __getFile(path: string, options?: { backend?: string; hash?: boolean | ""; sha256?: boolean | ""; base64?: boolean | ""; preview?: boolean | ""; contents?: boolean | ""; stat?: boolean | ""; thumbnail?: string; format?: "jpeg" | "png" | "webp" | "gif" | "bmp"; size?: string; width?: number; height?: number; resize?: "fit" | "fill" | "cover" | "exact"; quality?: "low" | "medium" | "high"; blur?: number; grayscale?: boolean | ""; bg?: string; q?: string; grep?: string; ignore_case?: boolean; fixed_string?: boolean; glob?: string; context?: number; max_count?: number; max_matches?: number; max_depth?: number; max_filesize?: number; timeout?: number; no_ignore?: boolean; hidden?: boolean; max_results?: number; max_files_scanned?: number; sort?: "mtime" | "name" | "size"; order?: "asc" | "desc"; lines?: string; history?: boolean | ""; at?: string; revision?: number; diff?: boolean | ""; from_seq?: number; from_ts?: string; to_seq?: number; to_ts?: string; after_id?: number; limit?: number; zip?: boolean | ""; range?: string; ifRange?: string; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<ApiResponse<ArrayBuffer> | GetFileResponse> {
    const { backend, hash, sha256, base64, preview, contents, stat, thumbnail, format, size, width, height, resize, quality, blur, grayscale, bg, q, grep, ignore_case, fixed_string, glob, context, max_count, max_matches, max_depth, max_filesize, timeout, no_ignore, hidden, max_results, max_files_scanned, sort, order, lines, history, at, revision, diff, from_seq, from_ts, to_seq, to_ts, after_id, limit, zip, range, ifRange, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
    // Retired option names are refused by name, never dropped.
    refuseRetiredOptions(options, (this._facadeLabel ?? 'files.get'), [['Range', 'range'], ['IfRange', 'ifRange']]);
@@ -2877,39 +2876,21 @@ export abstract class FilesServiceBase {
    }
    // Runtime constraint validation for hash
    if (hash !== undefined && hash !== null) {
-     if (![''].includes(hash)) {
-       throw new ValidationError('hash must be one of: ""', 'hash');
-     }
    }
    // Runtime constraint validation for sha256
    if (sha256 !== undefined && sha256 !== null) {
-     if (![''].includes(sha256)) {
-       throw new ValidationError('sha256 must be one of: ""', 'sha256');
-     }
    }
    // Runtime constraint validation for base64
    if (base64 !== undefined && base64 !== null) {
-     if (![''].includes(base64)) {
-       throw new ValidationError('base64 must be one of: ""', 'base64');
-     }
    }
    // Runtime constraint validation for preview
    if (preview !== undefined && preview !== null) {
-     if (![''].includes(preview)) {
-       throw new ValidationError('preview must be one of: ""', 'preview');
-     }
    }
    // Runtime constraint validation for contents
    if (contents !== undefined && contents !== null) {
-     if (![''].includes(contents)) {
-       throw new ValidationError('contents must be one of: ""', 'contents');
-     }
    }
    // Runtime constraint validation for stat
    if (stat !== undefined && stat !== null) {
-     if (![''].includes(stat)) {
-       throw new ValidationError('stat must be one of: ""', 'stat');
-     }
    }
    // Runtime constraint validation for thumbnail
    if (thumbnail !== undefined && thumbnail !== null) {
@@ -2994,9 +2975,6 @@ export abstract class FilesServiceBase {
    }
    // Runtime constraint validation for grayscale
    if (grayscale !== undefined && grayscale !== null) {
-     if (![''].includes(grayscale)) {
-       throw new ValidationError('grayscale must be one of: ""', 'grayscale');
-     }
    }
    // Runtime constraint validation for bg
    if (bg !== undefined && bg !== null) {
@@ -3173,9 +3151,6 @@ export abstract class FilesServiceBase {
    }
    // Runtime constraint validation for history
    if (history !== undefined && history !== null) {
-     if (![''].includes(history)) {
-       throw new ValidationError('history must be one of: ""', 'history');
-     }
    }
    // Runtime constraint validation for at
    if (at !== undefined && at !== null) {
@@ -3198,9 +3173,6 @@ export abstract class FilesServiceBase {
    }
    // Runtime constraint validation for diff
    if (diff !== undefined && diff !== null) {
-     if (![''].includes(diff)) {
-       throw new ValidationError('diff must be one of: ""', 'diff');
-     }
    }
    // Runtime constraint validation for from_seq
    if (from_seq !== undefined && from_seq !== null) {
@@ -3274,9 +3246,6 @@ export abstract class FilesServiceBase {
    }
    // Runtime constraint validation for zip
    if (zip !== undefined && zip !== null) {
-     if (![''].includes(zip)) {
-       throw new ValidationError('zip must be one of: ""', 'zip');
-     }
    }
    // Runtime constraint validation for range
    if (range !== undefined && range !== null) {
@@ -3290,23 +3259,41 @@ export abstract class FilesServiceBase {
     if (backend !== undefined) {
       requestData.query['backend'] = backend;
     }
-    if (hash !== undefined) {
-      requestData.query['hash'] = hash;
+    // A bare marker: true (or "") sends ?hash with no value, false leaves it out.
+    if (hash === true || hash === '') {
+      requestData.query['hash'] = '';
+    } else if (hash !== undefined && hash !== null && hash !== false) {
+      throw new ValidationError('hash must be one of: "" (or true to send it, false to leave it out)', 'hash');
     }
-    if (sha256 !== undefined) {
-      requestData.query['sha256'] = sha256;
+    // A bare marker: true (or "") sends ?sha256 with no value, false leaves it out.
+    if (sha256 === true || sha256 === '') {
+      requestData.query['sha256'] = '';
+    } else if (sha256 !== undefined && sha256 !== null && sha256 !== false) {
+      throw new ValidationError('sha256 must be one of: "" (or true to send it, false to leave it out)', 'sha256');
     }
-    if (base64 !== undefined) {
-      requestData.query['base64'] = base64;
+    // A bare marker: true (or "") sends ?base64 with no value, false leaves it out.
+    if (base64 === true || base64 === '') {
+      requestData.query['base64'] = '';
+    } else if (base64 !== undefined && base64 !== null && base64 !== false) {
+      throw new ValidationError('base64 must be one of: "" (or true to send it, false to leave it out)', 'base64');
     }
-    if (preview !== undefined) {
-      requestData.query['preview'] = preview;
+    // A bare marker: true (or "") sends ?preview with no value, false leaves it out.
+    if (preview === true || preview === '') {
+      requestData.query['preview'] = '';
+    } else if (preview !== undefined && preview !== null && preview !== false) {
+      throw new ValidationError('preview must be one of: "" (or true to send it, false to leave it out)', 'preview');
     }
-    if (contents !== undefined) {
-      requestData.query['contents'] = contents;
+    // A bare marker: true (or "") sends ?contents with no value, false leaves it out.
+    if (contents === true || contents === '') {
+      requestData.query['contents'] = '';
+    } else if (contents !== undefined && contents !== null && contents !== false) {
+      throw new ValidationError('contents must be one of: "" (or true to send it, false to leave it out)', 'contents');
     }
-    if (stat !== undefined) {
-      requestData.query['stat'] = stat;
+    // A bare marker: true (or "") sends ?stat with no value, false leaves it out.
+    if (stat === true || stat === '') {
+      requestData.query['stat'] = '';
+    } else if (stat !== undefined && stat !== null && stat !== false) {
+      throw new ValidationError('stat must be one of: "" (or true to send it, false to leave it out)', 'stat');
     }
     if (thumbnail !== undefined) {
       requestData.query['thumbnail'] = thumbnail;
@@ -3332,8 +3319,11 @@ export abstract class FilesServiceBase {
     if (blur !== undefined) {
       requestData.query['blur'] = blur;
     }
-    if (grayscale !== undefined) {
-      requestData.query['grayscale'] = grayscale;
+    // A bare marker: true (or "") sends ?grayscale with no value, false leaves it out.
+    if (grayscale === true || grayscale === '') {
+      requestData.query['grayscale'] = '';
+    } else if (grayscale !== undefined && grayscale !== null && grayscale !== false) {
+      throw new ValidationError('grayscale must be one of: "" (or true to send it, false to leave it out)', 'grayscale');
     }
     if (bg !== undefined) {
       requestData.query['bg'] = bg;
@@ -3392,8 +3382,11 @@ export abstract class FilesServiceBase {
     if (lines !== undefined) {
       requestData.query['lines'] = lines;
     }
-    if (history !== undefined) {
-      requestData.query['history'] = history;
+    // A bare marker: true (or "") sends ?history with no value, false leaves it out.
+    if (history === true || history === '') {
+      requestData.query['history'] = '';
+    } else if (history !== undefined && history !== null && history !== false) {
+      throw new ValidationError('history must be one of: "" (or true to send it, false to leave it out)', 'history');
     }
     if (at !== undefined) {
       requestData.query['at'] = at;
@@ -3401,8 +3394,11 @@ export abstract class FilesServiceBase {
     if (revision !== undefined) {
       requestData.query['revision'] = revision;
     }
-    if (diff !== undefined) {
-      requestData.query['diff'] = diff;
+    // A bare marker: true (or "") sends ?diff with no value, false leaves it out.
+    if (diff === true || diff === '') {
+      requestData.query['diff'] = '';
+    } else if (diff !== undefined && diff !== null && diff !== false) {
+      throw new ValidationError('diff must be one of: "" (or true to send it, false to leave it out)', 'diff');
     }
     if (from_seq !== undefined) {
       requestData.query['from_seq'] = from_seq;
@@ -3422,8 +3418,11 @@ export abstract class FilesServiceBase {
     if (limit !== undefined) {
       requestData.query['limit'] = limit;
     }
-    if (zip !== undefined) {
-      requestData.query['zip'] = zip;
+    // A bare marker: true (or "") sends ?zip with no value, false leaves it out.
+    if (zip === true || zip === '') {
+      requestData.query['zip'] = '';
+    } else if (zip !== undefined && zip !== null && zip !== false) {
+      throw new ValidationError('zip must be one of: "" (or true to send it, false to leave it out)', 'zip');
     }
 
     // Build URL with template variables (from constructor's defaultUrlTemplateVariables or method-level _templateVars).
@@ -3513,6 +3512,7 @@ export abstract class FilesServiceBase {
    * File operations
    *
    * Supports: Resumable upload and append to files, Change file permissions (Unix only), Change file ownership (Unix only), Rename file or directory
+   * @param options.contentType - Content-Type of the request body (the bytes sent). It takes one value, 'application/octet-stream', which is also the default.
    */
   protected async __patchFile(path: string, data?: PatchFileRequest, options?: { updateRange?: "append"; ifMatch?: string; ifNoneMatch?: string; ifUnmodifiedSince?: string; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; contentType?: 'application/octet-stream'; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<ApiResponse<unknown>> {
    const { updateRange, ifMatch, ifNoneMatch, ifUnmodifiedSince, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
@@ -3655,7 +3655,7 @@ export abstract class FilesServiceBase {
    *
    * Create an empty file if it does not exist, or update the modification time if it does. Cannot be used on directories.
    */
-  protected async __touchFile(path: string, options: { touch: ""; type?: string; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<ApiResponse<unknown>> {
+  protected async __touchFile(path: string, options: { touch: boolean | ""; type?: string; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<ApiResponse<unknown>> {
    const { touch, type, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
    this._refuseTemplateVarsIn(options, 'options', (this._facadeLabel ?? 'files.touch'));
    // Validate required parameter: path
@@ -3675,9 +3675,6 @@ export abstract class FilesServiceBase {
    }
    // Runtime constraint validation for touch
    if (touch !== undefined && touch !== null) {
-     if (![''].includes(touch)) {
-       throw new ValidationError('touch must be one of: ""', 'touch');
-     }
    }
    // Runtime constraint validation for type
    if (type !== undefined && type !== null) {
@@ -3685,8 +3682,11 @@ export abstract class FilesServiceBase {
     const requestData: any = {};
     // Build query params, filtering out undefined values (allows proxy auto-population)
     requestData.query = {};
-    if (touch !== undefined) {
-      requestData.query['touch'] = touch;
+    // A bare marker: true (or "") sends ?touch with no value, false leaves it out.
+    if (touch === true || touch === '') {
+      requestData.query['touch'] = '';
+    } else if (touch !== undefined && touch !== null && touch !== false) {
+      throw new ValidationError('touch must be one of: "" (or true to send it, false to leave it out)', 'touch');
     }
     if (type !== undefined) {
       requestData.query['type'] = type;
@@ -3772,7 +3772,7 @@ export abstract class FilesServiceBase {
    *
    * Create and download directory as ZIP archive. The archive holds the folder whole: a folder of more than 1000000 files, of more than 10000000 files and folders in all, or with folders nested deeper than 50 levels is refused with 422 `ARCHIVE_TOO_LARGE` before anything is sent. A file that cannot be read, or that changes while it is added, is named in a `__hoody-files_zip_errors__.txt` entry at the end of the archive. With per-account path rules, the results hold only what the account may read: paths outside its rules, and symlinks that lead there, are left out.
    */
-  protected async __downloadDirectoryAsZip(directory: string, options: { zip: ""; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<ApiResponse<ArrayBuffer>> {
+  protected async __downloadDirectoryAsZip(directory: string, options: { zip: boolean | ""; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<ApiResponse<ArrayBuffer>> {
    const { zip, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
    this._refuseTemplateVarsIn(options, 'options', (this._facadeLabel ?? 'files.zip'));
    // Validate required parameter: directory
@@ -3792,15 +3792,15 @@ export abstract class FilesServiceBase {
    }
    // Runtime constraint validation for zip
    if (zip !== undefined && zip !== null) {
-     if (![''].includes(zip)) {
-       throw new ValidationError('zip must be one of: ""', 'zip');
-     }
    }
     const requestData: any = {};
     // Build query params, filtering out undefined values (allows proxy auto-population)
     requestData.query = {};
-    if (zip !== undefined) {
-      requestData.query['zip'] = zip;
+    // A bare marker: true (or "") sends ?zip with no value, false leaves it out.
+    if (zip === true || zip === '') {
+      requestData.query['zip'] = '';
+    } else if (zip !== undefined && zip !== null && zip !== false) {
+      throw new ValidationError('zip must be one of: "" (or true to send it, false to leave it out)', 'zip');
     }
 
     // Build URL with template variables (from constructor's defaultUrlTemplateVariables or method-level _templateVars).

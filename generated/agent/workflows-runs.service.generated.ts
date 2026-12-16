@@ -577,6 +577,21 @@ export abstract class WorkflowsRunsServiceBase {
       if (totalCount !== undefined) largestTotal = largestTotal === undefined ? totalCount : Math.max(largestTotal, totalCount);
 
       if (pageItems.length === 0) {
+        // A cursor page can be empty and still not be the end: a server that filters the rows of a scanned
+        // window (by access, or by a status) may return none of them together with a cursor past the window.
+        // Follow it when the page says more follow, or (no such field) when it carries a new cursor.
+        if (advanceMode === 'cursor' && nextCursorPath !== null) {
+          const emptyHasMore = hasMorePath === null ? undefined : this.getPathValue(response, hasMorePath);
+          const emptyNext = this.getPathValue(response, nextCursorPath);
+          const moved = isCursor(emptyNext) && emptyNext !== cursor;
+          if (emptyHasMore === true && !moved) {
+            throw new Error(`listIterator: the response says more items follow but carries no new cursor at "${nextCursorPath}".`);
+          }
+          if (moved && emptyHasMore !== false) {
+            cursor = emptyNext as string | number;
+            continue;
+          }
+        }
         // An empty page ends the walk; a total that says rows remain makes it an error, not a short result.
         // Only a cursor walk holds `total` to its rows. A page/offset total may be counted differently
         // (a list may count the rows of a join), so there an empty page simply ends the walk.
@@ -919,7 +934,7 @@ export abstract class WorkflowsRunsServiceBase {
   /**
    * Resume a failed or cancelled workflow run.
    *
-   * Resumes a terminal (failed/cancelled) run in a live session: committed steps replay from the run's recorded journal and execution continues live from the first incomplete step. Body: {"session_id"}. The resuming session must match the run's realm, owner, working directory, and computer binding, and must be idle (no turn running and no confirmation or question waiting: 409 session_busy). A run is resumable once: a run whose resume is running or has completed is refused. After a failed or cancelled resume, only the newest run of the lineage that started a step can be resumed: a resume of an older one, or of a resume that ran no step while the run it resumed did, is 409 resume_superseded naming that run in details.resume_run_id; a resume that ended before its first step leaves the run it resumed resumable. When that cannot be read, 503 resume_lineage_unknown (retry). A finished run beyond the newest 50 kept (GET /api/v1/agent/workflows/runs) is no longer retained and cannot be resumed: 404 not_found. Refusals return an actionable message. Realm: X-Hoody-Realm (or ?realm=) selects the realm: "global" (not tied to a realm) or a 24-hex realm id. Omitted, the agent's current realm. A realm this login does not serve is 404 not_found. An agent pinned to one realm acts only in that realm: any other value is 400 realm_scope_unsupported. The run and the session must both be in that realm; a run or session in another realm is 404 not_found. A computer header is 400 realm_scope_unsupported.
+   * Resumes a terminal (failed/cancelled) run in a live session: committed steps replay from the run's recorded journal and execution continues live from the first incomplete step. Body: {"session_id"}. The resuming session must match the run's realm, owner, working directory, and computer binding, and must be idle (no turn running and no confirmation or question waiting: 409 session_busy). A run is resumable once: a run whose resume is running or has completed is refused. After a failed or cancelled resume, only the newest run of the lineage that started a step can be resumed: a resume of an older one, or of a resume that ran no step while the run it resumed did, is 409 resume_superseded naming that run in details.resume_run_id; a resume that ended before its first step leaves the run it resumed resumable. When that cannot be read, 503 resume_lineage_unknown (retry). A run that ended on a step whose outcome is unknown (outcome_unknown on GET /api/v1/agent/workflows/runs/{run_id}) is 409 workflow_resume_outcome_unknown, since the resume runs that step again, unless the body sets acknowledge_unknown_outcome to true. A finished run beyond the newest 50 kept (GET /api/v1/agent/workflows/runs) is no longer retained and cannot be resumed: 404 not_found. Refusals return an actionable message. Realm: X-Hoody-Realm (or ?realm=) selects the realm: "global" (not tied to a realm) or a 24-hex realm id. Omitted, the agent's current realm. A realm this login does not serve is 404 not_found. An agent pinned to one realm acts only in that realm: any other value is 400 realm_scope_unsupported. The run and the session must both be in that realm; a run or session in another realm is 404 not_found. A computer header is 400 realm_scope_unsupported.
    */
   async resume(run_id: string, data: AgentWorkflowsRunsResumeRequest, options?: { cwd?: string; configDir?: string; agentRealm?: "global" | (string & {}); signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<AgentWorkflowsRunsResumeResponse> {
    const { cwd, configDir, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};

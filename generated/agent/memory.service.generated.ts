@@ -1099,6 +1099,21 @@ export abstract class MemoryServiceBase {
       if (totalCount !== undefined) largestTotal = largestTotal === undefined ? totalCount : Math.max(largestTotal, totalCount);
 
       if (pageItems.length === 0) {
+        // A cursor page can be empty and still not be the end: a server that filters the rows of a scanned
+        // window (by access, or by a status) may return none of them together with a cursor past the window.
+        // Follow it when the page says more follow, or (no such field) when it carries a new cursor.
+        if (advanceMode === 'cursor' && nextCursorPath !== null) {
+          const emptyHasMore = hasMorePath === null ? undefined : this.getPathValue(response, hasMorePath);
+          const emptyNext = this.getPathValue(response, nextCursorPath);
+          const moved = isCursor(emptyNext) && emptyNext !== cursor;
+          if (emptyHasMore === true && !moved) {
+            throw new Error(`listProjectsIterator: the response says more items follow but carries no new cursor at "${nextCursorPath}".`);
+          }
+          if (moved && emptyHasMore !== false) {
+            cursor = emptyNext as string | number;
+            continue;
+          }
+        }
         // An empty page ends the walk; a total that says rows remain makes it an error, not a short result.
         // Only a cursor walk holds `total` to its rows. A page/offset total may be counted differently
         // (a list may count the rows of a join), so there an empty page simply ends the walk.
@@ -1622,7 +1637,7 @@ export abstract class MemoryServiceBase {
   /**
    * Toggle memory capture.
    *
-   * Flips the memory privacy switch: persists features.memory and applies it immediately. Not restricted to admins (the daemon applies no admin check to this call). Body: {enabled: bool}. A named realm writes that realm's settings. Naming a realm whose memory is not connected on the agent right now answers 503 service_unavailable with Retry-After; the request never connects it. Realm: X-Hoody-Realm or ?realm= names the realm ("global" or a 24-hex realm id; the header wins). A malformed realm is 400 invalid_realm, a realm this login does not serve 404 not_found, and on an agent pinned to one realm any other realm is 400 realm_scope_unsupported. Omitted, an agent pinned to one realm writes that realm's settings; any other agent writes the Global realm's, and also its active realm's when that is a realm other than Global it may use. With X-Hoody-Config-Dir, only that root's settings are written. When settings.local.json keeps another value in effect, the switch is still written and the answer is 409 memory_setting_overridden (details.enabled is the state in effect). When only some of the settings files could be written the answer is 500 store_failed with details.partial true and details.enabled the state in effect where it was written.
+   * Flips the memory privacy switch: persists features.memory and applies it immediately. Not restricted to admins (the daemon applies no admin check to this call). Body: {enabled: bool}. A named realm writes that realm's settings. Naming a realm whose memory is not connected on the agent right now answers 503 service_unavailable with Retry-After; the request never connects it. Realm: X-Hoody-Realm or ?realm= names the realm ("global" or a 24-hex realm id; the header wins). A malformed realm is 400 invalid_realm, a realm this login does not serve 404 not_found, and on an agent pinned to one realm any other realm is 400 realm_scope_unsupported. Omitted, an agent pinned to one realm writes that realm's settings; any other agent writes the Global realm's, and also its active realm's when that is a realm other than Global it may use. With X-Hoody-Config-Dir, only that root's settings are written. When settings.local.json or another settings root sharing a local database keeps another value in effect, the switch is still written and the answer is 409 memory_setting_overridden (details.enabled is the state in effect). When only some of the settings files could be written the answer is 500 store_failed with details.partial true and details.enabled the state in effect where it was written.
    */
   protected async __setMemoryEnabled(data: AgentSetMemoryEnabledRequest, options?: { cwd?: string; configDir?: string; agentRealm?: "global" | (string & {}); signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<AgentSetMemoryEnabledResponse> {
    const { cwd, configDir, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
