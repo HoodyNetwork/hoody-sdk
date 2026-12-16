@@ -1,6 +1,6 @@
-# `display` — 46 methods
+# `display` — 47 methods
 
-**Version:** 1.0.4
+**Version:** 1.0.6
 **Accessor:** `client.display`
 
 ```typescript
@@ -547,18 +547,25 @@ client.display.mouse.up(data?: DisplayMouseUpRequest, options?: { displayId?: nu
 Capture a new screenshot
 
 ```typescript
-client.display.screenshots.capture(options?: { base64?: boolean; displayId?: integer; region?: string; cursor?: boolean; metadata?: boolean }): Promise<display_Base64ScreenshotResponse>
+client.display.screenshots.capture(options: { displayId?: number; metadata: true }): Promise<DisplayScreenshotsCaptureResponse>
+client.display.screenshots.capture(options?: { base64?: boolean; displayId?: number; region?: string; cursor?: boolean; maxWidth?: number; maxHeight?: number; format?: "png" | "jpeg" | "webp"; quality?: number; captureContext?: boolean; metadata?: false }): Promise<ApiResponse<ArrayBuffer> | { statusCode: number; message: string; data: { info: ScreenshotInfo; image: CapturedImageData; cursor?: { x: number; y: number }; capture?: CaptureContext } }>
+client.display.screenshots.capture(options?: { base64?: boolean; displayId?: number; region?: string; cursor?: boolean; maxWidth?: number; maxHeight?: number; format?: "png" | "jpeg" | "webp"; quality?: number; captureContext?: boolean; metadata?: boolean }): Promise<DisplayScreenshotsCaptureResponse> | Promise<ApiResponse<ArrayBuffer> | { statusCode: number; message: string; data: { info: ScreenshotInfo; image: CapturedImageData; cursor?: { x: number; y: number }; capture?: CaptureContext } }>
 ```
 
 | Parameter | Type | Required | Location | Description |
 |-----------|------|----------|----------|-------------|
 | `base64` | `boolean` | No | query | Return base64-encoded JSON response instead of binary image. Useful for AI agents and systems that can't handle binary data. Accepted values: - `true`, `1`, `` (empty) - Return base64 JSON - `false`, `0` - Return binary (default) |
 | `displayId` | `number` | No | query | Display ID to use (overrides the `*-display-N.*` hostname pattern). Valid range: 1-999999 |
-| `region` | `string` | No | query | Crop the returned image to `x1,y1,x2,y2`. Minimum 10x10 px, maximum 65535 on each axis, `x2 &gt; x1` and `y2 &gt; y1`; anything else, an empty `region` or one given twice included, is a 400. A capture spans the whole screen, so these are screen coordinates: the same ones `POST /api/v1/display/input/click-at` takes and `GET /api/v1/display/input/display-geometry` describes. The cropped image starts at `x1,y1`: its pixel (x, y) is screen point (x1 + x, y1 + y). The region must lie inside the captured screen (`x2` at most its width, `y2` at most its height): one that does not is a 400 `VALIDATION_ERROR` naming the screen size. That check needs the capture, so it comes after the display was started. |
+| `region` | `string` | No | query | Crop the returned image to `x1,y1,x2,y2`. Minimum 10x10 px, maximum 65535 on each axis, `x2 &gt; x1` and `y2 &gt; y1`; anything else, an empty `region` or one given twice included, is a 400. A capture spans the whole screen, so these are screen coordinates: the same ones `POST /api/v1/display/input/click-at` takes and `GET /api/v1/display/input/display-geometry` describes. The cropped image starts at `x1,y1`: its pixel (x, y) is screen point (x1 + x, y1 + y), unless `maxWidth` or `maxHeight` made it smaller (see the screenshot route). The region must lie inside the captured screen (`x2` at most its width, `y2` at most its height): one that does not is a 400 `VALIDATION_ERROR` naming the screen size. That check needs the capture, so it comes after the display was started. |
 | `cursor` | `boolean` | No | query | Include the pointer position in the response. Only has an effect on the base64 JSON form, which gains a `cursor` object; a binary PNG response has nowhere to put it. Accepted values: `true`, `1`, `` (empty). Anything else is off. |
+| `maxWidth` | `number` | No | query | Fit the image inside this width, in pixels (1-16383, digits only, given once). The image keeps its aspect ratio and is never enlarged. |
+| `maxHeight` | `number` | No | query | Fit the image inside this height, in pixels (1-16383, digits only, given once). The image keeps its aspect ratio and is never enlarged. |
+| `format` | `string` | No | query | Image format of the answer: `png` (the stored format), `jpeg` or `webp`, lowercase. Transparent areas are white in a JPEG. |
+| `quality` | `number` | No | query | Quality of a `jpeg` or `webp` image, 1-100 (default 80). Only with `format` jpeg or webp; with any other format it is a 400. |
+| `captureContext` | `boolean` | No | query | Report when the capture ran and where the pointer was (`capture`, or the `X-Hoody-Capture` header of a binary answer). Accepted values: `true`, `1`, `` (empty) for on, `false`, `0` for off; anything else, or the parameter given twice, is a 400. |
 | `metadata` | `boolean` | No | option | Answer the screenshot metadata instead of the image. |
 
-**Returns:** `display_Base64ScreenshotResponse`
+**Returns:** `unknown`
 
 **CLI:** `hoody display screenshots capture`
 
@@ -593,7 +600,9 @@ client.display.screenshots.get(timestamp: string, options?: { base64?: boolean; 
 Retrieve the most recent screenshot
 
 ```typescript
-client.display.screenshots.getLatest(options?: { base64?: boolean; displayId?: integer; metadata?: boolean }): Promise<display_Base64ScreenshotResponse>
+client.display.screenshots.getLatest(options: { displayId?: number; metadata: true }): Promise<DisplayScreenshotsGetLatestResponse>
+client.display.screenshots.getLatest(options?: { base64?: boolean; displayId?: number; metadata?: false }): Promise<ApiResponse<ArrayBuffer> | { statusCode: number; message: string; data: { info: ScreenshotInfo; image: Base64ImageData; cursor?: { x: number; y: number } } }>
+client.display.screenshots.getLatest(options?: { base64?: boolean; displayId?: number; metadata?: boolean }): Promise<DisplayScreenshotsGetLatestResponse> | Promise<ApiResponse<ArrayBuffer> | { statusCode: number; message: string; data: { info: ScreenshotInfo; image: Base64ImageData; cursor?: { x: number; y: number } } }>
 ```
 
 | Parameter | Type | Required | Location | Description |
@@ -602,7 +611,7 @@ client.display.screenshots.getLatest(options?: { base64?: boolean; displayId?: i
 | `displayId` | `number` | No | query | Display ID to use (overrides the `*-display-N.*` hostname pattern). Valid range: 1-999999 |
 | `metadata` | `boolean` | No | option | Answer the latest screenshot metadata instead of the image. |
 
-**Returns:** `display_Base64ScreenshotResponse`
+**Returns:** `unknown`
 
 **CLI:** `hoody display screenshots latest get`
 
@@ -694,7 +703,7 @@ client.display.thumbnails.getLatest(options?: { base64?: boolean; displayId?: nu
 
 ---
 
-## `client.display.windows` (14 methods)
+## `client.display.windows` (15 methods)
 
 ### `close`
 
@@ -965,6 +974,26 @@ client.display.windows.search(data: DisplayWindowsSearchRequest, options?: { dis
 **Returns:** `DisplayWindowsSearchResponse`
 
 **CLI:** `hoody display windows search`
+
+---
+
+### `stream`
+
+**GET** `/api/v1/display/events`
+
+Stream window changes on the current display
+
+```typescript
+client.display.windows.stream(options?: { displayId?: number }): Promise<IEventStream<Record<never, string>, ITypedStreamEvent<DisplayWindowsStreamFrames>>>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `displayId` | `number` | No | query | Display ID to use (overrides the `*-display-N.*` hostname pattern). Valid range: 1-999999 |
+
+**Returns:** `IEventStream<Record<never, string>, ITypedStreamEvent<DisplayWindowsStreamFrames>>`
+
+**CLI:** `hoody display windows stream`
 
 ---
 

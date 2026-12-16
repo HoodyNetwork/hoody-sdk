@@ -1,6 +1,6 @@
-# `api` — 351 methods
+# `api` — 544 methods
 
-**Version:** 1.0.4
+**Version:** 1.0.6
 **Accessor:** `client.api`
 
 ```typescript
@@ -9,7 +9,7 @@ import * as api from 'hoody-sdk/api';
 
 ---
 
-## `client.api.abuseNotices` (3 methods)
+## `client.api.abuseNotices` (5 methods)
 
 ### `get`
 
@@ -49,6 +49,44 @@ client.api.abuseNotices.list(options?: { page?: number; limit?: number }): Promi
 **Returns:** `ApiAbuseNoticesListResponse`
 
 **CLI:** `hoody abusenotices list`
+
+---
+
+### `listAll`
+
+**GET** `/api/v1/abuse-notices`
+
+List notices Hoody sent you about your servers (collect all pages)
+
+```typescript
+client.api.abuseNotices.listAll(options?: { page?: number; limit?: number }): Promise<NonNullable<ApiAbuseNoticesListResponse['data']>[number][]>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `page` | `number` | No | query |  |
+| `limit` | `number` | No | query |  |
+
+**Returns:** `NonNullable<ApiAbuseNoticesListResponse['data']>[number][]`
+
+---
+
+### `listIterator`
+
+**GET** `/api/v1/abuse-notices`
+
+List notices Hoody sent you about your servers (async iterator)
+
+```typescript
+client.api.abuseNotices.listIterator(options?: { page?: number; limit?: number }): AsyncIterableIterator<NonNullable<ApiAbuseNoticesListResponse['data']>[number]>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `page` | `number` | No | query |  |
+| `limit` | `number` | No | query |  |
+
+**Returns:** `AsyncIterableIterator<NonNullable<ApiAbuseNoticesListResponse['data']>[number]>`
 
 ---
 
@@ -130,7 +168,7 @@ client.api.activity.list(options?: { page?: number; limit?: number; start_date?:
 Get activity logs (collect all pages)
 
 ```typescript
-client.api.activity.listAll(options?: { page?: number; limit?: number; start_date?: string; end_date?: string; errors_only?: boolean; min_status?: number; max_status?: number; method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE"; realm_id?: string }): Promise<unknown[]>
+client.api.activity.listAll(options?: { page?: number; limit?: number; start_date?: string; end_date?: string; errors_only?: boolean; min_status?: number; max_status?: number; method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE"; realm_id?: string }): Promise<NonNullable<ApiActivityListResponse['data']>[number][]>
 ```
 
 | Parameter | Type | Required | Location | Description |
@@ -145,7 +183,7 @@ client.api.activity.listAll(options?: { page?: number; limit?: number; start_dat
 | `method` | `"GET" \| "POST" \| "PUT" \| "PATCH" \| "DELETE"` | No | query | Filter by HTTP method |
 | `realm_id` | `string` | No | query | Filter by realm ID |
 
-**Returns:** `unknown[]`
+**Returns:** `NonNullable<ApiActivityListResponse['data']>[number][]`
 
 ---
 
@@ -156,7 +194,7 @@ client.api.activity.listAll(options?: { page?: number; limit?: number; start_dat
 Get activity logs (async iterator)
 
 ```typescript
-client.api.activity.listIterator(options?: { page?: number; limit?: number; start_date?: string; end_date?: string; errors_only?: boolean; min_status?: number; max_status?: number; method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE"; realm_id?: string }): AsyncIterableIterator<unknown>
+client.api.activity.listIterator(options?: { page?: number; limit?: number; start_date?: string; end_date?: string; errors_only?: boolean; min_status?: number; max_status?: number; method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE"; realm_id?: string }): AsyncIterableIterator<NonNullable<ApiActivityListResponse['data']>[number]>
 ```
 
 | Parameter | Type | Required | Location | Description |
@@ -171,7 +209,7 @@ client.api.activity.listIterator(options?: { page?: number; limit?: number; star
 | `method` | `"GET" \| "POST" \| "PUT" \| "PATCH" \| "DELETE"` | No | query | Filter by HTTP method |
 | `realm_id` | `string` | No | query | Filter by realm ID |
 
-**Returns:** `AsyncIterableIterator<unknown>`
+**Returns:** `AsyncIterableIterator<NonNullable<ApiActivityListResponse['data']>[number]>`
 
 ---
 
@@ -714,7 +752,7 @@ client.api.auth.sessions.list(options?: { state?: "active" | "ended"; limit?: nu
 List your sign-in sessions (collect all pages)
 
 ```typescript
-client.api.auth.sessions.listAll(options?: { state?: "active" | "ended"; limit?: number; cursor?: string }): Promise<unknown[]>
+client.api.auth.sessions.listAll(options?: { state?: "active" | "ended"; limit?: number; cursor?: string }): Promise<ApiAuthSessionsListResponse['data']['sessions'][number][]>
 ```
 
 | Parameter | Type | Required | Location | Description |
@@ -723,7 +761,7 @@ client.api.auth.sessions.listAll(options?: { state?: "active" | "ended"; limit?:
 | `limit` | `number` | No | query | Sessions per page |
 | `cursor` | `string` | No | query | `next_cursor` of the previous page |
 
-**Returns:** `unknown[]`
+**Returns:** `ApiAuthSessionsListResponse['data']['sessions'][number][]`
 
 ---
 
@@ -734,7 +772,7 @@ client.api.auth.sessions.listAll(options?: { state?: "active" | "ended"; limit?:
 List your sign-in sessions (async iterator)
 
 ```typescript
-client.api.auth.sessions.listIterator(options?: { state?: "active" | "ended"; limit?: number; cursor?: string }): AsyncIterableIterator<unknown>
+client.api.auth.sessions.listIterator(options?: { state?: "active" | "ended"; limit?: number; cursor?: string }): AsyncIterableIterator<ApiAuthSessionsListResponse['data']['sessions'][number]>
 ```
 
 | Parameter | Type | Required | Location | Description |
@@ -743,7 +781,7 @@ client.api.auth.sessions.listIterator(options?: { state?: "active" | "ended"; li
 | `limit` | `number` | No | query | Sessions per page |
 | `cursor` | `string` | No | query | `next_cursor` of the previous page |
 
-**Returns:** `AsyncIterableIterator<unknown>`
+**Returns:** `AsyncIterableIterator<ApiAuthSessionsListResponse['data']['sessions'][number]>`
 
 ---
 
@@ -783,7 +821,7 @@ client.api.auth.sessions.revokeOthers(): Promise<ApiAuthSessionsRevokeOthersResp
 
 ---
 
-## `client.api.auth.tokens` (14 methods)
+## `client.api.auth.tokens` (15 methods)
 
 ### `addRealm`
 
@@ -939,11 +977,11 @@ client.api.auth.tokens.list(): Promise<ApiAuthTokensListResponse>
 
 ---
 
-### `listAll`
+### `listAll` `deprecated`
 
 **GET** `/api/v1/auth/tokens`
 
-List auth tokens (collect all pages)
+Every token of the account, as list() answers them
 
 ```typescript
 client.api.auth.tokens.listAll(): Promise<unknown[]>
@@ -953,11 +991,11 @@ client.api.auth.tokens.listAll(): Promise<unknown[]>
 
 ---
 
-### `listIterator`
+### `listIterator` `deprecated`
 
 **GET** `/api/v1/auth/tokens`
 
-List auth tokens (async iterator)
+The tokens list() answers, one at a time (one request)
 
 ```typescript
 client.api.auth.tokens.listIterator(): AsyncIterableIterator<unknown>
@@ -1001,6 +1039,22 @@ client.api.auth.tokens.removeRealm(id: string, data: ApiAuthTokensRemoveRealmReq
 **Returns:** `ApiAuthTokensRemoveRealmResponse`
 
 **CLI:** `hoody auth tokens realms remove`
+
+---
+
+### `revokeCurrent`
+
+**DELETE** `/api/v1/auth/tokens/me`
+
+Revoke current auth token
+
+```typescript
+client.api.auth.tokens.revokeCurrent(): Promise<ApiAuthTokensRevokeCurrentResponse>
+```
+
+**Returns:** `ApiAuthTokensRevokeCurrentResponse`
+
+**CLI:** `hoody auth tokens revoke`
 
 ---
 
@@ -1094,14 +1148,14 @@ client.api.auth.twoFactor.disable(data: ApiAuthTwoFactorDisableRequest): Promise
 Set 2FA token gate preference
 
 ```typescript
-client.api.auth.twoFactor.disableTokenGate(data?: object, options?: object): Promise<any>
+client.api.auth.twoFactor.disableTokenGate(data?: Omit<ApiAuthTwoFactorDisableTokenGateRequest, "enabled">): Promise<ApiAuthTwoFactorDisableTokenGateResponse>
 ```
 
 | Parameter | Type | Required | Location | Description |
 |-----------|------|----------|----------|-------------|
 | `data` | `object` | No | body |  |
 
-**Returns:** `any`
+**Returns:** `unknown`
 
 **CLI:** `hoody auth 2fa tokengate disable`
 
@@ -1114,14 +1168,14 @@ client.api.auth.twoFactor.disableTokenGate(data?: object, options?: object): Pro
 Set 2FA token gate preference
 
 ```typescript
-client.api.auth.twoFactor.enableTokenGate(data?: object, options?: object): Promise<any>
+client.api.auth.twoFactor.enableTokenGate(data?: Omit<ApiAuthTwoFactorEnableTokenGateRequest, "enabled">): Promise<ApiAuthTwoFactorEnableTokenGateResponse>
 ```
 
 | Parameter | Type | Required | Location | Description |
 |-----------|------|----------|----------|-------------|
 | `data` | `object` | No | body |  |
 
-**Returns:** `any`
+**Returns:** `unknown`
 
 **CLI:** `hoody auth 2fa tokengate enable`
 
@@ -1223,6 +1277,200 @@ client.api.auth.twoFactor.verify(data: ApiAuthTwoFactorVerifyRequest): Promise<A
 
 ---
 
+## `client.api.botPeers` (10 methods)
+
+### `activate`
+
+**POST** `/api/v1/bot-peers/{id}/activate`
+
+Activate a Bot pair
+
+```typescript
+client.api.botPeers.activate(id: string, data: ApiBotPeersActivateRequest): Promise<ApiBotPeersActivateResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `id` | `string` | Yes | path | Pair id: `bp_` and 24 lowercase hexadecimal characters. A malformed id answers 404 BOT_PEER_NOT_FOUND. |
+| `data` | `ApiBotPeersActivateRequest` | Yes | body |  |
+
+**Returns:** `ApiBotPeersActivateResponse`
+
+---
+
+### `create`
+
+**POST** `/api/v1/bot-peers`
+
+Allow one Bot to ask another
+
+```typescript
+client.api.botPeers.create(data: ApiBotPeersCreateRequest): Promise<ApiBotPeersCreateResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `data` | `ApiBotPeersCreateRequest` | Yes | body |  |
+
+**Returns:** `ApiBotPeersCreateResponse`
+
+---
+
+### `delete`
+
+**DELETE** `/api/v1/bot-peers/{id}`
+
+Remove a Bot pair
+
+```typescript
+client.api.botPeers.delete(id: string): Promise<ApiBotPeersDeleteResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `id` | `string` | Yes | path | Pair id: `bp_` and 24 lowercase hexadecimal characters. A malformed id answers 404 BOT_PEER_NOT_FOUND. |
+
+**Returns:** `ApiBotPeersDeleteResponse`
+
+---
+
+### `get`
+
+**GET** `/api/v1/bot-peers/{id}`
+
+Get a Bot pair
+
+```typescript
+client.api.botPeers.get(id: string): Promise<ApiBotPeersGetResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `id` | `string` | Yes | path | Pair id: `bp_` and 24 lowercase hexadecimal characters. A malformed id answers 404 BOT_PEER_NOT_FOUND. |
+
+**Returns:** `ApiBotPeersGetResponse`
+
+---
+
+### `list`
+
+**GET** `/api/v1/bot-peers`
+
+List your Bot pairs
+
+```typescript
+client.api.botPeers.list(options?: { bot_uid?: string; computer_id?: string; limit?: number; cursor?: string }): Promise<ApiBotPeersListResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `bot_uid` | `string` | No | query | Only pairs with this Bot on either side. |
+| `computer_id` | `string` | No | query | Only pairs with a Bot on this computer, on either side. |
+| `limit` | `number` | No | query | Pairs per page |
+| `cursor` | `string` | No | query | `next_cursor` of the previous page |
+
+**Returns:** `ApiBotPeersListResponse`
+
+---
+
+### `listAll`
+
+**GET** `/api/v1/bot-peers`
+
+List your Bot pairs (collect all pages)
+
+```typescript
+client.api.botPeers.listAll(options?: { bot_uid?: string; computer_id?: string; limit?: number; cursor?: string }): Promise<NonNullable<NonNullable<ApiBotPeersListResponse['data']>['bot_peers']>[number][]>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `bot_uid` | `string` | No | query | Only pairs with this Bot on either side. |
+| `computer_id` | `string` | No | query | Only pairs with a Bot on this computer, on either side. |
+| `limit` | `number` | No | query | Pairs per page |
+| `cursor` | `string` | No | query | `next_cursor` of the previous page |
+
+**Returns:** `NonNullable<NonNullable<ApiBotPeersListResponse['data']>['bot_peers']>[number][]`
+
+---
+
+### `listIterator`
+
+**GET** `/api/v1/bot-peers`
+
+List your Bot pairs (async iterator)
+
+```typescript
+client.api.botPeers.listIterator(options?: { bot_uid?: string; computer_id?: string; limit?: number; cursor?: string }): AsyncIterableIterator<NonNullable<NonNullable<ApiBotPeersListResponse['data']>['bot_peers']>[number]>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `bot_uid` | `string` | No | query | Only pairs with this Bot on either side. |
+| `computer_id` | `string` | No | query | Only pairs with a Bot on this computer, on either side. |
+| `limit` | `number` | No | query | Pairs per page |
+| `cursor` | `string` | No | query | `next_cursor` of the previous page |
+
+**Returns:** `AsyncIterableIterator<NonNullable<NonNullable<ApiBotPeersListResponse['data']>['bot_peers']>[number]>`
+
+---
+
+### `pause`
+
+**POST** `/api/v1/bot-peers/{id}/pause`
+
+Pause a Bot pair
+
+```typescript
+client.api.botPeers.pause(id: string): Promise<ApiBotPeersPauseResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `id` | `string` | Yes | path | Pair id: `bp_` and 24 lowercase hexadecimal characters. A malformed id answers 404 BOT_PEER_NOT_FOUND. |
+
+**Returns:** `ApiBotPeersPauseResponse`
+
+---
+
+### `reissueKey`
+
+**POST** `/api/v1/bot-peers/{id}/key`
+
+Give a Bot pair a new key
+
+```typescript
+client.api.botPeers.reissueKey(id: string, data?: ApiBotPeersReissueKeyRequest): Promise<ApiBotPeersReissueKeyResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `id` | `string` | Yes | path | Pair id: `bp_` and 24 lowercase hexadecimal characters. A malformed id answers 404 BOT_PEER_NOT_FOUND. |
+| `data` | `ApiBotPeersReissueKeyRequest` | No | body |  |
+
+**Returns:** `ApiBotPeersReissueKeyResponse`
+
+---
+
+### `resume`
+
+**POST** `/api/v1/bot-peers/{id}/resume`
+
+Resume a Bot pair
+
+```typescript
+client.api.botPeers.resume(id: string, data?: ApiBotPeersResumeRequest): Promise<ApiBotPeersResumeResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `id` | `string` | Yes | path | Pair id: `bp_` and 24 lowercase hexadecimal characters. A malformed id answers 404 BOT_PEER_NOT_FOUND. |
+| `data` | `ApiBotPeersResumeRequest` | No | body |  |
+
+**Returns:** `ApiBotPeersResumeResponse`
+
+---
+
 ## `client.api.botUrls` (10 methods)
 
 ### `create`
@@ -1315,7 +1563,7 @@ client.api.botUrls.list(options?: { project_id?: string; computer_id?: string; l
 List your Bot URLs (collect all pages)
 
 ```typescript
-client.api.botUrls.listAll(options?: { project_id?: string; computer_id?: string; limit?: number; cursor?: string }): Promise<unknown[]>
+client.api.botUrls.listAll(options?: { project_id?: string; computer_id?: string; limit?: number; cursor?: string }): Promise<NonNullable<NonNullable<ApiBotUrlsListResponse['data']>['bot_urls']>[number][]>
 ```
 
 | Parameter | Type | Required | Location | Description |
@@ -1325,7 +1573,7 @@ client.api.botUrls.listAll(options?: { project_id?: string; computer_id?: string
 | `limit` | `number` | No | query | Bot URLs per page |
 | `cursor` | `string` | No | query | `next_cursor` of the previous page |
 
-**Returns:** `unknown[]`
+**Returns:** `NonNullable<NonNullable<ApiBotUrlsListResponse['data']>['bot_urls']>[number][]`
 
 ---
 
@@ -1336,7 +1584,7 @@ client.api.botUrls.listAll(options?: { project_id?: string; computer_id?: string
 List your Bot URLs (async iterator)
 
 ```typescript
-client.api.botUrls.listIterator(options?: { project_id?: string; computer_id?: string; limit?: number; cursor?: string }): AsyncIterableIterator<unknown>
+client.api.botUrls.listIterator(options?: { project_id?: string; computer_id?: string; limit?: number; cursor?: string }): AsyncIterableIterator<NonNullable<NonNullable<ApiBotUrlsListResponse['data']>['bot_urls']>[number]>
 ```
 
 | Parameter | Type | Required | Location | Description |
@@ -1346,7 +1594,7 @@ client.api.botUrls.listIterator(options?: { project_id?: string; computer_id?: s
 | `limit` | `number` | No | query | Bot URLs per page |
 | `cursor` | `string` | No | query | `next_cursor` of the previous page |
 
-**Returns:** `AsyncIterableIterator<unknown>`
+**Returns:** `AsyncIterableIterator<NonNullable<NonNullable<ApiBotUrlsListResponse['data']>['bot_urls']>[number]>`
 
 ---
 
@@ -1536,7 +1784,7 @@ client.api.botUrls.keys.update(id: string, keyId: string, data: ApiBotUrlsKeysUp
 
 ---
 
-## `client.api.computers` (22 methods)
+## `client.api.computers` (26 methods)
 
 ### `copy`
 
@@ -1573,7 +1821,7 @@ client.api.computers.create(id: string, data: ApiComputersCreateRequest, options
 |-----------|------|----------|----------|-------------|
 | `id` | `string` | Yes | path |  |
 | `data` | `ApiComputersCreateRequest` | Yes | body |  |
-| `idempotencyKey` | `string` | No | header | Makes the create safe to retry. 1 to 128 printable characters, for example a UUID; use a new key for each new computer. A retry with the same key and the same body gets the first answer; the same key with a different body is refused with 422 IDEMPOTENCY_KEY_REUSED. |
+| `idempotencyKey` | `string` | No | header | Makes the create safe to retry. 1 to 128 printable characters, for example a UUID; use a new key for each new computer. A retry with the same key and the same body gets the first answer; the same key with a different body is refused with 422 IDEMPOTENCY_KEY_REUSED. Omitted: a fresh key is sent, the same on every retry. |
 
 **Returns:** `ApiComputersCreateResponse`
 
@@ -1628,14 +1876,15 @@ client.api.computers.delete(id: string): Promise<ApiComputersDeleteResponse>
 Enable or disable /dev/kvm (run VMs in the computer)
 
 ```typescript
-client.api.computers.disableKvm(id: string, options?: object): Promise<any>
+client.api.computers.disableKvm(id: string, data?: Omit<ApiComputersDisableKvmRequest, "kvm" | "dev_kvm">): Promise<ApiComputersDisableKvmResponse>
 ```
 
 | Parameter | Type | Required | Location | Description |
 |-----------|------|----------|----------|-------------|
 | `id` | `string` | Yes | path | Unique identifier of the computer |
+| `data` | `object` | No | body |  |
 
-**Returns:** `any`
+**Returns:** `unknown`
 
 **CLI:** `hoody computers kvm disable`
 
@@ -1648,14 +1897,15 @@ client.api.computers.disableKvm(id: string, options?: object): Promise<any>
 Enable or disable /dev/kvm (run VMs in the computer)
 
 ```typescript
-client.api.computers.enableKvm(id: string, options?: object): Promise<any>
+client.api.computers.enableKvm(id: string, data?: Omit<ApiComputersEnableKvmRequest, "kvm" | "dev_kvm">): Promise<ApiComputersEnableKvmResponse>
 ```
 
 | Parameter | Type | Required | Location | Description |
 |-----------|------|----------|----------|-------------|
 | `id` | `string` | Yes | path | Unique identifier of the computer |
+| `data` | `object` | No | body |  |
 
-**Returns:** `any`
+**Returns:** `unknown`
 
 **CLI:** `hoody computers kvm enable`
 
@@ -1740,7 +1990,7 @@ client.api.computers.list(options?: { page?: number; limit?: number; sort_by?: "
 Get all computers (collect all pages)
 
 ```typescript
-client.api.computers.listAll(options?: { page?: number; limit?: number; sort_by?: "id" | "name" | "status" | "created_at" | "updated_at"; sort_order?: "asc" | "desc"; realm_id?: string; runtime?: string; include_proxy_domains?: boolean; include_proxy_permissions?: boolean; include_expired?: boolean; include_deleting?: boolean }): Promise<unknown[]>
+client.api.computers.listAll(options?: { page?: number; limit?: number; sort_by?: "id" | "name" | "status" | "created_at" | "updated_at"; sort_order?: "asc" | "desc"; realm_id?: string; runtime?: string; include_proxy_domains?: boolean; include_proxy_permissions?: boolean; include_expired?: boolean; include_deleting?: boolean }): Promise<NonNullable<NonNullable<ApiComputersListResponse['data']>['computers']>[number][]>
 ```
 
 | Parameter | Type | Required | Location | Description |
@@ -1756,7 +2006,7 @@ client.api.computers.listAll(options?: { page?: number; limit?: number; sort_by?
 | `include_expired` | `boolean` | No | query | Include computers that have expired due to server termination. By default, expired computers are excluded from results. |
 | `include_deleting` | `boolean` | No | query | Include computers currently being deleted. By default, deleting computers are excluded from results. |
 
-**Returns:** `unknown[]`
+**Returns:** `NonNullable<NonNullable<ApiComputersListResponse['data']>['computers']>[number][]`
 
 ---
 
@@ -1773,8 +2023,8 @@ client.api.computers.listByProject(id: string, options?: { page?: number; limit?
 | Parameter | Type | Required | Location | Description |
 |-----------|------|----------|----------|-------------|
 | `id` | `string` | Yes | path |  |
-| `page` | `number` | No | query |  |
-| `limit` | `number` | No | query |  |
+| `page` | `number` | No | query | Page number, from 1. Default 1. |
+| `limit` | `number` | No | query | Items per page, 1 to 100. Default 50. |
 | `sort_by` | `"id" \| "name" \| "status" \| "created_at" \| "updated_at"` | No | query |  |
 | `sort_order` | `"asc" \| "desc"` | No | query |  |
 | `runtime` | `string` | No | query | Include live runtime information. Accepts "true", "false", or a URL-encoded JSON string like `{"displays":true}`. An empty JSON object `{}` fetches all info. Runtime information may be up to 2 seconds old. |
@@ -1794,14 +2044,14 @@ client.api.computers.listByProject(id: string, options?: { page?: number; limit?
 Get all computers for a project (collect all pages)
 
 ```typescript
-client.api.computers.listByProjectAll(id: string, options?: { page?: number; limit?: number; sort_by?: "id" | "name" | "status" | "created_at" | "updated_at"; sort_order?: "asc" | "desc"; runtime?: string; include_proxy_domains?: boolean; include_proxy_permissions?: boolean; include_expired?: boolean; include_deleting?: boolean }): Promise<unknown[]>
+client.api.computers.listByProjectAll(id: string, options?: { page?: number; limit?: number; sort_by?: "id" | "name" | "status" | "created_at" | "updated_at"; sort_order?: "asc" | "desc"; runtime?: string; include_proxy_domains?: boolean; include_proxy_permissions?: boolean; include_expired?: boolean; include_deleting?: boolean }): Promise<NonNullable<NonNullable<ApiComputersListByProjectResponse['data']>['computers']>[number][]>
 ```
 
 | Parameter | Type | Required | Location | Description |
 |-----------|------|----------|----------|-------------|
 | `id` | `string` | Yes | path |  |
-| `page` | `number` | No | query |  |
-| `limit` | `number` | No | query |  |
+| `page` | `number` | No | query | Page number, from 1. Default 1. |
+| `limit` | `number` | No | query | Items per page, 1 to 100. Default 50. |
 | `sort_by` | `"id" \| "name" \| "status" \| "created_at" \| "updated_at"` | No | query |  |
 | `sort_order` | `"asc" \| "desc"` | No | query |  |
 | `runtime` | `string` | No | query | Include live runtime information. Accepts "true", "false", or a URL-encoded JSON string like `{"displays":true}`. An empty JSON object `{}` fetches all info. Runtime information may be up to 2 seconds old. |
@@ -1810,7 +2060,7 @@ client.api.computers.listByProjectAll(id: string, options?: { page?: number; lim
 | `include_expired` | `boolean` | No | query | Include computers that have expired due to server termination. By default, expired computers are excluded from results. |
 | `include_deleting` | `boolean` | No | query | Include computers currently being deleted. By default, deleting computers are excluded from results. |
 
-**Returns:** `unknown[]`
+**Returns:** `NonNullable<NonNullable<ApiComputersListByProjectResponse['data']>['computers']>[number][]`
 
 ---
 
@@ -1821,14 +2071,14 @@ client.api.computers.listByProjectAll(id: string, options?: { page?: number; lim
 Get all computers for a project (async iterator)
 
 ```typescript
-client.api.computers.listByProjectIterator(id: string, options?: { page?: number; limit?: number; sort_by?: "id" | "name" | "status" | "created_at" | "updated_at"; sort_order?: "asc" | "desc"; runtime?: string; include_proxy_domains?: boolean; include_proxy_permissions?: boolean; include_expired?: boolean; include_deleting?: boolean }): AsyncIterableIterator<unknown>
+client.api.computers.listByProjectIterator(id: string, options?: { page?: number; limit?: number; sort_by?: "id" | "name" | "status" | "created_at" | "updated_at"; sort_order?: "asc" | "desc"; runtime?: string; include_proxy_domains?: boolean; include_proxy_permissions?: boolean; include_expired?: boolean; include_deleting?: boolean }): AsyncIterableIterator<NonNullable<NonNullable<ApiComputersListByProjectResponse['data']>['computers']>[number]>
 ```
 
 | Parameter | Type | Required | Location | Description |
 |-----------|------|----------|----------|-------------|
 | `id` | `string` | Yes | path |  |
-| `page` | `number` | No | query |  |
-| `limit` | `number` | No | query |  |
+| `page` | `number` | No | query | Page number, from 1. Default 1. |
+| `limit` | `number` | No | query | Items per page, 1 to 100. Default 50. |
 | `sort_by` | `"id" \| "name" \| "status" \| "created_at" \| "updated_at"` | No | query |  |
 | `sort_order` | `"asc" \| "desc"` | No | query |  |
 | `runtime` | `string` | No | query | Include live runtime information. Accepts "true", "false", or a URL-encoded JSON string like `{"displays":true}`. An empty JSON object `{}` fetches all info. Runtime information may be up to 2 seconds old. |
@@ -1837,7 +2087,23 @@ client.api.computers.listByProjectIterator(id: string, options?: { page?: number
 | `include_expired` | `boolean` | No | query | Include computers that have expired due to server termination. By default, expired computers are excluded from results. |
 | `include_deleting` | `boolean` | No | query | Include computers currently being deleted. By default, deleting computers are excluded from results. |
 
-**Returns:** `AsyncIterableIterator<unknown>`
+**Returns:** `AsyncIterableIterator<NonNullable<NonNullable<ApiComputersListByProjectResponse['data']>['computers']>[number]>`
+
+---
+
+### `listDefaultCandidates`
+
+**GET** `/api/v1/computers/default-candidates`
+
+List the computers that can be your default
+
+```typescript
+client.api.computers.listDefaultCandidates(): Promise<ApiComputersListDefaultCandidatesResponse>
+```
+
+**Returns:** `ApiComputersListDefaultCandidatesResponse`
+
+**CLI:** `hoody computers default candidates list`
 
 ---
 
@@ -1848,7 +2114,7 @@ client.api.computers.listByProjectIterator(id: string, options?: { page?: number
 Get all computers (async iterator)
 
 ```typescript
-client.api.computers.listIterator(options?: { page?: number; limit?: number; sort_by?: "id" | "name" | "status" | "created_at" | "updated_at"; sort_order?: "asc" | "desc"; realm_id?: string; runtime?: string; include_proxy_domains?: boolean; include_proxy_permissions?: boolean; include_expired?: boolean; include_deleting?: boolean }): AsyncIterableIterator<unknown>
+client.api.computers.listIterator(options?: { page?: number; limit?: number; sort_by?: "id" | "name" | "status" | "created_at" | "updated_at"; sort_order?: "asc" | "desc"; realm_id?: string; runtime?: string; include_proxy_domains?: boolean; include_proxy_permissions?: boolean; include_expired?: boolean; include_deleting?: boolean }): AsyncIterableIterator<NonNullable<NonNullable<ApiComputersListResponse['data']>['computers']>[number]>
 ```
 
 | Parameter | Type | Required | Location | Description |
@@ -1864,7 +2130,7 @@ client.api.computers.listIterator(options?: { page?: number; limit?: number; sor
 | `include_expired` | `boolean` | No | query | Include computers that have expired due to server termination. By default, expired computers are excluded from results. |
 | `include_deleting` | `boolean` | No | query | Include computers currently being deleted. By default, deleting computers are excluded from results. |
 
-**Returns:** `AsyncIterableIterator<unknown>`
+**Returns:** `AsyncIterableIterator<NonNullable<NonNullable<ApiComputersListResponse['data']>['computers']>[number]>`
 
 ---
 
@@ -1881,14 +2147,58 @@ client.api.computers.listStatusHistory(id: string, options?: { page?: number; li
 | Parameter | Type | Required | Location | Description |
 |-----------|------|----------|----------|-------------|
 | `id` | `string` | Yes | path | Computer ID |
-| `page` | `number` | No | query |  |
-| `limit` | `number` | No | query |  |
+| `page` | `number` | No | query | Page number, from 1. Default 1. |
+| `limit` | `number` | No | query | Items per page, 1 to 100. Default 10. |
 | `sort_by` | `"transition_time" \| "created_at" \| "to_status" \| "from_status"` | No | query |  |
 | `sort_order` | `"asc" \| "desc"` | No | query |  |
 
 **Returns:** `ApiComputersListStatusHistoryResponse`
 
 **CLI:** `hoody computers statushistory list`
+
+---
+
+### `listStatusHistoryAll`
+
+**GET** `/api/v1/computers/{id}/status-logs`
+
+Get status logs for a computer (collect all pages)
+
+```typescript
+client.api.computers.listStatusHistoryAll(id: string, options?: { page?: number; limit?: number; sort_by?: "transition_time" | "created_at" | "to_status" | "from_status"; sort_order?: "asc" | "desc" }): Promise<NonNullable<NonNullable<ApiComputersListStatusHistoryResponse['data']>['logs']>[number][]>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `id` | `string` | Yes | path | Computer ID |
+| `page` | `number` | No | query | Page number, from 1. Default 1. |
+| `limit` | `number` | No | query | Items per page, 1 to 100. Default 10. |
+| `sort_by` | `"transition_time" \| "created_at" \| "to_status" \| "from_status"` | No | query |  |
+| `sort_order` | `"asc" \| "desc"` | No | query |  |
+
+**Returns:** `NonNullable<NonNullable<ApiComputersListStatusHistoryResponse['data']>['logs']>[number][]`
+
+---
+
+### `listStatusHistoryIterator`
+
+**GET** `/api/v1/computers/{id}/status-logs`
+
+Get status logs for a computer (async iterator)
+
+```typescript
+client.api.computers.listStatusHistoryIterator(id: string, options?: { page?: number; limit?: number; sort_by?: "transition_time" | "created_at" | "to_status" | "from_status"; sort_order?: "asc" | "desc" }): AsyncIterableIterator<NonNullable<NonNullable<ApiComputersListStatusHistoryResponse['data']>['logs']>[number]>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `id` | `string` | Yes | path | Computer ID |
+| `page` | `number` | No | query | Page number, from 1. Default 1. |
+| `limit` | `number` | No | query | Items per page, 1 to 100. Default 10. |
+| `sort_by` | `"transition_time" \| "created_at" \| "to_status" \| "from_status"` | No | query |  |
+| `sort_order` | `"asc" \| "desc"` | No | query |  |
+
+**Returns:** `AsyncIterableIterator<NonNullable<NonNullable<ApiComputersListStatusHistoryResponse['data']>['logs']>[number]>`
 
 ---
 
@@ -1899,7 +2209,7 @@ client.api.computers.listStatusHistory(id: string, options?: { page?: number; li
 Manage computer
 
 ```typescript
-client.api.computers.pause(id: string, data?: object, options?: object): Promise<any>
+client.api.computers.pause(id: string, data?: ApiComputersPauseRequest): Promise<ApiComputersPauseResponse>
 ```
 
 | Parameter | Type | Required | Location | Description |
@@ -1907,7 +2217,7 @@ client.api.computers.pause(id: string, data?: object, options?: object): Promise
 | `id` | `string` | Yes | path | Unique identifier of the computer to manage |
 | `data` | `object` | No | body |  |
 
-**Returns:** `any`
+**Returns:** `unknown`
 
 **CLI:** `hoody computers pause`
 
@@ -1920,7 +2230,7 @@ client.api.computers.pause(id: string, data?: object, options?: object): Promise
 Manage computer
 
 ```typescript
-client.api.computers.restart(id: string, data?: object, options?: object): Promise<any>
+client.api.computers.restart(id: string, data?: ApiComputersRestartRequest): Promise<ApiComputersRestartResponse>
 ```
 
 | Parameter | Type | Required | Location | Description |
@@ -1928,7 +2238,7 @@ client.api.computers.restart(id: string, data?: object, options?: object): Promi
 | `id` | `string` | Yes | path | Unique identifier of the computer to manage |
 | `data` | `object` | No | body |  |
 
-**Returns:** `any`
+**Returns:** `unknown`
 
 **CLI:** `hoody computers restart`
 
@@ -1941,7 +2251,7 @@ client.api.computers.restart(id: string, data?: object, options?: object): Promi
 Manage computer
 
 ```typescript
-client.api.computers.resume(id: string, data?: object, options?: object): Promise<any>
+client.api.computers.resume(id: string, data?: ApiComputersResumeRequest): Promise<ApiComputersResumeResponse>
 ```
 
 | Parameter | Type | Required | Location | Description |
@@ -1949,9 +2259,29 @@ client.api.computers.resume(id: string, data?: object, options?: object): Promis
 | `id` | `string` | Yes | path | Unique identifier of the computer to manage |
 | `data` | `object` | No | body |  |
 
-**Returns:** `any`
+**Returns:** `unknown`
 
 **CLI:** `hoody computers resume`
+
+---
+
+### `setDefault`
+
+**POST** `/api/v1/computers/{id}/make-default`
+
+Make a computer your default
+
+```typescript
+client.api.computers.setDefault(id: string): Promise<ApiComputersSetDefaultResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `id` | `string` | Yes | path | ID of the computer to make your default |
+
+**Returns:** `ApiComputersSetDefaultResponse`
+
+**CLI:** `hoody computers default set`
 
 ---
 
@@ -1962,7 +2292,7 @@ client.api.computers.resume(id: string, data?: object, options?: object): Promis
 Manage computer
 
 ```typescript
-client.api.computers.start(id: string, data?: object, options?: object): Promise<any>
+client.api.computers.start(id: string, data?: ApiComputersStartRequest): Promise<ApiComputersStartResponse>
 ```
 
 | Parameter | Type | Required | Location | Description |
@@ -1970,7 +2300,7 @@ client.api.computers.start(id: string, data?: object, options?: object): Promise
 | `id` | `string` | Yes | path | Unique identifier of the computer to manage |
 | `data` | `object` | No | body |  |
 
-**Returns:** `any`
+**Returns:** `unknown`
 
 **CLI:** `hoody computers start`
 
@@ -1983,7 +2313,9 @@ client.api.computers.start(id: string, data?: object, options?: object): Promise
 Manage computer
 
 ```typescript
-client.api.computers.stop(id: string, data?: object, options?: { force?: boolean }): Promise<any>
+client.api.computers.stop(id: string, data: ApiComputersStopRequest | undefined, options: { force: true }): Promise<ApiComputersStopResponse>
+client.api.computers.stop(id: string, data?: ApiComputersStopRequest, options?: { force?: false }): Promise<ApiComputersStopResponse>
+client.api.computers.stop(id: string, data?: ApiComputersStopRequest, options?: { force?: boolean }): Promise<ApiComputersStopResponse> | Promise<ApiComputersStopResponse>
 ```
 
 | Parameter | Type | Required | Location | Description |
@@ -1992,7 +2324,7 @@ client.api.computers.stop(id: string, data?: object, options?: { force?: boolean
 | `data` | `object` | No | body |  |
 | `force` | `boolean` | No | option | Kill the computer without a graceful shutdown (the force-stop operation). |
 
-**Returns:** `any`
+**Returns:** `unknown`
 
 **CLI:** `hoody computers stop`
 
@@ -2291,16 +2623,16 @@ client.api.computers.proxy.deletePermissions(id: string, options: { ifMatch: str
 Update computer proxy enable state
 
 ```typescript
-client.api.computers.proxy.disable(id: string, data: object, options: { ifMatch: string }): Promise<any>
+client.api.computers.proxy.disable(id: string, data: Omit<ApiComputersProxyDisableRequest, "enable_proxy"> | undefined, options: { ifMatch: string }): Promise<ApiComputersProxyDisableResponse>
 ```
 
 | Parameter | Type | Required | Location | Description |
 |-----------|------|----------|----------|-------------|
 | `id` | `string` | Yes | path | Computer ID |
 | `ifMatch` | `string` | Yes | header | file:v&lt;N&gt; ETag precondition. Read the current file_version with GET first. |
-| `data` | `object` | Yes | body |  |
+| `data` | `object` | No | body |  |
 
-**Returns:** `any`
+**Returns:** `unknown`
 
 **CLI:** `hoody computers proxy disable`
 
@@ -2313,16 +2645,16 @@ client.api.computers.proxy.disable(id: string, data: object, options: { ifMatch:
 Update computer proxy enable state
 
 ```typescript
-client.api.computers.proxy.enable(id: string, data: object, options: { ifMatch: string }): Promise<any>
+client.api.computers.proxy.enable(id: string, data: Omit<ApiComputersProxyEnableRequest, "enable_proxy"> | undefined, options: { ifMatch: string }): Promise<ApiComputersProxyEnableResponse>
 ```
 
 | Parameter | Type | Required | Location | Description |
 |-----------|------|----------|----------|-------------|
 | `id` | `string` | Yes | path | Computer ID |
 | `ifMatch` | `string` | Yes | header | file:v&lt;N&gt; ETag precondition. Read the current file_version with GET first. |
-| `data` | `object` | Yes | body |  |
+| `data` | `object` | No | body |  |
 
-**Returns:** `any`
+**Returns:** `unknown`
 
 **CLI:** `hoody computers proxy enable`
 
@@ -2743,6 +3075,970 @@ client.api.computers.proxy.updateSettings(id: string, data: ApiComputersProxyUpd
 
 ---
 
+## `client.api.domains` (26 methods)
+
+### `cancelTransferCodeRequest`
+
+**DELETE** `/api/v1/domains/{domain}/transfer-code-request`
+
+Cancel a transfer code request
+
+```typescript
+client.api.domains.cancelTransferCodeRequest(domain: string, options?: { request_id?: string }): Promise<ApiDomainsCancelTransferCodeRequestResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `domain` | `string` | Yes | path | The domain name, for example example.com, or the id of the domain. |
+| `request_id` | `string` | No | query | The id of the request to cancel (`transfer_out.request.id`). |
+
+**Returns:** `ApiDomainsCancelTransferCodeRequestResponse`
+
+**CLI:** `hoody domains transfercode cancel`
+
+---
+
+### `check`
+
+**GET** `/api/v1/domains/check`
+
+Check whether domain names are available
+
+```typescript
+client.api.domains.check(options: { names: string }): Promise<ApiDomainsCheckResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `names` | `string` | Yes | query | Names to check, comma-separated, for example example.com,example.dev. At most 10. |
+
+**Returns:** `ApiDomainsCheckResponse`
+
+**CLI:** `hoody domains check`
+
+---
+
+### `disableAutoRenew`
+
+**PUT** `/api/v1/domains/{domain}/auto-renew`
+
+Turn auto-renew on or off
+
+```typescript
+client.api.domains.disableAutoRenew(domain: string, data?: Omit<ApiDomainsDisableAutoRenewRequest, "auto_renew" | "renew_lead_days">): Promise<ApiDomainsDisableAutoRenewResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `domain` | `string` | Yes | path | The domain name, for example example.com, or the id of the domain. |
+| `data` | `object` | No | body |  |
+
+**Returns:** `unknown`
+
+**CLI:** `hoody domains autorenew disable`
+
+---
+
+### `disableTransferLock`
+
+**PUT** `/api/v1/domains/{domain}/transfer-lock`
+
+Turn the transfer lock on or off
+
+```typescript
+client.api.domains.disableTransferLock(domain: string, data?: Omit<ApiDomainsDisableTransferLockRequest, "transfer_lock">): Promise<ApiDomainsDisableTransferLockResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `domain` | `string` | Yes | path | The domain name, for example example.com, or the id of the domain. |
+| `data` | `object` | No | body |  |
+
+**Returns:** `unknown`
+
+**CLI:** `hoody domains transferlock disable`
+
+---
+
+### `disableWhoisPrivacy`
+
+**PUT** `/api/v1/domains/{domain}/whois-privacy`
+
+Turn WHOIS privacy on or off
+
+```typescript
+client.api.domains.disableWhoisPrivacy(domain: string, data?: Omit<ApiDomainsDisableWhoisPrivacyRequest, "whois_privacy">): Promise<ApiDomainsDisableWhoisPrivacyResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `domain` | `string` | Yes | path | The domain name, for example example.com, or the id of the domain. |
+| `data` | `object` | No | body |  |
+
+**Returns:** `unknown`
+
+**CLI:** `hoody domains whoisprivacy disable`
+
+---
+
+### `enableAutoRenew`
+
+**PUT** `/api/v1/domains/{domain}/auto-renew`
+
+Turn auto-renew on or off
+
+```typescript
+client.api.domains.enableAutoRenew(domain: string, data?: Omit<ApiDomainsEnableAutoRenewRequest, "auto_renew">): Promise<ApiDomainsEnableAutoRenewResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `domain` | `string` | Yes | path | The domain name, for example example.com, or the id of the domain. |
+| `data` | `object` | No | body |  |
+
+**Returns:** `unknown`
+
+**CLI:** `hoody domains autorenew enable`
+
+---
+
+### `enableTransferLock`
+
+**PUT** `/api/v1/domains/{domain}/transfer-lock`
+
+Turn the transfer lock on or off
+
+```typescript
+client.api.domains.enableTransferLock(domain: string, data?: Omit<ApiDomainsEnableTransferLockRequest, "transfer_lock">): Promise<ApiDomainsEnableTransferLockResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `domain` | `string` | Yes | path | The domain name, for example example.com, or the id of the domain. |
+| `data` | `object` | No | body |  |
+
+**Returns:** `unknown`
+
+**CLI:** `hoody domains transferlock enable`
+
+---
+
+### `enableWhoisPrivacy`
+
+**PUT** `/api/v1/domains/{domain}/whois-privacy`
+
+Turn WHOIS privacy on or off
+
+```typescript
+client.api.domains.enableWhoisPrivacy(domain: string, data?: Omit<ApiDomainsEnableWhoisPrivacyRequest, "whois_privacy">): Promise<ApiDomainsEnableWhoisPrivacyResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `domain` | `string` | Yes | path | The domain name, for example example.com, or the id of the domain. |
+| `data` | `object` | No | body |  |
+
+**Returns:** `unknown`
+
+**CLI:** `hoody domains whoisprivacy enable`
+
+---
+
+### `get`
+
+**GET** `/api/v1/domains/{domain}`
+
+Get one domain
+
+```typescript
+client.api.domains.get(domain: string): Promise<ApiDomainsGetResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `domain` | `string` | Yes | path | The domain name, for example example.com, or the id of the domain. |
+
+**Returns:** `ApiDomainsGetResponse`
+
+**CLI:** `hoody domains get`
+
+---
+
+### `getAuthCode`
+
+**POST** `/api/v1/domains/{domain}/auth-code`
+
+Get the transfer code of a domain
+
+```typescript
+client.api.domains.getAuthCode(domain: string, data?: ApiDomainsGetAuthCodeRequest): Promise<ApiDomainsGetAuthCodeResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `domain` | `string` | Yes | path | The domain name, for example example.com, or the id of the domain. |
+| `data` | `ApiDomainsGetAuthCodeRequest` | No | body |  |
+
+**Returns:** `ApiDomainsGetAuthCodeResponse`
+
+**CLI:** `hoody domains authcode get`
+
+---
+
+### `getLimits`
+
+**GET** `/api/v1/domains/limits`
+
+Get your domain limits
+
+```typescript
+client.api.domains.getLimits(): Promise<ApiDomainsGetLimitsResponse>
+```
+
+**Returns:** `ApiDomainsGetLimitsResponse`
+
+**CLI:** `hoody domains limits get`
+
+---
+
+### `getNameservers`
+
+**GET** `/api/v1/domains/{domain}/nameservers`
+
+Get the nameservers of a domain
+
+```typescript
+client.api.domains.getNameservers(domain: string): Promise<ApiDomainsGetNameserversResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `domain` | `string` | Yes | path | The domain name, for example example.com, or the id of the domain. |
+
+**Returns:** `ApiDomainsGetNameserversResponse`
+
+**CLI:** `hoody domains nameservers get`
+
+---
+
+### `getRegistrant`
+
+**GET** `/api/v1/domains/{domain}/registrant`
+
+Get the owner of a domain
+
+```typescript
+client.api.domains.getRegistrant(domain: string): Promise<ApiDomainsGetRegistrantResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `domain` | `string` | Yes | path | The domain name, for example example.com, or the id of the domain. |
+
+**Returns:** `ApiDomainsGetRegistrantResponse`
+
+**CLI:** `hoody domains registrant get`
+
+---
+
+### `getVerification`
+
+**GET** `/api/v1/domains/{domain}/verification`
+
+Get the owner email confirmation of a domain
+
+```typescript
+client.api.domains.getVerification(domain: string): Promise<ApiDomainsGetVerificationResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `domain` | `string` | Yes | path | The domain name, for example example.com, or the id of the domain. |
+
+**Returns:** `ApiDomainsGetVerificationResponse`
+
+**CLI:** `hoody domains verification get`
+
+---
+
+### `list`
+
+**GET** `/api/v1/domains`
+
+List your domains
+
+```typescript
+client.api.domains.list(options?: { limit?: number; cursor?: string; status?: "pending" | "active" | "expired" | "redemption" | "pending_delete" | "deleted" | "failed" | "transferred_out" }): Promise<ApiDomainsListResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `limit` | `number` | No | query | Items per page. |
+| `cursor` | `string` | No | query | The `next_cursor` of the page before. |
+| `status` | `"pending" \| "active" \| "expired" \| "redemption" \| "pending_delete" \| "deleted" \| "failed" \| "transferred_out"` | No | query | Only domains in this status. |
+
+**Returns:** `ApiDomainsListResponse`
+
+**CLI:** `hoody domains list`
+
+---
+
+### `listAll`
+
+**GET** `/api/v1/domains`
+
+List your domains (collect all pages)
+
+```typescript
+client.api.domains.listAll(options?: { limit?: number; cursor?: string; status?: "pending" | "active" | "expired" | "redemption" | "pending_delete" | "deleted" | "failed" | "transferred_out" }): Promise<NonNullable<NonNullable<ApiDomainsListResponse['data']>['items']>[number][]>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `limit` | `number` | No | query | Items per page. |
+| `cursor` | `string` | No | query | The `next_cursor` of the page before. |
+| `status` | `"pending" \| "active" \| "expired" \| "redemption" \| "pending_delete" \| "deleted" \| "failed" \| "transferred_out"` | No | query | Only domains in this status. |
+
+**Returns:** `NonNullable<NonNullable<ApiDomainsListResponse['data']>['items']>[number][]`
+
+---
+
+### `listIterator`
+
+**GET** `/api/v1/domains`
+
+List your domains (async iterator)
+
+```typescript
+client.api.domains.listIterator(options?: { limit?: number; cursor?: string; status?: "pending" | "active" | "expired" | "redemption" | "pending_delete" | "deleted" | "failed" | "transferred_out" }): AsyncIterableIterator<NonNullable<NonNullable<ApiDomainsListResponse['data']>['items']>[number]>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `limit` | `number` | No | query | Items per page. |
+| `cursor` | `string` | No | query | The `next_cursor` of the page before. |
+| `status` | `"pending" \| "active" \| "expired" \| "redemption" \| "pending_delete" \| "deleted" \| "failed" \| "transferred_out"` | No | query | Only domains in this status. |
+
+**Returns:** `AsyncIterableIterator<NonNullable<NonNullable<ApiDomainsListResponse['data']>['items']>[number]>`
+
+---
+
+### `point`
+
+**POST** `/api/v1/domains/{domain}/point`
+
+Point a domain at a computer
+
+```typescript
+client.api.domains.point(domain: string, data: ApiDomainsPointRequest): Promise<ApiDomainsPointResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `domain` | `string` | Yes | path | The domain name, for example example.com, or the id of the domain. |
+| `data` | `ApiDomainsPointRequest` | Yes | body |  |
+
+**Returns:** `ApiDomainsPointResponse`
+
+**CLI:** `hoody domains point`
+
+---
+
+### `quote`
+
+**GET** `/api/v1/domains/quote`
+
+Quote a registration or renewal
+
+```typescript
+client.api.domains.quote(options: { name: string; action?: "register" | "renew"; years?: number; registration_mode?: "own_name" | "through_hoody" }): Promise<ApiDomainsQuoteResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `name` | `string` | Yes | query | The domain name, for example example.com. |
+| `action` | `"register" \| "renew"` | No | query |  |
+| `years` | `number` | No | query |  |
+| `registration_mode` | `"own_name" \| "through_hoody"` | No | query | Only read for action register. |
+
+**Returns:** `ApiDomainsQuoteResponse`
+
+**CLI:** `hoody domains quote`
+
+---
+
+### `register`
+
+**POST** `/api/v1/domains`
+
+Register a domain
+
+```typescript
+client.api.domains.register(data: ApiDomainsRegisterRequest): Promise<ApiDomainsRegisterResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `data` | `ApiDomainsRegisterRequest` | Yes | body |  |
+
+**Returns:** `ApiDomainsRegisterResponse`
+
+**CLI:** `hoody domains register`
+
+---
+
+### `renew`
+
+**POST** `/api/v1/domains/{domain}/renew`
+
+Renew a domain
+
+```typescript
+client.api.domains.renew(domain: string, data: ApiDomainsRenewRequest): Promise<ApiDomainsRenewResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `domain` | `string` | Yes | path | The domain name, for example example.com, or the id of the domain. |
+| `data` | `ApiDomainsRenewRequest` | Yes | body |  |
+
+**Returns:** `ApiDomainsRenewResponse`
+
+**CLI:** `hoody domains renew`
+
+---
+
+### `requestTransferCode`
+
+**POST** `/api/v1/domains/{domain}/transfer-code-request`
+
+Request the transfer code of a domain
+
+```typescript
+client.api.domains.requestTransferCode(domain: string, data?: ApiDomainsRequestTransferCodeRequest): Promise<ApiDomainsRequestTransferCodeResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `domain` | `string` | Yes | path | The domain name, for example example.com, or the id of the domain. |
+| `data` | `ApiDomainsRequestTransferCodeRequest` | No | body |  |
+
+**Returns:** `ApiDomainsRequestTransferCodeResponse`
+
+**CLI:** `hoody domains transfercode request`
+
+---
+
+### `sendVerification`
+
+**POST** `/api/v1/domains/{domain}/verification/send`
+
+Send the owner email confirmation again
+
+```typescript
+client.api.domains.sendVerification(domain: string): Promise<ApiDomainsSendVerificationResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `domain` | `string` | Yes | path | The domain name, for example example.com, or the id of the domain. |
+
+**Returns:** `ApiDomainsSendVerificationResponse`
+
+**CLI:** `hoody domains verification send`
+
+---
+
+### `setNameservers`
+
+**PUT** `/api/v1/domains/{domain}/nameservers`
+
+Set the nameservers of a domain
+
+```typescript
+client.api.domains.setNameservers(domain: string, data: ApiDomainsSetNameserversRequest): Promise<ApiDomainsSetNameserversResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `domain` | `string` | Yes | path | The domain name, for example example.com, or the id of the domain. |
+| `data` | `ApiDomainsSetNameserversRequest` | Yes | body |  |
+
+**Returns:** `ApiDomainsSetNameserversResponse`
+
+**CLI:** `hoody domains nameservers set`
+
+---
+
+### `unpoint`
+
+**POST** `/api/v1/domains/{domain}/unpoint`
+
+Stop pointing a domain at a computer
+
+```typescript
+client.api.domains.unpoint(domain: string): Promise<ApiDomainsUnpointResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `domain` | `string` | Yes | path | The domain name, for example example.com, or the id of the domain. |
+
+**Returns:** `ApiDomainsUnpointResponse`
+
+**CLI:** `hoody domains unpoint`
+
+---
+
+### `updateRegistrant`
+
+**PATCH** `/api/v1/domains/{domain}/registrant`
+
+Change the address and phone of a domain's owner
+
+```typescript
+client.api.domains.updateRegistrant(domain: string, data: ApiDomainsUpdateRegistrantRequest): Promise<ApiDomainsUpdateRegistrantResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `domain` | `string` | Yes | path | The domain name, for example example.com, or the id of the domain. |
+| `data` | `ApiDomainsUpdateRegistrantRequest` | Yes | body |  |
+
+**Returns:** `ApiDomainsUpdateRegistrantResponse`
+
+**CLI:** `hoody domains registrant update`
+
+---
+
+## `client.api.domains.contacts` (6 methods)
+
+### `create`
+
+**POST** `/api/v1/domains/contacts`
+
+Save a contact
+
+```typescript
+client.api.domains.contacts.create(data: ApiDomainsContactsCreateRequest, options?: { idempotencyKey?: string }): Promise<ApiDomainsContactsCreateResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `data` | `ApiDomainsContactsCreateRequest` | Yes | body |  |
+| `idempotencyKey` | `string` | No | header | Makes the create safe to retry. 1 to 128 printable characters, for example a UUID; use a new key for each new contact. A retry with the same key and the same body answers the contact the first request saved. Omitted: a fresh key is sent, the same on every retry. |
+
+**Returns:** `ApiDomainsContactsCreateResponse`
+
+**CLI:** `hoody domains contacts create`
+
+---
+
+### `delete`
+
+**DELETE** `/api/v1/domains/contacts/{id}`
+
+Delete a contact
+
+```typescript
+client.api.domains.contacts.delete(id: string): Promise<ApiDomainsContactsDeleteResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `id` | `string` | Yes | path | The id of the contact. |
+
+**Returns:** `ApiDomainsContactsDeleteResponse`
+
+**CLI:** `hoody domains contacts delete`
+
+---
+
+### `get`
+
+**GET** `/api/v1/domains/contacts/{id}`
+
+Get one contact
+
+```typescript
+client.api.domains.contacts.get(id: string): Promise<ApiDomainsContactsGetResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `id` | `string` | Yes | path | The id of the contact. |
+
+**Returns:** `ApiDomainsContactsGetResponse`
+
+**CLI:** `hoody domains contacts get`
+
+---
+
+### `list`
+
+**GET** `/api/v1/domains/contacts`
+
+List your contacts
+
+```typescript
+client.api.domains.contacts.list(): Promise<ApiDomainsContactsListResponse>
+```
+
+**Returns:** `ApiDomainsContactsListResponse`
+
+**CLI:** `hoody domains contacts list`
+
+---
+
+### `setDefault`
+
+**POST** `/api/v1/domains/contacts/{id}/make-default`
+
+Make a contact the default
+
+```typescript
+client.api.domains.contacts.setDefault(id: string): Promise<ApiDomainsContactsSetDefaultResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `id` | `string` | Yes | path | The id of the contact. |
+
+**Returns:** `ApiDomainsContactsSetDefaultResponse`
+
+**CLI:** `hoody domains contacts default set`
+
+---
+
+### `update`
+
+**PATCH** `/api/v1/domains/contacts/{id}`
+
+Change a contact
+
+```typescript
+client.api.domains.contacts.update(id: string, data: ApiDomainsContactsUpdateRequest): Promise<ApiDomainsContactsUpdateResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `id` | `string` | Yes | path | The id of the contact. |
+| `data` | `ApiDomainsContactsUpdateRequest` | Yes | body |  |
+
+**Returns:** `ApiDomainsContactsUpdateResponse`
+
+**CLI:** `hoody domains contacts update`
+
+---
+
+## `client.api.domains.dns` (8 methods)
+
+### `create`
+
+**POST** `/api/v1/domains/{domain}/dns/records`
+
+Add a DNS record
+
+```typescript
+client.api.domains.dns.create(domain: string, data: ApiDomainsDnsCreateRequest, options?: { ifMatch?: string }): Promise<ApiDomainsDnsCreateResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `domain` | `string` | Yes | path | The domain name, for example example.com, or the id of the domain. |
+| `data` | `ApiDomainsDnsCreateRequest` | Yes | body |  |
+| `ifMatch` | `string` | No | header | Optional. The etag of the records as you last read them (zone:v&lt;N&gt;): the change is then refused with 412 if they changed since. |
+
+**Returns:** `ApiDomainsDnsCreateResponse`
+
+**CLI:** `hoody domains dns create`
+
+---
+
+### `delete`
+
+**DELETE** `/api/v1/domains/{domain}/dns/records/{recordId}`
+
+Delete a DNS record
+
+```typescript
+client.api.domains.dns.delete(domain: string, recordId: string, options?: { ifMatch?: string }): Promise<ApiDomainsDnsDeleteResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `domain` | `string` | Yes | path | The domain name, for example example.com, or the id of the domain. |
+| `recordId` | `string` | Yes | path | The id of the record. |
+| `ifMatch` | `string` | No | header | Optional. The etag of the records as you last read them (zone:v&lt;N&gt;): the change is then refused with 412 if they changed since. |
+
+**Returns:** `ApiDomainsDnsDeleteResponse`
+
+**CLI:** `hoody domains dns delete`
+
+---
+
+### `export`
+
+**GET** `/api/v1/domains/{domain}/dns/export`
+
+Export the DNS records as a zone file
+
+```typescript
+client.api.domains.dns.export(domain: string): Promise<ApiResponse<string>>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `domain` | `string` | Yes | path | The domain name, for example example.com, or the id of the domain. |
+
+**Returns:** `ApiResponse<string>`
+
+**CLI:** `hoody domains dns export`
+
+---
+
+### `get`
+
+**GET** `/api/v1/domains/{domain}/dns/records/{recordId}`
+
+Get one DNS record
+
+```typescript
+client.api.domains.dns.get(domain: string, recordId: string): Promise<ApiDomainsDnsGetResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `domain` | `string` | Yes | path | The domain name, for example example.com, or the id of the domain. |
+| `recordId` | `string` | Yes | path | The id of the record. |
+
+**Returns:** `ApiDomainsDnsGetResponse`
+
+**CLI:** `hoody domains dns get`
+
+---
+
+### `getStatus`
+
+**GET** `/api/v1/domains/{domain}/dns`
+
+Get the DNS status of a domain
+
+```typescript
+client.api.domains.dns.getStatus(domain: string): Promise<ApiDomainsDnsGetStatusResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `domain` | `string` | Yes | path | The domain name, for example example.com, or the id of the domain. |
+
+**Returns:** `ApiDomainsDnsGetStatusResponse`
+
+**CLI:** `hoody domains dns status`
+
+---
+
+### `list`
+
+**GET** `/api/v1/domains/{domain}/dns/records`
+
+List the DNS records of a domain
+
+```typescript
+client.api.domains.dns.list(domain: string): Promise<ApiDomainsDnsListResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `domain` | `string` | Yes | path | The domain name, for example example.com, or the id of the domain. |
+
+**Returns:** `ApiDomainsDnsListResponse`
+
+**CLI:** `hoody domains dns list`
+
+---
+
+### `set`
+
+**PUT** `/api/v1/domains/{domain}/dns/records`
+
+Replace all DNS records
+
+```typescript
+client.api.domains.dns.set(domain: string, data: ApiDomainsDnsSetRequest, options: { ifMatch: string }): Promise<ApiDomainsDnsSetResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `domain` | `string` | Yes | path | The domain name, for example example.com, or the id of the domain. |
+| `data` | `ApiDomainsDnsSetRequest` | Yes | body |  |
+| `ifMatch` | `string` | Yes | header | Required. The etag of the records as you last read them (zone:v&lt;N&gt;). The replace is refused with 412 if they changed since. |
+
+**Returns:** `ApiDomainsDnsSetResponse`
+
+**CLI:** `hoody domains dns set`
+
+---
+
+### `update`
+
+**PATCH** `/api/v1/domains/{domain}/dns/records/{recordId}`
+
+Change a DNS record
+
+```typescript
+client.api.domains.dns.update(domain: string, recordId: string, data: ApiDomainsDnsUpdateRequest, options?: { ifMatch?: string }): Promise<ApiDomainsDnsUpdateResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `domain` | `string` | Yes | path | The domain name, for example example.com, or the id of the domain. |
+| `recordId` | `string` | Yes | path | The id of the record. |
+| `data` | `ApiDomainsDnsUpdateRequest` | Yes | body |  |
+| `ifMatch` | `string` | No | header | Optional. The etag of the records as you last read them (zone:v&lt;N&gt;): the change is then refused with 412 if they changed since. |
+
+**Returns:** `ApiDomainsDnsUpdateResponse`
+
+**CLI:** `hoody domains dns update`
+
+---
+
+## `client.api.domains.orders` (4 methods)
+
+### `get`
+
+**GET** `/api/v1/domains/orders/{id}`
+
+Get one domain order
+
+```typescript
+client.api.domains.orders.get(id: string): Promise<ApiDomainsOrdersGetResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `id` | `string` | Yes | path | The order id. |
+
+**Returns:** `ApiDomainsOrdersGetResponse`
+
+**CLI:** `hoody domains orders get`
+
+---
+
+### `list`
+
+**GET** `/api/v1/domains/orders`
+
+List your domain orders
+
+```typescript
+client.api.domains.orders.list(options?: { limit?: number; cursor?: string; domain?: string }): Promise<ApiDomainsOrdersListResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `limit` | `number` | No | query |  |
+| `cursor` | `string` | No | query |  |
+| `domain` | `string` | No | query | Only the orders of this domain: its id, or its name (for example example.com). |
+
+**Returns:** `ApiDomainsOrdersListResponse`
+
+**CLI:** `hoody domains orders list`
+
+---
+
+### `listAll`
+
+**GET** `/api/v1/domains/orders`
+
+List your domain orders (collect all pages)
+
+```typescript
+client.api.domains.orders.listAll(options?: { limit?: number; cursor?: string; domain?: string }): Promise<NonNullable<NonNullable<ApiDomainsOrdersListResponse['data']>['items']>[number][]>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `limit` | `number` | No | query |  |
+| `cursor` | `string` | No | query |  |
+| `domain` | `string` | No | query | Only the orders of this domain: its id, or its name (for example example.com). |
+
+**Returns:** `NonNullable<NonNullable<ApiDomainsOrdersListResponse['data']>['items']>[number][]`
+
+---
+
+### `listIterator`
+
+**GET** `/api/v1/domains/orders`
+
+List your domain orders (async iterator)
+
+```typescript
+client.api.domains.orders.listIterator(options?: { limit?: number; cursor?: string; domain?: string }): AsyncIterableIterator<NonNullable<NonNullable<ApiDomainsOrdersListResponse['data']>['items']>[number]>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `limit` | `number` | No | query |  |
+| `cursor` | `string` | No | query |  |
+| `domain` | `string` | No | query | Only the orders of this domain: its id, or its name (for example example.com). |
+
+**Returns:** `AsyncIterableIterator<NonNullable<NonNullable<ApiDomainsOrdersListResponse['data']>['items']>[number]>`
+
+---
+
+## `client.api.domains.tlds` (3 methods)
+
+### `get`
+
+**GET** `/api/v1/domains/tlds/{tld}`
+
+Get one TLD
+
+```typescript
+client.api.domains.tlds.get(tld: string): Promise<ApiDomainsTldsGetResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `tld` | `string` | Yes | path | The TLD, for example com (a leading dot is accepted). |
+
+**Returns:** `ApiDomainsTldsGetResponse`
+
+**CLI:** `hoody domains tlds get`
+
+---
+
+### `list`
+
+**GET** `/api/v1/domains/tlds`
+
+List the TLDs you can register
+
+```typescript
+client.api.domains.tlds.list(): Promise<ApiDomainsTldsListResponse>
+```
+
+**Returns:** `ApiDomainsTldsListResponse`
+
+**CLI:** `hoody domains tlds list`
+
+---
+
+### `listPublic`
+
+**GET** `/api/v1/meta/domain-tlds`
+
+List the TLDs on sale
+
+```typescript
+client.api.domains.tlds.listPublic(): Promise<ApiDomainsTldsListPublicResponse>
+```
+
+**Returns:** `ApiDomainsTldsListPublicResponse`
+
+---
+
 ## `client.api.events` (8 methods)
 
 ### `clear`
@@ -2834,7 +4130,7 @@ client.api.events.getStats(options?: { start_date?: string; end_date?: string; r
 List event history
 
 ```typescript
-client.api.events.list(options?: { limit?: number; offset?: number; sort_by?: "created_at" | "event_type"; sort_order?: "asc" | "desc"; event_type?: "computer.creating" | "computer.running" | "computer.stopped" | "computer.failed" | "computer.deleting" | "computer.deleted" | "computer.autostart_enabled" | "computer.autostart_disabled" | "computer.renamed" | "computer.resource_updated" | "computer.ssh_key.added" | "computer.ssh_key.removed" | "computer.snapshot.created" | "computer.snapshot.deleted" | "computer.snapshot.restored" | "computer.snapshot.renamed" | "computer.display.enabled" | "computer.paused" | "computer.copying" | "computer.updated" | "computer.env.updated" | "computer.env.applied" | "computer.env.failed" | "computer.network.created" | "computer.network.updated" | "computer.network.running" | "computer.network.stopped" | "computer.network.failed" | "computer.network.deleted" | "computer.access_suspended" | "computer.access_restored" | "computer.operation.completed" | "computer.operation.failed" | "storage.share.created" | "storage.share.updated" | "storage.share.deleted" | "storage.share.enabled" | "storage.share.disabled" | "storage.share.expiring_soon" | "storage.share.expired" | "storage.share.mount_changed" | "notification.created" | "notification.read" | "notification.deleted" | "notification.updated" | "project.created" | "project.updated" | "project.deleted" | "project.permission.granted" | "project.permission.updated" | "project.permission.revoked" | "server.created" | "server.updated" | "server.enabled" | "server.disabled" | "server.health_changed" | "server.rental_expiring" | "server.deleted" | "server.rental_started" | "server.rental_extended" | "server.rental_expired" | "server.rental_terminated" | "server.rental_hold_started" | "server.rental_updated" | "server.command.completed" | "server.command.failed" | "server.reservation.created" | "server.reservation.fulfilled" | "server.reservation.refunded" | "server.offer.published" | "server.offer.updated" | "server.offer.withdrawn" | "firewall.rule.added" | "firewall.rule.removed" | "firewall.rule.updated" | "firewall.rule.enabled" | "firewall.rule.disabled" | "proxy.alias.created" | "proxy.alias.updated" | "proxy.alias.deleted" | "proxy.alias.enabled" | "proxy.alias.disabled" | "proxy.alias.expiring_soon" | "proxy.alias.expired" | "proxy.permissions.updated" | "proxy.permissions.default_changed" | "proxy.permissions.group_added" | "proxy.permissions.group_updated" | "proxy.permissions.group_removed" | "auth.token.created" | "auth.token.updated" | "auth.token.deleted" | "auth.token.enabled" | "auth.token.disabled" | "pool.member.joined" | "pool.member.left" | "pool.member.role_changed" | "pool.invited" | "pool.invitation_revoked" | "pool.created" | "pool.updated" | "pool.deleted" | "activity.logged" | "vault.key.set" | "vault.key.deleted" | "vault.cleared" | "account.updated" | "billing.balance_changed" | "billing.payment.succeeded" | "billing.payment.failed" | "billing.payment.updated" | "billing.invoice.created" | "image.library.added"; resource_type?: "computer" | "storage_share" | "notification" | "project" | "server" | "firewall" | "proxy_alias" | "proxy_permissions" | "auth_token" | "pool" | "activity_log" | "computer_network" | "project_permission" | "vault" | "account" | "wallet" | "payment" | "invoice" | "user_image" | "reservation" | "server_offer"; resource_id?: string; project_id?: string; computer_id?: string; start_date?: string; end_date?: string; realm_id?: string; after?: string; bootstrap?: boolean }): Promise<ApiEventsListResponse>
+client.api.events.list(options?: { limit?: number; offset?: number; sort_by?: "created_at" | "event_type"; sort_order?: "asc" | "desc"; event_type?: "computer.creating" | "computer.running" | "computer.stopped" | "computer.failed" | "computer.deleting" | "computer.deleted" | "computer.autostart_enabled" | "computer.autostart_disabled" | "computer.renamed" | "computer.resource_updated" | "computer.ssh_key.added" | "computer.ssh_key.removed" | "computer.snapshot.created" | "computer.snapshot.deleted" | "computer.snapshot.restored" | "computer.snapshot.renamed" | "computer.display.enabled" | "computer.paused" | "computer.copying" | "computer.updated" | "computer.env.updated" | "computer.env.applied" | "computer.env.failed" | "computer.network.created" | "computer.network.updated" | "computer.network.running" | "computer.network.stopped" | "computer.network.failed" | "computer.network.deleted" | "computer.access_suspended" | "computer.access_restored" | "computer.operation.completed" | "computer.operation.failed" | "storage.share.created" | "storage.share.updated" | "storage.share.deleted" | "storage.share.enabled" | "storage.share.disabled" | "storage.share.expiring_soon" | "storage.share.expired" | "storage.share.mount_changed" | "notification.created" | "notification.read" | "notification.deleted" | "notification.updated" | "project.created" | "project.updated" | "project.deleted" | "project.permission.granted" | "project.permission.updated" | "project.permission.revoked" | "server.created" | "server.updated" | "server.enabled" | "server.disabled" | "server.health_changed" | "server.rental_expiring" | "server.deleted" | "server.rental_started" | "server.rental_extended" | "server.rental_expired" | "server.rental_terminated" | "server.rental_hold_started" | "server.rental_updated" | "server.command.completed" | "server.command.failed" | "server.reservation.created" | "server.reservation.fulfilled" | "server.reservation.refunded" | "server.offer.published" | "server.offer.updated" | "server.offer.withdrawn" | "firewall.rule.added" | "firewall.rule.removed" | "firewall.rule.updated" | "firewall.rule.enabled" | "firewall.rule.disabled" | "proxy.alias.created" | "proxy.alias.updated" | "proxy.alias.deleted" | "proxy.alias.enabled" | "proxy.alias.disabled" | "proxy.alias.expiring_soon" | "proxy.alias.expired" | "proxy.permissions.updated" | "proxy.permissions.default_changed" | "proxy.permissions.group_added" | "proxy.permissions.group_updated" | "proxy.permissions.group_removed" | "auth.token.created" | "auth.token.updated" | "auth.token.deleted" | "auth.token.enabled" | "auth.token.disabled" | "pool.member.joined" | "pool.member.left" | "pool.member.role_changed" | "pool.invited" | "pool.invitation_revoked" | "pool.created" | "pool.updated" | "pool.deleted" | "activity.logged" | "vault.key.set" | "vault.key.deleted" | "vault.cleared" | "account.updated" | "billing.balance_changed" | "billing.payment.succeeded" | "billing.payment.failed" | "billing.payment.updated" | "billing.invoice.created" | "image.library.added" | "mail.received" | "mail.delivered" | "mail.deferred" | "mail.bounced" | "mail.send.blocked" | "mail.mailbox.created" | "mail.mailbox.updated" | "mail.mailbox.deleted" | "mail.export.ready" | "mail.domain.status_changed" | "mail.hook.failing" | "mail.usage.threshold" | "mail.inbound_limit_reached" | "mail.sending.suspended" | "mail.sending.restored" | "mail.forwarding.paused" | "domain.order.completed" | "domain.order.failed" | "domain.registered" | "domain.renewed" | "domain.renewal_failed" | "domain.expiring" | "domain.expired" | "domain.redemption_started" | "domain.deleted" | "domain.suspended" | "domain.unsuspended" | "domain.holds_changed" | "domain.verification.status_changed" | "domain.registrant.updated" | "domain.dns.published" | "domain.dns.failed" | "domain.auth_code.issued" | "domain.transferred_out" | "domain.transfer.updated" | "domain.transfer_code.requested" | "domain.whois_privacy.updated"; resource_type?: "computer" | "storage_share" | "notification" | "project" | "server" | "firewall" | "proxy_alias" | "proxy_permissions" | "auth_token" | "pool" | "activity_log" | "computer_network" | "project_permission" | "vault" | "account" | "wallet" | "payment" | "invoice" | "user_image" | "reservation" | "server_offer" | "mail_mailbox" | "mail_domain" | "mail_account" | "domain"; resource_id?: string; project_id?: string; computer_id?: string; start_date?: string; end_date?: string; realm_id?: string; after?: string; bootstrap?: boolean }): Promise<ApiEventsListResponse>
 ```
 
 | Parameter | Type | Required | Location | Description |
@@ -2843,8 +4139,8 @@ client.api.events.list(options?: { limit?: number; offset?: number; sort_by?: "c
 | `offset` | `number` | No | query | Number of events to skip |
 | `sort_by` | `"created_at" \| "event_type"` | No | query | Field to sort by |
 | `sort_order` | `"asc" \| "desc"` | No | query | Sort direction |
-| `event_type` | `"computer.creating" \| "computer.running" \| "computer.stopped" \| "computer.failed" \| "computer.deleting" \| "computer.deleted" \| "computer.autostart_enabled" \| "computer.autostart_disabled" \| "computer.renamed" \| "computer.resource_updated" \| "computer.ssh_key.added" \| "computer.ssh_key.removed" \| "computer.snapshot.created" \| "computer.snapshot.deleted" \| "computer.snapshot.restored" \| "computer.snapshot.renamed" \| "computer.display.enabled" \| "computer.paused" \| "computer.copying" \| "computer.updated" \| "computer.env.updated" \| "computer.env.applied" \| "computer.env.failed" \| "computer.network.created" \| "computer.network.updated" \| "computer.network.running" \| "computer.network.stopped" \| "computer.network.failed" \| "computer.network.deleted" \| "computer.access_suspended" \| "computer.access_restored" \| "computer.operation.completed" \| "computer.operation.failed" \| "storage.share.created" \| "storage.share.updated" \| "storage.share.deleted" \| "storage.share.enabled" \| "storage.share.disabled" \| "storage.share.expiring_soon" \| "storage.share.expired" \| "storage.share.mount_changed" \| "notification.created" \| "notification.read" \| "notification.deleted" \| "notification.updated" \| "project.created" \| "project.updated" \| "project.deleted" \| "project.permission.granted" \| "project.permission.updated" \| "project.permission.revoked" \| "server.created" \| "server.updated" \| "server.enabled" \| "server.disabled" \| "server.health_changed" \| "server.rental_expiring" \| "server.deleted" \| "server.rental_started" \| "server.rental_extended" \| "server.rental_expired" \| "server.rental_terminated" \| "server.rental_hold_started" \| "server.rental_updated" \| "server.command.completed" \| "server.command.failed" \| "server.reservation.created" \| "server.reservation.fulfilled" \| "server.reservation.refunded" \| "server.offer.published" \| "server.offer.updated" \| "server.offer.withdrawn" \| "firewall.rule.added" \| "firewall.rule.removed" \| "firewall.rule.updated" \| "firewall.rule.enabled" \| "firewall.rule.disabled" \| "proxy.alias.created" \| "proxy.alias.updated" \| "proxy.alias.deleted" \| "proxy.alias.enabled" \| "proxy.alias.disabled" \| "proxy.alias.expiring_soon" \| "proxy.alias.expired" \| "proxy.permissions.updated" \| "proxy.permissions.default_changed" \| "proxy.permissions.group_added" \| "proxy.permissions.group_updated" \| "proxy.permissions.group_removed" \| "auth.token.created" \| "auth.token.updated" \| "auth.token.deleted" \| "auth.token.enabled" \| "auth.token.disabled" \| "pool.member.joined" \| "pool.member.left" \| "pool.member.role_changed" \| "pool.invited" \| "pool.invitation_revoked" \| "pool.created" \| "pool.updated" \| "pool.deleted" \| "activity.logged" \| "vault.key.set" \| "vault.key.deleted" \| "vault.cleared" \| "account.updated" \| "billing.balance_changed" \| "billing.payment.succeeded" \| "billing.payment.failed" \| "billing.payment.updated" \| "billing.invoice.created" \| "image.library.added"` | No | query | Filter by specific event type |
-| `resource_type` | `"computer" \| "storage_share" \| "notification" \| "project" \| "server" \| "firewall" \| "proxy_alias" \| "proxy_permissions" \| "auth_token" \| "pool" \| "activity_log" \| "computer_network" \| "project_permission" \| "vault" \| "account" \| "wallet" \| "payment" \| "invoice" \| "user_image" \| "reservation" \| "server_offer"` | No | query | Filter by resource type |
+| `event_type` | `"computer.creating" \| "computer.running" \| "computer.stopped" \| "computer.failed" \| "computer.deleting" \| "computer.deleted" \| "computer.autostart_enabled" \| "computer.autostart_disabled" \| "computer.renamed" \| "computer.resource_updated" \| "computer.ssh_key.added" \| "computer.ssh_key.removed" \| "computer.snapshot.created" \| "computer.snapshot.deleted" \| "computer.snapshot.restored" \| "computer.snapshot.renamed" \| "computer.display.enabled" \| "computer.paused" \| "computer.copying" \| "computer.updated" \| "computer.env.updated" \| "computer.env.applied" \| "computer.env.failed" \| "computer.network.created" \| "computer.network.updated" \| "computer.network.running" \| "computer.network.stopped" \| "computer.network.failed" \| "computer.network.deleted" \| "computer.access_suspended" \| "computer.access_restored" \| "computer.operation.completed" \| "computer.operation.failed" \| "storage.share.created" \| "storage.share.updated" \| "storage.share.deleted" \| "storage.share.enabled" \| "storage.share.disabled" \| "storage.share.expiring_soon" \| "storage.share.expired" \| "storage.share.mount_changed" \| "notification.created" \| "notification.read" \| "notification.deleted" \| "notification.updated" \| "project.created" \| "project.updated" \| "project.deleted" \| "project.permission.granted" \| "project.permission.updated" \| "project.permission.revoked" \| "server.created" \| "server.updated" \| "server.enabled" \| "server.disabled" \| "server.health_changed" \| "server.rental_expiring" \| "server.deleted" \| "server.rental_started" \| "server.rental_extended" \| "server.rental_expired" \| "server.rental_terminated" \| "server.rental_hold_started" \| "server.rental_updated" \| "server.command.completed" \| "server.command.failed" \| "server.reservation.created" \| "server.reservation.fulfilled" \| "server.reservation.refunded" \| "server.offer.published" \| "server.offer.updated" \| "server.offer.withdrawn" \| "firewall.rule.added" \| "firewall.rule.removed" \| "firewall.rule.updated" \| "firewall.rule.enabled" \| "firewall.rule.disabled" \| "proxy.alias.created" \| "proxy.alias.updated" \| "proxy.alias.deleted" \| "proxy.alias.enabled" \| "proxy.alias.disabled" \| "proxy.alias.expiring_soon" \| "proxy.alias.expired" \| "proxy.permissions.updated" \| "proxy.permissions.default_changed" \| "proxy.permissions.group_added" \| "proxy.permissions.group_updated" \| "proxy.permissions.group_removed" \| "auth.token.created" \| "auth.token.updated" \| "auth.token.deleted" \| "auth.token.enabled" \| "auth.token.disabled" \| "pool.member.joined" \| "pool.member.left" \| "pool.member.role_changed" \| "pool.invited" \| "pool.invitation_revoked" \| "pool.created" \| "pool.updated" \| "pool.deleted" \| "activity.logged" \| "vault.key.set" \| "vault.key.deleted" \| "vault.cleared" \| "account.updated" \| "billing.balance_changed" \| "billing.payment.succeeded" \| "billing.payment.failed" \| "billing.payment.updated" \| "billing.invoice.created" \| "image.library.added" \| "mail.received" \| "mail.delivered" \| "mail.deferred" \| "mail.bounced" \| "mail.send.blocked" \| "mail.mailbox.created" \| "mail.mailbox.updated" \| "mail.mailbox.deleted" \| "mail.export.ready" \| "mail.domain.status_changed" \| "mail.hook.failing" \| "mail.usage.threshold" \| "mail.inbound_limit_reached" \| "mail.sending.suspended" \| "mail.sending.restored" \| "mail.forwarding.paused" \| "domain.order.completed" \| "domain.order.failed" \| "domain.registered" \| "domain.renewed" \| "domain.renewal_failed" \| "domain.expiring" \| "domain.expired" \| "domain.redemption_started" \| "domain.deleted" \| "domain.suspended" \| "domain.unsuspended" \| "domain.holds_changed" \| "domain.verification.status_changed" \| "domain.registrant.updated" \| "domain.dns.published" \| "domain.dns.failed" \| "domain.auth_code.issued" \| "domain.transferred_out" \| "domain.transfer.updated" \| "domain.transfer_code.requested" \| "domain.whois_privacy.updated"` | No | query | Filter by specific event type |
+| `resource_type` | `"computer" \| "storage_share" \| "notification" \| "project" \| "server" \| "firewall" \| "proxy_alias" \| "proxy_permissions" \| "auth_token" \| "pool" \| "activity_log" \| "computer_network" \| "project_permission" \| "vault" \| "account" \| "wallet" \| "payment" \| "invoice" \| "user_image" \| "reservation" \| "server_offer" \| "mail_mailbox" \| "mail_domain" \| "mail_account" \| "domain"` | No | query | Filter by resource type |
 | `resource_id` | `string` | No | query | Filter by specific resource ID |
 | `project_id` | `string` | No | query | Filter by project ID |
 | `computer_id` | `string` | No | query | Filter by computer ID |
@@ -2867,7 +4163,7 @@ client.api.events.list(options?: { limit?: number; offset?: number; sort_by?: "c
 List event history (collect all pages)
 
 ```typescript
-client.api.events.listAll(options?: { limit?: number; offset?: number; sort_by?: "created_at" | "event_type"; sort_order?: "asc" | "desc"; event_type?: "computer.creating" | "computer.running" | "computer.stopped" | "computer.failed" | "computer.deleting" | "computer.deleted" | "computer.autostart_enabled" | "computer.autostart_disabled" | "computer.renamed" | "computer.resource_updated" | "computer.ssh_key.added" | "computer.ssh_key.removed" | "computer.snapshot.created" | "computer.snapshot.deleted" | "computer.snapshot.restored" | "computer.snapshot.renamed" | "computer.display.enabled" | "computer.paused" | "computer.copying" | "computer.updated" | "computer.env.updated" | "computer.env.applied" | "computer.env.failed" | "computer.network.created" | "computer.network.updated" | "computer.network.running" | "computer.network.stopped" | "computer.network.failed" | "computer.network.deleted" | "computer.access_suspended" | "computer.access_restored" | "computer.operation.completed" | "computer.operation.failed" | "storage.share.created" | "storage.share.updated" | "storage.share.deleted" | "storage.share.enabled" | "storage.share.disabled" | "storage.share.expiring_soon" | "storage.share.expired" | "storage.share.mount_changed" | "notification.created" | "notification.read" | "notification.deleted" | "notification.updated" | "project.created" | "project.updated" | "project.deleted" | "project.permission.granted" | "project.permission.updated" | "project.permission.revoked" | "server.created" | "server.updated" | "server.enabled" | "server.disabled" | "server.health_changed" | "server.rental_expiring" | "server.deleted" | "server.rental_started" | "server.rental_extended" | "server.rental_expired" | "server.rental_terminated" | "server.rental_hold_started" | "server.rental_updated" | "server.command.completed" | "server.command.failed" | "server.reservation.created" | "server.reservation.fulfilled" | "server.reservation.refunded" | "server.offer.published" | "server.offer.updated" | "server.offer.withdrawn" | "firewall.rule.added" | "firewall.rule.removed" | "firewall.rule.updated" | "firewall.rule.enabled" | "firewall.rule.disabled" | "proxy.alias.created" | "proxy.alias.updated" | "proxy.alias.deleted" | "proxy.alias.enabled" | "proxy.alias.disabled" | "proxy.alias.expiring_soon" | "proxy.alias.expired" | "proxy.permissions.updated" | "proxy.permissions.default_changed" | "proxy.permissions.group_added" | "proxy.permissions.group_updated" | "proxy.permissions.group_removed" | "auth.token.created" | "auth.token.updated" | "auth.token.deleted" | "auth.token.enabled" | "auth.token.disabled" | "pool.member.joined" | "pool.member.left" | "pool.member.role_changed" | "pool.invited" | "pool.invitation_revoked" | "pool.created" | "pool.updated" | "pool.deleted" | "activity.logged" | "vault.key.set" | "vault.key.deleted" | "vault.cleared" | "account.updated" | "billing.balance_changed" | "billing.payment.succeeded" | "billing.payment.failed" | "billing.payment.updated" | "billing.invoice.created" | "image.library.added"; resource_type?: "computer" | "storage_share" | "notification" | "project" | "server" | "firewall" | "proxy_alias" | "proxy_permissions" | "auth_token" | "pool" | "activity_log" | "computer_network" | "project_permission" | "vault" | "account" | "wallet" | "payment" | "invoice" | "user_image" | "reservation" | "server_offer"; resource_id?: string; project_id?: string; computer_id?: string; start_date?: string; end_date?: string; realm_id?: string; after?: string; bootstrap?: boolean }): Promise<unknown[]>
+client.api.events.listAll(options?: { limit?: number; offset?: number; sort_by?: "created_at" | "event_type"; sort_order?: "asc" | "desc"; event_type?: "computer.creating" | "computer.running" | "computer.stopped" | "computer.failed" | "computer.deleting" | "computer.deleted" | "computer.autostart_enabled" | "computer.autostart_disabled" | "computer.renamed" | "computer.resource_updated" | "computer.ssh_key.added" | "computer.ssh_key.removed" | "computer.snapshot.created" | "computer.snapshot.deleted" | "computer.snapshot.restored" | "computer.snapshot.renamed" | "computer.display.enabled" | "computer.paused" | "computer.copying" | "computer.updated" | "computer.env.updated" | "computer.env.applied" | "computer.env.failed" | "computer.network.created" | "computer.network.updated" | "computer.network.running" | "computer.network.stopped" | "computer.network.failed" | "computer.network.deleted" | "computer.access_suspended" | "computer.access_restored" | "computer.operation.completed" | "computer.operation.failed" | "storage.share.created" | "storage.share.updated" | "storage.share.deleted" | "storage.share.enabled" | "storage.share.disabled" | "storage.share.expiring_soon" | "storage.share.expired" | "storage.share.mount_changed" | "notification.created" | "notification.read" | "notification.deleted" | "notification.updated" | "project.created" | "project.updated" | "project.deleted" | "project.permission.granted" | "project.permission.updated" | "project.permission.revoked" | "server.created" | "server.updated" | "server.enabled" | "server.disabled" | "server.health_changed" | "server.rental_expiring" | "server.deleted" | "server.rental_started" | "server.rental_extended" | "server.rental_expired" | "server.rental_terminated" | "server.rental_hold_started" | "server.rental_updated" | "server.command.completed" | "server.command.failed" | "server.reservation.created" | "server.reservation.fulfilled" | "server.reservation.refunded" | "server.offer.published" | "server.offer.updated" | "server.offer.withdrawn" | "firewall.rule.added" | "firewall.rule.removed" | "firewall.rule.updated" | "firewall.rule.enabled" | "firewall.rule.disabled" | "proxy.alias.created" | "proxy.alias.updated" | "proxy.alias.deleted" | "proxy.alias.enabled" | "proxy.alias.disabled" | "proxy.alias.expiring_soon" | "proxy.alias.expired" | "proxy.permissions.updated" | "proxy.permissions.default_changed" | "proxy.permissions.group_added" | "proxy.permissions.group_updated" | "proxy.permissions.group_removed" | "auth.token.created" | "auth.token.updated" | "auth.token.deleted" | "auth.token.enabled" | "auth.token.disabled" | "pool.member.joined" | "pool.member.left" | "pool.member.role_changed" | "pool.invited" | "pool.invitation_revoked" | "pool.created" | "pool.updated" | "pool.deleted" | "activity.logged" | "vault.key.set" | "vault.key.deleted" | "vault.cleared" | "account.updated" | "billing.balance_changed" | "billing.payment.succeeded" | "billing.payment.failed" | "billing.payment.updated" | "billing.invoice.created" | "image.library.added" | "mail.received" | "mail.delivered" | "mail.deferred" | "mail.bounced" | "mail.send.blocked" | "mail.mailbox.created" | "mail.mailbox.updated" | "mail.mailbox.deleted" | "mail.export.ready" | "mail.domain.status_changed" | "mail.hook.failing" | "mail.usage.threshold" | "mail.inbound_limit_reached" | "mail.sending.suspended" | "mail.sending.restored" | "mail.forwarding.paused" | "domain.order.completed" | "domain.order.failed" | "domain.registered" | "domain.renewed" | "domain.renewal_failed" | "domain.expiring" | "domain.expired" | "domain.redemption_started" | "domain.deleted" | "domain.suspended" | "domain.unsuspended" | "domain.holds_changed" | "domain.verification.status_changed" | "domain.registrant.updated" | "domain.dns.published" | "domain.dns.failed" | "domain.auth_code.issued" | "domain.transferred_out" | "domain.transfer.updated" | "domain.transfer_code.requested" | "domain.whois_privacy.updated"; resource_type?: "computer" | "storage_share" | "notification" | "project" | "server" | "firewall" | "proxy_alias" | "proxy_permissions" | "auth_token" | "pool" | "activity_log" | "computer_network" | "project_permission" | "vault" | "account" | "wallet" | "payment" | "invoice" | "user_image" | "reservation" | "server_offer" | "mail_mailbox" | "mail_domain" | "mail_account" | "domain"; resource_id?: string; project_id?: string; computer_id?: string; start_date?: string; end_date?: string; realm_id?: string; after?: string; bootstrap?: boolean }): Promise<ApiEventsListResponse['data']['events'][number][]>
 ```
 
 | Parameter | Type | Required | Location | Description |
@@ -2876,8 +4172,8 @@ client.api.events.listAll(options?: { limit?: number; offset?: number; sort_by?:
 | `offset` | `number` | No | query | Number of events to skip |
 | `sort_by` | `"created_at" \| "event_type"` | No | query | Field to sort by |
 | `sort_order` | `"asc" \| "desc"` | No | query | Sort direction |
-| `event_type` | `"computer.creating" \| "computer.running" \| "computer.stopped" \| "computer.failed" \| "computer.deleting" \| "computer.deleted" \| "computer.autostart_enabled" \| "computer.autostart_disabled" \| "computer.renamed" \| "computer.resource_updated" \| "computer.ssh_key.added" \| "computer.ssh_key.removed" \| "computer.snapshot.created" \| "computer.snapshot.deleted" \| "computer.snapshot.restored" \| "computer.snapshot.renamed" \| "computer.display.enabled" \| "computer.paused" \| "computer.copying" \| "computer.updated" \| "computer.env.updated" \| "computer.env.applied" \| "computer.env.failed" \| "computer.network.created" \| "computer.network.updated" \| "computer.network.running" \| "computer.network.stopped" \| "computer.network.failed" \| "computer.network.deleted" \| "computer.access_suspended" \| "computer.access_restored" \| "computer.operation.completed" \| "computer.operation.failed" \| "storage.share.created" \| "storage.share.updated" \| "storage.share.deleted" \| "storage.share.enabled" \| "storage.share.disabled" \| "storage.share.expiring_soon" \| "storage.share.expired" \| "storage.share.mount_changed" \| "notification.created" \| "notification.read" \| "notification.deleted" \| "notification.updated" \| "project.created" \| "project.updated" \| "project.deleted" \| "project.permission.granted" \| "project.permission.updated" \| "project.permission.revoked" \| "server.created" \| "server.updated" \| "server.enabled" \| "server.disabled" \| "server.health_changed" \| "server.rental_expiring" \| "server.deleted" \| "server.rental_started" \| "server.rental_extended" \| "server.rental_expired" \| "server.rental_terminated" \| "server.rental_hold_started" \| "server.rental_updated" \| "server.command.completed" \| "server.command.failed" \| "server.reservation.created" \| "server.reservation.fulfilled" \| "server.reservation.refunded" \| "server.offer.published" \| "server.offer.updated" \| "server.offer.withdrawn" \| "firewall.rule.added" \| "firewall.rule.removed" \| "firewall.rule.updated" \| "firewall.rule.enabled" \| "firewall.rule.disabled" \| "proxy.alias.created" \| "proxy.alias.updated" \| "proxy.alias.deleted" \| "proxy.alias.enabled" \| "proxy.alias.disabled" \| "proxy.alias.expiring_soon" \| "proxy.alias.expired" \| "proxy.permissions.updated" \| "proxy.permissions.default_changed" \| "proxy.permissions.group_added" \| "proxy.permissions.group_updated" \| "proxy.permissions.group_removed" \| "auth.token.created" \| "auth.token.updated" \| "auth.token.deleted" \| "auth.token.enabled" \| "auth.token.disabled" \| "pool.member.joined" \| "pool.member.left" \| "pool.member.role_changed" \| "pool.invited" \| "pool.invitation_revoked" \| "pool.created" \| "pool.updated" \| "pool.deleted" \| "activity.logged" \| "vault.key.set" \| "vault.key.deleted" \| "vault.cleared" \| "account.updated" \| "billing.balance_changed" \| "billing.payment.succeeded" \| "billing.payment.failed" \| "billing.payment.updated" \| "billing.invoice.created" \| "image.library.added"` | No | query | Filter by specific event type |
-| `resource_type` | `"computer" \| "storage_share" \| "notification" \| "project" \| "server" \| "firewall" \| "proxy_alias" \| "proxy_permissions" \| "auth_token" \| "pool" \| "activity_log" \| "computer_network" \| "project_permission" \| "vault" \| "account" \| "wallet" \| "payment" \| "invoice" \| "user_image" \| "reservation" \| "server_offer"` | No | query | Filter by resource type |
+| `event_type` | `"computer.creating" \| "computer.running" \| "computer.stopped" \| "computer.failed" \| "computer.deleting" \| "computer.deleted" \| "computer.autostart_enabled" \| "computer.autostart_disabled" \| "computer.renamed" \| "computer.resource_updated" \| "computer.ssh_key.added" \| "computer.ssh_key.removed" \| "computer.snapshot.created" \| "computer.snapshot.deleted" \| "computer.snapshot.restored" \| "computer.snapshot.renamed" \| "computer.display.enabled" \| "computer.paused" \| "computer.copying" \| "computer.updated" \| "computer.env.updated" \| "computer.env.applied" \| "computer.env.failed" \| "computer.network.created" \| "computer.network.updated" \| "computer.network.running" \| "computer.network.stopped" \| "computer.network.failed" \| "computer.network.deleted" \| "computer.access_suspended" \| "computer.access_restored" \| "computer.operation.completed" \| "computer.operation.failed" \| "storage.share.created" \| "storage.share.updated" \| "storage.share.deleted" \| "storage.share.enabled" \| "storage.share.disabled" \| "storage.share.expiring_soon" \| "storage.share.expired" \| "storage.share.mount_changed" \| "notification.created" \| "notification.read" \| "notification.deleted" \| "notification.updated" \| "project.created" \| "project.updated" \| "project.deleted" \| "project.permission.granted" \| "project.permission.updated" \| "project.permission.revoked" \| "server.created" \| "server.updated" \| "server.enabled" \| "server.disabled" \| "server.health_changed" \| "server.rental_expiring" \| "server.deleted" \| "server.rental_started" \| "server.rental_extended" \| "server.rental_expired" \| "server.rental_terminated" \| "server.rental_hold_started" \| "server.rental_updated" \| "server.command.completed" \| "server.command.failed" \| "server.reservation.created" \| "server.reservation.fulfilled" \| "server.reservation.refunded" \| "server.offer.published" \| "server.offer.updated" \| "server.offer.withdrawn" \| "firewall.rule.added" \| "firewall.rule.removed" \| "firewall.rule.updated" \| "firewall.rule.enabled" \| "firewall.rule.disabled" \| "proxy.alias.created" \| "proxy.alias.updated" \| "proxy.alias.deleted" \| "proxy.alias.enabled" \| "proxy.alias.disabled" \| "proxy.alias.expiring_soon" \| "proxy.alias.expired" \| "proxy.permissions.updated" \| "proxy.permissions.default_changed" \| "proxy.permissions.group_added" \| "proxy.permissions.group_updated" \| "proxy.permissions.group_removed" \| "auth.token.created" \| "auth.token.updated" \| "auth.token.deleted" \| "auth.token.enabled" \| "auth.token.disabled" \| "pool.member.joined" \| "pool.member.left" \| "pool.member.role_changed" \| "pool.invited" \| "pool.invitation_revoked" \| "pool.created" \| "pool.updated" \| "pool.deleted" \| "activity.logged" \| "vault.key.set" \| "vault.key.deleted" \| "vault.cleared" \| "account.updated" \| "billing.balance_changed" \| "billing.payment.succeeded" \| "billing.payment.failed" \| "billing.payment.updated" \| "billing.invoice.created" \| "image.library.added" \| "mail.received" \| "mail.delivered" \| "mail.deferred" \| "mail.bounced" \| "mail.send.blocked" \| "mail.mailbox.created" \| "mail.mailbox.updated" \| "mail.mailbox.deleted" \| "mail.export.ready" \| "mail.domain.status_changed" \| "mail.hook.failing" \| "mail.usage.threshold" \| "mail.inbound_limit_reached" \| "mail.sending.suspended" \| "mail.sending.restored" \| "mail.forwarding.paused" \| "domain.order.completed" \| "domain.order.failed" \| "domain.registered" \| "domain.renewed" \| "domain.renewal_failed" \| "domain.expiring" \| "domain.expired" \| "domain.redemption_started" \| "domain.deleted" \| "domain.suspended" \| "domain.unsuspended" \| "domain.holds_changed" \| "domain.verification.status_changed" \| "domain.registrant.updated" \| "domain.dns.published" \| "domain.dns.failed" \| "domain.auth_code.issued" \| "domain.transferred_out" \| "domain.transfer.updated" \| "domain.transfer_code.requested" \| "domain.whois_privacy.updated"` | No | query | Filter by specific event type |
+| `resource_type` | `"computer" \| "storage_share" \| "notification" \| "project" \| "server" \| "firewall" \| "proxy_alias" \| "proxy_permissions" \| "auth_token" \| "pool" \| "activity_log" \| "computer_network" \| "project_permission" \| "vault" \| "account" \| "wallet" \| "payment" \| "invoice" \| "user_image" \| "reservation" \| "server_offer" \| "mail_mailbox" \| "mail_domain" \| "mail_account" \| "domain"` | No | query | Filter by resource type |
 | `resource_id` | `string` | No | query | Filter by specific resource ID |
 | `project_id` | `string` | No | query | Filter by project ID |
 | `computer_id` | `string` | No | query | Filter by computer ID |
@@ -2887,7 +4183,7 @@ client.api.events.listAll(options?: { limit?: number; offset?: number; sort_by?:
 | `after` | `string` | No | query | Cursor mode: return events after this cursor, oldest first. Cannot be combined with offset, sort_by, sort_order other than asc, event_type, resource_type, resource_id, project_id, computer_id, start_date or end_date. In every mode `realm_id` selects the realm exactly as it does in offset mode: the cursor is bound to that realm, and a `realm_id` that conflicts with the realm host or lies outside the realms of the token is refused with 403. |
 | `bootstrap` | `boolean` | No | query | Return no events, only the resumable boundary (`next_cursor`) and `latest_cursor` for this scope. |
 
-**Returns:** `unknown[]`
+**Returns:** `ApiEventsListResponse['data']['events'][number][]`
 
 ---
 
@@ -2898,7 +4194,7 @@ client.api.events.listAll(options?: { limit?: number; offset?: number; sort_by?:
 List event history (async iterator)
 
 ```typescript
-client.api.events.listIterator(options?: { limit?: number; offset?: number; sort_by?: "created_at" | "event_type"; sort_order?: "asc" | "desc"; event_type?: "computer.creating" | "computer.running" | "computer.stopped" | "computer.failed" | "computer.deleting" | "computer.deleted" | "computer.autostart_enabled" | "computer.autostart_disabled" | "computer.renamed" | "computer.resource_updated" | "computer.ssh_key.added" | "computer.ssh_key.removed" | "computer.snapshot.created" | "computer.snapshot.deleted" | "computer.snapshot.restored" | "computer.snapshot.renamed" | "computer.display.enabled" | "computer.paused" | "computer.copying" | "computer.updated" | "computer.env.updated" | "computer.env.applied" | "computer.env.failed" | "computer.network.created" | "computer.network.updated" | "computer.network.running" | "computer.network.stopped" | "computer.network.failed" | "computer.network.deleted" | "computer.access_suspended" | "computer.access_restored" | "computer.operation.completed" | "computer.operation.failed" | "storage.share.created" | "storage.share.updated" | "storage.share.deleted" | "storage.share.enabled" | "storage.share.disabled" | "storage.share.expiring_soon" | "storage.share.expired" | "storage.share.mount_changed" | "notification.created" | "notification.read" | "notification.deleted" | "notification.updated" | "project.created" | "project.updated" | "project.deleted" | "project.permission.granted" | "project.permission.updated" | "project.permission.revoked" | "server.created" | "server.updated" | "server.enabled" | "server.disabled" | "server.health_changed" | "server.rental_expiring" | "server.deleted" | "server.rental_started" | "server.rental_extended" | "server.rental_expired" | "server.rental_terminated" | "server.rental_hold_started" | "server.rental_updated" | "server.command.completed" | "server.command.failed" | "server.reservation.created" | "server.reservation.fulfilled" | "server.reservation.refunded" | "server.offer.published" | "server.offer.updated" | "server.offer.withdrawn" | "firewall.rule.added" | "firewall.rule.removed" | "firewall.rule.updated" | "firewall.rule.enabled" | "firewall.rule.disabled" | "proxy.alias.created" | "proxy.alias.updated" | "proxy.alias.deleted" | "proxy.alias.enabled" | "proxy.alias.disabled" | "proxy.alias.expiring_soon" | "proxy.alias.expired" | "proxy.permissions.updated" | "proxy.permissions.default_changed" | "proxy.permissions.group_added" | "proxy.permissions.group_updated" | "proxy.permissions.group_removed" | "auth.token.created" | "auth.token.updated" | "auth.token.deleted" | "auth.token.enabled" | "auth.token.disabled" | "pool.member.joined" | "pool.member.left" | "pool.member.role_changed" | "pool.invited" | "pool.invitation_revoked" | "pool.created" | "pool.updated" | "pool.deleted" | "activity.logged" | "vault.key.set" | "vault.key.deleted" | "vault.cleared" | "account.updated" | "billing.balance_changed" | "billing.payment.succeeded" | "billing.payment.failed" | "billing.payment.updated" | "billing.invoice.created" | "image.library.added"; resource_type?: "computer" | "storage_share" | "notification" | "project" | "server" | "firewall" | "proxy_alias" | "proxy_permissions" | "auth_token" | "pool" | "activity_log" | "computer_network" | "project_permission" | "vault" | "account" | "wallet" | "payment" | "invoice" | "user_image" | "reservation" | "server_offer"; resource_id?: string; project_id?: string; computer_id?: string; start_date?: string; end_date?: string; realm_id?: string; after?: string; bootstrap?: boolean }): AsyncIterableIterator<unknown>
+client.api.events.listIterator(options?: { limit?: number; offset?: number; sort_by?: "created_at" | "event_type"; sort_order?: "asc" | "desc"; event_type?: "computer.creating" | "computer.running" | "computer.stopped" | "computer.failed" | "computer.deleting" | "computer.deleted" | "computer.autostart_enabled" | "computer.autostart_disabled" | "computer.renamed" | "computer.resource_updated" | "computer.ssh_key.added" | "computer.ssh_key.removed" | "computer.snapshot.created" | "computer.snapshot.deleted" | "computer.snapshot.restored" | "computer.snapshot.renamed" | "computer.display.enabled" | "computer.paused" | "computer.copying" | "computer.updated" | "computer.env.updated" | "computer.env.applied" | "computer.env.failed" | "computer.network.created" | "computer.network.updated" | "computer.network.running" | "computer.network.stopped" | "computer.network.failed" | "computer.network.deleted" | "computer.access_suspended" | "computer.access_restored" | "computer.operation.completed" | "computer.operation.failed" | "storage.share.created" | "storage.share.updated" | "storage.share.deleted" | "storage.share.enabled" | "storage.share.disabled" | "storage.share.expiring_soon" | "storage.share.expired" | "storage.share.mount_changed" | "notification.created" | "notification.read" | "notification.deleted" | "notification.updated" | "project.created" | "project.updated" | "project.deleted" | "project.permission.granted" | "project.permission.updated" | "project.permission.revoked" | "server.created" | "server.updated" | "server.enabled" | "server.disabled" | "server.health_changed" | "server.rental_expiring" | "server.deleted" | "server.rental_started" | "server.rental_extended" | "server.rental_expired" | "server.rental_terminated" | "server.rental_hold_started" | "server.rental_updated" | "server.command.completed" | "server.command.failed" | "server.reservation.created" | "server.reservation.fulfilled" | "server.reservation.refunded" | "server.offer.published" | "server.offer.updated" | "server.offer.withdrawn" | "firewall.rule.added" | "firewall.rule.removed" | "firewall.rule.updated" | "firewall.rule.enabled" | "firewall.rule.disabled" | "proxy.alias.created" | "proxy.alias.updated" | "proxy.alias.deleted" | "proxy.alias.enabled" | "proxy.alias.disabled" | "proxy.alias.expiring_soon" | "proxy.alias.expired" | "proxy.permissions.updated" | "proxy.permissions.default_changed" | "proxy.permissions.group_added" | "proxy.permissions.group_updated" | "proxy.permissions.group_removed" | "auth.token.created" | "auth.token.updated" | "auth.token.deleted" | "auth.token.enabled" | "auth.token.disabled" | "pool.member.joined" | "pool.member.left" | "pool.member.role_changed" | "pool.invited" | "pool.invitation_revoked" | "pool.created" | "pool.updated" | "pool.deleted" | "activity.logged" | "vault.key.set" | "vault.key.deleted" | "vault.cleared" | "account.updated" | "billing.balance_changed" | "billing.payment.succeeded" | "billing.payment.failed" | "billing.payment.updated" | "billing.invoice.created" | "image.library.added" | "mail.received" | "mail.delivered" | "mail.deferred" | "mail.bounced" | "mail.send.blocked" | "mail.mailbox.created" | "mail.mailbox.updated" | "mail.mailbox.deleted" | "mail.export.ready" | "mail.domain.status_changed" | "mail.hook.failing" | "mail.usage.threshold" | "mail.inbound_limit_reached" | "mail.sending.suspended" | "mail.sending.restored" | "mail.forwarding.paused" | "domain.order.completed" | "domain.order.failed" | "domain.registered" | "domain.renewed" | "domain.renewal_failed" | "domain.expiring" | "domain.expired" | "domain.redemption_started" | "domain.deleted" | "domain.suspended" | "domain.unsuspended" | "domain.holds_changed" | "domain.verification.status_changed" | "domain.registrant.updated" | "domain.dns.published" | "domain.dns.failed" | "domain.auth_code.issued" | "domain.transferred_out" | "domain.transfer.updated" | "domain.transfer_code.requested" | "domain.whois_privacy.updated"; resource_type?: "computer" | "storage_share" | "notification" | "project" | "server" | "firewall" | "proxy_alias" | "proxy_permissions" | "auth_token" | "pool" | "activity_log" | "computer_network" | "project_permission" | "vault" | "account" | "wallet" | "payment" | "invoice" | "user_image" | "reservation" | "server_offer" | "mail_mailbox" | "mail_domain" | "mail_account" | "domain"; resource_id?: string; project_id?: string; computer_id?: string; start_date?: string; end_date?: string; realm_id?: string; after?: string; bootstrap?: boolean }): AsyncIterableIterator<ApiEventsListResponse['data']['events'][number]>
 ```
 
 | Parameter | Type | Required | Location | Description |
@@ -2907,8 +4203,8 @@ client.api.events.listIterator(options?: { limit?: number; offset?: number; sort
 | `offset` | `number` | No | query | Number of events to skip |
 | `sort_by` | `"created_at" \| "event_type"` | No | query | Field to sort by |
 | `sort_order` | `"asc" \| "desc"` | No | query | Sort direction |
-| `event_type` | `"computer.creating" \| "computer.running" \| "computer.stopped" \| "computer.failed" \| "computer.deleting" \| "computer.deleted" \| "computer.autostart_enabled" \| "computer.autostart_disabled" \| "computer.renamed" \| "computer.resource_updated" \| "computer.ssh_key.added" \| "computer.ssh_key.removed" \| "computer.snapshot.created" \| "computer.snapshot.deleted" \| "computer.snapshot.restored" \| "computer.snapshot.renamed" \| "computer.display.enabled" \| "computer.paused" \| "computer.copying" \| "computer.updated" \| "computer.env.updated" \| "computer.env.applied" \| "computer.env.failed" \| "computer.network.created" \| "computer.network.updated" \| "computer.network.running" \| "computer.network.stopped" \| "computer.network.failed" \| "computer.network.deleted" \| "computer.access_suspended" \| "computer.access_restored" \| "computer.operation.completed" \| "computer.operation.failed" \| "storage.share.created" \| "storage.share.updated" \| "storage.share.deleted" \| "storage.share.enabled" \| "storage.share.disabled" \| "storage.share.expiring_soon" \| "storage.share.expired" \| "storage.share.mount_changed" \| "notification.created" \| "notification.read" \| "notification.deleted" \| "notification.updated" \| "project.created" \| "project.updated" \| "project.deleted" \| "project.permission.granted" \| "project.permission.updated" \| "project.permission.revoked" \| "server.created" \| "server.updated" \| "server.enabled" \| "server.disabled" \| "server.health_changed" \| "server.rental_expiring" \| "server.deleted" \| "server.rental_started" \| "server.rental_extended" \| "server.rental_expired" \| "server.rental_terminated" \| "server.rental_hold_started" \| "server.rental_updated" \| "server.command.completed" \| "server.command.failed" \| "server.reservation.created" \| "server.reservation.fulfilled" \| "server.reservation.refunded" \| "server.offer.published" \| "server.offer.updated" \| "server.offer.withdrawn" \| "firewall.rule.added" \| "firewall.rule.removed" \| "firewall.rule.updated" \| "firewall.rule.enabled" \| "firewall.rule.disabled" \| "proxy.alias.created" \| "proxy.alias.updated" \| "proxy.alias.deleted" \| "proxy.alias.enabled" \| "proxy.alias.disabled" \| "proxy.alias.expiring_soon" \| "proxy.alias.expired" \| "proxy.permissions.updated" \| "proxy.permissions.default_changed" \| "proxy.permissions.group_added" \| "proxy.permissions.group_updated" \| "proxy.permissions.group_removed" \| "auth.token.created" \| "auth.token.updated" \| "auth.token.deleted" \| "auth.token.enabled" \| "auth.token.disabled" \| "pool.member.joined" \| "pool.member.left" \| "pool.member.role_changed" \| "pool.invited" \| "pool.invitation_revoked" \| "pool.created" \| "pool.updated" \| "pool.deleted" \| "activity.logged" \| "vault.key.set" \| "vault.key.deleted" \| "vault.cleared" \| "account.updated" \| "billing.balance_changed" \| "billing.payment.succeeded" \| "billing.payment.failed" \| "billing.payment.updated" \| "billing.invoice.created" \| "image.library.added"` | No | query | Filter by specific event type |
-| `resource_type` | `"computer" \| "storage_share" \| "notification" \| "project" \| "server" \| "firewall" \| "proxy_alias" \| "proxy_permissions" \| "auth_token" \| "pool" \| "activity_log" \| "computer_network" \| "project_permission" \| "vault" \| "account" \| "wallet" \| "payment" \| "invoice" \| "user_image" \| "reservation" \| "server_offer"` | No | query | Filter by resource type |
+| `event_type` | `"computer.creating" \| "computer.running" \| "computer.stopped" \| "computer.failed" \| "computer.deleting" \| "computer.deleted" \| "computer.autostart_enabled" \| "computer.autostart_disabled" \| "computer.renamed" \| "computer.resource_updated" \| "computer.ssh_key.added" \| "computer.ssh_key.removed" \| "computer.snapshot.created" \| "computer.snapshot.deleted" \| "computer.snapshot.restored" \| "computer.snapshot.renamed" \| "computer.display.enabled" \| "computer.paused" \| "computer.copying" \| "computer.updated" \| "computer.env.updated" \| "computer.env.applied" \| "computer.env.failed" \| "computer.network.created" \| "computer.network.updated" \| "computer.network.running" \| "computer.network.stopped" \| "computer.network.failed" \| "computer.network.deleted" \| "computer.access_suspended" \| "computer.access_restored" \| "computer.operation.completed" \| "computer.operation.failed" \| "storage.share.created" \| "storage.share.updated" \| "storage.share.deleted" \| "storage.share.enabled" \| "storage.share.disabled" \| "storage.share.expiring_soon" \| "storage.share.expired" \| "storage.share.mount_changed" \| "notification.created" \| "notification.read" \| "notification.deleted" \| "notification.updated" \| "project.created" \| "project.updated" \| "project.deleted" \| "project.permission.granted" \| "project.permission.updated" \| "project.permission.revoked" \| "server.created" \| "server.updated" \| "server.enabled" \| "server.disabled" \| "server.health_changed" \| "server.rental_expiring" \| "server.deleted" \| "server.rental_started" \| "server.rental_extended" \| "server.rental_expired" \| "server.rental_terminated" \| "server.rental_hold_started" \| "server.rental_updated" \| "server.command.completed" \| "server.command.failed" \| "server.reservation.created" \| "server.reservation.fulfilled" \| "server.reservation.refunded" \| "server.offer.published" \| "server.offer.updated" \| "server.offer.withdrawn" \| "firewall.rule.added" \| "firewall.rule.removed" \| "firewall.rule.updated" \| "firewall.rule.enabled" \| "firewall.rule.disabled" \| "proxy.alias.created" \| "proxy.alias.updated" \| "proxy.alias.deleted" \| "proxy.alias.enabled" \| "proxy.alias.disabled" \| "proxy.alias.expiring_soon" \| "proxy.alias.expired" \| "proxy.permissions.updated" \| "proxy.permissions.default_changed" \| "proxy.permissions.group_added" \| "proxy.permissions.group_updated" \| "proxy.permissions.group_removed" \| "auth.token.created" \| "auth.token.updated" \| "auth.token.deleted" \| "auth.token.enabled" \| "auth.token.disabled" \| "pool.member.joined" \| "pool.member.left" \| "pool.member.role_changed" \| "pool.invited" \| "pool.invitation_revoked" \| "pool.created" \| "pool.updated" \| "pool.deleted" \| "activity.logged" \| "vault.key.set" \| "vault.key.deleted" \| "vault.cleared" \| "account.updated" \| "billing.balance_changed" \| "billing.payment.succeeded" \| "billing.payment.failed" \| "billing.payment.updated" \| "billing.invoice.created" \| "image.library.added" \| "mail.received" \| "mail.delivered" \| "mail.deferred" \| "mail.bounced" \| "mail.send.blocked" \| "mail.mailbox.created" \| "mail.mailbox.updated" \| "mail.mailbox.deleted" \| "mail.export.ready" \| "mail.domain.status_changed" \| "mail.hook.failing" \| "mail.usage.threshold" \| "mail.inbound_limit_reached" \| "mail.sending.suspended" \| "mail.sending.restored" \| "mail.forwarding.paused" \| "domain.order.completed" \| "domain.order.failed" \| "domain.registered" \| "domain.renewed" \| "domain.renewal_failed" \| "domain.expiring" \| "domain.expired" \| "domain.redemption_started" \| "domain.deleted" \| "domain.suspended" \| "domain.unsuspended" \| "domain.holds_changed" \| "domain.verification.status_changed" \| "domain.registrant.updated" \| "domain.dns.published" \| "domain.dns.failed" \| "domain.auth_code.issued" \| "domain.transferred_out" \| "domain.transfer.updated" \| "domain.transfer_code.requested" \| "domain.whois_privacy.updated"` | No | query | Filter by specific event type |
+| `resource_type` | `"computer" \| "storage_share" \| "notification" \| "project" \| "server" \| "firewall" \| "proxy_alias" \| "proxy_permissions" \| "auth_token" \| "pool" \| "activity_log" \| "computer_network" \| "project_permission" \| "vault" \| "account" \| "wallet" \| "payment" \| "invoice" \| "user_image" \| "reservation" \| "server_offer" \| "mail_mailbox" \| "mail_domain" \| "mail_account" \| "domain"` | No | query | Filter by resource type |
 | `resource_id` | `string` | No | query | Filter by specific resource ID |
 | `project_id` | `string` | No | query | Filter by project ID |
 | `computer_id` | `string` | No | query | Filter by computer ID |
@@ -2918,7 +4214,7 @@ client.api.events.listIterator(options?: { limit?: number; offset?: number; sort
 | `after` | `string` | No | query | Cursor mode: return events after this cursor, oldest first. Cannot be combined with offset, sort_by, sort_order other than asc, event_type, resource_type, resource_id, project_id, computer_id, start_date or end_date. In every mode `realm_id` selects the realm exactly as it does in offset mode: the cursor is bound to that realm, and a `realm_id` that conflicts with the realm host or lies outside the realms of the token is refused with 403. |
 | `bootstrap` | `boolean` | No | query | Return no events, only the resumable boundary (`next_cursor`) and `latest_cursor` for this scope. |
 
-**Returns:** `AsyncIterableIterator<unknown>`
+**Returns:** `AsyncIterableIterator<ApiEventsListResponse['data']['events'][number]>`
 
 ---
 
@@ -3035,7 +4331,7 @@ client.api.firewall.egress.delete(id: string, data: ApiFirewallEgressDeleteReque
 Toggle Egress Rule State
 
 ```typescript
-client.api.firewall.egress.disable(id: string, data?: object, options?: object): Promise<any>
+client.api.firewall.egress.disable(id: string, data?: Omit<ApiFirewallEgressDisableRequest, "state">): Promise<ApiFirewallEgressDisableResponse>
 ```
 
 | Parameter | Type | Required | Location | Description |
@@ -3043,7 +4339,7 @@ client.api.firewall.egress.disable(id: string, data?: object, options?: object):
 | `id` | `string` | Yes | path | Computer ID |
 | `data` | `object` | No | body |  |
 
-**Returns:** `any`
+**Returns:** `unknown`
 
 **CLI:** `hoody firewall egress disable`
 
@@ -3056,7 +4352,7 @@ client.api.firewall.egress.disable(id: string, data?: object, options?: object):
 Toggle Egress Rule State
 
 ```typescript
-client.api.firewall.egress.enable(id: string, data?: object, options?: object): Promise<any>
+client.api.firewall.egress.enable(id: string, data?: Omit<ApiFirewallEgressEnableRequest, "state">): Promise<ApiFirewallEgressEnableResponse>
 ```
 
 | Parameter | Type | Required | Location | Description |
@@ -3064,7 +4360,7 @@ client.api.firewall.egress.enable(id: string, data?: object, options?: object): 
 | `id` | `string` | Yes | path | Computer ID |
 | `data` | `object` | No | body |  |
 
-**Returns:** `any`
+**Returns:** `unknown`
 
 **CLI:** `hoody firewall egress enable`
 
@@ -3121,7 +4417,7 @@ client.api.firewall.ingress.delete(id: string, data: ApiFirewallIngressDeleteReq
 Toggle Ingress Rule State
 
 ```typescript
-client.api.firewall.ingress.disable(id: string, data?: object, options?: object): Promise<any>
+client.api.firewall.ingress.disable(id: string, data?: Omit<ApiFirewallIngressDisableRequest, "state">): Promise<ApiFirewallIngressDisableResponse>
 ```
 
 | Parameter | Type | Required | Location | Description |
@@ -3129,7 +4425,7 @@ client.api.firewall.ingress.disable(id: string, data?: object, options?: object)
 | `id` | `string` | Yes | path | Computer ID |
 | `data` | `object` | No | body |  |
 
-**Returns:** `any`
+**Returns:** `unknown`
 
 **CLI:** `hoody firewall ingress disable`
 
@@ -3142,7 +4438,7 @@ client.api.firewall.ingress.disable(id: string, data?: object, options?: object)
 Toggle Ingress Rule State
 
 ```typescript
-client.api.firewall.ingress.enable(id: string, data?: object, options?: object): Promise<any>
+client.api.firewall.ingress.enable(id: string, data?: Omit<ApiFirewallIngressEnableRequest, "state">): Promise<ApiFirewallIngressEnableResponse>
 ```
 
 | Parameter | Type | Required | Location | Description |
@@ -3150,7 +4446,7 @@ client.api.firewall.ingress.enable(id: string, data?: object, options?: object):
 | `id` | `string` | Yes | path | Computer ID |
 | `data` | `object` | No | body |  |
 
-**Returns:** `any`
+**Returns:** `unknown`
 
 **CLI:** `hoody firewall ingress enable`
 
@@ -3268,7 +4564,7 @@ client.api.images.listMine(options?: { page?: number; limit?: number; sort_by?: 
 List user images (collect all pages)
 
 ```typescript
-client.api.images.listMineAll(options?: { page?: number; limit?: number; sort_by?: "created_at"; sort_order?: "asc" | "desc" }): Promise<unknown[]>
+client.api.images.listMineAll(options?: { page?: number; limit?: number; sort_by?: "created_at"; sort_order?: "asc" | "desc" }): Promise<NonNullable<NonNullable<ApiImagesListMineResponse['data']>['images']>[number][]>
 ```
 
 | Parameter | Type | Required | Location | Description |
@@ -3278,7 +4574,7 @@ client.api.images.listMineAll(options?: { page?: number; limit?: number; sort_by
 | `sort_by` | `"created_at"` | No | query | Field to sort user images by - currently only supports creation date |
 | `sort_order` | `"asc" \| "desc"` | No | query | Sort direction - ascending or descending |
 
-**Returns:** `unknown[]`
+**Returns:** `NonNullable<NonNullable<ApiImagesListMineResponse['data']>['images']>[number][]`
 
 ---
 
@@ -3289,7 +4585,7 @@ client.api.images.listMineAll(options?: { page?: number; limit?: number; sort_by
 List user images (async iterator)
 
 ```typescript
-client.api.images.listMineIterator(options?: { page?: number; limit?: number; sort_by?: "created_at"; sort_order?: "asc" | "desc" }): AsyncIterableIterator<unknown>
+client.api.images.listMineIterator(options?: { page?: number; limit?: number; sort_by?: "created_at"; sort_order?: "asc" | "desc" }): AsyncIterableIterator<NonNullable<NonNullable<ApiImagesListMineResponse['data']>['images']>[number]>
 ```
 
 | Parameter | Type | Required | Location | Description |
@@ -3299,7 +4595,7 @@ client.api.images.listMineIterator(options?: { page?: number; limit?: number; so
 | `sort_by` | `"created_at"` | No | query | Field to sort user images by - currently only supports creation date |
 | `sort_order` | `"asc" \| "desc"` | No | query | Sort direction - ascending or descending |
 
-**Returns:** `AsyncIterableIterator<unknown>`
+**Returns:** `AsyncIterableIterator<NonNullable<NonNullable<ApiImagesListMineResponse['data']>['images']>[number]>`
 
 ---
 
@@ -3340,7 +4636,7 @@ client.api.images.listPublic(options?: { os?: string; architecture?: string; min
 List public images (collect all pages)
 
 ```typescript
-client.api.images.listPublicAll(options?: { os?: string; architecture?: string; min_price?: number; max_price?: number; min_rating?: number; max_rating?: number; search?: string; page?: number; limit?: number; sort_by?: "alias" | "added_date" | "price" | "rating"; sort_order?: "asc" | "desc" }): Promise<unknown[]>
+client.api.images.listPublicAll(options?: { os?: string; architecture?: string; min_price?: number; max_price?: number; min_rating?: number; max_rating?: number; search?: string; page?: number; limit?: number; sort_by?: "alias" | "added_date" | "price" | "rating"; sort_order?: "asc" | "desc" }): Promise<NonNullable<NonNullable<ApiImagesListPublicResponse['data']>['images']>[number][]>
 ```
 
 | Parameter | Type | Required | Location | Description |
@@ -3357,7 +4653,7 @@ client.api.images.listPublicAll(options?: { os?: string; architecture?: string; 
 | `sort_by` | `"alias" \| "added_date" \| "price" \| "rating"` | No | query | Field to sort images by - name, date added, price, or average rating |
 | `sort_order` | `"asc" \| "desc"` | No | query | Sort direction - ascending or descending |
 
-**Returns:** `unknown[]`
+**Returns:** `NonNullable<NonNullable<ApiImagesListPublicResponse['data']>['images']>[number][]`
 
 ---
 
@@ -3368,7 +4664,7 @@ client.api.images.listPublicAll(options?: { os?: string; architecture?: string; 
 List public images (async iterator)
 
 ```typescript
-client.api.images.listPublicIterator(options?: { os?: string; architecture?: string; min_price?: number; max_price?: number; min_rating?: number; max_rating?: number; search?: string; page?: number; limit?: number; sort_by?: "alias" | "added_date" | "price" | "rating"; sort_order?: "asc" | "desc" }): AsyncIterableIterator<unknown>
+client.api.images.listPublicIterator(options?: { os?: string; architecture?: string; min_price?: number; max_price?: number; min_rating?: number; max_rating?: number; search?: string; page?: number; limit?: number; sort_by?: "alias" | "added_date" | "price" | "rating"; sort_order?: "asc" | "desc" }): AsyncIterableIterator<NonNullable<NonNullable<ApiImagesListPublicResponse['data']>['images']>[number]>
 ```
 
 | Parameter | Type | Required | Location | Description |
@@ -3385,7 +4681,7 @@ client.api.images.listPublicIterator(options?: { os?: string; architecture?: str
 | `sort_by` | `"alias" \| "added_date" \| "price" \| "rating"` | No | query | Field to sort images by - name, date added, price, or average rating |
 | `sort_order` | `"asc" \| "desc"` | No | query | Sort direction - ascending or descending |
 
-**Returns:** `AsyncIterableIterator<unknown>`
+**Returns:** `AsyncIterableIterator<NonNullable<NonNullable<ApiImagesListPublicResponse['data']>['images']>[number]>`
 
 ---
 
@@ -3463,8 +4759,8 @@ client.api.inbox.list(options?: { page?: number; limit?: number; unread_only?: b
 |-----------|------|----------|----------|-------------|
 | `page` | `number` | No | query | Page number (offset paging). Ignored when `before` is supplied. |
 | `limit` | `number` | No | query | Rows per page (max 100). |
-| `unread_only` | `boolean` | No | query | Return only notifications the user has not read. Mutually exclusive with read_only. |
-| `read_only` | `boolean` | No | query | Return only notifications the user HAS read (the archive half of the inbox). `pagination.total` counts the same filtered set, so it can drive page numbers directly. Mutually exclusive with unread_only (sending both is a 400, not an empty page). |
+| `unread_only` | `boolean` | No | query | Return only notifications the user has not read. Do not combine it with the filter for read notifications: sending both is a 400. |
+| `read_only` | `boolean` | No | query | Return only notifications the user HAS read (the archive half of the inbox). `pagination.total` counts the same filtered set, so it can drive page numbers directly. Do not combine it with the filter for unread notifications: sending both is a 400, not an empty page. |
 | `before` | `string` | No | query | Keyset cursor from a previous response's pagination.next_cursor ("&lt;created_at&gt;,&lt;id&gt;"). Prefer this over `page` for an inbox: offset paging duplicates or skips rows when a new notification arrives mid-read. |
 
 **Returns:** `ApiInboxListResponse`
@@ -3480,18 +4776,18 @@ client.api.inbox.list(options?: { page?: number; limit?: number; unread_only?: b
 List notifications for the authenticated user (collect all pages)
 
 ```typescript
-client.api.inbox.listAll(options?: { page?: number; limit?: number; unread_only?: boolean; read_only?: boolean; before?: string }): Promise<unknown[]>
+client.api.inbox.listAll(options?: { page?: number; limit?: number; unread_only?: boolean; read_only?: boolean; before?: string }): Promise<NonNullable<ApiInboxListResponse['data']>[number][]>
 ```
 
 | Parameter | Type | Required | Location | Description |
 |-----------|------|----------|----------|-------------|
 | `page` | `number` | No | query | Page number (offset paging). Ignored when `before` is supplied. |
 | `limit` | `number` | No | query | Rows per page (max 100). |
-| `unread_only` | `boolean` | No | query | Return only notifications the user has not read. Mutually exclusive with read_only. |
-| `read_only` | `boolean` | No | query | Return only notifications the user HAS read (the archive half of the inbox). `pagination.total` counts the same filtered set, so it can drive page numbers directly. Mutually exclusive with unread_only (sending both is a 400, not an empty page). |
+| `unread_only` | `boolean` | No | query | Return only notifications the user has not read. Do not combine it with the filter for read notifications: sending both is a 400. |
+| `read_only` | `boolean` | No | query | Return only notifications the user HAS read (the archive half of the inbox). `pagination.total` counts the same filtered set, so it can drive page numbers directly. Do not combine it with the filter for unread notifications: sending both is a 400, not an empty page. |
 | `before` | `string` | No | query | Keyset cursor from a previous response's pagination.next_cursor ("&lt;created_at&gt;,&lt;id&gt;"). Prefer this over `page` for an inbox: offset paging duplicates or skips rows when a new notification arrives mid-read. |
 
-**Returns:** `unknown[]`
+**Returns:** `NonNullable<ApiInboxListResponse['data']>[number][]`
 
 ---
 
@@ -3522,14 +4818,14 @@ client.api.inbox.listAnnouncements(options?: { display?: "inbox" | "bar" | "both
 Get all public notifications (collect all pages)
 
 ```typescript
-client.api.inbox.listAnnouncementsAll(options?: { display?: "inbox" | "bar" | "both" }): Promise<unknown[]>
+client.api.inbox.listAnnouncementsAll(options?: { display?: "inbox" | "bar" | "both" }): Promise<NonNullable<ApiInboxListAnnouncementsResponse['data']>[number][]>
 ```
 
 | Parameter | Type | Required | Location | Description |
 |-----------|------|----------|----------|-------------|
 | `display` | `"inbox" \| "bar" \| "both"` | No | query | Only rows shown on this surface: bar = announcement bars (bar or both), inbox = inbox rows (inbox or both), both = rows shown in both. Omit for every live public row. |
 
-**Returns:** `unknown[]`
+**Returns:** `NonNullable<ApiInboxListAnnouncementsResponse['data']>[number][]`
 
 ---
 
@@ -3540,14 +4836,14 @@ client.api.inbox.listAnnouncementsAll(options?: { display?: "inbox" | "bar" | "b
 Get all public notifications (async iterator)
 
 ```typescript
-client.api.inbox.listAnnouncementsIterator(options?: { display?: "inbox" | "bar" | "both" }): AsyncIterableIterator<unknown>
+client.api.inbox.listAnnouncementsIterator(options?: { display?: "inbox" | "bar" | "both" }): AsyncIterableIterator<NonNullable<ApiInboxListAnnouncementsResponse['data']>[number]>
 ```
 
 | Parameter | Type | Required | Location | Description |
 |-----------|------|----------|----------|-------------|
 | `display` | `"inbox" \| "bar" \| "both"` | No | query | Only rows shown on this surface: bar = announcement bars (bar or both), inbox = inbox rows (inbox or both), both = rows shown in both. Omit for every live public row. |
 
-**Returns:** `AsyncIterableIterator<unknown>`
+**Returns:** `AsyncIterableIterator<NonNullable<ApiInboxListAnnouncementsResponse['data']>[number]>`
 
 ---
 
@@ -3558,18 +4854,18 @@ client.api.inbox.listAnnouncementsIterator(options?: { display?: "inbox" | "bar"
 List notifications for the authenticated user (async iterator)
 
 ```typescript
-client.api.inbox.listIterator(options?: { page?: number; limit?: number; unread_only?: boolean; read_only?: boolean; before?: string }): AsyncIterableIterator<unknown>
+client.api.inbox.listIterator(options?: { page?: number; limit?: number; unread_only?: boolean; read_only?: boolean; before?: string }): AsyncIterableIterator<NonNullable<ApiInboxListResponse['data']>[number]>
 ```
 
 | Parameter | Type | Required | Location | Description |
 |-----------|------|----------|----------|-------------|
 | `page` | `number` | No | query | Page number (offset paging). Ignored when `before` is supplied. |
 | `limit` | `number` | No | query | Rows per page (max 100). |
-| `unread_only` | `boolean` | No | query | Return only notifications the user has not read. Mutually exclusive with read_only. |
-| `read_only` | `boolean` | No | query | Return only notifications the user HAS read (the archive half of the inbox). `pagination.total` counts the same filtered set, so it can drive page numbers directly. Mutually exclusive with unread_only (sending both is a 400, not an empty page). |
+| `unread_only` | `boolean` | No | query | Return only notifications the user has not read. Do not combine it with the filter for read notifications: sending both is a 400. |
+| `read_only` | `boolean` | No | query | Return only notifications the user HAS read (the archive half of the inbox). `pagination.total` counts the same filtered set, so it can drive page numbers directly. Do not combine it with the filter for unread notifications: sending both is a 400, not an empty page. |
 | `before` | `string` | No | query | Keyset cursor from a previous response's pagination.next_cursor ("&lt;created_at&gt;,&lt;id&gt;"). Prefer this over `page` for an inbox: offset paging duplicates or skips rows when a new notification arrives mid-read. |
 
-**Returns:** `AsyncIterableIterator<unknown>`
+**Returns:** `AsyncIterableIterator<NonNullable<ApiInboxListResponse['data']>[number]>`
 
 ---
 
@@ -3663,6 +4959,2517 @@ client.api.ip.lookup(options: { ip: string }): Promise<ApiIpLookupResponse>
 **Returns:** `ApiIpLookupResponse`
 
 **CLI:** `hoody ip lookup`
+
+---
+
+## `client.api.mail` (3 methods)
+
+### `getSummary`
+
+**GET** `/api/v1/mail/summary`
+
+Unread counts and mail state for the Hub
+
+```typescript
+client.api.mail.getSummary(): Promise<ApiMailGetSummaryResponse>
+```
+
+**Returns:** `ApiMailGetSummaryResponse`
+
+**CLI:** `hoody mail summary get`
+
+---
+
+### `getUsage`
+
+**GET** `/api/v1/mail/usage`
+
+Mail limits and usage
+
+```typescript
+client.api.mail.getUsage(): Promise<ApiMailGetUsageResponse>
+```
+
+**Returns:** `ApiMailGetUsageResponse`
+
+**CLI:** `hoody mail usage get`
+
+---
+
+### `send`
+
+**POST** `/api/v1/mail/mailboxes/{id}/send`
+
+Send a message
+
+```typescript
+client.api.mail.send(id: string, data: ApiMailSendRequest, options?: { idempotencyKey?: string }): Promise<ApiMailSendResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `id` | `string` | Yes | path | Mailbox ID. |
+| `data` | `ApiMailSendRequest` | Yes | body |  |
+| `idempotencyKey` | `string` | No | header | Required. 1 to 128 visible ASCII characters (no spaces), unique per message. Omitted: a fresh key is sent, the same on every retry. |
+
+**Returns:** `ApiMailSendResponse`
+
+**CLI:** `hoody mail send`
+
+---
+
+## `client.api.mail.account` (3 methods)
+
+### `activate`
+
+**POST** `/api/v1/mail/account/activate`
+
+Turn on Hoody Email for the account
+
+```typescript
+client.api.mail.account.activate(data: ApiMailAccountActivateRequest): Promise<ApiMailAccountActivateResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `data` | `ApiMailAccountActivateRequest` | Yes | body |  |
+
+**Returns:** `ApiMailAccountActivateResponse`
+
+**CLI:** `hoody mail account activate`
+
+---
+
+### `get`
+
+**GET** `/api/v1/mail/account`
+
+Get the mail account
+
+```typescript
+client.api.mail.account.get(): Promise<ApiMailAccountGetResponse>
+```
+
+**Returns:** `ApiMailAccountGetResponse`
+
+**CLI:** `hoody mail account get`
+
+---
+
+### `update`
+
+**PATCH** `/api/v1/mail/account`
+
+Change account mail settings
+
+```typescript
+client.api.mail.account.update(data: ApiMailAccountUpdateRequest): Promise<ApiMailAccountUpdateResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `data` | `ApiMailAccountUpdateRequest` | Yes | body |  |
+
+**Returns:** `ApiMailAccountUpdateResponse`
+
+**CLI:** `hoody mail account update`
+
+---
+
+## `client.api.mail.addresses` (7 methods)
+
+### `check`
+
+**GET** `/api/v1/mail/addresses/check`
+
+Check whether an address is available
+
+```typescript
+client.api.mail.addresses.check(options: { local_part: string; domain?: "base" | "subdomain" | "custom"; platform_domain_id?: string; domain_id?: string }): Promise<ApiMailAddressesCheckResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `local_part` | `string` | Yes | query | The part before the @. |
+| `domain` | `"base" \| "subdomain" \| "custom"` | No | query | Where the name lives: base = a platform domain (platform_domain_id), subdomain = your mail subdomain, custom = one of your own domains (domain_id). Default base. |
+| `platform_domain_id` | `string` | No | query | Platform domain ID, for domain base. |
+| `domain_id` | `string` | No | query | Your domain ID, for domain custom. |
+
+**Returns:** `ApiMailAddressesCheckResponse`
+
+**CLI:** `hoody mail addresses check`
+
+---
+
+### `create`
+
+**POST** `/api/v1/mail/addresses`
+
+Add an alias or a throwaway address
+
+```typescript
+client.api.mail.addresses.create(data: ApiMailAddressesCreateRequest, options?: { idempotencyKey?: string }): Promise<ApiMailAddressesCreateResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `data` | `ApiMailAddressesCreateRequest` | Yes | body |  |
+| `idempotencyKey` | `string` | No | header | Optional. 1 to 128 visible ASCII characters (no spaces). A repeat with the same key and the same body returns the first result instead of creating a second one; the same key with a different body is refused. Omitted: a fresh key is sent, the same on every retry. |
+
+**Returns:** `ApiMailAddressesCreateResponse`
+
+**CLI:** `hoody mail addresses create`
+
+---
+
+### `delete`
+
+**DELETE** `/api/v1/mail/addresses/{id}`
+
+Delete an address for good (it is never issued again)
+
+```typescript
+client.api.mail.addresses.delete(id: string): Promise<ApiMailAddressesDeleteResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `id` | `string` | Yes | path | Address ID. |
+
+**Returns:** `ApiMailAddressesDeleteResponse`
+
+**CLI:** `hoody mail addresses delete`
+
+---
+
+### `list`
+
+**GET** `/api/v1/mail/addresses`
+
+List addresses
+
+```typescript
+client.api.mail.addresses.list(options?: { mailbox_id?: string; kind?: "primary" | "alias" | "throwaway"; state?: "active" | "paused" | "burned"; sort?: "created"; cursor?: string; limit?: number }): Promise<ApiMailAddressesListResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `mailbox_id` | `string` | No | query | Only addresses of this mailbox. |
+| `kind` | `"primary" \| "alias" \| "throwaway"` | No | query | Only addresses of this kind. |
+| `state` | `"active" \| "paused" \| "burned"` | No | query | Only addresses in this state. |
+| `sort` | `"created"` | No | query | Sort order: by creation time. |
+| `cursor` | `string` | No | query | The next_cursor of the previous page. |
+| `limit` | `number` | No | query | Items per page, 1 to 200. |
+
+**Returns:** `ApiMailAddressesListResponse`
+
+**CLI:** `hoody mail addresses list`
+
+---
+
+### `listAll`
+
+**GET** `/api/v1/mail/addresses`
+
+List addresses (collect all pages)
+
+```typescript
+client.api.mail.addresses.listAll(options?: { mailbox_id?: string; kind?: "primary" | "alias" | "throwaway"; state?: "active" | "paused" | "burned"; sort?: "created"; cursor?: string; limit?: number }): Promise<ApiMailAddressesListResponse['data']['items'][number][]>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `mailbox_id` | `string` | No | query | Only addresses of this mailbox. |
+| `kind` | `"primary" \| "alias" \| "throwaway"` | No | query | Only addresses of this kind. |
+| `state` | `"active" \| "paused" \| "burned"` | No | query | Only addresses in this state. |
+| `sort` | `"created"` | No | query | Sort order: by creation time. |
+| `cursor` | `string` | No | query | The next_cursor of the previous page. |
+| `limit` | `number` | No | query | Items per page, 1 to 200. |
+
+**Returns:** `ApiMailAddressesListResponse['data']['items'][number][]`
+
+---
+
+### `listIterator`
+
+**GET** `/api/v1/mail/addresses`
+
+List addresses (async iterator)
+
+```typescript
+client.api.mail.addresses.listIterator(options?: { mailbox_id?: string; kind?: "primary" | "alias" | "throwaway"; state?: "active" | "paused" | "burned"; sort?: "created"; cursor?: string; limit?: number }): AsyncIterableIterator<ApiMailAddressesListResponse['data']['items'][number]>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `mailbox_id` | `string` | No | query | Only addresses of this mailbox. |
+| `kind` | `"primary" \| "alias" \| "throwaway"` | No | query | Only addresses of this kind. |
+| `state` | `"active" \| "paused" \| "burned"` | No | query | Only addresses in this state. |
+| `sort` | `"created"` | No | query | Sort order: by creation time. |
+| `cursor` | `string` | No | query | The next_cursor of the previous page. |
+| `limit` | `number` | No | query | Items per page, 1 to 200. |
+
+**Returns:** `AsyncIterableIterator<ApiMailAddressesListResponse['data']['items'][number]>`
+
+---
+
+### `update`
+
+**PATCH** `/api/v1/mail/addresses/{id}`
+
+Change an address
+
+```typescript
+client.api.mail.addresses.update(id: string, data: ApiMailAddressesUpdateRequest): Promise<ApiMailAddressesUpdateResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `id` | `string` | Yes | path | Address ID. |
+| `data` | `ApiMailAddressesUpdateRequest` | Yes | body |  |
+
+**Returns:** `ApiMailAddressesUpdateResponse`
+
+**CLI:** `hoody mail addresses update`
+
+---
+
+## `client.api.mail.aiFilter` (3 methods)
+
+### `get`
+
+**GET** `/api/v1/mail/mailboxes/{id}/ai-filter`
+
+Read the AI filter of a mailbox
+
+```typescript
+client.api.mail.aiFilter.get(id: string): Promise<ApiMailAiFilterGetResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `id` | `string` | Yes | path | Mailbox ID. |
+
+**Returns:** `ApiMailAiFilterGetResponse`
+
+**CLI:** `hoody mail aifilter get`
+
+---
+
+### `set`
+
+**PUT** `/api/v1/mail/mailboxes/{id}/ai-filter`
+
+Set the AI filter of a mailbox
+
+```typescript
+client.api.mail.aiFilter.set(id: string, data: ApiMailAiFilterSetRequest): Promise<ApiMailAiFilterSetResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `id` | `string` | Yes | path | Mailbox ID. |
+| `data` | `ApiMailAiFilterSetRequest` | Yes | body |  |
+
+**Returns:** `ApiMailAiFilterSetResponse`
+
+**CLI:** `hoody mail aifilter set`
+
+---
+
+### `test`
+
+**POST** `/api/v1/mail/mailboxes/{id}/ai-filter/test`
+
+Try the AI filter on one message (uses AI credit)
+
+```typescript
+client.api.mail.aiFilter.test(id: string, data: ApiMailAiFilterTestRequest): Promise<ApiMailAiFilterTestResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `id` | `string` | Yes | path | Mailbox ID. |
+| `data` | `ApiMailAiFilterTestRequest` | Yes | body |  |
+
+**Returns:** `ApiMailAiFilterTestResponse`
+
+**CLI:** `hoody mail aifilter test`
+
+---
+
+## `client.api.mail.autoReply` (3 methods)
+
+### `disable`
+
+**DELETE** `/api/v1/mail/mailboxes/{id}/auto-reply`
+
+Turn the auto-reply off
+
+```typescript
+client.api.mail.autoReply.disable(id: string): Promise<ApiMailAutoReplyDisableResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `id` | `string` | Yes | path | Mailbox ID. |
+
+**Returns:** `ApiMailAutoReplyDisableResponse`
+
+**CLI:** `hoody mail autoreply disable`
+
+---
+
+### `get`
+
+**GET** `/api/v1/mail/mailboxes/{id}/auto-reply`
+
+Read the auto-reply of a mailbox
+
+```typescript
+client.api.mail.autoReply.get(id: string): Promise<ApiMailAutoReplyGetResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `id` | `string` | Yes | path | Mailbox ID. |
+
+**Returns:** `ApiMailAutoReplyGetResponse`
+
+**CLI:** `hoody mail autoreply get`
+
+---
+
+### `set`
+
+**PUT** `/api/v1/mail/mailboxes/{id}/auto-reply`
+
+Set the auto-reply of a mailbox
+
+```typescript
+client.api.mail.autoReply.set(id: string, data: ApiMailAutoReplySetRequest): Promise<ApiMailAutoReplySetResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `id` | `string` | Yes | path | Mailbox ID. |
+| `data` | `ApiMailAutoReplySetRequest` | Yes | body |  |
+
+**Returns:** `ApiMailAutoReplySetResponse`
+
+**CLI:** `hoody mail autoreply set`
+
+---
+
+## `client.api.mail.codes` (1 method)
+
+### `getLatest`
+
+**GET** `/api/v1/mail/mailboxes/{id}/latest-code`
+
+Wait for the latest sign-in code or link
+
+```typescript
+client.api.mail.codes.getLatest(id: string, options?: { since?: number; from?: string; tag?: string; wait_seconds?: number }): Promise<ApiMailCodesGetLatestResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `id` | `string` | Yes | path | Mailbox ID. |
+| `since` | `number` | No | query | Only codes that arrived at or after this time, Unix seconds. |
+| `from` | `string` | No | query | Only codes from this sender. |
+| `tag` | `string` | No | query | Only codes sent to this +tag of a plus address. |
+| `wait_seconds` | `number` | No | query | How long to wait for a code to arrive, 0 to 30 seconds. |
+
+**Returns:** `ApiMailCodesGetLatestResponse`
+
+**CLI:** `hoody mail codes latest get`
+
+---
+
+## `client.api.mail.domains` (9 methods)
+
+### `add`
+
+**POST** `/api/v1/mail/domains`
+
+Add your own email domain
+
+```typescript
+client.api.mail.domains.add(data: ApiMailDomainsAddRequest, options?: { idempotencyKey?: string }): Promise<ApiMailDomainsAddResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `data` | `ApiMailDomainsAddRequest` | Yes | body |  |
+| `idempotencyKey` | `string` | No | header | Optional. 1 to 128 visible ASCII characters (no spaces). A repeat with the same key and the same body returns the first result instead of creating a second one; the same key with a different body is refused. Omitted: a fresh key is sent, the same on every retry. |
+
+**Returns:** `ApiMailDomainsAddResponse`
+
+**CLI:** `hoody mail domains add`
+
+---
+
+### `check`
+
+**POST** `/api/v1/mail/domains/{id}/check`
+
+Check the DNS records of a domain now
+
+```typescript
+client.api.mail.domains.check(id: string): Promise<ApiMailDomainsCheckResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `id` | `string` | Yes | path | Email domain ID. |
+
+**Returns:** `ApiMailDomainsCheckResponse`
+
+**CLI:** `hoody mail domains check`
+
+---
+
+### `get`
+
+**GET** `/api/v1/mail/domains/{id}`
+
+Get one of your email domains
+
+```typescript
+client.api.mail.domains.get(id: string): Promise<ApiMailDomainsGetResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `id` | `string` | Yes | path | Email domain ID. |
+
+**Returns:** `ApiMailDomainsGetResponse`
+
+**CLI:** `hoody mail domains get`
+
+---
+
+### `list`
+
+**GET** `/api/v1/mail/domains`
+
+List your own email domains
+
+```typescript
+client.api.mail.domains.list(options?: { state?: "pending_proof" | "review" | "verified" | "active" | "failing" | "lost" | "suspended"; sort?: "name" | "created"; cursor?: string; limit?: number }): Promise<ApiMailDomainsListResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `state` | `"pending_proof" \| "review" \| "verified" \| "active" \| "failing" \| "lost" \| "suspended"` | No | query | Only domains in this state. |
+| `sort` | `"name" \| "created"` | No | query | Sort by name or by creation time. |
+| `cursor` | `string` | No | query | The next_cursor of the previous page. |
+| `limit` | `number` | No | query | Items per page, 1 to 200. |
+
+**Returns:** `ApiMailDomainsListResponse`
+
+**CLI:** `hoody mail domains list`
+
+---
+
+### `listAll`
+
+**GET** `/api/v1/mail/domains`
+
+List your own email domains (collect all pages)
+
+```typescript
+client.api.mail.domains.listAll(options?: { state?: "pending_proof" | "review" | "verified" | "active" | "failing" | "lost" | "suspended"; sort?: "name" | "created"; cursor?: string; limit?: number }): Promise<ApiMailDomainsListResponse['data']['items'][number][]>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `state` | `"pending_proof" \| "review" \| "verified" \| "active" \| "failing" \| "lost" \| "suspended"` | No | query | Only domains in this state. |
+| `sort` | `"name" \| "created"` | No | query | Sort by name or by creation time. |
+| `cursor` | `string` | No | query | The next_cursor of the previous page. |
+| `limit` | `number` | No | query | Items per page, 1 to 200. |
+
+**Returns:** `ApiMailDomainsListResponse['data']['items'][number][]`
+
+---
+
+### `listIterator`
+
+**GET** `/api/v1/mail/domains`
+
+List your own email domains (async iterator)
+
+```typescript
+client.api.mail.domains.listIterator(options?: { state?: "pending_proof" | "review" | "verified" | "active" | "failing" | "lost" | "suspended"; sort?: "name" | "created"; cursor?: string; limit?: number }): AsyncIterableIterator<ApiMailDomainsListResponse['data']['items'][number]>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `state` | `"pending_proof" \| "review" \| "verified" \| "active" \| "failing" \| "lost" \| "suspended"` | No | query | Only domains in this state. |
+| `sort` | `"name" \| "created"` | No | query | Sort by name or by creation time. |
+| `cursor` | `string` | No | query | The next_cursor of the previous page. |
+| `limit` | `number` | No | query | Items per page, 1 to 200. |
+
+**Returns:** `AsyncIterableIterator<ApiMailDomainsListResponse['data']['items'][number]>`
+
+---
+
+### `listOffered`
+
+**GET** `/api/v1/mail/platform-domains`
+
+Email domains offered to the account
+
+```typescript
+client.api.mail.domains.listOffered(): Promise<ApiMailDomainsListOfferedResponse>
+```
+
+**Returns:** `ApiMailDomainsListOfferedResponse`
+
+**CLI:** `hoody mail domains offered list`
+
+---
+
+### `remove`
+
+**DELETE** `/api/v1/mail/domains/{id}`
+
+Remove a domain
+
+```typescript
+client.api.mail.domains.remove(id: string, options?: { with_mailboxes?: boolean; mailbox_ids?: string }): Promise<ApiMailDomainsRemoveResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `id` | `string` | Yes | path | Email domain ID. |
+| `with_mailboxes` | `boolean` | No | query | Also retire the mailboxes whose main address is on this name. Send their ids as mailbox_ids. |
+| `mailbox_ids` | `string` | No | query | With with_mailboxes: the ids of the mailboxes you confirmed, comma separated (at most 400, which fits in a URL; with more mailboxes on the name, move or delete some first). Required whenever mailboxes use the name: a missing or empty list counts as none confirmed. The request is refused (409 MAIL_DOMAIN_IN_USE, with the current list in data.mailbox_ids) when the mailboxes that would go are not exactly these. |
+
+**Returns:** `ApiMailDomainsRemoveResponse`
+
+**CLI:** `hoody mail domains remove`
+
+---
+
+### `update`
+
+**PATCH** `/api/v1/mail/domains/{id}`
+
+Change a domain (catch-all, realms)
+
+```typescript
+client.api.mail.domains.update(id: string, data: ApiMailDomainsUpdateRequest): Promise<ApiMailDomainsUpdateResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `id` | `string` | Yes | path | Email domain ID. |
+| `data` | `ApiMailDomainsUpdateRequest` | Yes | body |  |
+
+**Returns:** `ApiMailDomainsUpdateResponse`
+
+**CLI:** `hoody mail domains update`
+
+---
+
+## `client.api.mail.exports` (5 methods)
+
+### `create`
+
+**POST** `/api/v1/mail/mailboxes/{id}/exports`
+
+Export a mailbox (mbox)
+
+```typescript
+client.api.mail.exports.create(id: string, data: ApiMailExportsCreateRequest, options?: { idempotencyKey?: string }): Promise<ApiMailExportsCreateResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `id` | `string` | Yes | path | Mailbox ID. |
+| `data` | `ApiMailExportsCreateRequest` | Yes | body |  |
+| `idempotencyKey` | `string` | No | header | Optional. 1 to 128 visible ASCII characters (no spaces). A repeat with the same key and the same body returns the first result instead of creating a second one; the same key with a different body is refused. Omitted: a fresh key is sent, the same on every retry. |
+
+**Returns:** `ApiMailExportsCreateResponse`
+
+**CLI:** `hoody mail exports create`
+
+---
+
+### `delete`
+
+**DELETE** `/api/v1/mail/exports/{id}`
+
+Cancel or remove an export
+
+```typescript
+client.api.mail.exports.delete(id: string): Promise<ApiMailExportsDeleteResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `id` | `string` | Yes | path | Export ID. |
+
+**Returns:** `ApiMailExportsDeleteResponse`
+
+**CLI:** `hoody mail exports delete`
+
+---
+
+### `download`
+
+**GET** `/api/v1/mail/exports/{id}/download`
+
+Download an export
+
+```typescript
+client.api.mail.exports.download(id: string): Promise<ApiResponse<ArrayBuffer>>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `id` | `string` | Yes | path | Export ID. |
+
+**Returns:** `ApiResponse<ArrayBuffer>`
+
+**CLI:** `hoody mail exports download`
+
+---
+
+### `get`
+
+**GET** `/api/v1/mail/exports/{id}`
+
+Read an export
+
+```typescript
+client.api.mail.exports.get(id: string): Promise<ApiMailExportsGetResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `id` | `string` | Yes | path | Export ID. |
+
+**Returns:** `ApiMailExportsGetResponse`
+
+**CLI:** `hoody mail exports get`
+
+---
+
+### `list`
+
+**GET** `/api/v1/mail/mailboxes/{id}/exports`
+
+List exports of a mailbox
+
+```typescript
+client.api.mail.exports.list(id: string): Promise<ApiMailExportsListResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `id` | `string` | Yes | path | Mailbox ID. |
+
+**Returns:** `ApiMailExportsListResponse`
+
+**CLI:** `hoody mail exports list`
+
+---
+
+## `client.api.mail.forwarding.destinations` (5 methods)
+
+### `add`
+
+**POST** `/api/v1/mail/forwarding/destinations`
+
+Add a forwarding address
+
+```typescript
+client.api.mail.forwarding.destinations.add(data: ApiMailForwardingDestinationsAddRequest, options?: { idempotencyKey?: string }): Promise<ApiMailForwardingDestinationsAddResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `data` | `ApiMailForwardingDestinationsAddRequest` | Yes | body |  |
+| `idempotencyKey` | `string` | No | header | Optional. 1 to 128 visible ASCII characters (no spaces). A repeat with the same key and the same body returns the first result instead of creating a second one; the same key with a different body is refused. Omitted: a fresh key is sent, the same on every retry. |
+
+**Returns:** `ApiMailForwardingDestinationsAddResponse`
+
+**CLI:** `hoody mail forwarding destinations add`
+
+---
+
+### `list`
+
+**GET** `/api/v1/mail/forwarding/destinations`
+
+List forwarding addresses
+
+```typescript
+client.api.mail.forwarding.destinations.list(): Promise<ApiMailForwardingDestinationsListResponse>
+```
+
+**Returns:** `ApiMailForwardingDestinationsListResponse`
+
+**CLI:** `hoody mail forwarding destinations list`
+
+---
+
+### `remove`
+
+**DELETE** `/api/v1/mail/forwarding/destinations/{id}`
+
+Remove a forwarding address
+
+```typescript
+client.api.mail.forwarding.destinations.remove(id: string): Promise<ApiMailForwardingDestinationsRemoveResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `id` | `string` | Yes | path | Forwarding destination ID. |
+
+**Returns:** `ApiMailForwardingDestinationsRemoveResponse`
+
+**CLI:** `hoody mail forwarding destinations remove`
+
+---
+
+### `resendConfirmation`
+
+**POST** `/api/v1/mail/forwarding/destinations/{id}/resend-confirmation`
+
+Send the confirmation again
+
+```typescript
+client.api.mail.forwarding.destinations.resendConfirmation(id: string, data: ApiMailForwardingDestinationsResendConfirmationRequest): Promise<ApiMailForwardingDestinationsResendConfirmationResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `id` | `string` | Yes | path | Forwarding destination ID. |
+| `data` | `ApiMailForwardingDestinationsResendConfirmationRequest` | Yes | body |  |
+
+**Returns:** `ApiMailForwardingDestinationsResendConfirmationResponse`
+
+**CLI:** `hoody mail forwarding destinations confirmation resend`
+
+---
+
+### `resume`
+
+**POST** `/api/v1/mail/forwarding/destinations/{id}/resume`
+
+Resume a paused forwarding address
+
+```typescript
+client.api.mail.forwarding.destinations.resume(id: string, data: ApiMailForwardingDestinationsResumeRequest): Promise<ApiMailForwardingDestinationsResumeResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `id` | `string` | Yes | path | Forwarding destination ID. |
+| `data` | `ApiMailForwardingDestinationsResumeRequest` | Yes | body |  |
+
+**Returns:** `ApiMailForwardingDestinationsResumeResponse`
+
+**CLI:** `hoody mail forwarding destinations resume`
+
+---
+
+## `client.api.mail.forwarding.rules` (4 methods)
+
+### `create`
+
+**POST** `/api/v1/mail/forwarding/rules`
+
+Create a forwarding rule
+
+```typescript
+client.api.mail.forwarding.rules.create(data: ApiMailForwardingRulesCreateRequest, options?: { idempotencyKey?: string }): Promise<ApiMailForwardingRulesCreateResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `data` | `ApiMailForwardingRulesCreateRequest` | Yes | body |  |
+| `idempotencyKey` | `string` | No | header | Optional. 1 to 128 visible ASCII characters (no spaces). A repeat with the same key and the same body returns the first result instead of creating a second one; the same key with a different body is refused. Omitted: a fresh key is sent, the same on every retry. |
+
+**Returns:** `ApiMailForwardingRulesCreateResponse`
+
+**CLI:** `hoody mail forwarding rules create`
+
+---
+
+### `delete`
+
+**DELETE** `/api/v1/mail/forwarding/rules/{id}`
+
+Delete a forwarding rule
+
+```typescript
+client.api.mail.forwarding.rules.delete(id: string): Promise<ApiMailForwardingRulesDeleteResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `id` | `string` | Yes | path | Forwarding rule ID. |
+
+**Returns:** `ApiMailForwardingRulesDeleteResponse`
+
+**CLI:** `hoody mail forwarding rules delete`
+
+---
+
+### `list`
+
+**GET** `/api/v1/mail/forwarding/rules`
+
+List forwarding rules
+
+```typescript
+client.api.mail.forwarding.rules.list(options?: { source_kind?: "mailbox" | "address" | "tag" | "domain"; source_id?: string }): Promise<ApiMailForwardingRulesListResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `source_kind` | `"mailbox" \| "address" \| "tag" \| "domain"` | No | query | What the rule forwards from. |
+| `source_id` | `string` | No | query | Only rules from this mailbox, address or domain. |
+
+**Returns:** `ApiMailForwardingRulesListResponse`
+
+**CLI:** `hoody mail forwarding rules list`
+
+---
+
+### `update`
+
+**PATCH** `/api/v1/mail/forwarding/rules/{id}`
+
+Change a forwarding rule
+
+```typescript
+client.api.mail.forwarding.rules.update(id: string, data: ApiMailForwardingRulesUpdateRequest): Promise<ApiMailForwardingRulesUpdateResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `id` | `string` | Yes | path | Forwarding rule ID. |
+| `data` | `ApiMailForwardingRulesUpdateRequest` | Yes | body |  |
+
+**Returns:** `ApiMailForwardingRulesUpdateResponse`
+
+**CLI:** `hoody mail forwarding rules update`
+
+---
+
+## `client.api.mail.hooks` (10 methods)
+
+### `create`
+
+**POST** `/api/v1/mail/hooks`
+
+Create a mail webhook (the secret is shown once)
+
+```typescript
+client.api.mail.hooks.create(data: ApiMailHooksCreateRequest, options?: { idempotencyKey?: string }): Promise<ApiMailHooksCreateResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `data` | `ApiMailHooksCreateRequest` | Yes | body |  |
+| `idempotencyKey` | `string` | No | header | Optional. 1 to 128 visible ASCII characters (no spaces). A repeat with the same key and the same body returns the first result instead of creating a second one; the same key with a different body is refused. Omitted: a fresh key is sent, the same on every retry. |
+
+**Returns:** `ApiMailHooksCreateResponse`
+
+**CLI:** `hoody mail hooks create`
+
+---
+
+### `delete`
+
+**DELETE** `/api/v1/mail/hooks/{id}`
+
+Delete a mail webhook
+
+```typescript
+client.api.mail.hooks.delete(id: string): Promise<ApiMailHooksDeleteResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `id` | `string` | Yes | path | Mail hook ID. |
+
+**Returns:** `ApiMailHooksDeleteResponse`
+
+**CLI:** `hoody mail hooks delete`
+
+---
+
+### `get`
+
+**GET** `/api/v1/mail/hooks/{id}`
+
+Read a mail webhook
+
+```typescript
+client.api.mail.hooks.get(id: string): Promise<ApiMailHooksGetResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `id` | `string` | Yes | path | Mail hook ID. |
+
+**Returns:** `ApiMailHooksGetResponse`
+
+**CLI:** `hoody mail hooks get`
+
+---
+
+### `list`
+
+**GET** `/api/v1/mail/hooks`
+
+List mail webhooks
+
+```typescript
+client.api.mail.hooks.list(): Promise<ApiMailHooksListResponse>
+```
+
+**Returns:** `ApiMailHooksListResponse`
+
+**CLI:** `hoody mail hooks list`
+
+---
+
+### `listDeliveries`
+
+**GET** `/api/v1/mail/hooks/{id}/deliveries`
+
+List webhook deliveries (no bodies)
+
+```typescript
+client.api.mail.hooks.listDeliveries(id: string, options?: { result?: "ok" | "http_error" | "timeout" | "connect_error" | "tls_error" | "invalid_answer" | "hook_unavailable" | "skipped_stale" | "skipped_busy" | "skipped_quota" | "skipped_timeout" | "skipped_paused" | "skipped_dns" | "pending"; delivery_id?: string; cursor?: string; limit?: number }): Promise<ApiMailHooksListDeliveriesResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `id` | `string` | Yes | path | Mail hook ID. |
+| `result` | `"ok" \| "http_error" \| "timeout" \| "connect_error" \| "tls_error" \| "invalid_answer" \| "hook_unavailable" \| "skipped_stale" \| "skipped_busy" \| "skipped_quota" \| "skipped_timeout" \| "skipped_paused" \| "skipped_dns" \| "pending"` | No | query | Only deliveries with this outcome. |
+| `delivery_id` | `string` | No | query | Only this delivery. |
+| `cursor` | `string` | No | query | The next_cursor of the previous page. |
+| `limit` | `number` | No | query | Items per page, 1 to 100. |
+
+**Returns:** `ApiMailHooksListDeliveriesResponse`
+
+**CLI:** `hoody mail hooks deliveries list`
+
+---
+
+### `listDeliveriesAll`
+
+**GET** `/api/v1/mail/hooks/{id}/deliveries`
+
+List webhook deliveries (no bodies) (collect all pages)
+
+```typescript
+client.api.mail.hooks.listDeliveriesAll(id: string, options?: { result?: "ok" | "http_error" | "timeout" | "connect_error" | "tls_error" | "invalid_answer" | "hook_unavailable" | "skipped_stale" | "skipped_busy" | "skipped_quota" | "skipped_timeout" | "skipped_paused" | "skipped_dns" | "pending"; delivery_id?: string; cursor?: string; limit?: number }): Promise<ApiMailHooksListDeliveriesResponse['data']['items'][number][]>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `id` | `string` | Yes | path | Mail hook ID. |
+| `result` | `"ok" \| "http_error" \| "timeout" \| "connect_error" \| "tls_error" \| "invalid_answer" \| "hook_unavailable" \| "skipped_stale" \| "skipped_busy" \| "skipped_quota" \| "skipped_timeout" \| "skipped_paused" \| "skipped_dns" \| "pending"` | No | query | Only deliveries with this outcome. |
+| `delivery_id` | `string` | No | query | Only this delivery. |
+| `cursor` | `string` | No | query | The next_cursor of the previous page. |
+| `limit` | `number` | No | query | Items per page, 1 to 100. |
+
+**Returns:** `ApiMailHooksListDeliveriesResponse['data']['items'][number][]`
+
+---
+
+### `listDeliveriesIterator`
+
+**GET** `/api/v1/mail/hooks/{id}/deliveries`
+
+List webhook deliveries (no bodies) (async iterator)
+
+```typescript
+client.api.mail.hooks.listDeliveriesIterator(id: string, options?: { result?: "ok" | "http_error" | "timeout" | "connect_error" | "tls_error" | "invalid_answer" | "hook_unavailable" | "skipped_stale" | "skipped_busy" | "skipped_quota" | "skipped_timeout" | "skipped_paused" | "skipped_dns" | "pending"; delivery_id?: string; cursor?: string; limit?: number }): AsyncIterableIterator<ApiMailHooksListDeliveriesResponse['data']['items'][number]>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `id` | `string` | Yes | path | Mail hook ID. |
+| `result` | `"ok" \| "http_error" \| "timeout" \| "connect_error" \| "tls_error" \| "invalid_answer" \| "hook_unavailable" \| "skipped_stale" \| "skipped_busy" \| "skipped_quota" \| "skipped_timeout" \| "skipped_paused" \| "skipped_dns" \| "pending"` | No | query | Only deliveries with this outcome. |
+| `delivery_id` | `string` | No | query | Only this delivery. |
+| `cursor` | `string` | No | query | The next_cursor of the previous page. |
+| `limit` | `number` | No | query | Items per page, 1 to 100. |
+
+**Returns:** `AsyncIterableIterator<ApiMailHooksListDeliveriesResponse['data']['items'][number]>`
+
+---
+
+### `rotateSecret`
+
+**POST** `/api/v1/mail/hooks/{id}/rotate-secret`
+
+Rotate a webhook secret (the old one stays valid 24 h)
+
+```typescript
+client.api.mail.hooks.rotateSecret(id: string, data: ApiMailHooksRotateSecretRequest, options?: { idempotencyKey?: string }): Promise<ApiMailHooksRotateSecretResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `id` | `string` | Yes | path | Mail hook ID. |
+| `data` | `ApiMailHooksRotateSecretRequest` | Yes | body |  |
+| `idempotencyKey` | `string` | No | header | Optional. 1 to 128 visible ASCII characters (no spaces). A repeat with the same key and the same body returns the first result instead of creating a second one; the same key with a different body is refused. |
+
+**Returns:** `ApiMailHooksRotateSecretResponse`
+
+**CLI:** `hoody mail hooks secret rotate`
+
+---
+
+### `test`
+
+**POST** `/api/v1/mail/hooks/{id}/test`
+
+Send a test delivery to a webhook
+
+```typescript
+client.api.mail.hooks.test(id: string): Promise<ApiMailHooksTestResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `id` | `string` | Yes | path | Mail hook ID. |
+
+**Returns:** `ApiMailHooksTestResponse`
+
+**CLI:** `hoody mail hooks test`
+
+---
+
+### `update`
+
+**PATCH** `/api/v1/mail/hooks/{id}`
+
+Change a mail webhook
+
+```typescript
+client.api.mail.hooks.update(id: string, data: ApiMailHooksUpdateRequest): Promise<ApiMailHooksUpdateResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `id` | `string` | Yes | path | Mail hook ID. |
+| `data` | `ApiMailHooksUpdateRequest` | Yes | body |  |
+
+**Returns:** `ApiMailHooksUpdateResponse`
+
+**CLI:** `hoody mail hooks update`
+
+---
+
+## `client.api.mail.mailboxes` (9 methods)
+
+### `checkFrom`
+
+**GET** `/api/v1/mail/mailboxes/{id}/from-check`
+
+Check whether this mailbox can send from a name
+
+```typescript
+client.api.mail.mailboxes.checkFrom(id: string, options: { local_part: string; domain: "subdomain" | "custom"; domain_id?: string }): Promise<ApiMailMailboxesCheckFromResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `id` | `string` | Yes | path | Mailbox ID. |
+| `local_part` | `string` | Yes | query | The part before the @. |
+| `domain` | `"subdomain" \| "custom"` | Yes | query | subdomain = your mail subdomain, custom = one of your domains (domain_id). |
+| `domain_id` | `string` | No | query | Your domain ID, for domain custom. |
+
+**Returns:** `ApiMailMailboxesCheckFromResponse`
+
+**CLI:** `hoody mail mailboxes checkfrom`
+
+---
+
+### `create`
+
+**POST** `/api/v1/mail/mailboxes`
+
+Create a mailbox
+
+```typescript
+client.api.mail.mailboxes.create(data: ApiMailMailboxesCreateRequest, options?: { idempotencyKey?: string }): Promise<ApiMailMailboxesCreateResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `data` | `ApiMailMailboxesCreateRequest` | Yes | body |  |
+| `idempotencyKey` | `string` | No | header | Optional. 1 to 128 visible ASCII characters (no spaces). A repeat with the same key and the same body returns the first result instead of creating a second one; the same key with a different body is refused. Omitted: a fresh key is sent, the same on every retry. |
+
+**Returns:** `ApiMailMailboxesCreateResponse`
+
+**CLI:** `hoody mail mailboxes create`
+
+---
+
+### `delete`
+
+**DELETE** `/api/v1/mail/mailboxes/{id}`
+
+Delete a mailbox (restorable for 7 days)
+
+```typescript
+client.api.mail.mailboxes.delete(id: string): Promise<ApiMailMailboxesDeleteResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `id` | `string` | Yes | path | Mailbox ID. |
+
+**Returns:** `ApiMailMailboxesDeleteResponse`
+
+**CLI:** `hoody mail mailboxes delete`
+
+---
+
+### `get`
+
+**GET** `/api/v1/mail/mailboxes/{id}`
+
+Get a mailbox
+
+```typescript
+client.api.mail.mailboxes.get(id: string): Promise<ApiMailMailboxesGetResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `id` | `string` | Yes | path | Mailbox ID. |
+
+**Returns:** `ApiMailMailboxesGetResponse`
+
+**CLI:** `hoody mail mailboxes get`
+
+---
+
+### `list`
+
+**GET** `/api/v1/mail/mailboxes`
+
+List mailboxes you own or that are shared with you
+
+```typescript
+client.api.mail.mailboxes.list(options?: { domain_id?: string; q?: string; shared?: "with_me"; sort?: "created"; cursor?: string; limit?: number }): Promise<ApiMailMailboxesListResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `domain_id` | `string` | No | query | Only mailboxes with a live address on this domain: one of your domains or a platform domain ID. |
+| `q` | `string` | No | query | Search text. |
+| `shared` | `"with_me"` | No | query | with_me: only mailboxes shared with you. |
+| `sort` | `"created"` | No | query | Sort order: by creation time. |
+| `cursor` | `string` | No | query | The next_cursor of the previous page. |
+| `limit` | `number` | No | query | Items per page, 1 to 200. |
+
+**Returns:** `ApiMailMailboxesListResponse`
+
+**CLI:** `hoody mail mailboxes list`
+
+---
+
+### `listAll`
+
+**GET** `/api/v1/mail/mailboxes`
+
+List mailboxes you own or that are shared with you (collect all pages)
+
+```typescript
+client.api.mail.mailboxes.listAll(options?: { domain_id?: string; q?: string; shared?: "with_me"; sort?: "created"; cursor?: string; limit?: number }): Promise<ApiMailMailboxesListResponse['data']['items'][number][]>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `domain_id` | `string` | No | query | Only mailboxes with a live address on this domain: one of your domains or a platform domain ID. |
+| `q` | `string` | No | query | Search text. |
+| `shared` | `"with_me"` | No | query | with_me: only mailboxes shared with you. |
+| `sort` | `"created"` | No | query | Sort order: by creation time. |
+| `cursor` | `string` | No | query | The next_cursor of the previous page. |
+| `limit` | `number` | No | query | Items per page, 1 to 200. |
+
+**Returns:** `ApiMailMailboxesListResponse['data']['items'][number][]`
+
+---
+
+### `listIterator`
+
+**GET** `/api/v1/mail/mailboxes`
+
+List mailboxes you own or that are shared with you (async iterator)
+
+```typescript
+client.api.mail.mailboxes.listIterator(options?: { domain_id?: string; q?: string; shared?: "with_me"; sort?: "created"; cursor?: string; limit?: number }): AsyncIterableIterator<ApiMailMailboxesListResponse['data']['items'][number]>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `domain_id` | `string` | No | query | Only mailboxes with a live address on this domain: one of your domains or a platform domain ID. |
+| `q` | `string` | No | query | Search text. |
+| `shared` | `"with_me"` | No | query | with_me: only mailboxes shared with you. |
+| `sort` | `"created"` | No | query | Sort order: by creation time. |
+| `cursor` | `string` | No | query | The next_cursor of the previous page. |
+| `limit` | `number` | No | query | Items per page, 1 to 200. |
+
+**Returns:** `AsyncIterableIterator<ApiMailMailboxesListResponse['data']['items'][number]>`
+
+---
+
+### `restore`
+
+**POST** `/api/v1/mail/mailboxes/{id}/restore`
+
+Restore a deleted mailbox
+
+```typescript
+client.api.mail.mailboxes.restore(id: string, data?: ApiMailMailboxesRestoreRequest): Promise<ApiMailMailboxesRestoreResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `id` | `string` | Yes | path | Mailbox ID. |
+| `data` | `ApiMailMailboxesRestoreRequest` | No | body |  |
+
+**Returns:** `ApiMailMailboxesRestoreResponse`
+
+**CLI:** `hoody mail mailboxes restore`
+
+---
+
+### `update`
+
+**PATCH** `/api/v1/mail/mailboxes/{id}`
+
+Change a mailbox
+
+```typescript
+client.api.mail.mailboxes.update(id: string, data: ApiMailMailboxesUpdateRequest): Promise<ApiMailMailboxesUpdateResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `id` | `string` | Yes | path | Mailbox ID. |
+| `data` | `ApiMailMailboxesUpdateRequest` | Yes | body |  |
+
+**Returns:** `ApiMailMailboxesUpdateResponse`
+
+**CLI:** `hoody mail mailboxes update`
+
+---
+
+## `client.api.mail.messages` (13 methods)
+
+### `createViewLink`
+
+**POST** `/api/v1/mail/mailboxes/{id}/messages/{mid}/view`
+
+Get a one-time link that shows the message safely
+
+```typescript
+client.api.mail.messages.createViewLink(id: string, mid: string, data: ApiMailMessagesCreateViewLinkRequest): Promise<ApiMailMessagesCreateViewLinkResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `id` | `string` | Yes | path | Mailbox ID. |
+| `mid` | `string` | Yes | path | Message ID. |
+| `data` | `ApiMailMessagesCreateViewLinkRequest` | Yes | body |  |
+
+**Returns:** `ApiMailMessagesCreateViewLinkResponse`
+
+**CLI:** `hoody mail messages viewlink create`
+
+---
+
+### `delete`
+
+**DELETE** `/api/v1/mail/mailboxes/{id}/messages/{mid}`
+
+Move a message to Trash, or delete it forever from Trash
+
+```typescript
+client.api.mail.messages.delete(id: string, mid: string, options?: { permanent?: boolean }): Promise<ApiMailMessagesDeleteResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `id` | `string` | Yes | path | Mailbox ID. |
+| `mid` | `string` | Yes | path | Message ID. |
+| `permanent` | `boolean` | No | query | true: delete for good a message already in Trash (a message elsewhere is refused with 409 MAIL_MESSAGE_STATE); left out or false: move it to Trash. |
+
+**Returns:** `ApiMailMessagesDeleteResponse`
+
+**CLI:** `hoody mail messages delete`
+
+---
+
+### `download`
+
+**GET** `/api/v1/mail/mailboxes/{id}/messages/{mid}/raw`
+
+Download a message (.eml)
+
+```typescript
+client.api.mail.messages.download(id: string, mid: string): Promise<ApiResponse<ArrayBuffer>>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `id` | `string` | Yes | path | Mailbox ID. |
+| `mid` | `string` | Yes | path | Message ID. |
+
+**Returns:** `ApiResponse<ArrayBuffer>`
+
+**CLI:** `hoody mail messages download`
+
+---
+
+### `forward`
+
+**POST** `/api/v1/mail/mailboxes/{id}/messages/{mid}/forward`
+
+Forward a message once (original attached)
+
+```typescript
+client.api.mail.messages.forward(id: string, mid: string, data: ApiMailMessagesForwardRequest, options?: { idempotencyKey?: string }): Promise<ApiMailMessagesForwardResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `id` | `string` | Yes | path | Mailbox ID. |
+| `mid` | `string` | Yes | path | Message ID. |
+| `data` | `ApiMailMessagesForwardRequest` | Yes | body |  |
+| `idempotencyKey` | `string` | No | header | Required. 1 to 128 visible ASCII characters (no spaces), unique per message. Omitted: a fresh key is sent, the same on every retry. |
+
+**Returns:** `ApiMailMessagesForwardResponse`
+
+**CLI:** `hoody mail messages forward`
+
+---
+
+### `get`
+
+**GET** `/api/v1/mail/mailboxes/{id}/messages/{mid}`
+
+Read a message
+
+```typescript
+client.api.mail.messages.get(id: string, mid: string, options?: { include?: "headers" }): Promise<ApiMailMessagesGetResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `id` | `string` | Yes | path | Mailbox ID. |
+| `mid` | `string` | Yes | path | Message ID. |
+| `include` | `"headers"` | No | query | headers: also return the header list. |
+
+**Returns:** `ApiMailMessagesGetResponse`
+
+**CLI:** `hoody mail messages get`
+
+---
+
+### `list`
+
+**GET** `/api/v1/mail/messages`
+
+List messages
+
+```typescript
+client.api.mail.messages.list(options?: { mailbox_id?: string; folder?: "inbox" | "archive" | "held" | "spam" | "sent" | "trash"; q?: string; from?: string; tag?: string; unread?: boolean; has_attachments?: boolean; state?: "submitting" | "held" | "queued" | "deferred" | "sent" | "partially_failed" | "bounced" | "blocked" | "failed" | "canceled"; status?: "submitting" | "held" | "queued" | "deferred" | "sent" | "partially_failed" | "bounced" | "blocked" | "failed" | "canceled"; since?: number; before?: number; cursor?: string; limit?: number }): Promise<ApiMailMessagesListResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `mailbox_id` | `string` | No | query | Only this mailbox; left out, the list spans the mailboxes you can read. |
+| `folder` | `"inbox" \| "archive" \| "held" \| "spam" \| "sent" \| "trash"` | No | query | Only this folder. |
+| `q` | `string` | No | query | Search text. |
+| `from` | `string` | No | query | Only mail whose sender contains this text (any case): it is matched against the sender's address, display name and domain. |
+| `tag` | `string` | No | query | Only mail sent to this +tag of a plus address. |
+| `unread` | `boolean` | No | query | true: only unread mail; false: only read mail. |
+| `has_attachments` | `boolean` | No | query | true: only mail with attachments; false: only mail without. |
+| `state` | `"submitting" \| "held" \| "queued" \| "deferred" \| "sent" \| "partially_failed" \| "bounced" \| "blocked" \| "failed" \| "canceled"` | No | query | Delivery state of your own sends, as on listMailSends. |
+| `status` | `"submitting" \| "held" \| "queued" \| "deferred" \| "sent" \| "partially_failed" \| "bounced" \| "blocked" \| "failed" \| "canceled"` | No | query | Older name of state, still accepted; state wins when both are sent. |
+| `since` | `number` | No | query | Only mail at or after this time, Unix seconds. |
+| `before` | `number` | No | query | Only mail before this time, Unix seconds. |
+| `cursor` | `string` | No | query | The next_cursor of the previous page. |
+| `limit` | `number` | No | query | Items per page, 1 to 100. |
+
+**Returns:** `ApiMailMessagesListResponse`
+
+**CLI:** `hoody mail messages list`
+
+---
+
+### `listAll`
+
+**GET** `/api/v1/mail/messages`
+
+List messages (collect all pages)
+
+```typescript
+client.api.mail.messages.listAll(options?: { mailbox_id?: string; folder?: "inbox" | "archive" | "held" | "spam" | "sent" | "trash"; q?: string; from?: string; tag?: string; unread?: boolean; has_attachments?: boolean; state?: "submitting" | "held" | "queued" | "deferred" | "sent" | "partially_failed" | "bounced" | "blocked" | "failed" | "canceled"; status?: "submitting" | "held" | "queued" | "deferred" | "sent" | "partially_failed" | "bounced" | "blocked" | "failed" | "canceled"; since?: number; before?: number; cursor?: string; limit?: number }): Promise<ApiMailMessagesListResponse['data']['items'][number][]>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `mailbox_id` | `string` | No | query | Only this mailbox; left out, the list spans the mailboxes you can read. |
+| `folder` | `"inbox" \| "archive" \| "held" \| "spam" \| "sent" \| "trash"` | No | query | Only this folder. |
+| `q` | `string` | No | query | Search text. |
+| `from` | `string` | No | query | Only mail whose sender contains this text (any case): it is matched against the sender's address, display name and domain. |
+| `tag` | `string` | No | query | Only mail sent to this +tag of a plus address. |
+| `unread` | `boolean` | No | query | true: only unread mail; false: only read mail. |
+| `has_attachments` | `boolean` | No | query | true: only mail with attachments; false: only mail without. |
+| `state` | `"submitting" \| "held" \| "queued" \| "deferred" \| "sent" \| "partially_failed" \| "bounced" \| "blocked" \| "failed" \| "canceled"` | No | query | Delivery state of your own sends, as on listMailSends. |
+| `status` | `"submitting" \| "held" \| "queued" \| "deferred" \| "sent" \| "partially_failed" \| "bounced" \| "blocked" \| "failed" \| "canceled"` | No | query | Older name of state, still accepted; state wins when both are sent. |
+| `since` | `number` | No | query | Only mail at or after this time, Unix seconds. |
+| `before` | `number` | No | query | Only mail before this time, Unix seconds. |
+| `cursor` | `string` | No | query | The next_cursor of the previous page. |
+| `limit` | `number` | No | query | Items per page, 1 to 100. |
+
+**Returns:** `ApiMailMessagesListResponse['data']['items'][number][]`
+
+---
+
+### `listIterator`
+
+**GET** `/api/v1/mail/messages`
+
+List messages (async iterator)
+
+```typescript
+client.api.mail.messages.listIterator(options?: { mailbox_id?: string; folder?: "inbox" | "archive" | "held" | "spam" | "sent" | "trash"; q?: string; from?: string; tag?: string; unread?: boolean; has_attachments?: boolean; state?: "submitting" | "held" | "queued" | "deferred" | "sent" | "partially_failed" | "bounced" | "blocked" | "failed" | "canceled"; status?: "submitting" | "held" | "queued" | "deferred" | "sent" | "partially_failed" | "bounced" | "blocked" | "failed" | "canceled"; since?: number; before?: number; cursor?: string; limit?: number }): AsyncIterableIterator<ApiMailMessagesListResponse['data']['items'][number]>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `mailbox_id` | `string` | No | query | Only this mailbox; left out, the list spans the mailboxes you can read. |
+| `folder` | `"inbox" \| "archive" \| "held" \| "spam" \| "sent" \| "trash"` | No | query | Only this folder. |
+| `q` | `string` | No | query | Search text. |
+| `from` | `string` | No | query | Only mail whose sender contains this text (any case): it is matched against the sender's address, display name and domain. |
+| `tag` | `string` | No | query | Only mail sent to this +tag of a plus address. |
+| `unread` | `boolean` | No | query | true: only unread mail; false: only read mail. |
+| `has_attachments` | `boolean` | No | query | true: only mail with attachments; false: only mail without. |
+| `state` | `"submitting" \| "held" \| "queued" \| "deferred" \| "sent" \| "partially_failed" \| "bounced" \| "blocked" \| "failed" \| "canceled"` | No | query | Delivery state of your own sends, as on listMailSends. |
+| `status` | `"submitting" \| "held" \| "queued" \| "deferred" \| "sent" \| "partially_failed" \| "bounced" \| "blocked" \| "failed" \| "canceled"` | No | query | Older name of state, still accepted; state wins when both are sent. |
+| `since` | `number` | No | query | Only mail at or after this time, Unix seconds. |
+| `before` | `number` | No | query | Only mail before this time, Unix seconds. |
+| `cursor` | `string` | No | query | The next_cursor of the previous page. |
+| `limit` | `number` | No | query | Items per page, 1 to 100. |
+
+**Returns:** `AsyncIterableIterator<ApiMailMessagesListResponse['data']['items'][number]>`
+
+---
+
+### `reply`
+
+**POST** `/api/v1/mail/mailboxes/{id}/messages/{mid}/reply`
+
+Reply to a message
+
+```typescript
+client.api.mail.messages.reply(id: string, mid: string, data: ApiMailMessagesReplyRequest, options?: { idempotencyKey?: string }): Promise<ApiMailMessagesReplyResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `id` | `string` | Yes | path | Mailbox ID. |
+| `mid` | `string` | Yes | path | Message ID. |
+| `data` | `ApiMailMessagesReplyRequest` | Yes | body |  |
+| `idempotencyKey` | `string` | No | header | Required. 1 to 128 visible ASCII characters (no spaces), unique per message. Omitted: a fresh key is sent, the same on every retry. |
+
+**Returns:** `ApiMailMessagesReplyResponse`
+
+**CLI:** `hoody mail messages reply`
+
+---
+
+### `report`
+
+**POST** `/api/v1/mail/mailboxes/{id}/messages/{mid}/report`
+
+Report a message
+
+```typescript
+client.api.mail.messages.report(id: string, mid: string, data: ApiMailMessagesReportRequest): Promise<ApiMailMessagesReportResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `id` | `string` | Yes | path | Mailbox ID. |
+| `mid` | `string` | Yes | path | Message ID. |
+| `data` | `ApiMailMessagesReportRequest` | Yes | body |  |
+
+**Returns:** `ApiMailMessagesReportResponse`
+
+**CLI:** `hoody mail messages report`
+
+---
+
+### `restore`
+
+**POST** `/api/v1/mail/mailboxes/{id}/messages/{mid}/restore`
+
+Restore a message from Trash
+
+```typescript
+client.api.mail.messages.restore(id: string, mid: string): Promise<ApiMailMessagesRestoreResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `id` | `string` | Yes | path | Mailbox ID. |
+| `mid` | `string` | Yes | path | Message ID. |
+
+**Returns:** `ApiMailMessagesRestoreResponse`
+
+**CLI:** `hoody mail messages restore`
+
+---
+
+### `update`
+
+**PATCH** `/api/v1/mail/mailboxes/{id}/messages/{mid}`
+
+Mark, flag or move a message
+
+```typescript
+client.api.mail.messages.update(id: string, mid: string, data: ApiMailMessagesUpdateRequest): Promise<ApiMailMessagesUpdateResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `id` | `string` | Yes | path | Mailbox ID. |
+| `mid` | `string` | Yes | path | Message ID. |
+| `data` | `ApiMailMessagesUpdateRequest` | Yes | body |  |
+
+**Returns:** `ApiMailMessagesUpdateResponse`
+
+**CLI:** `hoody mail messages update`
+
+---
+
+### `updateMany`
+
+**POST** `/api/v1/mail/messages/batch`
+
+Change many messages
+
+```typescript
+client.api.mail.messages.updateMany(data: ApiMailMessagesUpdateManyRequest): Promise<ApiMailMessagesUpdateManyResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `data` | `ApiMailMessagesUpdateManyRequest` | Yes | body |  |
+
+**Returns:** `ApiMailMessagesUpdateManyResponse`
+
+**CLI:** `hoody mail messages batch update`
+
+---
+
+## `client.api.mail.messages.attachments` (1 method)
+
+### `download`
+
+**GET** `/api/v1/mail/mailboxes/{id}/messages/{mid}/attachments/{aid}`
+
+Download an attachment
+
+```typescript
+client.api.mail.messages.attachments.download(id: string, mid: string, aid: string): Promise<ApiResponse<ArrayBuffer>>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `id` | `string` | Yes | path | Mailbox ID. |
+| `mid` | `string` | Yes | path | Message ID. |
+| `aid` | `string` | Yes | path | Attachment ID, from the message. |
+
+**Returns:** `ApiResponse<ArrayBuffer>`
+
+**CLI:** `hoody mail messages attachments download`
+
+---
+
+## `client.api.mail.optouts` (6 methods)
+
+### `add`
+
+**POST** `/api/v1/mail/mailboxes/{id}/optouts`
+
+Stop sending to a recipient from this mailbox
+
+```typescript
+client.api.mail.optouts.add(id: string, data: ApiMailOptoutsAddRequest): Promise<ApiMailOptoutsAddResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `id` | `string` | Yes | path | Mailbox ID. |
+| `data` | `ApiMailOptoutsAddRequest` | Yes | body |  |
+
+**Returns:** `ApiMailOptoutsAddResponse`
+
+**CLI:** `hoody mail optouts add`
+
+---
+
+### `check`
+
+**POST** `/api/v1/mail/mailboxes/{id}/optouts/check`
+
+Check whether a recipient opted out
+
+```typescript
+client.api.mail.optouts.check(id: string, data: ApiMailOptoutsCheckRequest): Promise<ApiMailOptoutsCheckResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `id` | `string` | Yes | path | Mailbox ID. |
+| `data` | `ApiMailOptoutsCheckRequest` | Yes | body |  |
+
+**Returns:** `ApiMailOptoutsCheckResponse`
+
+**CLI:** `hoody mail optouts check`
+
+---
+
+### `list`
+
+**GET** `/api/v1/mail/mailboxes/{id}/optouts`
+
+List recipients who opted out of this mailbox
+
+```typescript
+client.api.mail.optouts.list(id: string, options?: { cursor?: string; limit?: number }): Promise<ApiMailOptoutsListResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `id` | `string` | Yes | path | Mailbox ID. |
+| `cursor` | `string` | No | query | The next_cursor of the previous page. |
+| `limit` | `number` | No | query | Items per page, 1 to 500. |
+
+**Returns:** `ApiMailOptoutsListResponse`
+
+**CLI:** `hoody mail optouts list`
+
+---
+
+### `listAll`
+
+**GET** `/api/v1/mail/mailboxes/{id}/optouts`
+
+List recipients who opted out of this mailbox (collect all pages)
+
+```typescript
+client.api.mail.optouts.listAll(id: string, options?: { cursor?: string; limit?: number }): Promise<ApiMailOptoutsListResponse['data']['items'][number][]>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `id` | `string` | Yes | path | Mailbox ID. |
+| `cursor` | `string` | No | query | The next_cursor of the previous page. |
+| `limit` | `number` | No | query | Items per page, 1 to 500. |
+
+**Returns:** `ApiMailOptoutsListResponse['data']['items'][number][]`
+
+---
+
+### `listIterator`
+
+**GET** `/api/v1/mail/mailboxes/{id}/optouts`
+
+List recipients who opted out of this mailbox (async iterator)
+
+```typescript
+client.api.mail.optouts.listIterator(id: string, options?: { cursor?: string; limit?: number }): AsyncIterableIterator<ApiMailOptoutsListResponse['data']['items'][number]>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `id` | `string` | Yes | path | Mailbox ID. |
+| `cursor` | `string` | No | query | The next_cursor of the previous page. |
+| `limit` | `number` | No | query | Items per page, 1 to 500. |
+
+**Returns:** `AsyncIterableIterator<ApiMailOptoutsListResponse['data']['items'][number]>`
+
+---
+
+### `remove`
+
+**DELETE** `/api/v1/mail/mailboxes/{id}/optouts/{oid}`
+
+Remove an opt-out you added
+
+```typescript
+client.api.mail.optouts.remove(id: string, oid: string): Promise<ApiMailOptoutsRemoveResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `id` | `string` | Yes | path | Mailbox ID. |
+| `oid` | `string` | Yes | path | Opt-out ID. |
+
+**Returns:** `ApiMailOptoutsRemoveResponse`
+
+**CLI:** `hoody mail optouts remove`
+
+---
+
+## `client.api.mail.pgpKeys` (4 methods)
+
+### `add`
+
+**POST** `/api/v1/mail/pgp-keys`
+
+Add a public PGP key to an address
+
+```typescript
+client.api.mail.pgpKeys.add(data: ApiMailPgpKeysAddRequest): Promise<ApiMailPgpKeysAddResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `data` | `ApiMailPgpKeysAddRequest` | Yes | body |  |
+
+**Returns:** `ApiMailPgpKeysAddResponse`
+
+**CLI:** `hoody mail pgpkeys add`
+
+---
+
+### `list`
+
+**GET** `/api/v1/mail/pgp-keys`
+
+List public PGP keys of a mailbox
+
+```typescript
+client.api.mail.pgpKeys.list(options: { mailbox_id: string }): Promise<ApiMailPgpKeysListResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `mailbox_id` | `string` | Yes | query | The mailbox whose keys to list. |
+
+**Returns:** `ApiMailPgpKeysListResponse`
+
+**CLI:** `hoody mail pgpkeys list`
+
+---
+
+### `remove`
+
+**DELETE** `/api/v1/mail/pgp-keys/{id}`
+
+Remove a public PGP key
+
+```typescript
+client.api.mail.pgpKeys.remove(id: string): Promise<ApiMailPgpKeysRemoveResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `id` | `string` | Yes | path | PGP key ID. |
+
+**Returns:** `ApiMailPgpKeysRemoveResponse`
+
+**CLI:** `hoody mail pgpkeys remove`
+
+---
+
+### `update`
+
+**PATCH** `/api/v1/mail/pgp-keys/{id}`
+
+Publish or unpublish a key through WKD
+
+```typescript
+client.api.mail.pgpKeys.update(id: string, data: ApiMailPgpKeysUpdateRequest): Promise<ApiMailPgpKeysUpdateResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `id` | `string` | Yes | path | PGP key ID. |
+| `data` | `ApiMailPgpKeysUpdateRequest` | Yes | body |  |
+
+**Returns:** `ApiMailPgpKeysUpdateResponse`
+
+**CLI:** `hoody mail pgpkeys update`
+
+---
+
+## `client.api.mail.plans` (1 method)
+
+### `list`
+
+**GET** `/api/v1/mail/plans`
+
+Email limits of each plan
+
+```typescript
+client.api.mail.plans.list(): Promise<ApiMailPlansListResponse>
+```
+
+**Returns:** `ApiMailPlansListResponse`
+
+**CLI:** `hoody mail plans list`
+
+---
+
+## `client.api.mail.requests` (1 method)
+
+### `get`
+
+**GET** `/api/v1/mail/requests`
+
+Look up the result of an earlier create by its Idempotency-Key
+
+```typescript
+client.api.mail.requests.get(options: { route: string; key: string }): Promise<ApiMailRequestsGetResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `route` | `string` | Yes | query | Which create: the operationId of the create call, one of createMailbox, createMailAddress, addMailDomain, createMailHook, createMailExport, addMailForwardDestination, createMailForwardRule. |
+| `key` | `string` | Yes | query | The Idempotency-Key the create was sent with. |
+
+**Returns:** `ApiMailRequestsGetResponse`
+
+**CLI:** `hoody mail requests get`
+
+---
+
+## `client.api.mail.senderRules` (5 methods)
+
+### `add`
+
+**POST** `/api/v1/mail/sender-rules`
+
+Add a sender block or allow rule
+
+```typescript
+client.api.mail.senderRules.add(data: ApiMailSenderRulesAddRequest): Promise<ApiMailSenderRulesAddResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `data` | `ApiMailSenderRulesAddRequest` | Yes | body |  |
+
+**Returns:** `ApiMailSenderRulesAddResponse`
+
+**CLI:** `hoody mail senderrules add`
+
+---
+
+### `list`
+
+**GET** `/api/v1/mail/sender-rules`
+
+List sender block and allow rules
+
+```typescript
+client.api.mail.senderRules.list(options?: { mailbox_id?: string; list?: "block" | "allow"; cursor?: string; limit?: number }): Promise<ApiMailSenderRulesListResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `mailbox_id` | `string` | No | query | Rules of this mailbox; left out, only account-wide rules (base host and non-realm-limited tokens only). |
+| `list` | `"block" \| "allow"` | No | query | Only block or only allow rules. |
+| `cursor` | `string` | No | query | The next_cursor of the previous page. |
+| `limit` | `number` | No | query | Items per page, 1 to 500. |
+
+**Returns:** `ApiMailSenderRulesListResponse`
+
+**CLI:** `hoody mail senderrules list`
+
+---
+
+### `listAll`
+
+**GET** `/api/v1/mail/sender-rules`
+
+List sender block and allow rules (collect all pages)
+
+```typescript
+client.api.mail.senderRules.listAll(options?: { mailbox_id?: string; list?: "block" | "allow"; cursor?: string; limit?: number }): Promise<ApiMailSenderRulesListResponse['data']['items'][number][]>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `mailbox_id` | `string` | No | query | Rules of this mailbox; left out, only account-wide rules (base host and non-realm-limited tokens only). |
+| `list` | `"block" \| "allow"` | No | query | Only block or only allow rules. |
+| `cursor` | `string` | No | query | The next_cursor of the previous page. |
+| `limit` | `number` | No | query | Items per page, 1 to 500. |
+
+**Returns:** `ApiMailSenderRulesListResponse['data']['items'][number][]`
+
+---
+
+### `listIterator`
+
+**GET** `/api/v1/mail/sender-rules`
+
+List sender block and allow rules (async iterator)
+
+```typescript
+client.api.mail.senderRules.listIterator(options?: { mailbox_id?: string; list?: "block" | "allow"; cursor?: string; limit?: number }): AsyncIterableIterator<ApiMailSenderRulesListResponse['data']['items'][number]>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `mailbox_id` | `string` | No | query | Rules of this mailbox; left out, only account-wide rules (base host and non-realm-limited tokens only). |
+| `list` | `"block" \| "allow"` | No | query | Only block or only allow rules. |
+| `cursor` | `string` | No | query | The next_cursor of the previous page. |
+| `limit` | `number` | No | query | Items per page, 1 to 500. |
+
+**Returns:** `AsyncIterableIterator<ApiMailSenderRulesListResponse['data']['items'][number]>`
+
+---
+
+### `remove`
+
+**DELETE** `/api/v1/mail/sender-rules/{id}`
+
+Remove a sender rule
+
+```typescript
+client.api.mail.senderRules.remove(id: string, data?: ApiMailSenderRulesRemoveRequest): Promise<ApiMailSenderRulesRemoveResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `id` | `string` | Yes | path | Sender rule ID. |
+| `data` | `ApiMailSenderRulesRemoveRequest` | No | body |  |
+
+**Returns:** `ApiMailSenderRulesRemoveResponse`
+
+**CLI:** `hoody mail senderrules remove`
+
+---
+
+## `client.api.mail.sends` (6 methods)
+
+### `cancel`
+
+**POST** `/api/v1/mail/sends/{id}/cancel`
+
+Cancel a queued or deferred send
+
+```typescript
+client.api.mail.sends.cancel(id: string): Promise<ApiMailSendsCancelResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `id` | `string` | Yes | path | Send ID. |
+
+**Returns:** `ApiMailSendsCancelResponse`
+
+**CLI:** `hoody mail sends cancel`
+
+---
+
+### `get`
+
+**GET** `/api/v1/mail/sends/{id}`
+
+Read a send and each recipient’s delivery status
+
+```typescript
+client.api.mail.sends.get(id: string): Promise<ApiMailSendsGetResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `id` | `string` | Yes | path | Send ID. |
+
+**Returns:** `ApiMailSendsGetResponse`
+
+**CLI:** `hoody mail sends get`
+
+---
+
+### `getByKey`
+
+**GET** `/api/v1/mail/mailboxes/{id}/sends/by-key`
+
+Find a send by its Idempotency-Key
+
+```typescript
+client.api.mail.sends.getByKey(id: string, options: { key: string }): Promise<ApiMailSendsGetByKeyResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `id` | `string` | Yes | path | Mailbox ID. |
+| `key` | `string` | Yes | query | The Idempotency-Key the send was made with. |
+
+**Returns:** `ApiMailSendsGetByKeyResponse`
+
+**CLI:** `hoody mail sends keys get`
+
+---
+
+### `list`
+
+**GET** `/api/v1/mail/sends`
+
+List sent messages and their delivery state
+
+```typescript
+client.api.mail.sends.list(options?: { mailbox_id?: string; state?: "submitting" | "held" | "queued" | "deferred" | "sent" | "partially_failed" | "bounced" | "blocked" | "failed" | "canceled"; cursor?: string; limit?: number }): Promise<ApiMailSendsListResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `mailbox_id` | `string` | No | query | Only sends of this mailbox. |
+| `state` | `"submitting" \| "held" \| "queued" \| "deferred" \| "sent" \| "partially_failed" \| "bounced" \| "blocked" \| "failed" \| "canceled"` | No | query | Only sends in this delivery state. |
+| `cursor` | `string` | No | query | The next_cursor of the previous page. |
+| `limit` | `number` | No | query | Items per page, 1 to 100. |
+
+**Returns:** `ApiMailSendsListResponse`
+
+**CLI:** `hoody mail sends list`
+
+---
+
+### `listAll`
+
+**GET** `/api/v1/mail/sends`
+
+List sent messages and their delivery state (collect all pages)
+
+```typescript
+client.api.mail.sends.listAll(options?: { mailbox_id?: string; state?: "submitting" | "held" | "queued" | "deferred" | "sent" | "partially_failed" | "bounced" | "blocked" | "failed" | "canceled"; cursor?: string; limit?: number }): Promise<ApiMailSendsListResponse['data']['items'][number][]>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `mailbox_id` | `string` | No | query | Only sends of this mailbox. |
+| `state` | `"submitting" \| "held" \| "queued" \| "deferred" \| "sent" \| "partially_failed" \| "bounced" \| "blocked" \| "failed" \| "canceled"` | No | query | Only sends in this delivery state. |
+| `cursor` | `string` | No | query | The next_cursor of the previous page. |
+| `limit` | `number` | No | query | Items per page, 1 to 100. |
+
+**Returns:** `ApiMailSendsListResponse['data']['items'][number][]`
+
+---
+
+### `listIterator`
+
+**GET** `/api/v1/mail/sends`
+
+List sent messages and their delivery state (async iterator)
+
+```typescript
+client.api.mail.sends.listIterator(options?: { mailbox_id?: string; state?: "submitting" | "held" | "queued" | "deferred" | "sent" | "partially_failed" | "bounced" | "blocked" | "failed" | "canceled"; cursor?: string; limit?: number }): AsyncIterableIterator<ApiMailSendsListResponse['data']['items'][number]>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `mailbox_id` | `string` | No | query | Only sends of this mailbox. |
+| `state` | `"submitting" \| "held" \| "queued" \| "deferred" \| "sent" \| "partially_failed" \| "bounced" \| "blocked" \| "failed" \| "canceled"` | No | query | Only sends in this delivery state. |
+| `cursor` | `string` | No | query | The next_cursor of the previous page. |
+| `limit` | `number` | No | query | Items per page, 1 to 100. |
+
+**Returns:** `AsyncIterableIterator<ApiMailSendsListResponse['data']['items'][number]>`
+
+---
+
+## `client.api.mail.subdomain` (3 methods)
+
+### `check`
+
+**GET** `/api/v1/mail/account/subdomain/check`
+
+Check whether a subdomain is available
+
+```typescript
+client.api.mail.subdomain.check(options: { label: string; platform_domain_id?: string }): Promise<ApiMailSubdomainCheckResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `label` | `string` | Yes | query | The subdomain label to check. |
+| `platform_domain_id` | `string` | No | query | Platform domain to check it under. |
+
+**Returns:** `ApiMailSubdomainCheckResponse`
+
+**CLI:** `hoody mail subdomain check`
+
+---
+
+### `delete`
+
+**DELETE** `/api/v1/mail/account/subdomain`
+
+Delete the account subdomain
+
+```typescript
+client.api.mail.subdomain.delete(options?: { with_mailboxes?: boolean; mailbox_ids?: string; address_ids?: string }): Promise<ApiMailSubdomainDeleteResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `with_mailboxes` | `boolean` | No | query | Also retire the mailboxes whose main address is on this name. Send their ids as mailbox_ids. |
+| `mailbox_ids` | `string` | No | query | With with_mailboxes: the ids of the mailboxes you confirmed, comma separated (at most 400, which fits in a URL; with more mailboxes on the name, move or delete some first). Required whenever mailboxes use the name: a missing or empty list counts as none confirmed. The request is refused (409 MAIL_DOMAIN_IN_USE, with the current list in data.mailbox_ids) when the mailboxes that would go are not exactly these. |
+| `address_ids` | `string` | No | query | The other addresses on the subdomain you were shown (aliases and throwaways; they are retired with it), comma separated (at most 400); empty = none. When sent, the request is refused (409 MAIL_DOMAIN_IN_USE, with the current list in data.address_ids) unless the addresses that would go are exactly these. |
+
+**Returns:** `ApiMailSubdomainDeleteResponse`
+
+**CLI:** `hoody mail subdomain delete`
+
+---
+
+### `set`
+
+**PUT** `/api/v1/mail/account/subdomain`
+
+Claim or rename the account subdomain
+
+```typescript
+client.api.mail.subdomain.set(data: ApiMailSubdomainSetRequest, options?: { with_mailboxes?: boolean; mailbox_ids?: string; address_ids?: string }): Promise<ApiMailSubdomainSetResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `data` | `ApiMailSubdomainSetRequest` | Yes | body |  |
+| `with_mailboxes` | `boolean` | No | query | Also retire the mailboxes whose main address is on this name. Send their ids as mailbox_ids. |
+| `mailbox_ids` | `string` | No | query | With with_mailboxes: the ids of the mailboxes you confirmed, comma separated (at most 400, which fits in a URL; with more mailboxes on the name, move or delete some first). Required whenever mailboxes use the name: a missing or empty list counts as none confirmed. The request is refused (409 MAIL_DOMAIN_IN_USE, with the current list in data.mailbox_ids) when the mailboxes that would go are not exactly these. |
+| `address_ids` | `string` | No | query | The other addresses on the subdomain you were shown (aliases and throwaways; they are retired with it), comma separated (at most 400); empty = none. When sent, the request is refused (409 MAIL_DOMAIN_IN_USE, with the current list in data.address_ids) unless the addresses that would go are exactly these. |
+
+**Returns:** `ApiMailSubdomainSetResponse`
+
+**CLI:** `hoody mail subdomain set`
+
+---
+
+## `client.api.mail.tags` (3 methods)
+
+### `list`
+
+**GET** `/api/v1/mail/tags`
+
+List the plus-addressing tags of a mailbox
+
+```typescript
+client.api.mail.tags.list(options: { mailbox_id: string; cursor?: string; limit?: number }): Promise<ApiMailTagsListResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `mailbox_id` | `string` | Yes | query | The mailbox whose tags to list. |
+| `cursor` | `string` | No | query | The next_cursor of the previous page. |
+| `limit` | `number` | No | query | Tags per page. |
+
+**Returns:** `ApiMailTagsListResponse`
+
+**CLI:** `hoody mail tags list`
+
+---
+
+### `listAll`
+
+**GET** `/api/v1/mail/tags`
+
+List the plus-addressing tags of a mailbox (collect all pages)
+
+```typescript
+client.api.mail.tags.listAll(options: { mailbox_id: string; cursor?: string; limit?: number }): Promise<ApiMailTagsListResponse['data']['items'][number][]>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `mailbox_id` | `string` | Yes | query | The mailbox whose tags to list. |
+| `cursor` | `string` | No | query | The next_cursor of the previous page. |
+| `limit` | `number` | No | query | Tags per page. |
+
+**Returns:** `ApiMailTagsListResponse['data']['items'][number][]`
+
+---
+
+### `listIterator`
+
+**GET** `/api/v1/mail/tags`
+
+List the plus-addressing tags of a mailbox (async iterator)
+
+```typescript
+client.api.mail.tags.listIterator(options: { mailbox_id: string; cursor?: string; limit?: number }): AsyncIterableIterator<ApiMailTagsListResponse['data']['items'][number]>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `mailbox_id` | `string` | Yes | query | The mailbox whose tags to list. |
+| `cursor` | `string` | No | query | The next_cursor of the previous page. |
+| `limit` | `number` | No | query | Tags per page. |
+
+**Returns:** `AsyncIterableIterator<ApiMailTagsListResponse['data']['items'][number]>`
+
+---
+
+## `client.api.mail.threads` (6 methods)
+
+### `get`
+
+**GET** `/api/v1/mail/mailboxes/{id}/threads/{tid}`
+
+Read a conversation
+
+```typescript
+client.api.mail.threads.get(id: string, tid: string, options?: { cursor?: string }): Promise<ApiMailThreadsGetResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `id` | `string` | Yes | path | Mailbox ID. |
+| `tid` | `string` | Yes | path | Thread ID. |
+| `cursor` | `string` | No | query | The `next_cursor` of the previous answer, to read the messages after it. |
+
+**Returns:** `ApiMailThreadsGetResponse`
+
+**CLI:** `hoody mail threads get`
+
+---
+
+### `getAll`
+
+**GET** `/api/v1/mail/mailboxes/{id}/threads/{tid}`
+
+Read a conversation (collect all pages)
+
+```typescript
+client.api.mail.threads.getAll(id: string, tid: string, options?: { cursor?: string }): Promise<ApiMailThreadsGetResponse['data']['items'][number][]>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `id` | `string` | Yes | path | Mailbox ID. |
+| `tid` | `string` | Yes | path | Thread ID. |
+| `cursor` | `string` | No | query | The `next_cursor` of the previous answer, to read the messages after it. |
+
+**Returns:** `ApiMailThreadsGetResponse['data']['items'][number][]`
+
+---
+
+### `getIterator`
+
+**GET** `/api/v1/mail/mailboxes/{id}/threads/{tid}`
+
+Read a conversation (async iterator)
+
+```typescript
+client.api.mail.threads.getIterator(id: string, tid: string, options?: { cursor?: string }): AsyncIterableIterator<ApiMailThreadsGetResponse['data']['items'][number]>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `id` | `string` | Yes | path | Mailbox ID. |
+| `tid` | `string` | Yes | path | Thread ID. |
+| `cursor` | `string` | No | query | The `next_cursor` of the previous answer, to read the messages after it. |
+
+**Returns:** `AsyncIterableIterator<ApiMailThreadsGetResponse['data']['items'][number]>`
+
+---
+
+### `list`
+
+**GET** `/api/v1/mail/threads`
+
+List conversations
+
+```typescript
+client.api.mail.threads.list(options?: { mailbox_id?: string; folder?: "inbox" | "archive" | "held" | "spam" | "sent" | "trash"; q?: string; from?: string; tag?: string; unread?: boolean; has_attachments?: boolean; state?: "submitting" | "held" | "queued" | "deferred" | "sent" | "partially_failed" | "bounced" | "blocked" | "failed" | "canceled"; status?: "submitting" | "held" | "queued" | "deferred" | "sent" | "partially_failed" | "bounced" | "blocked" | "failed" | "canceled"; since?: number; before?: number; cursor?: string; limit?: number }): Promise<ApiMailThreadsListResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `mailbox_id` | `string` | No | query | Only this mailbox; left out, the list spans the mailboxes you can read. |
+| `folder` | `"inbox" \| "archive" \| "held" \| "spam" \| "sent" \| "trash"` | No | query | Only this folder. |
+| `q` | `string` | No | query | Search text. |
+| `from` | `string` | No | query | Only mail whose sender contains this text (any case): it is matched against the sender's address, display name and domain. |
+| `tag` | `string` | No | query | Only mail sent to this +tag of a plus address. |
+| `unread` | `boolean` | No | query | true: only unread mail; false: only read mail. |
+| `has_attachments` | `boolean` | No | query | true: only mail with attachments; false: only mail without. |
+| `state` | `"submitting" \| "held" \| "queued" \| "deferred" \| "sent" \| "partially_failed" \| "bounced" \| "blocked" \| "failed" \| "canceled"` | No | query | Delivery state of your own sends, as on listMailSends. |
+| `status` | `"submitting" \| "held" \| "queued" \| "deferred" \| "sent" \| "partially_failed" \| "bounced" \| "blocked" \| "failed" \| "canceled"` | No | query | Older name of state, still accepted; state wins when both are sent. |
+| `since` | `number` | No | query | Only mail at or after this time, Unix seconds. |
+| `before` | `number` | No | query | Only mail before this time, Unix seconds. |
+| `cursor` | `string` | No | query | The next_cursor of the previous page. |
+| `limit` | `number` | No | query | Items per page, 1 to 100. |
+
+**Returns:** `ApiMailThreadsListResponse`
+
+**CLI:** `hoody mail threads list`
+
+---
+
+### `listAll`
+
+**GET** `/api/v1/mail/threads`
+
+List conversations (collect all pages)
+
+```typescript
+client.api.mail.threads.listAll(options?: { mailbox_id?: string; folder?: "inbox" | "archive" | "held" | "spam" | "sent" | "trash"; q?: string; from?: string; tag?: string; unread?: boolean; has_attachments?: boolean; state?: "submitting" | "held" | "queued" | "deferred" | "sent" | "partially_failed" | "bounced" | "blocked" | "failed" | "canceled"; status?: "submitting" | "held" | "queued" | "deferred" | "sent" | "partially_failed" | "bounced" | "blocked" | "failed" | "canceled"; since?: number; before?: number; cursor?: string; limit?: number }): Promise<ApiMailThreadsListResponse['data']['items'][number][]>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `mailbox_id` | `string` | No | query | Only this mailbox; left out, the list spans the mailboxes you can read. |
+| `folder` | `"inbox" \| "archive" \| "held" \| "spam" \| "sent" \| "trash"` | No | query | Only this folder. |
+| `q` | `string` | No | query | Search text. |
+| `from` | `string` | No | query | Only mail whose sender contains this text (any case): it is matched against the sender's address, display name and domain. |
+| `tag` | `string` | No | query | Only mail sent to this +tag of a plus address. |
+| `unread` | `boolean` | No | query | true: only unread mail; false: only read mail. |
+| `has_attachments` | `boolean` | No | query | true: only mail with attachments; false: only mail without. |
+| `state` | `"submitting" \| "held" \| "queued" \| "deferred" \| "sent" \| "partially_failed" \| "bounced" \| "blocked" \| "failed" \| "canceled"` | No | query | Delivery state of your own sends, as on listMailSends. |
+| `status` | `"submitting" \| "held" \| "queued" \| "deferred" \| "sent" \| "partially_failed" \| "bounced" \| "blocked" \| "failed" \| "canceled"` | No | query | Older name of state, still accepted; state wins when both are sent. |
+| `since` | `number` | No | query | Only mail at or after this time, Unix seconds. |
+| `before` | `number` | No | query | Only mail before this time, Unix seconds. |
+| `cursor` | `string` | No | query | The next_cursor of the previous page. |
+| `limit` | `number` | No | query | Items per page, 1 to 100. |
+
+**Returns:** `ApiMailThreadsListResponse['data']['items'][number][]`
+
+---
+
+### `listIterator`
+
+**GET** `/api/v1/mail/threads`
+
+List conversations (async iterator)
+
+```typescript
+client.api.mail.threads.listIterator(options?: { mailbox_id?: string; folder?: "inbox" | "archive" | "held" | "spam" | "sent" | "trash"; q?: string; from?: string; tag?: string; unread?: boolean; has_attachments?: boolean; state?: "submitting" | "held" | "queued" | "deferred" | "sent" | "partially_failed" | "bounced" | "blocked" | "failed" | "canceled"; status?: "submitting" | "held" | "queued" | "deferred" | "sent" | "partially_failed" | "bounced" | "blocked" | "failed" | "canceled"; since?: number; before?: number; cursor?: string; limit?: number }): AsyncIterableIterator<ApiMailThreadsListResponse['data']['items'][number]>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `mailbox_id` | `string` | No | query | Only this mailbox; left out, the list spans the mailboxes you can read. |
+| `folder` | `"inbox" \| "archive" \| "held" \| "spam" \| "sent" \| "trash"` | No | query | Only this folder. |
+| `q` | `string` | No | query | Search text. |
+| `from` | `string` | No | query | Only mail whose sender contains this text (any case): it is matched against the sender's address, display name and domain. |
+| `tag` | `string` | No | query | Only mail sent to this +tag of a plus address. |
+| `unread` | `boolean` | No | query | true: only unread mail; false: only read mail. |
+| `has_attachments` | `boolean` | No | query | true: only mail with attachments; false: only mail without. |
+| `state` | `"submitting" \| "held" \| "queued" \| "deferred" \| "sent" \| "partially_failed" \| "bounced" \| "blocked" \| "failed" \| "canceled"` | No | query | Delivery state of your own sends, as on listMailSends. |
+| `status` | `"submitting" \| "held" \| "queued" \| "deferred" \| "sent" \| "partially_failed" \| "bounced" \| "blocked" \| "failed" \| "canceled"` | No | query | Older name of state, still accepted; state wins when both are sent. |
+| `since` | `number` | No | query | Only mail at or after this time, Unix seconds. |
+| `before` | `number` | No | query | Only mail before this time, Unix seconds. |
+| `cursor` | `string` | No | query | The next_cursor of the previous page. |
+| `limit` | `number` | No | query | Items per page, 1 to 100. |
+
+**Returns:** `AsyncIterableIterator<ApiMailThreadsListResponse['data']['items'][number]>`
+
+---
+
+## `client.api.mail.trash` (1 method)
+
+### `clear`
+
+**POST** `/api/v1/mail/mailboxes/{id}/trash/empty`
+
+Empty Trash
+
+```typescript
+client.api.mail.trash.clear(id: string): Promise<ApiMailTrashClearResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `id` | `string` | Yes | path | Mailbox ID. |
+
+**Returns:** `ApiMailTrashClearResponse`
+
+**CLI:** `hoody mail trash clear`
+
+---
+
+## `client.api.mail.uploads` (3 methods)
+
+### `create`
+
+**POST** `/api/v1/mail/mailboxes/{id}/attachments`
+
+Stage an attachment for sending
+
+```typescript
+client.api.mail.uploads.create(id: string, data: Blob | ArrayBuffer | Uint8Array | ReadableStream<Uint8Array> | string, options: { filename: string; content_type?: string; contentType?: 'application/octet-stream' }): Promise<ApiMailUploadsCreateResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `id` | `string` | Yes | path | Mailbox ID. |
+| `data` | `Blob \| ArrayBuffer \| Uint8Array \| ReadableStream&lt;Uint8Array&gt; \| string` | Yes | body |  |
+| `filename` | `string` | Yes | query | The attachment's file name, as recipients will see it (at most 255 characters; recipients see at most the first 200). |
+| `content_type` | `string` | No | query | The attachment's media type, e.g. `application/pdf` (at most 127 characters; one of 100 characters or more is sent as `application/octet-stream`). Default `application/octet-stream`. |
+| `contentType` | `'application/octet-stream'` | No | query |  |
+
+**Returns:** `ApiMailUploadsCreateResponse`
+
+**CLI:** `hoody mail uploads create`
+
+---
+
+### `delete`
+
+**DELETE** `/api/v1/mail/mailboxes/{id}/attachments/{upload_id}`
+
+Remove a staged attachment
+
+```typescript
+client.api.mail.uploads.delete(id: string, upload_id: string): Promise<ApiMailUploadsDeleteResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `id` | `string` | Yes | path | Mailbox ID. |
+| `upload_id` | `string` | Yes | path | Upload ID, from stageMailAttachment. |
+
+**Returns:** `ApiMailUploadsDeleteResponse`
+
+**CLI:** `hoody mail uploads delete`
+
+---
+
+### `list`
+
+**GET** `/api/v1/mail/mailboxes/{id}/attachments`
+
+List the attachments staged on a mailbox
+
+```typescript
+client.api.mail.uploads.list(id: string): Promise<ApiMailUploadsListResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `id` | `string` | Yes | path | Mailbox ID. |
+
+**Returns:** `ApiMailUploadsListResponse`
+
+**CLI:** `hoody mail uploads list`
 
 ---
 
@@ -3872,10 +7679,10 @@ client.api.pools.list(): Promise<ApiPoolsListResponse>
 List user pools (collect all pages)
 
 ```typescript
-client.api.pools.listAll(): Promise<unknown[]>
+client.api.pools.listAll(): Promise<NonNullable<ApiPoolsListResponse['data']>[number][]>
 ```
 
-**Returns:** `unknown[]`
+**Returns:** `NonNullable<ApiPoolsListResponse['data']>[number][]`
 
 ---
 
@@ -3886,10 +7693,10 @@ client.api.pools.listAll(): Promise<unknown[]>
 List user pools (async iterator)
 
 ```typescript
-client.api.pools.listIterator(): AsyncIterableIterator<unknown>
+client.api.pools.listIterator(): AsyncIterableIterator<NonNullable<ApiPoolsListResponse['data']>[number]>
 ```
 
-**Returns:** `AsyncIterableIterator<unknown>`
+**Returns:** `AsyncIterableIterator<NonNullable<ApiPoolsListResponse['data']>[number]>`
 
 ---
 
@@ -4154,7 +7961,7 @@ client.api.projects.list(options?: { page?: number; limit?: number; sort_by?: "i
 List all projects (collect all pages)
 
 ```typescript
-client.api.projects.listAll(options?: { page?: number; limit?: number; sort_by?: "id" | "alias" | "created_at" | "updated_at"; sort_order?: "asc" | "desc"; realm_id?: string }): Promise<unknown[]>
+client.api.projects.listAll(options?: { page?: number; limit?: number; sort_by?: "id" | "alias" | "created_at" | "updated_at"; sort_order?: "asc" | "desc"; realm_id?: string }): Promise<NonNullable<ApiProjectsListResponse['data']['projects']>[number][]>
 ```
 
 | Parameter | Type | Required | Location | Description |
@@ -4165,7 +7972,7 @@ client.api.projects.listAll(options?: { page?: number; limit?: number; sort_by?:
 | `sort_order` | `"asc" \| "desc"` | No | query | Sort direction |
 | `realm_id` | `string` | No | query | Filter by realm ID. Only returns projects that belong to this realm. Alternative to using realm subdomain in URL. |
 
-**Returns:** `unknown[]`
+**Returns:** `NonNullable<ApiProjectsListResponse['data']['projects']>[number][]`
 
 ---
 
@@ -4176,7 +7983,7 @@ client.api.projects.listAll(options?: { page?: number; limit?: number; sort_by?:
 List all projects (async iterator)
 
 ```typescript
-client.api.projects.listIterator(options?: { page?: number; limit?: number; sort_by?: "id" | "alias" | "created_at" | "updated_at"; sort_order?: "asc" | "desc"; realm_id?: string }): AsyncIterableIterator<unknown>
+client.api.projects.listIterator(options?: { page?: number; limit?: number; sort_by?: "id" | "alias" | "created_at" | "updated_at"; sort_order?: "asc" | "desc"; realm_id?: string }): AsyncIterableIterator<NonNullable<ApiProjectsListResponse['data']['projects']>[number]>
 ```
 
 | Parameter | Type | Required | Location | Description |
@@ -4187,7 +7994,7 @@ client.api.projects.listIterator(options?: { page?: number; limit?: number; sort
 | `sort_order` | `"asc" \| "desc"` | No | query | Sort direction |
 | `realm_id` | `string` | No | query | Filter by realm ID. Only returns projects that belong to this realm. Alternative to using realm subdomain in URL. |
 
-**Returns:** `AsyncIterableIterator<unknown>`
+**Returns:** `AsyncIterableIterator<NonNullable<ApiProjectsListResponse['data']['projects']>[number]>`
 
 ---
 
@@ -4266,7 +8073,7 @@ client.api.projects.permissions.list(id: string, options?: { page?: number; limi
 List project permissions (collect all pages)
 
 ```typescript
-client.api.projects.permissions.listAll(id: string, options?: { page?: number; limit?: number; sort_by?: "id" | "user_id" | "permission_level" | "created_at" | "updated_at"; sort_order?: "asc" | "desc" }): Promise<unknown[]>
+client.api.projects.permissions.listAll(id: string, options?: { page?: number; limit?: number; sort_by?: "id" | "user_id" | "permission_level" | "created_at" | "updated_at"; sort_order?: "asc" | "desc" }): Promise<NonNullable<NonNullable<ApiProjectsPermissionsListResponse['data']>['permissions']>[number][]>
 ```
 
 | Parameter | Type | Required | Location | Description |
@@ -4277,7 +8084,7 @@ client.api.projects.permissions.listAll(id: string, options?: { page?: number; l
 | `sort_by` | `"id" \| "user_id" \| "permission_level" \| "created_at" \| "updated_at"` | No | query |  |
 | `sort_order` | `"asc" \| "desc"` | No | query |  |
 
-**Returns:** `unknown[]`
+**Returns:** `NonNullable<NonNullable<ApiProjectsPermissionsListResponse['data']>['permissions']>[number][]`
 
 ---
 
@@ -4288,7 +8095,7 @@ client.api.projects.permissions.listAll(id: string, options?: { page?: number; l
 List project permissions (async iterator)
 
 ```typescript
-client.api.projects.permissions.listIterator(id: string, options?: { page?: number; limit?: number; sort_by?: "id" | "user_id" | "permission_level" | "created_at" | "updated_at"; sort_order?: "asc" | "desc" }): AsyncIterableIterator<unknown>
+client.api.projects.permissions.listIterator(id: string, options?: { page?: number; limit?: number; sort_by?: "id" | "user_id" | "permission_level" | "created_at" | "updated_at"; sort_order?: "asc" | "desc" }): AsyncIterableIterator<NonNullable<NonNullable<ApiProjectsPermissionsListResponse['data']>['permissions']>[number]>
 ```
 
 | Parameter | Type | Required | Location | Description |
@@ -4299,7 +8106,7 @@ client.api.projects.permissions.listIterator(id: string, options?: { page?: numb
 | `sort_by` | `"id" \| "user_id" \| "permission_level" \| "created_at" \| "updated_at"` | No | query |  |
 | `sort_order` | `"asc" \| "desc"` | No | query |  |
 
-**Returns:** `AsyncIterableIterator<unknown>`
+**Returns:** `AsyncIterableIterator<NonNullable<NonNullable<ApiProjectsPermissionsListResponse['data']>['permissions']>[number]>`
 
 ---
 
@@ -4443,16 +8250,16 @@ client.api.projects.proxy.deletePermissions(id: string, options: { ifMatch: stri
 Update project proxy enable state
 
 ```typescript
-client.api.projects.proxy.disable(id: string, data: object, options: { ifMatch: string }): Promise<any>
+client.api.projects.proxy.disable(id: string, data: Omit<ApiProjectsProxyDisableRequest, "enable_proxy"> | undefined, options: { ifMatch: string }): Promise<ApiProjectsProxyDisableResponse>
 ```
 
 | Parameter | Type | Required | Location | Description |
 |-----------|------|----------|----------|-------------|
 | `id` | `string` | Yes | path | Project ID |
 | `ifMatch` | `string` | Yes | header | file:v&lt;N&gt; ETag precondition. Read the current file_version with GET first. |
-| `data` | `object` | Yes | body |  |
+| `data` | `object` | No | body |  |
 
-**Returns:** `any`
+**Returns:** `unknown`
 
 **CLI:** `hoody projects proxy disable`
 
@@ -4465,16 +8272,16 @@ client.api.projects.proxy.disable(id: string, data: object, options: { ifMatch: 
 Update project proxy enable state
 
 ```typescript
-client.api.projects.proxy.enable(id: string, data: object, options: { ifMatch: string }): Promise<any>
+client.api.projects.proxy.enable(id: string, data: Omit<ApiProjectsProxyEnableRequest, "enable_proxy"> | undefined, options: { ifMatch: string }): Promise<ApiProjectsProxyEnableResponse>
 ```
 
 | Parameter | Type | Required | Location | Description |
 |-----------|------|----------|----------|-------------|
 | `id` | `string` | Yes | path | Project ID |
 | `ifMatch` | `string` | Yes | header | file:v&lt;N&gt; ETag precondition. Read the current file_version with GET first. |
-| `data` | `object` | Yes | body |  |
+| `data` | `object` | No | body |  |
 
-**Returns:** `any`
+**Returns:** `unknown`
 
 **CLI:** `hoody projects proxy enable`
 
@@ -4730,14 +8537,15 @@ client.api.proxy.aliases.delete(id: string): Promise<ApiProxyAliasesDeleteRespon
 Enable or disable proxy alias
 
 ```typescript
-client.api.proxy.aliases.disable(id: string, options?: object): Promise<any>
+client.api.proxy.aliases.disable(id: string, data?: Omit<ApiProxyAliasesDisableRequest, "enabled">): Promise<ApiProxyAliasesDisableResponse>
 ```
 
 | Parameter | Type | Required | Location | Description |
 |-----------|------|----------|----------|-------------|
 | `id` | `string` | Yes | path | Proxy alias ID |
+| `data` | `object` | No | body |  |
 
-**Returns:** `any`
+**Returns:** `unknown`
 
 **CLI:** `hoody proxy aliases disable`
 
@@ -4750,14 +8558,15 @@ client.api.proxy.aliases.disable(id: string, options?: object): Promise<any>
 Enable or disable proxy alias
 
 ```typescript
-client.api.proxy.aliases.enable(id: string, options?: object): Promise<any>
+client.api.proxy.aliases.enable(id: string, data?: Omit<ApiProxyAliasesEnableRequest, "enabled">): Promise<ApiProxyAliasesEnableResponse>
 ```
 
 | Parameter | Type | Required | Location | Description |
 |-----------|------|----------|----------|-------------|
 | `id` | `string` | Yes | path | Proxy alias ID |
+| `data` | `object` | No | body |  |
 
-**Returns:** `any`
+**Returns:** `unknown`
 
 **CLI:** `hoody proxy aliases enable`
 
@@ -4814,7 +8623,7 @@ client.api.proxy.aliases.list(options?: { project_id?: string; computer_id?: str
 List proxy aliases (collect all pages)
 
 ```typescript
-client.api.proxy.aliases.listAll(options?: { project_id?: string; computer_id?: string; realm_id?: string; enabled?: boolean; expired?: boolean }): Promise<unknown[]>
+client.api.proxy.aliases.listAll(options?: { project_id?: string; computer_id?: string; realm_id?: string; enabled?: boolean; expired?: boolean }): Promise<NonNullable<ApiProxyAliasesListResponse['data']['aliases']>[number][]>
 ```
 
 | Parameter | Type | Required | Location | Description |
@@ -4825,7 +8634,7 @@ client.api.proxy.aliases.listAll(options?: { project_id?: string; computer_id?: 
 | `enabled` | `boolean` | No | query | Filter by enabled status |
 | `expired` | `boolean` | No | query | Filter by expiration: true = only expired, false = only non-expired |
 
-**Returns:** `unknown[]`
+**Returns:** `NonNullable<ApiProxyAliasesListResponse['data']['aliases']>[number][]`
 
 ---
 
@@ -4836,7 +8645,7 @@ client.api.proxy.aliases.listAll(options?: { project_id?: string; computer_id?: 
 List proxy aliases (async iterator)
 
 ```typescript
-client.api.proxy.aliases.listIterator(options?: { project_id?: string; computer_id?: string; realm_id?: string; enabled?: boolean; expired?: boolean }): AsyncIterableIterator<unknown>
+client.api.proxy.aliases.listIterator(options?: { project_id?: string; computer_id?: string; realm_id?: string; enabled?: boolean; expired?: boolean }): AsyncIterableIterator<NonNullable<ApiProxyAliasesListResponse['data']['aliases']>[number]>
 ```
 
 | Parameter | Type | Required | Location | Description |
@@ -4847,7 +8656,7 @@ client.api.proxy.aliases.listIterator(options?: { project_id?: string; computer_
 | `enabled` | `boolean` | No | query | Filter by enabled status |
 | `expired` | `boolean` | No | query | Filter by expiration: true = only expired, false = only non-expired |
 
-**Returns:** `AsyncIterableIterator<unknown>`
+**Returns:** `AsyncIterableIterator<NonNullable<ApiProxyAliasesListResponse['data']['aliases']>[number]>`
 
 ---
 
@@ -4869,6 +8678,49 @@ client.api.proxy.aliases.update(id: string, data: ApiProxyAliasesUpdateRequest):
 **Returns:** `ApiProxyAliasesUpdateResponse`
 
 **CLI:** `hoody proxy aliases update`
+
+---
+
+## `client.api.proxy.aliases.customDomains` (2 methods)
+
+### `check`
+
+**POST** `/api/v1/proxy/aliases/{id}/custom-domains/check`
+
+Check HTTPS of a custom domain again
+
+```typescript
+client.api.proxy.aliases.customDomains.check(id: string, data: ApiProxyAliasesCustomDomainsCheckRequest): Promise<ApiProxyAliasesCustomDomainsCheckResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `id` | `string` | Yes | path | Proxy alias ID |
+| `data` | `ApiProxyAliasesCustomDomainsCheckRequest` | Yes | body |  |
+
+**Returns:** `ApiProxyAliasesCustomDomainsCheckResponse`
+
+**CLI:** `hoody proxy aliases customdomains check`
+
+---
+
+### `list`
+
+**GET** `/api/v1/proxy/aliases/{id}/custom-domains`
+
+List the HTTPS state of an alias's custom domains
+
+```typescript
+client.api.proxy.aliases.customDomains.list(id: string): Promise<ApiProxyAliasesCustomDomainsListResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `id` | `string` | Yes | path | Proxy alias ID |
+
+**Returns:** `ApiProxyAliasesCustomDomainsListResponse`
+
+**CLI:** `hoody proxy aliases customdomains list`
 
 ---
 
@@ -4990,7 +8842,7 @@ client.api.referrals.codes.release(code: string): Promise<ApiReferralsCodesRelea
 
 ---
 
-## `client.api.servers` (22 methods)
+## `client.api.servers` (24 methods)
 
 ### `extend`
 
@@ -5116,10 +8968,10 @@ client.api.servers.list(): Promise<ApiServersListResponse>
 List user rentals (collect all pages)
 
 ```typescript
-client.api.servers.listAll(): Promise<unknown[]>
+client.api.servers.listAll(): Promise<NonNullable<ApiServersListResponse['data']>[number][]>
 ```
 
-**Returns:** `unknown[]`
+**Returns:** `NonNullable<ApiServersListResponse['data']>[number][]`
 
 ---
 
@@ -5152,7 +9004,7 @@ client.api.servers.listCommands(serverId: string, options?: { category?: string;
 Get available commands (collect all pages)
 
 ```typescript
-client.api.servers.listCommandsAll(serverId: string, options?: { category?: string; risk_level?: "low" | "medium" | "high" | "critical" }): Promise<unknown[]>
+client.api.servers.listCommandsAll(serverId: string, options?: { category?: string; risk_level?: "low" | "medium" | "high" | "critical" }): Promise<NonNullable<NonNullable<ApiServersListCommandsResponse['data']>['commands']>[number][]>
 ```
 
 | Parameter | Type | Required | Location | Description |
@@ -5161,7 +9013,7 @@ client.api.servers.listCommandsAll(serverId: string, options?: { category?: stri
 | `category` | `string` | No | query | Filter by command category |
 | `risk_level` | `"low" \| "medium" \| "high" \| "critical"` | No | query | Filter by maximum risk level |
 
-**Returns:** `unknown[]`
+**Returns:** `NonNullable<NonNullable<ApiServersListCommandsResponse['data']>['commands']>[number][]`
 
 ---
 
@@ -5172,7 +9024,7 @@ client.api.servers.listCommandsAll(serverId: string, options?: { category?: stri
 Get available commands (async iterator)
 
 ```typescript
-client.api.servers.listCommandsIterator(serverId: string, options?: { category?: string; risk_level?: "low" | "medium" | "high" | "critical" }): AsyncIterableIterator<unknown>
+client.api.servers.listCommandsIterator(serverId: string, options?: { category?: string; risk_level?: "low" | "medium" | "high" | "critical" }): AsyncIterableIterator<NonNullable<NonNullable<ApiServersListCommandsResponse['data']>['commands']>[number]>
 ```
 
 | Parameter | Type | Required | Location | Description |
@@ -5181,7 +9033,7 @@ client.api.servers.listCommandsIterator(serverId: string, options?: { category?:
 | `category` | `string` | No | query | Filter by command category |
 | `risk_level` | `"low" \| "medium" \| "high" \| "critical"` | No | query | Filter by maximum risk level |
 
-**Returns:** `AsyncIterableIterator<unknown>`
+**Returns:** `AsyncIterableIterator<NonNullable<NonNullable<ApiServersListCommandsResponse['data']>['commands']>[number]>`
 
 ---
 
@@ -5192,10 +9044,10 @@ client.api.servers.listCommandsIterator(serverId: string, options?: { category?:
 List user rentals (async iterator)
 
 ```typescript
-client.api.servers.listIterator(): AsyncIterableIterator<unknown>
+client.api.servers.listIterator(): AsyncIterableIterator<NonNullable<ApiServersListResponse['data']>[number]>
 ```
 
-**Returns:** `AsyncIterableIterator<unknown>`
+**Returns:** `AsyncIterableIterator<NonNullable<ApiServersListResponse['data']>[number]>`
 
 ---
 
@@ -5243,7 +9095,7 @@ client.api.servers.listMarketplace(options?: { country?: string; region?: string
 Browse rental marketplace (collect all pages)
 
 ```typescript
-client.api.servers.listMarketplaceAll(options?: { country?: string; region?: string; max_price_per_day?: number; available_durations?: number[]; min_cpu_cores?: number; min_cpu_score?: number; cpu_score_type?: "passmark" | "geekbench_single" | "geekbench_multi"; min_ram_gb?: number; ram_types?: ("DDR3" | "DDR4" | "DDR5" | "ECC DDR4" | "ECC DDR5")[]; min_total_storage_gb?: number; disk_types?: ("HDD" | "SSD" | "NVMe" | "SAS")[]; min_bandwidth_mbps?: number; min_traffic_tb?: number; unlimited_traffic_only?: boolean; category?: "compute" | "memory" | "storage" | "general" | "gpu"; featured_only?: boolean; discounted_only?: boolean; locale?: string }): Promise<unknown[]>
+client.api.servers.listMarketplaceAll(options?: { country?: string; region?: string; max_price_per_day?: number; available_durations?: number[]; min_cpu_cores?: number; min_cpu_score?: number; cpu_score_type?: "passmark" | "geekbench_single" | "geekbench_multi"; min_ram_gb?: number; ram_types?: ("DDR3" | "DDR4" | "DDR5" | "ECC DDR4" | "ECC DDR5")[]; min_total_storage_gb?: number; disk_types?: ("HDD" | "SSD" | "NVMe" | "SAS")[]; min_bandwidth_mbps?: number; min_traffic_tb?: number; unlimited_traffic_only?: boolean; category?: "compute" | "memory" | "storage" | "general" | "gpu"; featured_only?: boolean; discounted_only?: boolean; locale?: string }): Promise<NonNullable<ApiServersListMarketplaceResponse['data']>[number][]>
 ```
 
 | Parameter | Type | Required | Location | Description |
@@ -5267,7 +9119,7 @@ client.api.servers.listMarketplaceAll(options?: { country?: string; region?: str
 | `discounted_only` | `boolean` | No | query | Only listings with a sale running now. |
 | `locale` | `string` | No | query | Language for the sale label (e.g. de, pt-BR). Wins over Accept-Language; unknown or invalid values fall back to English. |
 
-**Returns:** `unknown[]`
+**Returns:** `NonNullable<ApiServersListMarketplaceResponse['data']>[number][]`
 
 ---
 
@@ -5278,7 +9130,7 @@ client.api.servers.listMarketplaceAll(options?: { country?: string; region?: str
 Browse rental marketplace (async iterator)
 
 ```typescript
-client.api.servers.listMarketplaceIterator(options?: { country?: string; region?: string; max_price_per_day?: number; available_durations?: number[]; min_cpu_cores?: number; min_cpu_score?: number; cpu_score_type?: "passmark" | "geekbench_single" | "geekbench_multi"; min_ram_gb?: number; ram_types?: ("DDR3" | "DDR4" | "DDR5" | "ECC DDR4" | "ECC DDR5")[]; min_total_storage_gb?: number; disk_types?: ("HDD" | "SSD" | "NVMe" | "SAS")[]; min_bandwidth_mbps?: number; min_traffic_tb?: number; unlimited_traffic_only?: boolean; category?: "compute" | "memory" | "storage" | "general" | "gpu"; featured_only?: boolean; discounted_only?: boolean; locale?: string }): AsyncIterableIterator<unknown>
+client.api.servers.listMarketplaceIterator(options?: { country?: string; region?: string; max_price_per_day?: number; available_durations?: number[]; min_cpu_cores?: number; min_cpu_score?: number; cpu_score_type?: "passmark" | "geekbench_single" | "geekbench_multi"; min_ram_gb?: number; ram_types?: ("DDR3" | "DDR4" | "DDR5" | "ECC DDR4" | "ECC DDR5")[]; min_total_storage_gb?: number; disk_types?: ("HDD" | "SSD" | "NVMe" | "SAS")[]; min_bandwidth_mbps?: number; min_traffic_tb?: number; unlimited_traffic_only?: boolean; category?: "compute" | "memory" | "storage" | "general" | "gpu"; featured_only?: boolean; discounted_only?: boolean; locale?: string }): AsyncIterableIterator<NonNullable<ApiServersListMarketplaceResponse['data']>[number]>
 ```
 
 | Parameter | Type | Required | Location | Description |
@@ -5302,7 +9154,7 @@ client.api.servers.listMarketplaceIterator(options?: { country?: string; region?
 | `discounted_only` | `boolean` | No | query | Only listings with a sale running now. |
 | `locale` | `string` | No | query | Language for the sale label (e.g. de, pt-BR). Wins over Accept-Language; unknown or invalid values fall back to English. |
 
-**Returns:** `AsyncIterableIterator<unknown>`
+**Returns:** `AsyncIterableIterator<NonNullable<ApiServersListMarketplaceResponse['data']>[number]>`
 
 ---
 
@@ -5355,12 +9207,50 @@ client.api.servers.listReservations(options?: { limit?: number; offset?: number 
 
 | Parameter | Type | Required | Location | Description |
 |-----------|------|----------|----------|-------------|
-| `limit` | `number` | No | query |  |
+| `limit` | `number` | No | query | Items per page, 1 to 200. Default 50. |
 | `offset` | `number` | No | query |  |
 
 **Returns:** `ApiServersListReservationsResponse`
 
 **CLI:** `hoody servers reservations list`
+
+---
+
+### `listReservationsAll`
+
+**GET** `/api/v1/reservations`
+
+Your reservations (collect all pages)
+
+```typescript
+client.api.servers.listReservationsAll(options?: { limit?: number; offset?: number }): Promise<NonNullable<ApiServersListReservationsResponse['data']>[number][]>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `limit` | `number` | No | query | Items per page, 1 to 200. Default 50. |
+| `offset` | `number` | No | query |  |
+
+**Returns:** `NonNullable<ApiServersListReservationsResponse['data']>[number][]`
+
+---
+
+### `listReservationsIterator`
+
+**GET** `/api/v1/reservations`
+
+Your reservations (async iterator)
+
+```typescript
+client.api.servers.listReservationsIterator(options?: { limit?: number; offset?: number }): AsyncIterableIterator<NonNullable<ApiServersListReservationsResponse['data']>[number]>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `limit` | `number` | No | query | Items per page, 1 to 200. Default 50. |
+| `offset` | `number` | No | query |  |
+
+**Returns:** `AsyncIterableIterator<NonNullable<ApiServersListReservationsResponse['data']>[number]>`
 
 ---
 
@@ -5523,7 +9413,7 @@ client.api.servers.plans.listRegions(options: { plan_id: string }): Promise<ApiS
 
 **Returns:** `ApiServersPlansListRegionsResponse`
 
-**CLI:** `hoody servers plans regions`
+**CLI:** `hoody servers plans regions list`
 
 ---
 
@@ -5549,7 +9439,7 @@ client.api.servers.plans.quote(options: { plan_id: string; region?: string; term
 
 ---
 
-## `client.api.servers.subscriptions` (12 methods)
+## `client.api.servers.subscriptions` (18 methods)
 
 ### `buy`
 
@@ -5598,14 +9488,15 @@ client.api.servers.subscriptions.cancel(id: string): Promise<ApiServersSubscript
 Turn auto-renew on or off
 
 ```typescript
-client.api.servers.subscriptions.disableAutoRenew(id: string, options?: object): Promise<any>
+client.api.servers.subscriptions.disableAutoRenew(id: string, data?: Omit<ApiServersSubscriptionsDisableAutoRenewRequest, "auto_renew">): Promise<ApiServersSubscriptionsDisableAutoRenewResponse>
 ```
 
 | Parameter | Type | Required | Location | Description |
 |-----------|------|----------|----------|-------------|
 | `id` | `string` | Yes | path |  |
+| `data` | `object` | No | body |  |
 
-**Returns:** `any`
+**Returns:** `unknown`
 
 **CLI:** `hoody servers subscriptions autorenew disable`
 
@@ -5618,14 +9509,15 @@ client.api.servers.subscriptions.disableAutoRenew(id: string, options?: object):
 Turn auto-renew on or off
 
 ```typescript
-client.api.servers.subscriptions.enableAutoRenew(id: string, options?: object): Promise<any>
+client.api.servers.subscriptions.enableAutoRenew(id: string, data?: Omit<ApiServersSubscriptionsEnableAutoRenewRequest, "auto_renew">): Promise<ApiServersSubscriptionsEnableAutoRenewResponse>
 ```
 
 | Parameter | Type | Required | Location | Description |
 |-----------|------|----------|----------|-------------|
 | `id` | `string` | Yes | path |  |
+| `data` | `object` | No | body |  |
 
-**Returns:** `any`
+**Returns:** `unknown`
 
 **CLI:** `hoody servers subscriptions autorenew enable`
 
@@ -5664,13 +9556,33 @@ client.api.servers.subscriptions.list(options?: { limit?: number; offset?: numbe
 
 | Parameter | Type | Required | Location | Description |
 |-----------|------|----------|----------|-------------|
-| `limit` | `number` | No | query |  |
+| `limit` | `number` | No | query | Items per page, 1 to 200. Default 50. |
 | `offset` | `number` | No | query |  |
 | `locale` | `string` | No | query | Language tag for plan.title and plan.type_label, such as en, fr or pt-BR. Overrides Accept-Language. Unknown or invalid values are served as en. |
 
 **Returns:** `ApiServersSubscriptionsListResponse`
 
 **CLI:** `hoody servers subscriptions list`
+
+---
+
+### `listAll`
+
+**GET** `/api/v1/subserver-subscriptions`
+
+List your paid subserver subscriptions (collect all pages)
+
+```typescript
+client.api.servers.subscriptions.listAll(options?: { limit?: number; offset?: number; locale?: string }): Promise<NonNullable<ApiServersSubscriptionsListResponse['data']>[number][]>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `limit` | `number` | No | query | Items per page, 1 to 200. Default 50. |
+| `offset` | `number` | No | query |  |
+| `locale` | `string` | No | query | Language tag for plan.title and plan.type_label, such as en, fr or pt-BR. Overrides Accept-Language. Unknown or invalid values are served as en. |
+
+**Returns:** `NonNullable<ApiServersSubscriptionsListResponse['data']>[number][]`
 
 ---
 
@@ -5687,10 +9599,70 @@ client.api.servers.subscriptions.listHistory(id: string, options?: { limit?: num
 | Parameter | Type | Required | Location | Description |
 |-----------|------|----------|----------|-------------|
 | `id` | `string` | Yes | path |  |
-| `limit` | `number` | No | query |  |
+| `limit` | `number` | No | query | Items per page, 1 to 100. Default 50. |
 | `cursor` | `string` | No | query | next_cursor of the previous page, unchanged. Leave out for the newest entries; an empty or malformed value is refused (422 INVALID_CURSOR). |
 
 **Returns:** `ApiServersSubscriptionsListHistoryResponse`
+
+---
+
+### `listHistoryAll`
+
+**GET** `/api/v1/subserver-subscriptions/{id}/history`
+
+History of one of your paid subserver subscriptions (collect all pages)
+
+```typescript
+client.api.servers.subscriptions.listHistoryAll(id: string, options?: { limit?: number; cursor?: string }): Promise<NonNullable<NonNullable<ApiServersSubscriptionsListHistoryResponse['data']>['items']>[number][]>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `id` | `string` | Yes | path |  |
+| `limit` | `number` | No | query | Items per page, 1 to 100. Default 50. |
+| `cursor` | `string` | No | query | next_cursor of the previous page, unchanged. Leave out for the newest entries; an empty or malformed value is refused (422 INVALID_CURSOR). |
+
+**Returns:** `NonNullable<NonNullable<ApiServersSubscriptionsListHistoryResponse['data']>['items']>[number][]`
+
+---
+
+### `listHistoryIterator`
+
+**GET** `/api/v1/subserver-subscriptions/{id}/history`
+
+History of one of your paid subserver subscriptions (async iterator)
+
+```typescript
+client.api.servers.subscriptions.listHistoryIterator(id: string, options?: { limit?: number; cursor?: string }): AsyncIterableIterator<NonNullable<NonNullable<ApiServersSubscriptionsListHistoryResponse['data']>['items']>[number]>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `id` | `string` | Yes | path |  |
+| `limit` | `number` | No | query | Items per page, 1 to 100. Default 50. |
+| `cursor` | `string` | No | query | next_cursor of the previous page, unchanged. Leave out for the newest entries; an empty or malformed value is refused (422 INVALID_CURSOR). |
+
+**Returns:** `AsyncIterableIterator<NonNullable<NonNullable<ApiServersSubscriptionsListHistoryResponse['data']>['items']>[number]>`
+
+---
+
+### `listIterator`
+
+**GET** `/api/v1/subserver-subscriptions`
+
+List your paid subserver subscriptions (async iterator)
+
+```typescript
+client.api.servers.subscriptions.listIterator(options?: { limit?: number; offset?: number; locale?: string }): AsyncIterableIterator<NonNullable<ApiServersSubscriptionsListResponse['data']>[number]>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `limit` | `number` | No | query | Items per page, 1 to 200. Default 50. |
+| `offset` | `number` | No | query |  |
+| `locale` | `string` | No | query | Language tag for plan.title and plan.type_label, such as en, fr or pt-BR. Overrides Accept-Language. Unknown or invalid values are served as en. |
+
+**Returns:** `AsyncIterableIterator<NonNullable<ApiServersSubscriptionsListResponse['data']>[number]>`
 
 ---
 
@@ -5707,10 +9679,50 @@ client.api.servers.subscriptions.listPeriods(id: string, options?: { limit?: num
 | Parameter | Type | Required | Location | Description |
 |-----------|------|----------|----------|-------------|
 | `id` | `string` | Yes | path |  |
-| `limit` | `number` | No | query |  |
+| `limit` | `number` | No | query | Items per page, 1 to 200. Default 50. |
 | `offset` | `number` | No | query |  |
 
 **Returns:** `ApiServersSubscriptionsListPeriodsResponse`
+
+---
+
+### `listPeriodsAll`
+
+**GET** `/api/v1/subserver-subscriptions/{id}/periods`
+
+Billed periods of one of your paid subserver subscriptions (collect all pages)
+
+```typescript
+client.api.servers.subscriptions.listPeriodsAll(id: string, options?: { limit?: number; offset?: number }): Promise<NonNullable<ApiServersSubscriptionsListPeriodsResponse['data']>[number][]>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `id` | `string` | Yes | path |  |
+| `limit` | `number` | No | query | Items per page, 1 to 200. Default 50. |
+| `offset` | `number` | No | query |  |
+
+**Returns:** `NonNullable<ApiServersSubscriptionsListPeriodsResponse['data']>[number][]`
+
+---
+
+### `listPeriodsIterator`
+
+**GET** `/api/v1/subserver-subscriptions/{id}/periods`
+
+Billed periods of one of your paid subserver subscriptions (async iterator)
+
+```typescript
+client.api.servers.subscriptions.listPeriodsIterator(id: string, options?: { limit?: number; offset?: number }): AsyncIterableIterator<NonNullable<ApiServersSubscriptionsListPeriodsResponse['data']>[number]>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `id` | `string` | Yes | path |  |
+| `limit` | `number` | No | query | Items per page, 1 to 200. Default 50. |
+| `offset` | `number` | No | query |  |
+
+**Returns:** `AsyncIterableIterator<NonNullable<ApiServersSubscriptionsListPeriodsResponse['data']>[number]>`
 
 ---
 
@@ -5872,14 +9884,14 @@ client.api.snapshots.list(id: string): Promise<ApiSnapshotsListResponse>
 Get computer snapshots (collect all pages)
 
 ```typescript
-client.api.snapshots.listAll(id: string): Promise<unknown[]>
+client.api.snapshots.listAll(id: string): Promise<NonNullable<NonNullable<ApiSnapshotsListResponse['data']>['snapshots']>[number][]>
 ```
 
 | Parameter | Type | Required | Location | Description |
 |-----------|------|----------|----------|-------------|
 | `id` | `string` | Yes | path | Unique identifier of the computer to retrieve snapshots for |
 
-**Returns:** `unknown[]`
+**Returns:** `NonNullable<NonNullable<ApiSnapshotsListResponse['data']>['snapshots']>[number][]`
 
 ---
 
@@ -5890,14 +9902,14 @@ client.api.snapshots.listAll(id: string): Promise<unknown[]>
 Get computer snapshots (async iterator)
 
 ```typescript
-client.api.snapshots.listIterator(id: string): AsyncIterableIterator<unknown>
+client.api.snapshots.listIterator(id: string): AsyncIterableIterator<NonNullable<NonNullable<ApiSnapshotsListResponse['data']>['snapshots']>[number]>
 ```
 
 | Parameter | Type | Required | Location | Description |
 |-----------|------|----------|----------|-------------|
 | `id` | `string` | Yes | path | Unique identifier of the computer to retrieve snapshots for |
 
-**Returns:** `AsyncIterableIterator<unknown>`
+**Returns:** `AsyncIterableIterator<NonNullable<NonNullable<ApiSnapshotsListResponse['data']>['snapshots']>[number]>`
 
 ---
 
@@ -5916,7 +9928,7 @@ client.api.snapshots.restore(id: string, name: string, options?: { expected_crea
 | `id` | `string` | Yes | path | Unique identifier of the computer to restore |
 | `name` | `string` | Yes | path | The snapshot's canonical name as returned by the list endpoint. For a snapshot created with an alias this is the sanitized alias (letters, digits, underscore, hyphen; leading and trailing hyphens and underscores stripped; at most 64 characters); without an alias (or when sanitization leaves nothing), a timestamped snap-YYYYMMDD-HHMMSS. At most 64 characters: letters, digits, "_" and "-", not starting with "-". |
 | `expected_created_at` | `string` | No | query | Act only on the snapshot you chose: its `created_at` as the snapshot list returned it (URL-encode it). A name can be reused after a delete; when the snapshot now holding this name was created at another time, the answer is 412 SNAPSHOT_REPLACED and nothing is done. Without it the snapshot is taken by name alone. |
-| `request_id` | `string` | No | query | Your own id for this restore (8 to 64 letters, digits, `_` or `-`; a UUID works). It is stored with the restore receipt when the server confirms the restore, so after a lost answer a computer read tells you whether the last restore recorded is this one (`last_restore_request_id`). Not checked for uniqueness. Without it the receipt carries none. |
+| `request_id` | `string` | No | query | Your own id for this restore (8 to 64 letters, digits, `_` or `-`; a UUID works), which makes the restore safe to retry for 24 hours on the same computer, from the same account. A repeat after the restore finished gets its first answer and restores nothing. While a restore for it is in progress, or its outcome is still being settled, a repeat gets 409 IDEMPOTENCY_REQUEST_IN_PROGRESS (retry after a few seconds) and never starts another one. The same request_id for another snapshot or another expected_created_at instant is refused with 422 IDEMPOTENCY_KEY_REUSED; adding or dropping expected_created_at on a repeat counts as another request too. A restore that was refused, or proven not to have run, frees the request_id. When the answer of a restore was lost, a later repeat gets 409 IDEMPOTENCY_REQUEST_IN_PROGRESS until the host's answer for it is recorded, then 200 if the host confirmed that restore, and a new restore only if the host reported it failed. If its outcome cannot be confirmed either way, a repeat gets 409 SNAPSHOT_RESTORE_OUTCOME_UNKNOWN and nothing is restored again while the request_id is held (24 hours): check the computer (`last_restore_request_id` or the snapshot state), then send the request again with a new request_id. A repeat may get 409 IDEMPOTENCY_REQUEST_IN_PROGRESS instead while another repeat is being answered, and if the host's answer is recorded later, a repeat gets that result. It is also stored with the restore receipt, so a computer read tells you whether the last restore recorded is this one (`last_restore_request_id`). Without it every request restores. |
 
 **Returns:** `ApiSnapshotsRestoreResponse`
 
@@ -5976,14 +9988,14 @@ client.api.storage.incoming.list(options?: { realm_id?: string }): Promise<ApiSt
 Get all incoming shares (collect all pages)
 
 ```typescript
-client.api.storage.incoming.listAll(options?: { realm_id?: string }): Promise<unknown[]>
+client.api.storage.incoming.listAll(options?: { realm_id?: string }): Promise<ApiStorageIncomingListResponse['data'][number][]>
 ```
 
 | Parameter | Type | Required | Location | Description |
 |-----------|------|----------|----------|-------------|
 | `realm_id` | `string` | No | query | Filter by realm ID. Alternative to using realm subdomain in URL. |
 
-**Returns:** `unknown[]`
+**Returns:** `ApiStorageIncomingListResponse['data'][number][]`
 
 ---
 
@@ -6014,14 +10026,14 @@ client.api.storage.incoming.listByComputer(id: string): Promise<ApiStorageIncomi
 Get all incoming shares (async iterator)
 
 ```typescript
-client.api.storage.incoming.listIterator(options?: { realm_id?: string }): AsyncIterableIterator<unknown>
+client.api.storage.incoming.listIterator(options?: { realm_id?: string }): AsyncIterableIterator<ApiStorageIncomingListResponse['data'][number]>
 ```
 
 | Parameter | Type | Required | Location | Description |
 |-----------|------|----------|----------|-------------|
 | `realm_id` | `string` | No | query | Filter by realm ID. Alternative to using realm subdomain in URL. |
 
-**Returns:** `AsyncIterableIterator<unknown>`
+**Returns:** `AsyncIterableIterator<ApiStorageIncomingListResponse['data'][number]>`
 
 ---
 
@@ -6032,15 +10044,16 @@ client.api.storage.incoming.listIterator(options?: { realm_id?: string }): Async
 Toggle incoming share mount
 
 ```typescript
-client.api.storage.incoming.mount(id: string, shareId: string, options?: object): Promise<any>
+client.api.storage.incoming.mount(id: string, shareId: string, data?: Omit<ApiStorageIncomingMountRequest, "mount">): Promise<ApiStorageIncomingMountResponse>
 ```
 
 | Parameter | Type | Required | Location | Description |
 |-----------|------|----------|----------|-------------|
 | `id` | `string` | Yes | path | Target computer ID (receiver computer) |
 | `shareId` | `string` | Yes | path | Share ID to toggle |
+| `data` | `object` | No | body |  |
 
-**Returns:** `any`
+**Returns:** `unknown`
 
 **CLI:** `hoody storage incoming mount`
 
@@ -6053,15 +10066,16 @@ client.api.storage.incoming.mount(id: string, shareId: string, options?: object)
 Toggle incoming share mount
 
 ```typescript
-client.api.storage.incoming.unmount(id: string, shareId: string, options?: object): Promise<any>
+client.api.storage.incoming.unmount(id: string, shareId: string, data?: Omit<ApiStorageIncomingUnmountRequest, "mount">): Promise<ApiStorageIncomingUnmountResponse>
 ```
 
 | Parameter | Type | Required | Location | Description |
 |-----------|------|----------|----------|-------------|
 | `id` | `string` | Yes | path | Target computer ID (receiver computer) |
 | `shareId` | `string` | Yes | path | Share ID to toggle |
+| `data` | `object` | No | body |  |
 
-**Returns:** `any`
+**Returns:** `unknown`
 
 **CLI:** `hoody storage incoming unmount`
 
@@ -6158,14 +10172,14 @@ client.api.storage.shares.list(options?: { realm_id?: string }): Promise<ApiStor
 List all your storage shares (collect all pages)
 
 ```typescript
-client.api.storage.shares.listAll(options?: { realm_id?: string }): Promise<unknown[]>
+client.api.storage.shares.listAll(options?: { realm_id?: string }): Promise<ApiStorageSharesListResponse['data'][number][]>
 ```
 
 | Parameter | Type | Required | Location | Description |
 |-----------|------|----------|----------|-------------|
 | `realm_id` | `string` | No | query | Filter by realm ID. Alternative to using realm subdomain in URL. |
 
-**Returns:** `unknown[]`
+**Returns:** `ApiStorageSharesListResponse['data'][number][]`
 
 ---
 
@@ -6202,7 +10216,7 @@ client.api.storage.shares.listByComputer(id: string, options?: { target_type?: "
 List storage shares (collect all pages)
 
 ```typescript
-client.api.storage.shares.listByComputerAll(id: string, options?: { target_type?: "computer" | "project"; label?: string; status?: "active" | "failed"; enabled?: boolean; include_expired?: boolean; realm_id?: string }): Promise<unknown[]>
+client.api.storage.shares.listByComputerAll(id: string, options?: { target_type?: "computer" | "project"; label?: string; status?: "active" | "failed"; enabled?: boolean; include_expired?: boolean; realm_id?: string }): Promise<ApiStorageSharesListByComputerResponse['data'][number][]>
 ```
 
 | Parameter | Type | Required | Location | Description |
@@ -6215,7 +10229,7 @@ client.api.storage.shares.listByComputerAll(id: string, options?: { target_type?
 | `include_expired` | `boolean` | No | query | Include expired shares (default: false) |
 | `realm_id` | `string` | No | query | Filter by realm ID. Alternative to using realm subdomain in URL. |
 
-**Returns:** `unknown[]`
+**Returns:** `ApiStorageSharesListByComputerResponse['data'][number][]`
 
 ---
 
@@ -6226,7 +10240,7 @@ client.api.storage.shares.listByComputerAll(id: string, options?: { target_type?
 List storage shares (async iterator)
 
 ```typescript
-client.api.storage.shares.listByComputerIterator(id: string, options?: { target_type?: "computer" | "project"; label?: string; status?: "active" | "failed"; enabled?: boolean; include_expired?: boolean; realm_id?: string }): AsyncIterableIterator<unknown>
+client.api.storage.shares.listByComputerIterator(id: string, options?: { target_type?: "computer" | "project"; label?: string; status?: "active" | "failed"; enabled?: boolean; include_expired?: boolean; realm_id?: string }): AsyncIterableIterator<ApiStorageSharesListByComputerResponse['data'][number]>
 ```
 
 | Parameter | Type | Required | Location | Description |
@@ -6239,7 +10253,7 @@ client.api.storage.shares.listByComputerIterator(id: string, options?: { target_
 | `include_expired` | `boolean` | No | query | Include expired shares (default: false) |
 | `realm_id` | `string` | No | query | Filter by realm ID. Alternative to using realm subdomain in URL. |
 
-**Returns:** `AsyncIterableIterator<unknown>`
+**Returns:** `AsyncIterableIterator<ApiStorageSharesListByComputerResponse['data'][number]>`
 
 ---
 
@@ -6250,14 +10264,14 @@ client.api.storage.shares.listByComputerIterator(id: string, options?: { target_
 List all your storage shares (async iterator)
 
 ```typescript
-client.api.storage.shares.listIterator(options?: { realm_id?: string }): AsyncIterableIterator<unknown>
+client.api.storage.shares.listIterator(options?: { realm_id?: string }): AsyncIterableIterator<ApiStorageSharesListResponse['data'][number]>
 ```
 
 | Parameter | Type | Required | Location | Description |
 |-----------|------|----------|----------|-------------|
 | `realm_id` | `string` | No | query | Filter by realm ID. Alternative to using realm subdomain in URL. |
 
-**Returns:** `AsyncIterableIterator<unknown>`
+**Returns:** `AsyncIterableIterator<ApiStorageSharesListResponse['data'][number]>`
 
 ---
 
@@ -6433,7 +10447,7 @@ client.api.support.tickets.list(options?: { status?: "open" | "waiting_user" | "
 List your support tickets (collect all pages)
 
 ```typescript
-client.api.support.tickets.listAll(options?: { status?: "open" | "waiting_user" | "closed"; cursor?: string; limit?: number }): Promise<unknown[]>
+client.api.support.tickets.listAll(options?: { status?: "open" | "waiting_user" | "closed"; cursor?: string; limit?: number }): Promise<NonNullable<NonNullable<ApiSupportTicketsListResponse['data']>['tickets']>[number][]>
 ```
 
 | Parameter | Type | Required | Location | Description |
@@ -6442,7 +10456,7 @@ client.api.support.tickets.listAll(options?: { status?: "open" | "waiting_user" 
 | `cursor` | `string` | No | query | `next_cursor` of the previous page |
 | `limit` | `number` | No | query | Tickets per page |
 
-**Returns:** `unknown[]`
+**Returns:** `NonNullable<NonNullable<ApiSupportTicketsListResponse['data']>['tickets']>[number][]`
 
 ---
 
@@ -6474,7 +10488,7 @@ client.api.support.tickets.listChanges(options?: { since?: string; limit?: numbe
 List your support tickets (async iterator)
 
 ```typescript
-client.api.support.tickets.listIterator(options?: { status?: "open" | "waiting_user" | "closed"; cursor?: string; limit?: number }): AsyncIterableIterator<unknown>
+client.api.support.tickets.listIterator(options?: { status?: "open" | "waiting_user" | "closed"; cursor?: string; limit?: number }): AsyncIterableIterator<NonNullable<NonNullable<ApiSupportTicketsListResponse['data']>['tickets']>[number]>
 ```
 
 | Parameter | Type | Required | Location | Description |
@@ -6483,7 +10497,7 @@ client.api.support.tickets.listIterator(options?: { status?: "open" | "waiting_u
 | `cursor` | `string` | No | query | `next_cursor` of the previous page |
 | `limit` | `number` | No | query | Tickets per page |
 
-**Returns:** `AsyncIterableIterator<unknown>`
+**Returns:** `AsyncIterableIterator<NonNullable<NonNullable<ApiSupportTicketsListResponse['data']>['tickets']>[number]>`
 
 ---
 
@@ -6594,7 +10608,7 @@ client.api.users.listSecurityHistory(options?: { page?: number; limit?: number; 
 Get your account security history (collect all pages)
 
 ```typescript
-client.api.users.listSecurityHistoryAll(options?: { page?: number; limit?: number; include_failed?: boolean; include_security?: boolean }): Promise<unknown[]>
+client.api.users.listSecurityHistoryAll(options?: { page?: number; limit?: number; include_failed?: boolean; include_security?: boolean }): Promise<NonNullable<ApiUsersListSecurityHistoryResponse['data']>[number][]>
 ```
 
 | Parameter | Type | Required | Location | Description |
@@ -6604,7 +10618,7 @@ client.api.users.listSecurityHistoryAll(options?: { page?: number; limit?: numbe
 | `include_failed` | `boolean` | No | query | Also return REJECTED sign-in attempts against this account. Opt-in: mixing them in by default would make failed attempts look like your own sessions. |
 | `include_security` | `boolean` | No | query | Also return other account-security events already recorded for you: logout, 2FA enabled/disabled, OTP verification outcomes, backup-code regeneration. |
 
-**Returns:** `unknown[]`
+**Returns:** `NonNullable<ApiUsersListSecurityHistoryResponse['data']>[number][]`
 
 ---
 
@@ -6615,7 +10629,7 @@ client.api.users.listSecurityHistoryAll(options?: { page?: number; limit?: numbe
 Get your account security history (async iterator)
 
 ```typescript
-client.api.users.listSecurityHistoryIterator(options?: { page?: number; limit?: number; include_failed?: boolean; include_security?: boolean }): AsyncIterableIterator<unknown>
+client.api.users.listSecurityHistoryIterator(options?: { page?: number; limit?: number; include_failed?: boolean; include_security?: boolean }): AsyncIterableIterator<NonNullable<ApiUsersListSecurityHistoryResponse['data']>[number]>
 ```
 
 | Parameter | Type | Required | Location | Description |
@@ -6625,7 +10639,7 @@ client.api.users.listSecurityHistoryIterator(options?: { page?: number; limit?: 
 | `include_failed` | `boolean` | No | query | Also return REJECTED sign-in attempts against this account. Opt-in: mixing them in by default would make failed attempts look like your own sessions. |
 | `include_security` | `boolean` | No | query | Also return other account-security events already recorded for you: logout, 2FA enabled/disabled, OTP verification outcomes, backup-code regeneration. |
 
-**Returns:** `AsyncIterableIterator<unknown>`
+**Returns:** `AsyncIterableIterator<NonNullable<ApiUsersListSecurityHistoryResponse['data']>[number]>`
 
 ---
 
@@ -6804,7 +10818,7 @@ client.api.vault.list(options?: { realm_id?: string; limit?: number; cursor?: st
 List vault keys (collect all pages)
 
 ```typescript
-client.api.vault.listAll(options?: { realm_id?: string; limit?: number; cursor?: string }): Promise<unknown[]>
+client.api.vault.listAll(options?: { realm_id?: string; limit?: number; cursor?: string }): Promise<ApiVaultListResponse['data'][number][]>
 ```
 
 | Parameter | Type | Required | Location | Description |
@@ -6813,7 +10827,7 @@ client.api.vault.listAll(options?: { realm_id?: string; limit?: number; cursor?:
 | `limit` | `number` | No | query | Keys per page (at most 1000). A page also ends early once it holds about 4 MiB of key names and metadata. |
 | `cursor` | `string` | No | query | `next_cursor` of the previous page: the listing continues with the keys after it. |
 
-**Returns:** `unknown[]`
+**Returns:** `ApiVaultListResponse['data'][number][]`
 
 ---
 
@@ -6824,7 +10838,7 @@ client.api.vault.listAll(options?: { realm_id?: string; limit?: number; cursor?:
 List vault keys (async iterator)
 
 ```typescript
-client.api.vault.listIterator(options?: { realm_id?: string; limit?: number; cursor?: string }): AsyncIterableIterator<unknown>
+client.api.vault.listIterator(options?: { realm_id?: string; limit?: number; cursor?: string }): AsyncIterableIterator<ApiVaultListResponse['data'][number]>
 ```
 
 | Parameter | Type | Required | Location | Description |
@@ -6833,7 +10847,7 @@ client.api.vault.listIterator(options?: { realm_id?: string; limit?: number; cur
 | `limit` | `number` | No | query | Keys per page (at most 1000). A page also ends early once it holds about 4 MiB of key names and metadata. |
 | `cursor` | `string` | No | query | `next_cursor` of the previous page: the listing continues with the keys after it. |
 
-**Returns:** `AsyncIterableIterator<unknown>`
+**Returns:** `AsyncIterableIterator<ApiVaultListResponse['data'][number]>`
 
 ---
 
@@ -6960,7 +10974,7 @@ client.api.wallet.listTransactions(options?: { page?: number; limit?: number; so
 | Parameter | Type | Required | Location | Description |
 |-----------|------|----------|----------|-------------|
 | `page` | `number` | No | query | Page number, starting from 1. |
-| `limit` | `number` | No | query |  |
+| `limit` | `number` | No | query | Items per page, 1 to 100. Default 20. |
 | `sort_by` | `"id" \| "transaction_type" \| "status" \| "amount" \| "created_at" \| "updated_at"` | No | query |  |
 | `sort_order` | `"asc" \| "desc"` | No | query |  |
 | `filter` | `string` | No | query | Optional JSON object of field filters, e.g. `{"status":"completed"}` or `{"amount":{"gte":10}}`. A plain value matches exactly; an object applies operators `eq`, `ne`, `gt`, `gte`, `lt`, `lte`, `like` (case-insensitive substring; `%` and `_` in the value are wildcards) and `in` (array, at most 100 values). Fields: `transaction_type`, `status`, `amount`, `currency`, `reason`, `created_at`, `updated_at`. Any other field or operator, a value that is not a string, number, boolean or null, or a `filter` that is not a JSON object is rejected with 400. |
@@ -6978,18 +10992,18 @@ client.api.wallet.listTransactions(options?: { page?: number; limit?: number; so
 List transactions (collect all pages)
 
 ```typescript
-client.api.wallet.listTransactionsAll(options?: { page?: number; limit?: number; sort_by?: "id" | "transaction_type" | "status" | "amount" | "created_at" | "updated_at"; sort_order?: "asc" | "desc"; filter?: string }): Promise<unknown[]>
+client.api.wallet.listTransactionsAll(options?: { page?: number; limit?: number; sort_by?: "id" | "transaction_type" | "status" | "amount" | "created_at" | "updated_at"; sort_order?: "asc" | "desc"; filter?: string }): Promise<NonNullable<NonNullable<ApiWalletListTransactionsResponse['data']>['transactions']>[number][]>
 ```
 
 | Parameter | Type | Required | Location | Description |
 |-----------|------|----------|----------|-------------|
 | `page` | `number` | No | query | Page number, starting from 1. |
-| `limit` | `number` | No | query |  |
+| `limit` | `number` | No | query | Items per page, 1 to 100. Default 20. |
 | `sort_by` | `"id" \| "transaction_type" \| "status" \| "amount" \| "created_at" \| "updated_at"` | No | query |  |
 | `sort_order` | `"asc" \| "desc"` | No | query |  |
 | `filter` | `string` | No | query | Optional JSON object of field filters, e.g. `{"status":"completed"}` or `{"amount":{"gte":10}}`. A plain value matches exactly; an object applies operators `eq`, `ne`, `gt`, `gte`, `lt`, `lte`, `like` (case-insensitive substring; `%` and `_` in the value are wildcards) and `in` (array, at most 100 values). Fields: `transaction_type`, `status`, `amount`, `currency`, `reason`, `created_at`, `updated_at`. Any other field or operator, a value that is not a string, number, boolean or null, or a `filter` that is not a JSON object is rejected with 400. |
 
-**Returns:** `unknown[]`
+**Returns:** `NonNullable<NonNullable<ApiWalletListTransactionsResponse['data']>['transactions']>[number][]`
 
 ---
 
@@ -7000,18 +11014,18 @@ client.api.wallet.listTransactionsAll(options?: { page?: number; limit?: number;
 List transactions (async iterator)
 
 ```typescript
-client.api.wallet.listTransactionsIterator(options?: { page?: number; limit?: number; sort_by?: "id" | "transaction_type" | "status" | "amount" | "created_at" | "updated_at"; sort_order?: "asc" | "desc"; filter?: string }): AsyncIterableIterator<unknown>
+client.api.wallet.listTransactionsIterator(options?: { page?: number; limit?: number; sort_by?: "id" | "transaction_type" | "status" | "amount" | "created_at" | "updated_at"; sort_order?: "asc" | "desc"; filter?: string }): AsyncIterableIterator<NonNullable<NonNullable<ApiWalletListTransactionsResponse['data']>['transactions']>[number]>
 ```
 
 | Parameter | Type | Required | Location | Description |
 |-----------|------|----------|----------|-------------|
 | `page` | `number` | No | query | Page number, starting from 1. |
-| `limit` | `number` | No | query |  |
+| `limit` | `number` | No | query | Items per page, 1 to 100. Default 20. |
 | `sort_by` | `"id" \| "transaction_type" \| "status" \| "amount" \| "created_at" \| "updated_at"` | No | query |  |
 | `sort_order` | `"asc" \| "desc"` | No | query |  |
 | `filter` | `string` | No | query | Optional JSON object of field filters, e.g. `{"status":"completed"}` or `{"amount":{"gte":10}}`. A plain value matches exactly; an object applies operators `eq`, `ne`, `gt`, `gte`, `lt`, `lte`, `like` (case-insensitive substring; `%` and `_` in the value are wildcards) and `in` (array, at most 100 values). Fields: `transaction_type`, `status`, `amount`, `currency`, `reason`, `created_at`, `updated_at`. Any other field or operator, a value that is not a string, number, boolean or null, or a `filter` that is not a JSON object is rejected with 400. |
 
-**Returns:** `AsyncIterableIterator<unknown>`
+**Returns:** `AsyncIterableIterator<NonNullable<NonNullable<ApiWalletListTransactionsResponse['data']>['transactions']>[number]>`
 
 ---
 
@@ -7046,7 +11060,7 @@ client.api.wallet.credits.listFees(options?: { page?: number; limit?: number; so
 | Parameter | Type | Required | Location | Description |
 |-----------|------|----------|----------|-------------|
 | `page` | `number` | No | query |  |
-| `limit` | `number` | No | query |  |
+| `limit` | `number` | No | query | Items per page, 1 to 100. Default 20. |
 | `sort_by` | `"created_at" \| "amount" \| "transaction_id"` | No | query |  |
 | `sort_order` | `"asc" \| "desc"` | No | query |  |
 
@@ -7063,17 +11077,17 @@ client.api.wallet.credits.listFees(options?: { page?: number; limit?: number; so
 Get AI credit fee history (collect all pages)
 
 ```typescript
-client.api.wallet.credits.listFeesAll(options?: { page?: number; limit?: number; sort_by?: "created_at" | "amount" | "transaction_id"; sort_order?: "asc" | "desc" }): Promise<unknown[]>
+client.api.wallet.credits.listFeesAll(options?: { page?: number; limit?: number; sort_by?: "created_at" | "amount" | "transaction_id"; sort_order?: "asc" | "desc" }): Promise<NonNullable<NonNullable<ApiWalletCreditsListFeesResponse['data']>['fees']>[number][]>
 ```
 
 | Parameter | Type | Required | Location | Description |
 |-----------|------|----------|----------|-------------|
 | `page` | `number` | No | query |  |
-| `limit` | `number` | No | query |  |
+| `limit` | `number` | No | query | Items per page, 1 to 100. Default 20. |
 | `sort_by` | `"created_at" \| "amount" \| "transaction_id"` | No | query |  |
 | `sort_order` | `"asc" \| "desc"` | No | query |  |
 
-**Returns:** `unknown[]`
+**Returns:** `NonNullable<NonNullable<ApiWalletCreditsListFeesResponse['data']>['fees']>[number][]`
 
 ---
 
@@ -7084,17 +11098,17 @@ client.api.wallet.credits.listFeesAll(options?: { page?: number; limit?: number;
 Get AI credit fee history (async iterator)
 
 ```typescript
-client.api.wallet.credits.listFeesIterator(options?: { page?: number; limit?: number; sort_by?: "created_at" | "amount" | "transaction_id"; sort_order?: "asc" | "desc" }): AsyncIterableIterator<unknown>
+client.api.wallet.credits.listFeesIterator(options?: { page?: number; limit?: number; sort_by?: "created_at" | "amount" | "transaction_id"; sort_order?: "asc" | "desc" }): AsyncIterableIterator<NonNullable<NonNullable<ApiWalletCreditsListFeesResponse['data']>['fees']>[number]>
 ```
 
 | Parameter | Type | Required | Location | Description |
 |-----------|------|----------|----------|-------------|
 | `page` | `number` | No | query |  |
-| `limit` | `number` | No | query |  |
+| `limit` | `number` | No | query | Items per page, 1 to 100. Default 20. |
 | `sort_by` | `"created_at" \| "amount" \| "transaction_id"` | No | query |  |
 | `sort_order` | `"asc" \| "desc"` | No | query |  |
 
-**Returns:** `AsyncIterableIterator<unknown>`
+**Returns:** `AsyncIterableIterator<NonNullable<NonNullable<ApiWalletCreditsListFeesResponse['data']>['fees']>[number]>`
 
 ---
 
@@ -7132,7 +11146,7 @@ client.api.wallet.invoices.create(id: string): Promise<ApiWalletInvoicesCreateRe
 
 | Parameter | Type | Required | Location | Description |
 |-----------|------|----------|----------|-------------|
-| `id` | `string` | Yes | path |  |
+| `id` | `string` | Yes | path | Wallet transaction ID to invoice. |
 
 **Returns:** `ApiWalletInvoicesCreateResponse`
 
@@ -7211,7 +11225,7 @@ client.api.wallet.invoices.list(options?: { page?: number; limit?: number; sort_
 Get all invoices (collect all pages)
 
 ```typescript
-client.api.wallet.invoices.listAll(options?: { page?: number; limit?: number; sort_by?: string; sort_order?: "asc" | "desc"; filter?: string }): Promise<unknown[]>
+client.api.wallet.invoices.listAll(options?: { page?: number; limit?: number; sort_by?: string; sort_order?: "asc" | "desc"; filter?: string }): Promise<NonNullable<NonNullable<ApiWalletInvoicesListResponse['data']>['invoices']>[number][]>
 ```
 
 | Parameter | Type | Required | Location | Description |
@@ -7222,7 +11236,7 @@ client.api.wallet.invoices.listAll(options?: { page?: number; limit?: number; so
 | `sort_order` | `"asc" \| "desc"` | No | query |  |
 | `filter` | `string` | No | query | JSON object string filtering by the sortable fields, e.g. {"status":"paid"} or {"amount":{"gte":10}}. Operators: eq, ne, gt, gte, lt, lte, like, in. Unknown fields or operators are rejected with 400. |
 
-**Returns:** `unknown[]`
+**Returns:** `NonNullable<NonNullable<ApiWalletInvoicesListResponse['data']>['invoices']>[number][]`
 
 ---
 
@@ -7233,7 +11247,7 @@ client.api.wallet.invoices.listAll(options?: { page?: number; limit?: number; so
 Get all invoices (async iterator)
 
 ```typescript
-client.api.wallet.invoices.listIterator(options?: { page?: number; limit?: number; sort_by?: string; sort_order?: "asc" | "desc"; filter?: string }): AsyncIterableIterator<unknown>
+client.api.wallet.invoices.listIterator(options?: { page?: number; limit?: number; sort_by?: string; sort_order?: "asc" | "desc"; filter?: string }): AsyncIterableIterator<NonNullable<NonNullable<ApiWalletInvoicesListResponse['data']>['invoices']>[number]>
 ```
 
 | Parameter | Type | Required | Location | Description |
@@ -7244,11 +11258,11 @@ client.api.wallet.invoices.listIterator(options?: { page?: number; limit?: numbe
 | `sort_order` | `"asc" \| "desc"` | No | query |  |
 | `filter` | `string` | No | query | JSON object string filtering by the sortable fields, e.g. {"status":"paid"} or {"amount":{"gte":10}}. Operators: eq, ne, gt, gte, lt, lte, like, in. Unknown fields or operators are rejected with 400. |
 
-**Returns:** `AsyncIterableIterator<unknown>`
+**Returns:** `AsyncIterableIterator<NonNullable<NonNullable<ApiWalletInvoicesListResponse['data']>['invoices']>[number]>`
 
 ---
 
-## `client.api.wallet.payments` (7 methods)
+## `client.api.wallet.payments` (11 methods)
 
 ### `createCardCheckout`
 
@@ -7358,12 +11372,50 @@ client.api.wallet.payments.listCardIntents(options?: { limit?: number; offset?: 
 
 | Parameter | Type | Required | Location | Description |
 |-----------|------|----------|----------|-------------|
-| `limit` | `number` | No | query |  |
+| `limit` | `number` | No | query | Items per page, 1 to 100. Default 20. |
 | `offset` | `number` | No | query |  |
 
 **Returns:** `ApiWalletPaymentsListCardIntentsResponse`
 
 **CLI:** `hoody wallet payments card intents list`
+
+---
+
+### `listCardIntentsAll`
+
+**GET** `/api/v1/wallet/payments/card/intents`
+
+List card payment intents (collect all pages)
+
+```typescript
+client.api.wallet.payments.listCardIntentsAll(options?: { limit?: number; offset?: number }): Promise<NonNullable<NonNullable<ApiWalletPaymentsListCardIntentsResponse['data']>['intents']>[number][]>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `limit` | `number` | No | query | Items per page, 1 to 100. Default 20. |
+| `offset` | `number` | No | query |  |
+
+**Returns:** `NonNullable<NonNullable<ApiWalletPaymentsListCardIntentsResponse['data']>['intents']>[number][]`
+
+---
+
+### `listCardIntentsIterator`
+
+**GET** `/api/v1/wallet/payments/card/intents`
+
+List card payment intents (async iterator)
+
+```typescript
+client.api.wallet.payments.listCardIntentsIterator(options?: { limit?: number; offset?: number }): AsyncIterableIterator<NonNullable<NonNullable<ApiWalletPaymentsListCardIntentsResponse['data']>['intents']>[number]>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `limit` | `number` | No | query | Items per page, 1 to 100. Default 20. |
+| `offset` | `number` | No | query |  |
+
+**Returns:** `AsyncIterableIterator<NonNullable<NonNullable<ApiWalletPaymentsListCardIntentsResponse['data']>['intents']>[number]>`
 
 ---
 
@@ -7379,12 +11431,50 @@ client.api.wallet.payments.listCryptoIntents(options?: { limit?: number; offset?
 
 | Parameter | Type | Required | Location | Description |
 |-----------|------|----------|----------|-------------|
-| `limit` | `number` | No | query |  |
+| `limit` | `number` | No | query | Items per page, 1 to 100. Default 20. |
 | `offset` | `number` | No | query |  |
 
 **Returns:** `ApiWalletPaymentsListCryptoIntentsResponse`
 
 **CLI:** `hoody wallet payments crypto intents list`
+
+---
+
+### `listCryptoIntentsAll`
+
+**GET** `/api/v1/wallet/payments/crypto/intents`
+
+List crypto payment intents (collect all pages)
+
+```typescript
+client.api.wallet.payments.listCryptoIntentsAll(options?: { limit?: number; offset?: number }): Promise<NonNullable<NonNullable<ApiWalletPaymentsListCryptoIntentsResponse['data']>['intents']>[number][]>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `limit` | `number` | No | query | Items per page, 1 to 100. Default 20. |
+| `offset` | `number` | No | query |  |
+
+**Returns:** `NonNullable<NonNullable<ApiWalletPaymentsListCryptoIntentsResponse['data']>['intents']>[number][]`
+
+---
+
+### `listCryptoIntentsIterator`
+
+**GET** `/api/v1/wallet/payments/crypto/intents`
+
+List crypto payment intents (async iterator)
+
+```typescript
+client.api.wallet.payments.listCryptoIntentsIterator(options?: { limit?: number; offset?: number }): AsyncIterableIterator<NonNullable<NonNullable<ApiWalletPaymentsListCryptoIntentsResponse['data']>['intents']>[number]>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `limit` | `number` | No | query | Items per page, 1 to 100. Default 20. |
+| `offset` | `number` | No | query |  |
+
+**Returns:** `AsyncIterableIterator<NonNullable<NonNullable<ApiWalletPaymentsListCryptoIntentsResponse['data']>['intents']>[number]>`
 
 ---
 

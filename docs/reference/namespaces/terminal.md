@@ -1,6 +1,6 @@
 # `terminal` — 41 methods
 
-**Version:** 1.0.4
+**Version:** 1.0.6
 **Accessor:** `client.terminal`
 
 ```typescript
@@ -386,7 +386,7 @@ client.terminal.sessions.captureScreenshot(options?: { terminal_id: string; form
 | Parameter | Type | Required | Location | Description |
 |-----------|------|----------|----------|-------------|
 | `terminal_id` | `string` | Yes | query | Terminal session ID (numeric 1-65535). On a terminal-N service URL this is set from the hostname label and overwrites any value you send. Pick the terminal via the hostname; supply it yourself only when calling the terminal service directly, not through its URL. On a terminal-N service URL, N must be at most 9999 and outside the reserved numbers; an existing id above that range (up to 65535) is reached only by calling the terminal service directly, not through its URL. |
-| `format` | `"png" \| "jpeg" \| "gif"` | No | query | Output format: png, jpeg, gif (default: png) |
+| `format` | `"png" \| "jpeg" \| "gif"` | No | query | Output format: png, jpeg or gif, in lower case (default: png). jpg is also accepted and is the same as jpeg. Any other value is not refused: the screenshot is a PNG (200) |
 | `foreground` | `string` | No | query | Foreground color: black, red, green, yellow, blue, magenta, cyan, white, or RGB (R,G,B,A) (default: white) |
 | `background` | `string` | No | query | Background color: same as foreground options (default: black) |
 | `fontsize` | `number` | No | query | Font size in pixels (default: 20) |

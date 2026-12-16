@@ -1,6 +1,6 @@
 # `tunnel` — 6 methods
 
-**Version:** 1.0.4
+**Version:** 1.0.6
 **Accessor:** `client.tunnel`
 
 ```typescript

@@ -1,6 +1,6 @@
-# `run` — 32 methods
+# `run` — 33 methods
 
-**Version:** 1.0.4
+**Version:** 1.0.6
 **Accessor:** `client.run`
 
 ```typescript
@@ -114,7 +114,7 @@ client.run.jobs.startSearch(data: RunJobsStartSearchRequest): Promise<RunJobsSta
 
 ---
 
-## `client.run.kit` (2 methods)
+## `client.run.kit` (3 methods)
 
 ### `getCapabilities`
 
@@ -143,6 +143,22 @@ client.run.kit.getConfig(): Promise<RunKitGetConfigResponse>
 **Returns:** `RunKitGetConfigResponse`
 
 **CLI:** `hoody run config get`
+
+---
+
+### `getHealth`
+
+**GET** `/api/v1/run/health`
+
+Service health check
+
+```typescript
+client.run.kit.getHealth(): Promise<RunKitGetHealthResponse>
+```
+
+**Returns:** `RunKitGetHealthResponse`
+
+**CLI:** `hoody run health`
 
 ---
 
@@ -327,7 +343,7 @@ client.run.recipes.list(): Promise<RunRecipesListResponse>
 
 **POST** `/api/v1/run/recipes/{name}/run`
 
-Run using a saved recipe
+Resolve with a saved recipe
 
 ```typescript
 client.run.recipes.resolve(name: string, data: RunRecipesResolveRequest): Promise<RunRecipesResolveResponse>
@@ -453,14 +469,14 @@ client.run.search(data: RunSearchRequest): Promise<RunSearchResponse>
 Search for app candidates with cursor pagination (collect all pages)
 
 ```typescript
-client.run.searchAll(data: RunSearchRequest): Promise<unknown[]>
+client.run.searchAll(data: RunSearchRequest): Promise<Candidate[]>
 ```
 
 | Parameter | Type | Required | Location | Description |
 |-----------|------|----------|----------|-------------|
 | `data` | `RunSearchRequest` | Yes | body |  |
 
-**Returns:** `unknown[]`
+**Returns:** `Candidate[]`
 
 ---
 
@@ -471,14 +487,14 @@ client.run.searchAll(data: RunSearchRequest): Promise<unknown[]>
 Search for app candidates with cursor pagination (async iterator)
 
 ```typescript
-client.run.searchIterator(data: RunSearchRequest): AsyncIterableIterator<unknown>
+client.run.searchIterator(data: RunSearchRequest): AsyncIterableIterator<Candidate>
 ```
 
 | Parameter | Type | Required | Location | Description |
 |-----------|------|----------|----------|-------------|
 | `data` | `RunSearchRequest` | Yes | body |  |
 
-**Returns:** `AsyncIterableIterator<unknown>`
+**Returns:** `AsyncIterableIterator<Candidate>`
 
 ---
 

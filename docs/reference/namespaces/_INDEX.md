@@ -1,29 +1,29 @@
 # Namespace Index
 
-**Version:** 1.0.4
+**Version:** 1.0.6
 
 | Namespace | Description | Methods | Services | Accessor |
 |-----------|-------------|---------|----------|----------|
-| [`agent`](agent.md) | In-computer AI agent — sessions, prompts, workflows, skills, memory, and tools. | 403 | 57 | `client.agent` |
-| [`api`](api.md) | Account control plane — computers, projects, servers, realms, tokens, and billing. | 351 | 49 | `client.api` |
-| [`browser`](browser.md) | Drive a cloud headless browser — navigate, script, and screenshot. | 29 | 8 | `client.browser` |
+| [`agent`](agent.md) | In-computer AI agent — sessions, prompts, workflows, skills, memory, and tools. | 422 | 60 | `client.agent` |
+| [`api`](api.md) | Account control plane — computers, projects, servers, realms, tokens, and billing. | 544 | 80 | `client.api` |
+| [`browser`](browser.md) | Drive a cloud headless browser — navigate, script, and screenshot. | 40 | 11 | `client.browser` |
 | [`code`](code.md) | Code intelligence and file-editing helpers. | 10 | 4 | `client.code` |
 | [`cron`](cron.md) | Schedule recurring jobs inside the computer. | 22 | 5 | `client.cron` |
-| [`curl`](curl.md) | Make outbound HTTP requests from inside the computer. | 31 | 8 | `client.curl` |
-| [`daemon`](daemon.md) | Run and manage long-lived background services. | 26 | 4 | `client.daemon` |
-| [`display`](display.md) | Launch and stream a GUI desktop — windows, input, and screenshots. | 46 | 10 | `client.display` |
-| [`egress`](egress.md) |  | 5 | 2 | `client.egress` |
-| [`exec`](exec.md) | Run commands and turn scripts into callable HTTP endpoints. | 83 | 20 | `client.exec` |
-| [`files`](files.md) | Read, write, stream, and mount the computer filesystem. | 123 | 17 | `client.files` |
-| [`notes`](notes.md) | Store and retrieve structured notes. | 77 | 17 | `client.notes` |
-| [`notifications`](notifications.md) | Send and manage notifications and their delivery channels. | 15 | 5 | `client.notifications` |
-| [`pipe`](pipe.md) | Stream data between endpoints and processes. | 6 | 3 | `client.pipe` |
+| [`curl`](curl.md) | Make outbound HTTP requests from inside the computer. | 31 | 7 | `client.curl` |
+| [`daemon`](daemon.md) | Run and manage long-lived background services. | 26 | 3 | `client.daemon` |
+| [`display`](display.md) | Launch and stream a GUI desktop — windows, input, and screenshots. | 47 | 9 | `client.display` |
+| [`egress`](egress.md) | The computer egress proxy — set, check, and lease its upstream route. | 5 | 2 | `client.egress` |
+| [`exec`](exec.md) | Run commands and turn scripts into callable HTTP endpoints. | 85 | 20 | `client.exec` |
+| [`files`](files.md) | Read, write, stream, and mount the computer filesystem. | 125 | 16 | `client.files` |
+| [`notes`](notes.md) | Store and retrieve structured notes. | 77 | 16 | `client.notes` |
+| [`notifications`](notifications.md) | Send and manage notifications and their delivery channels. | 16 | 5 | `client.notifications` |
+| [`pipe`](pipe.md) | Stream data between endpoints and processes. | 6 | 2 | `client.pipe` |
 | [`proxyLogs`](proxyLogs.md) | Reverse-proxy routing and centralized request logs. | 5 | 1 | `client.proxyLogs` |
-| [`run`](run.md) |  | 32 | 7 | `client.run` |
+| [`run`](run.md) | Resolve an app to the exact shell command that launches it (Hoody Run). | 33 | 7 | `client.run` |
 | [`sqlite`](sqlite.md) | A per-computer SQLite database over HTTP. | 42 | 7 | `client.sqlite` |
 | [`terminal`](terminal.md) | Interactive shell / PTY sessions over HTTP and WebSocket. | 41 | 8 | `client.terminal` |
 | [`tunnel`](tunnel.md) | Expose a service on a public URL; bridge and share ports. | 6 | 4 | `client.tunnel` |
-| [`vm`](vm.md) |  | 54 | 14 | `client.vm` |
+| [`vm`](vm.md) | Virtual machines — create, start, stop, snapshots, install media, console, and events. | 54 | 13 | `client.vm` |
 | [`watch`](watch.md) | Watch files and resources for changes (streaming). | 13 | 3 | `client.watch` |
 
 ---

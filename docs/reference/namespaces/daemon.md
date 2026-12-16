@@ -1,6 +1,6 @@
 # `daemon` — 26 methods
 
-**Version:** 1.0.4
+**Version:** 1.0.6
 **Accessor:** `client.daemon`
 
 ```typescript
@@ -196,14 +196,15 @@ client.daemon.programs.disable(id: number): Promise<DaemonProgramsDisableRespons
 Choose whether a program starts with the computer
 
 ```typescript
-client.daemon.programs.disableBoot(id: integer, options?: object): Promise<daemon_BootAnswer>
+client.daemon.programs.disableBoot(id: number, data?: Omit<DaemonProgramsDisableBootRequest, "boot">): Promise<DaemonProgramsDisableBootResponse>
 ```
 
 | Parameter | Type | Required | Location | Description |
 |-----------|------|----------|----------|-------------|
 | `id` | `number` | Yes | path | Unique numeric identifier of the program. An id that is not a valid `i32` (a word, an empty segment, a number too large) is refused with a plain-text 404, on every route that takes an id, which is NOT the documented JSON 404 of the routes that have one. An id that parses but names no program is the handler's own answer, a 400 carrying the `{success: false, error: ...}` envelope, except on the routes that document a 404. The Hoody Kit programs take the lowest ids on a new computer (the terminal kit is usually 1), so the examples use 100: add your program with `id: 100` (the `complete` add example does), or use the `program.id` the add call returns. Never point a write at a Hoody Kit program's id. |
+| `data` | `object` | No | body |  |
 
-**Returns:** `daemon_BootAnswer`
+**Returns:** `unknown`
 
 ---
 
@@ -234,14 +235,15 @@ client.daemon.programs.enable(id: number): Promise<DaemonProgramsEnableResponse>
 Choose whether a program starts with the computer
 
 ```typescript
-client.daemon.programs.enableBoot(id: integer, options?: object): Promise<daemon_BootAnswer>
+client.daemon.programs.enableBoot(id: number, data?: Omit<DaemonProgramsEnableBootRequest, "boot">): Promise<DaemonProgramsEnableBootResponse>
 ```
 
 | Parameter | Type | Required | Location | Description |
 |-----------|------|----------|----------|-------------|
 | `id` | `number` | Yes | path | Unique numeric identifier of the program. An id that is not a valid `i32` (a word, an empty segment, a number too large) is refused with a plain-text 404, on every route that takes an id, which is NOT the documented JSON 404 of the routes that have one. An id that parses but names no program is the handler's own answer, a 400 carrying the `{success: false, error: ...}` envelope, except on the routes that document a 404. The Hoody Kit programs take the lowest ids on a new computer (the terminal kit is usually 1), so the examples use 100: add your program with `id: 100` (the `complete` add example does), or use the `program.id` the add call returns. Never point a write at a Hoody Kit program's id. |
+| `data` | `object` | No | body |  |
 
-**Returns:** `daemon_BootAnswer`
+**Returns:** `unknown`
 
 ---
 
@@ -348,14 +350,14 @@ client.daemon.programs.getSandbox(id: number): Promise<DaemonProgramsGetSandboxR
 Get specific program status
 
 ```typescript
-client.daemon.programs.getStatus(id: number, options?: { port?: number; include_stats?: "true" | "false" }): Promise<DaemonProgramsGetStatusResponse>
+client.daemon.programs.getStatus(id: number, options?: { port?: number; include_stats?: boolean | "true" | "false" }): Promise<DaemonProgramsGetStatusResponse>
 ```
 
 | Parameter | Type | Required | Location | Description |
 |-----------|------|----------|----------|-------------|
 | `id` | `number` | Yes | path | Unique numeric identifier of the program. An id that is not a valid `i32` (a word, an empty segment, a number too large) is refused with a plain-text 404, on every route that takes an id, which is NOT the documented JSON 404 of the routes that have one. An id that parses but names no program is the handler's own answer, a 400 carrying the `{success: false, error: ...}` envelope, except on the routes that document a 404. The Hoody Kit programs take the lowest ids on a new computer (the terminal kit is usually 1), so the examples use 100: add your program with `id: 100` (the `complete` add example does), or use the `program.id` the add call returns. Never point a write at a Hoody Kit program's id. |
 | `port` | `number` | No | query | Filter to specific port instance (for port-range programs only) |
-| `include_stats` | `"true" \| "false"` | No | query | Include resource stats (CPU, memory, process tree) for running programs. WHERE the stats land depends on the program: a standard program gets a top-level `stats`; a port-range program gets one `stats` per instance, on the instance itself (`instance.stats`, or `instances[].stats`), never at the top level. Each carries pid, started_at, cpu_percent, memory_rss_bytes, process_count and a per-process breakdown. |
+| `include_stats` | `boolean \| "true" \| "false"` | No | query | Include resource stats (CPU, memory, process tree) for running programs. WHERE the stats land depends on the program: a standard program gets a top-level `stats`; a port-range program gets one `stats` per instance, on the instance itself (`instance.stats`, or `instances[].stats`), never at the top level. Each carries pid, started_at, cpu_percent, memory_rss_bytes, process_count and a per-process breakdown. |
 
 **Returns:** `DaemonProgramsGetStatusResponse`
 
@@ -370,21 +372,21 @@ client.daemon.programs.getStatus(id: number, options?: { port?: number; include_
 List all programs
 
 ```typescript
-client.daemon.programs.list(options?: { hoody_kit?: "true" | "false"; lazy_load?: "true" | "false"; enabled?: "true" | "false"; boot?: "true" | "false"; name?: string; port?: number; port_from?: number; port_to?: number; include_status?: "true" | "false"; include_stats?: "true" | "false" }): Promise<DaemonProgramsListResponse>
+client.daemon.programs.list(options?: { hoody_kit?: boolean | "true" | "false"; lazy_load?: boolean | "true" | "false"; enabled?: boolean | "true" | "false"; boot?: boolean | "true" | "false"; name?: string; port?: number; port_from?: number; port_to?: number; include_status?: boolean | "true" | "false"; include_stats?: boolean | "true" | "false" }): Promise<DaemonProgramsListResponse>
 ```
 
 | Parameter | Type | Required | Location | Description |
 |-----------|------|----------|----------|-------------|
-| `hoody_kit` | `"true" \| "false"` | No | query | Filter by hoody_kit status. Use "true" for Hoody Kit programs only, "false" for user (non-kit) programs only. |
-| `lazy_load` | `"true" \| "false"` | No | query | Filter by the lazy_load field. Use "true" for lazy-loaded programs only (started on-demand), "false" for programs whose lazy_load is false. This does not tell whether a program auto-starts: filter on `boot` for that. |
-| `enabled` | `"true" \| "false"` | No | query | Filter by enabled status. Use "true" for enabled programs only, "false" for disabled programs only. |
-| `boot` | `"true" \| "false"` | No | query | Filter by boot status. Use "true" for programs that auto-start on system boot, "false" for manual-start programs. |
+| `hoody_kit` | `boolean \| "true" \| "false"` | No | query | Filter by hoody_kit status. Use "true" for Hoody Kit programs only, "false" for user (non-kit) programs only. |
+| `lazy_load` | `boolean \| "true" \| "false"` | No | query | Filter by the lazy_load field. Use "true" for lazy-loaded programs only (started on-demand), "false" for programs whose lazy_load is false. This does not tell whether a program auto-starts: filter on `boot` for that. |
+| `enabled` | `boolean \| "true" \| "false"` | No | query | Filter by enabled status. Use "true" for enabled programs only, "false" for disabled programs only. |
+| `boot` | `boolean \| "true" \| "false"` | No | query | Filter by boot status. Use "true" for programs that auto-start on system boot, "false" for manual-start programs. |
 | `name` | `string` | No | query | Filter by exact program name (e.g. "hoody-agent"). Lazy mode: the proxy resolves the agent BY NAME because it is a standard program with no port_range (the port filter cannot match it) and program ids are positional. Invalid names return 400. |
 | `port` | `number` | No | query | Filter programs by single port number. Returns only programs whose port_range includes this specific port. Example: ?port=8042 returns programs with ranges containing 8042. |
 | `port_from` | `number` | No | query | Filter by port range start (must be used with port_to). Returns programs whose port ranges overlap with the specified range. Uses overlap logic: program.start &lt;= port_to AND program.end &gt;= port_from. |
 | `port_to` | `number` | No | query | Filter by port range end (must be used with port_from). Returns programs whose port ranges overlap with the specified range. Multiple programs may be returned if their ranges overlap. |
-| `include_status` | `"true" \| "false"` | No | query | Include runtime status for each program. When true, adds a "status" field to each program showing current running state, instances, and process details. |
-| `include_stats` | `"true" \| "false"` | No | query | Include resource stats (CPU, memory, process tree) for each running program. Turns status on only when `include_status` is omitted: an explicit `include_status=false` suppresses both status and stats. Where the stats land depends on the program: a standard program gets a top-level `stats`; a port-range program gets one `stats` per running instance, on `status.instances[]`, never at the top level. Each carries pid, started_at, cpu_percent, memory_rss_bytes, process_count and a per-process breakdown. |
+| `include_status` | `boolean \| "true" \| "false"` | No | query | Include runtime status for each program. When true, adds a "status" field to each program showing current running state, instances, and process details. |
+| `include_stats` | `boolean \| "true" \| "false"` | No | query | Include resource stats (CPU, memory, process tree) for each running program. Turns status on only when `include_status` is omitted: an explicit `include_status=false` suppresses both status and stats. Where the stats land depends on the program: a standard program gets a top-level `stats`; a port-range program gets one `stats` per running instance, on `status.instances[]`, never at the top level. Each carries pid, started_at, cpu_percent, memory_rss_bytes, process_count and a per-process breakdown. |
 
 **Returns:** `DaemonProgramsListResponse`
 

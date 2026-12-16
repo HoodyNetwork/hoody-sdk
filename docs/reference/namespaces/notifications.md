@@ -1,6 +1,6 @@
-# `notifications` — 15 methods
+# `notifications` — 16 methods
 
-**Version:** 1.0.4
+**Version:** 1.0.6
 **Accessor:** `client.notifications`
 
 ```typescript
@@ -67,7 +67,7 @@ client.notifications.kit.getMetrics(): Promise<ApiResponse<string>>
 
 ---
 
-## `client.notifications` (7 methods)
+## `client.notifications` (8 methods)
 
 ### `connect`
 
@@ -85,8 +85,6 @@ client.notifications.connect(options?: { displays?: string }, _templateVars?: ob
 | `displays` | `string` | No | query | Comma-separated display IDs (`1,:2,3`), or `all` / `*` for every display. Required for SSE (400 without it). Optional for WebSocket: without it no notification is delivered until the client sends a `subscribe` message (Ping and `heartbeat` still arrive); an invalid ID arrives as an `error` frame after the upgrade. |
 
 **Returns:** `NotificationsConnectWebSocket`
-
-**CLI:** `hoody notifications stream`
 
 ---
 
@@ -143,7 +141,7 @@ client.notifications.list(display: string, options?: { limit?: number; since?: n
 Get notifications for specified display(s) (collect all pages)
 
 ```typescript
-client.notifications.listAll(display: string, options?: { limit?: number; since?: number; after_id?: number; cursor?: string; username?: string; session?: string }): Promise<unknown[]>
+client.notifications.listAll(display: string, options?: { limit?: number; since?: number; after_id?: number; cursor?: string; username?: string; session?: string }): Promise<Notification[]>
 ```
 
 | Parameter | Type | Required | Location | Description |
@@ -156,7 +154,7 @@ client.notifications.listAll(display: string, options?: { limit?: number; since?
 | `username` | `string` | No | query | Read only this user's history files (letters and digits only). See the operation description. |
 | `session` | `string` | No | query | Read only this session's history files (letters and digits only). See the operation description. |
 
-**Returns:** `unknown[]`
+**Returns:** `Notification[]`
 
 ---
 
@@ -167,7 +165,7 @@ client.notifications.listAll(display: string, options?: { limit?: number; since?
 Get notifications for specified display(s) (async iterator)
 
 ```typescript
-client.notifications.listIterator(display: string, options?: { limit?: number; since?: number; after_id?: number; cursor?: string; username?: string; session?: string }): AsyncIterableIterator<unknown>
+client.notifications.listIterator(display: string, options?: { limit?: number; since?: number; after_id?: number; cursor?: string; username?: string; session?: string }): AsyncIterableIterator<Notification>
 ```
 
 | Parameter | Type | Required | Location | Description |
@@ -180,7 +178,7 @@ client.notifications.listIterator(display: string, options?: { limit?: number; s
 | `username` | `string` | No | query | Read only this user's history files (letters and digits only). See the operation description. |
 | `session` | `string` | No | query | Read only this session's history files (letters and digits only). See the operation description. |
 
-**Returns:** `AsyncIterableIterator<unknown>`
+**Returns:** `AsyncIterableIterator<Notification>`
 
 ---
 
@@ -221,6 +219,26 @@ client.notifications.send(data: NotificationsSendRequest): Promise<Notifications
 **Returns:** `NotificationsSendResponse`
 
 **CLI:** `hoody notifications send`
+
+---
+
+### `stream`
+
+**GET** `/api/v1/notifications/stream`
+
+Real-time notification stream (WebSocket or SSE) (Server-Sent Events)
+
+```typescript
+client.notifications.stream(options?: { displays?: string }): Promise<IEventStream>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `displays` | `string` | No | query | Comma-separated display IDs (`1,:2,3`), or `all` / `*` for every display. Required for SSE (400 without it). Optional for WebSocket: without it no notification is delivered until the client sends a `subscribe` message (Ping and `heartbeat` still arrive); an invalid ID arrives as an `error` frame after the upgrade. |
+
+**Returns:** `IEventStream`
+
+**CLI:** `hoody notifications stream`
 
 ---
 

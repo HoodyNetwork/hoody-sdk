@@ -1,6 +1,6 @@
 # `proxyLogs` — 5 methods
 
-**Version:** 1.0.4
+**Version:** 1.0.6
 **Accessor:** `client.proxyLogs`
 
 ```typescript
@@ -94,7 +94,7 @@ client.proxyLogs.list(options?: { limit?: number; offset?: number; projectId?: s
 Query centralized logs (collect all pages)
 
 ```typescript
-client.proxyLogs.listAll(options?: { limit?: number; offset?: number; projectId?: string; computerId?: string; serviceName?: string; traceId?: string; level?: string; excludeService?: string; path?: string; status?: number; minStatus?: number; maxStatus?: number; botUrl?: string; includeRequestBody?: boolean; includeResponseBody?: boolean; last?: number; afterId?: number; beforeId?: number; kind?: "request" | "response" | "event"; method?: string; source?: "backend" | "edge"; sinceMs?: number; untilMs?: number }): Promise<unknown[]>
+client.proxyLogs.listAll(options?: { limit?: number; offset?: number; projectId?: string; computerId?: string; serviceName?: string; traceId?: string; level?: string; excludeService?: string; path?: string; status?: number; minStatus?: number; maxStatus?: number; botUrl?: string; includeRequestBody?: boolean; includeResponseBody?: boolean; last?: number; afterId?: number; beforeId?: number; kind?: "request" | "response" | "event"; method?: string; source?: "backend" | "edge"; sinceMs?: number; untilMs?: number }): Promise<LogEntry[]>
 ```
 
 | Parameter | Type | Required | Location | Description |
@@ -123,7 +123,7 @@ client.proxyLogs.listAll(options?: { limit?: number; offset?: number; projectId?
 | `sinceMs` | `number` | No | query | Only entries whose `tsMs` is at least this (Unix milliseconds). |
 | `untilMs` | `number` | No | query | Only entries whose `tsMs` is at most this (Unix milliseconds). |
 
-**Returns:** `unknown[]`
+**Returns:** `LogEntry[]`
 
 ---
 
@@ -134,7 +134,7 @@ client.proxyLogs.listAll(options?: { limit?: number; offset?: number; projectId?
 Query centralized logs (async iterator)
 
 ```typescript
-client.proxyLogs.listIterator(options?: { limit?: number; offset?: number; projectId?: string; computerId?: string; serviceName?: string; traceId?: string; level?: string; excludeService?: string; path?: string; status?: number; minStatus?: number; maxStatus?: number; botUrl?: string; includeRequestBody?: boolean; includeResponseBody?: boolean; last?: number; afterId?: number; beforeId?: number; kind?: "request" | "response" | "event"; method?: string; source?: "backend" | "edge"; sinceMs?: number; untilMs?: number }): AsyncIterableIterator<unknown>
+client.proxyLogs.listIterator(options?: { limit?: number; offset?: number; projectId?: string; computerId?: string; serviceName?: string; traceId?: string; level?: string; excludeService?: string; path?: string; status?: number; minStatus?: number; maxStatus?: number; botUrl?: string; includeRequestBody?: boolean; includeResponseBody?: boolean; last?: number; afterId?: number; beforeId?: number; kind?: "request" | "response" | "event"; method?: string; source?: "backend" | "edge"; sinceMs?: number; untilMs?: number }): AsyncIterableIterator<LogEntry>
 ```
 
 | Parameter | Type | Required | Location | Description |
@@ -163,7 +163,7 @@ client.proxyLogs.listIterator(options?: { limit?: number; offset?: number; proje
 | `sinceMs` | `number` | No | query | Only entries whose `tsMs` is at least this (Unix milliseconds). |
 | `untilMs` | `number` | No | query | Only entries whose `tsMs` is at most this (Unix milliseconds). |
 
-**Returns:** `AsyncIterableIterator<unknown>`
+**Returns:** `AsyncIterableIterator<LogEntry>`
 
 ---
 

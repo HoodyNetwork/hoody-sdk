@@ -1,24 +1,24 @@
 # Hoody SDK — Complete Method Reference
 
-**Version:** 1.0.4
-**Total methods:** 1420
+**Version:** 1.0.6
+**Total methods:** 1650
 **Namespaces:** 21
 
 ---
 
-## `agent` (403 methods)
+## `agent` (422 methods)
 
 ### `client.agent.acp`
 
 | Method | HTTP | Path | Summary |
 |--------|------|------|---------|
-| `applyCredentialImport` | POST | `/api/v1/agent/acp/agents/{agent}/credential-imports/apply` | Copy Claude Code's login to another computer, as previewed. |
+| `applyCredentialImport` | POST | `/api/v1/agent/acp/agents/{agent}/credential-imports/apply` | Copy a delegated agent's login to another computer, as previewed. |
 | `applyFileSync` | POST | `/api/v1/agent/acp/agents/{agent}/file-syncs/apply` | Copy Claude Code files to another computer, as previewed. |
 | `disable` | PUT | `/api/v1/agent/acp/agents/{agent}/enabled` | Enable or disable a BYOA ACP backend. |
 | `enable` | PUT | `/api/v1/agent/acp/agents/{agent}/enabled` | Enable or disable a BYOA ACP backend. |
 | `getDefault` | GET | `/api/v1/agent/acp/default` | Get the realm's default delegated agent. |
 | `getStatus` | GET | `/api/v1/agent/acp/agents` | Get BYOA ACP backend status. |
-| `previewCredentialImport` | POST | `/api/v1/agent/acp/agents/{agent}/credential-imports` | Preview copying Claude Code's login to another computer. |
+| `previewCredentialImport` | POST | `/api/v1/agent/acp/agents/{agent}/credential-imports` | Preview copying a delegated agent's login to another computer. |
 | `previewFileSync` | POST | `/api/v1/agent/acp/agents/{agent}/file-syncs` | Preview copying Claude Code files to another computer. |
 | `setDefault` | PUT | `/api/v1/agent/acp/default` | Set the realm's default delegated agent. |
 | `setModel` | PUT | `/api/v1/agent/acp/agents/{agent}/model` | Set a BYOA backend's default model and effort. |
@@ -64,6 +64,7 @@
 | `getLogs` | GET | `/api/v1/agent/bots/{id}/log` | Read a Bot's log. |
 | `getLogsAll` | GET | `/api/v1/agent/bots/{id}/log` | Read a Bot's log. (collect all pages) |
 | `getLogsIterator` | GET | `/api/v1/agent/bots/{id}/log` | Read a Bot's log. (async iterator) |
+| `getMessaging` | GET | `/api/v1/agent/bots/{id}/messaging` | Read a Bot's messaging switch and public keys. |
 | `getVoiceCheck` | GET | `/api/v1/agent/bots/{id}/voice/check` | Check that a Bot can talk by voice. |
 | `list` | GET | `/api/v1/agent/bots` | List the Bots. |
 | `listAll` | GET | `/api/v1/agent/bots` | List the Bots. (collect all pages) |
@@ -74,6 +75,7 @@
 | `reset` | POST | `/api/v1/agent/bots/{id}/reset` | Give a Bot a new session. |
 | `resumeAll` | POST | `/api/v1/agent/bots/resume` | Resume suspended Bots. |
 | `setGuardrails` | PUT | `/api/v1/agent/bots/{id}/guardrails` | Replace a Bot's guardrails. |
+| `setMessaging` | PUT | `/api/v1/agent/bots/{id}/messaging` | Turn a Bot's messaging on or off. |
 | `stopDelegate` | POST | `/api/v1/agent/bots/{id}/delegates/{sid}/stop` | Stop one of a Bot's delegates now. |
 | `streamLogs` | GET | `/api/v1/agent/bots/{id}/stream` | Follow a Bot's log (SSE). |
 | `update` | PATCH | `/api/v1/agent/bots/{id}` | Change a Bot's settings. |
@@ -101,6 +103,18 @@
 | `updatePrincipal` | PATCH | `/api/v1/agent/bots/{id}/channels/{cid}/principals/{pid}` | Change a paired person. |
 | `updateSettings` | PATCH | `/api/v1/agent/bots/{id}/channel-settings` | Change a Bot's channel-wide settings. |
 
+### `client.agent.bots.files`
+
+| Method | HTTP | Path | Summary |
+|--------|------|------|---------|
+| `delete` | DELETE | `/api/v1/agent/bots/{id}/files/{file_id}` | Delete a Bot file. |
+| `download` | GET | `/api/v1/agent/bots/{id}/files/{file_id}/content` | Download a Bot file. |
+| `get` | GET | `/api/v1/agent/bots/{id}/files/{file_id}` | Read a Bot file's metadata. |
+| `list` | GET | `/api/v1/agent/bots/{id}/files` | List a Bot's files. |
+| `listAll` | GET | `/api/v1/agent/bots/{id}/files` | List a Bot's files. (collect all pages) |
+| `listIterator` | GET | `/api/v1/agent/bots/{id}/files` | List a Bot's files. (async iterator) |
+| `upload` | POST | `/api/v1/agent/bots/{id}/files` | Upload a file to a Bot. |
+
 ### `client.agent.bots.messages`
 
 | Method | HTTP | Path | Summary |
@@ -108,6 +122,16 @@
 | `getByKey` | GET | `/api/v1/agent/bots/{id}/messages/by-key/{key}` | Read a Bot message by its idempotency key. |
 | `send` | POST | `/api/v1/agent/bots/{id}/messages` | Post a message to a Bot. |
 | `sendAudio` | POST | `/api/v1/agent/bots/{id}/messages/audio` | Post a spoken message to a Bot. |
+
+### `client.agent.bots.peers`
+
+| Method | HTTP | Path | Summary |
+|--------|------|------|---------|
+| `activate` | POST | `/api/v1/agent/bots/{id}/peers/{pair_id}/activate` | Activate one of a Bot's peers. |
+| `delete` | DELETE | `/api/v1/agent/bots/{id}/peers/{pair_id}` | Remove one of a Bot's peers. |
+| `get` | GET | `/api/v1/agent/bots/{id}/peers/{pair_id}` | Read one of a Bot's peers. |
+| `list` | GET | `/api/v1/agent/bots/{id}/peers` | List a Bot's peers. |
+| `set` | PUT | `/api/v1/agent/bots/{id}/peers/{pair_id}` | Install one of a Bot's peers. |
 
 ### `client.agent.changes`
 
@@ -479,6 +503,7 @@
 | `rename` | PATCH | `/api/v1/agent/sessions/{id}` | Rename a session. |
 | `replay` | GET | `/api/v1/agent/sessions/{id}/replay` | Replay a live session's buffered events. |
 | `retireCreateKey` | POST | `/api/v1/agent/session-create-keys/{key}/retire` | Retire a session create key no read found. |
+| `review` | POST | `/api/v1/agent/sessions/{id}/review` | Review the session's last turn now. |
 | `setAfterCompaction` | PUT | `/api/v1/agent/sessions/{id}/after-compaction` | Set the message re-added after every compaction. |
 | `setAgent` | PATCH | `/api/v1/agent/sessions/{id}/agent` | Switch the chat agent. |
 | `setEffort` | PATCH | `/api/v1/agent/sessions/{id}/effort` | Set reasoning effort. |
@@ -486,6 +511,7 @@
 | `setVerbosity` | PATCH | `/api/v1/agent/sessions/{id}/verbosity` | Set response verbosity. |
 | `startWorkflow` | POST | `/api/v1/agent/sessions/{id}/workflows/{name}/runs` | Run a workflow onto an existing session. |
 | `stopShell` | POST | `/api/v1/agent/sessions/{id}/bash-jobs/{job_id}/stop` | Stop one of a session's background shells. |
+| `stream` | GET | `/api/v1/agent/sessions/{id}/stream` | Attach to a session's event stream (WebSocket / SSE). (Server-Sent Events) |
 | `streamMany` | GET | `/api/v1/agent/sessions:events` | Watch up to 32 live sessions' events on one stream (SSE). |
 | `trim` | POST | `/api/v1/agent/sessions/{id}/trim` | Trim session history to a turn index. |
 
@@ -522,6 +548,13 @@
 | `enableWrites` | PATCH | `/api/v1/agent/sessions/{id}/auto-reply/writes` | Flip the auto-reply write opt-in. |
 | `update` | PATCH | `/api/v1/agent/sessions/{id}/auto-reply` | Arm/disarm the auto-reply loop. |
 
+### `client.agent.sessions.autoReview`
+
+| Method | HTTP | Path | Summary |
+|--------|------|------|---------|
+| `listReports` | GET | `/api/v1/agent/sessions/{id}/auto-review/reports` | List the reports of a session's automatic reviews. |
+| `update` | PUT | `/api/v1/agent/sessions/{id}/auto-review` | Set the session's automatic-review settings. |
+
 ### `client.agent.sessions.commands`
 
 | Method | HTTP | Path | Summary |
@@ -531,6 +564,12 @@
 | `retireKey` | POST | `/api/v1/agent/sessions/{id}/commands/by-key/{key}/retire` | Retire a command key no read found. |
 | `send` | POST | `/api/v1/agent/sessions/{id}/commands` | Send a message, an interrupt or a stop to a session. |
 | `withdraw` | POST | `/api/v1/agent/sessions/{id}/commands/{command_id}/withdraw` | Take back a queued message. |
+
+### `client.agent.sessions.parallelHelpers`
+
+| Method | HTTP | Path | Summary |
+|--------|------|------|---------|
+| `update` | PUT | `/api/v1/agent/sessions/{id}/parallel-helpers` | Set how many of the session's helpers run at once. |
 
 ### `client.agent.sessions.tasks`
 
@@ -691,7 +730,7 @@
 | `listIterator` | GET | `/api/v1/agent/workflows/runs` | Snapshot in-flight and recent workflow runs. (async iterator) |
 | `resume` | POST | `/api/v1/agent/workflows/runs/{run_id}/resume` | Resume a failed or cancelled workflow run. |
 
-## `api` (351 methods)
+## `api` (544 methods)
 
 ### `client.api.abuseNotices`
 
@@ -699,6 +738,8 @@
 |--------|------|------|---------|
 | `get` | GET | `/api/v1/abuse-notices/{id}` | Read one notice with every message |
 | `list` | GET | `/api/v1/abuse-notices` | List notices Hoody sent you about your servers |
+| `listAll` | GET | `/api/v1/abuse-notices` | List notices Hoody sent you about your servers (collect all pages) |
+| `listIterator` | GET | `/api/v1/abuse-notices` | List notices Hoody sent you about your servers (async iterator) |
 | `reply` | POST | `/api/v1/abuse-notices/{id}/messages` | Reply to a notice |
 
 ### `client.api.activity`
@@ -784,10 +825,11 @@
 | `getCurrent` | GET | `/api/v1/auth/tokens/me` | Get current auth token details |
 | `getPublicProfile` | GET | `/api/v1/auth/tokens/public-profiles/{public_key}` | Get auth token public profile by public key |
 | `list` | GET | `/api/v1/auth/tokens` | List auth tokens |
-| `listAll` | GET | `/api/v1/auth/tokens` | List auth tokens (collect all pages) |
-| `listIterator` | GET | `/api/v1/auth/tokens` | List auth tokens (async iterator) |
+| `listAll` `deprecated` | GET | `/api/v1/auth/tokens` | Every token of the account, as list() answers them |
+| `listIterator` `deprecated` | GET | `/api/v1/auth/tokens` | The tokens list() answers, one at a time (one request) |
 | `listTemplates` | GET | `/api/v1/auth/tokens/templates` | List permission templates |
 | `removeRealm` | POST | `/api/v1/auth/tokens/{id}/remove-realm` | Remove realm from auth token |
+| `revokeCurrent` | DELETE | `/api/v1/auth/tokens/me` | Revoke current auth token |
 | `update` | PUT | `/api/v1/auth/tokens/{id}` | Update auth token |
 | `updatePublicProfile` | PUT | `/api/v1/auth/tokens/me/public-profile` | Update current auth token public profile |
 
@@ -804,6 +846,21 @@
 | `startSetup` | POST | `/api/v1/users/auth/2fa/setup` | Initialize 2FA Setup |
 | `undoEnrollment` | POST | `/api/v1/auth/two-factor/undo` | Undo a two-factor enrollment ("this was not me") |
 | `verify` | POST | `/api/v1/users/auth/2fa/verify` | Verify 2FA Code During Login |
+
+### `client.api.botPeers`
+
+| Method | HTTP | Path | Summary |
+|--------|------|------|---------|
+| `activate` | POST | `/api/v1/bot-peers/{id}/activate` | Activate a Bot pair |
+| `create` | POST | `/api/v1/bot-peers` | Allow one Bot to ask another |
+| `delete` | DELETE | `/api/v1/bot-peers/{id}` | Remove a Bot pair |
+| `get` | GET | `/api/v1/bot-peers/{id}` | Get a Bot pair |
+| `list` | GET | `/api/v1/bot-peers` | List your Bot pairs |
+| `listAll` | GET | `/api/v1/bot-peers` | List your Bot pairs (collect all pages) |
+| `listIterator` | GET | `/api/v1/bot-peers` | List your Bot pairs (async iterator) |
+| `pause` | POST | `/api/v1/bot-peers/{id}/pause` | Pause a Bot pair |
+| `reissueKey` | POST | `/api/v1/bot-peers/{id}/key` | Give a Bot pair a new key |
+| `resume` | POST | `/api/v1/bot-peers/{id}/resume` | Resume a Bot pair |
 
 ### `client.api.botUrls`
 
@@ -847,11 +904,15 @@
 | `listByProject` | GET | `/api/v1/projects/{id}/computers` | Get all computers for a project |
 | `listByProjectAll` | GET | `/api/v1/projects/{id}/computers` | Get all computers for a project (collect all pages) |
 | `listByProjectIterator` | GET | `/api/v1/projects/{id}/computers` | Get all computers for a project (async iterator) |
+| `listDefaultCandidates` | GET | `/api/v1/computers/default-candidates` | List the computers that can be your default |
 | `listIterator` | GET | `/api/v1/computers/` | Get all computers (async iterator) |
 | `listStatusHistory` | GET | `/api/v1/computers/{id}/status-logs` | Get status logs for a computer |
+| `listStatusHistoryAll` | GET | `/api/v1/computers/{id}/status-logs` | Get status logs for a computer (collect all pages) |
+| `listStatusHistoryIterator` | GET | `/api/v1/computers/{id}/status-logs` | Get status logs for a computer (async iterator) |
 | `pause` | POST | `/api/v1/computers/{id}/{operation}` | Manage computer |
 | `restart` | POST | `/api/v1/computers/{id}/{operation}` | Manage computer |
 | `resume` | POST | `/api/v1/computers/{id}/{operation}` | Manage computer |
+| `setDefault` | POST | `/api/v1/computers/{id}/make-default` | Make a computer your default |
 | `start` | POST | `/api/v1/computers/{id}/{operation}` | Manage computer |
 | `stop` | POST | `/api/v1/computers/{id}/{operation}` | Manage computer |
 | `sync` | POST | `/api/v1/computers/{id}/sync` | Sync a copied computer with its source |
@@ -898,6 +959,78 @@
 | `setPermissions` | PUT | `/api/v1/computers/{id}/proxy/permissions` | Replace computer proxy permissions JSON |
 | `setTokenGroup` | PUT | `/api/v1/computers/{id}/proxy/permissions/groups/{groupName}/token` | Set token authentication group (computer) |
 | `updateSettings` | PUT | `/api/v1/computers/{id}/proxy/settings` | Update computer proxy root settings |
+
+### `client.api.domains`
+
+| Method | HTTP | Path | Summary |
+|--------|------|------|---------|
+| `cancelTransferCodeRequest` | DELETE | `/api/v1/domains/{domain}/transfer-code-request` | Cancel a transfer code request |
+| `check` | GET | `/api/v1/domains/check` | Check whether domain names are available |
+| `disableAutoRenew` | PUT | `/api/v1/domains/{domain}/auto-renew` | Turn auto-renew on or off |
+| `disableTransferLock` | PUT | `/api/v1/domains/{domain}/transfer-lock` | Turn the transfer lock on or off |
+| `disableWhoisPrivacy` | PUT | `/api/v1/domains/{domain}/whois-privacy` | Turn WHOIS privacy on or off |
+| `enableAutoRenew` | PUT | `/api/v1/domains/{domain}/auto-renew` | Turn auto-renew on or off |
+| `enableTransferLock` | PUT | `/api/v1/domains/{domain}/transfer-lock` | Turn the transfer lock on or off |
+| `enableWhoisPrivacy` | PUT | `/api/v1/domains/{domain}/whois-privacy` | Turn WHOIS privacy on or off |
+| `get` | GET | `/api/v1/domains/{domain}` | Get one domain |
+| `getAuthCode` | POST | `/api/v1/domains/{domain}/auth-code` | Get the transfer code of a domain |
+| `getLimits` | GET | `/api/v1/domains/limits` | Get your domain limits |
+| `getNameservers` | GET | `/api/v1/domains/{domain}/nameservers` | Get the nameservers of a domain |
+| `getRegistrant` | GET | `/api/v1/domains/{domain}/registrant` | Get the owner of a domain |
+| `getVerification` | GET | `/api/v1/domains/{domain}/verification` | Get the owner email confirmation of a domain |
+| `list` | GET | `/api/v1/domains` | List your domains |
+| `listAll` | GET | `/api/v1/domains` | List your domains (collect all pages) |
+| `listIterator` | GET | `/api/v1/domains` | List your domains (async iterator) |
+| `point` | POST | `/api/v1/domains/{domain}/point` | Point a domain at a computer |
+| `quote` | GET | `/api/v1/domains/quote` | Quote a registration or renewal |
+| `register` | POST | `/api/v1/domains` | Register a domain |
+| `renew` | POST | `/api/v1/domains/{domain}/renew` | Renew a domain |
+| `requestTransferCode` | POST | `/api/v1/domains/{domain}/transfer-code-request` | Request the transfer code of a domain |
+| `sendVerification` | POST | `/api/v1/domains/{domain}/verification/send` | Send the owner email confirmation again |
+| `setNameservers` | PUT | `/api/v1/domains/{domain}/nameservers` | Set the nameservers of a domain |
+| `unpoint` | POST | `/api/v1/domains/{domain}/unpoint` | Stop pointing a domain at a computer |
+| `updateRegistrant` | PATCH | `/api/v1/domains/{domain}/registrant` | Change the address and phone of a domain's owner |
+
+### `client.api.domains.contacts`
+
+| Method | HTTP | Path | Summary |
+|--------|------|------|---------|
+| `create` | POST | `/api/v1/domains/contacts` | Save a contact |
+| `delete` | DELETE | `/api/v1/domains/contacts/{id}` | Delete a contact |
+| `get` | GET | `/api/v1/domains/contacts/{id}` | Get one contact |
+| `list` | GET | `/api/v1/domains/contacts` | List your contacts |
+| `setDefault` | POST | `/api/v1/domains/contacts/{id}/make-default` | Make a contact the default |
+| `update` | PATCH | `/api/v1/domains/contacts/{id}` | Change a contact |
+
+### `client.api.domains.dns`
+
+| Method | HTTP | Path | Summary |
+|--------|------|------|---------|
+| `create` | POST | `/api/v1/domains/{domain}/dns/records` | Add a DNS record |
+| `delete` | DELETE | `/api/v1/domains/{domain}/dns/records/{recordId}` | Delete a DNS record |
+| `export` | GET | `/api/v1/domains/{domain}/dns/export` | Export the DNS records as a zone file |
+| `get` | GET | `/api/v1/domains/{domain}/dns/records/{recordId}` | Get one DNS record |
+| `getStatus` | GET | `/api/v1/domains/{domain}/dns` | Get the DNS status of a domain |
+| `list` | GET | `/api/v1/domains/{domain}/dns/records` | List the DNS records of a domain |
+| `set` | PUT | `/api/v1/domains/{domain}/dns/records` | Replace all DNS records |
+| `update` | PATCH | `/api/v1/domains/{domain}/dns/records/{recordId}` | Change a DNS record |
+
+### `client.api.domains.orders`
+
+| Method | HTTP | Path | Summary |
+|--------|------|------|---------|
+| `get` | GET | `/api/v1/domains/orders/{id}` | Get one domain order |
+| `list` | GET | `/api/v1/domains/orders` | List your domain orders |
+| `listAll` | GET | `/api/v1/domains/orders` | List your domain orders (collect all pages) |
+| `listIterator` | GET | `/api/v1/domains/orders` | List your domain orders (async iterator) |
+
+### `client.api.domains.tlds`
+
+| Method | HTTP | Path | Summary |
+|--------|------|------|---------|
+| `get` | GET | `/api/v1/domains/tlds/{tld}` | Get one TLD |
+| `list` | GET | `/api/v1/domains/tlds` | List the TLDs you can register |
+| `listPublic` | GET | `/api/v1/meta/domain-tlds` | List the TLDs on sale |
 
 ### `client.api.events`
 
@@ -975,6 +1108,246 @@
 |--------|------|------|---------|
 | `get` | GET | `/api/v1/ip` | Get IP Information |
 | `lookup` | GET | `/api/v1/ip/lookup` | Look Up IP Information |
+
+### `client.api.mail`
+
+| Method | HTTP | Path | Summary |
+|--------|------|------|---------|
+| `getSummary` | GET | `/api/v1/mail/summary` | Unread counts and mail state for the Hub |
+| `getUsage` | GET | `/api/v1/mail/usage` | Mail limits and usage |
+| `send` | POST | `/api/v1/mail/mailboxes/{id}/send` | Send a message |
+
+### `client.api.mail.account`
+
+| Method | HTTP | Path | Summary |
+|--------|------|------|---------|
+| `activate` | POST | `/api/v1/mail/account/activate` | Turn on Hoody Email for the account |
+| `get` | GET | `/api/v1/mail/account` | Get the mail account |
+| `update` | PATCH | `/api/v1/mail/account` | Change account mail settings |
+
+### `client.api.mail.addresses`
+
+| Method | HTTP | Path | Summary |
+|--------|------|------|---------|
+| `check` | GET | `/api/v1/mail/addresses/check` | Check whether an address is available |
+| `create` | POST | `/api/v1/mail/addresses` | Add an alias or a throwaway address |
+| `delete` | DELETE | `/api/v1/mail/addresses/{id}` | Delete an address for good (it is never issued again) |
+| `list` | GET | `/api/v1/mail/addresses` | List addresses |
+| `listAll` | GET | `/api/v1/mail/addresses` | List addresses (collect all pages) |
+| `listIterator` | GET | `/api/v1/mail/addresses` | List addresses (async iterator) |
+| `update` | PATCH | `/api/v1/mail/addresses/{id}` | Change an address |
+
+### `client.api.mail.aiFilter`
+
+| Method | HTTP | Path | Summary |
+|--------|------|------|---------|
+| `get` | GET | `/api/v1/mail/mailboxes/{id}/ai-filter` | Read the AI filter of a mailbox |
+| `set` | PUT | `/api/v1/mail/mailboxes/{id}/ai-filter` | Set the AI filter of a mailbox |
+| `test` | POST | `/api/v1/mail/mailboxes/{id}/ai-filter/test` | Try the AI filter on one message (uses AI credit) |
+
+### `client.api.mail.autoReply`
+
+| Method | HTTP | Path | Summary |
+|--------|------|------|---------|
+| `disable` | DELETE | `/api/v1/mail/mailboxes/{id}/auto-reply` | Turn the auto-reply off |
+| `get` | GET | `/api/v1/mail/mailboxes/{id}/auto-reply` | Read the auto-reply of a mailbox |
+| `set` | PUT | `/api/v1/mail/mailboxes/{id}/auto-reply` | Set the auto-reply of a mailbox |
+
+### `client.api.mail.codes`
+
+| Method | HTTP | Path | Summary |
+|--------|------|------|---------|
+| `getLatest` | GET | `/api/v1/mail/mailboxes/{id}/latest-code` | Wait for the latest sign-in code or link |
+
+### `client.api.mail.domains`
+
+| Method | HTTP | Path | Summary |
+|--------|------|------|---------|
+| `add` | POST | `/api/v1/mail/domains` | Add your own email domain |
+| `check` | POST | `/api/v1/mail/domains/{id}/check` | Check the DNS records of a domain now |
+| `get` | GET | `/api/v1/mail/domains/{id}` | Get one of your email domains |
+| `list` | GET | `/api/v1/mail/domains` | List your own email domains |
+| `listAll` | GET | `/api/v1/mail/domains` | List your own email domains (collect all pages) |
+| `listIterator` | GET | `/api/v1/mail/domains` | List your own email domains (async iterator) |
+| `listOffered` | GET | `/api/v1/mail/platform-domains` | Email domains offered to the account |
+| `remove` | DELETE | `/api/v1/mail/domains/{id}` | Remove a domain |
+| `update` | PATCH | `/api/v1/mail/domains/{id}` | Change a domain (catch-all, realms) |
+
+### `client.api.mail.exports`
+
+| Method | HTTP | Path | Summary |
+|--------|------|------|---------|
+| `create` | POST | `/api/v1/mail/mailboxes/{id}/exports` | Export a mailbox (mbox) |
+| `delete` | DELETE | `/api/v1/mail/exports/{id}` | Cancel or remove an export |
+| `download` | GET | `/api/v1/mail/exports/{id}/download` | Download an export |
+| `get` | GET | `/api/v1/mail/exports/{id}` | Read an export |
+| `list` | GET | `/api/v1/mail/mailboxes/{id}/exports` | List exports of a mailbox |
+
+### `client.api.mail.forwarding.destinations`
+
+| Method | HTTP | Path | Summary |
+|--------|------|------|---------|
+| `add` | POST | `/api/v1/mail/forwarding/destinations` | Add a forwarding address |
+| `list` | GET | `/api/v1/mail/forwarding/destinations` | List forwarding addresses |
+| `remove` | DELETE | `/api/v1/mail/forwarding/destinations/{id}` | Remove a forwarding address |
+| `resendConfirmation` | POST | `/api/v1/mail/forwarding/destinations/{id}/resend-confirmation` | Send the confirmation again |
+| `resume` | POST | `/api/v1/mail/forwarding/destinations/{id}/resume` | Resume a paused forwarding address |
+
+### `client.api.mail.forwarding.rules`
+
+| Method | HTTP | Path | Summary |
+|--------|------|------|---------|
+| `create` | POST | `/api/v1/mail/forwarding/rules` | Create a forwarding rule |
+| `delete` | DELETE | `/api/v1/mail/forwarding/rules/{id}` | Delete a forwarding rule |
+| `list` | GET | `/api/v1/mail/forwarding/rules` | List forwarding rules |
+| `update` | PATCH | `/api/v1/mail/forwarding/rules/{id}` | Change a forwarding rule |
+
+### `client.api.mail.hooks`
+
+| Method | HTTP | Path | Summary |
+|--------|------|------|---------|
+| `create` | POST | `/api/v1/mail/hooks` | Create a mail webhook (the secret is shown once) |
+| `delete` | DELETE | `/api/v1/mail/hooks/{id}` | Delete a mail webhook |
+| `get` | GET | `/api/v1/mail/hooks/{id}` | Read a mail webhook |
+| `list` | GET | `/api/v1/mail/hooks` | List mail webhooks |
+| `listDeliveries` | GET | `/api/v1/mail/hooks/{id}/deliveries` | List webhook deliveries (no bodies) |
+| `listDeliveriesAll` | GET | `/api/v1/mail/hooks/{id}/deliveries` | List webhook deliveries (no bodies) (collect all pages) |
+| `listDeliveriesIterator` | GET | `/api/v1/mail/hooks/{id}/deliveries` | List webhook deliveries (no bodies) (async iterator) |
+| `rotateSecret` | POST | `/api/v1/mail/hooks/{id}/rotate-secret` | Rotate a webhook secret (the old one stays valid 24 h) |
+| `test` | POST | `/api/v1/mail/hooks/{id}/test` | Send a test delivery to a webhook |
+| `update` | PATCH | `/api/v1/mail/hooks/{id}` | Change a mail webhook |
+
+### `client.api.mail.mailboxes`
+
+| Method | HTTP | Path | Summary |
+|--------|------|------|---------|
+| `checkFrom` | GET | `/api/v1/mail/mailboxes/{id}/from-check` | Check whether this mailbox can send from a name |
+| `create` | POST | `/api/v1/mail/mailboxes` | Create a mailbox |
+| `delete` | DELETE | `/api/v1/mail/mailboxes/{id}` | Delete a mailbox (restorable for 7 days) |
+| `get` | GET | `/api/v1/mail/mailboxes/{id}` | Get a mailbox |
+| `list` | GET | `/api/v1/mail/mailboxes` | List mailboxes you own or that are shared with you |
+| `listAll` | GET | `/api/v1/mail/mailboxes` | List mailboxes you own or that are shared with you (collect all pages) |
+| `listIterator` | GET | `/api/v1/mail/mailboxes` | List mailboxes you own or that are shared with you (async iterator) |
+| `restore` | POST | `/api/v1/mail/mailboxes/{id}/restore` | Restore a deleted mailbox |
+| `update` | PATCH | `/api/v1/mail/mailboxes/{id}` | Change a mailbox |
+
+### `client.api.mail.messages`
+
+| Method | HTTP | Path | Summary |
+|--------|------|------|---------|
+| `createViewLink` | POST | `/api/v1/mail/mailboxes/{id}/messages/{mid}/view` | Get a one-time link that shows the message safely |
+| `delete` | DELETE | `/api/v1/mail/mailboxes/{id}/messages/{mid}` | Move a message to Trash, or delete it forever from Trash |
+| `download` | GET | `/api/v1/mail/mailboxes/{id}/messages/{mid}/raw` | Download a message (.eml) |
+| `forward` | POST | `/api/v1/mail/mailboxes/{id}/messages/{mid}/forward` | Forward a message once (original attached) |
+| `get` | GET | `/api/v1/mail/mailboxes/{id}/messages/{mid}` | Read a message |
+| `list` | GET | `/api/v1/mail/messages` | List messages |
+| `listAll` | GET | `/api/v1/mail/messages` | List messages (collect all pages) |
+| `listIterator` | GET | `/api/v1/mail/messages` | List messages (async iterator) |
+| `reply` | POST | `/api/v1/mail/mailboxes/{id}/messages/{mid}/reply` | Reply to a message |
+| `report` | POST | `/api/v1/mail/mailboxes/{id}/messages/{mid}/report` | Report a message |
+| `restore` | POST | `/api/v1/mail/mailboxes/{id}/messages/{mid}/restore` | Restore a message from Trash |
+| `update` | PATCH | `/api/v1/mail/mailboxes/{id}/messages/{mid}` | Mark, flag or move a message |
+| `updateMany` | POST | `/api/v1/mail/messages/batch` | Change many messages |
+
+### `client.api.mail.messages.attachments`
+
+| Method | HTTP | Path | Summary |
+|--------|------|------|---------|
+| `download` | GET | `/api/v1/mail/mailboxes/{id}/messages/{mid}/attachments/{aid}` | Download an attachment |
+
+### `client.api.mail.optouts`
+
+| Method | HTTP | Path | Summary |
+|--------|------|------|---------|
+| `add` | POST | `/api/v1/mail/mailboxes/{id}/optouts` | Stop sending to a recipient from this mailbox |
+| `check` | POST | `/api/v1/mail/mailboxes/{id}/optouts/check` | Check whether a recipient opted out |
+| `list` | GET | `/api/v1/mail/mailboxes/{id}/optouts` | List recipients who opted out of this mailbox |
+| `listAll` | GET | `/api/v1/mail/mailboxes/{id}/optouts` | List recipients who opted out of this mailbox (collect all pages) |
+| `listIterator` | GET | `/api/v1/mail/mailboxes/{id}/optouts` | List recipients who opted out of this mailbox (async iterator) |
+| `remove` | DELETE | `/api/v1/mail/mailboxes/{id}/optouts/{oid}` | Remove an opt-out you added |
+
+### `client.api.mail.pgpKeys`
+
+| Method | HTTP | Path | Summary |
+|--------|------|------|---------|
+| `add` | POST | `/api/v1/mail/pgp-keys` | Add a public PGP key to an address |
+| `list` | GET | `/api/v1/mail/pgp-keys` | List public PGP keys of a mailbox |
+| `remove` | DELETE | `/api/v1/mail/pgp-keys/{id}` | Remove a public PGP key |
+| `update` | PATCH | `/api/v1/mail/pgp-keys/{id}` | Publish or unpublish a key through WKD |
+
+### `client.api.mail.plans`
+
+| Method | HTTP | Path | Summary |
+|--------|------|------|---------|
+| `list` | GET | `/api/v1/mail/plans` | Email limits of each plan |
+
+### `client.api.mail.requests`
+
+| Method | HTTP | Path | Summary |
+|--------|------|------|---------|
+| `get` | GET | `/api/v1/mail/requests` | Look up the result of an earlier create by its Idempotency-Key |
+
+### `client.api.mail.senderRules`
+
+| Method | HTTP | Path | Summary |
+|--------|------|------|---------|
+| `add` | POST | `/api/v1/mail/sender-rules` | Add a sender block or allow rule |
+| `list` | GET | `/api/v1/mail/sender-rules` | List sender block and allow rules |
+| `listAll` | GET | `/api/v1/mail/sender-rules` | List sender block and allow rules (collect all pages) |
+| `listIterator` | GET | `/api/v1/mail/sender-rules` | List sender block and allow rules (async iterator) |
+| `remove` | DELETE | `/api/v1/mail/sender-rules/{id}` | Remove a sender rule |
+
+### `client.api.mail.sends`
+
+| Method | HTTP | Path | Summary |
+|--------|------|------|---------|
+| `cancel` | POST | `/api/v1/mail/sends/{id}/cancel` | Cancel a queued or deferred send |
+| `get` | GET | `/api/v1/mail/sends/{id}` | Read a send and each recipient’s delivery status |
+| `getByKey` | GET | `/api/v1/mail/mailboxes/{id}/sends/by-key` | Find a send by its Idempotency-Key |
+| `list` | GET | `/api/v1/mail/sends` | List sent messages and their delivery state |
+| `listAll` | GET | `/api/v1/mail/sends` | List sent messages and their delivery state (collect all pages) |
+| `listIterator` | GET | `/api/v1/mail/sends` | List sent messages and their delivery state (async iterator) |
+
+### `client.api.mail.subdomain`
+
+| Method | HTTP | Path | Summary |
+|--------|------|------|---------|
+| `check` | GET | `/api/v1/mail/account/subdomain/check` | Check whether a subdomain is available |
+| `delete` | DELETE | `/api/v1/mail/account/subdomain` | Delete the account subdomain |
+| `set` | PUT | `/api/v1/mail/account/subdomain` | Claim or rename the account subdomain |
+
+### `client.api.mail.tags`
+
+| Method | HTTP | Path | Summary |
+|--------|------|------|---------|
+| `list` | GET | `/api/v1/mail/tags` | List the plus-addressing tags of a mailbox |
+| `listAll` | GET | `/api/v1/mail/tags` | List the plus-addressing tags of a mailbox (collect all pages) |
+| `listIterator` | GET | `/api/v1/mail/tags` | List the plus-addressing tags of a mailbox (async iterator) |
+
+### `client.api.mail.threads`
+
+| Method | HTTP | Path | Summary |
+|--------|------|------|---------|
+| `get` | GET | `/api/v1/mail/mailboxes/{id}/threads/{tid}` | Read a conversation |
+| `getAll` | GET | `/api/v1/mail/mailboxes/{id}/threads/{tid}` | Read a conversation (collect all pages) |
+| `getIterator` | GET | `/api/v1/mail/mailboxes/{id}/threads/{tid}` | Read a conversation (async iterator) |
+| `list` | GET | `/api/v1/mail/threads` | List conversations |
+| `listAll` | GET | `/api/v1/mail/threads` | List conversations (collect all pages) |
+| `listIterator` | GET | `/api/v1/mail/threads` | List conversations (async iterator) |
+
+### `client.api.mail.trash`
+
+| Method | HTTP | Path | Summary |
+|--------|------|------|---------|
+| `clear` | POST | `/api/v1/mail/mailboxes/{id}/trash/empty` | Empty Trash |
+
+### `client.api.mail.uploads`
+
+| Method | HTTP | Path | Summary |
+|--------|------|------|---------|
+| `create` | POST | `/api/v1/mail/mailboxes/{id}/attachments` | Stage an attachment for sending |
+| `delete` | DELETE | `/api/v1/mail/mailboxes/{id}/attachments/{upload_id}` | Remove a staged attachment |
+| `list` | GET | `/api/v1/mail/mailboxes/{id}/attachments` | List the attachments staged on a mailbox |
 
 ### `client.api.meta`
 
@@ -1078,6 +1451,13 @@
 | `listIterator` | GET | `/api/v1/proxy/aliases` | List proxy aliases (async iterator) |
 | `update` | PATCH | `/api/v1/proxy/aliases/{id}` | Update proxy alias |
 
+### `client.api.proxy.aliases.customDomains`
+
+| Method | HTTP | Path | Summary |
+|--------|------|------|---------|
+| `check` | POST | `/api/v1/proxy/aliases/{id}/custom-domains/check` | Check HTTPS of a custom domain again |
+| `list` | GET | `/api/v1/proxy/aliases/{id}/custom-domains` | List the HTTPS state of an alias's custom domains |
+
 ### `client.api.realms`
 
 | Method | HTTP | Path | Summary |
@@ -1120,6 +1500,8 @@
 | `listOffers` | GET | `/api/v1/offers` | Browse machines available to order |
 | `listRegions` | GET | `/api/v1/auth/available-regions` | Get available server regions |
 | `listReservations` | GET | `/api/v1/reservations` | Your reservations |
+| `listReservationsAll` | GET | `/api/v1/reservations` | Your reservations (collect all pages) |
+| `listReservationsIterator` | GET | `/api/v1/reservations` | Your reservations (async iterator) |
 | `rebootForced` | POST | `/api/v1/servers/{serverId}/reboot/forced` | Reboot server (forced) |
 | `rebootGraceful` | POST | `/api/v1/servers/{serverId}/reboot/graceful` | Reboot server (graceful) |
 | `rent` | POST | `/api/v1/servers/{id}/rent` | Rent server |
@@ -1145,8 +1527,14 @@
 | `enableAutoRenew` | PUT | `/api/v1/subserver-subscriptions/{id}/auto-renew` | Turn auto-renew on or off |
 | `get` | GET | `/api/v1/subserver-subscriptions/{id}` | One of your paid subserver subscriptions |
 | `list` | GET | `/api/v1/subserver-subscriptions` | List your paid subserver subscriptions |
+| `listAll` | GET | `/api/v1/subserver-subscriptions` | List your paid subserver subscriptions (collect all pages) |
 | `listHistory` | GET | `/api/v1/subserver-subscriptions/{id}/history` | History of one of your paid subserver subscriptions |
+| `listHistoryAll` | GET | `/api/v1/subserver-subscriptions/{id}/history` | History of one of your paid subserver subscriptions (collect all pages) |
+| `listHistoryIterator` | GET | `/api/v1/subserver-subscriptions/{id}/history` | History of one of your paid subserver subscriptions (async iterator) |
+| `listIterator` | GET | `/api/v1/subserver-subscriptions` | List your paid subserver subscriptions (async iterator) |
 | `listPeriods` | GET | `/api/v1/subserver-subscriptions/{id}/periods` | Billed periods of one of your paid subserver subscriptions |
+| `listPeriodsAll` | GET | `/api/v1/subserver-subscriptions/{id}/periods` | Billed periods of one of your paid subserver subscriptions (collect all pages) |
+| `listPeriodsIterator` | GET | `/api/v1/subserver-subscriptions/{id}/periods` | Billed periods of one of your paid subserver subscriptions (async iterator) |
 | `pay` | POST | `/api/v1/subserver-subscriptions/{id}/pay` | Pay a held subscription and resume it (charges one billing term, one month by default) |
 | `quote` | GET | `/api/v1/subserver-subscriptions/{id}/quote` | Quote an upgrade, a payment or a billing term switch |
 | `setBillingTerm` | PUT | `/api/v1/subserver-subscriptions/{id}/billing-term` | Choose the billing term of the next renewal |
@@ -1282,9 +1670,13 @@
 | `getCardIntent` | GET | `/api/v1/wallet/payments/card/intents/{id}` | Get a card payment intent |
 | `getCryptoIntent` | GET | `/api/v1/wallet/payments/crypto/intents/{id}` | Get a crypto payment intent |
 | `listCardIntents` | GET | `/api/v1/wallet/payments/card/intents` | List card payment intents |
+| `listCardIntentsAll` | GET | `/api/v1/wallet/payments/card/intents` | List card payment intents (collect all pages) |
+| `listCardIntentsIterator` | GET | `/api/v1/wallet/payments/card/intents` | List card payment intents (async iterator) |
 | `listCryptoIntents` | GET | `/api/v1/wallet/payments/crypto/intents` | List crypto payment intents |
+| `listCryptoIntentsAll` | GET | `/api/v1/wallet/payments/crypto/intents` | List crypto payment intents (collect all pages) |
+| `listCryptoIntentsIterator` | GET | `/api/v1/wallet/payments/crypto/intents` | List crypto payment intents (async iterator) |
 
-## `browser` (29 methods)
+## `browser` (40 methods)
 
 ### `client.browser.cookies`
 
@@ -1294,12 +1686,26 @@
 | `list` | GET | `/api/v1/browser/cookies` | Get cookies |
 | `setMany` | POST | `/api/v1/browser/cookies` | Set cookies |
 
+### `client.browser.events`
+
+| Method | HTTP | Path | Summary |
+|--------|------|------|---------|
+| `list` | GET | `/api/v1/browser/events` | Read or wait for browser events |
+
+### `client.browser.frames`
+
+| Method | HTTP | Path | Summary |
+|--------|------|------|---------|
+| `list` | GET | `/api/v1/browser/frames` | List live frames of a tab with stable frame IDs |
+
 ### `client.browser.history`
 
 | Method | HTTP | Path | Summary |
 |--------|------|------|---------|
 | `clear` | DELETE | `/api/v1/browser/history` | Delete browsing history |
 | `list` | GET | `/api/v1/browser/history` | Query browsing history |
+| `listAll` | GET | `/api/v1/browser/history` | Query browsing history (collect all pages) |
+| `listIterator` | GET | `/api/v1/browser/history` | Query browsing history (async iterator) |
 
 ### `client.browser.instances`
 
@@ -1307,6 +1713,8 @@
 |--------|------|------|---------|
 | `get` | GET | `/api/v1/browser/metadata` | Get instance metadata |
 | `getDevtoolsUrls` | GET | `/api/v1/browser/devtools-url` | Get DevTools URLs |
+| `launch` | POST | `/api/v1/browser/start` | Create or retrieve browser instance (options in a JSON body) |
+| `relaunch` | POST | `/api/v1/browser/restart` | Restart browser instance (options in a JSON body) |
 | `restart` | GET | `/api/v1/browser/restart` | Restart browser instance |
 | `shutdown` | GET | `/api/v1/browser/shutdown` | Shutdown browser instance |
 | `start` | GET | `/api/v1/browser/start` | Create or retrieve browser instance |
@@ -1326,16 +1734,24 @@
 | `listConsole` | GET | `/api/v1/browser/console` | Get console logs |
 | `listNetwork` | GET | `/api/v1/browser/network` | Get network logs |
 
+### `client.browser.operations`
+
+| Method | HTTP | Path | Summary |
+|--------|------|------|---------|
+| `get` | GET | `/api/v1/browser/operations/{operationId}` | Read the result of an operation sent with an operationId |
+
 ### `client.browser.page`
 
 | Method | HTTP | Path | Summary |
 |--------|------|------|---------|
 | `act` | POST | `/api/v1/browser/action` | Perform a native element action |
+| `actMany` | POST | `/api/v1/browser/actions` | Run a batch of action and wait steps on one tab |
 | `captureScreenshot` | GET | `/api/v1/browser/screenshot` | Capture browser screenshot |
 | `evaluate` | POST | `/api/v1/browser/eval` | Execute JavaScript (POST) |
 | `exportPdf` | GET | `/api/v1/browser/pdf` | Export page as PDF |
 | `getHtml` | GET | `/api/v1/browser/html` | Get page HTML |
 | `getMarkdown` | GET | `/api/v1/browser/markdown` | Get page as Markdown |
+| `getScopedSnapshot` | POST | `/api/v1/browser/snapshot` | Capture or page a scoped accessibility snapshot |
 | `getSnapshot` | GET | `/api/v1/browser/snapshot` | Accessibility snapshot of a tab with element refs |
 | `getText` | GET | `/api/v1/browser/text` | Get page text |
 | `navigate` | POST | `/api/v1/browser/browse` | Navigate to URL (POST) |
@@ -1345,8 +1761,10 @@
 
 | Method | HTTP | Path | Summary |
 |--------|------|------|---------|
+| `activate` | POST | `/api/v1/browser/tab/activate` | Make a tab the active one |
 | `close` | POST | `/api/v1/browser/tab/close` | Close a browser tab |
 | `list` | GET | `/api/v1/browser/tabs` | List browser tabs |
+| `open` | POST | `/api/v1/browser/tab/new` | Open a new tab |
 
 ### `client.browser.viewport`
 
@@ -1393,48 +1811,48 @@
 
 | Method | HTTP | Path | Summary |
 |--------|------|------|---------|
-| `get` | GET | `/api/v1/cron/users/{user}/crontab` | Get Crontab |
-| `list` | GET | `/api/v1/cron/crontab` | List All Crontabs |
-| `listAll` | GET | `/api/v1/cron/crontab` | List All Crontabs (collect all pages) |
-| `listIterator` | GET | `/api/v1/cron/crontab` | List All Crontabs (async iterator) |
-| `set` | PUT | `/api/v1/cron/users/{user}/crontab` | Put Crontab |
+| `get` | GET | `/api/v1/cron/users/{user}/crontab` | Get a user's raw crontab |
+| `list` | GET | `/api/v1/cron/crontab` | List users' raw crontabs |
+| `listAll` | GET | `/api/v1/cron/crontab` | List users' raw crontabs (collect all pages) |
+| `listIterator` | GET | `/api/v1/cron/crontab` | List users' raw crontabs (async iterator) |
+| `set` | PUT | `/api/v1/cron/users/{user}/crontab` | Replace a user's raw crontab |
 
 ### `client.cron.entries`
 
 | Method | HTTP | Path | Summary |
 |--------|------|------|---------|
-| `create` | POST | `/api/v1/cron/users/{user}/entries` | Create Entry |
-| `delete` | DELETE | `/api/v1/cron/users/{user}/entries/{id}` | Delete Entry |
-| `describeSchedule` | POST | `/api/v1/cron/schedule/describe` | Describe Schedule |
-| `get` | GET | `/api/v1/cron/users/{user}/entries/{id}` | Get Entry |
-| `list` | GET | `/api/v1/cron/users/{user}/entries` | List Entries |
-| `listAll` | GET | `/api/v1/cron/users/{user}/entries` | List Entries (collect all pages) |
-| `listForAllUsers` | GET | `/api/v1/cron/entries` | List All Entries |
-| `listForAllUsersAll` | GET | `/api/v1/cron/entries` | List All Entries (collect all pages) |
-| `listForAllUsersIterator` | GET | `/api/v1/cron/entries` | List All Entries (async iterator) |
-| `listIterator` | GET | `/api/v1/cron/users/{user}/entries` | List Entries (async iterator) |
-| `run` | POST | `/api/v1/cron/users/{user}/entries/{id}/run` | Run Entry |
-| `update` | PATCH | `/api/v1/cron/users/{user}/entries/{id}` | Update Entry |
+| `create` | POST | `/api/v1/cron/users/{user}/entries` | Create a managed entry |
+| `delete` | DELETE | `/api/v1/cron/users/{user}/entries/{id}` | Delete a managed entry |
+| `describeSchedule` | POST | `/api/v1/cron/schedule/describe` | Check a schedule and preview its runs |
+| `get` | GET | `/api/v1/cron/users/{user}/entries/{id}` | Get a managed entry |
+| `list` | GET | `/api/v1/cron/users/{user}/entries` | List a user's crontab entries |
+| `listAll` | GET | `/api/v1/cron/users/{user}/entries` | List a user's crontab entries (collect all pages) |
+| `listForAllUsers` | GET | `/api/v1/cron/entries` | List entries across users |
+| `listForAllUsersAll` | GET | `/api/v1/cron/entries` | List entries across users (collect all pages) |
+| `listForAllUsersIterator` | GET | `/api/v1/cron/entries` | List entries across users (async iterator) |
+| `listIterator` | GET | `/api/v1/cron/users/{user}/entries` | List a user's crontab entries (async iterator) |
+| `run` | POST | `/api/v1/cron/users/{user}/entries/{id}/run` | Run a managed entry now |
+| `update` | PATCH | `/api/v1/cron/users/{user}/entries/{id}` | Update a managed entry |
 
 ### `client.cron.events`
 
 | Method | HTTP | Path | Summary |
 |--------|------|------|---------|
-| `connect` | GET | `/api/v1/cron/events/ws` | Live events about the crontabs of the computer's users: managed entries created, updated or deleted (`source` api, expired or external), whole crontabs replaced or edited (`crontab_changed`, sent after the entry events of that change), and runs of managed jobs (`job_started`, `job_finished`). Edits made outside this service, such as `crontab -e` or `crontab -r`, appear within about 2 seconds with `source: external`. Job events come from the crontab line of an enabled managed entry, which reports its own start and end: scheduled runs of raw lines (lines this service did not write) and of entries in a crontab whose `SHELL` is not a POSIX shell are not reported; Run now of a managed entry is always recorded and sends job events; and a job whose shell exits without reporting its end (it replaced itself with `exec`, or was killed) finishes with `outcome: lost`. Events are kept in memory only: the history used by `since_id` (the last 1024 events by default) is lost when the service restarts, and a `since_id` from before a restart answers 409 `HISTORY_GAP`. Runs are also kept on disk (GET /api/v1/cron/runs), so after a restart read them there (only the runs that reached the disk: see that operation). |
-| `stream` | GET | `/api/v1/cron/events/sse` | Live events about the crontabs of the computer's users: managed entries created, updated or deleted (`source` api, expired or external), whole crontabs replaced or edited (`crontab_changed`, sent after the entry events of that change), and runs of managed jobs (`job_started`, `job_finished`). Edits made outside this service, such as `crontab -e` or `crontab -r`, appear within about 2 seconds with `source: external`. Job events come from the crontab line of an enabled managed entry, which reports its own start and end: scheduled runs of raw lines (lines this service did not write) and of entries in a crontab whose `SHELL` is not a POSIX shell are not reported; Run now of a managed entry is always recorded and sends job events; and a job whose shell exits without reporting its end (it replaced itself with `exec`, or was killed) finishes with `outcome: lost`. Events are kept in memory only: the history used by `since_id` (the last 1024 events by default) is lost when the service restarts, and a `since_id` from before a restart answers 409 `HISTORY_GAP`. Runs are also kept on disk (GET /api/v1/cron/runs), so after a restart read them there (only the runs that reached the disk: see that operation). |
+| `connect` | GET | `/api/v1/cron/events/ws` | Stream cron events over WebSocket |
+| `stream` | GET | `/api/v1/cron/events/sse` | Stream cron events over SSE |
 
 ### `client.cron.kit`
 
 | Method | HTTP | Path | Summary |
 |--------|------|------|---------|
-| `getHealth` | GET | `/api/v1/cron/health` | Health Check |
-| `getInfo` | GET | `/api/v1/cron/info` | Get Cron Info |
+| `getHealth` | GET | `/api/v1/cron/health` | Check service health |
+| `getInfo` | GET | `/api/v1/cron/info` | Get cron service information |
 
 ### `client.cron.runs`
 
 | Method | HTTP | Path | Summary |
 |--------|------|------|---------|
-| `list` | GET | `/api/v1/cron/runs` | The latest runs of managed jobs, newest first, from the reports the jobs' crontab lines send (see the event stream). The service keeps the runs still running (a scheduled job that starts while 500 runs, scheduled and Run now together, are already running still runs but is not listed; Run now has its own limit of 16 simultaneous runs by default) and, for each entry, its last 50 ended runs of the last 30 days, at most 10 000 ended runs in all, in a history file capped at 5 MiB (the oldest ended runs are dropped first). They are kept on disk, so a restart keeps them: a run still running at the restart is followed again, or recorded `lost` when its shell is gone. When the disk cannot be used, or a write fails later, runs from then on are kept in memory only and a restart loses them; runs that reached the disk before stay (`GET /api/v1/cron/info` `history_persisted` says which). Page back with `before` (the `started_at` of the last run received). Raw lines and entries in a crontab whose `SHELL` is not a POSIX shell have no scheduled runs listed; Run now runs are listed. |
+| `list` | GET | `/api/v1/cron/runs` | List recent runs of managed jobs |
 
 ## `curl` (31 methods)
 
@@ -1547,7 +1965,7 @@
 | `streamLogs` | GET | `/api/v1/daemon/programs/{id}/logs/stream` | Follow program logs (SSE) |
 | `update` | POST | `/api/v1/daemon/programs/edit/{id}` | Edit a program |
 
-## `display` (46 methods)
+## `display` (47 methods)
 
 ### `client.display.clipboard`
 
@@ -1638,6 +2056,7 @@
 | `resize` | POST | `/api/v1/display/window/resize` | Resize a window |
 | `restore` | POST | `/api/v1/display/window/restore` | Restore (un-minimize) a window |
 | `search` | POST | `/api/v1/display/window/search` | Search for windows by pattern |
+| `stream` | GET | `/api/v1/display/events` | Stream window changes on the current display |
 | `wait` | POST | `/api/v1/display/input/wait-until` | Wait for a window to appear or disappear |
 
 ## `egress` (5 methods)
@@ -1657,7 +2076,7 @@
 | `renewLease` | POST | `/api/v1/egress/upstream/renew` | Renew the upstream lease |
 | `set` | PUT | `/api/v1/egress/upstream` | Set upstream |
 
-## `exec` (83 methods)
+## `exec` (85 methods)
 
 ### `client.exec.cache`
 
@@ -1697,6 +2116,8 @@
 | `get` | POST | `/api/v1/exec/logs/read` | Read Log |
 | `list` | GET | `/api/v1/exec/logs/list` | List Logs |
 | `listExecutions` | GET | `/api/v1/exec/logs/executions` | List Script Executions |
+| `listExecutionsAll` | GET | `/api/v1/exec/logs/executions` | List Script Executions (collect all pages) |
+| `listExecutionsIterator` | GET | `/api/v1/exec/logs/executions` | List Script Executions (async iterator) |
 | `search` | POST | `/api/v1/exec/logs/search` | Search Logs |
 | `stream` | GET | `/api/v1/exec/logs/stream` | Stream Logs |
 
@@ -1804,7 +2225,7 @@
 
 | Method | HTTP | Path | Summary |
 |--------|------|------|---------|
-| `list` | GET | `/api/v1/exec/sdk-types` | Get Sdk Types |
+| `list` | GET | `/api/v1/exec/sdk-types` | Get SDK Types |
 
 ### `client.exec.sdks`
 
@@ -1842,7 +2263,7 @@
 | `list` | GET | `/api/v1/exec/tests/list` | List Script Tests |
 | `set` | PUT | `/api/v1/exec/tests/put` | Put Script Tests |
 
-## `files` (123 methods)
+## `files` (125 methods)
 
 ### `client.files.archives`
 
@@ -1927,7 +2348,7 @@
 | `create` | GET | `/{directory}?download` | Download file from remote URL |
 | `get` | GET | `/api/v1/downloads/{id}` | Get one download by id |
 | `list` | GET | `/api/v1/downloads` | List active downloads |
-| `listByDirectory` | GET | `/{directory}?downloads` | List active downloads |
+| `listByDirectory` | GET | `/{directory}?downloads` | List the downloads running into one directory. |
 | `listHistory` | GET | `/?download_history` | Download history |
 
 ### `client.files.extractions`
@@ -1936,7 +2357,7 @@
 |--------|------|------|---------|
 | `cancel` | DELETE | `/api/v1/extractions/{id}` | Cancel a running extraction |
 | `list` | GET | `/api/v1/extractions` | List active extractions |
-| `listByDirectory` | GET | `/?extractions` | List active extractions |
+| `listByDirectory` `deprecated` | GET | `/?extractions` | List active extractions |
 | `listHistory` | GET | `/?extraction_history` | Extraction history |
 
 ### `client.files`
@@ -1984,6 +2405,8 @@
 | `flush` | POST | `/api/v1/journal/flush` | Flush journal to disk |
 | `getStats` | GET | `/api/v1/journal/stats` | Get journal statistics |
 | `list` | GET | `/api/v1/journal` | Query journal entries |
+| `listAll` | GET | `/api/v1/journal` | Query journal entries (collect all pages) |
+| `listIterator` | GET | `/api/v1/journal` | Query journal entries (async iterator) |
 
 ### `client.files.kit`
 
@@ -2206,7 +2629,7 @@
 | `listIterator` | GET | `/api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/versions` | List document versions (async iterator) |
 | `restore` | POST | `/api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/versions/{versionId}/restore` | Restore a document version |
 
-## `notifications` (15 methods)
+## `notifications` (16 methods)
 
 ### `client.notifications.icons`
 
@@ -2232,6 +2655,7 @@
 | `listIterator` | GET | `/api/v1/notifications/{display}` | Get notifications for specified display(s) (async iterator) |
 | `restore` | DELETE | `/api/v1/notifications/dismiss` | Clear dismissed notifications |
 | `send` | POST | `/api/v1/notifications/notify` | Trigger a new desktop notification |
+| `stream` | GET | `/api/v1/notifications/stream` | Real-time notification stream (WebSocket or SSE) (Server-Sent Events) |
 
 ### `client.notifications.push`
 
@@ -2278,7 +2702,7 @@
 | `listIterator` | GET | `/_logs` | Query centralized logs (async iterator) |
 | `stream` | GET | `/_logs/stream` | Live-tail logs over Server-Sent Events |
 
-## `run` (32 methods)
+## `run` (33 methods)
 
 ### `client.run.catalog`
 
@@ -2301,6 +2725,7 @@
 |--------|------|------|---------|
 | `getCapabilities` | GET | `/api/v1/run/capabilities` | Resolve features of this service |
 | `getConfig` | GET | `/api/v1/run/config` | Get full runtime configuration |
+| `getHealth` | GET | `/api/v1/run/health` | Service health check |
 
 ### `client.run.profiles`
 
@@ -2320,7 +2745,7 @@
 | `delete` | DELETE | `/api/v1/run/recipes/{name}` | Delete a saved recipe |
 | `get` | GET | `/api/v1/run/recipes/{name}` | Get a saved recipe |
 | `list` | GET | `/api/v1/run/recipes` | List saved launch recipes |
-| `resolve` | POST | `/api/v1/run/recipes/{name}/run` | Run using a saved recipe |
+| `resolve` | POST | `/api/v1/run/recipes/{name}/run` | Resolve with a saved recipe |
 | `search` | POST | `/api/v1/run/recipes/{name}/search` | Search using a saved recipe |
 | `update` | PATCH | `/api/v1/run/recipes/{name}` | Update a saved recipe |
 
@@ -2664,29 +3089,29 @@
 
 | Method | HTTP | Path | Summary |
 |--------|------|------|---------|
-| `connect` | GET | `/api/v1/watch/watchers/{id}/events/ws` | Stream Watcher Events Ws |
-| `list` | GET | `/api/v1/watch/watchers/{id}/events` | List Watcher Events |
-| `listAll` | GET | `/api/v1/watch/watchers/{id}/events` | List Watcher Events (collect all pages) |
-| `listIterator` | GET | `/api/v1/watch/watchers/{id}/events` | List Watcher Events (async iterator) |
-| `stream` | GET | `/api/v1/watch/watchers/{id}/events/sse` | Stream Watcher Events Sse |
+| `connect` | GET | `/api/v1/watch/watchers/{id}/events/ws` | Stream a watcher's events over WebSocket |
+| `list` | GET | `/api/v1/watch/watchers/{id}/events` | List a watcher's past events |
+| `listAll` | GET | `/api/v1/watch/watchers/{id}/events` | List a watcher's past events (collect all pages) |
+| `listIterator` | GET | `/api/v1/watch/watchers/{id}/events` | List a watcher's past events (async iterator) |
+| `stream` | GET | `/api/v1/watch/watchers/{id}/events/sse` | Stream a watcher's events over SSE |
 
 ### `client.watch.kit`
 
 | Method | HTTP | Path | Summary |
 |--------|------|------|---------|
-| `getHealth` | GET | `/api/v1/watch/health` | Health Check |
+| `getHealth` | GET | `/api/v1/watch/health` | Check service health |
 
 ### `client.watch.watchers`
 
 | Method | HTTP | Path | Summary |
 |--------|------|------|---------|
-| `create` | POST | `/api/v1/watch/watchers` | Create Watcher |
-| `delete` | DELETE | `/api/v1/watch/watchers/{id}` | Delete Watcher |
-| `get` | GET | `/api/v1/watch/watchers/{id}` | Get Watcher |
-| `list` | GET | `/api/v1/watch/watchers` | List Watchers |
-| `listAll` | GET | `/api/v1/watch/watchers` | List Watchers (collect all pages) |
-| `listIterator` | GET | `/api/v1/watch/watchers` | List Watchers (async iterator) |
-| `update` | PATCH | `/api/v1/watch/watchers/{id}` | Reconfigure a live watcher in place. Omitted fields keep their current values. The watcher keeps its id, its replay history and its connected SSE/WebSocket clients; only the file-system backend is replaced. Reconfiguration preserves replay history, except that lowering `history_size` evicts retained events beyond the new capacity (minimum 32). Later replay returns 409 `HISTORY_GAP` if an event strictly after the requested cursor was evicted or could not be retained; `since_id=0` always returns retained history without a gap. The new backend starts before the old one stops, and events the old backend had already queued are processed before the handoff completes. So a change under a path watched by both configurations is not lost across the swap (one landing inside that window may be reported twice), and a change under a path only the old configuration watched is delivered if the old backend saw it before stopping. The handoff waits at most 5 seconds: if the old backend has not finished by then, the handoff completes anyway and events still queued in the old backend at that point are dropped, with a warning in the service log. A request that fails leaves the watcher unchanged. A body with no field is refused with 400 `INVALID_REQUEST`; a body whose fields all equal the current values returns the watcher as it is, without replacing the backend. |
+| `create` | POST | `/api/v1/watch/watchers` | Create a file watcher |
+| `delete` | DELETE | `/api/v1/watch/watchers/{id}` | Delete a watcher |
+| `get` | GET | `/api/v1/watch/watchers/{id}` | Get a watcher |
+| `list` | GET | `/api/v1/watch/watchers` | List watchers |
+| `listAll` | GET | `/api/v1/watch/watchers` | List watchers (collect all pages) |
+| `listIterator` | GET | `/api/v1/watch/watchers` | List watchers (async iterator) |
+| `update` | PATCH | `/api/v1/watch/watchers/{id}` | Change a watcher's paths or options |
 
 ## Hand-written client helpers
 

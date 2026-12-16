@@ -1,6 +1,6 @@
 # `vm` — 54 methods
 
-**Version:** 1.0.4
+**Version:** 1.0.6
 **Accessor:** `client.vm`
 
 ```typescript
@@ -911,14 +911,14 @@ client.vm.vms.get(name: string): Promise<VmVmsGetResponse>
 Get the address of a VM's screen as `{name, display, url}`. Always asks for the JSON form: the route's default answer is a 302 redirect to the display page, which this method never returns. `url` is absent when the request did not arrive through the computer's `vm` URL, and for display 0.
 
 ```typescript
-client.vm.vms.getDisplay(name: string, options?: object): Promise<vm_VmDisplay>
+client.vm.vms.getDisplay(name: string): Promise<VmVmsGetDisplayResponse>
 ```
 
 | Parameter | Type | Required | Location | Description |
 |-----------|------|----------|----------|-------------|
 | `name` | `string` | Yes | path | The VM name: lowercase letters, digits and `-`, starting with a letter or digit, at most 63 characters. |
 
-**Returns:** `vm_VmDisplay`
+**Returns:** `unknown`
 
 **CLI:** `hoody vm display get`
 

@@ -1,6 +1,6 @@
 # `curl` — 31 methods
 
-**Version:** 1.0.4
+**Version:** 1.0.6
 **Accessor:** `client.curl`
 
 ```typescript
@@ -48,14 +48,17 @@ client.curl.channel.connect(opts?: CurlChannelHelperOptions): Promise<CurlChanne
 Run one HTTP request through the curl service. `mode: 'async'` answers 202 with the job; `response: 'json'` answers the response wrapped in JSON with timing; otherwise `data` is the upstream body, parsed by its Content-Type (JSON to a value, text to a string, binary to an ArrayBuffer).
 
 ```typescript
-client.curl.run(data: curl_CurlRequest, options?: object): Promise<curl_JsonResponse>
+client.curl.run(data: Omit<CurlRunRequest & Required<Pick<CurlRunRequest, "mode">>, "mode"> & { mode: "async" }): Promise<ApiResponse<AsyncJobAccepted>>
+client.curl.run(data: Omit<CurlRunRequest & Required<Pick<CurlRunRequest, "response">>, "response"> & { response: "json" }): Promise<ApiResponse<JsonResponse>>
+client.curl.run(data: CurlRunRequest): Promise<ApiResponse<unknown>>
+client.curl.run(data: CurlRunRequest): Promise<ApiResponse<AsyncJobAccepted>> | Promise<ApiResponse<JsonResponse>> | Promise<ApiResponse<unknown>>
 ```
 
 | Parameter | Type | Required | Location | Description |
 |-----------|------|----------|----------|-------------|
 | `data` | `curl_CurlRequest` | Yes | body |  |
 
-**Returns:** `curl_JsonResponse`
+**Returns:** `unknown`
 
 **CLI:** `hoody curl run`
 
@@ -70,14 +73,14 @@ client.curl.run(data: curl_CurlRequest, options?: object): Promise<curl_JsonResp
 Cancel a pending or running job; the record stays. A job that has already finished is left unchanged.
 
 ```typescript
-client.curl.jobs.cancel(id: string, options?: object): Promise<curl_CurlJobDeleteResult>
+client.curl.jobs.cancel(id: string): Promise<CurlJobsCancelResponse>
 ```
 
 | Parameter | Type | Required | Location | Description |
 |-----------|------|----------|----------|-------------|
 | `id` | `string` | Yes | path | Unique job identifier (UUID format) |
 
-**Returns:** `curl_CurlJobDeleteResult`
+**Returns:** `unknown`
 
 **CLI:** `hoody curl jobs cancel`
 
@@ -111,14 +114,14 @@ client.curl.jobs.connect(options?: { job_id?: string; since?: number; incarnatio
 Permanently delete a finished job's record and its saved downloads. A pending or running job is refused with 409 JOB_NOT_FINISHED: cancel it first.
 
 ```typescript
-client.curl.jobs.delete(id: string, options?: object): Promise<curl_CurlJobDeleteResult>
+client.curl.jobs.delete(id: string): Promise<CurlJobsDeleteResponse>
 ```
 
 | Parameter | Type | Required | Location | Description |
 |-----------|------|----------|----------|-------------|
 | `id` | `string` | Yes | path | Unique job identifier (UUID format) |
 
-**Returns:** `curl_CurlJobDeleteResult`
+**Returns:** `unknown`
 
 **CLI:** `hoody curl jobs delete`
 
@@ -192,7 +195,7 @@ client.curl.jobs.list(options?: { page?: number; limit?: number }): Promise<Curl
 List all async jobs (collect all pages)
 
 ```typescript
-client.curl.jobs.listAll(options?: { page?: number; limit?: number }): Promise<unknown[]>
+client.curl.jobs.listAll(options?: { page?: number; limit?: number }): Promise<JobSummary[]>
 ```
 
 | Parameter | Type | Required | Location | Description |
@@ -200,7 +203,7 @@ client.curl.jobs.listAll(options?: { page?: number; limit?: number }): Promise<u
 | `page` | `number` | No | query | 1-based page number (optional) |
 | `limit` | `number` | No | query | Items per page (optional; current handler returns all items when omitted) |
 
-**Returns:** `unknown[]`
+**Returns:** `JobSummary[]`
 
 ---
 
@@ -211,7 +214,7 @@ client.curl.jobs.listAll(options?: { page?: number; limit?: number }): Promise<u
 List all async jobs (async iterator)
 
 ```typescript
-client.curl.jobs.listIterator(options?: { page?: number; limit?: number }): AsyncIterableIterator<unknown>
+client.curl.jobs.listIterator(options?: { page?: number; limit?: number }): AsyncIterableIterator<JobSummary>
 ```
 
 | Parameter | Type | Required | Location | Description |
@@ -219,7 +222,7 @@ client.curl.jobs.listIterator(options?: { page?: number; limit?: number }): Asyn
 | `page` | `number` | No | query | 1-based page number (optional) |
 | `limit` | `number` | No | query | Items per page (optional; current handler returns all items when omitted) |
 
-**Returns:** `AsyncIterableIterator<unknown>`
+**Returns:** `AsyncIterableIterator<JobSummary>`
 
 ---
 
@@ -369,7 +372,7 @@ client.curl.schedules.list(options?: { page?: number; limit?: number }): Promise
 List all scheduled jobs (collect all pages)
 
 ```typescript
-client.curl.schedules.listAll(options?: { page?: number; limit?: number }): Promise<unknown[]>
+client.curl.schedules.listAll(options?: { page?: number; limit?: number }): Promise<ScheduledJob[]>
 ```
 
 | Parameter | Type | Required | Location | Description |
@@ -377,7 +380,7 @@ client.curl.schedules.listAll(options?: { page?: number; limit?: number }): Prom
 | `page` | `number` | No | query | 1-based page number (optional) |
 | `limit` | `number` | No | query | Items per page (optional; current handler returns all items when omitted) |
 
-**Returns:** `unknown[]`
+**Returns:** `ScheduledJob[]`
 
 ---
 
@@ -388,7 +391,7 @@ client.curl.schedules.listAll(options?: { page?: number; limit?: number }): Prom
 List all scheduled jobs (async iterator)
 
 ```typescript
-client.curl.schedules.listIterator(options?: { page?: number; limit?: number }): AsyncIterableIterator<unknown>
+client.curl.schedules.listIterator(options?: { page?: number; limit?: number }): AsyncIterableIterator<ScheduledJob>
 ```
 
 | Parameter | Type | Required | Location | Description |
@@ -396,7 +399,7 @@ client.curl.schedules.listIterator(options?: { page?: number; limit?: number }):
 | `page` | `number` | No | query | 1-based page number (optional) |
 | `limit` | `number` | No | query | Items per page (optional; current handler returns all items when omitted) |
 
-**Returns:** `AsyncIterableIterator<unknown>`
+**Returns:** `AsyncIterableIterator<ScheduledJob>`
 
 ---
 
@@ -491,7 +494,7 @@ client.curl.sessions.list(options?: { page?: number; limit?: number }): Promise<
 List all cookie sessions (collect all pages)
 
 ```typescript
-client.curl.sessions.listAll(options?: { page?: number; limit?: number }): Promise<unknown[]>
+client.curl.sessions.listAll(options?: { page?: number; limit?: number }): Promise<Session[]>
 ```
 
 | Parameter | Type | Required | Location | Description |
@@ -499,7 +502,7 @@ client.curl.sessions.listAll(options?: { page?: number; limit?: number }): Promi
 | `page` | `number` | No | query | 1-based page number (optional) |
 | `limit` | `number` | No | query | Items per page (optional; current handler returns all items when omitted) |
 
-**Returns:** `unknown[]`
+**Returns:** `Session[]`
 
 ---
 
@@ -530,7 +533,7 @@ client.curl.sessions.listCookies(id: string): Promise<CurlSessionsListCookiesRes
 List all cookie sessions (async iterator)
 
 ```typescript
-client.curl.sessions.listIterator(options?: { page?: number; limit?: number }): AsyncIterableIterator<unknown>
+client.curl.sessions.listIterator(options?: { page?: number; limit?: number }): AsyncIterableIterator<Session>
 ```
 
 | Parameter | Type | Required | Location | Description |
@@ -538,7 +541,7 @@ client.curl.sessions.listIterator(options?: { page?: number; limit?: number }): 
 | `page` | `number` | No | query | 1-based page number (optional) |
 | `limit` | `number` | No | query | Items per page (optional; current handler returns all items when omitted) |
 
-**Returns:** `AsyncIterableIterator<unknown>`
+**Returns:** `AsyncIterableIterator<Session>`
 
 ---
 
@@ -613,7 +616,7 @@ client.curl.storage.list(options?: { page?: number; limit?: number }): Promise<C
 List all saved downloads (collect all pages)
 
 ```typescript
-client.curl.storage.listAll(options?: { page?: number; limit?: number }): Promise<unknown[]>
+client.curl.storage.listAll(options?: { page?: number; limit?: number }): Promise<StorageEntry[]>
 ```
 
 | Parameter | Type | Required | Location | Description |
@@ -621,7 +624,7 @@ client.curl.storage.listAll(options?: { page?: number; limit?: number }): Promis
 | `page` | `number` | No | query | 1-based page number (optional) |
 | `limit` | `number` | No | query | Items per page (optional; current handler returns all items when omitted) |
 
-**Returns:** `unknown[]`
+**Returns:** `StorageEntry[]`
 
 ---
 
@@ -632,7 +635,7 @@ client.curl.storage.listAll(options?: { page?: number; limit?: number }): Promis
 List all saved downloads (async iterator)
 
 ```typescript
-client.curl.storage.listIterator(options?: { page?: number; limit?: number }): AsyncIterableIterator<unknown>
+client.curl.storage.listIterator(options?: { page?: number; limit?: number }): AsyncIterableIterator<StorageEntry>
 ```
 
 | Parameter | Type | Required | Location | Description |
@@ -640,7 +643,7 @@ client.curl.storage.listIterator(options?: { page?: number; limit?: number }): A
 | `page` | `number` | No | query | 1-based page number (optional) |
 | `limit` | `number` | No | query | Items per page (optional; current handler returns all items when omitted) |
 
-**Returns:** `AsyncIterableIterator<unknown>`
+**Returns:** `AsyncIterableIterator<StorageEntry>`
 
 ---
 

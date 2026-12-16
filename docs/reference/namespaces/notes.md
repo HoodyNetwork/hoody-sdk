@@ -1,6 +1,6 @@
 # `notes` — 77 methods
 
-**Version:** 1.0.4
+**Version:** 1.0.6
 **Accessor:** `client.notes`
 
 ```typescript
@@ -68,7 +68,7 @@ client.notes.collaborators.add(notebookId: string, nodeId: string, data: NotesCo
 | `notebookId` | `string` | Yes | path |  |
 | `nodeId` | `string` | Yes | path |  |
 | `data` | `NotesCollaboratorsAddRequest` | Yes | body |  |
-| `idempotencyKey` | `string` | No | header | Optional idempotency key, at most 256 characters, such as a random UUID per request. Keys are kept per notebook and user. Repeating a request that succeeded with the same key, path and body returns the stored response without adding the collaborator again. The same key with a different method, path or body returns 409. A request that failed stores nothing, so repeating it runs it again. A repeat sent while the first request is still running waits for it, up to 60 seconds, and is then handled the same way; if the first is still running then, the answer is 409. A longer key is refused with 409. |
+| `idempotencyKey` | `string` | No | header | Optional idempotency key, at most 256 characters, such as a random UUID per request. Keys are kept per notebook and user. Repeating a request that succeeded with the same key, path and body returns the stored response without adding the collaborator again. The same key with a different method, path or body returns 409. A request that failed stores nothing, so repeating it runs it again. A repeat sent while the first request is still running waits for it, up to 60 seconds, and is then handled the same way; if the first is still running then, the answer is 409. A longer key is refused with 409. Omitted: a fresh key is sent, the same on every retry. |
 
 **Returns:** `NotesCollaboratorsAddResponse`
 
@@ -220,7 +220,7 @@ client.notes.comments.list(notebookId: string, nodeId: string, options?: { limit
 List comments (collect all pages)
 
 ```typescript
-client.notes.comments.listAll(notebookId: string, nodeId: string, options?: { limit?: number; offset?: number; cursor?: string }): Promise<unknown[]>
+client.notes.comments.listAll(notebookId: string, nodeId: string, options?: { limit?: number; offset?: number; cursor?: string }): Promise<NotesCommentsListResponse['data']['comments'][number][]>
 ```
 
 | Parameter | Type | Required | Location | Description |
@@ -231,7 +231,7 @@ client.notes.comments.listAll(notebookId: string, nodeId: string, options?: { li
 | `offset` | `number` | No | query |  |
 | `cursor` | `string` | No | query | The nextCursor of the previous page. While cursor pagination is turned off (the default), a non-empty cursor returns 409 with code bad_request. While it is on, a non-empty cursor cannot be combined with an offset above 0; that combination or an invalid cursor returns 400 with code bad_request. |
 
-**Returns:** `unknown[]`
+**Returns:** `NotesCommentsListResponse['data']['comments'][number][]`
 
 ---
 
@@ -266,7 +266,7 @@ client.notes.comments.listAnchors(notebookId: string, nodeId: string, options?: 
 List comment anchors (collect all pages)
 
 ```typescript
-client.notes.comments.listAnchorsAll(notebookId: string, nodeId: string, options?: { limit?: number; offset?: number; cursor?: string }): Promise<unknown[]>
+client.notes.comments.listAnchorsAll(notebookId: string, nodeId: string, options?: { limit?: number; offset?: number; cursor?: string }): Promise<NotesCommentsListAnchorsResponse['data']['anchors'][number][]>
 ```
 
 | Parameter | Type | Required | Location | Description |
@@ -277,7 +277,7 @@ client.notes.comments.listAnchorsAll(notebookId: string, nodeId: string, options
 | `offset` | `number` | No | query |  |
 | `cursor` | `string` | No | query | The nextCursor of the previous page. A non-empty cursor cannot be combined with an offset above 0; that combination or an invalid cursor returns 400 with code bad_request. While comment anchors are turned off (the default), the endpoint returns 409 with code bad_request whatever the cursor. |
 
-**Returns:** `unknown[]`
+**Returns:** `NotesCommentsListAnchorsResponse['data']['anchors'][number][]`
 
 ---
 
@@ -288,7 +288,7 @@ client.notes.comments.listAnchorsAll(notebookId: string, nodeId: string, options
 List comment anchors (async iterator)
 
 ```typescript
-client.notes.comments.listAnchorsIterator(notebookId: string, nodeId: string, options?: { limit?: number; offset?: number; cursor?: string }): AsyncIterableIterator<unknown>
+client.notes.comments.listAnchorsIterator(notebookId: string, nodeId: string, options?: { limit?: number; offset?: number; cursor?: string }): AsyncIterableIterator<NotesCommentsListAnchorsResponse['data']['anchors'][number]>
 ```
 
 | Parameter | Type | Required | Location | Description |
@@ -299,7 +299,7 @@ client.notes.comments.listAnchorsIterator(notebookId: string, nodeId: string, op
 | `offset` | `number` | No | query |  |
 | `cursor` | `string` | No | query | The nextCursor of the previous page. A non-empty cursor cannot be combined with an offset above 0; that combination or an invalid cursor returns 400 with code bad_request. While comment anchors are turned off (the default), the endpoint returns 409 with code bad_request whatever the cursor. |
 
-**Returns:** `AsyncIterableIterator<unknown>`
+**Returns:** `AsyncIterableIterator<NotesCommentsListAnchorsResponse['data']['anchors'][number]>`
 
 ---
 
@@ -310,7 +310,7 @@ client.notes.comments.listAnchorsIterator(notebookId: string, nodeId: string, op
 List comments (async iterator)
 
 ```typescript
-client.notes.comments.listIterator(notebookId: string, nodeId: string, options?: { limit?: number; offset?: number; cursor?: string }): AsyncIterableIterator<unknown>
+client.notes.comments.listIterator(notebookId: string, nodeId: string, options?: { limit?: number; offset?: number; cursor?: string }): AsyncIterableIterator<NotesCommentsListResponse['data']['comments'][number]>
 ```
 
 | Parameter | Type | Required | Location | Description |
@@ -321,7 +321,7 @@ client.notes.comments.listIterator(notebookId: string, nodeId: string, options?:
 | `offset` | `number` | No | query |  |
 | `cursor` | `string` | No | query | The nextCursor of the previous page. While cursor pagination is turned off (the default), a non-empty cursor returns 409 with code bad_request. While it is on, a non-empty cursor cannot be combined with an offset above 0; that combination or an invalid cursor returns 400 with code bad_request. |
 
-**Returns:** `AsyncIterableIterator<unknown>`
+**Returns:** `AsyncIterableIterator<NotesCommentsListResponse['data']['comments'][number]>`
 
 ---
 
@@ -473,7 +473,9 @@ client.notes.document.exportBlock(notebookId: string, nodeId: string, blockId: s
 Read a notebook node's document. `output: 'md'` or `'html'` answers the rendered text; otherwise the document object.
 
 ```typescript
-client.notes.document.get(notebookId: string, nodeId: string, options?: { blockIds?: string; lines?: string; output?: string; includeComments?: string; ticket?: string; ifNoneMatch?: string }): Promise<any>
+client.notes.document.get(notebookId: string, nodeId: string, options: { blockIds?: string; lines?: string; includeComments?: "none" | "appendix"; ticket?: string; ifNoneMatch?: string; output: "md" | "html" }): Promise<ApiResponse<string>>
+client.notes.document.get(notebookId: string, nodeId: string, options?: { blockIds?: string; lines?: string; output?: "json" | "md" | "html"; includeComments?: "none" | "appendix"; ticket?: string; ifNoneMatch?: string }): Promise<NotesDocumentGetResponse>
+client.notes.document.get(notebookId: string, nodeId: string, options?: { blockIds?: string; lines?: string; output?: "json" | "md" | "html"; includeComments?: "none" | "appendix"; ticket?: string; ifNoneMatch?: string }): Promise<ApiResponse<string>> | Promise<NotesDocumentGetResponse>
 ```
 
 | Parameter | Type | Required | Location | Description |
@@ -487,7 +489,7 @@ client.notes.document.get(notebookId: string, nodeId: string, options?: { blockI
 | `nodeId` | `string` | Yes | path |  |
 | `ifNoneMatch` | `string` | No | header | Optional (RFC 9110): ETags of copies the caller already holds, or `*`. When the document is still at one of them the JSON output answers 304 with no body. Ignored by the Markdown and HTML outputs. |
 
-**Returns:** `any`
+**Returns:** `unknown`
 
 **CLI:** `hoody notes document get`
 
@@ -591,7 +593,7 @@ client.notes.files.list(notebookId: string, options?: { limit?: number; offset?:
 List all uploaded files (collect all pages)
 
 ```typescript
-client.notes.files.listAll(notebookId: string, options?: { limit?: number; offset?: number }): Promise<unknown[]>
+client.notes.files.listAll(notebookId: string, options?: { limit?: number; offset?: number }): Promise<NotesFilesListResponse['data']['files'][number][]>
 ```
 
 | Parameter | Type | Required | Location | Description |
@@ -600,7 +602,7 @@ client.notes.files.listAll(notebookId: string, options?: { limit?: number; offse
 | `limit` | `number` | No | query |  |
 | `offset` | `number` | No | query |  |
 
-**Returns:** `unknown[]`
+**Returns:** `NotesFilesListResponse['data']['files'][number][]`
 
 ---
 
@@ -611,7 +613,7 @@ client.notes.files.listAll(notebookId: string, options?: { limit?: number; offse
 List all uploaded files (async iterator)
 
 ```typescript
-client.notes.files.listIterator(notebookId: string, options?: { limit?: number; offset?: number }): AsyncIterableIterator<unknown>
+client.notes.files.listIterator(notebookId: string, options?: { limit?: number; offset?: number }): AsyncIterableIterator<NotesFilesListResponse['data']['files'][number]>
 ```
 
 | Parameter | Type | Required | Location | Description |
@@ -620,7 +622,7 @@ client.notes.files.listIterator(notebookId: string, options?: { limit?: number; 
 | `limit` | `number` | No | query |  |
 | `offset` | `number` | No | query |  |
 
-**Returns:** `AsyncIterableIterator<unknown>`
+**Returns:** `AsyncIterableIterator<NotesFilesListResponse['data']['files'][number]>`
 
 ---
 
@@ -825,7 +827,7 @@ client.notes.nodes.create(notebookId: string, data: NotesNodesCreateRequest, opt
 |-----------|------|----------|----------|-------------|
 | `notebookId` | `string` | Yes | path |  |
 | `data` | `NotesNodesCreateRequest` | Yes | body |  |
-| `idempotencyKey` | `string` | No | header | Optional idempotency key (max 256 chars), such as a random UUID per node. Reusing the same key with an identical request body replays the original response instead of creating a second node; reusing it with a different body returns 409. |
+| `idempotencyKey` | `string` | No | header | Optional idempotency key (max 256 chars), such as a random UUID per node. Reusing the same key with an identical request body replays the original response instead of creating a second node; reusing it with a different body returns 409. Omitted: a fresh key is sent, the same on every retry. |
 
 **Returns:** `NotesNodesCreateResponse`
 
@@ -907,7 +909,7 @@ client.notes.nodes.list(notebookId: string, options?: { type?: string; parentId?
 List nodes (collect all pages)
 
 ```typescript
-client.notes.nodes.listAll(notebookId: string, options?: { type?: string; parentId?: string; rootId?: string; limit?: number; offset?: number }): Promise<unknown[]>
+client.notes.nodes.listAll(notebookId: string, options?: { type?: string; parentId?: string; rootId?: string; limit?: number; offset?: number }): Promise<NotesNodesListResponse['data']['nodes'][number][]>
 ```
 
 | Parameter | Type | Required | Location | Description |
@@ -919,7 +921,7 @@ client.notes.nodes.listAll(notebookId: string, options?: { type?: string; parent
 | `limit` | `number` | No | query |  |
 | `offset` | `number` | No | query |  |
 
-**Returns:** `unknown[]`
+**Returns:** `NotesNodesListResponse['data']['nodes'][number][]`
 
 ---
 
@@ -953,7 +955,7 @@ client.notes.nodes.listChildren(notebookId: string, nodeId: string, options?: { 
 List child nodes (collect all pages)
 
 ```typescript
-client.notes.nodes.listChildrenAll(notebookId: string, nodeId: string, options?: { limit?: number; offset?: number }): Promise<unknown[]>
+client.notes.nodes.listChildrenAll(notebookId: string, nodeId: string, options?: { limit?: number; offset?: number }): Promise<NotesNodesListChildrenResponse['data']['nodes'][number][]>
 ```
 
 | Parameter | Type | Required | Location | Description |
@@ -963,7 +965,7 @@ client.notes.nodes.listChildrenAll(notebookId: string, nodeId: string, options?:
 | `limit` | `number` | No | query |  |
 | `offset` | `number` | No | query |  |
 
-**Returns:** `unknown[]`
+**Returns:** `NotesNodesListChildrenResponse['data']['nodes'][number][]`
 
 ---
 
@@ -974,7 +976,7 @@ client.notes.nodes.listChildrenAll(notebookId: string, nodeId: string, options?:
 List child nodes (async iterator)
 
 ```typescript
-client.notes.nodes.listChildrenIterator(notebookId: string, nodeId: string, options?: { limit?: number; offset?: number }): AsyncIterableIterator<unknown>
+client.notes.nodes.listChildrenIterator(notebookId: string, nodeId: string, options?: { limit?: number; offset?: number }): AsyncIterableIterator<NotesNodesListChildrenResponse['data']['nodes'][number]>
 ```
 
 | Parameter | Type | Required | Location | Description |
@@ -984,7 +986,7 @@ client.notes.nodes.listChildrenIterator(notebookId: string, nodeId: string, opti
 | `limit` | `number` | No | query |  |
 | `offset` | `number` | No | query |  |
 
-**Returns:** `AsyncIterableIterator<unknown>`
+**Returns:** `AsyncIterableIterator<NotesNodesListChildrenResponse['data']['nodes'][number]>`
 
 ---
 
@@ -995,7 +997,7 @@ client.notes.nodes.listChildrenIterator(notebookId: string, nodeId: string, opti
 List nodes (async iterator)
 
 ```typescript
-client.notes.nodes.listIterator(notebookId: string, options?: { type?: string; parentId?: string; rootId?: string; limit?: number; offset?: number }): AsyncIterableIterator<unknown>
+client.notes.nodes.listIterator(notebookId: string, options?: { type?: string; parentId?: string; rootId?: string; limit?: number; offset?: number }): AsyncIterableIterator<NotesNodesListResponse['data']['nodes'][number]>
 ```
 
 | Parameter | Type | Required | Location | Description |
@@ -1007,7 +1009,7 @@ client.notes.nodes.listIterator(notebookId: string, options?: { type?: string; p
 | `limit` | `number` | No | query |  |
 | `offset` | `number` | No | query |  |
 
-**Returns:** `AsyncIterableIterator<unknown>`
+**Returns:** `AsyncIterableIterator<NotesNodesListResponse['data']['nodes'][number]>`
 
 ---
 
@@ -1279,7 +1281,7 @@ client.notes.reactions.add(notebookId: string, nodeId: string, data: NotesReacti
 | `notebookId` | `string` | Yes | path |  |
 | `nodeId` | `string` | Yes | path |  |
 | `data` | `NotesReactionsAddRequest` | Yes | body |  |
-| `idempotencyKey` | `string` | No | header | Optional idempotency key, at most 256 characters, such as a random UUID per request. Keys are kept per notebook and user. Repeating a request that succeeded with the same key, path and body returns the stored response without adding the reaction again. The same key with a different method, path or body returns 409. A request that failed stores nothing, so repeating it runs it again. A repeat sent while the first request is still running waits for it, up to 60 seconds, and is then handled the same way; if the first is still running then, the answer is 409. A longer key is refused with 409. |
+| `idempotencyKey` | `string` | No | header | Optional idempotency key, at most 256 characters, such as a random UUID per request. Keys are kept per notebook and user. Repeating a request that succeeded with the same key, path and body returns the stored response without adding the reaction again. The same key with a different method, path or body returns 409. A request that failed stores nothing, so repeating it runs it again. A repeat sent while the first request is still running waits for it, up to 60 seconds, and is then handled the same way; if the first is still running then, the answer is 409. A longer key is refused with 409. Omitted: a fresh key is sent, the same on every retry. |
 
 **Returns:** `NotesReactionsAddResponse`
 
@@ -1347,7 +1349,7 @@ client.notes.records.create(notebookId: string, databaseId: string, data?: Notes
 | `notebookId` | `string` | Yes | path |  |
 | `databaseId` | `string` | Yes | path |  |
 | `data` | `NotesRecordsCreateRequest` | No | body |  |
-| `idempotencyKey` | `string` | No | header | Optional idempotency key, at most 256 characters, such as a random UUID per request. Keys are kept per notebook and user. Repeating a request that succeeded with the same key, path and body returns the stored response instead of creating a second record. The same key with a different method, path or body returns 409. A request that failed stores nothing, so repeating it runs it again. A repeat sent while the first request is still running waits for it, up to 60 seconds, and is then handled the same way; if the first is still running then, the answer is 409. A longer key is refused with 409. |
+| `idempotencyKey` | `string` | No | header | Optional idempotency key, at most 256 characters, such as a random UUID per request. Keys are kept per notebook and user. Repeating a request that succeeded with the same key, path and body returns the stored response instead of creating a second record. The same key with a different method, path or body returns 409. A request that failed stores nothing, so repeating it runs it again. A repeat sent while the first request is still running waits for it, up to 60 seconds, and is then handled the same way; if the first is still running then, the answer is 409. A longer key is refused with 409. Omitted: a fresh key is sent, the same on every retry. |
 
 **Returns:** `NotesRecordsCreateResponse`
 
@@ -1431,7 +1433,7 @@ client.notes.records.list(notebookId: string, databaseId: string, options?: { fi
 List database records (collect all pages)
 
 ```typescript
-client.notes.records.listAll(notebookId: string, databaseId: string, options?: { filters?: string; sorts?: string; page?: number; count?: number }): Promise<unknown[]>
+client.notes.records.listAll(notebookId: string, databaseId: string, options?: { filters?: string; sorts?: string; page?: number; count?: number }): Promise<NotesRecordsListResponse['data']['records'][number][]>
 ```
 
 | Parameter | Type | Required | Location | Description |
@@ -1443,7 +1445,7 @@ client.notes.records.listAll(notebookId: string, databaseId: string, options?: {
 | `page` | `number` | No | query |  |
 | `count` | `number` | No | query |  |
 
-**Returns:** `unknown[]`
+**Returns:** `NotesRecordsListResponse['data']['records'][number][]`
 
 ---
 
@@ -1454,7 +1456,7 @@ client.notes.records.listAll(notebookId: string, databaseId: string, options?: {
 List database records (async iterator)
 
 ```typescript
-client.notes.records.listIterator(notebookId: string, databaseId: string, options?: { filters?: string; sorts?: string; page?: number; count?: number }): AsyncIterableIterator<unknown>
+client.notes.records.listIterator(notebookId: string, databaseId: string, options?: { filters?: string; sorts?: string; page?: number; count?: number }): AsyncIterableIterator<NotesRecordsListResponse['data']['records'][number]>
 ```
 
 | Parameter | Type | Required | Location | Description |
@@ -1466,7 +1468,7 @@ client.notes.records.listIterator(notebookId: string, databaseId: string, option
 | `page` | `number` | No | query |  |
 | `count` | `number` | No | query |  |
 
-**Returns:** `AsyncIterableIterator<unknown>`
+**Returns:** `AsyncIterableIterator<NotesRecordsListResponse['data']['records'][number]>`
 
 ---
 
@@ -1649,7 +1651,7 @@ client.notes.versions.list(notebookId: string, nodeId: string, options?: { limit
 List document versions (collect all pages)
 
 ```typescript
-client.notes.versions.listAll(notebookId: string, nodeId: string, options?: { limit?: number; offset?: number; beforeRevision?: number }): Promise<unknown[]>
+client.notes.versions.listAll(notebookId: string, nodeId: string, options?: { limit?: number; offset?: number; beforeRevision?: number }): Promise<NotesVersionsListResponse['data']['versions'][number][]>
 ```
 
 | Parameter | Type | Required | Location | Description |
@@ -1660,7 +1662,7 @@ client.notes.versions.listAll(notebookId: string, nodeId: string, options?: { li
 | `offset` | `number` | No | query |  |
 | `beforeRevision` | `number` | No | query | Only versions with a lower revision. Pass the lowest revision you already have to get the next page: unlike offset it stays correct while versions are added or deleted. Combines with offset (normally 0). |
 
-**Returns:** `unknown[]`
+**Returns:** `NotesVersionsListResponse['data']['versions'][number][]`
 
 ---
 
@@ -1671,7 +1673,7 @@ client.notes.versions.listAll(notebookId: string, nodeId: string, options?: { li
 List document versions (async iterator)
 
 ```typescript
-client.notes.versions.listIterator(notebookId: string, nodeId: string, options?: { limit?: number; offset?: number; beforeRevision?: number }): AsyncIterableIterator<unknown>
+client.notes.versions.listIterator(notebookId: string, nodeId: string, options?: { limit?: number; offset?: number; beforeRevision?: number }): AsyncIterableIterator<NotesVersionsListResponse['data']['versions'][number]>
 ```
 
 | Parameter | Type | Required | Location | Description |
@@ -1682,7 +1684,7 @@ client.notes.versions.listIterator(notebookId: string, nodeId: string, options?:
 | `offset` | `number` | No | query |  |
 | `beforeRevision` | `number` | No | query | Only versions with a lower revision. Pass the lowest revision you already have to get the next page: unlike offset it stays correct while versions are added or deleted. Combines with offset (normally 0). |
 
-**Returns:** `AsyncIterableIterator<unknown>`
+**Returns:** `AsyncIterableIterator<NotesVersionsListResponse['data']['versions'][number]>`
 
 ---
 

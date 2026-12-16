@@ -1,7 +1,7 @@
 # Hoody API — HTTP Endpoint Reference
 
-**Version:** 1.0.4
-**Total endpoints:** 1231
+**Version:** 1.0.6
+**Total endpoints:** 1519
 **Namespaces:** 21
 
 Every HTTP endpoint on the public Hoody API, paired with the typed SDK method
@@ -10,19 +10,20 @@ Grouped by SDK namespace, sorted by path.
 
 > One row per HTTP `method + path`. SDK pagination helpers (`listAll` /
 > `listIterator`) share an endpoint with their base `list` method and are not
-> repeated. A `—` in the CLI column means the endpoint has no first-class CLI
-> command. See [SDK-METHODS.md](SDK-METHODS.md) for full SDK signatures and
+> repeated. A `—` in the SDK column means the SDK has no method for the endpoint:
+> call it over HTTP. A `—` in the CLI column means the endpoint has no first-class
+> CLI command; a command marked "(hidden)" works but is left out of `--help`. See [SDK-METHODS.md](SDK-METHODS.md) for full SDK signatures and
 > [CLI-COMMANDS.md](CLI-COMMANDS.md) for CLI flags.
 
 ---
 
-## `agent` — 330 endpoints
+## `agent` — 368 endpoints
 
 | HTTP | Path | SDK Method | CLI Command | Summary |
 |------|------|------------|-------------|---------|
 | GET | `/api/v1/agent/acp/agents` | `agent.acp.getStatus` | `hoody agent acp status` | Get BYOA ACP backend status. |
-| POST | `/api/v1/agent/acp/agents/{agent}/credential-imports` | `agent.acp.previewCredentialImport` | `hoody agent acp credentialimports preview` | Preview copying Claude Code's login to another computer. |
-| POST | `/api/v1/agent/acp/agents/{agent}/credential-imports/apply` | `agent.acp.applyCredentialImport` | `hoody agent acp credentialimports apply` | Copy Claude Code's login to another computer, as previewed. |
+| POST | `/api/v1/agent/acp/agents/{agent}/credential-imports` | `agent.acp.previewCredentialImport` | `hoody agent acp credentialimports preview` | Preview copying a delegated agent's login to another computer. |
+| POST | `/api/v1/agent/acp/agents/{agent}/credential-imports/apply` | `agent.acp.applyCredentialImport` | `hoody agent acp credentialimports apply` | Copy a delegated agent's login to another computer, as previewed. |
 | PUT | `/api/v1/agent/acp/agents/{agent}/enabled` | `agent.acp.enable` | `hoody agent acp enable` | Enable or disable a BYOA ACP backend. |
 | POST | `/api/v1/agent/acp/agents/{agent}/file-syncs` | `agent.acp.previewFileSync` | `hoody agent acp filesyncs preview` | Preview copying Claude Code files to another computer. |
 | POST | `/api/v1/agent/acp/agents/{agent}/file-syncs/apply` | `agent.acp.applyFileSync` | `hoody agent acp filesyncs apply` | Copy Claude Code files to another computer, as previewed. |
@@ -46,7 +47,9 @@ Grouped by SDK namespace, sorted by path.
 | PATCH | `/api/v1/agent/agents/{name}/turns` | `agent.definitions.setTurnLimit` | `hoody agent definitions turnlimit set` | Set an agent's max-turns. |
 | GET | `/api/v1/agent/audio/models` | `agent.audio.listModels` | `hoody agent audio models list` | List the speech models. |
 | POST | `/api/v1/agent/audio/speech` | `agent.audio.createSpeech` | `hoody agent audio speech create` | Turn text into speech. |
+| POST | `/api/v1/agent/audio/speech/stream` | `agent.audio.createSpeech` with `stream: true` | — | Turn text into speech, streamed over SSE. |
 | POST | `/api/v1/agent/audio/transcriptions` | `agent.audio.createTranscription` | — | Turn speech into text. |
+| POST | `/api/v1/agent/audio/transcriptions/stream` | `agent.audio.createTranscription` with `stream: true` | — | Turn speech into text, streamed over SSE. |
 | GET | `/api/v1/agent/audio/voices` | `agent.audio.listVoices` | `hoody agent audio voices list` | List the voices of the speech models. |
 | GET | `/api/v1/agent/bots` | `agent.bots.list` | `hoody agent bots list` | List the Bots. |
 | POST | `/api/v1/agent/bots` | `agent.bots.create` | `hoody agent bots create` | Create a Bot. |
@@ -73,6 +76,11 @@ Grouped by SDK namespace, sorted by path.
 | GET | `/api/v1/agent/bots/{id}/channels/setup` | `agent.bots.channels.getSetup` | `hoody agent bots channels setup get` | How to get the credentials of a chat app. |
 | GET | `/api/v1/agent/bots/{id}/delegates` | `agent.bots.listDelegates` | `hoody agent bots delegates list` | List a Bot's delegates. |
 | POST | `/api/v1/agent/bots/{id}/delegates/{sid}/stop` | `agent.bots.stopDelegate` | `hoody agent bots delegates stop` | Stop one of a Bot's delegates now. |
+| GET | `/api/v1/agent/bots/{id}/files` | `agent.bots.files.list` | `hoody agent bots files list` | List a Bot's files. |
+| POST | `/api/v1/agent/bots/{id}/files` | `agent.bots.files.upload` | `hoody agent bots files upload` | Upload a file to a Bot. |
+| DELETE | `/api/v1/agent/bots/{id}/files/{file_id}` | `agent.bots.files.delete` | `hoody agent bots files delete` | Delete a Bot file. |
+| GET | `/api/v1/agent/bots/{id}/files/{file_id}` | `agent.bots.files.get` | `hoody agent bots files get` | Read a Bot file's metadata. |
+| GET | `/api/v1/agent/bots/{id}/files/{file_id}/content` | `agent.bots.files.download` | `hoody agent bots files download` | Download a Bot file. |
 | POST | `/api/v1/agent/bots/{id}/forget` | `agent.bots.clearConversation` | `hoody agent bots conversation clear` | Make a Bot forget its conversation. |
 | POST | `/api/v1/agent/bots/{id}/gate` | `agent.bots.answerGate` | — | Answer the approval or question the Bot itself waits on. |
 | PUT | `/api/v1/agent/bots/{id}/guardrails` | `agent.bots.setGuardrails` | `hoody agent bots guardrails set` | Replace a Bot's guardrails. |
@@ -80,6 +88,13 @@ Grouped by SDK namespace, sorted by path.
 | POST | `/api/v1/agent/bots/{id}/messages` | `agent.bots.messages.send` | `hoody agent bots messages send` | Post a message to a Bot. |
 | POST | `/api/v1/agent/bots/{id}/messages/audio` | `agent.bots.messages.sendAudio` | — | Post a spoken message to a Bot. |
 | GET | `/api/v1/agent/bots/{id}/messages/by-key/{key}` | `agent.bots.messages.getByKey` | `hoody agent bots messages keys get` | Read a Bot message by its idempotency key. |
+| GET | `/api/v1/agent/bots/{id}/messaging` | `agent.bots.getMessaging` | — | Read a Bot's messaging switch and public keys. |
+| PUT | `/api/v1/agent/bots/{id}/messaging` | `agent.bots.setMessaging` | — | Turn a Bot's messaging on or off. |
+| GET | `/api/v1/agent/bots/{id}/peers` | `agent.bots.peers.list` | — | List a Bot's peers. |
+| DELETE | `/api/v1/agent/bots/{id}/peers/{pair_id}` | `agent.bots.peers.delete` | — | Remove one of a Bot's peers. |
+| GET | `/api/v1/agent/bots/{id}/peers/{pair_id}` | `agent.bots.peers.get` | — | Read one of a Bot's peers. |
+| PUT | `/api/v1/agent/bots/{id}/peers/{pair_id}` | `agent.bots.peers.set` | — | Install one of a Bot's peers. |
+| POST | `/api/v1/agent/bots/{id}/peers/{pair_id}/activate` | `agent.bots.peers.activate` | — | Activate one of a Bot's peers. |
 | POST | `/api/v1/agent/bots/{id}/purge` | `agent.bots.clearArchive` | `hoody agent bots archive clear` | Delete a Bot's archive. |
 | GET | `/api/v1/agent/bots/{id}/realtime` | `agent.bots.connectRealtime` | — | Talk to a Bot with an OpenAI Realtime client (WebSocket). |
 | POST | `/api/v1/agent/bots/{id}/reset` | `agent.bots.reset` | `hoody agent bots reset` | Give a Bot a new session. |
@@ -87,10 +102,27 @@ Grouped by SDK namespace, sorted by path.
 | GET | `/api/v1/agent/bots/{id}/twilio` | `agent.bots.connectTwilio` | — | Connect a Twilio Media Stream to a Bot (WebSocket). |
 | GET | `/api/v1/agent/bots/{id}/voice` | `agent.bots.connectVoice` | — | Talk to a Bot by voice (WebSocket). |
 | GET | `/api/v1/agent/bots/{id}/voice/check` | `agent.bots.getVoiceCheck` | — | Check that a Bot can talk by voice. |
+| DELETE | `/api/v1/agent/bots/{realm}/{bot}` | — | — | End an MCP session on a Bot URL (answers 405: the server is stateless). |
+| GET | `/api/v1/agent/bots/{realm}/{bot}` | — | — | Open a Bot URL: model list or help page. |
+| POST | `/api/v1/agent/bots/{realm}/{bot}` | — | — | Chat with a Bot through its URL (OpenAI, Anthropic or MCP). |
+| DELETE | `/api/v1/agent/bots/{realm}/{bot}/{door}` | — | — | End an MCP session on a Bot URL (answers 405: the server is stateless). |
+| GET | `/api/v1/agent/bots/{realm}/{bot}/{door}` | — | — | Open a Bot URL: model list, help page or the Realtime WebSocket. |
+| POST | `/api/v1/agent/bots/{realm}/{bot}/{door}` | — | — | Chat with a Bot through its URL (OpenAI, Anthropic or MCP). |
 | POST | `/api/v1/agent/bots/resume` | `agent.bots.resumeAll` | `hoody agent bots resume` | Resume suspended Bots. |
 | GET | `/api/v1/agent/changes` | `agent.changes.get` | `hoody agent changes get` | Change tokens for the Work lists. |
-| GET | `/api/v1/agent/changes/stream` | `agent.changes.stream` | — | Stream the change tokens (SSE). |
+| GET | `/api/v1/agent/changes/stream` | `agent.changes.stream` | `hoody agent changes stream` (hidden) | Stream the change tokens (SSE). |
+| POST | `/api/v1/agent/compat/anthropic/v1/messages` | — | — | Chat with a Bot (Anthropic Messages). |
+| GET | `/api/v1/agent/compat/anthropic/v1/models` | — | — | List the Bots as models (Anthropic-compatible). |
+| GET | `/api/v1/agent/compat/anthropic/v1/models/{model}` | — | — | Read one Bot as a model (Anthropic-compatible). |
+| POST | `/api/v1/agent/compat/openai/v1/audio/speech` | — | — | Turn text into speech (OpenAI-compatible). |
+| POST | `/api/v1/agent/compat/openai/v1/audio/transcriptions` | — | — | Turn speech into text (OpenAI-compatible). |
+| POST | `/api/v1/agent/compat/openai/v1/chat/completions` | — | — | Chat with a Bot (OpenAI chat completions). |
+| GET | `/api/v1/agent/compat/openai/v1/models` | — | — | List the Bots as models (OpenAI-compatible). |
+| GET | `/api/v1/agent/compat/openai/v1/models/{model}` | — | — | Read one Bot as a model (OpenAI-compatible). |
+| GET | `/api/v1/agent/compat/openai/v1/realtime` | — | — | Talk to a Bot by voice (OpenAI Realtime over WebSocket). |
+| POST | `/api/v1/agent/compat/openai/v1/responses` | — | — | Chat with a Bot (OpenAI Responses). |
 | POST | `/api/v1/agent/completions` | `agent.completions.create` | `hoody agent completions create` | Run one tool-free model completion. |
+| POST | `/api/v1/agent/completions/stream` | `agent.completions.create` with `stream: true` | `hoody agent completions create --stream` | Run one tool-free model completion, streamed over SSE. |
 | GET | `/api/v1/agent/computers` | `agent.computers.list` | `hoody agent computers list` | List computers in a realm (for binding). |
 | GET | `/api/v1/agent/gates` | `agent.gates.list` | `hoody agent gates list` | List the gates waiting for a human. |
 | POST | `/api/v1/agent/github/auth/active` | `agent.github.useAccount` | `hoody agent github accounts use` | Switch the active GitHub account. |
@@ -104,6 +136,7 @@ Grouped by SDK namespace, sorted by path.
 | GET | `/api/v1/agent/github/branches` | `agent.github.branches.list` | `hoody agent github branches list` | List GitHub branches. |
 | POST | `/api/v1/agent/github/clone` | `agent.github.repos.clone` | `hoody agent github repos clone` | Clone a GitHub repository. |
 | POST | `/api/v1/agent/github/commit` | `agent.github.commits.create` | `hoody agent github commits create` | Stage all and commit. |
+| POST | `/api/v1/agent/github/commit/push` | `agent.github.commits.create` with `push: true` | `hoody agent github commits create --push` | Stage all, commit and push. |
 | POST | `/api/v1/agent/github/commit/suggest-message` | `agent.github.commits.suggestMessage` | `hoody agent github commits message suggest` | Draft a commit message with a model. |
 | GET | `/api/v1/agent/github/diff` | `agent.github.getDiff` | `hoody agent github diff get` | Read the working-tree diff. |
 | GET | `/api/v1/agent/github/identity` | `agent.github.repos.resolve` | `hoody agent github repos resolve` | Resolve the bound repository's owner/name. |
@@ -124,7 +157,7 @@ Grouped by SDK namespace, sorted by path.
 | GET | `/api/v1/agent/github/worktrees` | `agent.github.worktrees.list` | `hoody agent github worktrees list` | List linked worktrees. |
 | POST | `/api/v1/agent/github/worktrees` | `agent.github.worktrees.create` | `hoody agent github worktrees create` | Add a linked worktree. |
 | POST | `/api/v1/agent/github/worktrees/remove` | `agent.github.worktrees.delete` | `hoody agent github worktrees delete` | Remove a linked worktree. |
-| POST | `/api/v1/agent/headless/runs` | `agent.headless.start` | — | Create a headless one-shot run. |
+| POST | `/api/v1/agent/headless/runs` | `agent.headless.start` | `hoody agent headless start --stream` (hidden) | Create a headless one-shot run. |
 | GET | `/api/v1/agent/health` | `agent.kit.getHealth` | `hoody agent health` | Standardized health check. |
 | POST | `/api/v1/agent/hoody/auth/bootstrap` | `agent.login` | — | Sign this computer's agent in to the Hoody platform with a token of the box's owner. Until then the agent's shell and file tools answer "not logged in". |
 | GET | `/api/v1/agent/hoody/auth/status` | `agent.whoami` | `hoody agent whoami` | Hoody platform identity and realm scope. |
@@ -133,7 +166,7 @@ Grouped by SDK namespace, sorted by path.
 | GET | `/api/v1/agent/hooks` | `agent.hooks.list` | `hoody agent hooks list` | List hooks. |
 | PUT | `/api/v1/agent/hooks` | `agent.hooks.upsert` | `hoody agent hooks upsert` | Upsert a hook. |
 | POST | `/api/v1/agent/hooks/begin-write` | `agent.hooks.createWriteIntent` | `hoody agent hooks writeintents create` | Begin a hook write (nonce). |
-| POST | `/api/v1/agent/hooks/disable-all` | `agent.hooks.enableAll` | `hoody agent hooks enable` | Resume hooks: clear the hook suspension in the selected scope. Hooks stay suspended when another settings layer still sets it. |
+| POST | `/api/v1/agent/hooks/disable-all` | `agent.hooks.enableAll` | `hoody agent hooks enable --all` | Resume hooks: clear the hook suspension in the selected scope. Hooks stay suspended when another settings layer still sets it. |
 | POST | `/api/v1/agent/hooks/reload` | `agent.hooks.reload` | `hoody agent hooks reload` | Reload hooks from disk. |
 | GET | `/api/v1/agent/hooks/rules` | `agent.hooks.getRules` | `hoody agent hooks rules get` | Get the tool-call rules. |
 | POST | `/api/v1/agent/hooks/rules` | `agent.hooks.setRules` | `hoody agent hooks rules set` | Set the tool-call rules. |
@@ -153,10 +186,10 @@ Grouped by SDK namespace, sorted by path.
 | GET | `/api/v1/agent/logs/export` | `agent.logs.export` | `hoody agent logs export` | Export logs as a downloadable file. |
 | GET | `/api/v1/agent/logs/sources` | `agent.logs.listSources` | `hoody agent logs sources list` | Log sources. |
 | GET | `/api/v1/agent/logs/stats` | `agent.logs.getStats` | `hoody agent logs stats` | Log statistics. |
-| GET | `/api/v1/agent/logs/stream` | `agent.logs.stream` | — | Stream the log tail (SSE). |
+| GET | `/api/v1/agent/logs/stream` | `agent.logs.stream` | `hoody agent logs stream` (hidden) | Stream the log tail (SSE). |
 | GET | `/api/v1/agent/loops` | `agent.loops.list` | `hoody agent loops list` | List loops across all sessions. |
 | POST | `/api/v1/agent/mcp/import` | `agent.mcp.import` | `hoody agent mcp import` | Import MCP servers from another tool's config. |
-| POST | `/api/v1/agent/mcp/parse` | `agent.mcp.previewImport` | `hoody agent mcp import` | Preview an MCP config import. |
+| POST | `/api/v1/agent/mcp/parse` | `agent.mcp.previewImport` | `hoody agent mcp import --preview` | Preview an MCP config import. |
 | POST | `/api/v1/agent/mcp/probe` | `agent.mcp.test` | `hoody agent mcp test` | Probe an MCP server without saving it. |
 | POST | `/api/v1/agent/mcp/reconnect` | `agent.mcp.reconnect` | `hoody agent mcp reconnect` | Reload MCP config and reconnect. |
 | DELETE | `/api/v1/agent/mcp/servers` | `agent.mcp.delete` | `hoody agent mcp delete` | Delete an MCP server. |
@@ -214,7 +247,7 @@ Grouped by SDK namespace, sorted by path.
 | POST | `/api/v1/agent/session-create-keys/{key}/retire` | `agent.sessions.retireCreateKey` | `hoody agent sessions createkeys retire` | Retire a session create key no read found. |
 | GET | `/api/v1/agent/sessions` | `agent.sessions.list` | `hoody agent sessions list` | List sessions. |
 | POST | `/api/v1/agent/sessions` | `agent.sessions.create` | `hoody agent sessions create` | Create, fork, or attach a session. |
-| GET | `/api/v1/agent/sessions:events` | `agent.sessions.streamMany` | — | Watch up to 32 live sessions' events on one stream (SSE). |
+| GET | `/api/v1/agent/sessions:events` | `agent.sessions.streamMany` | `hoody agent sessions batch stream` (hidden) | Watch up to 32 live sessions' events on one stream (SSE). |
 | DELETE | `/api/v1/agent/sessions/{id}` | `agent.sessions.delete` | `hoody agent sessions delete` | Close a session and hard-delete it: the persisted record is removed too, not only the live connection. |
 | GET | `/api/v1/agent/sessions/{id}` | `agent.sessions.get` | `hoody agent sessions get` | Get a session summary. |
 | PATCH | `/api/v1/agent/sessions/{id}` | `agent.sessions.rename` | `hoody agent sessions rename` | Rename a session. |
@@ -234,6 +267,8 @@ Grouped by SDK namespace, sorted by path.
 | PATCH | `/api/v1/agent/sessions/{id}/attachments/{lease_id}` | `agent.sessions.attachments.renew` | `hoody agent sessions attachments renew` | Renew an attachment lease. |
 | PATCH | `/api/v1/agent/sessions/{id}/auto-reply` | `agent.sessions.autoReply.update` | `hoody agent sessions autoreply update` | Arm/disarm the auto-reply loop. |
 | PATCH | `/api/v1/agent/sessions/{id}/auto-reply/writes` | `agent.sessions.autoReply.enableWrites` | `hoody agent sessions autoreply writes disable` | Flip the auto-reply write opt-in. |
+| PUT | `/api/v1/agent/sessions/{id}/auto-review` | `agent.sessions.autoReview.update` | — | Set the session's automatic-review settings. |
+| GET | `/api/v1/agent/sessions/{id}/auto-review/reports` | `agent.sessions.autoReview.listReports` | — | List the reports of a session's automatic reviews. |
 | GET | `/api/v1/agent/sessions/{id}/bash-jobs` | `agent.sessions.listShells` | `hoody agent sessions shells list` | List a session's background shells. |
 | POST | `/api/v1/agent/sessions/{id}/bash-jobs/{job_id}/stop` | `agent.sessions.stopShell` | `hoody agent sessions shells stop` | Stop one of a session's background shells. |
 | POST | `/api/v1/agent/sessions/{id}/cancel` | `agent.sessions.turns.cancel` | `hoody agent sessions turns cancel` | Cancel the active turn (Esc), or one named turn. |
@@ -253,18 +288,21 @@ Grouped by SDK namespace, sorted by path.
 | DELETE | `/api/v1/agent/sessions/{id}/loops/{loopId}` | `agent.loops.delete` | `hoody agent loops delete` | Delete a loop. |
 | PATCH | `/api/v1/agent/sessions/{id}/loops/{loopId}` | `agent.loops.update` | `hoody agent loops update` | Update a loop. |
 | POST | `/api/v1/agent/sessions/{id}/loops/{loopId}/run-now` | `agent.loops.startRun` | `hoody agent loops runs start` | Run a loop immediately. |
-| POST | `/api/v1/agent/sessions/{id}/messages` | `agent.sessions.turns.start` | — | Dispatch a turn (fire-and-observe). |
+| POST | `/api/v1/agent/sessions/{id}/messages` | `agent.sessions.turns.start` | `hoody agent sessions turns start` (hidden) | Dispatch a turn (fire-and-observe). |
 | PATCH | `/api/v1/agent/sessions/{id}/model` | `agent.sessions.setModel` | `hoody agent sessions model set` | Switch the session model. |
+| PUT | `/api/v1/agent/sessions/{id}/parallel-helpers` | `agent.sessions.parallelHelpers.update` | — | Set how many of the session's helpers run at once. |
+| POST | `/api/v1/agent/sessions/{id}/prompt:stream` | `agent.sessions.turns.start` with `stream: true` | `hoody agent sessions turns start --stream` (hidden) | Dispatch a turn and stream the response. |
 | POST | `/api/v1/agent/sessions/{id}/prompt:sync` | `agent.sessions.turns.run` | `hoody agent sessions turns run` | Dispatch a turn and block until it ends (no reply text: read it from the transcript) |
 | GET | `/api/v1/agent/sessions/{id}/replay` | `agent.sessions.replay` | `hoody agent sessions replay` | Replay a live session's buffered events. |
+| POST | `/api/v1/agent/sessions/{id}/review` | `agent.sessions.review` | — | Review the session's last turn now. |
 | GET | `/api/v1/agent/sessions/{id}/rules/applies` | `agent.sessions.listApplicableRules` | `hoody agent sessions rules applicable list` | Which tool-call rules apply. |
 | GET | `/api/v1/agent/sessions/{id}/slash-commands` | `agent.sessions.listSlashCommands` | `hoody agent sessions slashcommands list` | List the slash commands a session's chat offers. |
 | GET | `/api/v1/agent/sessions/{id}/state` | `agent.sessions.getSnapshot` | `hoody agent sessions snapshot get` | Read a session's recoverable state. |
-| GET | `/api/v1/agent/sessions/{id}/stream` | `agent.sessions.connect` | — | Attach to a session's event stream (WebSocket / SSE). |
+| GET | `/api/v1/agent/sessions/{id}/stream` | `agent.sessions.stream` | `hoody agent sessions stream` (hidden) | Attach to a session's event stream (WebSocket / SSE). |
 | GET | `/api/v1/agent/sessions/{id}/tasks` | `agent.sessions.tasks.list` | `hoody agent sessions tasks list` | List a session's background tasks. |
 | POST | `/api/v1/agent/sessions/{id}/tasks/{tid}/cancel` | `agent.sessions.tasks.cancel` | `hoody agent sessions tasks cancel` | Cancel a background task. |
 | GET | `/api/v1/agent/sessions/{id}/tasks/{tid}/transcript` | `agent.sessions.tasks.getTranscript` | `hoody agent sessions tasks transcript get` | Read a background task's transcript. |
-| POST | `/api/v1/agent/sessions/{id}/tasks/cancel` | `agent.sessions.tasks.cancelAll` | `hoody agent sessions tasks cancel` | Cancel all background tasks. |
+| POST | `/api/v1/agent/sessions/{id}/tasks/cancel` | `agent.sessions.tasks.cancelAll` | `hoody agent sessions tasks cancel --all` | Cancel all background tasks. |
 | GET | `/api/v1/agent/sessions/{id}/tools` | `agent.sessions.tools.list` | `hoody agent sessions tools list` | List a session's effective tool set. |
 | POST | `/api/v1/agent/sessions/{id}/tools/{name}/run` | `agent.sessions.tools.run` | `hoody agent sessions tools run` | Run a tool inside a live session (gated). |
 | GET | `/api/v1/agent/sessions/{id}/tools/mcp` | `agent.sessions.tools.listMcp` | `hoody agent sessions tools mcp list` | List a session's MCP tools. |
@@ -335,6 +373,7 @@ Grouped by SDK namespace, sorted by path.
 | GET | `/api/v1/agent/tools/{name}` | `agent.tools.get` | `hoody agent tools get` | Get one tool schema. |
 | POST | `/api/v1/agent/tools/{name}/run` | `agent.tools.run` | `hoody agent tools run` | Run a tool (sessionless, gated). |
 | POST | `/api/v1/agent/tools/{name}/runAsync` | `agent.tools.start` | `hoody agent tools start` | Run a tool asynchronously (sessionless, gated). |
+| POST | `/api/v1/agent/tools/{name}/stream` | `agent.tools.run` with `stream: true` | `hoody agent tools run --stream` | Run a tool with a streamed result (sessionless, gated). |
 | GET | `/api/v1/agent/tools/read-only` | `agent.tools.listReadOnly` | `hoody agent tools readonly list` | List the read-only tool subset. |
 | GET | `/api/v1/agent/usage/by-account` | `agent.usage.listByAccount` | `hoody agent usage accounts list` | Usage rollup by account. |
 | GET | `/api/v1/agent/usage/by-model` | `agent.usage.listByModel` | `hoody agent usage models list` | Usage rollup by model. |
@@ -353,7 +392,7 @@ Grouped by SDK namespace, sorted by path.
 
 ---
 
-## `api` — 282 endpoints
+## `api` — 491 endpoints
 
 | HTTP | Path | SDK Method | CLI Command | Summary |
 |------|------|------------|-------------|---------|
@@ -364,6 +403,7 @@ Grouped by SDK namespace, sorted by path.
 | POST | `/api/v1/auth/authorize` | `api.auth.oauth.authorize` | `hoody auth oauth authorize` | Begin a PKCE OAuth authorization |
 | GET | `/api/v1/auth/available-regions` | `api.servers.listRegions` | `hoody servers regions list` | Get available server regions |
 | GET | `/api/v1/auth/config` | `api.auth.getConfig` | `hoody auth config get` | Get the public sign-in configuration |
+| GET | `/api/v1/auth/device/authorize` | — | — | Start the device-leg OAuth (cookie + ticket gated) |
 | POST | `/api/v1/auth/device/code` | `api.auth.device.start` | `hoody auth device start` | Start a device authorization flow (RFC-8628-inspired) |
 | POST | `/api/v1/auth/device/deny` | `api.auth.device.deny` | — | Refuse the device ('Don't authorize') |
 | POST | `/api/v1/auth/device/login` | `api.auth.device.login` | — | Password sign-in for the device authorize step (cookie + ticket gated) |
@@ -373,26 +413,42 @@ Grouped by SDK namespace, sorted by path.
 | POST | `/api/v1/auth/email-change/revert` | `api.auth.email.undoChange` | `hoody auth email change undo` | Undo an email address change |
 | POST | `/api/v1/auth/exchange` | `api.auth.oauth.exchange` | `hoody auth oauth exchange` | Exchange a PKCE authorization code for tokens |
 | POST | `/api/v1/auth/forgot-password` | `api.auth.recoverPassword` | `hoody auth password recover` | Request password reset |
+| GET | `/api/v1/auth/github` | — | — | Redirect to GitHub OAuth |
+| GET | `/api/v1/auth/github/callback` | — | — | GitHub OAuth callback |
+| GET | `/api/v1/auth/google` | — | — | Redirect to Google OAuth |
+| GET | `/api/v1/auth/google/callback` | — | — | Google OAuth callback |
 | POST | `/api/v1/auth/intent/cancel` | `api.auth.oauth.cancelIntent` | `hoody auth oauth intents cancel` | Cancel a pending OAuth intent or 2FA temp_token |
 | POST | `/api/v1/auth/launch/initiate` | `api.auth.oauth.startLaunch` | — | Initiate OAuth popup-handoff launch |
+| GET | `/api/v1/auth/launch/start` | — | — | Start OAuth popup-handoff via single-use ticket |
 | POST | `/api/v1/auth/resend-verification` | `api.auth.email.sendVerification` | `hoody auth email verification send` | Resend verification email |
 | POST | `/api/v1/auth/reset-password` | `api.auth.resetPassword` | `hoody auth password reset` | Reset password |
 | POST | `/api/v1/auth/signup` | `api.auth.signup` | — | Sign up with email and password |
 | GET | `/api/v1/auth/tokens` | `api.auth.tokens.list` | `hoody auth tokens list` | List auth tokens |
 | POST | `/api/v1/auth/tokens` | `api.auth.tokens.create` | `hoody auth tokens create` | Create a new auth token |
 | DELETE | `/api/v1/auth/tokens/{id}` | `api.auth.tokens.delete` | `hoody auth tokens delete` | Delete auth token |
-| GET | `/api/v1/auth/tokens/{id}` | `api.auth.tokens.get` | `hoody auth tokens get` | Get auth token by ID |
+| GET | `/api/v1/auth/tokens/{id}` | `api.auth.tokens.get` | `hoody auth tokens get <id>` | Get auth token by ID |
+| PATCH | `/api/v1/auth/tokens/{id}` | — | `hoody auth tokens update` | Update auth token |
 | PUT | `/api/v1/auth/tokens/{id}` | `api.auth.tokens.update` | `hoody auth tokens update` | Update auth token |
 | POST | `/api/v1/auth/tokens/{id}/add-realm` | `api.auth.tokens.addRealm` | `hoody auth tokens realms add` | Add realm to auth token |
 | POST | `/api/v1/auth/tokens/{id}/copy` | `api.auth.tokens.copy` | `hoody auth tokens copy` | Copy auth token |
 | POST | `/api/v1/auth/tokens/{id}/remove-realm` | `api.auth.tokens.removeRealm` | `hoody auth tokens realms remove` | Remove realm from auth token |
+| DELETE | `/api/v1/auth/tokens/me` | `api.auth.tokens.revokeCurrent` | `hoody auth tokens revoke` | Revoke current auth token |
 | GET | `/api/v1/auth/tokens/me` | `api.auth.tokens.getCurrent` | `hoody auth tokens get` | Get current auth token details |
+| PATCH | `/api/v1/auth/tokens/me/public-profile` | — | `hoody auth tokens publicprofiles update` | Update current auth token public profile |
 | PUT | `/api/v1/auth/tokens/me/public-profile` | `api.auth.tokens.updatePublicProfile` | `hoody auth tokens publicprofiles update` | Update current auth token public profile |
 | GET | `/api/v1/auth/tokens/public-profiles/{public_key}` | `api.auth.tokens.getPublicProfile` | `hoody auth tokens publicprofiles get` | Get auth token public profile by public key |
 | GET | `/api/v1/auth/tokens/templates` | `api.auth.tokens.listTemplates` | `hoody auth tokens templates list` | List permission templates |
 | POST | `/api/v1/auth/two-factor/undo` | `api.auth.twoFactor.undoEnrollment` | `hoody auth 2fa enrollment undo` | Undo a two-factor enrollment ("this was not me") |
 | POST | `/api/v1/auth/verify-email` | `api.auth.email.verify` | `hoody auth email verify` | Verify email address |
 | POST | `/api/v1/auth/verify-email/disown` | `api.auth.email.disown` | `hoody auth email disown` | Answer a verification email with "I didn't create this account" |
+| GET | `/api/v1/bot-peers` | `api.botPeers.list` | — | List your Bot pairs |
+| POST | `/api/v1/bot-peers` | `api.botPeers.create` | — | Allow one Bot to ask another |
+| DELETE | `/api/v1/bot-peers/{id}` | `api.botPeers.delete` | — | Remove a Bot pair |
+| GET | `/api/v1/bot-peers/{id}` | `api.botPeers.get` | — | Get a Bot pair |
+| POST | `/api/v1/bot-peers/{id}/activate` | `api.botPeers.activate` | — | Activate a Bot pair |
+| POST | `/api/v1/bot-peers/{id}/key` | `api.botPeers.reissueKey` | — | Give a Bot pair a new key |
+| POST | `/api/v1/bot-peers/{id}/pause` | `api.botPeers.pause` | — | Pause a Bot pair |
+| POST | `/api/v1/bot-peers/{id}/resume` | `api.botPeers.resume` | — | Resume a Bot pair |
 | GET | `/api/v1/bot-urls` | `api.botUrls.list` | `hoody boturls list` | List your Bot URLs |
 | POST | `/api/v1/bot-urls` | `api.botUrls.create` | `hoody boturls create` | Create a Bot URL |
 | DELETE | `/api/v1/bot-urls/{id}` | `api.botUrls.delete` | `hoody boturls delete` | Delete a Bot URL |
@@ -402,20 +458,23 @@ Grouped by SDK namespace, sorted by path.
 | DELETE | `/api/v1/bot-urls/{id}/keys/{keyId}` | `api.botUrls.keys.revoke` | `hoody boturls keys revoke` | Revoke a key |
 | PATCH | `/api/v1/bot-urls/{id}/keys/{keyId}` | `api.botUrls.keys.update` | `hoody boturls keys update` | Change a key |
 | POST | `/api/v1/bot-urls/{id}/keys/{keyId}/rotate` | `api.botUrls.keys.rotate` | `hoody boturls keys rotate` | Rotate a key |
-| POST | `/api/v1/bot-urls/{id}/keys/revoke-all` | `api.botUrls.keys.revokeAll` | `hoody boturls keys revoke` | Revoke every key |
+| POST | `/api/v1/bot-urls/{id}/keys/revoke-all` | `api.botUrls.keys.revokeAll` | `hoody boturls keys revoke --all` | Revoke every key |
 | POST | `/api/v1/bot-urls/{id}/panic` | `api.botUrls.panic` | `hoody boturls panic` | Panic: turn a Bot URL off and revoke every key |
 | POST | `/api/v1/bot-urls/{id}/repoint` | `api.botUrls.repoint` | `hoody boturls repoint` | Point a Bot URL at another computer |
 | GET | `/api/v1/bot-urls/suggest-label` | `api.botUrls.suggestLabel` | `hoody boturls label suggest` | Suggest a free Bot name |
 | GET | `/api/v1/computers/` | `api.computers.list` | `hoody computers list` | Get all computers |
 | DELETE | `/api/v1/computers/{id}` | `api.computers.delete` | `hoody computers delete` | Delete a computer |
 | GET | `/api/v1/computers/{id}` | `api.computers.get` | `hoody computers get` | Get a computer by ID |
+| PATCH | `/api/v1/computers/{id}` | — | `hoody computers update` | Update a computer |
 | PUT | `/api/v1/computers/{id}` | `api.computers.update` | `hoody computers update` | Update a computer |
 | POST | `/api/v1/computers/{id}/{operation}` | `api.computers.stop` | `hoody computers start` | Manage computer |
 | POST | `/api/v1/computers/{id}/authorize` | `api.computers.createClaim` | `hoody computers claims create` | Authorize Computer Access |
 | POST | `/api/v1/computers/{id}/copy` | `api.computers.copy` | `hoody computers copy` | Copy a computer |
 | GET | `/api/v1/computers/{id}/env` | `api.computers.env.list` | `hoody computers env list` | List computer environment variables |
+| PATCH | `/api/v1/computers/{id}/env` | — | — | Bulk set computer environment variables |
 | PUT | `/api/v1/computers/{id}/env` | `api.computers.env.update` | `hoody computers env update` | Bulk set computer environment variables |
 | DELETE | `/api/v1/computers/{id}/env/{key}` | `api.computers.env.delete` | `hoody computers env delete` | Delete a single environment variable |
+| PATCH | `/api/v1/computers/{id}/env/{key}` | — | — | Set a single environment variable |
 | PUT | `/api/v1/computers/{id}/env/{key}` | `api.computers.env.set` | `hoody computers env set` | Set a single environment variable |
 | DELETE | `/api/v1/computers/{id}/firewall/egress` | `api.firewall.egress.delete` | `hoody firewall egress delete` | Remove Egress Rule(s) |
 | PATCH | `/api/v1/computers/{id}/firewall/egress` | `api.firewall.egress.enable` | `hoody firewall egress enable` | Toggle Egress Rule State |
@@ -425,9 +484,12 @@ Grouped by SDK namespace, sorted by path.
 | POST | `/api/v1/computers/{id}/firewall/ingress` | `api.firewall.ingress.create` | `hoody firewall ingress create` | Add Ingress Rule |
 | POST | `/api/v1/computers/{id}/firewall/reset` | `api.firewall.reset` | `hoody firewall reset` | Reset computer firewall |
 | GET | `/api/v1/computers/{id}/firewall/rules` | `api.firewall.listRules` | `hoody firewall rules list` | List computer firewall rules |
+| PATCH | `/api/v1/computers/{id}/kvm` | — | `hoody computers kvm enable` | Enable or disable /dev/kvm (run VMs in the computer) |
 | PUT | `/api/v1/computers/{id}/kvm` | `api.computers.enableKvm` | `hoody computers kvm enable` | Enable or disable /dev/kvm (run VMs in the computer) |
+| POST | `/api/v1/computers/{id}/make-default` | `api.computers.setDefault` | `hoody computers default set` | Make a computer your default |
 | DELETE | `/api/v1/computers/{id}/network` | `api.network.delete` | `hoody network delete` | Remove computer network configuration |
 | GET | `/api/v1/computers/{id}/network` | `api.network.get` | `hoody network get` | Get computer network configuration |
+| PATCH | `/api/v1/computers/{id}/network` | — | — | Update computer network configuration |
 | PUT | `/api/v1/computers/{id}/network` | `api.network.update` | `hoody network update` | Update computer network configuration |
 | POST | `/api/v1/computers/{id}/network/start` | `api.network.start` | `hoody network start` | Start computer network proxy/blocking |
 | POST | `/api/v1/computers/{id}/network/stop` | `api.network.stop` | `hoody network stop` | Stop computer network proxy/blocking |
@@ -435,33 +497,43 @@ Grouped by SDK namespace, sorted by path.
 | GET | `/api/v1/computers/{id}/proxy/groups` | `api.computers.proxy.listGroups` | `hoody computers proxy groups list` | List computer proxy groups |
 | GET | `/api/v1/computers/{id}/proxy/hooks` | `api.computers.proxy.listHooks` | `hoody computers proxy hooks list` | List all proxy hooks for a computer |
 | DELETE | `/api/v1/computers/{id}/proxy/hooks/{service}` | `api.computers.proxy.clearHooks` | `hoody computers proxy hooks clear` | Clear all hooks for a service |
-| GET | `/api/v1/computers/{id}/proxy/hooks/{service}` | `api.computers.proxy.listHooksByService` | `hoody computers proxy hooks list` | List hooks for a specific service |
+| GET | `/api/v1/computers/{id}/proxy/hooks/{service}` | `api.computers.proxy.listHooksByService` | `hoody computers proxy hooks list <service>` | List hooks for a specific service |
 | POST | `/api/v1/computers/{id}/proxy/hooks/{service}` | `api.computers.proxy.createHook` | `hoody computers proxy hooks create` | Append or insert a new hook |
 | DELETE | `/api/v1/computers/{id}/proxy/hooks/{service}/{hookId}` | `api.computers.proxy.deleteHook` | `hoody computers proxy hooks delete` | Remove a hook |
 | GET | `/api/v1/computers/{id}/proxy/hooks/{service}/{hookId}` | `api.computers.proxy.getHook` | `hoody computers proxy hooks get` | Get a single hook by id |
+| PATCH | `/api/v1/computers/{id}/proxy/hooks/{service}/{hookId}` | — | `hoody computers proxy hooks set` | Replace a hook in place |
 | PUT | `/api/v1/computers/{id}/proxy/hooks/{service}/{hookId}` | `api.computers.proxy.setHook` | `hoody computers proxy hooks set` | Replace a hook in place |
 | PATCH | `/api/v1/computers/{id}/proxy/hooks/{service}/{hookId}/position` | `api.computers.proxy.moveHook` | `hoody computers proxy hooks move` | Move a hook to a new position |
 | DELETE | `/api/v1/computers/{id}/proxy/permissions` | `api.computers.proxy.deletePermissions` | `hoody computers proxy permissions delete` | Delete computer proxy permissions |
 | GET | `/api/v1/computers/{id}/proxy/permissions` | `api.computers.proxy.getPermissions` | `hoody computers proxy permissions get` | Get computer proxy permissions |
+| PATCH | `/api/v1/computers/{id}/proxy/permissions` | — | — | Replace computer proxy permissions JSON |
 | PUT | `/api/v1/computers/{id}/proxy/permissions` | `api.computers.proxy.setPermissions` | `hoody computers proxy permissions set` | Replace computer proxy permissions JSON |
 | PATCH | `/api/v1/computers/{id}/proxy/permissions/default` | `api.computers.proxy.setDefault` | `hoody computers proxy default set` | Update computer default proxy permission policy |
 | DELETE | `/api/v1/computers/{id}/proxy/permissions/groups/{groupName}` | `api.computers.proxy.deleteGroup` | `hoody computers proxy groups delete` | Remove computer authentication group |
+| PATCH | `/api/v1/computers/{id}/proxy/permissions/groups/{groupName}/ip` | — | — | Set IP authentication group (computer) |
 | PUT | `/api/v1/computers/{id}/proxy/permissions/groups/{groupName}/ip` | `api.computers.proxy.setIpGroup` | `hoody computers proxy groups ip set` | Set IP authentication group (computer) |
+| PATCH | `/api/v1/computers/{id}/proxy/permissions/groups/{groupName}/jwt` | — | — | Set JWT authentication group (computer) |
 | PUT | `/api/v1/computers/{id}/proxy/permissions/groups/{groupName}/jwt` | `api.computers.proxy.setJwtGroup` | `hoody computers proxy groups jwt set` | Set JWT authentication group (computer) |
+| PATCH | `/api/v1/computers/{id}/proxy/permissions/groups/{groupName}/password` | — | — | Set password authentication group (computer) |
 | PUT | `/api/v1/computers/{id}/proxy/permissions/groups/{groupName}/password` | `api.computers.proxy.setPasswordGroup` | `hoody computers proxy groups password set` | Set password authentication group (computer) |
+| PATCH | `/api/v1/computers/{id}/proxy/permissions/groups/{groupName}/token` | — | — | Set token authentication group (computer) |
 | PUT | `/api/v1/computers/{id}/proxy/permissions/groups/{groupName}/token` | `api.computers.proxy.setTokenGroup` | `hoody computers proxy groups token set` | Set token authentication group (computer) |
 | DELETE | `/api/v1/computers/{id}/proxy/permissions/permissions/{groupName}` | `api.computers.proxy.clearGroupPermissions` | `hoody computers proxy groups permissions clear` | Remove all program permissions for a computer group |
+| PATCH | `/api/v1/computers/{id}/proxy/permissions/permissions/{groupName}` | — | — | Set computer group program permission |
 | PUT | `/api/v1/computers/{id}/proxy/permissions/permissions/{groupName}` | `api.computers.proxy.setGroupPermission` | `hoody computers proxy groups permissions set` | Set computer group program permission |
 | DELETE | `/api/v1/computers/{id}/proxy/permissions/permissions/{groupName}/{program}` | `api.computers.proxy.deleteGroupPermission` | `hoody computers proxy groups permissions delete` | Remove a single program permission for a computer group |
 | PATCH | `/api/v1/computers/{id}/proxy/permissions/state` | `api.computers.proxy.enable` | `hoody computers proxy enable` | Update computer proxy enable state |
 | GET | `/api/v1/computers/{id}/proxy/services` | `api.computers.proxy.listServices` | `hoody computers proxy services list` | List services referenced in proxy config |
 | GET | `/api/v1/computers/{id}/proxy/services/{service}` | `api.computers.proxy.getService` | `hoody computers proxy services get` | Get merged proxy view for a service |
 | GET | `/api/v1/computers/{id}/proxy/settings` | `api.computers.proxy.getSettings` | `hoody computers proxy settings get` | Get computer proxy root settings |
+| PATCH | `/api/v1/computers/{id}/proxy/settings` | — | `hoody computers proxy settings update` | Update computer proxy root settings |
 | PUT | `/api/v1/computers/{id}/proxy/settings` | `api.computers.proxy.updateSettings` | `hoody computers proxy settings update` | Update computer proxy root settings |
 | GET | `/api/v1/computers/{id}/snapshots` | `api.snapshots.list` | `hoody snapshots list` | Get computer snapshots |
 | POST | `/api/v1/computers/{id}/snapshots` | `api.snapshots.create` | `hoody snapshots create` | Create computer snapshot |
 | DELETE | `/api/v1/computers/{id}/snapshots/{name}` | `api.snapshots.delete` | `hoody snapshots delete` | Delete computer snapshot |
+| PATCH | `/api/v1/computers/{id}/snapshots/{name}` | — | — | Restore computer from snapshot |
 | PUT | `/api/v1/computers/{id}/snapshots/{name}` | `api.snapshots.restore` | `hoody snapshots restore` | Restore computer from snapshot |
+| PATCH | `/api/v1/computers/{id}/snapshots/{name}/alias` | — | — | Update snapshot alias |
 | PUT | `/api/v1/computers/{id}/snapshots/{name}/alias` | `api.snapshots.setAlias` | `hoody snapshots alias set` | Update snapshot alias |
 | GET | `/api/v1/computers/{id}/stats` | `api.computers.getStats` | `hoody computers stats` | Get computer resource statistics |
 | GET | `/api/v1/computers/{id}/status-logs` | `api.computers.listStatusHistory` | `hoody computers statushistory list` | Get status logs for a computer |
@@ -472,29 +544,179 @@ Grouped by SDK namespace, sorted by path.
 | GET | `/api/v1/computers/{id}/storage/shares/{shareId}` | `api.storage.shares.get` | `hoody storage shares get` | Get storage share |
 | PATCH | `/api/v1/computers/{id}/storage/shares/{shareId}` | `api.storage.shares.update` | `hoody storage shares update` | Update storage share |
 | POST | `/api/v1/computers/{id}/sync` | `api.computers.sync` | `hoody computers sync` | Sync a copied computer with its source |
+| GET | `/api/v1/computers/default-candidates` | `api.computers.listDefaultCandidates` | `hoody computers default candidates list` | List the computers that can be your default |
+| GET | `/api/v1/domains` | `api.domains.list` | `hoody domains list` | List your domains |
+| POST | `/api/v1/domains` | `api.domains.register` | `hoody domains register` | Register a domain |
+| GET | `/api/v1/domains/{domain}` | `api.domains.get` | `hoody domains get` | Get one domain |
+| POST | `/api/v1/domains/{domain}/auth-code` | `api.domains.getAuthCode` | `hoody domains authcode get` | Get the transfer code of a domain |
+| PATCH | `/api/v1/domains/{domain}/auto-renew` | — | `hoody domains autorenew enable` | Turn auto-renew on or off |
+| PUT | `/api/v1/domains/{domain}/auto-renew` | `api.domains.enableAutoRenew` | `hoody domains autorenew enable` | Turn auto-renew on or off |
+| GET | `/api/v1/domains/{domain}/dns` | `api.domains.dns.getStatus` | `hoody domains dns status` | Get the DNS status of a domain |
+| GET | `/api/v1/domains/{domain}/dns/export` | `api.domains.dns.export` | `hoody domains dns export` | Export the DNS records as a zone file |
+| GET | `/api/v1/domains/{domain}/dns/records` | `api.domains.dns.list` | `hoody domains dns list` | List the DNS records of a domain |
+| PATCH | `/api/v1/domains/{domain}/dns/records` | — | `hoody domains dns set` | Replace all DNS records |
+| POST | `/api/v1/domains/{domain}/dns/records` | `api.domains.dns.create` | `hoody domains dns create` | Add a DNS record |
+| PUT | `/api/v1/domains/{domain}/dns/records` | `api.domains.dns.set` | `hoody domains dns set` | Replace all DNS records |
+| DELETE | `/api/v1/domains/{domain}/dns/records/{recordId}` | `api.domains.dns.delete` | `hoody domains dns delete` | Delete a DNS record |
+| GET | `/api/v1/domains/{domain}/dns/records/{recordId}` | `api.domains.dns.get` | `hoody domains dns get` | Get one DNS record |
+| PATCH | `/api/v1/domains/{domain}/dns/records/{recordId}` | `api.domains.dns.update` | `hoody domains dns update` | Change a DNS record |
+| GET | `/api/v1/domains/{domain}/nameservers` | `api.domains.getNameservers` | `hoody domains nameservers get` | Get the nameservers of a domain |
+| PATCH | `/api/v1/domains/{domain}/nameservers` | — | `hoody domains nameservers set` | Set the nameservers of a domain |
+| PUT | `/api/v1/domains/{domain}/nameservers` | `api.domains.setNameservers` | `hoody domains nameservers set` | Set the nameservers of a domain |
+| POST | `/api/v1/domains/{domain}/point` | `api.domains.point` | `hoody domains point` | Point a domain at a computer |
+| GET | `/api/v1/domains/{domain}/registrant` | `api.domains.getRegistrant` | `hoody domains registrant get` | Get the owner of a domain |
+| PATCH | `/api/v1/domains/{domain}/registrant` | `api.domains.updateRegistrant` | `hoody domains registrant update` | Change the address and phone of a domain's owner |
+| POST | `/api/v1/domains/{domain}/renew` | `api.domains.renew` | `hoody domains renew` | Renew a domain |
+| DELETE | `/api/v1/domains/{domain}/transfer-code-request` | `api.domains.cancelTransferCodeRequest` | `hoody domains transfercode cancel` | Cancel a transfer code request |
+| POST | `/api/v1/domains/{domain}/transfer-code-request` | `api.domains.requestTransferCode` | `hoody domains transfercode request` | Request the transfer code of a domain |
+| PATCH | `/api/v1/domains/{domain}/transfer-lock` | — | `hoody domains transferlock enable` | Turn the transfer lock on or off |
+| PUT | `/api/v1/domains/{domain}/transfer-lock` | `api.domains.enableTransferLock` | `hoody domains transferlock enable` | Turn the transfer lock on or off |
+| POST | `/api/v1/domains/{domain}/unpoint` | `api.domains.unpoint` | `hoody domains unpoint` | Stop pointing a domain at a computer |
+| GET | `/api/v1/domains/{domain}/verification` | `api.domains.getVerification` | `hoody domains verification get` | Get the owner email confirmation of a domain |
+| POST | `/api/v1/domains/{domain}/verification/send` | `api.domains.sendVerification` | `hoody domains verification send` | Send the owner email confirmation again |
+| PATCH | `/api/v1/domains/{domain}/whois-privacy` | — | `hoody domains whoisprivacy enable` | Turn WHOIS privacy on or off |
+| PUT | `/api/v1/domains/{domain}/whois-privacy` | `api.domains.enableWhoisPrivacy` | `hoody domains whoisprivacy enable` | Turn WHOIS privacy on or off |
+| GET | `/api/v1/domains/check` | `api.domains.check` | `hoody domains check` | Check whether domain names are available |
+| GET | `/api/v1/domains/contacts` | `api.domains.contacts.list` | `hoody domains contacts list` | List your contacts |
+| POST | `/api/v1/domains/contacts` | `api.domains.contacts.create` | `hoody domains contacts create` | Save a contact |
+| DELETE | `/api/v1/domains/contacts/{id}` | `api.domains.contacts.delete` | `hoody domains contacts delete` | Delete a contact |
+| GET | `/api/v1/domains/contacts/{id}` | `api.domains.contacts.get` | `hoody domains contacts get` | Get one contact |
+| PATCH | `/api/v1/domains/contacts/{id}` | `api.domains.contacts.update` | `hoody domains contacts update` | Change a contact |
+| POST | `/api/v1/domains/contacts/{id}/make-default` | `api.domains.contacts.setDefault` | `hoody domains contacts default set` | Make a contact the default |
+| GET | `/api/v1/domains/limits` | `api.domains.getLimits` | `hoody domains limits get` | Get your domain limits |
+| GET | `/api/v1/domains/orders` | `api.domains.orders.list` | `hoody domains orders list` | List your domain orders |
+| GET | `/api/v1/domains/orders/{id}` | `api.domains.orders.get` | `hoody domains orders get` | Get one domain order |
+| GET | `/api/v1/domains/quote` | `api.domains.quote` | `hoody domains quote` | Quote a registration or renewal |
+| GET | `/api/v1/domains/tlds` | `api.domains.tlds.list` | `hoody domains tlds list` | List the TLDs you can register |
+| GET | `/api/v1/domains/tlds/{tld}` | `api.domains.tlds.get` | `hoody domains tlds get` | Get one TLD |
 | DELETE | `/api/v1/events` | `api.events.clear` | `hoody events clear` | Bulk delete events |
 | GET | `/api/v1/events` | `api.events.list` | `hoody events list` | List event history |
 | DELETE | `/api/v1/events/{id}` | `api.events.delete` | `hoody events delete` | Delete a single event |
 | GET | `/api/v1/events/{id}` | `api.events.get` | `hoody events get` | Get event details by ID |
 | POST | `/api/v1/events/cleanup` | `api.events.purge` | `hoody events purge` | Cleanup old events |
 | GET | `/api/v1/events/stats` | `api.events.getStats` | `hoody events stats` | Get event statistics |
+| GET | `/api/v1/hub/config` | — | — | Get the Hub Configuration |
 | GET | `/api/v1/images/{id}/icon` | `api.images.getIcon` | `hoody images icon get` | Get image icon |
 | POST | `/api/v1/images/import/{id}` | `api.images.import` | `hoody images import` | Import free image |
 | GET | `/api/v1/images/public` | `api.images.listPublic` | `hoody images list` | List public images |
 | GET | `/api/v1/images/public/{id}` | `api.images.getPublic` | `hoody images get` | Get public image details |
 | POST | `/api/v1/images/purchase/{id}` | `api.images.buy` | `hoody images buy` | Purchase image |
 | POST | `/api/v1/images/rate/{id}` | `api.images.rate` | `hoody images rate` | Rate image |
-| GET | `/api/v1/images/user` | `api.images.listMine` | `hoody images list` | List user images |
+| GET | `/api/v1/images/user` | `api.images.listMine` | `hoody images list --mine` | List user images |
 | GET | `/api/v1/ip` | `api.ip.get` | `hoody ip get` | Get IP Information |
 | GET | `/api/v1/ip/lookup` | `api.ip.lookup` | `hoody ip lookup` | Look Up IP Information |
+| GET | `/api/v1/mail/account` | `api.mail.account.get` | `hoody mail account get` | Get the mail account |
+| PATCH | `/api/v1/mail/account` | `api.mail.account.update` | `hoody mail account update` | Change account mail settings |
+| POST | `/api/v1/mail/account/activate` | `api.mail.account.activate` | `hoody mail account activate` | Turn on Hoody Email for the account |
+| DELETE | `/api/v1/mail/account/subdomain` | `api.mail.subdomain.delete` | `hoody mail subdomain delete` | Delete the account subdomain |
+| PATCH | `/api/v1/mail/account/subdomain` | — | `hoody mail subdomain set` | Claim or rename the account subdomain |
+| PUT | `/api/v1/mail/account/subdomain` | `api.mail.subdomain.set` | `hoody mail subdomain set` | Claim or rename the account subdomain |
+| GET | `/api/v1/mail/account/subdomain/check` | `api.mail.subdomain.check` | `hoody mail subdomain check` | Check whether a subdomain is available |
+| GET | `/api/v1/mail/addresses` | `api.mail.addresses.list` | `hoody mail addresses list` | List addresses |
+| POST | `/api/v1/mail/addresses` | `api.mail.addresses.create` | `hoody mail addresses create` | Add an alias or a throwaway address |
+| DELETE | `/api/v1/mail/addresses/{id}` | `api.mail.addresses.delete` | `hoody mail addresses delete` | Delete an address for good (it is never issued again) |
+| PATCH | `/api/v1/mail/addresses/{id}` | `api.mail.addresses.update` | `hoody mail addresses update` | Change an address |
+| GET | `/api/v1/mail/addresses/check` | `api.mail.addresses.check` | `hoody mail addresses check` | Check whether an address is available |
+| GET | `/api/v1/mail/domains` | `api.mail.domains.list` | `hoody mail domains list` | List your own email domains |
+| POST | `/api/v1/mail/domains` | `api.mail.domains.add` | `hoody mail domains add` | Add your own email domain |
+| DELETE | `/api/v1/mail/domains/{id}` | `api.mail.domains.remove` | `hoody mail domains remove` | Remove a domain |
+| GET | `/api/v1/mail/domains/{id}` | `api.mail.domains.get` | `hoody mail domains get` | Get one of your email domains |
+| PATCH | `/api/v1/mail/domains/{id}` | `api.mail.domains.update` | `hoody mail domains update` | Change a domain (catch-all, realms) |
+| POST | `/api/v1/mail/domains/{id}/check` | `api.mail.domains.check` | `hoody mail domains check` | Check the DNS records of a domain now |
+| DELETE | `/api/v1/mail/exports/{id}` | `api.mail.exports.delete` | `hoody mail exports delete` | Cancel or remove an export |
+| GET | `/api/v1/mail/exports/{id}` | `api.mail.exports.get` | `hoody mail exports get` | Read an export |
+| GET | `/api/v1/mail/exports/{id}/download` | `api.mail.exports.download` | `hoody mail exports download` | Download an export |
+| GET | `/api/v1/mail/forwarding/destinations` | `api.mail.forwarding.destinations.list` | `hoody mail forwarding destinations list` | List forwarding addresses |
+| POST | `/api/v1/mail/forwarding/destinations` | `api.mail.forwarding.destinations.add` | `hoody mail forwarding destinations add` | Add a forwarding address |
+| DELETE | `/api/v1/mail/forwarding/destinations/{id}` | `api.mail.forwarding.destinations.remove` | `hoody mail forwarding destinations remove` | Remove a forwarding address |
+| POST | `/api/v1/mail/forwarding/destinations/{id}/resend-confirmation` | `api.mail.forwarding.destinations.resendConfirmation` | `hoody mail forwarding destinations confirmation resend` | Send the confirmation again |
+| POST | `/api/v1/mail/forwarding/destinations/{id}/resume` | `api.mail.forwarding.destinations.resume` | `hoody mail forwarding destinations resume` | Resume a paused forwarding address |
+| GET | `/api/v1/mail/forwarding/rules` | `api.mail.forwarding.rules.list` | `hoody mail forwarding rules list` | List forwarding rules |
+| POST | `/api/v1/mail/forwarding/rules` | `api.mail.forwarding.rules.create` | `hoody mail forwarding rules create` | Create a forwarding rule |
+| DELETE | `/api/v1/mail/forwarding/rules/{id}` | `api.mail.forwarding.rules.delete` | `hoody mail forwarding rules delete` | Delete a forwarding rule |
+| PATCH | `/api/v1/mail/forwarding/rules/{id}` | `api.mail.forwarding.rules.update` | `hoody mail forwarding rules update` | Change a forwarding rule |
+| GET | `/api/v1/mail/hooks` | `api.mail.hooks.list` | `hoody mail hooks list` | List mail webhooks |
+| POST | `/api/v1/mail/hooks` | `api.mail.hooks.create` | `hoody mail hooks create` | Create a mail webhook (the secret is shown once) |
+| DELETE | `/api/v1/mail/hooks/{id}` | `api.mail.hooks.delete` | `hoody mail hooks delete` | Delete a mail webhook |
+| GET | `/api/v1/mail/hooks/{id}` | `api.mail.hooks.get` | `hoody mail hooks get` | Read a mail webhook |
+| PATCH | `/api/v1/mail/hooks/{id}` | `api.mail.hooks.update` | `hoody mail hooks update` | Change a mail webhook |
+| GET | `/api/v1/mail/hooks/{id}/deliveries` | `api.mail.hooks.listDeliveries` | `hoody mail hooks deliveries list` | List webhook deliveries (no bodies) |
+| POST | `/api/v1/mail/hooks/{id}/rotate-secret` | `api.mail.hooks.rotateSecret` | `hoody mail hooks secret rotate` | Rotate a webhook secret (the old one stays valid 24 h) |
+| POST | `/api/v1/mail/hooks/{id}/test` | `api.mail.hooks.test` | `hoody mail hooks test` | Send a test delivery to a webhook |
+| GET | `/api/v1/mail/mailboxes` | `api.mail.mailboxes.list` | `hoody mail mailboxes list` | List mailboxes you own or that are shared with you |
+| POST | `/api/v1/mail/mailboxes` | `api.mail.mailboxes.create` | `hoody mail mailboxes create` | Create a mailbox |
+| DELETE | `/api/v1/mail/mailboxes/{id}` | `api.mail.mailboxes.delete` | `hoody mail mailboxes delete` | Delete a mailbox (restorable for 7 days) |
+| GET | `/api/v1/mail/mailboxes/{id}` | `api.mail.mailboxes.get` | `hoody mail mailboxes get` | Get a mailbox |
+| PATCH | `/api/v1/mail/mailboxes/{id}` | `api.mail.mailboxes.update` | `hoody mail mailboxes update` | Change a mailbox |
+| GET | `/api/v1/mail/mailboxes/{id}/ai-filter` | `api.mail.aiFilter.get` | `hoody mail aifilter get` | Read the AI filter of a mailbox |
+| PATCH | `/api/v1/mail/mailboxes/{id}/ai-filter` | — | `hoody mail aifilter set` | Set the AI filter of a mailbox |
+| PUT | `/api/v1/mail/mailboxes/{id}/ai-filter` | `api.mail.aiFilter.set` | `hoody mail aifilter set` | Set the AI filter of a mailbox |
+| POST | `/api/v1/mail/mailboxes/{id}/ai-filter/test` | `api.mail.aiFilter.test` | `hoody mail aifilter test` | Try the AI filter on one message (uses AI credit) |
+| GET | `/api/v1/mail/mailboxes/{id}/attachments` | `api.mail.uploads.list` | `hoody mail uploads list` | List the attachments staged on a mailbox |
+| POST | `/api/v1/mail/mailboxes/{id}/attachments` | `api.mail.uploads.create` | `hoody mail uploads create` | Stage an attachment for sending |
+| DELETE | `/api/v1/mail/mailboxes/{id}/attachments/{upload_id}` | `api.mail.uploads.delete` | `hoody mail uploads delete` | Remove a staged attachment |
+| DELETE | `/api/v1/mail/mailboxes/{id}/auto-reply` | `api.mail.autoReply.disable` | `hoody mail autoreply disable` | Turn the auto-reply off |
+| GET | `/api/v1/mail/mailboxes/{id}/auto-reply` | `api.mail.autoReply.get` | `hoody mail autoreply get` | Read the auto-reply of a mailbox |
+| PATCH | `/api/v1/mail/mailboxes/{id}/auto-reply` | — | `hoody mail autoreply set` | Set the auto-reply of a mailbox |
+| PUT | `/api/v1/mail/mailboxes/{id}/auto-reply` | `api.mail.autoReply.set` | `hoody mail autoreply set` | Set the auto-reply of a mailbox |
+| GET | `/api/v1/mail/mailboxes/{id}/exports` | `api.mail.exports.list` | `hoody mail exports list` | List exports of a mailbox |
+| POST | `/api/v1/mail/mailboxes/{id}/exports` | `api.mail.exports.create` | `hoody mail exports create` | Export a mailbox (mbox) |
+| GET | `/api/v1/mail/mailboxes/{id}/from-check` | `api.mail.mailboxes.checkFrom` | `hoody mail mailboxes checkfrom` | Check whether this mailbox can send from a name |
+| GET | `/api/v1/mail/mailboxes/{id}/latest-code` | `api.mail.codes.getLatest` | `hoody mail codes latest get` | Wait for the latest sign-in code or link |
+| DELETE | `/api/v1/mail/mailboxes/{id}/messages/{mid}` | `api.mail.messages.delete` | `hoody mail messages delete` | Move a message to Trash, or delete it forever from Trash |
+| GET | `/api/v1/mail/mailboxes/{id}/messages/{mid}` | `api.mail.messages.get` | `hoody mail messages get` | Read a message |
+| PATCH | `/api/v1/mail/mailboxes/{id}/messages/{mid}` | `api.mail.messages.update` | `hoody mail messages update` | Mark, flag or move a message |
+| GET | `/api/v1/mail/mailboxes/{id}/messages/{mid}/attachments/{aid}` | `api.mail.messages.attachments.download` | `hoody mail messages attachments download` | Download an attachment |
+| POST | `/api/v1/mail/mailboxes/{id}/messages/{mid}/forward` | `api.mail.messages.forward` | `hoody mail messages forward` | Forward a message once (original attached) |
+| GET | `/api/v1/mail/mailboxes/{id}/messages/{mid}/raw` | `api.mail.messages.download` | `hoody mail messages download` | Download a message (.eml) |
+| POST | `/api/v1/mail/mailboxes/{id}/messages/{mid}/reply` | `api.mail.messages.reply` | `hoody mail messages reply` | Reply to a message |
+| POST | `/api/v1/mail/mailboxes/{id}/messages/{mid}/report` | `api.mail.messages.report` | `hoody mail messages report` | Report a message |
+| POST | `/api/v1/mail/mailboxes/{id}/messages/{mid}/restore` | `api.mail.messages.restore` | `hoody mail messages restore` | Restore a message from Trash |
+| POST | `/api/v1/mail/mailboxes/{id}/messages/{mid}/view` | `api.mail.messages.createViewLink` | `hoody mail messages viewlink create` | Get a one-time link that shows the message safely |
+| GET | `/api/v1/mail/mailboxes/{id}/optouts` | `api.mail.optouts.list` | `hoody mail optouts list` | List recipients who opted out of this mailbox |
+| POST | `/api/v1/mail/mailboxes/{id}/optouts` | `api.mail.optouts.add` | `hoody mail optouts add` | Stop sending to a recipient from this mailbox |
+| DELETE | `/api/v1/mail/mailboxes/{id}/optouts/{oid}` | `api.mail.optouts.remove` | `hoody mail optouts remove` | Remove an opt-out you added |
+| POST | `/api/v1/mail/mailboxes/{id}/optouts/check` | `api.mail.optouts.check` | `hoody mail optouts check` | Check whether a recipient opted out |
+| POST | `/api/v1/mail/mailboxes/{id}/restore` | `api.mail.mailboxes.restore` | `hoody mail mailboxes restore` | Restore a deleted mailbox |
+| POST | `/api/v1/mail/mailboxes/{id}/send` | `api.mail.send` | `hoody mail send` | Send a message |
+| GET | `/api/v1/mail/mailboxes/{id}/sends/by-key` | `api.mail.sends.getByKey` | `hoody mail sends keys get` | Find a send by its Idempotency-Key |
+| GET | `/api/v1/mail/mailboxes/{id}/threads/{tid}` | `api.mail.threads.get` | `hoody mail threads get` | Read a conversation |
+| POST | `/api/v1/mail/mailboxes/{id}/trash/empty` | `api.mail.trash.clear` | `hoody mail trash clear` | Empty Trash |
+| GET | `/api/v1/mail/messages` | `api.mail.messages.list` | `hoody mail messages list` | List messages |
+| POST | `/api/v1/mail/messages/batch` | `api.mail.messages.updateMany` | `hoody mail messages batch update` | Change many messages |
+| GET | `/api/v1/mail/pgp-keys` | `api.mail.pgpKeys.list` | `hoody mail pgpkeys list` | List public PGP keys of a mailbox |
+| POST | `/api/v1/mail/pgp-keys` | `api.mail.pgpKeys.add` | `hoody mail pgpkeys add` | Add a public PGP key to an address |
+| DELETE | `/api/v1/mail/pgp-keys/{id}` | `api.mail.pgpKeys.remove` | `hoody mail pgpkeys remove` | Remove a public PGP key |
+| PATCH | `/api/v1/mail/pgp-keys/{id}` | `api.mail.pgpKeys.update` | `hoody mail pgpkeys update` | Publish or unpublish a key through WKD |
+| GET | `/api/v1/mail/plans` | `api.mail.plans.list` | `hoody mail plans list` | Email limits of each plan |
+| GET | `/api/v1/mail/platform-domains` | `api.mail.domains.listOffered` | `hoody mail domains offered list` | Email domains offered to the account |
+| GET | `/api/v1/mail/requests` | `api.mail.requests.get` | `hoody mail requests get` | Look up the result of an earlier create by its Idempotency-Key |
+| GET | `/api/v1/mail/sender-rules` | `api.mail.senderRules.list` | `hoody mail senderrules list` | List sender block and allow rules |
+| POST | `/api/v1/mail/sender-rules` | `api.mail.senderRules.add` | `hoody mail senderrules add` | Add a sender block or allow rule |
+| DELETE | `/api/v1/mail/sender-rules/{id}` | `api.mail.senderRules.remove` | `hoody mail senderrules remove` | Remove a sender rule |
+| GET | `/api/v1/mail/sends` | `api.mail.sends.list` | `hoody mail sends list` | List sent messages and their delivery state |
+| GET | `/api/v1/mail/sends/{id}` | `api.mail.sends.get` | `hoody mail sends get` | Read a send and each recipient’s delivery status |
+| POST | `/api/v1/mail/sends/{id}/cancel` | `api.mail.sends.cancel` | `hoody mail sends cancel` | Cancel a queued or deferred send |
+| GET | `/api/v1/mail/summary` | `api.mail.getSummary` | `hoody mail summary get` | Unread counts and mail state for the Hub |
+| GET | `/api/v1/mail/tags` | `api.mail.tags.list` | `hoody mail tags list` | List the plus-addressing tags of a mailbox |
+| GET | `/api/v1/mail/threads` | `api.mail.threads.list` | `hoody mail threads list` | List conversations |
+| GET | `/api/v1/mail/usage` | `api.mail.getUsage` | `hoody mail usage get` | Mail limits and usage |
+| GET | `/api/v1/marketplace/listings/{listing_id}` | — | — | Resolve a public listing |
+| GET | `/api/v1/meta/config` | — | `hoody meta config get` | Get Hoody Public Configuration |
+| GET | `/api/v1/meta/config/{key}` | — | `hoody meta config values get` | Get One Public Configuration Value |
+| GET | `/api/v1/meta/domain-tlds` | `api.domains.tlds.listPublic` | — | List the TLDs on sale |
 | GET | `/api/v1/meta/public-key` | `api.meta.getPublicKey` | `hoody meta publickey get` | Get Hoody API Signing Public Key |
+| GET | `/api/v1/meta/social-stats` | — | `hoody meta social stats` | Get Hoody Social Counters |
 | GET | `/api/v1/meta/subserver-plans` | `api.servers.plans.listPublic` | — | List public subserver plans |
 | GET | `/api/v1/notifications/` | `api.inbox.list` | `hoody inbox list` | List notifications for the authenticated user |
+| PATCH | `/api/v1/notifications/{id}/bar/dismiss` | — | `hoody inbox bar dismiss` | Close an announcement bar |
 | PUT | `/api/v1/notifications/{id}/bar/dismiss` | `api.inbox.dismissBar` | `hoody inbox bar dismiss` | Close an announcement bar |
 | POST | `/api/v1/notifications/{id}/bar/seen` | `api.inbox.markBarSeen` | — | Record a view of an announcement bar |
+| PATCH | `/api/v1/notifications/{id}/read` | — | `hoody inbox markread` | Mark a notification as read |
 | PUT | `/api/v1/notifications/{id}/read` | `api.inbox.markRead` | `hoody inbox markread` | Mark a notification as read |
 | GET | `/api/v1/notifications/public` | `api.inbox.listAnnouncements` | `hoody inbox announcements list` | Get all public notifications |
-| PUT | `/api/v1/notifications/read-all` | `api.inbox.markAllRead` | `hoody inbox markread` | Mark all notifications as read |
+| PATCH | `/api/v1/notifications/read-all` | — | `hoody inbox markread --all` | Mark all notifications as read |
+| PUT | `/api/v1/notifications/read-all` | `api.inbox.markAllRead` | `hoody inbox markread --all` | Mark all notifications as read |
 | GET | `/api/v1/notifications/summary` | `api.inbox.getSummary` | `hoody inbox summary get` | Unread notification count and newest position |
 | GET | `/api/v1/offers` | `api.servers.listOffers` | `hoody servers offers list` | Browse machines available to order |
 | POST | `/api/v1/offers/{id}/reserve` | `api.servers.reserveOffer` | `hoody servers offers reserve` | Reserve an offer (charges immediately) |
@@ -502,10 +724,12 @@ Grouped by SDK namespace, sorted by path.
 | POST | `/api/v1/pools` | `api.pools.create` | `hoody pools create` | Create pool |
 | DELETE | `/api/v1/pools/{id}` | `api.pools.delete` | `hoody pools delete` | Delete pool |
 | GET | `/api/v1/pools/{id}` | `api.pools.get` | `hoody pools get` | Get pool details |
+| PATCH | `/api/v1/pools/{id}` | — | `hoody pools update` | Update pool |
 | PUT | `/api/v1/pools/{id}` | `api.pools.update` | `hoody pools update` | Update pool |
 | POST | `/api/v1/pools/{id}/accept` | `api.pools.invitations.accept` | `hoody pools invitations accept` | Accept invitation |
 | POST | `/api/v1/pools/{id}/members` | `api.pools.members.invite` | `hoody pools members invite` | Invite member |
 | DELETE | `/api/v1/pools/{id}/members/{userId}` | `api.pools.members.remove` | `hoody pools members remove` | Remove member |
+| PATCH | `/api/v1/pools/{id}/members/{userId}` | — | `hoody pools members role set` | Update member role |
 | PUT | `/api/v1/pools/{id}/members/{userId}` | `api.pools.members.setRole` | `hoody pools members role set` | Update member role |
 | POST | `/api/v1/pools/{id}/reject` | `api.pools.invitations.reject` | `hoody pools invitations reject` | Reject invitation |
 | GET | `/api/v1/pools/invitations/pending` | `api.pools.invitations.list` | `hoody pools invitations list` | List pending invitations |
@@ -513,24 +737,32 @@ Grouped by SDK namespace, sorted by path.
 | POST | `/api/v1/projects/` | `api.projects.create` | `hoody projects create` | Create a new project |
 | DELETE | `/api/v1/projects/{id}` | `api.projects.delete` | `hoody projects delete` | Delete project |
 | GET | `/api/v1/projects/{id}` | `api.projects.get` | `hoody projects get` | Get project by ID |
+| PATCH | `/api/v1/projects/{id}` | — | `hoody projects update` | Update project |
 | PUT | `/api/v1/projects/{id}` | `api.projects.update` | `hoody projects update` | Update project |
 | GET | `/api/v1/projects/{id}/computers` | `api.computers.listByProject` | — | Get all computers for a project |
 | POST | `/api/v1/projects/{id}/computers` | `api.computers.create` | `hoody computers create` | Create a new computer |
 | GET | `/api/v1/projects/{id}/permissions` | `api.projects.permissions.list` | `hoody projects permissions list` | List project permissions |
 | POST | `/api/v1/projects/{id}/permissions` | `api.projects.permissions.add` | `hoody projects permissions add` | Grant project access |
 | DELETE | `/api/v1/projects/{id}/permissions/{permissionId}` | `api.projects.permissions.remove` | `hoody projects permissions remove` | Revoke project access |
+| PATCH | `/api/v1/projects/{id}/permissions/{permissionId}` | — | — | Update project permission |
 | PUT | `/api/v1/projects/{id}/permissions/{permissionId}` | `api.projects.permissions.update` | `hoody projects permissions update` | Update project permission |
 | GET | `/api/v1/projects/{id}/proxy-usage` | `api.projects.proxy.getUsage` | `hoody projects proxy usage get` | Get proxied-usage documents for every computer in a project |
 | DELETE | `/api/v1/projects/{id}/proxy/permissions` | `api.projects.proxy.deletePermissions` | `hoody projects proxy permissions delete` | Delete project proxy permissions |
 | GET | `/api/v1/projects/{id}/proxy/permissions` | `api.projects.proxy.getPermissions` | `hoody projects proxy permissions get` | Get project proxy permissions |
+| PATCH | `/api/v1/projects/{id}/proxy/permissions` | — | — | Replace project proxy permissions JSON |
 | PUT | `/api/v1/projects/{id}/proxy/permissions` | `api.projects.proxy.setPermissions` | `hoody projects proxy permissions set` | Replace project proxy permissions JSON |
 | PATCH | `/api/v1/projects/{id}/proxy/permissions/default` | `api.projects.proxy.setDefault` | `hoody projects proxy default set` | Update project default proxy permission policy |
 | DELETE | `/api/v1/projects/{id}/proxy/permissions/groups/{groupName}` | `api.projects.proxy.deleteGroup` | `hoody projects proxy groups delete` | Remove project authentication group |
+| PATCH | `/api/v1/projects/{id}/proxy/permissions/groups/{groupName}/ip` | — | — | Set IP authentication group (project) |
 | PUT | `/api/v1/projects/{id}/proxy/permissions/groups/{groupName}/ip` | `api.projects.proxy.setIpGroup` | `hoody projects proxy groups ip set` | Set IP authentication group (project) |
+| PATCH | `/api/v1/projects/{id}/proxy/permissions/groups/{groupName}/jwt` | — | — | Set JWT authentication group (project) |
 | PUT | `/api/v1/projects/{id}/proxy/permissions/groups/{groupName}/jwt` | `api.projects.proxy.setJwtGroup` | `hoody projects proxy groups jwt set` | Set JWT authentication group (project) |
+| PATCH | `/api/v1/projects/{id}/proxy/permissions/groups/{groupName}/password` | — | — | Set password authentication group (project) |
 | PUT | `/api/v1/projects/{id}/proxy/permissions/groups/{groupName}/password` | `api.projects.proxy.setPasswordGroup` | `hoody projects proxy groups password set` | Set password authentication group (project) |
+| PATCH | `/api/v1/projects/{id}/proxy/permissions/groups/{groupName}/token` | — | — | Set token authentication group (project) |
 | PUT | `/api/v1/projects/{id}/proxy/permissions/groups/{groupName}/token` | `api.projects.proxy.setTokenGroup` | `hoody projects proxy groups token set` | Set token authentication group (project) |
 | DELETE | `/api/v1/projects/{id}/proxy/permissions/permissions/{groupName}` | `api.projects.proxy.clearGroupPermissions` | `hoody projects proxy groups permissions clear` | Remove all program permissions for a project group |
+| PATCH | `/api/v1/projects/{id}/proxy/permissions/permissions/{groupName}` | — | — | Set project group program permission |
 | PUT | `/api/v1/projects/{id}/proxy/permissions/permissions/{groupName}` | `api.projects.proxy.setGroupPermission` | `hoody projects proxy groups permissions set` | Set project group program permission |
 | DELETE | `/api/v1/projects/{id}/proxy/permissions/permissions/{groupName}/{program}` | `api.projects.proxy.deleteGroupPermission` | `hoody projects proxy groups permissions delete` | Remove a single program permission for a project group |
 | PATCH | `/api/v1/projects/{id}/proxy/permissions/state` | `api.projects.proxy.enable` | `hoody projects proxy enable` | Update project proxy enable state |
@@ -540,7 +772,11 @@ Grouped by SDK namespace, sorted by path.
 | DELETE | `/api/v1/proxy/aliases/{id}` | `api.proxy.aliases.delete` | `hoody proxy aliases delete` | Delete proxy alias |
 | GET | `/api/v1/proxy/aliases/{id}` | `api.proxy.aliases.get` | `hoody proxy aliases get` | Get proxy alias by ID |
 | PATCH | `/api/v1/proxy/aliases/{id}` | `api.proxy.aliases.update` | `hoody proxy aliases update` | Update proxy alias |
+| GET | `/api/v1/proxy/aliases/{id}/custom-domains` | `api.proxy.aliases.customDomains.list` | `hoody proxy aliases customdomains list` | List the HTTPS state of an alias's custom domains |
+| POST | `/api/v1/proxy/aliases/{id}/custom-domains/check` | `api.proxy.aliases.customDomains.check` | `hoody proxy aliases customdomains check` | Check HTTPS of a custom domain again |
 | PATCH | `/api/v1/proxy/aliases/{id}/state` | `api.proxy.aliases.enable` | `hoody proxy aliases enable` | Enable or disable proxy alias |
+| GET | `/api/v1/public/offers` | — | — | Browse the public offer listing |
+| GET | `/api/v1/public/servers/available` | — | — | Browse the public server listing |
 | GET | `/api/v1/realms/` | `api.realms.list` | `hoody realms list` | List your realm IDs |
 | GET | `/api/v1/referrals/me` | `api.referrals.get` | `hoody referrals get` | Show your referral program status |
 | POST | `/api/v1/referrals/me` | `api.referrals.join` | `hoody referrals join` | Join the referral program |
@@ -553,12 +789,16 @@ Grouped by SDK namespace, sorted by path.
 | GET | `/api/v1/rentals/{id}/runtime` | `api.servers.getStats` | `hoody servers stats` | Get live runtime info for a rented server or subserver |
 | GET | `/api/v1/reservations` | `api.servers.listReservations` | `hoody servers reservations list` | Your reservations |
 | GET | `/api/v1/reservations/{id}` | `api.servers.getReservation` | `hoody servers reservations get` | One of your reservations |
+| GET | `/api/v1/servers` | — | — | List user servers (alias for /api/v1/rentals) |
+| GET | `/api/v1/servers/{id}` | — | — | Get server details (alias for /api/v1/rentals/{id}) |
 | POST | `/api/v1/servers/{id}/rent` | `api.servers.rent` | `hoody servers rent` | Rent server |
+| GET | `/api/v1/servers/{id}/runtime` | — | — | Get live runtime info (alias for /api/v1/rentals/{id}/runtime) |
 | GET | `/api/v1/servers/{serverId}/available-commands` | `api.servers.listCommands` | `hoody servers commands list` | Get available commands |
 | POST | `/api/v1/servers/{serverId}/execute-command` | `api.servers.runCommand` | `hoody servers commands run` | Execute server command |
-| POST | `/api/v1/servers/{serverId}/reboot/forced` | `api.servers.rebootForced` | `hoody servers reboot` | Reboot server (forced) |
+| POST | `/api/v1/servers/{serverId}/reboot/forced` | `api.servers.rebootForced` | `hoody servers reboot --force` | Reboot server (forced) |
 | POST | `/api/v1/servers/{serverId}/reboot/graceful` | `api.servers.rebootGraceful` | `hoody servers reboot` | Reboot server (graceful) |
 | GET | `/api/v1/servers/available` | `api.servers.listMarketplace` | `hoody servers marketplace list` | Browse rental marketplace |
+| GET | `/api/v1/status` | — | — | Get the API Status |
 | GET | `/api/v1/storage/incoming` | `api.storage.incoming.list` | `hoody storage incoming list` | Get all incoming shares |
 | GET | `/api/v1/storage/shares` | `api.storage.shares.list` | `hoody storage shares list` | List all your storage shares |
 | DELETE | `/api/v1/storage/shares/{shareId}` | `api.storage.shares.delete` | `hoody storage shares delete` | Delete storage share |
@@ -567,7 +807,9 @@ Grouped by SDK namespace, sorted by path.
 | GET | `/api/v1/subserver-subscriptions` | `api.servers.subscriptions.list` | `hoody servers subscriptions list` | List your paid subserver subscriptions |
 | POST | `/api/v1/subserver-subscriptions` | `api.servers.subscriptions.buy` | `hoody servers subscriptions buy` | Buy a paid subserver (charges immediately) |
 | GET | `/api/v1/subserver-subscriptions/{id}` | `api.servers.subscriptions.get` | `hoody servers subscriptions get` | One of your paid subserver subscriptions |
+| PATCH | `/api/v1/subserver-subscriptions/{id}/auto-renew` | — | `hoody servers subscriptions autorenew enable` | Turn auto-renew on or off |
 | PUT | `/api/v1/subserver-subscriptions/{id}/auto-renew` | `api.servers.subscriptions.enableAutoRenew` | `hoody servers subscriptions autorenew enable` | Turn auto-renew on or off |
+| PATCH | `/api/v1/subserver-subscriptions/{id}/billing-term` | — | `hoody servers subscriptions billingterm set` | Choose the billing term of the next renewal |
 | PUT | `/api/v1/subserver-subscriptions/{id}/billing-term` | `api.servers.subscriptions.setBillingTerm` | `hoody servers subscriptions billingterm set` | Choose the billing term of the next renewal |
 | POST | `/api/v1/subserver-subscriptions/{id}/cancel` | `api.servers.subscriptions.cancel` | `hoody servers subscriptions cancel` | Cancel a paid subserver subscription |
 | GET | `/api/v1/subserver-subscriptions/{id}/history` | `api.servers.subscriptions.listHistory` | — | History of one of your paid subserver subscriptions |
@@ -576,7 +818,7 @@ Grouped by SDK namespace, sorted by path.
 | GET | `/api/v1/subserver-subscriptions/{id}/quote` | `api.servers.subscriptions.quote` | `hoody servers subscriptions quote` | Quote an upgrade, a payment or a billing term switch |
 | POST | `/api/v1/subserver-subscriptions/{id}/upgrade` | `api.servers.subscriptions.upgrade` | `hoody servers subscriptions upgrade` | Upgrade a paid subserver (charges the difference) |
 | GET | `/api/v1/subserver-subscriptions/quote` | `api.servers.plans.quote` | `hoody servers plans quote` | Quote a paid subserver purchase |
-| GET | `/api/v1/subserver-subscriptions/regions` | `api.servers.plans.listRegions` | `hoody servers plans regions` | List the regions a paid subserver plan is sold in |
+| GET | `/api/v1/subserver-subscriptions/regions` | `api.servers.plans.listRegions` | `hoody servers plans regions list` | List the regions a paid subserver plan is sold in |
 | GET | `/api/v1/support/limits` | `api.support.getLimits` | `hoody support limits get` | Your support limits |
 | GET | `/api/v1/support/tickets` | `api.support.tickets.list` | `hoody support list` | List your support tickets |
 | POST | `/api/v1/support/tickets` | `api.support.tickets.create` | — | Open a support ticket |
@@ -587,11 +829,13 @@ Grouped by SDK namespace, sorted by path.
 | GET | `/api/v1/support/tickets/by-key` | `api.support.tickets.getByKey` | `hoody support keys get` | Find the ticket a create with a client_key made |
 | GET | `/api/v1/support/tickets/changes` | `api.support.tickets.listChanges` | `hoody support changes list` | Poll for ticket changes |
 | GET | `/api/v1/users/{id}` | `api.users.get` | `hoody users get` | Get user by ID |
+| PATCH | `/api/v1/users/{id}` | — | `hoody users update` | Update user profile |
 | PUT | `/api/v1/users/{id}` | `api.users.update` | `hoody users update` | Update user profile |
 | DELETE | `/api/v1/users/auth/2fa` | `api.auth.twoFactor.disable` | `hoody auth 2fa disable` | Disable 2FA |
 | POST | `/api/v1/users/auth/2fa/backup-codes/regenerate` | `api.auth.twoFactor.rotateBackupCodes` | `hoody auth 2fa backupcodes rotate` | Regenerate Backup Codes |
 | POST | `/api/v1/users/auth/2fa/setup` | `api.auth.twoFactor.startSetup` | `hoody auth 2fa setup start` | Initialize 2FA Setup |
 | GET | `/api/v1/users/auth/2fa/status` | `api.auth.twoFactor.getStatus` | `hoody auth 2fa status` | Get 2FA Status |
+| PATCH | `/api/v1/users/auth/2fa/token-gate` | — | `hoody auth 2fa tokengate enable` | Set 2FA token gate preference |
 | PUT | `/api/v1/users/auth/2fa/token-gate` | `api.auth.twoFactor.enableTokenGate` | `hoody auth 2fa tokengate enable` | Set 2FA token gate preference |
 | POST | `/api/v1/users/auth/2fa/verify` | `api.auth.twoFactor.verify` | `hoody auth 2fa verify` | Verify 2FA Code During Login |
 | POST | `/api/v1/users/auth/2fa/verify-setup` | `api.auth.twoFactor.confirmSetup` | `hoody auth 2fa setup confirm` | Complete 2FA Setup |
@@ -604,7 +848,8 @@ Grouped by SDK namespace, sorted by path.
 | POST | `/api/v1/users/auth/refresh` | `api.auth.refresh` | `hoody auth refresh` | Refresh access token |
 | GET | `/api/v1/users/auth/sessions` | `api.auth.sessions.list` | `hoody auth sessions list` | List your sign-in sessions |
 | DELETE | `/api/v1/users/auth/sessions/{id}` | `api.auth.sessions.revoke` | `hoody auth sessions revoke` | End one of your sign-in sessions |
-| POST | `/api/v1/users/auth/sessions/revoke-others` | `api.auth.sessions.revokeOthers` | `hoody auth sessions revoke` | End all your other sign-in sessions |
+| POST | `/api/v1/users/auth/sessions/revoke-others` | `api.auth.sessions.revokeOthers` | `hoody auth sessions revoke --others` | End all your other sign-in sessions |
+| GET | `/api/v1/users/me` | — | — | Get current user profile (alias of /api/v1/users/auth/me) |
 | DELETE | `/api/v1/users/me/email-change` | `api.auth.email.cancelChange` | `hoody auth email change cancel` | Cancel a pending email address change |
 | POST | `/api/v1/users/me/email-change` | `api.auth.email.startChange` | `hoody auth email change start` | Request an email address change |
 | GET | `/api/v1/users/me/free-ai-usage` | `api.ai.getFreeUsage` | `hoody ai freeusage get` | Get free AI usage for your servers |
@@ -617,8 +862,11 @@ Grouped by SDK namespace, sorted by path.
 | GET | `/api/v1/vault/keys` | `api.vault.list` | `hoody vault list` | List vault keys |
 | DELETE | `/api/v1/vault/keys/{key}` | `api.vault.delete` | `hoody vault delete` | Delete vault key |
 | GET | `/api/v1/vault/keys/{key}` | `api.vault.get` | `hoody vault get` | Get vault key |
+| PATCH | `/api/v1/vault/keys/{key}` | — | `hoody vault set` | Set vault key |
 | PUT | `/api/v1/vault/keys/{key}` | `api.vault.set` | `hoody vault set` | Set vault key |
 | GET | `/api/v1/vault/stats` | `api.vault.getStats` | `hoody vault stats` | Get vault statistics |
+| PATCH | `/api/v1/waitlist` | — | `hoody auth waitlist update` | Enrich an existing waitlist signup |
+| POST | `/api/v1/waitlist` | — | `hoody auth waitlist join` | Join the Hoody waitlist |
 | GET | `/api/v1/wallet/ai-fee-history` | `api.wallet.credits.listFees` | `hoody wallet credits fees list` | Get AI credit fee history |
 | GET | `/api/v1/wallet/balances` | `api.wallet.getBalances` | `hoody wallet balances get` | Get aggregate balances (general + AI) |
 | GET | `/api/v1/wallet/balances/ai` | `api.wallet.credits.get` | `hoody wallet credits get` | Get AI balance (limit, usage, remaining) |
@@ -642,34 +890,53 @@ Grouped by SDK namespace, sorted by path.
 
 ---
 
-## `browser` — 29 endpoints
+## `browser` — 48 endpoints
 
 | HTTP | Path | SDK Method | CLI Command | Summary |
 |------|------|------------|-------------|---------|
 | POST | `/api/v1/browser/action` | `browser.page.act` | `hoody browser act` | Perform a native element action |
+| POST | `/api/v1/browser/actions` | `browser.page.actMany` | `hoody browser actions run` | Run a batch of action and wait steps on one tab |
+| GET | `/api/v1/browser/browse` | — | — | Navigate to URL |
 | POST | `/api/v1/browser/browse` | `browser.page.navigate` | `hoody browser navigate` | Navigate to URL (POST) |
 | GET | `/api/v1/browser/console` | `browser.logs.listConsole` | `hoody browser logs console list` | Get console logs |
 | DELETE | `/api/v1/browser/cookies` | `browser.cookies.clear` | `hoody browser cookies clear` | Clear all cookies |
 | GET | `/api/v1/browser/cookies` | `browser.cookies.list` | `hoody browser cookies list` | Get cookies |
 | POST | `/api/v1/browser/cookies` | `browser.cookies.setMany` | `hoody browser cookies batch set` | Set cookies |
 | GET | `/api/v1/browser/devtools-url` | `browser.instances.getDevtoolsUrls` | `hoody browser devtoolsurls get` | Get DevTools URLs |
+| GET | `/api/v1/browser/eval` | — | — | Execute JavaScript |
 | POST | `/api/v1/browser/eval` | `browser.page.evaluate` | `hoody browser evaluate` | Execute JavaScript (POST) |
+| GET | `/api/v1/browser/events` | `browser.events.list` | `hoody browser events list` | Read or wait for browser events |
+| GET | `/api/v1/browser/fingerprint-report` | — | — | What sites see in a tab |
+| GET | `/api/v1/browser/fingerprints` | — | — | List fingerprint profiles |
+| GET | `/api/v1/browser/fingerprints/{id}` | — | — | Show one fingerprint profile |
+| GET | `/api/v1/browser/frames` | `browser.frames.list` | `hoody browser frames list` | List live frames of a tab with stable frame IDs |
 | GET | `/api/v1/browser/health` | `browser.kit.getHealth` | `hoody browser health` | Health check |
 | DELETE | `/api/v1/browser/history` | `browser.history.clear` | `hoody browser history clear` | Delete browsing history |
 | GET | `/api/v1/browser/history` | `browser.history.list` | `hoody browser history list` | Query browsing history |
 | GET | `/api/v1/browser/html` | `browser.page.getHtml` | `hoody browser html get` | Get page HTML |
+| GET | `/api/v1/browser/launch-preview` | — | — | Preview a launch without starting it |
+| POST | `/api/v1/browser/launch-preview` | — | — | Preview a launch without starting it (JSON body) |
 | GET | `/api/v1/browser/markdown` | `browser.page.getMarkdown` | `hoody browser markdown get` | Get page as Markdown |
 | GET | `/api/v1/browser/metadata` | `browser.instances.get` | `hoody browser get` | Get instance metadata |
 | GET | `/api/v1/browser/metrics` | `browser.kit.getStats` | `hoody browser stats` | Server metrics |
 | GET | `/api/v1/browser/network` | `browser.logs.listNetwork` | `hoody browser logs network list` | Get network logs |
+| GET | `/api/v1/browser/operations/{operationId}` | `browser.operations.get` | `hoody browser operations get` | Read the result of an operation sent with an operationId |
 | GET | `/api/v1/browser/pdf` | `browser.page.exportPdf` | `hoody browser pdf export` | Export page as PDF |
 | GET | `/api/v1/browser/restart` | `browser.instances.restart` | `hoody browser restart` | Restart browser instance |
+| POST | `/api/v1/browser/restart` | `browser.instances.relaunch` | `hoody browser relaunch` | Restart browser instance (options in a JSON body) |
 | GET | `/api/v1/browser/screenshot` | `browser.page.captureScreenshot` | `hoody browser screenshots capture` | Capture browser screenshot |
 | GET | `/api/v1/browser/shutdown` | `browser.instances.shutdown` | `hoody browser shutdown` | Shutdown browser instance |
 | GET | `/api/v1/browser/snapshot` | `browser.page.getSnapshot` | `hoody browser snapshot get` | Accessibility snapshot of a tab with element refs |
+| POST | `/api/v1/browser/snapshot` | `browser.page.getScopedSnapshot` | `hoody browser snapshot scoped` | Capture or page a scoped accessibility snapshot |
 | GET | `/api/v1/browser/start` | `browser.instances.start` | `hoody browser start` | Create or retrieve browser instance |
+| POST | `/api/v1/browser/start` | `browser.instances.launch` | `hoody browser launch` | Create or retrieve browser instance (options in a JSON body) |
+| GET | `/api/v1/browser/status` | — | — | Instance status (passive) |
 | GET | `/api/v1/browser/stop` | `browser.instances.stop` | `hoody browser stop` | Stop browser instance |
+| GET | `/api/v1/browser/storage-state` | — | — | Export cookies and localStorage |
+| POST | `/api/v1/browser/storage-state` | — | — | Import cookies and localStorage |
+| POST | `/api/v1/browser/tab/activate` | `browser.tabs.activate` | `hoody browser tabs activate` | Make a tab the active one |
 | POST | `/api/v1/browser/tab/close` | `browser.tabs.close` | `hoody browser tabs close` | Close a browser tab |
+| POST | `/api/v1/browser/tab/new` | `browser.tabs.open` | `hoody browser tabs open` | Open a new tab |
 | GET | `/api/v1/browser/tabs` | `browser.tabs.list` | `hoody browser tabs list` | List browser tabs |
 | GET | `/api/v1/browser/text` | `browser.page.getText` | `hoody browser text get` | Get page text |
 | GET | `/api/v1/browser/viewport` | `browser.viewport.get` | `hoody browser viewport get` | Get the current viewport policy |
@@ -678,10 +945,11 @@ Grouped by SDK namespace, sorted by path.
 
 ---
 
-## `code` — 10 endpoints
+## `code` — 11 endpoints
 
 | HTTP | Path | SDK Method | CLI Command | Summary |
 |------|------|------------|-------------|---------|
+| GET | `/.well-known/security.txt` | — | — | Security contact information at its well-known location |
 | DELETE | `/api/v1/code` | `code.stop` | `hoody code stop` | Stop an editor instance |
 | POST | `/api/v1/code/extensions/install` | `code.extensions.install` | `hoody code extensions install` | Stage a VS Code extension from a URL |
 | GET | `/api/v1/code/extensions/list` | `code.extensions.list` | `hoody code extensions list` | Staged extensions, and what the instance appears to have installed |
@@ -699,26 +967,26 @@ Grouped by SDK namespace, sorted by path.
 
 | HTTP | Path | SDK Method | CLI Command | Summary |
 |------|------|------------|-------------|---------|
-| GET | `/api/v1/cron/crontab` | `cron.crontabs.list` | `hoody cron crontabs list` | List All Crontabs |
-| GET | `/api/v1/cron/entries` | `cron.entries.listForAllUsers` | — | List All Entries |
-| GET | `/api/v1/cron/events/sse` | `cron.events.stream` | `hoody cron events stream` | Live events about the crontabs of the computer's users: managed entries created, updated or deleted (`source` api, expired or external), whole crontabs replaced or edited (`crontab_changed`, sent after the entry events of that change), and runs of managed jobs (`job_started`, `job_finished`). Edits made outside this service, such as `crontab -e` or `crontab -r`, appear within about 2 seconds with `source: external`. Job events come from the crontab line of an enabled managed entry, which reports its own start and end: scheduled runs of raw lines (lines this service did not write) and of entries in a crontab whose `SHELL` is not a POSIX shell are not reported; Run now of a managed entry is always recorded and sends job events; and a job whose shell exits without reporting its end (it replaced itself with `exec`, or was killed) finishes with `outcome: lost`. Events are kept in memory only: the history used by `since_id` (the last 1024 events by default) is lost when the service restarts, and a `since_id` from before a restart answers 409 `HISTORY_GAP`. Runs are also kept on disk (GET /api/v1/cron/runs), so after a restart read them there (only the runs that reached the disk: see that operation). |
-| GET | `/api/v1/cron/events/ws` | `cron.events.connect` | — | Live events about the crontabs of the computer's users: managed entries created, updated or deleted (`source` api, expired or external), whole crontabs replaced or edited (`crontab_changed`, sent after the entry events of that change), and runs of managed jobs (`job_started`, `job_finished`). Edits made outside this service, such as `crontab -e` or `crontab -r`, appear within about 2 seconds with `source: external`. Job events come from the crontab line of an enabled managed entry, which reports its own start and end: scheduled runs of raw lines (lines this service did not write) and of entries in a crontab whose `SHELL` is not a POSIX shell are not reported; Run now of a managed entry is always recorded and sends job events; and a job whose shell exits without reporting its end (it replaced itself with `exec`, or was killed) finishes with `outcome: lost`. Events are kept in memory only: the history used by `since_id` (the last 1024 events by default) is lost when the service restarts, and a `since_id` from before a restart answers 409 `HISTORY_GAP`. Runs are also kept on disk (GET /api/v1/cron/runs), so after a restart read them there (only the runs that reached the disk: see that operation). |
-| GET | `/api/v1/cron/health` | `cron.kit.getHealth` | `hoody cron health` | Health Check |
-| GET | `/api/v1/cron/info` | `cron.kit.getInfo` | — | Get Cron Info |
-| GET | `/api/v1/cron/runs` | `cron.runs.list` | `hoody cron runs list` | The latest runs of managed jobs, newest first, from the reports the jobs' crontab lines send (see the event stream). The service keeps the runs still running (a scheduled job that starts while 500 runs, scheduled and Run now together, are already running still runs but is not listed; Run now has its own limit of 16 simultaneous runs by default) and, for each entry, its last 50 ended runs of the last 30 days, at most 10 000 ended runs in all, in a history file capped at 5 MiB (the oldest ended runs are dropped first). They are kept on disk, so a restart keeps them: a run still running at the restart is followed again, or recorded `lost` when its shell is gone. When the disk cannot be used, or a write fails later, runs from then on are kept in memory only and a restart loses them; runs that reached the disk before stay (`GET /api/v1/cron/info` `history_persisted` says which). Page back with `before` (the `started_at` of the last run received). Raw lines and entries in a crontab whose `SHELL` is not a POSIX shell have no scheduled runs listed; Run now runs are listed. |
-| POST | `/api/v1/cron/schedule/describe` | `cron.entries.describeSchedule` | — | Describe Schedule |
-| GET | `/api/v1/cron/users/{user}/crontab` | `cron.crontabs.get` | `hoody cron crontabs get` | Get Crontab |
-| PUT | `/api/v1/cron/users/{user}/crontab` | `cron.crontabs.set` | `hoody cron crontabs set` | Put Crontab |
-| GET | `/api/v1/cron/users/{user}/entries` | `cron.entries.list` | `hoody cron entries list` | List Entries |
-| POST | `/api/v1/cron/users/{user}/entries` | `cron.entries.create` | `hoody cron entries create` | Create Entry |
-| DELETE | `/api/v1/cron/users/{user}/entries/{id}` | `cron.entries.delete` | `hoody cron entries delete` | Delete Entry |
-| GET | `/api/v1/cron/users/{user}/entries/{id}` | `cron.entries.get` | `hoody cron entries get` | Get Entry |
-| PATCH | `/api/v1/cron/users/{user}/entries/{id}` | `cron.entries.update` | `hoody cron entries update` | Update Entry |
-| POST | `/api/v1/cron/users/{user}/entries/{id}/run` | `cron.entries.run` | — | Run Entry |
+| GET | `/api/v1/cron/crontab` | `cron.crontabs.list` | `hoody cron crontabs list` | List users' raw crontabs |
+| GET | `/api/v1/cron/entries` | `cron.entries.listForAllUsers` | — | List entries across users |
+| GET | `/api/v1/cron/events/sse` | `cron.events.stream` | `hoody cron events stream` | Stream cron events over SSE |
+| GET | `/api/v1/cron/events/ws` | `cron.events.connect` | — | Stream cron events over WebSocket |
+| GET | `/api/v1/cron/health` | `cron.kit.getHealth` | `hoody cron health` | Check service health |
+| GET | `/api/v1/cron/info` | `cron.kit.getInfo` | — | Get cron service information |
+| GET | `/api/v1/cron/runs` | `cron.runs.list` | `hoody cron runs list` | List recent runs of managed jobs |
+| POST | `/api/v1/cron/schedule/describe` | `cron.entries.describeSchedule` | — | Check a schedule and preview its runs |
+| GET | `/api/v1/cron/users/{user}/crontab` | `cron.crontabs.get` | `hoody cron crontabs get` | Get a user's raw crontab |
+| PUT | `/api/v1/cron/users/{user}/crontab` | `cron.crontabs.set` | `hoody cron crontabs set` | Replace a user's raw crontab |
+| GET | `/api/v1/cron/users/{user}/entries` | `cron.entries.list` | `hoody cron entries list` | List a user's crontab entries |
+| POST | `/api/v1/cron/users/{user}/entries` | `cron.entries.create` | `hoody cron entries create` | Create a managed entry |
+| DELETE | `/api/v1/cron/users/{user}/entries/{id}` | `cron.entries.delete` | `hoody cron entries delete` | Delete a managed entry |
+| GET | `/api/v1/cron/users/{user}/entries/{id}` | `cron.entries.get` | `hoody cron entries get` | Get a managed entry |
+| PATCH | `/api/v1/cron/users/{user}/entries/{id}` | `cron.entries.update` | `hoody cron entries update` | Update a managed entry |
+| POST | `/api/v1/cron/users/{user}/entries/{id}/run` | `cron.entries.run` | — | Run a managed entry now |
 
 ---
 
-## `curl` — 22 endpoints
+## `curl` — 24 endpoints
 
 | HTTP | Path | SDK Method | CLI Command | Summary |
 |------|------|------------|-------------|---------|
@@ -728,12 +996,14 @@ Grouped by SDK namespace, sorted by path.
 | DELETE | `/api/v1/curl/jobs/{id}` | `curl.jobs.cancel` | `hoody curl jobs cancel` | Cancel a pending or running job; the record stays. A job that has already finished is left unchanged. |
 | GET | `/api/v1/curl/jobs/{id}` | `curl.jobs.get` | `hoody curl jobs get` | Get detailed job information |
 | GET | `/api/v1/curl/jobs/{id}/result` | `curl.jobs.getResult` | `hoody curl jobs result get` | Get job response body |
+| GET | `/api/v1/curl/request` | — | — | Execute simple HTTP request via query parameters |
 | POST | `/api/v1/curl/request` | `curl.run` | `hoody curl run` | Run one HTTP request through the curl service. `mode: 'async'` answers 202 with the job; `response: 'json'` answers the response wrapped in JSON with timing; otherwise `data` is the upstream body, parsed by its Content-Type (JSON to a value, text to a string, binary to an ArrayBuffer). |
 | GET | `/api/v1/curl/schedule` | `curl.schedules.list` | `hoody curl schedules list` | List all scheduled jobs |
 | POST | `/api/v1/curl/schedule` | `curl.schedules.create` | `hoody curl schedules create` | Create a recurring scheduled job |
 | DELETE | `/api/v1/curl/schedule/{id}` | `curl.schedules.delete` | `hoody curl schedules delete` | Delete a schedule |
 | GET | `/api/v1/curl/schedule/{id}` | `curl.schedules.get` | `hoody curl schedules get` | Get schedule details |
 | PATCH | `/api/v1/curl/schedule/{id}` | `curl.schedules.update` | `hoody curl schedules update` | Update a schedule's cron expression, request or enabled state |
+| PATCH | `/api/v1/curl/schedule/{id}/toggle` | — | — | Enable or disable a schedule |
 | GET | `/api/v1/curl/sessions` | `curl.sessions.list` | `hoody curl sessions list` | List all cookie sessions |
 | DELETE | `/api/v1/curl/sessions/{id}` | `curl.sessions.delete` | `hoody curl sessions delete` | Delete a session |
 | GET | `/api/v1/curl/sessions/{id}` | `curl.sessions.get` | `hoody curl sessions get` | Get session details |
@@ -775,16 +1045,17 @@ Grouped by SDK namespace, sorted by path.
 | GET | `/api/v1/daemon/quick-start/{id}/status` | `daemon.ephemeralPrograms.getStatus` | `hoody daemon ephemeralprograms status` | Get ephemeral program status |
 | POST | `/api/v1/daemon/quick-start/{id}/stop` | `daemon.ephemeralPrograms.stop` | `hoody daemon ephemeralprograms stop` | Stop ephemeral program |
 | GET | `/api/v1/daemon/status` | `daemon.programs.listStatuses` | `hoody daemon programs status` | Get all program statuses |
-| GET | `/api/v1/daemon/status/{id}` | `daemon.programs.getStatus` | `hoody daemon programs status` | Get specific program status |
+| GET | `/api/v1/daemon/status/{id}` | `daemon.programs.getStatus` | `hoody daemon programs status <id>` | Get specific program status |
 
 ---
 
-## `display` — 46 endpoints
+## `display` — 49 endpoints
 
 | HTTP | Path | SDK Method | CLI Command | Summary |
 |------|------|------------|-------------|---------|
 | GET | `/api/v1/display/clipboard` | `display.clipboard.get` | `hoody display clipboard get` | Read clipboard text |
 | POST | `/api/v1/display/clipboard` | `display.clipboard.set` | `hoody display clipboard set` | Write clipboard text |
+| GET | `/api/v1/display/events` | `display.windows.stream` | `hoody display windows stream` | Stream window changes on the current display |
 | GET | `/api/v1/display/health` | `display.kit.getHealth` | `hoody display health` | Service health check |
 | GET | `/api/v1/display/info` | `display.get` | `hoody display get` | Get display information and screenshots |
 | POST | `/api/v1/display/input/act` | `display.input.act` | `hoody display input act` | Execute one action with optional screenshot |
@@ -802,16 +1073,18 @@ Grouped by SDK namespace, sorted by path.
 | POST | `/api/v1/display/keyboard/key-up` | `display.keyboard.up` | `hoody display keyboard up` | Release a held key |
 | POST | `/api/v1/display/keyboard/type` | `display.keyboard.type` | `hoody display keyboard type` | Type a string of text |
 | POST | `/api/v1/display/mouse/click` | `display.mouse.click` | `hoody display mouse click` | Click a mouse button |
-| POST | `/api/v1/display/mouse/double-click` | `display.mouse.doubleClick` | `hoody display mouse click` | Double-click a mouse button |
+| POST | `/api/v1/display/mouse/double-click` | `display.mouse.doubleClick` | `hoody display mouse click --double` | Double-click a mouse button |
 | POST | `/api/v1/display/mouse/down` | `display.mouse.down` | `hoody display mouse down` | Press and hold a mouse button |
 | GET | `/api/v1/display/mouse/location` | `display.mouse.getPosition` | `hoody display mouse position get` | Get cursor position |
 | POST | `/api/v1/display/mouse/move` | `display.mouse.move` | `hoody display mouse move` | Move cursor to absolute position |
-| POST | `/api/v1/display/mouse/move-relative` | `display.mouse.moveBy` | `hoody display mouse move` | Move cursor by offset |
+| POST | `/api/v1/display/mouse/move-relative` | `display.mouse.moveBy` | `hoody display mouse move --relative` | Move cursor by offset |
 | POST | `/api/v1/display/mouse/scroll` | `display.mouse.scroll` | `hoody display mouse scroll` | Scroll in a direction |
 | POST | `/api/v1/display/mouse/up` | `display.mouse.up` | `hoody display mouse up` | Release a mouse button |
 | GET | `/api/v1/display/screenshot` | `display.screenshots.capture` | `hoody display screenshots capture` | Capture a new screenshot |
 | GET | `/api/v1/display/screenshot/{timestamp}` | `display.screenshots.get` | `hoody display screenshots get` | Retrieve a specific screenshot by timestamp |
+| GET | `/api/v1/display/screenshot/info` | `display.screenshots.capture` with `metadata: true` | `hoody display screenshots capture --metadata` | Capture screenshot and return metadata only |
 | GET | `/api/v1/display/screenshot/last` | `display.screenshots.getLatest` | `hoody display screenshots latest get` | Retrieve the most recent screenshot |
+| GET | `/api/v1/display/screenshot/last/info` | `display.screenshots.getLatest` with `metadata: true` | `hoody display screenshots latest get --metadata` | Get metadata for the most recent screenshot |
 | GET | `/api/v1/display/screenshots` | `display.screenshots.list` | `hoody display screenshots list` | List all available screenshots |
 | GET | `/api/v1/display/thumbnail` | `display.thumbnails.capture` | `hoody display thumbnails capture` | Capture a new screenshot thumbnail |
 | GET | `/api/v1/display/thumbnail/{timestamp}` | `display.thumbnails.get` | `hoody display thumbnails get` | Retrieve a specific thumbnail by timestamp |
@@ -832,23 +1105,25 @@ Grouped by SDK namespace, sorted by path.
 
 ---
 
-## `egress` — 5 endpoints
+## `egress` — 6 endpoints
 
 | HTTP | Path | SDK Method | CLI Command | Summary |
 |------|------|------------|-------------|---------|
 | GET | `/api/v1/egress/health` | `egress.kit.getHealth` | `hoody egress health` | Service health check |
 | DELETE | `/api/v1/egress/upstream` | `egress.upstream.disable` | `hoody egress upstream disable` | Disable upstream |
 | GET | `/api/v1/egress/upstream` | `egress.upstream.get` | `hoody egress upstream get` | Get upstream status |
+| POST | `/api/v1/egress/upstream` | — | — | Set upstream |
 | PUT | `/api/v1/egress/upstream` | `egress.upstream.set` | `hoody egress upstream set` | Set upstream |
 | POST | `/api/v1/egress/upstream/renew` | `egress.upstream.renewLease` | `hoody egress upstream lease renew` | Renew the upstream lease |
 
 ---
 
-## `exec` — 83 endpoints
+## `exec` — 85 endpoints
 
 | HTTP | Path | SDK Method | CLI Command | Summary |
 |------|------|------------|-------------|---------|
 | GET | `/{path}` | `exec.run` | — | Run a user script with any HTTP method (GET by default), a query, a body and headers |
+| POST | `/{path}` | — | — | Execute Script (POST) |
 | POST | `/api/v1/exec/cache/clear` | `exec.cache.clear` | `hoody exec cache clear` | Clear Cache |
 | GET | `/api/v1/exec/dependencies/bundled` | `exec.modules.listBundled` | `hoody exec modules bundled list` | List Bundled Dependencies |
 | POST | `/api/v1/exec/dependencies/check` | `exec.modules.test` | `hoody exec modules test` | Check Dependencies |
@@ -900,7 +1175,7 @@ Grouped by SDK namespace, sorted by path.
 | POST | `/api/v1/exec/scripts/restore` | `exec.scripts.restore` | — | Restore Script |
 | POST | `/api/v1/exec/scripts/tree` | `exec.scripts.getTree` | `hoody exec scripts tree get` | Get Script Tree |
 | POST | `/api/v1/exec/scripts/write` | `exec.scripts.write` | `hoody exec scripts write` | Write Script |
-| GET | `/api/v1/exec/sdk-types` | `exec.sdkTypes.list` | `hoody exec sdktypes list` | Get Sdk Types |
+| GET | `/api/v1/exec/sdk-types` | `exec.sdkTypes.list` | `hoody exec sdktypes list` | Get SDK Types |
 | DELETE | `/api/v1/exec/sdk/{id}` | `exec.sdks.delete` | `hoody exec sdks delete` | Delete SDK |
 | GET | `/api/v1/exec/sdk/{id}` | `exec.sdks.get` | `hoody exec sdks get` | Get SDK |
 | POST | `/api/v1/exec/sdk/import` | `exec.sdks.import` | `hoody exec sdks import` | Import SDK |
@@ -931,13 +1206,15 @@ Grouped by SDK namespace, sorted by path.
 | POST | `/api/v1/exec/validate/script` | `exec.scripts.validate` | `hoody exec scripts validate` | Validate Script |
 | POST | `/api/v1/exec/validate/syntax` | `exec.scripts.validateSyntax` | `hoody exec scripts syntax validate` | Validate Syntax |
 | POST | `/api/v1/exec/validate/typescript` | `exec.scripts.validateTypes` | `hoody exec scripts types validate` | Validate TypeScript |
+| GET | `/exec/{path}` | — | — | Execute Script (GET) |
 
 ---
 
-## `files` — 123 endpoints
+## `files` — 127 endpoints
 
 | HTTP | Path | SDK Method | CLI Command | Summary |
 |------|------|------------|-------------|---------|
+| GET | `/` | — | — | List the root directory |
 | GET | `/?download_history` | `files.downloads.listHistory` | `hoody files downloads history list` | Download history |
 | GET | `/?extraction_history` | `files.extractions.listHistory` | `hoody files extractions history list` | Extraction history |
 | GET | `/?extractions` | `files.extractions.listByDirectory` | — | List active extractions |
@@ -946,21 +1223,24 @@ Grouped by SDK namespace, sorted by path.
 | GET | `/{archive}?preview` | `files.archives.preview` | `hoody files archives preview` | Preview archive contents or read file |
 | GET | `/{archive}?view_file` | `files.archives.readMember` | `hoody files archives members read` | View file from archive |
 | GET | `/{directory}?download` | `files.downloads.create` | `hoody files downloads create` | Download file from remote URL |
-| GET | `/{directory}?downloads` | `files.downloads.listByDirectory` | `hoody files downloads list` | List active downloads |
+| GET | `/{directory}?downloads` | `files.downloads.listByDirectory` | `hoody files downloads list <directory>` | List the downloads running into one directory. |
 | GET | `/{directory}?q` | `files.search` | `hoody files search` | Search directory |
 | GET | `/{directory}?zip` | `files.zip` | `hoody files zip` | Download directory as ZIP |
 | GET | `/{image}?thumbnail` | `files.images.convert` | `hoody files images convert` | Process and convert images |
 | CHECKAUTH | `/{path}` | `files.whoami` | `hoody files whoami` | Check authentication status |
 | COPY | `/{path}` | `files.webdav.copy` | — | Copy a file |
+| DELETE | `/{path}` | — | — | Delete file or directory |
 | GET | `/{path}` | `files.ui.getPage` | — | List directory contents or download file |
 | HEAD | `/{path}` | `files.exists` | `hoody files exists` | Get file metadata |
 | LOCK | `/{path}` | `files.webdav.lock` | — | Lock file (WebDAV compatibility) |
 | LOGOUT | `/{path}` | `files.logout` | — | Clear authentication |
+| MKCOL | `/{path}` | — | — | Create directory |
 | MOVE | `/{path}` | `files.webdav.move` | — | Move or rename file/directory |
 | OPTIONS | `/{path}` | `files.webdav.getOptions` | — | Get allowed methods |
 | PATCH | `/{path}` | `files.writeChunk` | `hoody files chunks write` | File operations |
 | PROPFIND | `/{path}` | `files.webdav.getProperties` | — | Get WebDAV properties |
 | PROPPATCH | `/{path}` | `files.webdav.updateProperties` | — | Update WebDAV properties |
+| PUT | `/{path}` | — | — | Upload file |
 | UNLOCK | `/{path}` | `files.webdav.unlock` | — | Unlock file (WebDAV compatibility) |
 | PUT | `/{path}?touch` | `files.touch` | `hoody files touch` | Touch file (create or update mtime) |
 | GET | `/{path}?type=ftp` | `files.ftp.get` | `hoody files ftp get` | Access file via FTP |
@@ -1150,16 +1430,19 @@ Grouped by SDK namespace, sorted by path.
 | DELETE | `/api/v1/notifications/push/subscriptions/{id}` | `notifications.push.subscriptions.delete` | `hoody notifications push subscriptions delete` | Delete a push subscription |
 | POST | `/api/v1/notifications/push/test` | `notifications.push.test` | `hoody notifications push test` | Send a test push |
 | GET | `/api/v1/notifications/push/vapid-public-key` | `notifications.push.getPublicKey` | `hoody notifications push publickey get` | Get the push public key |
-| GET | `/api/v1/notifications/stream` | `notifications.connect` | `hoody notifications stream` | Real-time notification stream (WebSocket or SSE) |
+| GET | `/api/v1/notifications/stream` | `notifications.stream` | `hoody notifications stream` | Real-time notification stream (WebSocket or SSE) |
 
 ---
 
-## `pipe` — 5 endpoints
+## `pipe` — 8 endpoints
 
 | HTTP | Path | SDK Method | CLI Command | Summary |
 |------|------|------------|-------------|---------|
 | GET | `/api/v1/pipe/{path}` | `pipe.receive` | — | Receive data from a pipe |
+| HEAD | `/api/v1/pipe/{path}` | `pipe.getStatus` with `headersOnly: true` | — | Pipe status headers (HEAD ?status) |
+| OPTIONS | `/api/v1/pipe/{path}` | — | — | CORS preflight |
 | POST | `/api/v1/pipe/{path}` | `pipe.send` | — | Send data to a pipe |
+| PUT | `/api/v1/pipe/{path}` | — | — | Send data to a pipe (PUT) |
 | GET | `/api/v1/pipe/health` | `pipe.kit.getHealth` | — | Service health check |
 | GET | `/api/v1/pipe/help` | `pipe.kit.getCheatsheet` | — | Get help text with curl examples |
 | GET | `/api/v1/pipe/metrics` | `pipe.kit.getMetrics` | — | Service metrics (Prometheus) |
@@ -1176,7 +1459,7 @@ Grouped by SDK namespace, sorted by path.
 
 ---
 
-## `run` — 30 endpoints
+## `run` — 35 endpoints
 
 | HTTP | Path | SDK Method | CLI Command | Summary |
 |------|------|------------|-------------|---------|
@@ -1184,6 +1467,8 @@ Grouped by SDK namespace, sorted by path.
 | GET | `/api/v1/run/capabilities` | `run.kit.getCapabilities` | — | Resolve features of this service |
 | GET | `/api/v1/run/catalog` | `run.catalog.list` | — | List the starter apps |
 | GET | `/api/v1/run/config` | `run.kit.getConfig` | `hoody run config get` | Get full runtime configuration |
+| GET | `/api/v1/run/go/{rest}` | — | `hoody run resolve <path>` | Path-based resolve (positional or key-value) |
+| GET | `/api/v1/run/health` | `run.kit.getHealth` | `hoody run health` | Service health check |
 | GET | `/api/v1/run/jobs` | `run.jobs.list` | `hoody run jobs list` | List background jobs |
 | GET | `/api/v1/run/jobs/{job_id}` | `run.jobs.get` | `hoody run jobs get` | Get job status |
 | POST | `/api/v1/run/jobs/{job_id}/cancel` | `run.jobs.cancel` | `hoody run jobs cancel` | Cancel a search job |
@@ -1198,9 +1483,11 @@ Grouped by SDK namespace, sorted by path.
 | DELETE | `/api/v1/run/recipes/{name}` | `run.recipes.delete` | `hoody run recipes delete` | Delete a saved recipe |
 | GET | `/api/v1/run/recipes/{name}` | `run.recipes.get` | `hoody run recipes get` | Get a saved recipe |
 | PATCH | `/api/v1/run/recipes/{name}` | `run.recipes.update` | `hoody run recipes update` | Update a saved recipe |
-| POST | `/api/v1/run/recipes/{name}/run` | `run.recipes.resolve` | `hoody run recipes resolve` | Run using a saved recipe |
+| POST | `/api/v1/run/recipes/{name}/run` | `run.recipes.resolve` | `hoody run recipes resolve` | Resolve with a saved recipe |
 | POST | `/api/v1/run/recipes/{name}/search` | `run.recipes.search` | `hoody run recipes search` | Search using a saved recipe |
+| GET | `/api/v1/run/resolve` | — | — | Resolve an application and return exact shell command |
 | POST | `/api/v1/run/resolve` | `run.resolve` | `hoody run resolve` | Resolve an application via JSON body |
+| GET | `/api/v1/run/search` | — | — | Search for app candidates |
 | POST | `/api/v1/run/search/jobs` | `run.jobs.startSearch` | `hoody run jobs search start` | Start an async search job |
 | POST | `/api/v1/run/search/paged` | `run.search` | `hoody run search` | Search for app candidates with cursor pagination |
 | GET | `/api/v1/run/sources` | `run.sources.list` | `hoody run sources list` | List all package sources |
@@ -1208,8 +1495,9 @@ Grouped by SDK namespace, sorted by path.
 | DELETE | `/api/v1/run/sources/{source_id}` | `run.sources.delete` | `hoody run sources delete` | Delete a package source |
 | PATCH | `/api/v1/run/sources/{source_id}` | `run.sources.update` | `hoody run sources update` | Update a package source |
 | GET | `/api/v1/run/sources/{source_id}/diagnostics` | `run.sources.getDiagnostics` | `hoody run sources diagnostics get` | Get runtime diagnostics for a source |
-| POST | `/api/v1/run/sources/{source_id}/sync` | `run.sources.sync` | `hoody run sources sync` | Sync a single source |
+| POST | `/api/v1/run/sources/{source_id}/sync` | `run.sources.sync` | `hoody run sources sync <source-id>` | Sync a single source |
 | POST | `/api/v1/run/sources/sync` | `run.sources.syncAll` | `hoody run sources sync` | Sync all sources |
+| GET | `/api/v1/run/t/{terminal_id}/go/{rest}` | — | — | Terminal-anchored path-based resolve |
 
 ---
 
@@ -1304,11 +1592,12 @@ Grouped by SDK namespace, sorted by path.
 
 ---
 
-## `tunnel` — 6 endpoints
+## `tunnel` — 7 endpoints
 
 | HTTP | Path | SDK Method | CLI Command | Summary |
 |------|------|------------|-------------|---------|
 | GET | `/api/v1/tunnel/bindings` | `tunnel.bindings.list` | `hoody tunnel bindings list` | List active bindings across all sessions |
+| GET | `/api/v1/tunnel/connect` | — | — | Tunnel WebSocket control plane |
 | GET | `/api/v1/tunnel/health` | `tunnel.kit.getHealth` | `hoody tunnel health` | Kit health |
 | GET | `/api/v1/tunnel/metrics` | `tunnel.kit.getMetrics` | `hoody tunnel metrics` | Prometheus metrics |
 | GET | `/api/v1/tunnel/sessions` | `tunnel.sessions.list` | `hoody tunnel sessions list` | List active tunnel sessions |
@@ -1357,10 +1646,10 @@ Grouped by SDK namespace, sorted by path.
 | GET | `/api/v1/vm/vms/{name}/console` | `vm.console.read` | `hoody vm console read` | Read a VM's serial console |
 | POST | `/api/v1/vm/vms/{name}/console` | `vm.console.write` | `hoody vm console write` | Write to a VM's serial console |
 | GET | `/api/v1/vm/vms/{name}/display` | `vm.vms.getDisplay` | `hoody vm display get` | Get the address of a VM's screen as `{name, display, url}`. Always asks for the JSON form: the route's default answer is a 302 redirect to the display page, which this method never returns. `url` is absent when the request did not arrive through the computer's `vm` URL, and for display 0. |
-| GET | `/api/v1/vm/vms/{name}/events` | `vm.events.stream` | `hoody vm events stream` | Stream one VM's events |
+| GET | `/api/v1/vm/vms/{name}/events` | `vm.events.stream` | `hoody vm events stream <name>` | Stream one VM's events |
 | POST | `/api/v1/vm/vms/{name}/force-adopt` | `vm.vms.forceAdopt` | `hoody vm force adopt` | Adopt an orphaned VM's run |
 | POST | `/api/v1/vm/vms/{name}/force-mark-dead` | `vm.vms.forceMarkDead` | `hoody vm force markdead` | Mark an orphaned VM's run as dead |
-| POST | `/api/v1/vm/vms/{name}/force-stop` | `vm.vms.forceStop` | `hoody vm stop` | Force a VM to stop |
+| POST | `/api/v1/vm/vms/{name}/force-stop` | `vm.vms.forceStop` | `hoody vm stop --force` | Force a VM to stop |
 | POST | `/api/v1/vm/vms/{name}/keys` | `vm.vms.pressKeys` | `hoody vm keys press` | Press keys in a running VM |
 | GET | `/api/v1/vm/vms/{name}/log` | `vm.vms.getLogs` | `hoody vm logs get` | Read the end of a VM's log |
 | POST | `/api/v1/vm/vms/{name}/pause` | `vm.vms.pause` | `hoody vm pause` | Pause a VM |
@@ -1382,15 +1671,15 @@ Grouped by SDK namespace, sorted by path.
 
 | HTTP | Path | SDK Method | CLI Command | Summary |
 |------|------|------------|-------------|---------|
-| GET | `/api/v1/watch/health` | `watch.kit.getHealth` | `hoody watch health` | Health Check |
-| GET | `/api/v1/watch/watchers` | `watch.watchers.list` | `hoody watch list` | List Watchers |
-| POST | `/api/v1/watch/watchers` | `watch.watchers.create` | `hoody watch create` | Create Watcher |
-| DELETE | `/api/v1/watch/watchers/{id}` | `watch.watchers.delete` | `hoody watch delete` | Delete Watcher |
-| GET | `/api/v1/watch/watchers/{id}` | `watch.watchers.get` | `hoody watch get` | Get Watcher |
-| PATCH | `/api/v1/watch/watchers/{id}` | `watch.watchers.update` | `hoody watch update` | Reconfigure a live watcher in place. Omitted fields keep their current values. The watcher keeps its id, its replay history and its connected SSE/WebSocket clients; only the file-system backend is replaced. Reconfiguration preserves replay history, except that lowering `history_size` evicts retained events beyond the new capacity (minimum 32). Later replay returns 409 `HISTORY_GAP` if an event strictly after the requested cursor was evicted or could not be retained; `since_id=0` always returns retained history without a gap. The new backend starts before the old one stops, and events the old backend had already queued are processed before the handoff completes. So a change under a path watched by both configurations is not lost across the swap (one landing inside that window may be reported twice), and a change under a path only the old configuration watched is delivered if the old backend saw it before stopping. The handoff waits at most 5 seconds: if the old backend has not finished by then, the handoff completes anyway and events still queued in the old backend at that point are dropped, with a warning in the service log. A request that fails leaves the watcher unchanged. A body with no field is refused with 400 `INVALID_REQUEST`; a body whose fields all equal the current values returns the watcher as it is, without replacing the backend. |
-| GET | `/api/v1/watch/watchers/{id}/events` | `watch.events.list` | `hoody watch events list` | List Watcher Events |
-| GET | `/api/v1/watch/watchers/{id}/events/sse` | `watch.events.stream` | `hoody watch events stream` | Stream Watcher Events Sse |
-| GET | `/api/v1/watch/watchers/{id}/events/ws` | `watch.events.connect` | — | Stream Watcher Events Ws |
+| GET | `/api/v1/watch/health` | `watch.kit.getHealth` | `hoody watch health` | Check service health |
+| GET | `/api/v1/watch/watchers` | `watch.watchers.list` | `hoody watch list` | List watchers |
+| POST | `/api/v1/watch/watchers` | `watch.watchers.create` | `hoody watch create` | Create a file watcher |
+| DELETE | `/api/v1/watch/watchers/{id}` | `watch.watchers.delete` | `hoody watch delete` | Delete a watcher |
+| GET | `/api/v1/watch/watchers/{id}` | `watch.watchers.get` | `hoody watch get` | Get a watcher |
+| PATCH | `/api/v1/watch/watchers/{id}` | `watch.watchers.update` | `hoody watch update` | Change a watcher's paths or options |
+| GET | `/api/v1/watch/watchers/{id}/events` | `watch.events.list` | `hoody watch events list` | List a watcher's past events |
+| GET | `/api/v1/watch/watchers/{id}/events/sse` | `watch.events.stream` | `hoody watch events stream` | Stream a watcher's events over SSE |
+| GET | `/api/v1/watch/watchers/{id}/events/ws` | `watch.events.connect` | — | Stream a watcher's events over WebSocket |
 
 ---
 

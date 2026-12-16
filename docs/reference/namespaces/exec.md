@@ -1,6 +1,6 @@
-# `exec` — 83 methods
+# `exec` — 85 methods
 
-**Version:** 1.0.4
+**Version:** 1.0.6
 **Accessor:** `client.exec`
 
 ```typescript
@@ -199,7 +199,7 @@ client.exec.kit.restart(data?: ExecKitRestartRequest): Promise<ExecKitRestartRes
 
 ---
 
-## `client.exec.logs` (6 methods)
+## `client.exec.logs` (8 methods)
 
 ### `clear`
 
@@ -214,7 +214,7 @@ client.exec.logs.clear(options: { confirm: "true"; file?: string; type?: "all" |
 | Parameter | Type | Required | Location | Description |
 |-----------|------|----------|----------|-------------|
 | `confirm` | `"true"` | Yes | query | Safety confirmation; must be the literal `true` or the request is rejected with 400. |
-| `file` | `string` | No | query | File query parameter |
+| `file` | `string` | No | query | Clear only this log file, as `logs/list` names it: a file at the top of the logs directory, `access/access.log` or `cron/fires.log` (or a rotated `.…` copy), or `executions/&lt;id&gt;/&lt;file&gt;` (`execution.log`, `request.log`, `response.log`, `summary.json`, `metadata.json`). Any other non-empty name, or one longer than 256 characters, is 400 `Invalid log file name`. With a name, `type` chooses nothing (it is still checked) and `olderThanDays` still applies. Left out or empty, `type` chooses the files. |
 | `type` | `"all" \| "request" \| "access" \| "cron" \| "other"` | No | query | Which logs to clear: `all`, `request`, `access`, `cron` or `other`. Any other value is refused with 400. |
 | `olderThanDays` | `string` | No | query | Clear only the logs last written more than this many days ago: a number, 0 or more; a fraction is part of a day (`0.5` is 12 hours). `0` clears the logs last written before now (a file stamped in the future stays). Left out or empty, no age is checked. Write it as plain digits, like 25 or 0.5: no `+`, no extra leading zeros (`007`, `00.5`), no spaces, no `.5` or `5.`, no exponent (`1e3`), no hex. Any other value is refused with 400. |
 
@@ -290,6 +290,56 @@ client.exec.logs.listExecutions(options: { scriptPath: string; status?: "all" | 
 
 ---
 
+### `listExecutionsAll`
+
+**GET** `/api/v1/exec/logs/executions`
+
+List Script Executions (collect all pages)
+
+```typescript
+client.exec.logs.listExecutionsAll(options: { scriptPath: string; status?: "all" | "failed"; since?: string; until?: string; limit?: number; before?: string; execId?: string; subdomain?: string }): Promise<ExecLogsListExecutionsResponse['data']['executions'][number][]>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `scriptPath` | `string` | Yes | query | The script whose calls to list, scoped like scripts/read: under the call's execId / subdomain unless it already starts with that prefix. |
+| `status` | `"all" \| "failed"` | No | query | `failed` lists only calls that failed. Default `all`. |
+| `since` | `string` | No | query | ISO 8601 lower bound on `receivedAt`. Optional. |
+| `until` | `string` | No | query | ISO 8601 upper bound on `receivedAt`. Optional. |
+| `limit` | `number` | No | query | Calls per page, 1 to 100. Default 50; empty is the same as left out. Write it as plain digits, like 25: no `+`, no leading zeros, no spaces, no fraction (`16.0`), no exponent (`1e3`), no hex. Any other value is refused with 400. |
+| `before` | `string` | No | query | The `next` value of the previous page. |
+| `execId` | `string` | No | query | Optional execution scope. When provided, relative paths resolve under default/{execId}/ unless subdomain is also set. Query value takes precedence over body. Lowercase alphanumeric, no hyphens: the `-exec-` part of a hostname cannot carry one, so a hyphenated execId names a tree no request could route to and is rejected with 400. |
+| `subdomain` | `string` | No | query | Optional subdomain namespace used with execId for path resolution. |
+
+**Returns:** `ExecLogsListExecutionsResponse['data']['executions'][number][]`
+
+---
+
+### `listExecutionsIterator`
+
+**GET** `/api/v1/exec/logs/executions`
+
+List Script Executions (async iterator)
+
+```typescript
+client.exec.logs.listExecutionsIterator(options: { scriptPath: string; status?: "all" | "failed"; since?: string; until?: string; limit?: number; before?: string; execId?: string; subdomain?: string }): AsyncIterableIterator<ExecLogsListExecutionsResponse['data']['executions'][number]>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `scriptPath` | `string` | Yes | query | The script whose calls to list, scoped like scripts/read: under the call's execId / subdomain unless it already starts with that prefix. |
+| `status` | `"all" \| "failed"` | No | query | `failed` lists only calls that failed. Default `all`. |
+| `since` | `string` | No | query | ISO 8601 lower bound on `receivedAt`. Optional. |
+| `until` | `string` | No | query | ISO 8601 upper bound on `receivedAt`. Optional. |
+| `limit` | `number` | No | query | Calls per page, 1 to 100. Default 50; empty is the same as left out. Write it as plain digits, like 25: no `+`, no leading zeros, no spaces, no fraction (`16.0`), no exponent (`1e3`), no hex. Any other value is refused with 400. |
+| `before` | `string` | No | query | The `next` value of the previous page. |
+| `execId` | `string` | No | query | Optional execution scope. When provided, relative paths resolve under default/{execId}/ unless subdomain is also set. Query value takes precedence over body. Lowercase alphanumeric, no hyphens: the `-exec-` part of a hostname cannot carry one, so a hyphenated execId names a tree no request could route to and is rejected with 400. |
+| `subdomain` | `string` | No | query | Optional subdomain namespace used with execId for path resolution. |
+
+**Returns:** `AsyncIterableIterator<ExecLogsListExecutionsResponse['data']['executions'][number]>`
+
+---
+
 ### `search`
 
 **POST** `/api/v1/exec/logs/search`
@@ -322,7 +372,7 @@ client.exec.logs.stream(options: { file: string; follow?: boolean }): Promise<IE
 
 | Parameter | Type | Required | Location | Description |
 |-----------|------|----------|----------|-------------|
-| `file` | `string` | Yes | query | File query parameter |
+| `file` | `string` | Yes | query | Log file to stream, as `logs/list` names it: a file at the top of the logs directory, `access/access.log` or `cron/fires.log` (or a rotated `.…` copy), or `executions/&lt;id&gt;/&lt;file&gt;` (`execution.log`, `request.log`, `response.log`, `summary.json`, `metadata.json`). Any other non-empty name, or one longer than 256 characters, is 400 `Invalid log file name`. |
 | `follow` | `boolean` | No | query | Keep the stream open and send new lines as they are written. Default `true`. Over raw HTTP the query value may also be `1` or `0`. |
 
 **Returns:** `IEventStream`
@@ -1084,17 +1134,17 @@ client.exec.scripts.list(options?: { dir?: string; filter?: string; metadata?: s
 
 | Parameter | Type | Required | Location | Description |
 |-----------|------|----------|----------|-------------|
-| `dir` | `string` | No | query | Dir query parameter |
-| `filter` | `string` | No | query | Filter query parameter |
+| `dir` | `string` | No | query | Directory to list, relative to the scripts directory and read under the call's scope (`execId` / `exec_id` / `subdomain`, else the Host's), like scripts/read paths. Omitted or empty lists the scope's root, the whole scripts directory when the call has no scope. A directory that does not exist is 404, except the scope's own root before its first script, which lists as empty unless `exhaustive` is true (then it is 404 too). A file is 400 `NOT_A_DIRECTORY`, and an excluded directory such as `node_modules` is 403. |
+| `filter` | `string` | No | query | File-name pattern, default `*` (every file). `*` matches any run of characters and `{a,b}` either alternative (`*.{js,ts}`); every other character, `?` included, matches itself. It is matched against each file's name, never against directories, which a listing that is not recursive always shows. An unusable pattern is 400. |
 | `metadata` | `string` | No | query | Set `true` to include each entry's size, creation time and modification time (as `metadata`). Any non-empty value turns it on, `false` included. |
-| `label` | `string` | No | query | Label query parameter |
-| `tags` | `string` | No | query | Tags query parameter |
-| `mode` | `string` | No | query | Mode query parameter |
-| `enabled` | `string` | No | query | Enabled query parameter |
-| `websocket` | `string` | No | query | Websocket query parameter |
+| `label` | `string` | No | query | Keep only the scripts whose `@label` magic comment is exactly this value. Like every filter, it lists recursively and adds each script's `magicComments`; filters combine (all must match). Empty is no filter. |
+| `tags` | `string` | No | query | Keep only the scripts whose `@tags` magic comment lists this one tag (exact match). Empty is no filter. |
+| `mode` | `string` | No | query | Keep only the scripts whose `@mode` magic comment is exactly this value, such as `worker` or `serverless`. Empty is no filter. |
+| `enabled` | `string` | No | query | Keep only the enabled scripts (`true`) or only the disabled ones (any other non-empty value). A script without `@enabled` counts as enabled. Empty is no filter. |
+| `websocket` | `string` | No | query | `true` keeps only the scripts with `@websocket` on. Any other non-empty value filters nothing but still lists recursively with magic comments. |
 | `remote` | `"any" \| "none" \| "messages" \| "call" \| "eval"` | No | query | Keep only scripts by their remote operations: `any` (at least one of `@remote-messages`, `@remote-call`, `@remote-eval` is on), `none` (all off), or `messages` / `call` / `eval` (that one is on). Lists recursively and adds each script's `magicComments` and `remote` summary, like the other filters. Any other value is refused with 400. |
-| `recursive` | `string` | No | query | Recursive query parameter |
-| `include_comments` | `string` | No | query | Include_comments query parameter |
+| `recursive` | `string` | No | query | Only the literal `true` lists every file below `dir` (files only; directories such as `node_modules` and `.git` are skipped). Any other value lists `dir` itself, its files and directories. A filter (`label`, `tags`, `mode`, `enabled`, `websocket`, `remote`) lists recursively whatever this says. |
+| `include_comments` | `string` | No | query | Only the literal `true` adds each script's `magicComments` (and `remote` for a script that can take remote operations); a filter adds them too. The first 30 lines of each file are read for them. |
 | `exhaustive` | `boolean` | No | query | When true, list every entry below `dir` recursively with its `type` (file, directory, symlink, fifo, socket, block-device, character-device, unknown), in `entries` instead of `scripts`. Nothing is hidden (dot-files, node_modules, .git, .hoody-cache, _sdk, _hoody) and no symlink is followed. Combine only with `dir`, `execId`, `exec_id` and `subdomain` (other options are refused with 400). The answer is complete or an error, never partial: more than 10000 entries is 422 with `details.code` `TOO_MANY_ENTRIES`; a name or link target that is not valid UTF-8 is 422 with `details.code` `NAME_NOT_UTF8` (`details.parent`, and the raw name as `details.nameHex`); an entry or directory that disappears or is replaced during the scan, or a directory whose dev, inode, mtime or ctime changed after it was read (checked once the scan is done), restarts it, and a tree still changing after 3 restarts is 409 with `details.code` `TREE_CHANGED`. This is best effort, for a tree nobody mutates concurrently: a change undone within one timestamp tick, or on a filesystem without fine timestamps, can go unseen. |
 | `execId` | `string` | No | query | Optional execution scope. When provided, relative paths resolve under default/{execId}/ unless subdomain is also set. Query value takes precedence over body. Lowercase alphanumeric, no hyphens: the `-exec-` part of a hostname cannot carry one, so a hyphenated execId names a tree no request could route to and is rejected with 400. |
 | `subdomain` | `string` | No | query | Optional subdomain namespace used with execId for path resolution. |
@@ -1136,7 +1186,7 @@ client.exec.scripts.listHistory(options: { path: string; limit?: number; cursor?
 
 | Parameter | Type | Required | Location | Description |
 |-----------|------|----------|----------|-------------|
-| `path` | `string` | Yes | query | Path query parameter |
+| `path` | `string` | Yes | query | The script whose earlier versions to list, scoped like scripts/read: under the call's execId / subdomain unless it already starts with that prefix. Required (400 `INVALID_PATH` when missing or empty); a path in an excluded directory such as `node_modules` is 403. |
 | `limit` | `number` | No | query | Versions per page, 1 to 50. Default 20. Write it as plain digits, like 25: no `+`, no leading zeros, no spaces, no fraction (`16.0`), no exponent (`1e3`), no hex. Any other value is refused with 400. |
 | `cursor` | `string` | No | query | The `next` value of the previous page. |
 | `execId` | `string` | No | query | Optional execution scope. When provided, relative paths resolve under default/{execId}/ unless subdomain is also set. Query value takes precedence over body. Lowercase alphanumeric, no hyphens: the `-exec-` part of a hostname cannot carry one, so a hyphenated execId names a tree no request could route to and is rejected with 400. |
@@ -1223,7 +1273,7 @@ client.exec.scripts.readVersion(options: { path: string; version: string; execId
 
 | Parameter | Type | Required | Location | Description |
 |-----------|------|----------|----------|-------------|
-| `path` | `string` | Yes | query | Path query parameter |
+| `path` | `string` | Yes | query | The script whose version to read (a live or a Recently deleted one), scoped like scripts/read: under the call's execId / subdomain unless it already starts with that prefix. Required (400 `INVALID_PATH` when missing or empty); a path in an excluded directory such as `node_modules` is 403. |
 | `version` | `string` | Yes | query | The version to read, from scripts/history or scripts/history/deleted. A version ID: `h-` (history) or `d-` (deleted copy), 1 to 12 lowercase letters or digits, `-`, then 8 hexadecimal digits, for example `h-mjuohs00-8d7c6b5a`. Use the ID the service returned. Unknown: 404 `VERSION_NOT_FOUND`. |
 | `execId` | `string` | No | query | Optional execution scope. When provided, relative paths resolve under default/{execId}/ unless subdomain is also set. Query value takes precedence over body. Lowercase alphanumeric, no hyphens: the `-exec-` part of a hostname cannot carry one, so a hyphenated execId names a tree no request could route to and is rejected with 400. |
 | `subdomain` | `string` | No | query | Optional subdomain namespace used with execId for path resolution. |
@@ -1380,10 +1430,10 @@ client.exec.scripts.write(data: ExecScriptsWriteRequest, options?: { execId?: st
 
 **GET** `/api/v1/exec/sdk-types`
 
-Get Sdk Types
+Get SDK Types
 
 ```typescript
-client.exec.sdkTypes.list(options?: { kit?: string; q?: string; limit?: number; raw?: "true" | "false" | "1" | "0" }): Promise<ExecSdkTypesListResponse>
+client.exec.sdkTypes.list(options?: { kit?: string; q?: string; limit?: number; raw?: boolean | "true" | "false" | "1" | "0" }): Promise<ExecSdkTypesListResponse>
 ```
 
 | Parameter | Type | Required | Location | Description |
@@ -1391,7 +1441,7 @@ client.exec.sdkTypes.list(options?: { kit?: string; q?: string; limit?: number; 
 | `kit` | `string` | No | query | Kit to list: a client property (`files`, `api`, `exec`, `sqlite`, …), or `client` for the client's own methods (`withComputer`, `login`, …). Any letter case. An unknown kit is a 404 with `details.kits`. |
 | `q` | `string` | No | query | Words, all of which must appear in the method's path, name or summary (any letter case). |
 | `limit` | `number` | No | query | Most methods to return, 1 to 100 (default 20). `total` counts every match. Write it as plain digits, like 25: no `+`, no leading zeros, no spaces, no fraction (`16.0`), no exponent (`1e3`), no hex. Any other value is refused with 400. |
-| `raw` | `"true" \| "false" \| "1" \| "0"` | No | query | When true, also return the `.d.ts` text of the files declaring the returned methods (`dts`, at most 256 KB). Needs `kit` or `q`. |
+| `raw` | `boolean \| "true" \| "false" \| "1" \| "0"` | No | query | When true, also return the `.d.ts` text of the files declaring the returned methods (`dts`, at most 256 KB). Needs `kit` or `q`. |
 
 **Returns:** `ExecSdkTypesListResponse`
 
@@ -1573,7 +1623,7 @@ client.exec.templates.delete(name: string): Promise<ExecTemplatesDeleteResponse>
 
 | Parameter | Type | Required | Location | Description |
 |-----------|------|----------|----------|-------------|
-| `name` | `string` | Yes | path | Name parameter |
+| `name` | `string` | Yes | path | The custom template to delete, as templates/list names it: letters, digits, dots, hyphens and underscores, at most 64 characters, starting with a letter or digit and never containing `..` (400 otherwise). A built-in template cannot be deleted: its name, like any name with no custom template, is 404. |
 
 **Returns:** `ExecTemplatesDeleteResponse`
 
@@ -1637,8 +1687,8 @@ client.exec.templates.preview(options: { name: string; variables?: string }): Pr
 
 | Parameter | Type | Required | Location | Description |
 |-----------|------|----------|----------|-------------|
-| `name` | `string` | Yes | query | Name query parameter |
-| `variables` | `string` | No | query | Variables query parameter |
+| `name` | `string` | Yes | query | Template to preview: a built-in one or a custom template's (see templates/list). Required. A name that is not a built-in one must keep the custom-name rule (letters, digits, dots, hyphens and underscores, at most 64 characters, starting with a letter or digit and never containing `..`), or it is 400; a name with no template is 404. |
+| `variables` | `string` | No | query | JSON text of an object, such as `{"NAME":"users"}`: each value replaces the literal `{{&lt;key&gt;}}` placeholders in the template code. The answer's `code` has them replaced and `originalCode` is the code as stored. Text that is not valid JSON is answered with 500. Nothing is saved. |
 
 **Returns:** `ExecTemplatesPreviewResponse`
 
@@ -1658,7 +1708,7 @@ client.exec.templates.update(name: string, data?: ExecTemplatesUpdateRequest): P
 
 | Parameter | Type | Required | Location | Description |
 |-----------|------|----------|----------|-------------|
-| `name` | `string` | Yes | path | Name parameter |
+| `name` | `string` | Yes | path | The custom template to change, as templates/list names it: letters, digits, dots, hyphens and underscores, at most 64 characters, starting with a letter or digit and never containing `..` (400 otherwise). A built-in template cannot be changed: its name, like any name with no custom template, is 404. |
 | `data` | `ExecTemplatesUpdateRequest` | No | body |  |
 
 **Returns:** `ExecTemplatesUpdateResponse`

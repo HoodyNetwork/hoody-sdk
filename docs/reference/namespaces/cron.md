@@ -1,6 +1,6 @@
 # `cron` — 22 methods
 
-**Version:** 1.0.4
+**Version:** 1.0.6
 **Accessor:** `client.cron`
 
 ```typescript
@@ -15,7 +15,7 @@ import * as cron from 'hoody-sdk/cron';
 
 **GET** `/api/v1/cron/users/{user}/crontab`
 
-Get Crontab
+Get a user's raw crontab
 
 ```typescript
 client.cron.crontabs.get(user: string): Promise<CronCrontabsGetResponse>
@@ -35,7 +35,7 @@ client.cron.crontabs.get(user: string): Promise<CronCrontabsGetResponse>
 
 **GET** `/api/v1/cron/crontab`
 
-List All Crontabs
+List users' raw crontabs
 
 ```typescript
 client.cron.crontabs.list(options?: { page?: number; limit?: number }): Promise<CronCrontabsListResponse>
@@ -56,10 +56,10 @@ client.cron.crontabs.list(options?: { page?: number; limit?: number }): Promise<
 
 **GET** `/api/v1/cron/crontab`
 
-List All Crontabs (collect all pages)
+List users' raw crontabs (collect all pages)
 
 ```typescript
-client.cron.crontabs.listAll(options?: { page?: number; limit?: number }): Promise<unknown[]>
+client.cron.crontabs.listAll(options?: { page?: number; limit?: number }): Promise<RawCrontabResponse[]>
 ```
 
 | Parameter | Type | Required | Location | Description |
@@ -67,7 +67,7 @@ client.cron.crontabs.listAll(options?: { page?: number; limit?: number }): Promi
 | `page` | `number` | No | query | Page number (1-based, default 1) |
 | `limit` | `number` | No | query | Items per page (default 50, max 200) |
 
-**Returns:** `unknown[]`
+**Returns:** `RawCrontabResponse[]`
 
 ---
 
@@ -75,10 +75,10 @@ client.cron.crontabs.listAll(options?: { page?: number; limit?: number }): Promi
 
 **GET** `/api/v1/cron/crontab`
 
-List All Crontabs (async iterator)
+List users' raw crontabs (async iterator)
 
 ```typescript
-client.cron.crontabs.listIterator(options?: { page?: number; limit?: number }): AsyncIterableIterator<unknown>
+client.cron.crontabs.listIterator(options?: { page?: number; limit?: number }): AsyncIterableIterator<RawCrontabResponse>
 ```
 
 | Parameter | Type | Required | Location | Description |
@@ -86,7 +86,7 @@ client.cron.crontabs.listIterator(options?: { page?: number; limit?: number }): 
 | `page` | `number` | No | query | Page number (1-based, default 1) |
 | `limit` | `number` | No | query | Items per page (default 50, max 200) |
 
-**Returns:** `AsyncIterableIterator<unknown>`
+**Returns:** `AsyncIterableIterator<RawCrontabResponse>`
 
 ---
 
@@ -94,7 +94,7 @@ client.cron.crontabs.listIterator(options?: { page?: number; limit?: number }): 
 
 **PUT** `/api/v1/cron/users/{user}/crontab`
 
-Put Crontab
+Replace a user's raw crontab
 
 ```typescript
 client.cron.crontabs.set(user: string, data: CronCrontabsSetRequest, options?: { ifMatch?: string }): Promise<CronCrontabsSetResponse>
@@ -118,7 +118,7 @@ client.cron.crontabs.set(user: string, data: CronCrontabsSetRequest, options?: {
 
 **POST** `/api/v1/cron/users/{user}/entries`
 
-Create Entry
+Create a managed entry
 
 ```typescript
 client.cron.entries.create(user: string, data: CronEntriesCreateRequest): Promise<CronEntriesCreateResponse>
@@ -139,7 +139,7 @@ client.cron.entries.create(user: string, data: CronEntriesCreateRequest): Promis
 
 **DELETE** `/api/v1/cron/users/{user}/entries/{id}`
 
-Delete Entry
+Delete a managed entry
 
 ```typescript
 client.cron.entries.delete(user: string, id: string, options?: { expected_revision?: string }): Promise<CronEntriesDeleteResponse>
@@ -161,7 +161,7 @@ client.cron.entries.delete(user: string, id: string, options?: { expected_revisi
 
 **POST** `/api/v1/cron/schedule/describe`
 
-Describe Schedule
+Check a schedule and preview its runs
 
 ```typescript
 client.cron.entries.describeSchedule(data: CronEntriesDescribeScheduleRequest): Promise<CronEntriesDescribeScheduleResponse>
@@ -179,7 +179,7 @@ client.cron.entries.describeSchedule(data: CronEntriesDescribeScheduleRequest): 
 
 **GET** `/api/v1/cron/users/{user}/entries/{id}`
 
-Get Entry
+Get a managed entry
 
 ```typescript
 client.cron.entries.get(user: string, id: string): Promise<CronEntriesGetResponse>
@@ -200,7 +200,7 @@ client.cron.entries.get(user: string, id: string): Promise<CronEntriesGetRespons
 
 **GET** `/api/v1/cron/users/{user}/entries`
 
-List Entries
+List a user's crontab entries
 
 ```typescript
 client.cron.entries.list(user: string, options?: { page?: number; limit?: number }): Promise<CronEntriesListResponse>
@@ -222,10 +222,10 @@ client.cron.entries.list(user: string, options?: { page?: number; limit?: number
 
 **GET** `/api/v1/cron/users/{user}/entries`
 
-List Entries (collect all pages)
+List a user's crontab entries (collect all pages)
 
 ```typescript
-client.cron.entries.listAll(user: string, options?: { page?: number; limit?: number }): Promise<unknown[]>
+client.cron.entries.listAll(user: string, options?: { page?: number; limit?: number }): Promise<CrontabEntryView[]>
 ```
 
 | Parameter | Type | Required | Location | Description |
@@ -234,7 +234,7 @@ client.cron.entries.listAll(user: string, options?: { page?: number; limit?: num
 | `page` | `number` | No | query | Page number (1-based, default 1) |
 | `limit` | `number` | No | query | Items per page (default 50, max 200) |
 
-**Returns:** `unknown[]`
+**Returns:** `CrontabEntryView[]`
 
 ---
 
@@ -242,7 +242,7 @@ client.cron.entries.listAll(user: string, options?: { page?: number; limit?: num
 
 **GET** `/api/v1/cron/entries`
 
-List All Entries
+List entries across users
 
 ```typescript
 client.cron.entries.listForAllUsers(options?: { user?: string; page?: number; limit?: number }): Promise<CronEntriesListForAllUsersResponse>
@@ -262,10 +262,10 @@ client.cron.entries.listForAllUsers(options?: { user?: string; page?: number; li
 
 **GET** `/api/v1/cron/entries`
 
-List All Entries (collect all pages)
+List entries across users (collect all pages)
 
 ```typescript
-client.cron.entries.listForAllUsersAll(options?: { user?: string; page?: number; limit?: number }): Promise<unknown[]>
+client.cron.entries.listForAllUsersAll(options?: { user?: string; page?: number; limit?: number }): Promise<AllEntriesItem[]>
 ```
 
 | Parameter | Type | Required | Location | Description |
@@ -274,7 +274,7 @@ client.cron.entries.listForAllUsersAll(options?: { user?: string; page?: number;
 | `page` | `number` | No | query | Page number (1-based, default 1) |
 | `limit` | `number` | No | query | Items per page (default 50, max 200) |
 
-**Returns:** `unknown[]`
+**Returns:** `AllEntriesItem[]`
 
 ---
 
@@ -282,10 +282,10 @@ client.cron.entries.listForAllUsersAll(options?: { user?: string; page?: number;
 
 **GET** `/api/v1/cron/entries`
 
-List All Entries (async iterator)
+List entries across users (async iterator)
 
 ```typescript
-client.cron.entries.listForAllUsersIterator(options?: { user?: string; page?: number; limit?: number }): AsyncIterableIterator<unknown>
+client.cron.entries.listForAllUsersIterator(options?: { user?: string; page?: number; limit?: number }): AsyncIterableIterator<AllEntriesItem>
 ```
 
 | Parameter | Type | Required | Location | Description |
@@ -294,7 +294,7 @@ client.cron.entries.listForAllUsersIterator(options?: { user?: string; page?: nu
 | `page` | `number` | No | query | Page number (1-based, default 1) |
 | `limit` | `number` | No | query | Items per page (default 50, max 200) |
 
-**Returns:** `AsyncIterableIterator<unknown>`
+**Returns:** `AsyncIterableIterator<AllEntriesItem>`
 
 ---
 
@@ -302,10 +302,10 @@ client.cron.entries.listForAllUsersIterator(options?: { user?: string; page?: nu
 
 **GET** `/api/v1/cron/users/{user}/entries`
 
-List Entries (async iterator)
+List a user's crontab entries (async iterator)
 
 ```typescript
-client.cron.entries.listIterator(user: string, options?: { page?: number; limit?: number }): AsyncIterableIterator<unknown>
+client.cron.entries.listIterator(user: string, options?: { page?: number; limit?: number }): AsyncIterableIterator<CrontabEntryView>
 ```
 
 | Parameter | Type | Required | Location | Description |
@@ -314,7 +314,7 @@ client.cron.entries.listIterator(user: string, options?: { page?: number; limit?
 | `page` | `number` | No | query | Page number (1-based, default 1) |
 | `limit` | `number` | No | query | Items per page (default 50, max 200) |
 
-**Returns:** `AsyncIterableIterator<unknown>`
+**Returns:** `AsyncIterableIterator<CrontabEntryView>`
 
 ---
 
@@ -322,7 +322,7 @@ client.cron.entries.listIterator(user: string, options?: { page?: number; limit?
 
 **POST** `/api/v1/cron/users/{user}/entries/{id}/run`
 
-Run Entry
+Run a managed entry now
 
 ```typescript
 client.cron.entries.run(user: string, id: string, data: CronEntriesRunRequest, options?: { idempotencyKey?: string }): Promise<CronEntriesRunResponse>
@@ -333,7 +333,7 @@ client.cron.entries.run(user: string, id: string, data: CronEntriesRunRequest, o
 | `user` | `string` | Yes | path | System username |
 | `id` | `string` | Yes | path | Managed entry id (UUID) |
 | `data` | `CronEntriesRunRequest` | Yes | body |  |
-| `idempotencyKey` | `string` | No | header | A key new for this operation (1 to 255 visible ASCII characters). It is saved before the command starts: the same key and body answer the receipt of that request (200, or the same 500 when the command could not start; `state` follows the run) and never run the command again for 24 hours, and the receipt is read at GET /api/v1/cron/runs?key=. Without it, every accepted request runs the command again, so a retry cannot be told from a new request |
+| `idempotencyKey` | `string` | No | header | A key new for this operation (1 to 255 visible ASCII characters). It is saved before the command starts: the same key and body answer the receipt of that request (200, or the same 500 when the command could not start; `state` follows the run) and never run the command again for 24 hours, and the receipt is read at GET /api/v1/cron/runs?key=. Without it, every accepted request runs the command again, so a retry cannot be told from a new request Omitted: a fresh key is sent, the same on every retry. |
 
 **Returns:** `CronEntriesRunResponse`
 
@@ -343,7 +343,7 @@ client.cron.entries.run(user: string, id: string, data: CronEntriesRunRequest, o
 
 **PATCH** `/api/v1/cron/users/{user}/entries/{id}`
 
-Update Entry
+Update a managed entry
 
 ```typescript
 client.cron.entries.update(user: string, id: string, data: CronEntriesUpdateRequest): Promise<CronEntriesUpdateResponse>
@@ -367,7 +367,7 @@ client.cron.entries.update(user: string, id: string, data: CronEntriesUpdateRequ
 
 **GET** `/api/v1/cron/events/ws`
 
-Live events about the crontabs of the computer's users: managed entries created, updated or deleted (`source` api, expired or external), whole crontabs replaced or edited (`crontab_changed`, sent after the entry events of that change), and runs of managed jobs (`job_started`, `job_finished`). Edits made outside this service, such as `crontab -e` or `crontab -r`, appear within about 2 seconds with `source: external`. Job events come from the crontab line of an enabled managed entry, which reports its own start and end: scheduled runs of raw lines (lines this service did not write) and of entries in a crontab whose `SHELL` is not a POSIX shell are not reported; Run now of a managed entry is always recorded and sends job events; and a job whose shell exits without reporting its end (it replaced itself with `exec`, or was killed) finishes with `outcome: lost`. Events are kept in memory only: the history used by `since_id` (the last 1024 events by default) is lost when the service restarts, and a `since_id` from before a restart answers 409 `HISTORY_GAP`. Runs are also kept on disk (GET /api/v1/cron/runs), so after a restart read them there (only the runs that reached the disk: see that operation).
+Stream cron events over WebSocket
 
 ```typescript
 client.cron.events.connect(options?: { since_id?: number; user?: string; entry_id?: string; types?: string }, _templateVars?: object, wsOptions?: { reconnect?: boolean; connectTimeoutMs?: number; transport?: 'auto' | 'ws' }): Promise<CronEventsConnectWebSocket>
@@ -389,7 +389,7 @@ client.cron.events.connect(options?: { since_id?: number; user?: string; entry_i
 
 **GET** `/api/v1/cron/events/sse`
 
-Live events about the crontabs of the computer's users: managed entries created, updated or deleted (`source` api, expired or external), whole crontabs replaced or edited (`crontab_changed`, sent after the entry events of that change), and runs of managed jobs (`job_started`, `job_finished`). Edits made outside this service, such as `crontab -e` or `crontab -r`, appear within about 2 seconds with `source: external`. Job events come from the crontab line of an enabled managed entry, which reports its own start and end: scheduled runs of raw lines (lines this service did not write) and of entries in a crontab whose `SHELL` is not a POSIX shell are not reported; Run now of a managed entry is always recorded and sends job events; and a job whose shell exits without reporting its end (it replaced itself with `exec`, or was killed) finishes with `outcome: lost`. Events are kept in memory only: the history used by `since_id` (the last 1024 events by default) is lost when the service restarts, and a `since_id` from before a restart answers 409 `HISTORY_GAP`. Runs are also kept on disk (GET /api/v1/cron/runs), so after a restart read them there (only the runs that reached the disk: see that operation).
+Stream cron events over SSE
 
 ```typescript
 client.cron.events.stream(options?: { since_id?: number; user?: string; entry_id?: string; types?: string }): Promise<IEventStream<Record<never, string>, ITypedStreamEvent<CronEventsStreamFrames>>>
@@ -414,7 +414,7 @@ client.cron.events.stream(options?: { since_id?: number; user?: string; entry_id
 
 **GET** `/api/v1/cron/health`
 
-Health Check
+Check service health
 
 ```typescript
 client.cron.kit.getHealth(): Promise<CronKitGetHealthResponse>
@@ -430,7 +430,7 @@ client.cron.kit.getHealth(): Promise<CronKitGetHealthResponse>
 
 **GET** `/api/v1/cron/info`
 
-Get Cron Info
+Get cron service information
 
 ```typescript
 client.cron.kit.getInfo(): Promise<CronKitGetInfoResponse>
@@ -446,7 +446,7 @@ client.cron.kit.getInfo(): Promise<CronKitGetInfoResponse>
 
 **GET** `/api/v1/cron/runs`
 
-The latest runs of managed jobs, newest first, from the reports the jobs' crontab lines send (see the event stream). The service keeps the runs still running (a scheduled job that starts while 500 runs, scheduled and Run now together, are already running still runs but is not listed; Run now has its own limit of 16 simultaneous runs by default) and, for each entry, its last 50 ended runs of the last 30 days, at most 10 000 ended runs in all, in a history file capped at 5 MiB (the oldest ended runs are dropped first). They are kept on disk, so a restart keeps them: a run still running at the restart is followed again, or recorded `lost` when its shell is gone. When the disk cannot be used, or a write fails later, runs from then on are kept in memory only and a restart loses them; runs that reached the disk before stay (`GET /api/v1/cron/info` `history_persisted` says which). Page back with `before` (the `started_at` of the last run received). Raw lines and entries in a crontab whose `SHELL` is not a POSIX shell have no scheduled runs listed; Run now runs are listed.
+List recent runs of managed jobs
 
 ```typescript
 client.cron.runs.list(options?: { user?: string; entry_id?: string; run_id?: string; key?: string; before?: string; limit?: number }): Promise<CronRunsListResponse>

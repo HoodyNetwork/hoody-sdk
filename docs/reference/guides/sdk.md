@@ -18,9 +18,9 @@ The package is ESM only.
 - **Browser.** The IIFE build exposes `window.HoodySDK`; the ESM build is imported directly:
 
   ```html
-  <script src="https://cdn.jsdelivr.net/npm/hoody-sdk@1.0.4/dist/hoody-sdk.browser.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/hoody-sdk@1.0.6/dist/hoody-sdk.browser.min.js"></script>
   <script type="module">
-    import { HoodyClient } from 'https://cdn.jsdelivr.net/npm/hoody-sdk@1.0.4/dist/hoody-sdk.browser.esm.js';
+    import { HoodyClient } from 'https://cdn.jsdelivr.net/npm/hoody-sdk@1.0.6/dist/hoody-sdk.browser.esm.js';
   </script>
   ```
 
@@ -199,7 +199,7 @@ console.log(a.data!.url);          // https://team-dashboard.{server}.computers.
 | `program` + `index` | The Kit service the alias serves, and its instance (default 1) |
 | `port` | The port your server listens on when `program` is `http` or `https`; required then |
 | `target_path` | What a request to `/` serves, with its own query |
-| `allow_path_override` | `false` serves only `/` and `target_path` (other paths answer 404 `ALIAS_PATH_PINNED`); `true`, the default, forwards paths as sent |
+| `allow_path_override` | `false` serves only `/` and `target_path` (other paths answer 404 `ALIAS_PATH_PINNED`); `true` forwards paths as sent (an open exec alias still refuses exec's management API). Left out, it is `false` for `exec` and `curl` and `true` for every other program |
 | `expires_at` | When the alias switches itself off |
 | `enabled` | Switch it off without deleting it |
 
