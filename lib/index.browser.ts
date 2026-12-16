@@ -400,6 +400,94 @@ export type {
   BotUrlUpdates,
 } from './bot-url-client.js';
 
+// -- Bot-to-Bot pairs (one helper for the Hub and the CLI): messaging on a Bot, allow / finish / pause / resume / remove --
+export {
+  allowBotPeer,
+  botMessagingSupported,
+  botPeerTransport,
+  BotPeerError,
+  BOT_MESSAGING_CAPABILITY,
+  BOT_PEER_ERROR_TEXT,
+  BOT_PEER_REASON_TEXT,
+  BOT_PEER_STEP_NUMBER,
+  BOT_PEER_KEY_SETTLE_MS,
+  cleanupBotPeerContacts,
+  finishBotPeer,
+  formatBotFingerprint,
+  getBotMessaging,
+  getBotPeer,
+  isBotPeerError,
+  listBotPeers,
+  pauseBotPeer,
+  removeBotPeer,
+  resumeBotPeer,
+  setBotMessaging,
+} from './bot-peers.js';
+export type {
+  AgentBotMessaging,
+  AgentBotMessagingKeys,
+  AgentBotMessagingSet,
+  AgentBotMessagingUnavailable,
+  AgentBotPeerContact,
+  AgentBotPeerContactIn,
+  AgentBotPeerContactList,
+  AgentBotPeerContactWithAck,
+  AgentBotPeerIn,
+  AgentBotPeerUnusableCode,
+  AllowBotPeerOptions,
+  BotDetachReason,
+  BotMessagingChange,
+  BotMessagingState,
+  BotPeerAck,
+  BotPeerAction,
+  BotPeerActivateRequest,
+  BotPeerAnswererSide,
+  BotPeerCallOptions,
+  BotPeerChange,
+  BotPeerCleanupReceipt,
+  BotPeerCleanupResult,
+  BotPeerCleanupSide,
+  BotPeerConfirmed,
+  BotPeerConfirmedBot,
+  BotPeerContactState,
+  BotPeerCreateRequest,
+  BotPeerDenyTarget,
+  BotPeerEffect,
+  BotPeerErrorCode,
+  BotPeerHalfStep,
+  BotPeerHostsState,
+  BotPeerHttp,
+  BotPeerHttpCall,
+  BotPeerKeyInfo,
+  BotPeerMethod,
+  BotPeerNextAction,
+  BotPeerOtpProvider,
+  BotPeerPair,
+  BotPeerPairingResult,
+  BotPeerPairList,
+  BotPeerPausedReason,
+  BotPeerProgress,
+  BotPeerPropagation,
+  BotPeerRemoveReason,
+  BotPeerRemoveResult,
+  BotPeerSide,
+  BotPeerSideCleanup,
+  BotPeerSideView,
+  BotPeerStatus,
+  BotPeerStep,
+  BotPeerStoppedStep,
+  BotPeerTransport,
+  BotPeerClock,
+  BotPeerVerificationOptions,
+  BotPeerVerificationRequest,
+  BotPeerVerificationStep,
+  BotPeerView,
+  BotRef,
+  ListBotPeersOptions,
+  ResumeBotPeerOptions,
+  SetBotMessagingOptions,
+} from './bot-peers.js';
+
 // -- Pipe media streaming helpers (browser-only) --
 export { PipeMedia, mediaStreamToReadableStream } from './pipe-media.js';
 export type {
@@ -484,6 +572,9 @@ export type {
 // so the prototype object exists when patched.
 import { patchCurlChannelPrototype as _patchCurlBrowser } from './curl-channel-helper.js';
 _patchCurlBrowser();
+// Methods a published release had, kept deprecated (as in lib/index.ts).
+import { patchDeprecatedMethods as _patchDeprecatedBrowser } from './deprecated-methods.js';
+_patchDeprecatedBrowser();
 
 // Install `client.embeds` (a prototype getter; see lib/embeds/attach.ts).
 import { HoodyClient as _HCBrowser } from './hoody-client.js';

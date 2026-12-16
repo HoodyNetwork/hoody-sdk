@@ -248,9 +248,20 @@ function splitArgs(method: string, args: Record<string, unknown>, value: 'requir
 
 type Positional = (this: unknown, ...args: unknown[]) => Promise<unknown>;
 
+/** Rollback guards: in the object form they belong in the first argument; in the target they would be sent as no guard. */
+const GUARDS: Readonly<Record<string, readonly string[]>> = { rollback: ['expected_head', 'preview_token'] };
+
 function keyCall(method: string, positional: Positional): Positional {
   return async function (this: unknown, first: unknown, ...rest: unknown[]) {
     if (!isArgsObject(first)) return positional.call(this, first, ...rest);
+    for (const guard of GUARDS[method] ?? []) {
+      if (isArgsObject(rest[0]) && guard in rest[0]) {
+        throw new ValidationError(
+          `sqlite.kv.${method}: ${guard} belongs in the first argument ({ key, db, ${guard} }), not in the target: leave it out to send no guard`,
+          guard,
+        );
+      }
+    }
     const { key, options } = splitArgs(method, first, 'none');
     return positional.call(this, key, options, rest[0]);
   };

@@ -22,7 +22,7 @@ import type { HoodyClient } from './hoody-client.js';
 import { SessionsService } from '../generated/terminal/sessions.service.js';
 import { CommandsService } from '../generated/terminal/commands.service.js';
 import { ownerOf } from './service-owner.js';
-import { terminalHostLabel } from './terminal-host.js';
+import { terminalHostLabel, withWireTerminalId } from './terminal-host.js';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -37,6 +37,8 @@ export interface SshTerminalOptions {
   key?: string;
   socks5?: { host: string; port?: string; user?: string; pass?: string };
   terminal_id?: string;
+  /** The same as `terminal_id`; both set to different terminals is refused. */
+  terminalId?: number | string;
   ephemeral?: boolean;
   shell?: string;
   cols?: number;
@@ -51,6 +53,8 @@ export interface SshTerminalOptions {
 
 export interface LocalTerminalOptions {
   terminal_id?: string;
+  /** The same as `terminal_id`; both set to different terminals is refused. */
+  terminalId?: number | string;
   ephemeral?: boolean;
   shell?: string;
   cwd?: string;
@@ -61,7 +65,10 @@ export interface LocalTerminalOptions {
 }
 
 export interface DesktopTerminalOptions {
-  terminal_id: string;
+  /** The terminal; required here, as `terminal_id` or `terminalId` (both set to different terminals is refused). */
+  terminal_id?: string;
+  /** The same as `terminal_id`. */
+  terminalId?: number | string;
   desktop_env?: 'xfce' | 'mate';
   display?: string;
   shell?: string;
@@ -83,6 +90,8 @@ export interface SshExecOptions {
   key?: string;
   socks5?: { host: string; port?: string; user?: string; pass?: string };
   terminal_id?: string;
+  /** The same as `terminal_id`; both set to different terminals is refused. */
+  terminalId?: number | string;
   ephemeral?: boolean;
   timeout?: number;
   wait?: boolean;
@@ -271,9 +280,10 @@ function getTerminalApi(client: any): any {
 
 async function createSshTerminalImpl(
   this: HoodyClient,
-  options: SshTerminalOptions,
+  given: SshTerminalOptions,
 ): Promise<TerminalCreateResult> {
   assertComputerScoped(this);
+  const options = withWireTerminalId(given, 'terminal.sessions.createSsh()');
   const api = getTerminalApi(this);
   const si = terminalServiceIndex(options.serviceIndex, options.terminal_id);
 
@@ -313,7 +323,7 @@ async function createLocalTerminalImpl(
 ): Promise<TerminalCreateResult> {
   assertComputerScoped(this);
   const api = getTerminalApi(this);
-  const o = options || {};
+  const o = withWireTerminalId(options || {}, 'terminal.sessions.createLocal()');
   const si = terminalServiceIndex(o.serviceIndex, o.terminal_id);
 
   const response = await api.sessions.create(
@@ -341,9 +351,14 @@ async function createLocalTerminalImpl(
 
 async function createDesktopTerminalImpl(
   this: HoodyClient,
-  options: DesktopTerminalOptions,
+  given: DesktopTerminalOptions,
 ): Promise<TerminalCreateResult> {
   assertComputerScoped(this);
+  const options = withWireTerminalId(given, 'terminal.sessions.createDesktop()');
+  // A desktop session needs its own display and dbus: it is never an ephemeral one.
+  if (options.terminal_id === undefined) {
+    throw new TypeError('terminal.sessions.createDesktop(): give the terminal as terminalId or terminal_id');
+  }
   const api = getTerminalApi(this);
   const si = terminalServiceIndex(options.serviceIndex, options.terminal_id);
 
@@ -376,9 +391,10 @@ async function createDesktopTerminalImpl(
 
 async function executeSshCommandImpl(
   this: HoodyClient,
-  options: SshExecOptions,
+  given: SshExecOptions,
 ): Promise<SshExecResult> {
   assertComputerScoped(this);
+  const options = withWireTerminalId(given, 'terminal.commands.runSsh()');
   const api = getTerminalApi(this);
   const si = terminalServiceIndex(options.serviceIndex, options.terminal_id);
 

@@ -24,7 +24,7 @@ import { HoodyClient } from './hoody-client.js';
 import { TerminalClient, type TerminalClientOptions } from './terminal-client.js';
 import { assertComputerScoped, type TerminalExecOptions, type TerminalExecResult } from './terminal-run.js';
 import { type ProxyAuth, type ProxyAuthPolicy, isProxyAuthPolicy } from './proxy-auth.js';
-import { terminalHostLabel } from './terminal-host.js';
+import { terminalHostLabel, terminalIdOption } from './terminal-host.js';
 import { retireAccessors } from './retired-accessor.js';
 import { refuseRetiredOptions } from '../generated/errors.js';
 
@@ -53,11 +53,14 @@ export interface TerminalShellOptions {
    * kit assigns it an id in 5001-7999 (`shell.getTerminalId()`) and cleans it up
    * after the connection closes.
    *
-   * `serviceIndex` and `terminal_id` are retired spellings and are refused.
-   * A caller that passed `serviceIndex: 0` omits `terminalId` for a fresh
-   * session; any other `serviceIndex: N` is `terminalId: N`.
+   * `terminal_id` (the API's spelling) is read the same way; both set to
+   * different terminals is refused. `serviceIndex` is a retired spelling and
+   * is refused: a caller that passed `serviceIndex: 0` omits `terminalId` for a
+   * fresh session; any other `serviceIndex: N` is `terminalId: N`.
    */
   terminalId?: number | string;
+  /** The same as `terminalId`, in the API's spelling. */
+  terminal_id?: number | string;
   /** Connection timeout in ms (default: 30000) */
   timeout?: number;
   /**
@@ -665,7 +668,8 @@ function shellImpl(
   options?: TerminalShellOptions,
 ): TerminalShell {
   assertComputerScoped(this);
-  refuseRetiredOptions(options, 'shell', [['serviceIndex', 'terminalId'], ['terminal_id', 'terminalId']]);
+  refuseRetiredOptions(options, 'shell', [['serviceIndex', 'terminalId']]);
+  const terminalId = terminalIdOption(options, 'shell()');
 
   const {
     cwd,
@@ -674,7 +678,6 @@ function shellImpl(
     env,
     cols = 80,
     rows = 24,
-    terminalId,
     timeout = 30000,
     reconnect = false,
   } = options || {};

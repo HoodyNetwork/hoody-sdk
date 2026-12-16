@@ -313,6 +313,7 @@ const KIT_CATALOG: ReadonlyArray<KitCatalogEntry> = [
     serviceSegmentPattern: 'egress',
     urlTemplateSample: 'https://{projectId}-{computerId}-egress.{server}.computers.hoody.com',
     supportsIndex: false,
+    sdkNamespace: 'egress',
   },
   {
     slug: 'http',
@@ -383,4 +384,24 @@ export function listKits(options?: KitCatalogOptions): KitCatalogEntry[] {
       }
       return clone;
     });
+}
+
+/**
+ * Every other name a fixed-segment kit is known by, mapped to its URL host segment: the slug when
+ * the segment differs (`notifications` -> `n`), the aliases (`proxy-logs` -> `logs`, `tun` ->
+ * `tunnel`) and the SDK namespace (`proxylogs`), all lower case. `getKitUrl()` reads this table
+ * (generate.ts embeds it in the client), so each name the catalogue publishes builds the same URL.
+ * Dynamic kits are left out: their `http` / `https` aliases are protocol forms that need a port.
+ */
+export function kitUrlSegmentAliases(): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const entry of KIT_CATALOG) {
+    if (entry.kind === 'dynamic') continue;
+    const segment = entry.serviceSegmentPattern.replace(/-\{index\}$/, '');
+    for (const name of [entry.slug, ...(entry.aliases ?? []), entry.sdkNamespace ?? '']) {
+      const key = name.toLowerCase();
+      if (key !== '' && key !== segment && !(key in out)) out[key] = segment;
+    }
+  }
+  return out;
 }

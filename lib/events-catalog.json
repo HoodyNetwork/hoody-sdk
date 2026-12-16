@@ -6,8 +6,12 @@
     "auth_token",
     "computer",
     "computer_network",
+    "domain",
     "firewall",
     "invoice",
+    "mail_account",
+    "mail_domain",
+    "mail_mailbox",
     "notification",
     "payment",
     "pool",
@@ -5735,6 +5739,1465 @@
       "since": "2026-09-27"
     },
     {
+      "type": "domain.auth_code.issued",
+      "group": "domain",
+      "resource_type": "domain",
+      "audience": "user",
+      "status": "emitted",
+      "persisted": true,
+      "realm_scoped": false,
+      "required_level": null,
+      "required_token_permission": "domains.read",
+      "get_parity": {
+        "route": "/api/v1/domains/:domain"
+      },
+      "event_only_fields": [],
+      "sensitive_fields": [],
+      "variants": [
+        "full"
+      ],
+      "variant_levels": {},
+      "payload": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "domain": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{24}$"
+              },
+              "name": {
+                "type": "string",
+                "minLength": 3,
+                "maxLength": 253
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "pending",
+                  "active",
+                  "expired",
+                  "redemption",
+                  "pending_delete",
+                  "deleted",
+                  "failed",
+                  "transferred_out"
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "status"
+            ]
+          }
+        },
+        "required": [
+          "domain"
+        ]
+      },
+      "schema_version": 1,
+      "since": "2026-12-08"
+    },
+    {
+      "type": "domain.deleted",
+      "group": "domain",
+      "resource_type": "domain",
+      "audience": "user",
+      "status": "emitted",
+      "persisted": true,
+      "realm_scoped": false,
+      "required_level": null,
+      "required_token_permission": "domains.read",
+      "get_parity": {
+        "route": "/api/v1/domains/:domain"
+      },
+      "event_only_fields": [],
+      "sensitive_fields": [],
+      "variants": [
+        "full"
+      ],
+      "variant_levels": {},
+      "payload": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "domain": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{24}$"
+              },
+              "name": {
+                "type": "string",
+                "minLength": 3,
+                "maxLength": 253
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "pending",
+                  "active",
+                  "expired",
+                  "redemption",
+                  "pending_delete",
+                  "deleted",
+                  "failed",
+                  "transferred_out"
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "status"
+            ]
+          }
+        },
+        "required": [
+          "domain"
+        ]
+      },
+      "schema_version": 1,
+      "since": "2026-12-08"
+    },
+    {
+      "type": "domain.dns.failed",
+      "group": "domain",
+      "resource_type": "domain",
+      "audience": "user",
+      "status": "emitted",
+      "persisted": true,
+      "realm_scoped": false,
+      "required_level": null,
+      "required_token_permission": "domains.read",
+      "get_parity": {
+        "route": "/api/v1/domains/:domain"
+      },
+      "event_only_fields": [],
+      "sensitive_fields": [],
+      "variants": [
+        "full"
+      ],
+      "variant_levels": {},
+      "payload": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "domain": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{24}$"
+              },
+              "name": {
+                "type": "string",
+                "minLength": 3,
+                "maxLength": 253
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "pending",
+                  "active",
+                  "expired",
+                  "redemption",
+                  "pending_delete",
+                  "deleted",
+                  "failed",
+                  "transferred_out"
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "status"
+            ]
+          }
+        },
+        "required": [
+          "domain"
+        ]
+      },
+      "schema_version": 1,
+      "since": "2026-12-08"
+    },
+    {
+      "type": "domain.dns.published",
+      "group": "domain",
+      "resource_type": "domain",
+      "audience": "user",
+      "status": "emitted",
+      "persisted": true,
+      "realm_scoped": false,
+      "required_level": null,
+      "required_token_permission": "domains.read",
+      "get_parity": {
+        "route": "/api/v1/domains/:domain"
+      },
+      "event_only_fields": [],
+      "sensitive_fields": [],
+      "variants": [
+        "full"
+      ],
+      "variant_levels": {},
+      "payload": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "domain": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{24}$"
+              },
+              "name": {
+                "type": "string",
+                "minLength": 3,
+                "maxLength": 253
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "pending",
+                  "active",
+                  "expired",
+                  "redemption",
+                  "pending_delete",
+                  "deleted",
+                  "failed",
+                  "transferred_out"
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "status"
+            ]
+          }
+        },
+        "required": [
+          "domain"
+        ]
+      },
+      "schema_version": 1,
+      "since": "2026-12-08"
+    },
+    {
+      "type": "domain.expired",
+      "group": "domain",
+      "resource_type": "domain",
+      "audience": "user",
+      "status": "emitted",
+      "persisted": true,
+      "realm_scoped": false,
+      "required_level": null,
+      "required_token_permission": "domains.read",
+      "get_parity": {
+        "route": "/api/v1/domains/:domain"
+      },
+      "event_only_fields": [],
+      "sensitive_fields": [],
+      "variants": [
+        "full"
+      ],
+      "variant_levels": {},
+      "payload": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "domain": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{24}$"
+              },
+              "name": {
+                "type": "string",
+                "minLength": 3,
+                "maxLength": 253
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "pending",
+                  "active",
+                  "expired",
+                  "redemption",
+                  "pending_delete",
+                  "deleted",
+                  "failed",
+                  "transferred_out"
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "status"
+            ]
+          }
+        },
+        "required": [
+          "domain"
+        ]
+      },
+      "schema_version": 1,
+      "since": "2026-12-08"
+    },
+    {
+      "type": "domain.expiring",
+      "group": "domain",
+      "resource_type": "domain",
+      "audience": "user",
+      "status": "emitted",
+      "persisted": true,
+      "realm_scoped": false,
+      "required_level": null,
+      "required_token_permission": "domains.read",
+      "get_parity": {
+        "route": "/api/v1/domains/:domain"
+      },
+      "event_only_fields": [],
+      "sensitive_fields": [],
+      "variants": [
+        "full"
+      ],
+      "variant_levels": {},
+      "payload": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "domain": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{24}$"
+              },
+              "name": {
+                "type": "string",
+                "minLength": 3,
+                "maxLength": 253
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "pending",
+                  "active",
+                  "expired",
+                  "redemption",
+                  "pending_delete",
+                  "deleted",
+                  "failed",
+                  "transferred_out"
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "status"
+            ]
+          }
+        },
+        "required": [
+          "domain"
+        ]
+      },
+      "schema_version": 1,
+      "since": "2026-12-08"
+    },
+    {
+      "type": "domain.holds_changed",
+      "group": "domain",
+      "resource_type": "domain",
+      "audience": "user",
+      "status": "emitted",
+      "persisted": true,
+      "realm_scoped": false,
+      "required_level": null,
+      "required_token_permission": "domains.read",
+      "get_parity": {
+        "route": "/api/v1/domains/:domain"
+      },
+      "event_only_fields": [],
+      "sensitive_fields": [],
+      "variants": [
+        "full"
+      ],
+      "variant_levels": {},
+      "payload": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "domain": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{24}$"
+              },
+              "name": {
+                "type": "string",
+                "minLength": 3,
+                "maxLength": 253
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "pending",
+                  "active",
+                  "expired",
+                  "redemption",
+                  "pending_delete",
+                  "deleted",
+                  "failed",
+                  "transferred_out"
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "status"
+            ]
+          }
+        },
+        "required": [
+          "domain"
+        ]
+      },
+      "schema_version": 1,
+      "since": "2026-12-08"
+    },
+    {
+      "type": "domain.order.completed",
+      "group": "domain",
+      "resource_type": "domain",
+      "audience": "user",
+      "status": "emitted",
+      "persisted": true,
+      "realm_scoped": false,
+      "required_level": null,
+      "required_token_permission": "domains.read",
+      "get_parity": {
+        "route": "/api/v1/domains/orders/:id"
+      },
+      "event_only_fields": [
+        "domain"
+      ],
+      "sensitive_fields": [],
+      "variants": [
+        "full"
+      ],
+      "variant_levels": {},
+      "payload": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "domain": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{24}$"
+              },
+              "name": {
+                "type": "string",
+                "minLength": 3,
+                "maxLength": 253
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "pending",
+                  "active",
+                  "expired",
+                  "redemption",
+                  "pending_delete",
+                  "deleted",
+                  "failed",
+                  "transferred_out"
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "status"
+            ]
+          },
+          "order": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{24}$"
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "register",
+                  "renew",
+                  "restore",
+                  "transfer_in"
+                ]
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "queued",
+                  "submitted",
+                  "waiting_registry",
+                  "completed",
+                  "failed"
+                ]
+              },
+              "outcome_pending": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "id",
+              "kind",
+              "status",
+              "outcome_pending"
+            ]
+          }
+        },
+        "required": [
+          "domain",
+          "order"
+        ]
+      },
+      "schema_version": 1,
+      "since": "2026-12-08"
+    },
+    {
+      "type": "domain.order.failed",
+      "group": "domain",
+      "resource_type": "domain",
+      "audience": "user",
+      "status": "emitted",
+      "persisted": true,
+      "realm_scoped": false,
+      "required_level": null,
+      "required_token_permission": "domains.read",
+      "get_parity": {
+        "route": "/api/v1/domains/orders/:id"
+      },
+      "event_only_fields": [
+        "domain"
+      ],
+      "sensitive_fields": [],
+      "variants": [
+        "full"
+      ],
+      "variant_levels": {},
+      "payload": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "domain": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{24}$"
+              },
+              "name": {
+                "type": "string",
+                "minLength": 3,
+                "maxLength": 253
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "pending",
+                  "active",
+                  "expired",
+                  "redemption",
+                  "pending_delete",
+                  "deleted",
+                  "failed",
+                  "transferred_out"
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "status"
+            ]
+          },
+          "order": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{24}$"
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "register",
+                  "renew",
+                  "restore",
+                  "transfer_in"
+                ]
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "queued",
+                  "submitted",
+                  "waiting_registry",
+                  "completed",
+                  "failed"
+                ]
+              },
+              "outcome_pending": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "id",
+              "kind",
+              "status",
+              "outcome_pending"
+            ]
+          }
+        },
+        "required": [
+          "domain",
+          "order"
+        ]
+      },
+      "schema_version": 1,
+      "since": "2026-12-08"
+    },
+    {
+      "type": "domain.redemption_started",
+      "group": "domain",
+      "resource_type": "domain",
+      "audience": "user",
+      "status": "emitted",
+      "persisted": true,
+      "realm_scoped": false,
+      "required_level": null,
+      "required_token_permission": "domains.read",
+      "get_parity": {
+        "route": "/api/v1/domains/:domain"
+      },
+      "event_only_fields": [],
+      "sensitive_fields": [],
+      "variants": [
+        "full"
+      ],
+      "variant_levels": {},
+      "payload": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "domain": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{24}$"
+              },
+              "name": {
+                "type": "string",
+                "minLength": 3,
+                "maxLength": 253
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "pending",
+                  "active",
+                  "expired",
+                  "redemption",
+                  "pending_delete",
+                  "deleted",
+                  "failed",
+                  "transferred_out"
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "status"
+            ]
+          }
+        },
+        "required": [
+          "domain"
+        ]
+      },
+      "schema_version": 1,
+      "since": "2026-12-08"
+    },
+    {
+      "type": "domain.registered",
+      "group": "domain",
+      "resource_type": "domain",
+      "audience": "user",
+      "status": "emitted",
+      "persisted": true,
+      "realm_scoped": false,
+      "required_level": null,
+      "required_token_permission": "domains.read",
+      "get_parity": {
+        "route": "/api/v1/domains/:domain"
+      },
+      "event_only_fields": [],
+      "sensitive_fields": [],
+      "variants": [
+        "full"
+      ],
+      "variant_levels": {},
+      "payload": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "domain": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{24}$"
+              },
+              "name": {
+                "type": "string",
+                "minLength": 3,
+                "maxLength": 253
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "pending",
+                  "active",
+                  "expired",
+                  "redemption",
+                  "pending_delete",
+                  "deleted",
+                  "failed",
+                  "transferred_out"
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "status"
+            ]
+          }
+        },
+        "required": [
+          "domain"
+        ]
+      },
+      "schema_version": 1,
+      "since": "2026-12-08"
+    },
+    {
+      "type": "domain.registrant.updated",
+      "group": "domain",
+      "resource_type": "domain",
+      "audience": "user",
+      "status": "emitted",
+      "persisted": true,
+      "realm_scoped": false,
+      "required_level": null,
+      "required_token_permission": "domains.read",
+      "get_parity": {
+        "route": "/api/v1/domains/:domain"
+      },
+      "event_only_fields": [],
+      "sensitive_fields": [],
+      "variants": [
+        "full"
+      ],
+      "variant_levels": {},
+      "payload": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "domain": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{24}$"
+              },
+              "name": {
+                "type": "string",
+                "minLength": 3,
+                "maxLength": 253
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "pending",
+                  "active",
+                  "expired",
+                  "redemption",
+                  "pending_delete",
+                  "deleted",
+                  "failed",
+                  "transferred_out"
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "status"
+            ]
+          }
+        },
+        "required": [
+          "domain"
+        ]
+      },
+      "schema_version": 1,
+      "since": "2026-12-08"
+    },
+    {
+      "type": "domain.renewal_failed",
+      "group": "domain",
+      "resource_type": "domain",
+      "audience": "user",
+      "status": "emitted",
+      "persisted": true,
+      "realm_scoped": false,
+      "required_level": null,
+      "required_token_permission": "domains.read",
+      "get_parity": {
+        "route": "/api/v1/domains/:domain"
+      },
+      "event_only_fields": [
+        "reason_code"
+      ],
+      "sensitive_fields": [],
+      "variants": [
+        "full"
+      ],
+      "variant_levels": {},
+      "payload": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "domain": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{24}$"
+              },
+              "name": {
+                "type": "string",
+                "minLength": 3,
+                "maxLength": 253
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "pending",
+                  "active",
+                  "expired",
+                  "redemption",
+                  "pending_delete",
+                  "deleted",
+                  "failed",
+                  "transferred_out"
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "status"
+            ]
+          },
+          "reason_code": {
+            "type": "string",
+            "enum": [
+              "refused",
+              "account"
+            ]
+          }
+        },
+        "required": [
+          "domain",
+          "reason_code"
+        ]
+      },
+      "schema_version": 1,
+      "since": "2026-12-08"
+    },
+    {
+      "type": "domain.renewed",
+      "group": "domain",
+      "resource_type": "domain",
+      "audience": "user",
+      "status": "emitted",
+      "persisted": true,
+      "realm_scoped": false,
+      "required_level": null,
+      "required_token_permission": "domains.read",
+      "get_parity": {
+        "route": "/api/v1/domains/:domain"
+      },
+      "event_only_fields": [],
+      "sensitive_fields": [],
+      "variants": [
+        "full"
+      ],
+      "variant_levels": {},
+      "payload": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "domain": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{24}$"
+              },
+              "name": {
+                "type": "string",
+                "minLength": 3,
+                "maxLength": 253
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "pending",
+                  "active",
+                  "expired",
+                  "redemption",
+                  "pending_delete",
+                  "deleted",
+                  "failed",
+                  "transferred_out"
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "status"
+            ]
+          }
+        },
+        "required": [
+          "domain"
+        ]
+      },
+      "schema_version": 1,
+      "since": "2026-12-08"
+    },
+    {
+      "type": "domain.suspended",
+      "group": "domain",
+      "resource_type": "domain",
+      "audience": "user",
+      "status": "emitted",
+      "persisted": true,
+      "realm_scoped": false,
+      "required_level": null,
+      "required_token_permission": "domains.read",
+      "get_parity": {
+        "route": "/api/v1/domains/:domain"
+      },
+      "event_only_fields": [],
+      "sensitive_fields": [],
+      "variants": [
+        "full"
+      ],
+      "variant_levels": {},
+      "payload": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "domain": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{24}$"
+              },
+              "name": {
+                "type": "string",
+                "minLength": 3,
+                "maxLength": 253
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "pending",
+                  "active",
+                  "expired",
+                  "redemption",
+                  "pending_delete",
+                  "deleted",
+                  "failed",
+                  "transferred_out"
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "status"
+            ]
+          }
+        },
+        "required": [
+          "domain"
+        ]
+      },
+      "schema_version": 1,
+      "since": "2026-12-08"
+    },
+    {
+      "type": "domain.transfer_code.requested",
+      "group": "domain",
+      "resource_type": "domain",
+      "audience": "user",
+      "status": "emitted",
+      "persisted": true,
+      "realm_scoped": false,
+      "required_level": null,
+      "required_token_permission": "domains.read",
+      "get_parity": {
+        "route": "/api/v1/domains/:domain"
+      },
+      "event_only_fields": [],
+      "sensitive_fields": [],
+      "variants": [
+        "full"
+      ],
+      "variant_levels": {},
+      "payload": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "domain": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{24}$"
+              },
+              "name": {
+                "type": "string",
+                "minLength": 3,
+                "maxLength": 253
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "pending",
+                  "active",
+                  "expired",
+                  "redemption",
+                  "pending_delete",
+                  "deleted",
+                  "failed",
+                  "transferred_out"
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "status"
+            ]
+          }
+        },
+        "required": [
+          "domain"
+        ]
+      },
+      "schema_version": 1,
+      "since": "2026-12-08"
+    },
+    {
+      "type": "domain.transfer.updated",
+      "group": "domain",
+      "resource_type": "domain",
+      "audience": "user",
+      "status": "reserved",
+      "persisted": true,
+      "realm_scoped": false,
+      "required_level": null,
+      "required_token_permission": "domains.read",
+      "get_parity": {
+        "route": "/api/v1/domains/:domain"
+      },
+      "event_only_fields": [],
+      "sensitive_fields": [],
+      "variants": [
+        "full"
+      ],
+      "variant_levels": {},
+      "payload": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "domain": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{24}$"
+              },
+              "name": {
+                "type": "string",
+                "minLength": 3,
+                "maxLength": 253
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "pending",
+                  "active",
+                  "expired",
+                  "redemption",
+                  "pending_delete",
+                  "deleted",
+                  "failed",
+                  "transferred_out"
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "status"
+            ]
+          }
+        },
+        "required": [
+          "domain"
+        ]
+      },
+      "schema_version": 1,
+      "since": "2026-12-08",
+      "description": "Reserved for transfers in (not part of the first release)."
+    },
+    {
+      "type": "domain.transferred_out",
+      "group": "domain",
+      "resource_type": "domain",
+      "audience": "user",
+      "status": "emitted",
+      "persisted": true,
+      "realm_scoped": false,
+      "required_level": null,
+      "required_token_permission": "domains.read",
+      "get_parity": {
+        "route": "/api/v1/domains/:domain"
+      },
+      "event_only_fields": [],
+      "sensitive_fields": [],
+      "variants": [
+        "full"
+      ],
+      "variant_levels": {},
+      "payload": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "domain": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{24}$"
+              },
+              "name": {
+                "type": "string",
+                "minLength": 3,
+                "maxLength": 253
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "pending",
+                  "active",
+                  "expired",
+                  "redemption",
+                  "pending_delete",
+                  "deleted",
+                  "failed",
+                  "transferred_out"
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "status"
+            ]
+          }
+        },
+        "required": [
+          "domain"
+        ]
+      },
+      "schema_version": 1,
+      "since": "2026-12-08"
+    },
+    {
+      "type": "domain.unsuspended",
+      "group": "domain",
+      "resource_type": "domain",
+      "audience": "user",
+      "status": "emitted",
+      "persisted": true,
+      "realm_scoped": false,
+      "required_level": null,
+      "required_token_permission": "domains.read",
+      "get_parity": {
+        "route": "/api/v1/domains/:domain"
+      },
+      "event_only_fields": [],
+      "sensitive_fields": [],
+      "variants": [
+        "full"
+      ],
+      "variant_levels": {},
+      "payload": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "domain": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{24}$"
+              },
+              "name": {
+                "type": "string",
+                "minLength": 3,
+                "maxLength": 253
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "pending",
+                  "active",
+                  "expired",
+                  "redemption",
+                  "pending_delete",
+                  "deleted",
+                  "failed",
+                  "transferred_out"
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "status"
+            ]
+          }
+        },
+        "required": [
+          "domain"
+        ]
+      },
+      "schema_version": 1,
+      "since": "2026-12-08"
+    },
+    {
+      "type": "domain.verification.status_changed",
+      "group": "domain",
+      "resource_type": "domain",
+      "audience": "user",
+      "status": "emitted",
+      "persisted": true,
+      "realm_scoped": false,
+      "required_level": null,
+      "required_token_permission": "domains.read",
+      "get_parity": {
+        "route": "/api/v1/domains/:domain"
+      },
+      "event_only_fields": [],
+      "sensitive_fields": [],
+      "variants": [
+        "full"
+      ],
+      "variant_levels": {},
+      "payload": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "domain": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{24}$"
+              },
+              "name": {
+                "type": "string",
+                "minLength": 3,
+                "maxLength": 253
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "pending",
+                  "active",
+                  "expired",
+                  "redemption",
+                  "pending_delete",
+                  "deleted",
+                  "failed",
+                  "transferred_out"
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "status"
+            ]
+          }
+        },
+        "required": [
+          "domain"
+        ]
+      },
+      "schema_version": 1,
+      "since": "2026-12-08"
+    },
+    {
+      "type": "domain.whois_privacy.updated",
+      "group": "domain",
+      "resource_type": "domain",
+      "audience": "user",
+      "status": "emitted",
+      "persisted": true,
+      "realm_scoped": false,
+      "required_level": null,
+      "required_token_permission": "domains.read",
+      "get_parity": {
+        "route": "/api/v1/domains/:domain"
+      },
+      "event_only_fields": [],
+      "sensitive_fields": [],
+      "variants": [
+        "full"
+      ],
+      "variant_levels": {},
+      "payload": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "domain": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{24}$"
+              },
+              "name": {
+                "type": "string",
+                "minLength": 3,
+                "maxLength": 253
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "pending",
+                  "active",
+                  "expired",
+                  "redemption",
+                  "pending_delete",
+                  "deleted",
+                  "failed",
+                  "transferred_out"
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "status"
+            ]
+          },
+          "whois_privacy": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "enabled": {
+                "type": "boolean"
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "active",
+                  "updating",
+                  "unavailable"
+                ]
+              }
+            },
+            "required": [
+              "enabled",
+              "status"
+            ]
+          }
+        },
+        "required": [
+          "domain",
+          "whois_privacy"
+        ]
+      },
+      "schema_version": 1,
+      "since": "2026-12-08"
+    },
+    {
       "type": "firewall.rule.added",
       "group": "firewall",
       "resource_type": "firewall",
@@ -6181,6 +7644,889 @@
       "since": "2026-09-27"
     },
     {
+      "type": "mail.bounced",
+      "group": "mail",
+      "resource_type": "mail_mailbox",
+      "audience": "user",
+      "status": "emitted",
+      "persisted": true,
+      "realm_scoped": true,
+      "required_level": "read",
+      "required_token_permission": "mail.read",
+      "get_parity": {
+        "route": "/api/v1/mail/sends/:id"
+      },
+      "event_only_fields": [],
+      "sensitive_fields": [],
+      "variants": [
+        "full"
+      ],
+      "variant_levels": {},
+      "payload": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "mailbox_id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{24}$"
+          },
+          "send_id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{24}$"
+          },
+          "recipient_idx": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "recipient_domain": {
+            "type": "string",
+            "maxLength": 253
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "hard",
+              "soft"
+            ]
+          },
+          "smtp_enhanced": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 16
+          }
+        },
+        "required": [
+          "mailbox_id",
+          "send_id",
+          "recipient_idx",
+          "recipient_domain",
+          "kind",
+          "smtp_enhanced"
+        ]
+      },
+      "schema_version": 1,
+      "since": "2026-12-06"
+    },
+    {
+      "type": "mail.deferred",
+      "group": "mail",
+      "resource_type": "mail_mailbox",
+      "audience": "user",
+      "status": "emitted",
+      "persisted": true,
+      "realm_scoped": true,
+      "required_level": "read",
+      "required_token_permission": "mail.read",
+      "get_parity": {
+        "route": "/api/v1/mail/sends/:id"
+      },
+      "event_only_fields": [],
+      "sensitive_fields": [],
+      "variants": [
+        "full"
+      ],
+      "variant_levels": {},
+      "payload": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "mailbox_id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{24}$"
+          },
+          "send_id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{24}$"
+          },
+          "recipient_idx": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "recipient_domain": {
+            "type": "string",
+            "maxLength": 253
+          },
+          "next_attempt_at": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "mailbox_id",
+          "send_id",
+          "recipient_idx",
+          "recipient_domain",
+          "next_attempt_at"
+        ]
+      },
+      "schema_version": 1,
+      "since": "2026-12-06"
+    },
+    {
+      "type": "mail.delivered",
+      "group": "mail",
+      "resource_type": "mail_mailbox",
+      "audience": "user",
+      "status": "emitted",
+      "persisted": true,
+      "realm_scoped": true,
+      "required_level": "read",
+      "required_token_permission": "mail.read",
+      "get_parity": {
+        "route": "/api/v1/mail/sends/:id"
+      },
+      "event_only_fields": [],
+      "sensitive_fields": [],
+      "variants": [
+        "full"
+      ],
+      "variant_levels": {},
+      "payload": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "mailbox_id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{24}$"
+          },
+          "send_id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{24}$"
+          },
+          "recipient_idx": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "recipient_domain": {
+            "type": "string",
+            "maxLength": 253
+          },
+          "internal": {
+            "type": "boolean"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "mailbox_id",
+          "send_id",
+          "recipient_idx",
+          "recipient_domain",
+          "internal",
+          "at"
+        ]
+      },
+      "schema_version": 1,
+      "since": "2026-12-06"
+    },
+    {
+      "type": "mail.domain.status_changed",
+      "group": "mail",
+      "resource_type": "mail_domain",
+      "audience": "user",
+      "status": "emitted",
+      "persisted": true,
+      "realm_scoped": true,
+      "required_level": null,
+      "required_token_permission": "mail.read",
+      "get_parity": {
+        "route": "/api/v1/mail/domains/:id"
+      },
+      "event_only_fields": [],
+      "sensitive_fields": [],
+      "variants": [
+        "full"
+      ],
+      "variant_levels": {},
+      "payload": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "domain_id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{24}$"
+          },
+          "state": {
+            "type": "string",
+            "maxLength": 16
+          },
+          "previous_state": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 16
+          }
+        },
+        "required": [
+          "domain_id",
+          "state"
+        ]
+      },
+      "schema_version": 1,
+      "since": "2026-12-06"
+    },
+    {
+      "type": "mail.export.ready",
+      "group": "mail",
+      "resource_type": "mail_mailbox",
+      "audience": "user",
+      "status": "emitted",
+      "persisted": true,
+      "realm_scoped": true,
+      "required_level": null,
+      "required_token_permission": "mail.read",
+      "get_parity": {
+        "route": "/api/v1/mail/exports/:id"
+      },
+      "event_only_fields": [],
+      "sensitive_fields": [],
+      "variants": [
+        "full"
+      ],
+      "variant_levels": {},
+      "payload": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "mailbox_id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{24}$"
+          },
+          "export_id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{24}$"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "ready",
+              "failed"
+            ]
+          }
+        },
+        "required": [
+          "mailbox_id",
+          "export_id",
+          "state"
+        ]
+      },
+      "schema_version": 1,
+      "since": "2026-12-06"
+    },
+    {
+      "type": "mail.forwarding.paused",
+      "group": "mail",
+      "resource_type": "mail_account",
+      "audience": "user",
+      "status": "emitted",
+      "persisted": true,
+      "realm_scoped": false,
+      "required_level": null,
+      "required_token_permission": "mail.read",
+      "get_parity": null,
+      "event_only_fields": [],
+      "sensitive_fields": [],
+      "variants": [
+        "full"
+      ],
+      "variant_levels": {},
+      "payload": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "destination_id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{24}$"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 32
+          }
+        },
+        "required": [
+          "destination_id",
+          "reason"
+        ]
+      },
+      "schema_version": 1,
+      "since": "2026-12-06"
+    },
+    {
+      "type": "mail.hook.failing",
+      "group": "mail",
+      "resource_type": "mail_account",
+      "audience": "user",
+      "status": "emitted",
+      "persisted": true,
+      "realm_scoped": false,
+      "required_level": null,
+      "required_token_permission": "mail.read",
+      "get_parity": null,
+      "event_only_fields": [],
+      "sensitive_fields": [],
+      "variants": [
+        "full"
+      ],
+      "variant_levels": {},
+      "payload": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "hook_id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{24}$"
+          },
+          "state": {
+            "type": "string",
+            "maxLength": 16
+          },
+          "fail_streak": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "hook_id",
+          "state"
+        ]
+      },
+      "schema_version": 1,
+      "since": "2026-12-06"
+    },
+    {
+      "type": "mail.inbound_limit_reached",
+      "group": "mail",
+      "resource_type": "mail_account",
+      "audience": "user",
+      "status": "emitted",
+      "persisted": true,
+      "realm_scoped": false,
+      "required_level": null,
+      "required_token_permission": "mail.read",
+      "get_parity": null,
+      "event_only_fields": [],
+      "sensitive_fields": [],
+      "variants": [
+        "full"
+      ],
+      "variant_levels": {},
+      "payload": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "scope": {
+            "type": "string",
+            "enum": [
+              "mailbox",
+              "account"
+            ]
+          },
+          "mailbox_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[0-9a-f]{24}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "day": {
+            "type": "string",
+            "maxLength": 10
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "scope",
+          "mailbox_id",
+          "day",
+          "limit"
+        ]
+      },
+      "schema_version": 1,
+      "since": "2026-12-06"
+    },
+    {
+      "type": "mail.mailbox.created",
+      "group": "mail",
+      "resource_type": "mail_mailbox",
+      "audience": "user",
+      "status": "emitted",
+      "persisted": true,
+      "realm_scoped": true,
+      "required_level": "read",
+      "required_token_permission": "mail.read",
+      "get_parity": {
+        "route": "/api/v1/mail/mailboxes/:id"
+      },
+      "event_only_fields": [],
+      "sensitive_fields": [],
+      "variants": [
+        "full"
+      ],
+      "variant_levels": {},
+      "payload": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "mailbox_id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{24}$"
+          },
+          "state": {
+            "type": "string",
+            "maxLength": 16
+          }
+        },
+        "required": [
+          "mailbox_id",
+          "state"
+        ]
+      },
+      "schema_version": 1,
+      "since": "2026-12-06"
+    },
+    {
+      "type": "mail.mailbox.deleted",
+      "group": "mail",
+      "resource_type": "mail_mailbox",
+      "audience": "user",
+      "status": "emitted",
+      "persisted": true,
+      "realm_scoped": true,
+      "required_level": "read",
+      "required_token_permission": "mail.read",
+      "get_parity": {
+        "route": "/api/v1/mail/mailboxes/:id"
+      },
+      "event_only_fields": [],
+      "sensitive_fields": [],
+      "variants": [
+        "full"
+      ],
+      "variant_levels": {},
+      "payload": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "mailbox_id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{24}$"
+          },
+          "state": {
+            "type": "string",
+            "maxLength": 16
+          },
+          "restore_until": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "mailbox_id",
+          "state"
+        ]
+      },
+      "schema_version": 1,
+      "since": "2026-12-06"
+    },
+    {
+      "type": "mail.mailbox.updated",
+      "group": "mail",
+      "resource_type": "mail_mailbox",
+      "audience": "user",
+      "status": "emitted",
+      "persisted": true,
+      "realm_scoped": true,
+      "required_level": "read",
+      "required_token_permission": "mail.read",
+      "get_parity": {
+        "route": "/api/v1/mail/mailboxes/:id"
+      },
+      "event_only_fields": [],
+      "sensitive_fields": [],
+      "variants": [
+        "full"
+      ],
+      "variant_levels": {},
+      "payload": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "mailbox_id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{24}$"
+          },
+          "state": {
+            "type": "string",
+            "maxLength": 16
+          },
+          "changes": {
+            "type": "array",
+            "maxItems": 20,
+            "items": {
+              "type": "string",
+              "maxLength": 32
+            }
+          }
+        },
+        "required": [
+          "mailbox_id",
+          "state"
+        ]
+      },
+      "schema_version": 1,
+      "since": "2026-12-06"
+    },
+    {
+      "type": "mail.received",
+      "group": "mail",
+      "resource_type": "mail_mailbox",
+      "audience": "user",
+      "status": "emitted",
+      "persisted": true,
+      "realm_scoped": true,
+      "required_level": "read",
+      "required_token_permission": "mail.read",
+      "get_parity": {
+        "route": "/api/v1/mail/mailboxes/:id/messages/:mid"
+      },
+      "event_only_fields": [],
+      "sensitive_fields": [],
+      "variants": [
+        "full"
+      ],
+      "variant_levels": {},
+      "payload": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "mailbox_id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{24}$"
+          },
+          "message_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "thread_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "folder": {
+            "type": "string",
+            "enum": [
+              "inbox",
+              "archive",
+              "held",
+              "spam"
+            ]
+          },
+          "to_address_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[0-9a-f]{24}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "tag": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 64
+          },
+          "from": {
+            "type": "string",
+            "maxLength": 320
+          },
+          "from_domain": {
+            "type": "string",
+            "maxLength": 253
+          },
+          "subject": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "size": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "has_attachments": {
+            "type": "boolean"
+          },
+          "verdicts": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "spf": {
+                "type": "string",
+                "maxLength": 16
+              },
+              "dkim": {
+                "type": "string",
+                "maxLength": 16
+              },
+              "dmarc": {
+                "type": "string",
+                "maxLength": 16
+              },
+              "spam": {
+                "type": "string",
+                "maxLength": 16
+              }
+            },
+            "required": [
+              "spf",
+              "dkim",
+              "dmarc",
+              "spam"
+            ]
+          },
+          "verified_hoody_sender": {
+            "type": "boolean"
+          },
+          "received_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "mailbox_id",
+          "message_id",
+          "thread_id",
+          "folder",
+          "from",
+          "from_domain",
+          "subject",
+          "size",
+          "has_attachments",
+          "verdicts",
+          "verified_hoody_sender",
+          "received_at"
+        ]
+      },
+      "schema_version": 1,
+      "since": "2026-12-06"
+    },
+    {
+      "type": "mail.send.blocked",
+      "group": "mail",
+      "resource_type": "mail_mailbox",
+      "audience": "user",
+      "status": "emitted",
+      "persisted": true,
+      "realm_scoped": true,
+      "required_level": "read",
+      "required_token_permission": "mail.read",
+      "get_parity": {
+        "route": "/api/v1/mail/sends/:id"
+      },
+      "event_only_fields": [],
+      "sensitive_fields": [],
+      "variants": [
+        "full"
+      ],
+      "variant_levels": {},
+      "payload": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "mailbox_id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{24}$"
+          },
+          "send_id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{24}$"
+          },
+          "by": {
+            "type": "string",
+            "enum": [
+              "presend_hook",
+              "ai_filter",
+              "policy"
+            ]
+          },
+          "reason_code": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 64
+          }
+        },
+        "required": [
+          "mailbox_id",
+          "send_id",
+          "by",
+          "reason_code"
+        ]
+      },
+      "schema_version": 1,
+      "since": "2026-12-06"
+    },
+    {
+      "type": "mail.sending.restored",
+      "group": "mail",
+      "resource_type": "mail_account",
+      "audience": "user",
+      "status": "emitted",
+      "persisted": true,
+      "realm_scoped": false,
+      "required_level": null,
+      "required_token_permission": "mail.read",
+      "get_parity": null,
+      "event_only_fields": [],
+      "sensitive_fields": [],
+      "variants": [
+        "full"
+      ],
+      "variant_levels": {},
+      "payload": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "reason_code": {
+            "type": "string",
+            "maxLength": 32
+          },
+          "hold_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[0-9a-f]{24}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "reason_code"
+        ]
+      },
+      "schema_version": 1,
+      "since": "2026-12-06"
+    },
+    {
+      "type": "mail.sending.suspended",
+      "group": "mail",
+      "resource_type": "mail_account",
+      "audience": "user",
+      "status": "emitted",
+      "persisted": true,
+      "realm_scoped": false,
+      "required_level": null,
+      "required_token_permission": "mail.read",
+      "get_parity": null,
+      "event_only_fields": [],
+      "sensitive_fields": [],
+      "variants": [
+        "full"
+      ],
+      "variant_levels": {},
+      "payload": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "reason_code": {
+            "type": "string",
+            "maxLength": 32
+          },
+          "hold_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[0-9a-f]{24}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "reason_code"
+        ]
+      },
+      "schema_version": 1,
+      "since": "2026-12-06"
+    },
+    {
+      "type": "mail.usage.threshold",
+      "group": "mail",
+      "resource_type": "mail_account",
+      "audience": "user",
+      "status": "emitted",
+      "persisted": true,
+      "realm_scoped": false,
+      "required_level": null,
+      "required_token_permission": "mail.read",
+      "get_parity": null,
+      "event_only_fields": [],
+      "sensitive_fields": [],
+      "variants": [
+        "full"
+      ],
+      "variant_levels": {},
+      "payload": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "key": {
+            "type": "string",
+            "maxLength": 48
+          },
+          "percent": {
+            "type": "integer",
+            "enum": [
+              80,
+              100
+            ]
+          },
+          "mailbox_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[0-9a-f]{24}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "key",
+          "percent"
+        ]
+      },
+      "schema_version": 1,
+      "since": "2026-12-06"
+    },
+    {
       "type": "notification.created",
       "group": "notification",
       "resource_type": "notification",
@@ -6255,6 +8601,74 @@
                 ]
               },
               "link_label": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "image": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "pattern": "^[0-9a-f]{64}$"
+                      },
+                      "dark_id": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "pattern": "^[0-9a-f]{64}$"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "alt": {
+                        "type": "string"
+                      },
+                      "width": {
+                        "type": "integer",
+                        "minimum": 600,
+                        "maximum": 2400
+                      },
+                      "height": {
+                        "type": "integer",
+                        "minimum": 150,
+                        "maximum": 1200
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "dark_id",
+                      "alt",
+                      "width",
+                      "height"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "secondary_link_url": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "secondary_link_label": {
                 "anyOf": [
                   {
                     "type": "string"
@@ -6502,6 +8916,74 @@
                   }
                 ]
               },
+              "image": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "pattern": "^[0-9a-f]{64}$"
+                      },
+                      "dark_id": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "pattern": "^[0-9a-f]{64}$"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "alt": {
+                        "type": "string"
+                      },
+                      "width": {
+                        "type": "integer",
+                        "minimum": 600,
+                        "maximum": 2400
+                      },
+                      "height": {
+                        "type": "integer",
+                        "minimum": 150,
+                        "maximum": 1200
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "dark_id",
+                      "alt",
+                      "width",
+                      "height"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "secondary_link_url": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "secondary_link_label": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
               "created_at": {
                 "type": "string",
                 "format": "date-time"
@@ -6537,7 +9019,10 @@
                 "is_public",
                 "expires_at",
                 "link_url",
-                "link_label"
+                "link_label",
+                "image",
+                "secondary_link_url",
+                "secondary_link_label"
               ]
             }
           }

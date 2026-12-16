@@ -165,6 +165,8 @@ export type {
   IHttpClientMiddlewareRequestContext,
   IHttpClientMiddlewareResponseContext,
   IHttpClientMiddlewareErrorContext,
+  IHttpClientTransportConfig,
+  IForceIpv4CacheConfig,
 } from '../generated/http-client.js';
 export {
   listKits,
@@ -709,6 +711,94 @@ export type {
   BotUrlUpdate,
   BotUrlUpdates,
 } from './bot-url-client.js';
+
+// -- Bot-to-Bot pairs (one helper for the Hub and the CLI): messaging on a Bot, allow / finish / pause / resume / remove --
+export {
+  allowBotPeer,
+  botMessagingSupported,
+  botPeerTransport,
+  BotPeerError,
+  BOT_MESSAGING_CAPABILITY,
+  BOT_PEER_ERROR_TEXT,
+  BOT_PEER_REASON_TEXT,
+  BOT_PEER_STEP_NUMBER,
+  BOT_PEER_KEY_SETTLE_MS,
+  cleanupBotPeerContacts,
+  finishBotPeer,
+  formatBotFingerprint,
+  getBotMessaging,
+  getBotPeer,
+  isBotPeerError,
+  listBotPeers,
+  pauseBotPeer,
+  removeBotPeer,
+  resumeBotPeer,
+  setBotMessaging,
+} from './bot-peers.js';
+export type {
+  AgentBotMessaging,
+  AgentBotMessagingKeys,
+  AgentBotMessagingSet,
+  AgentBotMessagingUnavailable,
+  AgentBotPeerContact,
+  AgentBotPeerContactIn,
+  AgentBotPeerContactList,
+  AgentBotPeerContactWithAck,
+  AgentBotPeerIn,
+  AgentBotPeerUnusableCode,
+  AllowBotPeerOptions,
+  BotDetachReason,
+  BotMessagingChange,
+  BotMessagingState,
+  BotPeerAck,
+  BotPeerAction,
+  BotPeerActivateRequest,
+  BotPeerAnswererSide,
+  BotPeerCallOptions,
+  BotPeerChange,
+  BotPeerCleanupReceipt,
+  BotPeerCleanupResult,
+  BotPeerCleanupSide,
+  BotPeerConfirmed,
+  BotPeerConfirmedBot,
+  BotPeerContactState,
+  BotPeerCreateRequest,
+  BotPeerDenyTarget,
+  BotPeerEffect,
+  BotPeerErrorCode,
+  BotPeerHalfStep,
+  BotPeerHostsState,
+  BotPeerHttp,
+  BotPeerHttpCall,
+  BotPeerKeyInfo,
+  BotPeerMethod,
+  BotPeerNextAction,
+  BotPeerOtpProvider,
+  BotPeerPair,
+  BotPeerPairingResult,
+  BotPeerPairList,
+  BotPeerPausedReason,
+  BotPeerProgress,
+  BotPeerPropagation,
+  BotPeerRemoveReason,
+  BotPeerRemoveResult,
+  BotPeerSide,
+  BotPeerSideCleanup,
+  BotPeerSideView,
+  BotPeerStatus,
+  BotPeerStep,
+  BotPeerStoppedStep,
+  BotPeerTransport,
+  BotPeerClock,
+  BotPeerVerificationOptions,
+  BotPeerVerificationRequest,
+  BotPeerVerificationStep,
+  BotPeerView,
+  BotRef,
+  ListBotPeersOptions,
+  ResumeBotPeerOptions,
+  SetBotMessagingOptions,
+} from './bot-peers.js';
 export { pipeTransportFromClient } from './pipe-transport.js';
 export type { PipeTransport, PipeTransportRequest } from './pipe-transport.js';
 export type { ExecScriptCallOptions, ExecScriptMethod } from './exec-script-execution.js';
@@ -790,8 +880,12 @@ import { patchCurlChannelPrototype as _patchCurl } from './curl-channel-helper.j
 import { patchAgentConfigSyncPrototype as _patchACS } from './agent-config-sync.js';
 import { patchEmbedsPrototype as _patchEmbeds } from './embeds/attach.js';
 import { patchTunnelServiceExtensions as _patchTunnel } from './tunnel-service-extensions.js';
+// Methods a published release had, kept deprecated (api.auth.tokens.listAll / listIterator).
+import { patchDeprecatedMethods as _patchDeprecated } from './deprecated-methods.js';
+export type { AuthToken, AuthTokensListOptions } from './deprecated-methods.js';
 _patchSS(_HC);
 _patchTunnel();
+_patchDeprecated();
 _patchCurl();
 _patchACS();
 _patchEmbeds(_HC);

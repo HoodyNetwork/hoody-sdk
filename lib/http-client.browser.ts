@@ -47,13 +47,16 @@ import {
   parseJsonLossless,
   encodedFormOf,
   keyedReplayOf,
+  pinnedWireOf,
   keyedInProgressWaitMs,
   keyedInProgressLimitMs,
   keyedAttemptTimeoutMs,
   keyedDeadlinePassed,
   neverDispatched,
+  RETRY_FINAL_CODES,
   sleepUnlessAborted,
   sendsIdempotencyKey,
+  bodyCarriesIdempotencyKey,
   shouldRetryFailure,
   stringifyBody,
   withKeyedReplayHeader,
@@ -517,6 +520,12 @@ export interface IRequestData {
    */
   declaredIdempotencyKeyHeader?: string;
   /**
+   * The body field that carries the caller's own idempotency key (the operation's
+   * `x-idempotency-body-field`), set by the generated method. A request whose body has a
+   * non-blank value there is retried as a request keyed by header is; no key is filled in.
+   */
+  idempotencyBodyField?: string;
+  /**
    * The X-Expected-Length header the operation declares, set by the generated method. Each attempt
    * whose body is bytes or a Blob, and carries no header of that name, declares the body's length
    * under it, read after request middleware (see _withExpectedLength).
@@ -540,6 +549,12 @@ export interface IRequestData {
    * set it on any call, never unset it on those.
    */
   responseIsFinal?: boolean;
+  /**
+   * Run none of the caller's middleware (request, response and error hooks) for this request, also any added while it
+   * runs; the SDK's own kit authentication middleware still runs. For calls that carry a credential (a key or a
+   * two-factor code): no hook of the application sees them.
+   */
+  skipCallerMiddlewares?: boolean;
   /**
    * Whether a keyed request answered 409 IDEMPOTENCY_REQUEST_IN_PROGRESS is asked again after
    * the answer's Retry-After (see IHttpClientConfig.keyedInProgressWait). Absent: the client's
@@ -2043,6 +2058,11 @@ export class HttpClient {
     // that cannot go out twice byte for byte, so it is not retried.
     let keyedReplay: IKeyedReplay | undefined;
     let keyedUnreplayable = false;
+    // A request keyed in its body (IRequestData.idempotencyBodyField) and not by header: the wire
+    // body its first attempt sent, which every later attempt sends again (pinnedWireOf), so a
+    // request middleware that rewrites the body cannot send the retry under another key.
+    let bodyKeyedWire: { body: unknown; keyed: boolean } | undefined;
+    let bodyKeyedUnreplayable = false;
     const keyHeader = data.declaredIdempotencyKeyHeader ?? data.idempotencyKeyHeader;
     // How many times this call has sent the request (ApiError.attempts), and the body keys its
     // errors redact beyond the default names (redactBodyKeys).
@@ -2119,7 +2139,7 @@ export class HttpClient {
         // sent: the abort is the answer, ABORTED, not the earlier error. Checked again
         // after the request middleware, before the keyed deadline would answer with that error.
         if (lastError !== undefined && data.signal?.aborted === true) throw data.signal.reason;
-        middlewareRequest = await this.applyRequestMiddleware(requestContext, data.routeTag);
+        middlewareRequest = await this.applyRequestMiddleware(requestContext, data.routeTag, data.skipCallerMiddlewares === true);
         // A middleware that moved a control-plane request to a kit host: the version header stays behind.
         middlewareRequest = this.withoutMovedClientVersion(middlewareRequest, url, sdkAddedVersion);
         // The GET cache is read and written under the request as middleware left it: a middleware
@@ -2131,7 +2151,12 @@ export class HttpClient {
         // One reading of the fetch options, from the context the middleware left: the entry is keyed
         // with the credentials mode this attempt is sent with.
         const fetchExtras = this.fetchExtrasFor(data, middlewareRequest.method, middlewareRequest.middlewareContext);
-        const cacheKey = isGet && sentMethod === 'GET' && requestCache && this.credentialScope(middlewareRequest.url) === 'api'
+        // x-non-idempotent `when`: judged on the URL this attempt goes out to, after middleware.
+        if (data.responseIsFinal !== true && _carriesQuery(middlewareRequest.url, data.nonIdempotentQuery)) {
+          data = { ...data, responseIsFinal: true };
+        }
+        // A final call (a GET with an effect, x-non-idempotent) is never answered from the cache, nor stored in it.
+        const cacheKey = isGet && sentMethod === 'GET' && requestCache && data.responseIsFinal !== true && this.credentialScope(middlewareRequest.url) === 'api'
           // The fetch credentials mode too: an answer fetched with the browser's cookies is not one
           // fetched without them.
           ? `${sentMethod}:${hashIdentity((tokenSent ?? '') + '|' + hashAuthHeaders(middlewareRequest.headers, undefined, this.config.credentialHeaders))}:${fetchExtras?.credentials ?? ''}:${cacheShape}:${middlewareRequest.url}`
@@ -2142,10 +2167,6 @@ export class HttpClient {
             return entry.data as T;
           }
           this.cache.delete(cacheKey);
-        }
-        // x-non-idempotent `when`: judged on the URL this attempt goes out to, after middleware.
-        if (data.responseIsFinal !== true && _carriesQuery(middlewareRequest.url, data.nonIdempotentQuery)) {
-          data = { ...data, responseIsFinal: true };
         }
         let wire = _wireBody(middlewareRequest.body, middlewareRequest.headers, data.jsonStringBody);
         if (keyedReplay !== undefined) {
@@ -2161,6 +2182,15 @@ export class HttpClient {
             if (keyedReplay.contentType !== undefined) {
               middlewareRequest = { ...middlewareRequest, headers: withKeyedReplayHeader(middlewareRequest.headers, keyHeader!, keyedReplay) };
             }
+          }
+        }
+        if (keyedReplay === undefined && !keyedUnreplayable) {
+          if (bodyKeyedWire !== undefined) {
+            wire = bodyKeyedWire.body;
+          } else if (!bodyKeyedUnreplayable && bodyCarriesIdempotencyKey(middlewareRequest.body, data.idempotencyBodyField)) {
+            bodyKeyedWire = pinnedWireOf(wire, stringifyBody, data.idempotencyBodyField);
+            if (bodyKeyedWire === undefined) bodyKeyedUnreplayable = true;
+            else wire = bodyKeyedWire.body;
           }
         }
         // The length of the body this attempt sends, after middleware (see _withExpectedLength);
@@ -2227,7 +2257,7 @@ export class HttpClient {
           response: this.replayResponse(received, chunks),
           data: normalized,
           ...((data.captureRawBody ?? this.config.captureRawBody) ? { rawBody: this.joinChunks(chunks) } : {}),
-        });
+        }, data.skipCallerMiddlewares === true);
 
         const result = middlewareResponse.data;
 
@@ -2264,7 +2294,7 @@ export class HttpClient {
           await this.applyErrorMiddleware({
             ...middlewareRequest,
             error: apiError,
-          });
+          }, data.skipCallerMiddlewares === true);
         } catch {
           // Middleware errors must not mask the original API error
         }
@@ -2277,8 +2307,9 @@ export class HttpClient {
         const sentExternal = middlewareRequest.url === url
           ? isExternalUrl
           : this.isExternalDestination(_isFullUrl(middlewareRequest.url), middlewareRequest.url);
-        const sentNonReplayable = bodyIsNonReplayable || keyedUnreplayable || isNonReplayableBody(middlewareRequest.body);
-        const sentKeyed = sendsIdempotencyKey(middlewareRequest.headers, keyHeader);
+        const sentNonReplayable = bodyIsNonReplayable || keyedUnreplayable || bodyKeyedUnreplayable || isNonReplayableBody(middlewareRequest.body);
+        const sentKeyed = sendsIdempotencyKey(middlewareRequest.headers, keyHeader)
+          || bodyKeyedWire?.keyed === true;
 
         // The ways back into this loop, and what each does with responseIsFinal:
         //   a. 401, API scope, token already replaced  -> replay once, same session only (below)
@@ -2302,7 +2333,12 @@ export class HttpClient {
         // On a kit client every request goes to a kit: like c, its 401 may come after the work was
         // done, so a responseIsFinal request is not replayed there either.
         const kitAnswerIsFinal = this.config.target === 'kit' && data.responseIsFinal === true;
-        if (authRetryEnabled && !authRetried && !noReplay && apiError.status === 401 && !sentExternal && !kitAnswerIsFinal && !sentNonReplayable && !answeredFinal && sameSession) {
+        // A 401 that refuses a proof the request itself carried (a wrong password or two-factor code given for a sensitive
+        // action) is not a refused token: the sign-in is still good. Neither a refresh nor a replay follows (a resend
+        // would spend another attempt of the same budget). The CLI's list (render.ts PROOF_REFUSAL_CODES).
+        const proofRefused = apiError.status === 401 && typeof apiError.code === 'string'
+          && ['INVALID_OTP_CODE', 'CURRENT_PASSWORD_INCORRECT', 'OTP_REQUIRED', 'ACCOUNT_CHANGED'].includes(apiError.code);
+        if (authRetryEnabled && !authRetried && !noReplay && apiError.status === 401 && !proofRefused && !sentExternal && !kitAnswerIsFinal && !sentNonReplayable && !answeredFinal && sameSession) {
           // The token that was refused has already been replaced: a sibling request's refresh
           // landed while this one was in flight. Replay with the current token; refreshing again
           // would spend a second refresh call (and, on a server that rotates the refresh token,
@@ -2369,7 +2405,8 @@ export class HttpClient {
         if (!stepUpTried && !noReplay && this.config.onStepUp && data.stepUpField !== undefined
             && apiError.status === 400 && apiError.code === 'OTP_REQUIRED'
             && !sentExternal && !sentNonReplayable && !sentKeyed && !answeredFinal
-            && isPlainBody(data.body) && !hasText((data.body as Record<string, unknown>)[data.stepUpField])) {
+            // A body-optional route sent with no body (getAuthCode(domain)) gets one that holds just the code.
+            && (data.body === undefined || (isPlainBody(data.body) && !hasText((data.body as Record<string, unknown>)[data.stepUpField])))) {
           stepUpTried = true;
           let otp: string | null | undefined;
           try {
@@ -2379,7 +2416,7 @@ export class HttpClient {
             console.error('[HttpClient] onStepUp callback failed:', cbErr instanceof Error ? cbErr.name : 'non-Error');
           }
           if (typeof otp === 'string' && otp.length > 0) {
-            data = { ...data, body: { ...(data.body as Record<string, unknown>), [data.stepUpField]: otp } };
+            data = { ...data, body: { ...((data.body ?? {}) as Record<string, unknown>), [data.stepUpField]: otp } };
             stepUpSent = true;
             attempt -= 1;
             continue;
@@ -2459,7 +2496,9 @@ export class HttpClient {
             // The hook's retry honours the server's Retry-After too.
             const hookDelayMs = this.getRetryDelayMs(retryDelayMs, attempt, apiError.retryAfterMs);
             // Nor does it replay a change the server answered with success (answeredWriteIsFinal).
-            if (shouldRetry && attempt <= retries && !sentNonReplayable && !noReplay && apiError.code !== RESPONSE_TOO_LARGE && data.responseIsFinal !== true && !retryByDefault && !callerAborted
+            // Nor a refusal whose code says the change may have been made (RETRY_FINAL_CODES): the caller reads first.
+            const finalCode = apiError.status > 0 && typeof apiError.code === 'string' && RETRY_FINAL_CODES.includes(apiError.code);
+            if (shouldRetry && attempt <= retries && !sentNonReplayable && !noReplay && apiError.code !== RESPONSE_TOO_LARGE && data.responseIsFinal !== true && !retryByDefault && !callerAborted && !finalCode
               && !answeredWriteIsFinal(sentMethod, answeredOk, sentKeyed)
               && hookDelayMs !== undefined && !keyedDeadlinePassed(keyedDeadlineAt, Date.now(), hookDelayMs)) {
               await this.sleep(hookDelayMs, data.signal);
@@ -2635,7 +2674,7 @@ export class HttpClient {
     const bodyKeys = this.bodyRedactionKeys(data);
     try {
       requestContext = this.withoutMovedClientVersion(
-        await this.applyRequestMiddleware(initialContext, data.routeTag), url, sdkAddedVersion
+        await this.applyRequestMiddleware(initialContext, data.routeTag, data.skipCallerMiddlewares === true), url, sdkAddedVersion
       );
       const wire = _wireBody(requestContext.body, requestContext.headers, data.jsonStringBody);
       // The length of the body that goes out, after middleware (see _withExpectedLength).
@@ -2663,7 +2702,7 @@ export class HttpClient {
         ? this.requestRefusedError(error, requestContext, { attempts: 0, bodyKeys })
         : this.toApiError(error, requestContext, data.signal, { dispatched, attempts: dispatched ? 1 : 0, bodyKeys });
       try {
-        await this.applyErrorMiddleware({ ...requestContext, error: openError });
+        await this.applyErrorMiddleware({ ...requestContext, error: openError }, data.skipCallerMiddlewares === true);
       } catch {
         // Middleware errors must not mask the original error
       }
@@ -2680,7 +2719,7 @@ export class HttpClient {
       const answerType = (response.headers.get('content-type') ?? '').split(';')[0]!.trim().toLowerCase();
       if (response.status >= 400 && answerType !== 'text/event-stream') _httpErrorAnswers.add(error);
       try {
-        await this.applyErrorMiddleware({ ...requestContext, error });
+        await this.applyErrorMiddleware({ ...requestContext, error }, data.skipCallerMiddlewares === true);
       } catch {
         // Middleware errors must not mask the original API error
       }
@@ -3598,7 +3637,7 @@ export class HttpClient {
     };
     let context: IHttpClientMiddlewareRequestContext;
     try {
-      context = this.withoutMovedClientVersion(await this.applyRequestMiddleware(upgradeRequest, data.routeTag), target, sdkAddedVersion);
+      context = this.withoutMovedClientVersion(await this.applyRequestMiddleware(upgradeRequest, data.routeTag, data.skipCallerMiddlewares === true), target, sdkAddedVersion);
     } catch (error) {
       // A request middleware that threw refused the upgrade: the same REQUEST_REFUSED as request(). A caller
       // abort keeps its own error (the raw reason, as before).
@@ -4433,13 +4472,14 @@ export class HttpClient {
 
   private async applyRequestMiddleware(
     initialContext: IHttpClientMiddlewareRequestContext,
-    routeTag?: object
+    routeTag?: object,
+    skipCaller = false
   ): Promise<IHttpClientMiddlewareRequestContext> {
     // A request middleware (or finalizer) that throws has refused the request: request() reads the mark to answer
     // REQUEST_REFUSED and not to retry. Cleared on entry, because the context is reused by the next attempt.
     _requestRefusals.delete(initialContext);
     try {
-      return await this.runRequestMiddlewares(initialContext, routeTag);
+      return await this.runRequestMiddlewares(initialContext, routeTag, skipCaller);
     } catch (error) {
       _requestRefusals.add(initialContext);
       throw error;
@@ -4448,14 +4488,15 @@ export class HttpClient {
 
   private async runRequestMiddlewares(
     initialContext: IHttpClientMiddlewareRequestContext,
-    routeTag?: object
+    routeTag?: object,
+    skipCaller = false
   ): Promise<IHttpClientMiddlewareRequestContext> {
     // Header names are case-insensitive: a middleware that sets content-type next to
     // the default Content-Type replaces it, it does not add a second one (which fetch
     // would join into application/json, text/plain).
     let context = _withFoldedHeaders(initialContext);
 
-    for (const middleware of this.config.middlewares) {
+    for (const middleware of this.middlewaresFor(skipCaller)) {
       if (!middleware.onRequest) continue;
       // Snapshot what this step starts from: a middleware may edit the context
       // in place rather than return a new one.
@@ -4728,11 +4769,12 @@ export class HttpClient {
     return refusal;
   }
   private async applyResponseMiddleware<T>(
-    initialContext: IHttpClientMiddlewareResponseContext<T>
+    initialContext: IHttpClientMiddlewareResponseContext<T>,
+    skipCaller = false
   ): Promise<IHttpClientMiddlewareResponseContext<T>> {
     let context = initialContext;
 
-    for (const middleware of this.config.middlewares) {
+    for (const middleware of this.middlewaresFor(skipCaller)) {
       if (!middleware.onResponse) continue;
       const nextContext = await middleware.onResponse(context);
       if (nextContext) {
@@ -4744,12 +4786,22 @@ export class HttpClient {
   }
 
   private async applyErrorMiddleware(
-    context: IHttpClientMiddlewareErrorContext
+    context: IHttpClientMiddlewareErrorContext,
+    skipCaller = false
   ): Promise<void> {
-    for (const middleware of this.config.middlewares) {
+    for (const middleware of this.middlewaresFor(skipCaller)) {
       if (!middleware.onError) continue;
       await middleware.onError(context);
     }
+  }
+
+  /**
+   * The middleware a request runs: every one, or (skipCallerMiddlewares) only the SDK's own kit authentication
+   * middleware, taken when the request starts each step, so a caller hook added meanwhile is not among them.
+   */
+  private middlewaresFor(skipCaller: boolean): IHttpClientMiddleware[] {
+    if (!skipCaller) return this.config.middlewares;
+    return this.config.middlewares.filter((m) => (m as { _proxyAuthMiddleware?: unknown })._proxyAuthMiddleware === true);
   }
 
   /** With a signal, an abort ends the wait early (sleepUnlessAborted). */

@@ -8,6 +8,7 @@
 
 import type { HoodyClient } from './hoody-client.js';
 import { ApiError, isApiError, refuseRetiredOptions } from '../generated/errors.js';
+import { terminalIdOption } from './terminal-host.js';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -39,10 +40,13 @@ export interface TerminalExecOptions {
    * into stdout, CRLF line endings, escape sequences removed, leading and trailing whitespace
    * trimmed).
    *
-   * `serviceIndex` and `terminal_id` are retired spellings and are refused: pass the same
-   * number as `terminalId` (a caller that passed `serviceIndex: 0` omits it).
+   * `terminal_id` (the API's spelling) is read the same way; both set to different terminals is
+   * refused. `serviceIndex` is a retired spelling and is refused: pass the same number as
+   * `terminalId` (a caller that passed `serviceIndex: 0` omits it).
    */
   terminalId?: number;
+  /** The same as `terminalId`, in the API's spelling. */
+  terminal_id?: number | string;
 }
 
 export interface TerminalExecResult {
@@ -266,7 +270,8 @@ async function execImpl(
   options?: TerminalExecOptions,
 ): Promise<TerminalExecResult> {
   assertComputerScoped(this);
-  refuseRetiredOptions(options, 'terminal.run', [['serviceIndex', 'terminalId'], ['terminal_id', 'terminalId']]);
+  refuseRetiredOptions(options, 'terminal.run', [['serviceIndex', 'terminalId']]);
+  const givenTerminal = terminalIdOption(options, 'terminal.run()');
 
   const {
     cwd,
@@ -276,8 +281,10 @@ async function execImpl(
     env,
     signal,
     pollIntervalMs: userPollInterval = 250,
-    terminalId: serviceIndex = 0,
   } = options || {};
+  // `terminal_id` comes in the API's string form: only digits are a number.
+  const serviceIndex = givenTerminal === undefined ? 0
+    : typeof givenTerminal === 'string' ? (/^\d+$/.test(givenTerminal) ? Number(givenTerminal) : Number.NaN) : givenTerminal;
 
   const pollInterval = Math.max(100, userPollInterval);
 
@@ -299,7 +306,7 @@ async function execImpl(
     throw new TypeError("terminal.run(): shell 'tmux' is not supported for a one-shot command; run tmux itself, for example terminal.run(\"tmux new -d -s work 'make build'\")");
   }
   if (!Number.isInteger(serviceIndex) || serviceIndex < 0 || serviceIndex > 65535) {
-    throw new TypeError(`terminal.run(): terminalId must be an integer from 0 to 65535, got ${JSON.stringify(serviceIndex)}`);
+    throw new TypeError(`terminal.run(): terminalId must be an integer from 0 to 65535, got ${JSON.stringify(givenTerminal)}`);
   }
   // The host picks the terminal: the computers proxy sets terminal_id from its index.
   // terminal-0 (the default) runs the command in raw mode, with no terminal session; on

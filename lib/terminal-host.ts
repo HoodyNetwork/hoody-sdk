@@ -50,3 +50,31 @@ export function fitTerminalHost(url: string): string {
   const short = label.replace(/-terminal-(\d+)$/, `-${TERMINAL_SHORT_SEGMENT}-$1`);
   return short === label ? url : `${scheme}${short}${rest}`;
 }
+
+/**
+ * The terminal a hand-written terminal helper was given: `terminalId` (the SDK spelling) or
+ * `terminal_id` (the API's). Both mean the same and are read the same way in every helper; an
+ * empty string counts as unset. Both set to different terminals is refused (TypeError), before
+ * any request.
+ */
+export function terminalIdOption(
+  options: { terminalId?: number | string; terminal_id?: number | string } | undefined,
+  method: string,
+): number | string | undefined {
+  const camel = options?.terminalId === '' ? undefined : options?.terminalId;
+  const snake = options?.terminal_id === '' ? undefined : options?.terminal_id;
+  if (camel !== undefined && snake !== undefined && String(camel) !== String(snake)) {
+    throw new TypeError(`${method}: terminalId and terminal_id name different terminals (${JSON.stringify(camel)} and ${JSON.stringify(snake)}); pass one of them`);
+  }
+  return camel ?? snake;
+}
+
+/** The options with the terminal under the API's `terminal_id` only (see terminalIdOption). */
+export function withWireTerminalId<T extends { terminalId?: number | string; terminal_id?: number | string }>(
+  options: T,
+  method: string,
+): Omit<T, 'terminalId' | 'terminal_id'> & { terminal_id?: string } {
+  const id = terminalIdOption(options, method);
+  const { terminalId: _camel, terminal_id: _snake, ...rest } = options;
+  return id === undefined ? rest : { ...rest, terminal_id: String(id) };
+}

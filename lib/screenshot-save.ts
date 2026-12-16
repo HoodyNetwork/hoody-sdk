@@ -33,7 +33,7 @@ import { PageService } from '../generated/browser/page.service.js';
 import { SessionsService } from '../generated/terminal/sessions.service.js';
 import { RetiredOptionError } from '../generated/errors.js';
 import { ownerOf } from './service-owner.js';
-import { terminalHostLabel } from './terminal-host.js';
+import { terminalHostLabel, withWireTerminalId } from './terminal-host.js';
 
 // ---------------------------------------------------------------------------
 // Constants
@@ -87,7 +87,10 @@ export interface BrowserScreenshotCaptureOptions {
 }
 
 export interface TerminalScreenshotCaptureOptions {
+  /** The terminal to capture, as `terminal_id` or `terminalId` (both set to different terminals is refused). */
   terminal_id?: string;
+  /** The same as `terminal_id`. */
+  terminalId?: number | string;
   foreground?: string;
   background?: string;
   /** Font size in pixels (the `fontsize` query of terminal.sessions.captureScreenshot). */
@@ -324,19 +327,23 @@ function resolvePathAndFormat(
     // Check if it's a bare filename (no real directory component)
     // "foo.png", "/foo.png" → place in default dir
     // "/some/dir/foo.png" → use as-is
-    const dir = pathPosix.dirname(trimmed.startsWith('/') ? trimmed : `/${trimmed}`);
+    // The path as given (not normalized): "./foo.png" names "/./foo.png", as hoody-sdk 1.0.4 wrote it.
+    // A ".." segment is refused.
+    rejectTraversalSegments(trimmed.split('/'), 'Screenshot path');
+    const absolute = trimmed.startsWith('/') ? trimmed : `/${trimmed}`;
+    const dir = pathPosix.dirname(absolute);
     const isBareFilename = dir === '/' || dir === '.';
 
     if (isBareFilename) {
       // Place in default screenshots directory
-      const filename = pathPosix.basename(trimmed);
+      const filename = pathPosix.basename(absolute);
       if (!filename || filename === '.' || filename === '/') {
         throw new ScreenshotSaveError('INVALID_PATH', 'path has no filename');
       }
       resolvedPath = `${DEFAULT_SCREENSHOT_DIR}/${filename}`;
       needsMkdir = true;
     } else {
-      resolvedPath = trimmed.startsWith('/') ? trimmed : `/${trimmed}`;
+      resolvedPath = absolute;
       // For user-provided full paths, don't auto-create dirs
       needsMkdir = false;
     }
@@ -539,7 +546,8 @@ function terminalCaptureTemplateVars(client: any, terminalId: string): { service
   return { serviceIndex: Number(terminalId) };
 }
 
-async function captureTerminal(client: HoodyClient, format: ScreenshotFormat, options?: TerminalScreenshotCaptureOptions): Promise<Buffer> {
+async function captureTerminal(client: HoodyClient, format: ScreenshotFormat, given?: TerminalScreenshotCaptureOptions): Promise<Buffer> {
+  const options = given === undefined ? undefined : withWireTerminalId(given, 'saveScreenshot terminalOptions');
   const templateVars =
     options?.terminal_id !== undefined && options.terminal_id !== ''
       ? terminalCaptureTemplateVars(client, String(options.terminal_id))
